@@ -80,7 +80,8 @@ export const TABLES = {
   // ============================================================================
   FINANCIAL_TRANSACTIONS: 'transactions',
   ACCOUNTS_PAYABLE: 'mod_finance_accounts_payable',
-  PAYMENT_CONDITIONS: 'mod_finance_payment_conditions',
+  PAYMENT_CONDITIONS: 'payment_conditions',
+  ORCAMENTOS_CONDICOES_PAGAMENTO: 'payment_conditions',
   FINANCEIRO_LANCAMENTOS_CAIXA: 'transactions',
 
   // ============================================================================

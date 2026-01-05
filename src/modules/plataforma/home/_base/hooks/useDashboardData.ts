@@ -13,10 +13,20 @@ import { useDashboardMetrics } from './useDashboardMetrics';
  */
 export { useDashboardMetrics };
 
+import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
+
 /**
  * Hook para buscar notificações do usuário
  */
 export const useDashboardNotifications = (userId: string | null) => {
+  // Sync em tempo real para notificações
+  useRealtimeSync({
+    table: 'notifications',
+    queryKey: ['dashboard-notifications', userId],
+    filter: userId ? `user_id=eq.${userId}` : undefined,
+    enabled: !!userId
+  });
+
   return useQuery({
     queryKey: ['dashboard-notifications', userId],
     queryFn: async () => {

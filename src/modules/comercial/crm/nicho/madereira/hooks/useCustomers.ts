@@ -52,8 +52,19 @@ const isFakeCustomer = (name: string): boolean => {
   return fakeCustomerPatterns.some(pattern => nameLower.includes(pattern));
 };
 
+import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
+
 export const useCustomers = () => {
   const { data: companyScope, isCompanyScopeReady } = useCompanyScope();
+
+  // Sync em tempo real para clientes
+  useRealtimeSync({
+    schema: 'mod_crm',
+    table: 'clientes',
+    queryKey: ['customers', companyScope?.companyId],
+    filter: companyScope?.companyId ? `hub_company_id=eq.${companyScope.companyId}` : undefined,
+    enabled: !!companyScope?.companyId
+  });
 
   return useQuery({
     queryKey: ['customers', companyScope?.companyId],

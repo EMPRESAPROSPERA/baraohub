@@ -15,7 +15,18 @@ interface FinancialExpensesResult {
   error: Error | null;
 }
 
+import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
+
 export const useFinancialExpenses = (companyId: string): FinancialExpensesResult => {
+  // Sincronização em tempo real para despesas financeiras
+  useRealtimeSync({
+    schema: 'mod_finance',
+    table: 'transactions',
+    queryKey: ['financial_expenses', companyId],
+    filter: `hub_company_id=eq.${companyId}`,
+    enabled: !!companyId
+  });
+
   const { data, isLoading, error } = useQuery({
     queryKey: ['financial_expenses', companyId],
     queryFn: async () => {

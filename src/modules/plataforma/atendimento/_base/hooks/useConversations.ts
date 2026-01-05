@@ -7,7 +7,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useEffect } from 'react';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import type { ChatConversation } from '../types';
+import { ChatConversation } from '../types';
+import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
 
 // Hook placeholder para useSellerAssignments
 const useSellerAssignments = () => {
@@ -268,72 +269,13 @@ export function useConversations() {
     return isInQueue;
   }) || [];
 
-  // Real-time subscription para atualizar conversas automaticamente
-  useEffect(() => {
-    const isAdmin = companyData?.role === 'superadmin' || companyData?.role === 'admin';
-    if (!companyId && !isAdmin) return;
-
-    const subscriptionCompanyId = companyId || 'all';
-    console.log('📡 [useConversations] Iniciando subscription para:', subscriptionCompanyId);
-
-    const channel = supabase
-      .channel(`conversations-realtime-${subscriptionCompanyId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'mod_comercial_atendimento_chat_conversations',
-          filter: companyId ? `hub_company_id=eq.${companyId}` : undefined
-        },
-        (payload) => {
-          console.log('🆕 [useConversations] Nova conversa criada:', payload.new);
-          // Invalidar queries para forçar refetch
-          queryClient.invalidateQueries({ queryKey: ['conversations-grouped', companyId] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'mod_comercial_atendimento_chat_conversations',
-          filter: companyId ? `hub_company_id=eq.${companyId}` : undefined
-        },
-        (payload) => {
-          console.log('🔄 [useConversations] Conversa atualizada:', payload.new);
-          // Invalidar queries para forçar refetch
-          queryClient.invalidateQueries({ queryKey: ['conversations-grouped', companyId] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'DELETE',
-          schema: 'public',
-          table: 'mod_comercial_atendimento_chat_conversations',
-          filter: companyId ? `hub_company_id=eq.${companyId}` : undefined
-        },
-        (payload) => {
-          console.log('🗑️ [useConversations] Conversa deletada:', payload.old);
-          // Invalidar queries para forçar refetch
-          queryClient.invalidateQueries({ queryKey: ['conversations-grouped', companyId] });
-        }
-      )
-      .subscribe((status) => {
-        console.log('📡 [useConversations] Subscription status:', status);
-        if (status === 'SUBSCRIBED') {
-          console.log('✅ [useConversations] Subscrição realtime ativa para:', subscriptionCompanyId);
-        } else if (status === 'CHANNEL_ERROR') {
-          console.error('❌ [useConversations] Erro na subscrição realtime');
-        }
-      });
-
-    return () => {
-      console.log('🔌 [useConversations] Removendo subscription para:', subscriptionCompanyId);
-      supabase.removeChannel(channel);
-    };
-  }, [queryClient, companyId]);
+  // useRealtimeSync para atualização automática
+  useRealtimeSync({
+    table: 'mod_comercial_atendimento_chat_conversations',
+    queryKey: ['conversations-grouped', companyId, allInstances, connectedInstances],
+    filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
+    enabled: !!companyId || (!!companyData?.role && (companyData.role === 'superadmin' || companyData.role === 'admin'))
+  });
 
   // Invalidar queries quando a empresa mudar
   useEffect(() => {

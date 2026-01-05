@@ -30,7 +30,13 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
   const { data: paymentTerms } = useQuery({
     queryKey: ['payment-terms', companyId],
     queryFn: async () => {
-      if (!companyId) return [];
+      if (!companyId) {
+        console.log('[PaymentTermsSelect] No companyId provided');
+        return [];
+      }
+      
+      console.log('[PaymentTermsSelect] Fetching payment terms for company:', companyId);
+      console.log('[PaymentTermsSelect] Using table:', TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO);
       
       const { data, error } = await supabase
         .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
@@ -43,6 +49,8 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
         console.error('[PaymentTermsSelect] Erro ao buscar payment_terms:', error);
         throw error;
       }
+      
+      console.log('[PaymentTermsSelect] Payment terms found:', data);
       return data || [];
     },
     enabled: !!companyId
@@ -56,8 +64,8 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
       const { data, error } = await supabase
         .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
         .insert([{
-          company_id: companyId, // Sistema antigo (mantido para compatibilidade)
-          hub_company_id: companyId, // Sistema novo ✅
+          hub_company_id: companyId,
+          company_id: companyId, // Backward compatibility
           name: newTermCode,
           description: newTermDescription
         }])

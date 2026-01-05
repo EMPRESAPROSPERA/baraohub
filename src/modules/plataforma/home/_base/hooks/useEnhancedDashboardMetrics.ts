@@ -1,7 +1,7 @@
-
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
+import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
 
 export interface EnhancedDashboardMetrics {
   // Métricas financeiras
@@ -39,6 +39,30 @@ export interface EnhancedDashboardMetrics {
 
 export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
   const { user } = useAuth();
+
+  // Sincronização em tempo real para o Dashboard
+  useRealtimeSync({
+    schema: 'mod_finance',
+    table: 'transactions',
+    queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
+    filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
+    enabled: !!user && !!companyId
+  });
+
+  useRealtimeSync({
+    schema: 'mod_crm',
+    table: 'quotes',
+    queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
+    filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
+    enabled: !!user && !!companyId
+  });
+
+  useRealtimeSync({
+    table: 'mod_comercial_crm_funnels',
+    queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
+    filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
+    enabled: !!user && !!companyId
+  });
 
   console.log('[useEnhancedDashboardMetrics] 🔧 Hook chamado:', {
     hasUser: !!user,

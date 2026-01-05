@@ -9,7 +9,27 @@ interface SalesMetrics {
   salesCount: number;
 }
 
+import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
+
 export const useSalesMetrics = (companyId: string) => {
+  // Sync em tempo real para orçamentos ganhos
+  useRealtimeSync({
+    schema: 'mod_crm',
+    table: 'quotes',
+    queryKey: ['sales_metrics', companyId],
+    filter: `hub_company_id=eq.${companyId}`,
+    enabled: !!companyId
+  });
+
+  // Sync em tempo real para transações financeiras (fallback)
+  useRealtimeSync({
+    schema: 'mod_finance',
+    table: 'transactions',
+    queryKey: ['sales_metrics', companyId],
+    filter: `hub_company_id=eq.${companyId}`,
+    enabled: !!companyId
+  });
+
   return useQuery({
     queryKey: ['sales_metrics', companyId],
     queryFn: async (): Promise<SalesMetrics> => {
