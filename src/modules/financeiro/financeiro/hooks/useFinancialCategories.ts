@@ -1,5 +1,5 @@
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -7,8 +7,9 @@ export interface FinancialCategory {
   id: string;
   name: string;
   type: 'receita' | 'despesa';
-  is_default: boolean;
-  user_id: string;
+  code: string;
+  parent_id?: string;
+  hub_company_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -18,7 +19,7 @@ export const useFinancialCategories = (type?: 'receita' | 'despesa') => {
     queryKey: ['financial-categories', type],
     queryFn: async () => {
       let query = supabase
-        .from('financial_categories')
+        .from('chart_of_accounts')
         .select('*')
         .order('name', { ascending: true })
         .range(0, 999); // Suportar até 1.000 categorias
@@ -41,13 +42,10 @@ export const useCreateFinancialCategory = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (category: Omit<FinancialCategory, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Usuário não autenticado');
-
+    mutationFn: async (category: Omit<FinancialCategory, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('financial_categories')
-        .insert([{ ...category, user_id: user.id }])
+        .from('chart_of_accounts')
+        .insert([category])
         .select()
         .single();
 

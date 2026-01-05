@@ -1,5 +1,5 @@
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -34,7 +34,6 @@ export const useFinancialTransactions = (startDate?: string, endDate?: string) =
     queryKey: ['financial-transactions', startDate, endDate],
     queryFn: async () => {
       let query = supabase
-        .schema('mod_finance')
         .from('transactions')
         .select(`
           *,
@@ -70,7 +69,6 @@ export const useCreateFinancialTransaction = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .schema('mod_finance')
         .from('transactions')
         .insert([{ ...transaction, user_id: user.id }])
         .select()
@@ -104,7 +102,6 @@ export const useUpdateFinancialTransaction = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<FinancialTransaction> & { id: string }) => {
       const { data, error } = await supabase
-        .schema('mod_finance')
         .from('transactions')
         .update(updates)
         .eq('id', id)
@@ -135,7 +132,6 @@ export const useDeleteFinancialTransaction = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .schema('mod_finance')
         .from('transactions')
         .delete()
         .eq('id', id);

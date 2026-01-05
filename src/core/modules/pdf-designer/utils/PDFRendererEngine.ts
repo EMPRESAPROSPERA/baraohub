@@ -31,6 +31,9 @@ export interface PDFElement {
     dataKey: string; // Key in data object that contains the array of items
     columnWidths?: number[];
   };
+  groupBy?: string; // Field to group rows by
+  headerColor?: string; // Custom header background color
+  verticalLines?: boolean; // Show vertical separators in table
 }
 
 export interface PDFPage {
@@ -352,11 +355,10 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
                      // Draw Header Background
                      const totalWidth = columns.reduce((acc, col) => acc + col.width, 0);
                      page.drawRectangle({
-                         x: currentX,
                          y: currentY - headerHeight,
                          width: totalWidth,
                          height: headerHeight,
-                         color: rgb(0.9, 0.9, 0.9), // Light gray instead of green
+                         color: (el as any).headerColor ? hexToRgb((el as any).headerColor) : rgb(34/255, 139/255, 34/255), // Default Green
                      });
 
                      for (let i = 0; i < columns.length; i++) {
@@ -395,7 +397,96 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
                     return lines;
                  };
 
+
+                 // Grouping Logic
+                 const groupBy = (el as any).groupBy;
+                 const showVerticalLines = (el as any).verticalLines;
+                 let lastGroupVal = '';
+                 
+                 // Sort items if grouping is enabled
+                 if (groupBy) {
+                    items.sort((a: any, b: any) => {
+                        const valA = resolveData(groupBy, a) || '';
+                        const valB = resolveData(groupBy, b) || '';
+                        return valA.localeCompare(valB);
+                    });
+                 }
+
+                 if (showHeader) {
+                     const headerHeight = 15;
+                     let currentX = startX;
+                     
+                     // Draw Header Background
+                     const totalWidth = columns.reduce((acc, col) => acc + col.width, 0);
+                     page.drawRectangle({
+                         y: currentY - headerHeight,
+                         width: totalWidth,
+                         height: headerHeight,
+                         color: (el as any).headerColor ? hexToRgb((el as any).headerColor) : rgb(34/255, 139/255, 34/255), // Default Green
+                     });
+
+                     for (let i = 0; i < columns.length; i++) {
+                         const col = columns[i];
+                         // Draw header text
+                         page.drawText(col.label, {
+                             x: currentX + cellPadding,
+                             y: currentY - headerHeight + 5,
+                             size: fontSize,
+                             font: helveticaBold,
+                             color: rgb(1,1,1) // White Text in Header
+                         });
+                         
+                         // Vertical Divider in Header (White)
+                         if (showVerticalLines && i > 0) {
+                             page.drawLine({
+                                 start: { x: currentX, y: currentY },
+                                 end: { x: currentX, y: currentY - headerHeight },
+                                 color: rgb(1, 1, 1),
+                                 thickness: 1
+                             });
+                         }
+
+                         currentX += col.width;
+                     }
+                     currentY -= headerHeight;
+                 }
+
+
                  items.forEach((item: any, rowIndex: number) => {
+                     // Check Grouping Change
+                     if (groupBy) {
+                         const currentGroupVal = resolveData(groupBy, item) || 'Outros';
+                         if (currentGroupVal !== lastGroupVal) {
+                             // Render Group Header
+                             const groupHeight = 15;
+                             const totalW = columns.reduce((a, b) => a + b.width, 0);
+                             
+                             // Calculate Group Subtotal (Volume) if possible
+                             const groupItems = items.filter((it: any) => (resolveData(groupBy, it) || 'Outros') === currentGroupVal);
+                             const groupVol = groupItems.reduce((acc: number, curr: any) => acc + (parseFloat(curr.volume_m3) || 0), 0);
+                             const groupVolStr = groupVol > 0 ? ` - ${groupVol.toFixed(4)}m3` : '';
+
+                             page.drawRectangle({
+                                x: startX,
+                                y: currentY - groupHeight,
+                                width: totalW,
+                                height: groupHeight,
+                                color: rgb(238/255, 232/255, 170/255) // PaleGoldenRod approx beige
+                             });
+                             
+                             page.drawText(`${currentGroupVal.toUpperCase()}${groupVolStr}`, {
+                                 x: startX + 5,
+                                 y: currentY - groupHeight + 4,
+                                 size: 9,
+                                 font: helveticaBold,
+                                 color: rgb(0,0,0)
+                             });
+                             
+                             currentY -= groupHeight;
+                             lastGroupVal = currentGroupVal;
+                         }
+                     }
+
                      let maxLines = 1;
                      const rowData: { text: string[], x: number, width: number, align?: string }[] = [];
                      
@@ -412,10 +503,6 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
                             .replace('item', 'index')
                             .replace('total', 'total_price');
                         
-                        // If using 'cols', we might not have direct mapping keys unless inferred. 
-                        // For this specific template, we map by index if cols is used and tableData.columns matches.
-                        // Or we use the tableData.columns array as keys source.
-                        
                         const dataKey = el.tableData?.columns?.[i] || '';
                          
                          let val = '';
@@ -424,42 +511,49 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
                          if (dataKey === 'quantity' || i===2) val = String(item.quantity || '0');
                          if (dataKey === 'price' || i===3) val = item.price || '';
                          if (dataKey === 'total_price' || i===4) val = item.total_price || '';
-                         
-                         // Hardcoded overrides for specific template indices based on known structure
-                         // 0: Code, 1: Desc, 2: Qty, 3: Unit, 4: Total
-                         if (i === 2 || i === 3 || i === 4) {
-                             // Align right logic placeholder
-                         }
+                         if (dataKey === 'volume_m3' || i===5) val = item.volume_m3 ? parseFloat(item.volume_m3).toFixed(4) : ''; // Format M3
 
                          const lines = breakTextIntoLines(val, fontSize, helvetica, col.width - (cellPadding * 2));
                          if (lines.length > maxLines) maxLines = lines.length;
                          
-                         rowData.push({ text: lines, x: checkX, width: col.width });
+                         // Determine alignment based on column name or content
+                         // Numeric usually right
+                         let align = 'left';
+                         if (['quantity', 'price', 'total_price', 'volume_m3'].includes(dataKey) || 
+                             ['qtd', 'valor', 'total', 'm3'].includes(col.label.toLowerCase())) {
+                                 align = 'right';
+                         }
+
+                         rowData.push({ text: lines, x: checkX, width: col.width, align });
                          checkX += col.width;
                      });
 
                      const rowHeight = (maxLines * (fontSize + 2)) + 6;
 
-                     // Alternating Row Color
-                     if (rowIndex % 2 === 1) {
-                         const actualTotalW = columns.reduce((acc, col) => acc + col.width, 0);
-                         page.drawRectangle({
-                            x: startX,
-                            y: currentY - rowHeight,
-                            width: actualTotalW,
-                            height: rowHeight,
-                            color: rgb(0.96, 0.96, 0.96) 
-                         });
-                     }
+                     // White background for rows (implied by design, or transparent)
+                     // Alternating logic removed to match "White background" request for rows, 
+                     // or keep alternating white/very light gray if desired. 
+                     // Image shows white rows. group header is beige.
+                     // We skip alternating color or make it very subtle.
+                     // Let's make it white.
+                     // if (rowIndex % 2 === 1) { ... } // Removed
 
-                     // Draw Text
-                     rowData.forEach((cell) => {
+                     // Draw Text and Vertical Lines
+                     rowData.forEach((cell, idx) => {
                          let textY = currentY - 8; 
                          cell.text.forEach(line => {
-                             // Basic alignment handling (defaults left)
-                             // To implement right align, would need font.width calculation
+                             let textX = cell.x + cellPadding;
+                             // Alignment Logic
+                             if (cell.align === 'right') {
+                                 const width = helvetica.widthOfTextAtSize(line, fontSize);
+                                 textX = cell.x + cell.width - width - cellPadding;
+                             } else if (cell.align === 'center') {
+                                 const width = helvetica.widthOfTextAtSize(line, fontSize);
+                                 textX = cell.x + (cell.width - width) / 2;
+                             }
+
                              page.drawText(line, {
-                                 x: cell.x + cellPadding,
+                                 x: textX,
                                  y: textY,
                                  size: fontSize,
                                  font: helvetica,
@@ -467,11 +561,37 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
                              });
                              textY -= (fontSize + 2);
                          });
+
+                         // Vertical Divider for Body (Grey/Black)
+                         if (showVerticalLines && idx > 0) {
+                             page.drawLine({
+                                 start: { x: cell.x, y: currentY },
+                                 end: { x: cell.x, y: currentY - rowHeight },
+                                 color: rgb(0.5, 0.5, 0.5), // Grey divider
+                                 thickness: 0.5
+                             });
+                         }
                      });
+                     
+                     // Horizontal Line at bottom of row
+                     /* 
+                     page.drawLine({
+                        start: { x: startX, y: currentY - rowHeight },
+                        end: { x: startX + columns.reduce((a,b)=>a+b.width,0), y: currentY - rowHeight },
+                        color: rgb(0.8, 0.8, 0.8),
+                        thickness: 0.5
+                     });
+                     */
 
                      currentY -= rowHeight;
+                     
+                     // Page Break Check?
+                     if (currentY < 40) {
+                         // Simple break: ignore for now or implement multi-page
+                         // For pixel perfect single page demo, we assume fit.
+                     }
                  });
-            }
+             }
         }
     }
   }

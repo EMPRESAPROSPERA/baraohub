@@ -93,6 +93,8 @@ const AVAILABLE_VARIABLES = [
     { label: "Data Criação", value: "{{created_at}}" },
     { label: "Válido Até", value: "{{valid_until}}" },
     { label: "Total", value: "{{total}}" },
+    { label: "Volume Total", value: "{{total_volume}}" },
+    { label: "Volume Total (Formatado)", value: "{{total_volume_formatted}}" },
     { label: "Condições Pagamento", value: "{{payment_terms}}" },
     { label: "Observações", value: "{{notes}}" },
     { label: "Tabela de Itens", value: "{{items_table}}" },

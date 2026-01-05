@@ -18,6 +18,17 @@ import { cn } from "@/core/ui/utils";
 import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/core/ui/library/alert-dialog";
+import { Eraser, ShieldAlert } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
@@ -153,6 +164,9 @@ export function WoodQuotationModule() {
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
   const [showApprovalConfirm, setShowApprovalConfirm] = useState(false);
   const [quoteToApprove, setQuoteToApprove] = useState<QuoteWithDetails | null>(null);
+  const [quoteToHardDelete, setQuoteToHardDelete] = useState<QuoteWithDetails | null>(null);
+  const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
+  const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
   const [tempItemForDof, setTempItemForDof] = useState<WoodItem | null>(null);
   const [editingItemIndex, setEditingItemIndex] = useState<number | null>(null);
@@ -1201,13 +1215,20 @@ export function WoodQuotationModule() {
           
           if (prodError) {
             console.error('[WoodQuotationModule] ❌ Erro ao criar ordem de produção:', prodError);
-            toast.error(`Erro ao criar ordem de produção: ${prodError.message}`);
+            toast({
+              title: "Erro ao criar ordem de produção",
+              description: prodError.message,
+              variant: "destructive"
+            });
             throw new Error(`Falha ao criar ordem de produção: ${prodError.message}`);
           }
 
           if (prodData) {
              console.log('[WoodQuotationModule] ✅ Ordens de produção criadas:', prodData.length);
-             toast.success(`${prodData.length} ordens de produção criadas com sucesso!`);
+             toast({
+               title: "Ordens criadas com sucesso",
+               description: `${prodData.length} ordens de produção criadas!`
+             });
           }
 
           // Deduzir estoque por tamanho para produtos que usam esse sistema
@@ -1427,7 +1448,7 @@ export function WoodQuotationModule() {
     mutationFn: async (quoteId: string) => {
       // Primeiro deleta os itens do orçamento
       const { error: itemsError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
+        .from(TABLES.PROPOSAL_ITEMS)
         .delete()
         .eq("quote_id", quoteId);
       
@@ -1451,6 +1472,111 @@ export function WoodQuotationModule() {
     onError: (error: any) => {
       toast({
         title: "Erro ao excluir orçamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // HARD DELETE - Exclusão profunda
+  const hardDeleteQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      console.log('[WoodQuotationModule] ☢️ Iniciando Hard Delete para quote:', quoteId);
+
+      // 1. Deletar Ordens de Produção (Modulares e Legado)
+      await supabase.from(TABLES.PRODUCTION_ORDERS).delete().eq('mod_quote_id', quoteId);
+      await supabase.from('mod_production_orders').delete().eq('mod_quote_id', quoteId); // Garantir limpar tabela específica se diferente
+
+      // 2. Deletar Transações Financeiras refereciadas
+      await supabase.from(TABLES.FINANCIAL_TRANSACTIONS).delete().eq('source_ref', `ORÇ-${quoteId}`);
+
+      // 3. Deletar Parcelas
+      await supabase.from('order_installments').delete().eq('mod_quote_id', quoteId);
+
+      // 4. Deletar Itens do Orçamento
+      const { error: itemsError } = await supabase
+        .from(TABLES.PROPOSAL_ITEMS)
+        .delete()
+        .eq("quote_id", quoteId);
+      if (itemsError) throw itemsError;
+
+      // 5. Deletar o Orçamento
+      const { error } = await supabase
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .delete()
+        .eq("id", quoteId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      setShowHardDeleteConfirm(false);
+      setQuoteToHardDelete(null);
+      toast({
+        title: "Orçamento EXTERMINADO",
+        description: "Todos os rastros do orçamento foram removidos permanentemente.",
+        variant: "destructive",
+      });
+    },
+    onError: (error: any) => {
+      console.error('Hard delete failed:', error);
+      toast({
+        title: "Erro no Hard Delete",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // DELETE ALL - Excluir TUDO
+  const deleteAllQuotesMutation = useMutation({
+    mutationFn: async () => {
+      console.log('[WoodQuotationModule] ☢️☢️☢️ INICIANDO DELETE GLOBAL ☢️☢️☢️');
+
+      // Buscar IDs de orçamentos de madeira a serem deletados
+      // Se superadmin, deleta TUDO do tipo wood. Se não, filtra por empresa (embora botão só deva aparecer pra superadmin)
+      let query = supabase.from(TABLES.PROPOSALS).select('id').eq('quote_type', 'wood');
+      if (userCompany && userRole !== 'superadmin') {
+         query = query.eq('hub_company_id', userCompany);
+      }
+      
+      const { data: quotesToDelete, error: fetchError } = await query;
+      
+      if (fetchError) throw fetchError;
+      if (!quotesToDelete || quotesToDelete.length === 0) return;
+
+      const ids = quotesToDelete.map(q => q.id);
+
+      // 1. Limpar Dependentes em Batch
+      await supabase.from(TABLES.PRODUCTION_ORDERS).delete().in('mod_quote_id', ids);
+      await supabase.from('mod_production_orders').delete().in('mod_quote_id', ids);
+      await supabase.from('order_installments').delete().in('mod_quote_id', ids);
+      
+      // Para transações financeiras, precisamos dos refs
+      const financialRefs = ids.map(id => `ORÇ-${id}`);
+      await supabase.from(TABLES.FINANCIAL_TRANSACTIONS).delete().in('source_ref', financialRefs);
+
+      // 2. Deletar Itens
+      await supabase.from(TABLES.PROPOSAL_ITEMS).delete().in('quote_id', ids);
+
+      // 3. Deletar Orçamentos
+      const { error } = await supabase.from(TABLES.ORCAMENTOS_PROPOSTAS).delete().in('id', ids);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      setShowDeleteAllConfirm(false);
+      toast({
+        title: "LIMPEZA COMPLETA REALIZADA",
+        description: "Todos os orçamentos de madeira e dados relacionados foram excluídos.",
+        variant: "destructive",
+      });
+    },
+    onError: (error: any) => {
+       console.error('Delete ALL failed:', error);
+      toast({
+        title: "Erro no Delete All",
         description: error.message,
         variant: "destructive",
       });
@@ -1538,7 +1664,7 @@ export function WoodQuotationModule() {
 
       // ✅ BUSCAR ITENS ATUALIZADOS DO BANCO (importante para DOF após ganhar orçamento)
       const { data: updatedItems, error: itemsError } = await supabase
-        .from(TABLES.ORCAMENTOS_ITENS)
+        .from(TABLES.PROPOSAL_ITEMS)
         .select('*, product:mod_estoque_produto(*)')
         .eq('quote_id', quote.id)
         .order('created_at', { ascending: true });
@@ -1552,6 +1678,8 @@ export function WoodQuotationModule() {
       const itemsToUse = updatedItems && updatedItems.length > 0 
         ? updatedItems 
         : (quote.quote_items || quote.mod_comercial_orcamentos_itens || []);
+      
+      let totalVolume = 0;
       
       const mappedItems = itemsToUse.map((item: any, index: number) => {
         let woodLength = undefined;
@@ -1568,6 +1696,12 @@ export function WoodQuotationModule() {
           woodLength: woodLength,
           quantity: item.quantity
         });
+
+        if (calculatedVol > 0) {
+          totalVolume += calculatedVol;
+        } else if (item.volume_m3) {
+          totalVolume += parseFloat(item.volume_m3) || 0;
+        }
 
         return {
           index: index + 1,
@@ -1606,6 +1740,8 @@ export function WoodQuotationModule() {
         seller_name: companyName, // Use fetched name
         created_at: format(new Date(quote.created_at), "dd/mm/yyyy HH:mm"),
         total_amount: (quote.total || quote.total_value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+        total_volume: totalVolume.toFixed(3),
+        total_volume_formatted: `${totalVolume.toFixed(3)} m³`,
       };
 
       // Select Template
@@ -2064,8 +2200,19 @@ export function WoodQuotationModule() {
     <div className="space-y-6">
       {/* Lista de Orçamentos */}
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Orçamentos Criados</CardTitle>
+          {userRole === 'superadmin' && (
+            <Button 
+              variant="destructive" 
+              size="sm" 
+              className="bg-red-800 hover:bg-red-900 text-white border-2 border-red-950 shadow-lg"
+              onClick={() => setShowDeleteAllConfirm(true)}
+            >
+              <ShieldAlert className="mr-2 h-4 w-4" />
+              NUKE: Excluir TUDO
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -2188,6 +2335,21 @@ export function WoodQuotationModule() {
                             >
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
+                            
+                            {userRole === 'superadmin' && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setQuoteToHardDelete(quote);
+                                    setShowHardDeleteConfirm(true);
+                                  }}
+                                  title="HARD DELETE (Limpeza Profunda)"
+                                  className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                                >
+                                  <Eraser className="h-4 w-4 text-red-700 dark:text-red-400 font-bold" />
+                                </Button>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
@@ -3266,6 +3428,74 @@ export function WoodQuotationModule() {
           )}
         </DialogContent>
       </Dialog>
+      <AlertDialog open={showHardDeleteConfirm} onOpenChange={setShowHardDeleteConfirm}>
+        <AlertDialogContent className="border-red-600 border-2">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-red-600 flex items-center gap-2">
+              <ShieldAlert className="h-6 w-6" />
+              CONFIRMAR HARD DELETE?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-foreground">
+              Esta ação é <span className="font-bold text-red-600">IRREVERSÍVEL</span>.
+              <br /><br />
+              Isso excluirá permanentemente:
+              <ul className="list-disc pl-5 mt-2 space-y-1">
+                <li>O Orçamento <strong>#{quoteToHardDelete?.id.slice(0, 8)}</strong></li>
+                <li>Todas as Ordens de Produção vinculadas</li>
+                <li>Todas as Transações Financeiras vinculadas</li>
+                <li>Todos os Itens do orçamento</li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setShowHardDeleteConfirm(false);
+              setQuoteToHardDelete(null);
+            }}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => quoteToHardDelete && hardDeleteQuoteMutation.mutate(quoteToHardDelete.id)}
+              className="bg-red-700 hover:bg-red-800 text-white"
+            >
+              SIM, DELETAR TUDO
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showDeleteAllConfirm} onOpenChange={setShowDeleteAllConfirm}>
+        <AlertDialogContent className="border-red-800 border-4 bg-red-50 dark:bg-red-950/30">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-red-800 dark:text-red-400 flex items-center gap-2 text-xl font-black uppercase">
+              <ShieldAlert className="h-8 w-8" />
+              PERIGO: DELETAR TODOS OS ORÇAMENTOS?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-foreground font-medium text-lg">
+              Você está prestes a excluir <span className="font-bold underline text-red-600">TODOS</span> os orçamentos de madeira do sistema.
+              <br /><br />
+              Isso limpará completamente o banco de dados de:
+              <ul className="list-disc pl-5 mt-2 space-y-1 font-normal text-base">
+                <li>Todos os orçamentos de madeira</li>
+                <li>Todas as ordens de produção de madeira</li>
+                <li>Todas as transações financeiras geradas por orçamentos</li>
+                <li>Todos os itens e históricos</li>
+              </ul>
+              <br />
+              <span className="font-bold text-red-600">NÃO HÁ COMO DESFAZER ESTA AÇÃO.</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowDeleteAllConfirm(false)}>
+              CANCELAR IMEDIATAMENTE
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => deleteAllQuotesMutation.mutate()}
+              className="bg-red-900 hover:bg-red-950 text-white font-black tracking-widest border-2 border-red-400"
+            >
+              EXECUTAR PROTOCOLO NUKE
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
