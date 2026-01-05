@@ -1165,7 +1165,9 @@ export function WoodQuotationModule() {
             dof_number: item.dof_number || null,
             dof_color_tag: item.dof_color_tag || null,
           }));
-          
+
+          // Validate existing production orders logic was correct, removing temporary logging if verified
+
           const { data: prodData, error: prodError } = await supabase
             .from(TABLES.PRODUCTION_ORDERS)
             .insert(productionItems)
@@ -1173,11 +1175,14 @@ export function WoodQuotationModule() {
           
           if (prodError) {
             console.error('[WoodQuotationModule] ❌ Erro ao criar ordem de produção:', prodError);
+            toast.error(`Erro ao criar ordem de produção: ${prodError.message}`);
             throw new Error(`Falha ao criar ordem de produção: ${prodError.message}`);
           }
 
-          console.log('[WoodQuotationModule] ✅ Ordens de produção criadas:', prodData?.length);
-
+          if (prodData) {
+             console.log('[WoodQuotationModule] ✅ Ordens de produção criadas:', prodData.length);
+             toast.success(`${prodData.length} ordens de produção criadas com sucesso!`);
+          }
 
           // Deduzir estoque por tamanho para produtos que usam esse sistema
           for (const item of quote.quote_items) {
@@ -1211,8 +1216,11 @@ export function WoodQuotationModule() {
           if (!existingFinancialEntry || existingFinancialEntry.length === 0) {
             // Buscar descrição das condições de pagamento
             let paymentTermsDescription = quote.payment_terms || 'A combinar';
-            if (quote.payment_terms && typeof quote.payment_terms === 'string' && quote.payment_terms.length < 100) {
-              // Se payment_terms é um ID, buscar descrição
+            
+            const isValidUUID = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+            if (quote.payment_terms && typeof quote.payment_terms === 'string' && quote.payment_terms.length < 100 && isValidUUID(quote.payment_terms)) {
+              // Se payment_terms é um ID VÁLIDO, buscar descrição
               const { data: paymentTermData } = await supabase
                 .from('payment_terms')
                 .select('description, name')
