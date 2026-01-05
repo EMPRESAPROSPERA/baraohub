@@ -1,17 +1,17 @@
-import { PageLayout } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/PageLayout";
+import { PageLayout } from "@/modules/financeiro/precificacao/nicho/moveis/components/PageLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Calculator, Database, Wrench } from "lucide-react";
-import { FurniturePricingCalculator } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/FurniturePricingCalculator";
-import { MaintenanceCalculator } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/MaintenanceCalculator";
-import { MaterialsManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/MaterialsManager";
-import { FurnitureModelsManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/FurnitureModelsManager";
-import { BOMManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/BOMManager";
-import { FurnitureWorkCentersManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/FurnitureWorkCentersManager";
-import { FurnitureOperationsManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/FurnitureOperationsManager";
-import { FurnitureRoutingsManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/FurnitureRoutingsManager";
-import { FurniturePricingPoliciesManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/FurniturePricingPoliciesManager";
-import { ServiceCatalogManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/ServiceCatalogManager";
-import { FurniturePriceListsManager } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-moveis/components/FurniturePriceListsManager";
+import { FurniturePricingCalculator } from "@/modules/financeiro/precificacao/nicho/moveis/components/FurniturePricingCalculator";
+import { MaintenanceCalculator } from "@/modules/financeiro/precificacao/nicho/moveis/components/MaintenanceCalculator";
+import { MaterialsManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/MaterialsManager";
+import { FurnitureModelsManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/FurnitureModelsManager";
+import { BOMManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/BOMManager";
+import { FurnitureWorkCentersManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/FurnitureWorkCentersManager";
+import { FurnitureOperationsManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/FurnitureOperationsManager";
+import { FurnitureRoutingsManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/FurnitureRoutingsManager";
+import { FurniturePricingPoliciesManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/FurniturePricingPoliciesManager";
+import { ServiceCatalogManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/ServiceCatalogManager";
+import { FurniturePriceListsManager } from "@/modules/financeiro/precificacao/nicho/moveis/components/FurniturePriceListsManager";
 
 const PrecificacaoMoveis = () => {
   return (

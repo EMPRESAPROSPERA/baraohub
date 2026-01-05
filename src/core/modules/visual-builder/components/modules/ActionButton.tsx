@@ -1,6 +1,6 @@
 import React from 'react';
 import { Play } from 'lucide-react';
-import { WorkflowTranslatorService } from '../../../../services/WorkflowTranslatorService';
+import { WorkflowTranslatorService } from '@/services/WorkflowTranslatorService';
 import { toast } from 'sonner'; 
 
 interface ActionButtonProps {

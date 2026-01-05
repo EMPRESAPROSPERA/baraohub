@@ -1,8 +1,8 @@
-import { PageLayout } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/PageLayout';
-import { PricingCalculator } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/PricingCalculator';
-import { CostProfilesManager } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/CostProfilesManager';
-import { PriceListsManager } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/PriceListsManager';
-import { BreakEvenAnalysis } from '@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/components/BreakEvenAnalysis';
+import { PageLayout } from '@/modules/financeiro/precificacao/nicho/madereira/components/PageLayout';
+import { PricingCalculator } from '@/modules/financeiro/precificacao/nicho/madereira/components/PricingCalculator';
+import { CostProfilesManager } from '@/modules/financeiro/precificacao/nicho/madereira/components/CostProfilesManager';
+import { PriceListsManager } from '@/modules/financeiro/precificacao/nicho/madereira/components/PriceListsManager';
+import { BreakEvenAnalysis } from '@/modules/financeiro/precificacao/nicho/madereira/components/BreakEvenAnalysis';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Calculator, Settings, DollarSign, TrendingUp } from 'lucide-react';
 
