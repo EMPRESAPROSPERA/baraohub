@@ -12,8 +12,14 @@ export const WoodSectionExtension = Node.create({
 
   addAttributes() {
     return {
-      layout: {
-        default: { marginTop: 0, marginBottom: 0, paddingTop: 20, paddingBottom: 20 },
+      paddingTop: {
+        default: 20,
+      },
+      paddingBottom: {
+        default: 20,
+      },
+      backgroundColor: {
+        default: 'transparent',
       },
     };
   },

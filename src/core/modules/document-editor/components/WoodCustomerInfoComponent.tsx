@@ -61,17 +61,7 @@ export const WoodCustomerInfoComponent = (props: NodeViewProps) => {
       {/* Divider */}
       <div className="border-b-2 border-black my-2 mt-4 opacity-10"></div>
 
-      {/* Delivery & Seller Row */}
-      <div className="flex justify-between items-center text-xs mt-4">
-          <div className="flex gap-2">
-              <span className="font-bold uppercase">Previsão de Entrega</span>
-              <span className="font-normal w-24 border-b border-zinc-400 text-center"> /  / </span>
-          </div>
-          <div className="flex gap-2">
-              <span className="font-bold uppercase">Vendedor(a):</span>
-              <span className="font-normal uppercase">{node.attrs.sellerName || '(000) -'}</span>
-          </div>
-      </div>
+      {/* Footer removed: Delivery and Salesperson are now separate modules */}
     </WoodBlockWrapper>
   );
 };

@@ -45,6 +45,18 @@ export const WoodEditorUtils = {
             case 'wood-order-info':
                 content = '<wood-order-info></wood-order-info>';
                 break;
+            case 'wood-order-number':
+                content = '<wood-order-number></wood-order-number>';
+                break;
+            case 'wood-order-date':
+                content = '<wood-order-date></wood-order-date>';
+                break;
+            case 'wood-delivery-forecast':
+                content = '<wood-delivery-forecast></wood-delivery-forecast>';
+                break;
+            case 'wood-salesperson':
+                content = '<wood-salesperson></wood-salesperson>';
+                break;
             case 'wood-page-break':
                 content = '<wood-page-break></wood-page-break>';
                 break;

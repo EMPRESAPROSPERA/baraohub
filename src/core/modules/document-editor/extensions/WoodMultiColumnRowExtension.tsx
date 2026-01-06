@@ -23,8 +23,11 @@ export const WoodMultiColumnRowExtension = Node.create({
             }
         },
       },
-      layout: {
-        default: { marginTop: 0, marginBottom: 0, paddingTop: 10, paddingBottom: 10 },
+      paddingTop: {
+        default: 10,
+      },
+      paddingBottom: {
+        default: 10,
       },
     };
   },

@@ -30,7 +30,10 @@ import { WoodMultiColumnRowExtension } from './extensions/WoodMultiColumnRowExte
 import { WoodColumnExtension } from './extensions/WoodColumnExtension';
 import { WoodPageBreakExtension } from './extensions/WoodPageBreakExtension';
 import { WoodTextExtension } from './extensions/WoodTextExtension';
-import { WoodOrderInfoExtension } from './extensions/WoodOrderInfoExtension';
+import { WoodOrderNumberExtension } from './extensions/WoodOrderNumberExtension';
+import { WoodOrderDateExtension } from './extensions/WoodOrderDateExtension';
+import { WoodDeliveryForecastExtension } from './extensions/WoodDeliveryForecastExtension';
+import { WoodSalespersonExtension } from './extensions/WoodSalespersonExtension';
 
 // Components
 import { WoodEditorSidebar } from './components/layout/WoodEditorSidebar';
@@ -67,7 +70,10 @@ export const SmartDocumentEditor = () => {
       WoodItemsTableExtension,
       WoodPageBreakExtension,
       WoodTextExtension,
-      WoodOrderInfoExtension,
+      WoodOrderNumberExtension,
+      WoodOrderDateExtension,
+      WoodDeliveryForecastExtension,
+      WoodSalespersonExtension,
       Dropcursor.configure({
         color: '#059669', // Emerald-600
         width: 4,
@@ -86,7 +92,8 @@ export const SmartDocumentEditor = () => {
                 <wood-company-details></wood-company-details>
             </wood-column>
             <wood-column>
-                <wood-order-info></wood-order-info>
+                <wood-order-number></wood-order-number>
+                <wood-order-date></wood-order-date>
             </wood-column>
         </wood-multi-column-row>
       </wood-section>
@@ -204,8 +211,10 @@ export const SmartDocumentEditor = () => {
             setActivePropertyPanel('wood-details');
         } else if (editor.isActive('woodCustomerInfo')) {
             setActivePropertyPanel('wood-customer-info');
-        } else if (editor.isActive('woodOrderInfo')) {
-            setActivePropertyPanel('wood-order-info');
+        } else if (editor.isActive('woodOrderNumber')) {
+            setActivePropertyPanel('wood-order-info'); // Reuse existing panel logic for now if applicable, or create new.
+        } else if (editor.isActive('woodOrderDate')) {
+             setActivePropertyPanel('wood-order-info');
         } else if (editor.isActive('woodItemsTable')) {
              setActivePropertyPanel('wood-table');
         } else {
