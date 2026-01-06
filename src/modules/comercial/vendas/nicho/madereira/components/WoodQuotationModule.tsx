@@ -34,7 +34,9 @@ import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
 import { generatePDFFromTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 import { PDFTemplateSelector } from "./PDFTemplateSelector";
-import { usePDFTemplates } from "../hooks/usePDFTemplates";
+import { usePDFTemplates, type SmartTemplateContent } from "../hooks/usePDFTemplates";
+import { pdf } from '@react-pdf/renderer';
+import { SmartPDFDocument } from "@/core/modules/document-editor/pdf-generator/SmartPDFRenderer";
 import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions, deductStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
 import type { StockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
 import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLoteSelector";
@@ -726,17 +728,48 @@ export function WoodQuotationModule() {
       };
 
       // 3. Select Template & Build Multi-Page
-      // Use DEFAULT_WOOD_QUOTE_TEMPLATE by default for previews/quotes
-      // Unless we are editing an Order? Assuming Quote for now.
-      // If user selected a template in UI, fetch it.
       let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
+      let isSmartTemplate = false;
+      let smartContent: SmartTemplateContent | null = null;
       
       if (selectedTemplateId && selectedTemplateId !== 'default') {
           const t = templates.find(t => t.id === selectedTemplateId);
-          if (t && t.content) templateToUse = t.content;
+          if (t) {
+              if (t.type === 'smart') {
+                  isSmartTemplate = true;
+                  smartContent = t.content as SmartTemplateContent;
+              } else if (t.content) {
+                  templateToUse = t.content;
+              }
+          }
       }
 
-      // Generate Multi-Page Template Structure
+      if (isSmartTemplate && smartContent) {
+           console.log('[WoodQuotationModule] 🧠 Generating Smart PDF');
+           const smartData = {
+               ...fullData,
+               items: mappedItems, // Flat list for Smart Renderer
+               quote: {
+                   number: fullData.order_number,
+                   date: fullData.created_at,
+                   total: fullData.total_amount,
+                   observations: fullData.notes
+               }
+           };
+
+           const blob = await pdf(
+                <SmartPDFDocument 
+                    content={smartContent} 
+                    data={smartData} 
+                />
+            ).toBlob();
+            
+            const url = URL.createObjectURL(blob);
+            setPreviewPdfUrl(url);
+            return;
+      }
+
+      // Generate Multi-Page Template Structure (Legacy)
       const multiPageTemplate = createMultiPageTemplate(templateToUse, mappedItems, logoBase64);
       
       // Add paged items to data
@@ -1000,6 +1033,47 @@ export function WoodQuotationModule() {
       let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
       if (quote.status === 'approved' || quote.status === 'won') {
           templateToUse = DEFAULT_WOOD_ORDER_TEMPLATE;
+      }
+      
+      // Check for Selected Template Override
+       let isSmartTemplate = false;
+       let smartContent: SmartTemplateContent | null = null;
+      
+      if (selectedTemplateId && selectedTemplateId !== 'default') {
+          const t = templates.find(t => t.id === selectedTemplateId);
+          if (t) {
+              if (t.type === 'smart') {
+                  isSmartTemplate = true;
+                  smartContent = t.content as SmartTemplateContent;
+              } else if (t.content) {
+                  templateToUse = t.content;
+              }
+          }
+      }
+
+      if (isSmartTemplate && smartContent) {
+            console.log('[WoodQuotationModule] 🧠 Generating Smart PDF (Existing Quote)');
+            const smartData = {
+                ...fullData,
+                items: mappedItems,
+                quote: {
+                    number: fullData.order_number,
+                    date: fullData.created_at,
+                    total: fullData.total_amount,
+                    observations: fullData.notes
+                }
+            };
+
+            const blob = await pdf(
+                <SmartPDFDocument 
+                    content={smartContent} 
+                    data={smartData} 
+                />
+            ).toBlob();
+            
+            const url = URL.createObjectURL(blob);
+            setPreviewPdfUrlForApproval(url);
+            return;
       }
 
       // Generate Multi-Page

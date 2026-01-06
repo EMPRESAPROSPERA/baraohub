@@ -58,7 +58,8 @@ import { PDFVectorParser } from '../utils/PDFVectorParser';
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
 import { Switch } from "@/core/ui/library/switch";
-import { PlusCircle, Trash } from "lucide-react";
+import { PlusCircle, Trash, RefreshCw } from "lucide-react";
+import { DEFAULT_WOOD_ORDER_TEMPLATE } from "../../../../modules/comercial/vendas/nicho/madereira/components/WoodDefaultTemplates";
 
 // Constants
 const A4_MM_WIDTH = 210;
@@ -521,16 +522,17 @@ export const PDFTemplateDesigner = () => {
     const imagePromises: Promise<void>[] = [];
 
     for (const el of elements) {
-        const left = (el.x || 0) * SCALE_FACTOR;
-        const top = (el.y || 0) * SCALE_FACTOR;
-        const width = (el.width || 20) * SCALE_FACTOR;
-        const height = (el.height || 20) * SCALE_FACTOR;
+        const left = (el.x ?? 0) * SCALE_FACTOR;
+        const top = (el.y ?? 0) * SCALE_FACTOR;
+        const width = (el.width ?? (el.type === 'text' ? 150 : 20)) * SCALE_FACTOR;
+        const height = (el.height ?? (el.type === 'text' ? 10 : 20)) * SCALE_FACTOR;
 
         let obj: any;
         if (el.type === 'text') {
+            const fontFam = el.fontFamily?.includes('Times') ? 'serif' : (el.fontFamily || 'Helvetica');
             obj = new Textbox(el.content || '', {
                 left, top, fontSize: ptToPx(el.fontSize || 12), fill: el.color || "#000000",
-                fontFamily: el.fontFamily || "Helvetica", width,
+                fontFamily: fontFam, width,
                 fontWeight: el.fontStyle?.includes('bold') ? 'bold' : 'normal',
                 fontStyle: el.fontStyle?.includes('italic') ? 'italic' : 'normal',
                 underline: !!el.fontStyle?.includes('underline'),
@@ -538,7 +540,15 @@ export const PDFTemplateDesigner = () => {
                 data: { type: 'text', id: el.id, name: el.name }
             });
         } else if (el.type === 'rect') {
-            obj = new Rect({ left, top, width, height, fill: el.color || "#cccccc", stroke: el.stroke || "#000000", strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, data: { type: 'rect', id: el.id, name: el.name } });
+            obj = new Rect({ 
+                left, top, width, height, 
+                fill: el.color || "#cccccc", 
+                stroke: el.stroke || "#000000", 
+                strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, 
+                rx: ((el as any).borderRadius || 0) * SCALE_FACTOR,
+                ry: ((el as any).borderRadius || 0) * SCALE_FACTOR,
+                data: { type: 'rect', id: el.id, name: el.name } 
+            });
         } else if (el.type === 'circle') {
             obj = new Circle({ left, top, radius: width/2, fill: el.color || "#cccccc", stroke: el.stroke || "#000000", strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, data: { type: 'circle', id: el.id, name: el.name } });
         } else if (el.type === 'line') {
@@ -564,7 +574,13 @@ export const PDFTemplateDesigner = () => {
                 });
             }
         } else if (el.type === 'table') {
-            obj = new Rect({ left, top, width: 180 * SCALE_FACTOR, height: 40 * SCALE_FACTOR, fill: "rgba(34, 139, 34, 0.1)", stroke: "#228b22", strokeWidth: 2, strokeDashArray: [5, 5], data: { type: 'table', id: el.id, name: el.name, cols: el.cols, showHeader: el.showHeader } });
+            obj = new Rect({ 
+                left, top, width: (el.width || 180) * SCALE_FACTOR, height: 40 * SCALE_FACTOR, 
+                fill: "rgba(34, 139, 34, 0.1)", stroke: "#228b22", strokeWidth: 2, strokeDashArray: [5, 5], 
+                rx: ((el as any).borderRadius || 0) * SCALE_FACTOR,
+                ry: ((el as any).borderRadius || 0) * SCALE_FACTOR,
+                data: { type: 'table', id: el.id, name: el.name, cols: el.cols, showHeader: el.showHeader } 
+            });
         } else if ((el.type === 'group' || el.type === 'folder') && el.objects) {
             // Nested Grouping
             const groupObjects: any[] = [];
@@ -1478,6 +1494,42 @@ export const PDFTemplateDesigner = () => {
       });
   };
 
+  const syncFromRecommended = async () => {
+      const canvas = fabricCanvasRef.current;
+      if (!canvas) return;
+
+      // Force Wood template for this synchronization task
+      const recommendedTemplate = DEFAULT_WOOD_ORDER_TEMPLATE;
+
+      if (!recommendedTemplate) {
+          toast({
+              title: "Aviso",
+              description: "Nenhum template recomendado encontrado para esta unidade.",
+              variant: "destructive"
+          });
+          return;
+      }
+
+      // Confirm with user
+      if (!confirm("Isso irá substituir todos os elementos atuais pelo design recomendado. Continuar?")) return;
+
+      canvas.clear();
+      // Restore background
+      const currentPage = pages[currentPageIndex];
+      await renderPaperBackground(canvas, orientation, pageSize, customWidth, customHeight, currentPage?.bgImage);
+      
+      // Load recommended elements
+      await loadElementsToCanvas(recommendedTemplate.elements || [], canvas);
+      
+      canvas.renderAll();
+      updateLayerList();
+      
+      toast({
+          title: "Sincronizado",
+          description: "Design recomendado aplicado com sucesso! Clique em 'Salvar' para persistir.",
+      });
+  };
+
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-zinc-950 text-foreground overflow-hidden animate-in fade-in duration-300 font-sans">
@@ -2021,6 +2073,22 @@ export const PDFTemplateDesigner = () => {
                                     <Button variant={orientation === 'portrait' ? 'secondary' : 'ghost'} size="sm" onClick={() => setOrientation('portrait')} className="h-7 text-[10px]">Retrato</Button>
                                     <Button variant={orientation === 'landscape' ? 'secondary' : 'ghost'} size="sm" onClick={() => setOrientation('landscape')} className="h-7 text-[10px]">Paisagem</Button>
                                 </div>
+                            </div>
+                        </section>
+                        <section className="space-y-4">
+                            <Label className="text-[10px] uppercase text-zinc-500 font-extrabold flex items-center justify-between">
+                                Sincronização
+                            </Label>
+                            <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-3">
+                                <p className="text-[10px] text-zinc-500 italic">Aplique o design pixel-perfect recomendado para sua unidade de negócio.</p>
+                                <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={syncFromRecommended}
+                                    className="w-full h-8 text-xs gap-2 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 text-emerald-400"
+                                >
+                                    <RefreshCw className="h-3.5 w-3.5" /> Sincronizar com Recomendado
+                                </Button>
                             </div>
                         </section>
                         <section className="space-y-4">

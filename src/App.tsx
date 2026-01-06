@@ -70,6 +70,7 @@ const WikiDocumentPage = lazy(() => import("@/core/modules/documentation/pages/W
 const PDFTemplateDesignerCore = lazy(() => import("@/core/modules/pdf-designer/components/PDFTemplateDesigner").then(m => ({ default: m.PDFTemplateDesigner })));
 const VisualBuilderPOC = lazy(() => import("@/pages/lab/builder-poc"));
 const VisualBuilderV1 = lazy(() => import("@/pages/lab/builder-v1"));
+const SmartDocumentEditorPage = lazy(() => import("@/core/modules/document-editor/SmartDocumentEditor").then(m => ({ default: m.SmartDocumentEditor })));
 
 // Loading component
 const PageLoader = () => (
@@ -383,6 +384,16 @@ const App = () => {
                     <Route path="/comercial/pdf-designer/:id" element={
                         <ProtectedRoute>
                            <PDFTemplateDesignerCore />
+                        </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/document-editor" element={
+                        <ProtectedRoute>
+                           <SmartDocumentEditorPage />
+                        </ProtectedRoute>
+                    } />
+                    <Route path="/comercial/document-editor/:id" element={
+                        <ProtectedRoute>
+                           <SmartDocumentEditorPage />
                         </ProtectedRoute>
                     } />
                     

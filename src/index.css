@@ -2,6 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+/* DIVI / DOC EDITOR PREVIEW MODE */
+.wood-preview-active .wood-action-toolbar,
+.wood-preview-active .wood-add-button,
+.wood-preview-active [data-drag-handle] {
+    display: none !important;
+}
+
+.wood-preview-active div[class*="border-dashed"] {
+    border-style: none !important;
+    background-color: transparent !important;
+}
+
+.wood-preview-active .border-2,
+.wood-preview-active .border,
+.wood-preview-active .ring-1,
+.wood-preview-active .ring-2 {
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Pagination Visualization */
+.wood-document-pages-container {
+    position: relative;
+    background-image: linear-gradient(to bottom, transparent 29.6cm, #f1f5f9 29.6cm, #f1f5f9 29.7cm, transparent 29.7cm);
+    background-size: 100% 29.7cm; /* A4 height */
+}
+
+.wood-document-pages-container::after {
+    content: "FIM DA PÁGINA";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 29.7cm;
+    font-size: 10px;
+    color: #cbd5e1;
+    font-weight: bold;
+    pointer-events: none;
+}
+
+/* Print Rules */
+@media print {
+    .wood-page-break-container {
+        page-break-after: always;
+        break-after: page;
+        height: 0;
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+    
+    wood-section, wood-multi-column-row {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+}
+
+wood-page-break {
+    display: block;
+}
+
+/* Drag & Drop Visuals */
+.ProseMirror-selectednode {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.wood-dragging {
+    opacity: 0.5;
+    border: 2px dashed var(--primary);
+}
+
+/* Ensure empty columns are drop targets */
+.ProseMirror .wood-column-empty {
+    min-height: 80px;
+    background-color: rgba(0,0,0,0.02);
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */
@@ -312,6 +389,27 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 217 91% 90%;
     --sidebar-border: 217 33% 17%;
     --sidebar-ring: 217 91% 60%;
+  }
+
+  /* Force Light Theme Utility (for Document Isolation) */
+  .theme-light {
+    --background: 0 0% 100%;
+    --foreground: 210 11% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 11% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 11% 15%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 210 11% 85%;
+    --secondary-foreground: 210 11% 15%;
+    --muted: 210 11% 96%;
+    --muted-foreground: 215 15% 45%;
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 98%;
+    --border: 210 11% 88%;
+    --input: 210 11% 96%;
+    --ring: 217 91% 60%;
   }
 }
 

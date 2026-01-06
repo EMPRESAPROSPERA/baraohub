@@ -1,15 +1,21 @@
 
 import { PDFTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 
-// Conversion helper: pt to mm
-// 1 pt = 0.352778 mm
-const pt2mm = (pt: number) => pt * 0.352778;
-
 // Layout Constants
-const MARGIN_X = 10.58; // 30pt
-const MARGIN_Y = 10.58; // 30pt
+const MARGIN_X = 10.58; 
 const PAGE_WIDTH = 210;
 const CONTENT_WIDTH = PAGE_WIDTH - (MARGIN_X * 2);
+
+// Master Spec Colors (Refined)
+const COLORS = {
+    institutional_green: "#2F5C34",
+    golden: "#A39060",
+    total_green: "#7DA33F",
+    label_grey: "#333333",
+    line_grey: "#CCCCCC",
+    group_beige: "#F2E6D0",
+    alt_beige: "#F9F6F0"
+};
 
 export const DEFAULT_WOOD_ORDER_TEMPLATE: PDFTemplate = {
     name: "Pedido Padrão - Madeireira",
@@ -18,532 +24,114 @@ export const DEFAULT_WOOD_ORDER_TEMPLATE: PDFTemplate = {
     pages: [{
         pageSize: "a4",
         elements: [
-            // --- HEADER ---
-            // 1. Logo Left
-            {
-                id: "logo",
-                type: "image",
-                x: MARGIN_X,
-                y: MARGIN_Y,
-                width: 25, // Adjusted size
-                height: 18,
-                src: "{{logo_url}}"
+            // Logo and Branding
+            { id: "logo", type: "image", x: MARGIN_X, y: 10.58, width: 45, height: 18, src: "{{logo_url}}" },
+            { 
+                id: "company_name", 
+                type: "text", 
+                content: "BARÃO DAS MADEIRAS LTDA", 
+                x: 0, y: 12, 
+                width: 210,
+                fontSize: 16, 
+                fontFamily: "Times-Bold",
+                textAlign: "center", 
+                color: "#222222" 
             },
-            // 2. Company Title Centered
-            {
-                id: "company_name",
-                type: "text",
-                content: "BARAO DAS MADEIRAS LTDA",
-                x: MARGIN_X,
-                y: MARGIN_Y + 5,
-                width: CONTENT_WIDTH,
-                fontSize: 16, // Larger
-                fontFamily: "Helvetica-Bold", // Serif in image? user said "perfect". Helvetica is safe default for PDF, standard looks serif-y. PDF lib font support limited.
-                textAlign: "center"
-            },
-            // 3. Order Info Right
-            {
-                id: "order_num_label",
-                type: "text",
-                content: "PEDIDO Nº {{order_number}}",
-                x: MARGIN_X,
-                y: MARGIN_Y + 15,
-                width: CONTENT_WIDTH,
-                fontSize: 10,
-                fontStyle: "bold",
-                textAlign: "right"
-            },
-            {
-                id: "emit_val",
-                type: "text",
-                content: "EMITIDO EM: {{created_at}}",
-                x: MARGIN_X,
-                y: MARGIN_Y + 20,
-                width: CONTENT_WIDTH,
-                fontSize: 9,
-                textAlign: "right"
-            },
-
-            // --- CUSTOMER FORM SECTION ---
-            // Lines are approx 6mm apart. 
-            // Start Y around 40mm
             
-            // Row 1: NOME (Full width)
-            {
-                id: "lbl_nome",
-                type: "text",
-                content: "NOME:",
-                x: MARGIN_X,
-                y: 40,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-            {
-                id: "val_nome",
-                type: "text",
-                content: "{{customer.name}}",
-                x: MARGIN_X + 15, // Offset for label
-                y: 40,
-                fontSize: 10
-            },
-            {
-                id: "line_nome",
-                type: "line",
-                x: MARGIN_X + 13,
-                y: 43,
-                width: 105, // ~60%
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 0.5
-            },
-            // FONE on same row right side
-            {
-                id: "lbl_fone",
-                type: "text",
-                content: "FONE:",
-                x: MARGIN_X + 122,
-                y: 40,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-             {
-                id: "val_fone",
-                type: "text",
-                content: "{{customer.phone}}",
-                x: MARGIN_X + 133,
-                y: 40,
-                fontSize: 10
-            },
-            {
-                id: "line_fone",
-                type: "line",
-                x: MARGIN_X + 133,
-                y: 43,
-                width: CONTENT_WIDTH - 133,
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 0.5
-            },
+            // Order Info (Aligned exactly as image)
+            { id: "order_num_label", type: "text", content: "PEDIDO Nº", x: 160, y: 19.5, width: 25, fontSize: 10, fontStyle: "bold", textAlign: "right" },
+            { id: "order_num_val", type: "text", content: "{{order_number}}", x: 185, y: 19, width: 14, fontSize: 12, fontStyle: "bold", color: COLORS.golden, textAlign: "right" },
+            { id: "emit_val", type: "text", content: "EMITIDO EM: {{created_at}}", x: MARGIN_X, y: 25, width: CONTENT_WIDTH, fontSize: 8.5, textAlign: "right" },
+            
+            // Customer Section (Pixel-Perfect Alignment)
+            { id: "lbl_nome", type: "text", content: "NOME:", x: MARGIN_X, y: 32, width: 20, fontSize: 9, fontStyle: "bold", color: COLORS.label_grey },
+            { id: "line_nome", type: "line", x: MARGIN_X + 11, y: 35, width: 110, height: 0, stroke: COLORS.line_grey, strokeWidth: 0.5 },
+            { id: "val_nome", type: "text", content: "{{customer.name}}", x: MARGIN_X + 12, y: 32, width: 108, fontSize: 10 },
 
+            { id: "lbl_fone", type: "text", content: "FONE:", x: 135.58, y: 32, width: 15, fontSize: 9, fontStyle: "bold", color: COLORS.label_grey },
+            { id: "line_fone", type: "line", x: 146.58, y: 35, width: 42, height: 0, stroke: COLORS.line_grey, strokeWidth: 0.5 },
+            { id: "val_fone", type: "text", content: "{{customer.phone}}", x: 147.58, y: 32, width: 40, fontSize: 10 },
 
-            // Row 2: ENDEREÇO | CEP
-            {
-                id: "lbl_end",
-                type: "text",
-                content: "ENDEREÇO:",
-                x: MARGIN_X,
-                y: 48,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-             {
-                id: "val_end",
-                type: "text",
-                content: "{{customer.address}}",
-                x: MARGIN_X + 20,
-                y: 48,
-                fontSize: 10
-            },
-            {
-                id: "line_end",
-                type: "line",
-                x: MARGIN_X + 20,
-                y: 51,
-                width: 98,
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 0.5
-            },
-            {
-                id: "lbl_cep",
-                type: "text",
-                content: "CEP:",
-                x: MARGIN_X + 122,
-                y: 48,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-            {
-                id: "val_cep",
-                type: "text",
-                content: "{{customer.zip_code}}",
-                x: MARGIN_X + 130,
-                y: 48,
-                fontSize: 10
-            },
-             {
-                id: "line_cep",
-                type: "line",
-                x: MARGIN_X + 130,
-                y: 51,
-                width: CONTENT_WIDTH - 130,
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 0.5
-            },
+            { id: "lbl_end", type: "text", content: "ENDEREÇO:", x: MARGIN_X, y: 39, width: 20, fontSize: 9, fontStyle: "bold", color: COLORS.label_grey },
+            { id: "line_end", type: "line", x: MARGIN_X + 17, y: 42, width: 104, height: 0, stroke: COLORS.line_grey, strokeWidth: 0.5 },
+            { id: "val_end", type: "text", content: "{{customer.address}}", x: MARGIN_X + 18, y: 39, width: 102, fontSize: 10 },
 
+            { id: "lbl_cep", type: "text", content: "CEP:", x: 135.58, y: 39, width: 15, fontSize: 9, fontStyle: "bold", color: COLORS.label_grey },
+            { id: "line_cep", type: "line", x: 142.58, y: 42, width: 46, height: 0, stroke: COLORS.line_grey, strokeWidth: 0.5 },
+            { id: "val_cep", type: "text", content: "{{customer.zip_code}}", x: 144.58, y: 39, width: 44, fontSize: 10 },
 
-            // Row 3: BAIRRO | CIDADE
-            {
-                id: "lbl_bairro",
-                type: "text",
-                content: "BAIRRO:",
-                x: MARGIN_X,
-                y: 56,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-            {
-                id: "val_bairro",
-                type: "text",
-                content: "{{customer.neighborhood}}",
-                x: MARGIN_X + 15,
-                y: 56,
-                fontSize: 10
-            },
-             {
-                id: "line_bairro",
-                type: "line",
-                x: MARGIN_X + 15,
-                y: 59,
-                width: 103,
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 0.5
-            },
-             {
-                id: "lbl_cidade",
-                type: "text",
-                content: "CIDADE:",
-                x: MARGIN_X + 122,
-                y: 56,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-            {
-                id: "val_cidade",
-                type: "text",
-                content: "{{customer.city}}",
-                x: MARGIN_X + 136,
-                y: 56,
-                fontSize: 10
-            },
-            {
-                id: "line_cidade",
-                type: "line",
-                x: MARGIN_X + 136,
-                y: 59,
-                width: CONTENT_WIDTH - 136,
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 0.5
-            },
+            { id: "lbl_bairro", type: "text", content: "BAIRRO:", x: MARGIN_X, y: 46, width: 20, fontSize: 9, fontStyle: "bold", color: COLORS.label_grey },
+            { id: "line_bairro", type: "line", x: MARGIN_X + 13, y: 49, width: 108, height: 0, stroke: COLORS.line_grey, strokeWidth: 0.5 },
+            { id: "val_bairro", type: "text", content: "{{customer.neighborhood}}", x: MARGIN_X + 14, y: 46, width: 106, fontSize: 10 },
 
-            // Row 4: REFERENCIA (Full width)
-            {
-                id: "lbl_ref",
-                type: "text",
-                content: "REFERENCIA:",
-                x: MARGIN_X,
-                y: 64,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-            // No Variable for Ref? using notes or empty for now.
-             {
-                id: "line_ref",
-                type: "line",
-                x: MARGIN_X + 22,
-                y: 67,
-                width: CONTENT_WIDTH - 22,
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 0.5
-            },
+            { id: "lbl_cidade", type: "text", content: "CIDADE:", x: 135.58, y: 46, width: 15, fontSize: 9, fontStyle: "bold", color: COLORS.label_grey },
+            { id: "line_cidade", type: "line", x: 148.58, y: 49, width: 40, height: 0, stroke: COLORS.line_grey, strokeWidth: 0.5 },
+            { id: "val_cidade", type: "text", content: "{{customer.city}}", x: 150.58, y: 46, width: 38, fontSize: 10 },
 
-            // Divider Line
-            {
-                id: "mid_div",
-                type: "line",
-                x: MARGIN_X,
-                y: 72,
-                width: CONTENT_WIDTH,
-                height: 0,
-                stroke: "#000000",
-                strokeWidth: 1
-            },
+            { id: "lbl_ref", type: "text", content: "REFERÊNCIA:", x: MARGIN_X, y: 53, width: 20, fontSize: 9, fontStyle: "bold", color: COLORS.label_grey },
+            { id: "line_ref", type: "line", x: MARGIN_X + 22, y: 56, width: 166, height: 0, stroke: COLORS.line_grey, strokeWidth: 0.5 },
+            { id: "val_ref", type: "text", content: "{{customer.reference}}", x: MARGIN_X + 23, y: 53, width: 164, fontSize: 10 },
 
-            // Delivery & Seller
-             {
-                id: "delivery_label",
-                type: "text",
-                content: "PREVISÃO DE ENTREGA   /   /",
-                x: MARGIN_X,
-                y: 76,
-                fontSize: 10,
-                fontStyle: "bold"
-            },
-            {
-                id: "seller_label",
-                type: "text",
-                content: "VENDEDOR(A): {{seller_name}}",
-                x: MARGIN_X + 100, // Right side
-                y: 76,
-                fontSize: 10,
-                fontStyle: "bold"
-            },
+            { id: "div_client", type: "line", x: MARGIN_X, y: 62, width: CONTENT_WIDTH, height: 0, stroke: COLORS.line_grey, strokeWidth: 1 },
+            
+            // Delivery / Seller
+            { id: "lbl_delivery", type: "text", content: "PREVISÃO DE ENTREGA   /   /", x: MARGIN_X, y: 66, width: 80, fontSize: 10, fontStyle: "bold" },
+            { id: "lbl_seller", type: "text", content: "VENDEDOR(A): {{seller_name}}", x: 110, y: 66, width: 89, fontSize: 10, fontStyle: "bold", textAlign: "right" },
 
-            // --- TABLE ---
+            // Items Table (Turbinado: Rounded Header & Categorized)
             {
                 id: "items_table",
                 type: "table",
                 x: MARGIN_X,
-                y: 82,
+                y: 74,
                 width: CONTENT_WIDTH,
                 groupBy: "category_name",
-                headerColor: "#1e4d2b", // Darker Forest Green match
-                verticalLines: true,     // Enable Vertical Lines
+                headerColor: COLORS.institutional_green,
+                groupBgColor: COLORS.group_beige,
+                altColor: COLORS.alt_beige,
+                verticalLines: true,
+                borderRadius: 2, 
                 cols: [
-                    { label: "CÓDIGO", width: 25 }, 
-                    { label: "DESCRIÇÃO DO PRODUTO", width: 85 }, 
-                    { label: "QUANTIDADE", width: 25 },
-                    { label: "UNITÁRIO", width: 20 },
-                    { label: "TOTAL", width: 20 },
-                    { label: "M3", width: 13.8 }
+                    { label: "CÓDIGO", width: 20 },
+                    { label: "DESCRIÇÃO DO PRODUTO", width: 95 },
+                    { label: "QUANTIDADE", width: 22 },
+                    { label: "UNITÁRIO", width: 18 },
+                    { label: "TOTAL", width: 18 },
+                    { label: "M3", width: 15.8 }
                 ],
                 tableData: {
                     dataKey: "items",
                     columns: ["product_code", "product_name", "quantity", "price", "total_price", "volume_m3"]
                 }
             },
-            
-            // --- FOOTER SECTION ---
-            // Assuming table ends around 200-220mm for now.
-            
-            // Payment Info Left
-            {
-                id: "pay_label",
-                type: "text",
-                content: "FORMA DE PAGAMENTO",
-                x: MARGIN_X,
-                y: 260,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-            {
-                id: "pay_val",
-                type: "text",
-                content: "{{payment_method}}.......................... R$ {{total_amount}}",
-                x: MARGIN_X,
-                y: 265,
-                fontSize: 10
-            },
 
-            // Totals Right
+            // Footer Section (Pixel-Perfect)
+            { id: "footer_line", type: "line", x: MARGIN_X, y: 260, width: CONTENT_WIDTH, height: 0, stroke: "#000000", strokeWidth: 1 },
+            { id: "lbl_pay", type: "text", content: "FORMA DE PAGAMENTO", x: MARGIN_X, y: 264, fontSize: 9, fontStyle: "bold" },
+            { id: "val_pay", type: "text", content: "{{payment_method}} ................... R$ {{total_amount}}", x: MARGIN_X, y: 268, width: 100, fontSize: 10, fontFamily: "Courier" },
             
-            // 1. Total Products
-            {
-                id: "lbl_tot_prod",
-                type: "text",
-                content: "TOTAL DOS PRODUTOS:",
-                x: MARGIN_X + 100,
-                y: 260,
-                width: 50,
-                textAlign: "right",
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-            {
-                id: "val_tot_prod",
-                type: "text",
-                content: "R$ {{total_amount}}",
-                x: MARGIN_X + 155,
-                y: 260,
-                width: 30,
-                textAlign: "right",
-                fontSize: 9
-            },
-
-            // 2. Total Order & Volume
-            {
-                id: "lbl_tot_order",
-                type: "text",
-                content: "TOTAL DO PEDIDO:",
-                x: MARGIN_X + 100,
-                y: 265,
-                width: 50,
-                textAlign: "right",
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-             {
-                id: "val_tot_order",
-                type: "text",
-                content: "R$ {{total_amount}}",
-                x: MARGIN_X + 155,
-                y: 265,
-                width: 30,
-                textAlign: "right",
-                fontSize: 9
-            },
-            // Volume next to it
-             {
-                id: "val_vol_total",
-                type: "text",
-                content: "{{total_volume_formatted}}",
-                x: MARGIN_X + 188, // Far right
-                y: 265,
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-
-            // 3. Total Paid Highlighted
-            // Green Box
-            {
-                id: "bg_tot_paid",
-                type: "rect",
-                x: MARGIN_X + 120, // Start a bit left of text
-                y: 270,
-                width: CONTENT_WIDTH - 120,
-                height: 6,
-                color: "#e1eec6", // Light green background #e1eec6 or similar. Wait, image shows text color green?
-                                  // No, image: "Total Pago: R$ 128,56" - Background seems light greyish/green, text bold.
-                                  // Let's look at the image again. bottom right. 
-                                  // "TOTAL PAGO:" is black. "R$ 128,56" is GREEN TEXT.
-                                  // Ah, wait. The user says "Green HIGHLIGHT".
-                                  // "TOTAL PAGO: (Green Text) R$ 128,56"
-                                  // Let's use a subtle background rect just in case, or just green text.
-                                  // Looking at the crop... "TOTAL PAGO:" is black/dark grey. The VALUE "R$ 128,56" is Dark Green.
-                                  // And there is a light background bar potentially across the whole footer or just that section?
-                                  // The image "uploaded_image..." has a slightly darker bar at the bottom.
-                                  // Let's implement Green Text for the Value and a light background Rect.
-            },
-             {
-                id: "lbl_tot_paid",
-                type: "text",
-                content: "TOTAL PAGO:",
-                x: MARGIN_X + 100,
-                y: 272,
-                width: 50,
-                textAlign: "right",
-                fontSize: 9, // Larger?
-                fontStyle: "bold",
-                color: "#888888" // Greyish label?
-            },
-             {
-                id: "val_tot_paid",
-                type: "text",
-                content: "R$ {{total_amount}}",
-                x: MARGIN_X + 155,
-                y: 272,
-                width: 30,
-                textAlign: "right",
-                fontSize: 11,
-                fontStyle: "bold",
-                color: "#228B22" // Green Value
-            }
+            { id: "lbl_tot_prod", type: "text", content: "TOTAL DOS PRODUTOS:", x: 130, y: 264, width: 35, textAlign: "right", fontSize: 9, fontStyle: "bold" },
+            { id: "val_tot_prod", type: "text", content: "R$ {{total_amount}}", x: 170.58, y: 264, width: 28, textAlign: "right", fontSize: 9 },
+            
+            { id: "lbl_tot_ped", type: "text", content: "TOTAL DO PEDIDO:", x: 130, y: 269, width: 35, textAlign: "right", fontSize: 9, fontStyle: "bold" },
+            { id: "val_tot_ped", type: "text", content: "R$ {{total_amount}}", x: 170.58, y: 269, width: 28, textAlign: "right", fontSize: 9 },
+            { id: "val_vol_ped", type: "text", content: "{{total_volume_formatted}}", x: 170.58, y: 274.5, width: 28, textAlign: "right", fontSize: 10, fontStyle: "bold" },
+            
+            { id: "lbl_tot_pago", type: "text", content: "TOTAL PAGO:", x: 130, y: 274, width: 35, textAlign: "right", fontSize: 11, fontStyle: "bold" },
+            { id: "val_tot_pago", type: "text", content: "R$ {{total_amount}}", x: 170.58, y: 274, width: 28, textAlign: "right", fontSize: 13, fontStyle: "bold", color: COLORS.total_green }
         ]
     }]
 };
 
 export const DEFAULT_WOOD_QUOTE_TEMPLATE: PDFTemplate = {
-    // Keep existing Quote Template or clone Order Template if they want both matching.
-    // User asked for "this image design". Usually applies to Orders.
-    // I will leave Quote as is for now unless asked, to save tokens/complexity, 
-    // or I can just copy the same design to Quote if reasonable.
-    // Let's enable the pixel perfect Order Template first.
+    ...DEFAULT_WOOD_ORDER_TEMPLATE,
     name: "Orçamento Padrão - Madeireira",
-    unit: "mm",
-    pageSize: "a4",
     pages: [{
-        pageSize: "a4",
-        elements: [
-             // Copying the new design structure for Quote as well, as it's likely they want consistency
-            {
-                id: "logo",
-                type: "image",
-                x: MARGIN_X,
-                y: MARGIN_Y,
-                width: 25,
-                height: 18,
-                src: "{{logo_url}}"
-            },
-            {
-                id: "company_name",
-                type: "text",
-                content: "BARAO DAS MADEIRAS LTDA",
-                x: MARGIN_X,
-                y: MARGIN_Y + 5,
-                width: CONTENT_WIDTH,
-                fontSize: 16, 
-                fontFamily: "Helvetica-Bold",
-                textAlign: "center"
-            },
-             {
-                id: "quote_label",
-                type: "text",
-                content: "ORÇAMENTO Nº {{order_number}}",
-                x: MARGIN_X,
-                y: MARGIN_Y + 15,
-                width: CONTENT_WIDTH,
-                fontSize: 10,
-                fontStyle: "bold",
-                textAlign: "right"
-            },
-            {
-                id: "emit_val",
-                type: "text",
-                content: "EMITIDO EM: {{created_at}}",
-                x: MARGIN_X,
-                y: MARGIN_Y + 20,
-                width: CONTENT_WIDTH,
-                fontSize: 9,
-                textAlign: "right"
-            },
-             // Items Table
-             {
-                id: "items_table",
-                type: "table",
-                x: MARGIN_X,
-                y: 82,
-                width: CONTENT_WIDTH,
-                groupBy: "category_name",
-                headerColor: "#228B22",
-                cols: [
-                    { label: "CÓDIGO", width: 25 },
-                    { label: "DESCRIÇÃO DO PRODUTO", width: 85 },
-                    { label: "QUANTIDADE", width: 25 },
-                    { label: "UNITÁRIO", width: 20 },
-                    { label: "TOTAL", width: 20 },
-                    { label: "M3", width: 13.8 }
-                ],
-                tableData: {
-                    dataKey: "items",
-                    columns: ["product_code", "product_name", "quantity", "price", "total_price", "volume_m3"]
-                }
-            },
-             // Totals
-            {
-                id: "lbl_tot_order",
-                type: "text",
-                content: "TOTAL DO ORÇAMENTO:",
-                x: MARGIN_X + 100,
-                y: 265,
-                width: 50,
-                textAlign: "right",
-                fontSize: 9,
-                fontStyle: "bold"
-            },
-             {
-                id: "val_tot_order",
-                type: "text",
-                content: "R$ {{total_amount}}",
-                x: MARGIN_X + 155,
-                y: 265,
-                width: 30,
-                textAlign: "right",
-                fontSize: 9
-            },
-        ]
+        ...DEFAULT_WOOD_ORDER_TEMPLATE.pages[0],
+        elements: DEFAULT_WOOD_ORDER_TEMPLATE.pages[0].elements.map(el => {
+            if (el.id === "order_num_label") return { ...el, content: "ORÇAMENTO Nº" };
+            if (el.id === "lbl_tot_ped") return { ...el, content: "TOTAL DO ORÇAMENTO:" };
+            return el;
+        })
     }]
 };

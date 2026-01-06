@@ -1,15 +1,24 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useEffect } from "react";
 import type { PDFTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 import { TABLES } from "@/core/utils/supabase-tables";
 
+export interface SmartTemplateContent {
+    type: 'doc';
+    attrs?: Record<string, any>;
+    content: unknown[];
+}
+
+export type TemplateType = 'canvas' | 'smart';
+
 export interface DBTemplate {
     id: string;
     name: string;
     description: string;
-    content: PDFTemplate;
+    content: PDFTemplate | SmartTemplateContent;
+    type?: TemplateType; // Optional for backward compatibility (default 'canvas')
     is_active: boolean;
     created_at?: string;
 }
@@ -21,15 +30,20 @@ export function usePDFTemplates() {
     const { data: templates = [], isLoading } = useQuery({
         queryKey: ["pdf-templates", companyData?.companyId],
         queryFn: async () => {
-            if (!companyData?.companyId) return [];
-            const { data, error } = await supabase
+             if (!companyData?.companyId) return [];
+             const { data, error } = await supabase
                 .from(TABLES.PDF_TEMPLATES)
                 .select('*')
                 .eq('hub_company_id', companyData.companyId)
                 .order('created_at', { ascending: false });
-
-            if (error) throw error;
-            return data as DBTemplate[];
+             
+             return (data || []).map((row: any) => {
+                 const type = (row.content as any)?._meta_type || 'canvas'; 
+                 return {
+                     ...row,
+                     type: type === 'smart' ? 'smart' : 'canvas'
+                 };
+             }) as DBTemplate[];
         },
         enabled: !!companyData?.companyId
     });
@@ -74,9 +88,44 @@ export function usePDFTemplates() {
         }
     });
 
+    const saveTemplate = useMutation({
+        mutationFn: async (template: Partial<DBTemplate>) => {
+            if (!companyData?.companyId) throw new Error("Empresa não identificada");
+            
+            const content = {
+                ...(template.content as unknown as Record<string, unknown> || {}),
+                _meta_type: template.type || 'smart'
+            };
+
+            // Remove 'type' and 'created_at' if they exist in the incoming template object
+            // to avoid sending them to Supabase (columns don't exist or shouldn't be updated)
+            const { type, created_at, ...templateFields } = template as any;
+
+            const payload = {
+                ...templateFields,
+                content,
+                hub_company_id: companyData.companyId,
+                updated_at: new Date().toISOString()
+            };
+
+            const { data, error } = await supabase
+                .from(TABLES.PDF_TEMPLATES)
+                .upsert(payload)
+                .select()
+                .single();
+
+            if (error) throw error;
+            return data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["pdf-templates"] });
+        }
+    });
+
     return {
         templates,
         isLoading,
-        deleteTemplate
+        deleteTemplate,
+        saveTemplate
     };
 }
