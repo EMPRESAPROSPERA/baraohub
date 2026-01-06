@@ -5,7 +5,7 @@ import { WoodCompanyLogoComponent } from '../components/WoodCompanyLogoComponent
 export const WoodCompanyLogoExtension = Node.create({
   name: 'woodCompanyLogo',
 
-  group: 'woodModule',
+  group: 'block',
 
   atom: true,
 

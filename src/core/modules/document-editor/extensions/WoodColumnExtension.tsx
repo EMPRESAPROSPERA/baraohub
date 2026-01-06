@@ -4,8 +4,9 @@ import { WoodColumnComponent } from '../components/WoodColumnComponent';
 
 export const WoodColumnExtension = Node.create({
   name: 'woodColumn',
+  group: 'block',
 
-  content: '(block | woodModule)*', // Allow any block or module, can be empty
+  content: 'block+', // Allow any block or module, can be empty
 
   draggable: false, // Columns themselves shouldn't be draggable, only the row
 

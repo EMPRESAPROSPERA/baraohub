@@ -5,7 +5,7 @@ import { WoodCompanyDetailsComponent } from '../components/WoodCompanyDetailsCom
 export const WoodCompanyDetailsExtension = Node.create({
   name: 'woodCompanyDetails',
 
-  group: 'woodModule',
+  group: 'block',
 
   atom: true,
 
@@ -24,7 +24,7 @@ export const WoodCompanyDetailsExtension = Node.create({
             fontSize: '24px', 
             fontWeight: 'bold', 
             color: '#27272a',
-            textAlign: 'center', 
+            textAlign: 'left', 
             textDecoration: 'none',
             fontFamily: 'serif'
         },
@@ -34,7 +34,7 @@ export const WoodCompanyDetailsExtension = Node.create({
             fontSize: '14px', 
             fontWeight: '500', 
             color: '#52525b',
-            textAlign: 'center', 
+            textAlign: 'left', 
             textDecoration: 'none',
             fontFamily: 'sans' 
         },

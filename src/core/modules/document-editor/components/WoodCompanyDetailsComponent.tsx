@@ -28,9 +28,9 @@ export const WoodCompanyDetailsComponent = (props: NodeViewProps) => {
             editor={props.editor}
             className="mb-2"
         >
-            <div className="flex justify-between items-start w-full border-b border-zinc-200 pb-2">
-                <div className="flex-1 px-4">
-                    <h1 style={tStyle} className="tracking-wide leading-tight px-2">
+            <div className="flex flex-col w-full h-full justify-center">
+                <div className="flex-1">
+                    <h1 style={tStyle} className="tracking-wide leading-tight">
                         {title || 'BARAO DAS MADEIRAS LTDA'}
                     </h1>
                     {subtitle && (
@@ -38,16 +38,6 @@ export const WoodCompanyDetailsComponent = (props: NodeViewProps) => {
                             {subtitle}
                         </div>
                     )}
-                </div>
-
-                <div className="w-[180px] text-right text-sm">
-                    <div className="mb-1">
-                        <span className="font-bold">PEDIDO Nº </span>
-                        <span className="text-amber-600 font-bold text-lg">0000004266</span>
-                    </div>
-                    <div className="text-xs text-zinc-500">
-                        EMITIDO EM: {new Date().toLocaleDateString()}
-                    </div>
                 </div>
             </div>
         </WoodBlockWrapper>

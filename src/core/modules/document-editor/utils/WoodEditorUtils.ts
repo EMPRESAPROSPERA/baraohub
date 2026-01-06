@@ -42,6 +42,9 @@ export const WoodEditorUtils = {
             case 'wood-items-table': // Internal node name
                 content = '<wood-items-table></wood-items-table>';
                 break;
+            case 'wood-order-info':
+                content = '<wood-order-info></wood-order-info>';
+                break;
             case 'wood-page-break':
                 content = '<wood-page-break></wood-page-break>';
                 break;

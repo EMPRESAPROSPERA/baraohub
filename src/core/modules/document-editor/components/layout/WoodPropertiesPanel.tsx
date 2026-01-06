@@ -6,10 +6,11 @@ import { WoodCompanyDetailsProperties } from '../properties/WoodCompanyDetailsPr
 import { WoodCustomerInfoProperties } from '../properties/WoodCustomerInfoProperties';
 import { WoodItemsTableProperties } from '../properties/WoodItemsTableProperties';
 import { WoodDocumentProperties } from '../properties/WoodDocumentProperties';
+import { WoodOrderInfoProperties } from '../properties/WoodOrderInfoProperties';
 
 interface WoodPropertiesPanelProps {
     editor: Editor | null;
-    activePanel: 'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table';
+    activePanel: 'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table' | 'wood-order-info';
 }
 
 export const WoodPropertiesPanel = ({ editor, activePanel }: WoodPropertiesPanelProps) => {
@@ -34,6 +35,8 @@ export const WoodPropertiesPanel = ({ editor, activePanel }: WoodPropertiesPanel
                         <WoodCustomerInfoProperties editor={editor} />
                     ) : activePanel === 'wood-doc' ? (
                         <WoodDocumentProperties editor={editor} />
+                    ) : activePanel === 'wood-order-info' ? (
+                        <WoodOrderInfoProperties editor={editor} />
                     ) : (
                     <div className="h-full flex flex-col items-center justify-center text-center opacity-50 space-y-2 p-4">
                         <MousePointer className="w-8 h-8 text-muted-foreground/40" />

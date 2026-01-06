@@ -42,4 +42,6 @@ export const WoodMultiColumnRowExtension = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(WoodMultiColumnRowCompo
+    return ReactNodeViewRenderer(WoodMultiColumnRowComponent);
+  },
+});

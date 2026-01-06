@@ -5,7 +5,7 @@ import { WoodCustomerInfoComponent } from '../components/WoodCustomerInfoCompone
 export const WoodCustomerInfoExtension = Node.create({
   name: 'woodCustomerInfo',
 
-  group: 'woodModule',
+  group: 'block',
 
   atom: true,
 

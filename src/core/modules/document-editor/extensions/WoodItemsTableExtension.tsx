@@ -5,7 +5,7 @@ import { WoodItemsTableComponent } from '../components/WoodItemsTableComponent';
 export const WoodItemsTableExtension = Node.create({
   name: 'woodItemsTable',
 
-  group: 'woodModule',
+  group: 'block',
 
   atom: true,
 

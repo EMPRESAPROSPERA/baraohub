@@ -30,10 +30,19 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
   const [paymentMethod, setPaymentMethod] = useState(node.attrs.paymentMethod || 'Dinheiro');
   const [paymentValue, setPaymentValue] = useState(node.attrs.paymentValue || 0);
 
-  // Sync state to Node attributes
+  // Sync state to Node attributes with deep check optimization
   useEffect(() => {
-      updateAttributes({ items, paymentMethod, paymentValue });
-  }, [items, paymentMethod, paymentValue]);
+     const currentAttrs = {
+         items: node.attrs.items,
+         paymentMethod: node.attrs.paymentMethod,
+         paymentValue: node.attrs.paymentValue
+     };
+     const newAttrs = { items, paymentMethod, paymentValue };
+     
+     if (JSON.stringify(currentAttrs) !== JSON.stringify(newAttrs)) {
+         updateAttributes(newAttrs);
+     }
+  });
 
   const updateItem = (index: number, field: keyof Item, value: any) => {
       const newItems = [...items];
@@ -54,11 +63,15 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
       return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
   };
 
-  const total = items.reduce((acc, item) => acc + (item.qty * item.unitPrice), 0);
-  const totalM3 = items.reduce((acc, item) => acc + item.m3, 0);
+  // Safety checks
+  const safeItems = Array.isArray(items) ? items : [];
+  const safeColumns = Array.isArray(columns) ? columns : [];
+
+  const total = safeItems.reduce((acc, item) => acc + ((item.qty || 0) * (item.unitPrice || 0)), 0);
+  const totalM3 = safeItems.reduce((acc, item) => acc + (item.m3 || 0), 0);
 
   // Helper to build grid-template-columns string
-  const gridTemplate = columns.map((c: any) => c.width).join(' ') + ' 30px'; // +30px for actions
+  const gridTemplate = safeColumns.map((c: any) => c.width || '1fr').join(' ') + ' 30px'; // +30px for actions
 
   return (
     <WoodBlockWrapper 
@@ -78,7 +91,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
                 className="grid text-white font-bold text-center items-center py-1 transition-colors"
                 style={{ gridTemplateColumns: gridTemplate, backgroundColor: themeColor }}
            >
-               {columns.map((col: any) => (
+               {safeColumns.map((col: any) => (
                    <div key={col.id} className="border-r border-white/20 h-full flex items-center justify-center px-1">
                        {col.label}
                    </div>
@@ -93,14 +106,14 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
                    PRODUTOS DIVERSOS - {totalM3.toFixed(4)}m3
                </div>
 
-               {items.map((item, index) => (
+               {safeItems.map((item, index) => (
                    <div 
                     key={item.id} 
                     className={`grid border-b border-zinc-200 items-center min-h-[28px] ${index % 2 === 0 ? 'bg-white' : 'bg-[#F9F9F7]'} hover:bg-emerald-50 transition-colors group`}
                     style={{ gridTemplateColumns: gridTemplate }}
                    >
                        {/* DYNAMIC ROW RENDERING BASED ON COLUMNS */}
-                       {columns.map((col: any) => {
+                       {safeColumns.map((col: any) => {
                            if (col.id === 'code') return (
                                <input key={col.id} className="w-full h-full bg-transparent px-2 text-center outline-none" value={item.code} onChange={(e) => updateItem(index, 'code', e.target.value)} />
                            );
@@ -118,7 +131,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
                            );
                            if (col.id === 'total') return (
                                 <div key={col.id} className="w-full h-full flex items-center justify-center px-2 text-right font-bold text-zinc-700">
-                                    {formatCurrency(item.qty * item.unitPrice)}
+                                    {formatCurrency((item.qty || 0) * (item.unitPrice || 0))}
                                 </div>
                            );
                             if (col.id === 'm3') return (

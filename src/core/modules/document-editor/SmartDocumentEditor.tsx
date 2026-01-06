@@ -30,6 +30,7 @@ import { WoodMultiColumnRowExtension } from './extensions/WoodMultiColumnRowExte
 import { WoodColumnExtension } from './extensions/WoodColumnExtension';
 import { WoodPageBreakExtension } from './extensions/WoodPageBreakExtension';
 import { WoodTextExtension } from './extensions/WoodTextExtension';
+import { WoodOrderInfoExtension } from './extensions/WoodOrderInfoExtension';
 
 // Components
 import { WoodEditorSidebar } from './components/layout/WoodEditorSidebar';
@@ -66,6 +67,7 @@ export const SmartDocumentEditor = () => {
       WoodItemsTableExtension,
       WoodPageBreakExtension,
       WoodTextExtension,
+      WoodOrderInfoExtension,
       Dropcursor.configure({
         color: '#059669', // Emerald-600
         width: 4,
@@ -79,9 +81,12 @@ export const SmartDocumentEditor = () => {
                 <wood-company-logo></wood-company-logo>
             </wood-column>
         </wood-multi-column-row>
-        <wood-multi-column-row columns="['100%']">
+        <wood-multi-column-row columns="['70%', '30%']">
             <wood-column>
                 <wood-company-details></wood-company-details>
+            </wood-column>
+            <wood-column>
+                <wood-order-info></wood-order-info>
             </wood-column>
         </wood-multi-column-row>
       </wood-section>
@@ -106,7 +111,7 @@ export const SmartDocumentEditor = () => {
     },
   });
 
-  const [activePropertyPanel, setActivePropertyPanel] = useState<'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table'>('none');
+  const [activePropertyPanel, setActivePropertyPanel] = useState<'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table' | 'wood-order-info'>('none');
 
   // Load template from DB if ID is present
   useEffect(() => {
@@ -199,6 +204,8 @@ export const SmartDocumentEditor = () => {
             setActivePropertyPanel('wood-details');
         } else if (editor.isActive('woodCustomerInfo')) {
             setActivePropertyPanel('wood-customer-info');
+        } else if (editor.isActive('woodOrderInfo')) {
+            setActivePropertyPanel('wood-order-info');
         } else if (editor.isActive('woodItemsTable')) {
              setActivePropertyPanel('wood-table');
         } else {
@@ -357,7 +364,6 @@ export const SmartDocumentEditor = () => {
                 style={docStyle}
                 onClick={(e) => {
                     e.stopPropagation();
-                    setActivePropertyPanel('wood-doc');
                 }}
               >
                    <EditorContent editor={editor} className="tiptap-editor-container" />

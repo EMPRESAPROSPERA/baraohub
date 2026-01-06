@@ -6,7 +6,7 @@ import { WoodTextComponent } from '../components/WoodTextComponent';
 export const WoodTextExtension = Node.create({
   name: 'woodText',
 
-  group: 'woodModule',
+  group: 'block',
 
   content: 'paragraph+',
 

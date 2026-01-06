@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
     Type, Image as ImageIcon, Contact, LayoutTemplate, Columns, Box, 
-    Table, Scissors, GripVertical 
+    Table, Scissors, GripVertical, FileText 
 } from 'lucide-react';
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Editor } from '@tiptap/react';
@@ -55,6 +55,7 @@ export const WoodEditorSidebar = ({ editor }: WoodEditorSidebarProps) => {
                 { id: 'wood-customer-info', icon: Contact, label: 'Dados do Cliente', type: 'wood-customer-info' },
                 { id: 'wood-table', icon: Table, label: 'Tabela de Itens', type: 'wood-table' },
                 { id: 'wood-page-break', icon: Scissors, label: 'Quebra de Página', type: 'wood-page-break' },
+                { id: 'wood-order-info', icon: FileText, label: 'Info do Pedido', type: 'wood-order-info' },
                 { id: 'text-block', icon: Type, label: 'Bloco de Texto', type: 'text-block' },
             ]
         };
