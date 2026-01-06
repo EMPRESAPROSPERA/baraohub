@@ -118,7 +118,7 @@ export const SmartDocumentEditor = () => {
     },
   });
 
-  const [activePropertyPanel, setActivePropertyPanel] = useState<'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table' | 'wood-order-info'>('none');
+  const [activePropertyPanel, setActivePropertyPanel] = useState<'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table' | 'wood-order-info' | 'wood-section' | 'wood-row'>('none');
 
   // Load template from DB if ID is present
   useEffect(() => {
@@ -215,6 +215,10 @@ export const SmartDocumentEditor = () => {
             setActivePropertyPanel('wood-order-info'); // Reuse existing panel logic for now if applicable, or create new.
         } else if (editor.isActive('woodOrderDate')) {
              setActivePropertyPanel('wood-order-info');
+        } else if (editor.isActive('woodMultiColumnRow')) {
+             setActivePropertyPanel('wood-row');
+        } else if (editor.isActive('woodSection')) {
+             setActivePropertyPanel('wood-section');
         } else if (editor.isActive('woodItemsTable')) {
              setActivePropertyPanel('wood-table');
         } else {

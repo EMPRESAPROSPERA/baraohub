@@ -7,10 +7,12 @@ import { WoodCustomerInfoProperties } from '../properties/WoodCustomerInfoProper
 import { WoodItemsTableProperties } from '../properties/WoodItemsTableProperties';
 import { WoodDocumentProperties } from '../properties/WoodDocumentProperties';
 import { WoodOrderInfoProperties } from '../properties/WoodOrderInfoProperties';
+import { WoodSectionProperties } from '../properties/WoodSectionProperties';
+import { WoodRowProperties } from '../properties/WoodRowProperties';
 
 interface WoodPropertiesPanelProps {
     editor: Editor | null;
-    activePanel: 'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table' | 'wood-order-info';
+    activePanel: 'none' | 'wood-doc' | 'wood-logo' | 'wood-details' | 'wood-customer-info' | 'wood-table' | 'wood-order-info' | 'wood-section' | 'wood-row';
 }
 
 export const WoodPropertiesPanel = ({ editor, activePanel }: WoodPropertiesPanelProps) => {
@@ -37,6 +39,10 @@ export const WoodPropertiesPanel = ({ editor, activePanel }: WoodPropertiesPanel
                         <WoodDocumentProperties editor={editor} />
                     ) : activePanel === 'wood-order-info' ? (
                         <WoodOrderInfoProperties editor={editor} />
+                    ) : activePanel === 'wood-section' ? (
+                        <WoodSectionProperties editor={editor} />
+                    ) : activePanel === 'wood-row' ? (
+                        <WoodRowProperties editor={editor} />
                     ) : (
                     <div className="h-full flex flex-col items-center justify-center text-center opacity-50 space-y-2 p-4">
                         <MousePointer className="w-8 h-8 text-muted-foreground/40" />

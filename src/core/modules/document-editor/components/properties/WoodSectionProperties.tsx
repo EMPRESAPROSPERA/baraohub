@@ -1,6 +1,6 @@
 import React from 'react';
 import { Editor } from '@tiptap/react';
-import { Settings2, Paintbucket } from 'lucide-react';
+import { Settings2, PaintBucket } from 'lucide-react';
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 interface WoodSectionPropertiesProps {
@@ -10,7 +10,11 @@ interface WoodSectionPropertiesProps {
 export const WoodSectionProperties = ({ editor }: WoodSectionPropertiesProps) => {
     if (!editor) return null;
 
-    const { paddingTop, paddingBottom, backgroundColor } = editor.getAttributes('woodSection');
+    const { 
+        paddingTop, paddingBottom, paddingLeft, paddingRight,
+        marginTop, marginBottom, marginLeft, marginRight,
+        backgroundColor 
+    } = editor.getAttributes('woodSection');
 
     const updateAttribute = (attr: string, value: any) => {
         editor.chain().focus().updateAttributes('woodSection', { [attr]: value }).run();
@@ -27,7 +31,7 @@ export const WoodSectionProperties = ({ editor }: WoodSectionPropertiesProps) =>
                     </span>
                     <h3 className="font-semibold text-sm text-zinc-800">Seção</h3>
                 </div>
-                <p className="text-xs text-muted-foreground">Estize o contêiner da seção.</p>
+                <p className="text-xs text-muted-foreground">Estilize o contêiner da seção.</p>
             </div>
 
             <ScrollArea className="flex-1">
@@ -35,7 +39,7 @@ export const WoodSectionProperties = ({ editor }: WoodSectionPropertiesProps) =>
                     {/* Background Color */}
                     <div className="space-y-3">
                         <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1">
-                            <Paintbucket size={12} /> Fundo
+                            <PaintBucket size={12} /> Fundo
                         </label>
                         <div className="grid grid-cols-4 gap-2">
                              {colors.map(color => (
@@ -56,27 +60,53 @@ export const WoodSectionProperties = ({ editor }: WoodSectionPropertiesProps) =>
                     </div>
 
                     {/* Spacing */}
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                         <label className="text-xs font-medium text-zinc-500 uppercase tracking-wider">Espaçamento (px)</label>
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label className="text-[10px] text-zinc-400 mb-1.5 block">Topo</label>
-                                <input 
-                                    type="number" 
-                                    value={paddingTop}
-                                    onChange={(e) => updateAttribute('paddingTop', parseInt(e.target.value) || 0)}
-                                    className="w-full text-xs border border-zinc-200 rounded px-2 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="text-[10px] text-zinc-400 mb-1.5 block">Base</label>
-                                <input 
-                                    type="number" 
-                                    value={paddingBottom}
-                                    onChange={(e) => updateAttribute('paddingBottom', parseInt(e.target.value) || 0)}
-                                    className="w-full text-xs border border-zinc-200 rounded px-2 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
-                                />
-                            </div>
+                        
+                        {/* Margins */}
+                        <div className="bg-orange-50/50 p-2 rounded border border-orange-100">
+                             <label className="text-[10px] font-bold text-orange-400 mb-2 block uppercase">Margem Ext.</label>
+                             <div className="grid grid-cols-2 gap-2">
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Topo</label>
+                                    <input type="number" value={marginTop} onChange={(e) => updateAttribute('marginTop', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Base</label>
+                                    <input type="number" value={marginBottom} onChange={(e) => updateAttribute('marginBottom', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Esq</label>
+                                    <input type="number" value={marginLeft} onChange={(e) => updateAttribute('marginLeft', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Dir</label>
+                                    <input type="number" value={marginRight} onChange={(e) => updateAttribute('marginRight', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                             </div>
+                        </div>
+
+                        {/* Padding */}
+                        <div className="bg-blue-50/50 p-2 rounded border border-blue-100">
+                             <label className="text-[10px] font-bold text-blue-400 mb-2 block uppercase">Preenchimento Int.</label>
+                             <div className="grid grid-cols-2 gap-2">
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Topo</label>
+                                    <input type="number" value={paddingTop} onChange={(e) => updateAttribute('paddingTop', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Base</label>
+                                    <input type="number" value={paddingBottom} onChange={(e) => updateAttribute('paddingBottom', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Esq</label>
+                                    <input type="number" value={paddingLeft} onChange={(e) => updateAttribute('paddingLeft', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] text-zinc-400">Dir</label>
+                                    <input type="number" value={paddingRight} onChange={(e) => updateAttribute('paddingRight', parseInt(e.target.value) || 0)} className="w-full text-xs border border-zinc-200 rounded px-1 py-1" />
+                                </div>
+                             </div>
                         </div>
                     </div>
                 </div>

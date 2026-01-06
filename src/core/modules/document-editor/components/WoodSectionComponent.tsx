@@ -7,12 +7,21 @@ export const WoodSectionComponent = (props: NodeViewProps) => {
     const selected = props.selected;
     const [showSettings, setShowSettings] = React.useState(false);
 
-    // Divi-like styling
-    const { paddingTop, paddingBottom, backgroundColor } = node.attrs;
+    const { 
+        paddingTop, paddingBottom, paddingLeft, paddingRight,
+        marginTop, marginBottom, marginLeft, marginRight,
+        backgroundColor 
+    } = node.attrs;
 
     return (
         <NodeViewWrapper 
-            className={`relative group mb-8 min-h-[50px] transition-all border-2 border-transparent rounded-sm ${selected ? 'border-[#2ea3f2] z-30 ring-1 ring-[#2ea3f2]/20' : 'hover:border-[#2ea3f2]/30 z-10'}`}
+            className={`relative group transition-all border-2 border-transparent rounded-sm ${selected ? 'border-[#2ea3f2] z-30 ring-1 ring-[#2ea3f2]/20' : 'hover:border-[#2ea3f2]/30 z-10'}`}
+            style={{
+                marginTop: `${marginTop}px`,
+                marginBottom: `${marginBottom}px`,
+                marginLeft: `${marginLeft}px`,
+                marginRight: `${marginRight}px`,
+            }}
         >
             {/* Divi-style Toolbar (Blue) - Left Aligned */}
             <div className={`transition-opacity duration-200 ${selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
@@ -27,13 +36,13 @@ export const WoodSectionComponent = (props: NodeViewProps) => {
                     onDelete={deleteNode}
                 />
             </div>
-
-            {/* Content Container with Dynamic Styles */}
             <div 
-                className="relative pl-2 pr-2"
+                className="relative"
                 style={{
                     paddingTop: `${paddingTop}px`,
                     paddingBottom: `${paddingBottom}px`,
+                    paddingLeft: `${paddingLeft}px`,
+                    paddingRight: `${paddingRight}px`,
                     backgroundColor: backgroundColor === 'transparent' ? 'rgba(255,255,255,0.5)' : backgroundColor
                 }}
             >

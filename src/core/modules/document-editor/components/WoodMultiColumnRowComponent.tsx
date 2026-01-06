@@ -76,7 +76,7 @@ export const WoodMultiColumnRowComponent = (props: NodeViewProps) => {
 
     return (
         <NodeViewWrapper 
-            className={`relative group/row my-4 transition-all border-2 border-transparent rounded-sm ${selected ? 'border-[#39c65d] ring-1 ring-[#39c65d]/20' : 'hover:border-[#39c65d]/50'} ${isMenuOpen ? 'z-[100]' : 'z-[40] hover:z-[70] focus-within:z-[100]'}`}
+            className={`relative group/row transition-all border-2 border-transparent rounded-sm ${selected ? 'border-[#39c65d] ring-1 ring-[#39c65d]/20' : 'hover:border-[#39c65d]/50'} ${isMenuOpen ? 'z-[100]' : 'z-[40] hover:z-[70] focus-within:z-[100]'}`}
         >
              {/* Divi-style Toolbar (Green) - Offset Left 30px */}
              <div className={`transition-opacity duration-200 ${selected ? 'opacity-100' : 'opacity-0 group-hover/row:opacity-100'}`}>
@@ -161,14 +161,24 @@ export const WoodMultiColumnRowComponent = (props: NodeViewProps) => {
                     // Pass the calculated columns as a CSS variable for the child to use
                     '--wood-cols': (Array.isArray(columns) ? columns : ['1fr', '1fr'])
                         .map((w: string) => w.endsWith('%') ? `${w}` : w)
-                        .join(' ')
+                        .join(' '),
+                    '--wood-mt': `${node.attrs.marginTop || 0}px`,
+                    '--wood-mb': `${node.attrs.marginBottom || 0}px`,
+                    '--wood-ml': `${node.attrs.marginLeft || 0}px`,
+                    '--wood-mr': `${node.attrs.marginRight || 0}px`,
                 } as React.CSSProperties}
             >
                 <style>{`
                     [data-node-view-content-react] {
                         grid-template-columns: var(--wood-cols);
-                        padding-top: ${node.attrs.paddingTop || 10}px;
-                        padding-bottom: ${node.attrs.paddingBottom || 10}px;
+                        padding-top: ${node.attrs.paddingTop || 0}px;
+                        padding-bottom: ${node.attrs.paddingBottom || 0}px;
+                        padding-left: ${node.attrs.paddingLeft || 0}px;
+                        padding-right: ${node.attrs.paddingRight || 0}px;
+                        margin-top: var(--wood-mt);
+                        margin-bottom: var(--wood-mb);
+                        margin-left: var(--wood-ml);
+                        margin-right: var(--wood-mr);
                     }
                 `}</style>
                  <NodeViewContent className="contents" />
