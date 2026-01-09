@@ -1,116 +1,203 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Type, Image as ImageIcon, Briefcase, FileText, UserSquare2, Table, LayoutTemplate, X, Building2 } from 'lucide-react';
+import { 
+    Type, Image as ImageIcon, Box, Building2, Search, Calendar, Hash, Truck, User, LayoutGrid, ShoppingCart, X
+} from 'lucide-react';
+
 
 interface WoodModulePickerProps {
     onSelect: (html: string) => void;
     onClose: () => void;
-    anchorElement: HTMLElement | null;
 }
 
-export const WoodModulePicker = ({ onSelect, onClose, anchorElement }: WoodModulePickerProps) => {
-    const [coords, setCoords] = useState({ top: 0, left: 0 });
-
-    useEffect(() => {
-        if (anchorElement) {
-            const updatePosition = () => {
-                 const rect = anchorElement.getBoundingClientRect();
-                 // Center below the anchor (Fixed positioning relative to viewport)
-                 const menuWidth = 256; // w-64 = 16rem = 256px
-                 const left = rect.left + (rect.width / 2) - (menuWidth / 2);
-                 const top = rect.bottom + 8; // 8px gap
-                 
-                 // Basic boundary check (keep away from edges if needed)
-                 // For now simple positioning
-                 setCoords({ top, left });
-            };
-
-            updatePosition();
-            // Update on scroll/resize could be added here if needed, but menu is usually transient
-            window.addEventListener('scroll', updatePosition, true);
-            window.addEventListener('resize', updatePosition);
-            
-            return () => {
-                window.removeEventListener('scroll', updatePosition, true);
-                window.removeEventListener('resize', updatePosition);
-            }
-        }
-    }, [anchorElement]);
+export const WoodModulePicker = ({ onSelect, onClose }: WoodModulePickerProps) => {
+    const [searchTerm, setSearchTerm] = useState("");
+    const [activeCategory, setActiveCategory] = useState<'all' | 'content' | 'layout' | 'commerce'>('all');
 
     const modules = [
         { 
-            label: 'Bloco de Texto', 
+            label: 'Texto', 
             icon: Type, 
             html: '<wood-text><p>Novo Texto</p></wood-text>',
-            desc: 'Adiciona um parágrafo de texto simples.'
+            desc: 'Adiciona um bloco de texto rico.',
+            cat: 'content'
+        },
+        // ... (preserving existing modules list logic)
+        { 
+            label: 'Imagem', 
+            icon: ImageIcon, 
+            html: '<wood-text><img src="https://via.placeholder.com/300" /></wood-text>', 
+            desc: 'Adicione uma imagem ao documento.',
+            cat: 'content'
+        },
+        { 
+            label: 'Separador', 
+            icon: Box, 
+            html: '<wood-text><hr/></wood-text>', 
+            desc: 'Linha horizontal divisória.',
+            cat: 'layout'
         },
         { 
             label: 'Logo da Empresa', 
-            icon: ImageIcon, 
+            icon: Building2, 
             html: '<wood-company-logo></wood-company-logo>',
-            desc: 'Exibe o logo da empresa configurado.'
+            desc: 'Exibe o logo configurado nas opções.',
+            cat: 'content'
         },
         { 
             label: 'Detalhes da Empresa', 
             icon: Building2, 
             html: '<wood-company-details></wood-company-details>',
-            desc: 'Nome, CNPJ, Endereço e Contato.'
+            desc: 'Nome, CNPJ e endereço da empresa.',
+            cat: 'content'
         },
         { 
-            label: 'Cabeçalho da Empresa', 
-            icon: LayoutTemplate, 
-            html: '<wood-company-header></wood-company-header>',
-            desc: 'Cabeçalho completo com logo e detalhes.'
-        },
-        { 
-            label: 'Info. do Cliente', 
-            icon: UserSquare2, 
+            label: 'Info do Cliente', 
+            icon: User, 
             html: '<wood-customer-info></wood-customer-info>',
-            desc: 'Nome e email do cliente.'
+            desc: 'Dados do cliente do orçamento.',
+            cat: 'content'
         },
         { 
             label: 'Tabela de Itens', 
-            icon: Table, 
+            icon: LayoutGrid, 
             html: '<wood-items-table></wood-items-table>',
-            desc: 'Lista de produtos/serviços do orçamento.'
+            desc: 'Lista de produtos dinâmica e calculada.',
+            cat: 'commerce'
+        },
+         { 
+            label: 'Número do Pedido', 
+            icon: Hash, 
+            html: '<wood-order-number></wood-order-number>',
+            desc: 'Número único de identificação.',
+            cat: 'commerce'
+        },
+        { 
+            label: 'Data do Pedido', 
+            icon: Calendar, 
+            html: '<wood-order-date></wood-order-date>',
+            desc: 'Data de emissão da proposta.',
+            cat: 'commerce'
+        },
+        { 
+            label: 'Previsão de Entrega', 
+            icon: Truck, 
+            html: '<wood-delivery-forecast></wood-delivery-forecast>',
+            desc: 'Data estimada para entrega.',
+            cat: 'commerce'
+        },
+        { 
+            label: 'Vendedor', 
+            icon: User, 
+            html: '<wood-salesperson></wood-salesperson>',
+            desc: 'Nome do vendedor responsável.',
+            cat: 'commerce'
         },
     ];
 
+    const filteredModules = useMemo(() => {
+        return modules.filter(m => {
+            const matchesSearch = m.label.toLowerCase().includes(searchTerm.toLowerCase()) || m.desc.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesCategory = activeCategory === 'all' || m.cat === activeCategory;
+            return matchesSearch && matchesCategory;
+        });
+    }, [modules, searchTerm, activeCategory]);
+
+    // Handle Esc
+    useEffect(() => {
+        const handleEsc = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        }
+        window.addEventListener('keydown', handleEsc);
+        return () => window.removeEventListener('keydown', handleEsc);
+    }, [onClose]);
+
+    // Focus input
+    useEffect(() => {
+        const input = document.getElementById('wood-module-search');
+        if (input) input.focus();
+    }, []);
+
+    const CategoryTab = ({ id, label }: any) => (
+        <button 
+            onClick={() => setActiveCategory(id)}
+            className={`et-vb-library-filter-button ${activeCategory === id ? 'et-vb-active' : ''}`}
+        >
+            {label}
+        </button>
+    )
+
     return createPortal(
-        <>
-            {/* Invisible backdrop to close on click outside */}
-            <div className="fixed inset-0 z-[99998]" onClick={onClose}></div>
-            
-            <div 
-                className="fixed w-64 bg-white shadow-2xl border border-zinc-200 rounded-lg overflow-hidden z-[99999] animate-in fade-in zoom-in-95 duration-200" 
-                style={{ top: coords.top, left: coords.left }}
-                onClick={e => e.stopPropagation()}
-            >
-                <div className="flex justify-between items-center p-2 border-b border-zinc-100 bg-zinc-50">
-                    <span className="text-xs font-bold text-zinc-600">Novo Módulo</span>
-                    <button onClick={onClose} className="text-zinc-400 hover:text-red-500">
-                        <X size={12} />
-                    </button>
+        <div className="et-vb-modal-wrapper" style={{ zIndex: 100000 }}>
+             <div className="et-vb-modal-overlay" onClick={onClose} />
+             <div className="et-vb-modal et-vb-modal-library et-vb-modal-settings--enabled">
+                
+                {/* Header */}
+                <div className="et-vb-modal-header">
+                     <span className="et-vb-modal-title">Inserir Módulo</span>
+                     
+                     <div className="et-vb-modal-window-controls">
+                         <button className="et-vb-button-icon et-vb-modal-close" onClick={onClose}>
+                             <X size={18} />
+                         </button>
+                     </div>
                 </div>
-                <div className="p-1 grid gap-1 max-h-64 overflow-y-auto">
-                    {modules.map((mod, i) => (
-                        <button 
-                            key={i}
-                            onClick={() => onSelect(mod.html)}
-                            className="flex items-start gap-2 p-2 text-xs hover:bg-zinc-100 rounded w-full text-left transition-colors text-zinc-700 group"
-                        >
-                            <div className="p-1.5 bg-zinc-200 rounded text-zinc-500 group-hover:bg-[#39c65d] group-hover:text-white transition-colors">
-                                <mod.icon size={14} />
-                            </div>
-                            <div>
-                                <div className="font-semibold">{mod.label}</div>
-                                <div className="text-[10px] text-zinc-400 leading-tight mt-0.5">{mod.desc}</div>
-                            </div>
-                        </button>
-                    ))}
+
+                {/* Subheader / Tabs */}
+                <div className="et-vb-library-filters" style={{ padding: '16px 24px', borderBottom: '1px solid #e1e3e8', display: 'flex', flexDirection: 'column', gap: '16px', backgroundColor: '#F6F7FB' }}>
+                     
+                     {/* Search */}
+                     <div className="et-vb-field-input-wrapper">
+                         <Search className="et-vb-field-icon" size={16} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }} />
+                         <input 
+                            id="wood-module-search"
+                            type="text" 
+                            className="et-vb-field-input" 
+                            placeholder="Pesquisar..." 
+                            value={searchTerm}
+                            onChange={e => setSearchTerm(e.target.value)}
+                            style={{ paddingLeft: 32 }}
+                        />
+                     </div>
+
+                    {/* Tabs */}
+                    <div className="et-vb-library-filter-groups">
+                         <div className="et-vb-library-filter-group" style={{ display: 'flex', gap: 4 }}>
+                            <CategoryTab id="all" label="Todos" />
+                            <CategoryTab id="content" label="Conteúdo" />
+                            <CategoryTab id="layout" label="Layout" />
+                            <CategoryTab id="commerce" label="Comércio" />
+                         </div>
+                    </div>
                 </div>
-            </div>
-        </>,
+
+                {/* Body / Grid */}
+                <div className="et-vb-modal-content" style={{ padding: 24, overflowY: 'auto' }}>
+                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: 12 }}>
+                        {filteredModules.map((mod, i) => (
+                            <div 
+                                key={i}
+                                className="et-vb-library-item"
+                                onClick={() => onSelect(mod.html)}
+                                style={{ 
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                                    padding: 16, border: '1px solid #E1E3E8', borderRadius: 3, cursor: 'pointer',
+                                    backgroundColor: '#fff', transition: 'all 0.2s'
+                                }}
+                            >
+                                 <div style={{ color: '#888', marginBottom: 8 }}>
+                                     <mod.icon size={24} strokeWidth={1.5} />
+                                 </div>
+                                 <div className="et-vb-library-item-title" style={{ fontSize: 13, fontWeight: 600, color: '#32373c', textAlign: 'center' }}>
+                                    {mod.label}
+                                 </div>
+                            </div>
+                        ))}
+                     </div>
+                </div>
+
+             </div>
+        </div>,
         document.body
     );
 };

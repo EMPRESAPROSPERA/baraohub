@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { WoodOrderDateComponent } from '../components/WoodOrderDateComponent';
+import { defaultWoodModuleAttributes } from './WoodExtensionUtils';
 
 export const WoodOrderDateExtension = Node.create({
   name: 'woodOrderDate',
@@ -13,6 +14,7 @@ export const WoodOrderDateExtension = Node.create({
 
   addAttributes() {
     return {
+      ...defaultWoodModuleAttributes,
       orderDate: {
         default: new Date().toLocaleDateString(),
       },

@@ -1,0 +1,79 @@
+{
+  "visualBuilderJS": "http://localhost:8085/wp-content/themes/Divi/includes/builder-5/visual-builder/build/visual-builder.js?ver=5.0.0-public-beta.4.1-250fdbd3eb4078f6e983",
+  "visualBuilderCSS": "http://localhost:8085/wp-content/themes/Divi/includes/builder-5/visual-builder/build/visual-builder.css?ver=5.0.0-public-beta.4.1-250fdbd3eb4078f6e983",
+  "DiviSettingsData": {
+    "builderVersion": "5.0.0-public-beta.4.1",
+    "breakpoints": {
+      "items": {
+        "desktop": { "baseDevice": true, "enable": true, "name": "desktop", "order": 50 },
+        "tablet": {
+          "enable": true,
+          "maxWidth": { "default": 980, "value": "980px" },
+          "name": "tablet",
+          "order": 30
+        },
+        "phone": {
+          "enable": true,
+          "maxWidth": { "default": 767, "value": "767px" },
+          "name": "phone",
+          "order": 10
+        }
+      }
+    },
+    "fonts": {
+      "note": "Fonts list removed for brevity (too large)",
+      "count": 1877
+    },
+    "currentPage": {
+      "id": 5,
+      "post_modified": "2026-01-07 22:50:25",
+      "langCode": "pt_BR",
+      "permalink": "http://localhost:8085/?page_id=5&PageSpeed=off&app_window=1"
+    },
+    "currentUser": {
+      "role": "administrator",
+      "capabilities": { "administrator": true, "edit_pages": true, "upload_files": true }
+    },
+    "preferences": {
+      "appTheme": "d5-enhanced",
+      "appColorMode": "light",
+      "viewMode": "desktop"
+    }
+  },
+  "et_common_data": {
+    "config": {
+      "api": "http://localhost:8085/wp-admin/admin-ajax.php",
+      "site_domain": "localhost",
+      "images_uri": "http://localhost:8085/wp-content/themes/Divi/common/images/"
+    },
+    "i18n": {
+      "ai": { "Code With AI": "Code With AI", "Quick Actions": "Quick Actions" }
+    }
+  },
+  "diviBreakpointData": {
+    "baseBreakpointName": "desktop",
+    "enabledBreakpointNames": ["desktop", "tablet", "phone"],
+    "enabledBreakpoints": [
+      { "baseDevice": true, "enable": true, "name": "desktop", "order": 50 },
+      {
+        "enable": true,
+        "maxWidth": { "default": 980, "value": "980px" },
+        "name": "tablet",
+        "order": 30
+      },
+      {
+        "enable": true,
+        "maxWidth": { "default": 767, "value": "767px" },
+        "name": "phone",
+        "order": 10
+      }
+    ]
+  },
+  "et_code_snippets_data": {
+    "api": "http://localhost:8085/wp-admin/admin-ajax.php",
+    "nonces": {
+      "et_code_snippets_get_items": "736043dbf7",
+      "et_code_snippets_save_item": "55ee8f6d37"
+    }
+  }
+}

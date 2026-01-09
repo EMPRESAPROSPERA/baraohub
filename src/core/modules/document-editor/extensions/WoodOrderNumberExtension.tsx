@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { WoodOrderNumberComponent } from '../components/WoodOrderNumberComponent';
+import { defaultWoodModuleAttributes } from './WoodExtensionUtils';
 
 export const WoodOrderNumberExtension = Node.create({
   name: 'woodOrderNumber',
@@ -13,6 +14,7 @@ export const WoodOrderNumberExtension = Node.create({
 
   addAttributes() {
     return {
+      ...defaultWoodModuleAttributes,
       orderNumber: {
         default: '0000004266',
       },

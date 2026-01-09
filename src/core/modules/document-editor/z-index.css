@@ -1,0 +1,101 @@
+/* Z-Index Hierarchy for Document Editor */
+
+/* Base Layer */
+.wood-editor-canvas {
+  z-index: 1;
+}
+
+/* Interactive Elements */
+.wood-action-toolbar {
+  z-index: 10;
+}
+
+.wood-block-wrapper:hover .wood-action-toolbar {
+  z-index: 15;
+}
+
+/* Panels */
+.wood-properties-modal {
+  z-index: 100;
+}
+
+.wood-layers-panel {
+  z-index: 100;
+}
+
+/* Dropdowns and Popovers */
+.wood-dropdown-menu,
+[data-radix-popper-content-wrapper] {
+  z-index: 200 !important;
+}
+
+.wood-popover-content {
+  z-index: 200;
+}
+
+/* Modals and Dialogs */
+.wood-dialog-overlay {
+  z-index: 300;
+}
+
+.wood-dialog-content {
+  z-index: 301;
+}
+
+.wood-sheet-overlay {
+  z-index: 300;
+}
+
+.wood-sheet-content {
+  z-index: 301;
+}
+
+/* Tooltips */
+[data-radix-tooltip-content] {
+  z-index: 400 !important;
+}
+
+/* Toasts and Notifications */
+.wood-toast,
+[data-sonner-toaster] {
+  z-index: 500 !important;
+}
+
+/* Context Menus */
+[data-radix-context-menu-content] {
+  z-index: 250;
+}
+
+/* Select Dropdowns */
+[data-radix-select-content] {
+  z-index: 200;
+}
+
+/* Prevent scroll propagation in modals */
+.wood-properties-modal,
+.wood-dialog-content,
+.wood-sheet-content {
+  overscroll-behavior: contain;
+}
+
+/* "Staircase" Logic using Custom Tags & DOM Depth */
+
+/* Row Toolbar (Offset 32px if first in Section) */
+/* Structure: wood-section > NodeViewWrapper > relative-div > NodeViewContent > wood-multi-column-row */
+wood-section > div > div > wood-multi-column-row:first-child .wood-row-toolbar-container,
+wood-section wood-multi-column-row:first-child .wood-row-toolbar-container {
+  top: 32px !important;
+}
+
+/* Module Toolbar (Offset 64px if first in Column) */
+/* Structure: wood-column > NodeViewWrapper > relative-div > NodeViewContent > wood-module */
+wood-column > div > div > div > :first-child .wood-toolbar,
+wood-column [data-node-view-content] > :first-child .wood-toolbar {
+  top: 64px !important;
+  transform: none !important; 
+}
+
+/* Ensure toolbars themselves don't become unclickable if moved */
+.wood-row-toolbar-container, .wood-toolbar {
+  pointer-events: auto;
+}

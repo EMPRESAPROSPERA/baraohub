@@ -8,7 +8,6 @@ import {
     Database, ArrowLeft, ArrowRight, Settings, LayoutTemplate,
     Move
 } from 'lucide-react';
-import { WoodLayoutProperties } from './WoodLayoutProperties';
 import {
   Select,
   SelectContent,
@@ -140,23 +139,7 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
 
   const updateConfig = (newConfig: any) => editor.commands.updateAttributes('woodCustomerInfo', { config: newConfig });
   
-  const [activeTab, setActiveTab] = useState<string>('config');
-  const [tabs, setTabs] = useState([
-      { id: 'config', icon: LayoutTemplate, title: 'Campos' },
-      { id: 'layout', icon: Move, title: 'Layout' }
-  ]);
-
-  const navSensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const rowsSensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
-
-  const handleNavDragEnd = (event: any) => {
-    const { active, over } = event;
-    if (active && over && active.id !== over.id) {
-        const oldIndex = tabs.findIndex((t) => t.id === active.id);
-        const newIndex = tabs.findIndex((t) => t.id === over.id);
-        setTabs(arrayMove(tabs, oldIndex, newIndex));
-    }
-  };
 
   const handleRowDragEnd = (event: any) => {
     const { active, over } = event;
@@ -169,23 +152,9 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
 
   return (
     <div className="flex h-full text-foreground bg-background">
-       {/* Left Sidebar Tabs */}
-       <div className="w-[50px] bg-muted/40 border-r border-border flex flex-col items-center py-2 gap-4 pt-4 shrink-0">
-            <DndContext sensors={navSensors} collisionDetection={closestCenter} onDragEnd={handleNavDragEnd}>
-                <SortableContext items={tabs.map(t => t.id)} strategy={verticalListSortingStrategy}>
-                    <div className="flex flex-col gap-3">
-                        {tabs.map(tab => (
-                            <SortableTabButton key={tab.id} id={tab.id} icon={tab.icon} isActive={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} title={tab.title} />
-                        ))}
-                    </div>
-                </SortableContext>
-            </DndContext>
-       </div>
-
        {/* Main Content Area */}
        <div className="flex-1 overflow-hidden flex flex-col">
             <ScrollArea className="flex-1 p-4">
-               {activeTab === 'config' && (
                  <div className="space-y-6 animate-in fade-in slide-in-from-left-2 duration-300">
                     <div className="flex items-center gap-2 pb-2 border-b border-border/60">
                         <LayoutTemplate className="w-4 h-4 text-primary" />
@@ -238,13 +207,6 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
                         </div>
                     </div>
                  </div>
-               )}
-
-               {activeTab === 'layout' && (
-                    <div className="animate-in fade-in slide-in-from-left-2 duration-300">
-                        <WoodLayoutProperties editor={editor} nodeType="woodCustomerInfo" />
-                    </div>
-               )}
             </ScrollArea>
        </div>
     </div>

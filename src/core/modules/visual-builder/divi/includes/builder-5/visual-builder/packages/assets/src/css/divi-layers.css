@@ -1,0 +1,87 @@
+/* Layers Panel Styles */
+.et-vb-layers-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.et-vb-layers-tree-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0;
+}
+
+.et-vb-layers-item-wrapper {
+    position: relative;
+    user-select: none;
+}
+
+.et-vb-layers-item {
+    display: flex;
+    align-items: center;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    margin: 1px 12px;
+    transition: background-color 0.1s ease;
+    border: 1px solid transparent;
+}
+
+.et-vb-layers-item:hover {
+    background-color: #f7f9fa;
+    border-color: #eee;
+}
+
+.et-vb-layers-item--selected {
+    background-color: #eef4ff;
+    color: #2ea3f2;
+    border-color: #dbeaff;
+}
+
+.et-vb-layers-item-content {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    font-size: 13px;
+    color: #32373c;
+}
+
+.et-vb-layers-item--selected .et-vb-layers-item-content {
+    color: #2ea3f2;
+    font-weight: 500;
+}
+
+.et-vb-layers-expand-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.et-vb-layers-expand-toggle:hover {
+    opacity: 1;
+}
+
+.et-vb-layers-icon {
+    display: flex;
+    align-items: center;
+    margin-right: 8px;
+    opacity: 0.7;
+}
+
+/* Coloring for specific layer types (placeholder logic for now) */
+.et-vb-layers-item--section .et-vb-layers-icon { color: #6c2eb9; }
+.et-vb-layers-item--row .et-vb-layers-icon { color: #3facb2; }
+.et-vb-layers-item--module .et-vb-layers-icon { color: #888; }
+
+.et-vb-layers-label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

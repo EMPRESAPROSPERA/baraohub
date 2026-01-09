@@ -1,7 +1,6 @@
 import React from 'react';
 import { Editor } from '@tiptap/react';
 import { ImageIcon, Upload, Move } from 'lucide-react';
-import { WoodLayoutProperties } from './WoodLayoutProperties';
 import { Button } from "@/core/ui/library/button";
 
 interface Props {
@@ -61,7 +60,6 @@ export const WoodCompanyLogoProperties = ({ editor }: Props) => {
             </div>
         </div>
 
-        <WoodLayoutProperties editor={editor} nodeType="woodCompanyLogo" />
     </div>
   );
 };

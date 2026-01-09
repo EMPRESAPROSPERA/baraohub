@@ -1,0 +1,57 @@
+/* ============================================
+   DIVI 5 PRELOADER STYLES
+   Extracted from: ui-library.css
+   ============================================ */
+
+.et-vb-preloader__page-loading {
+  background-color: var(--app-background);
+}
+
+.et-vb-loader-inline {
+  position: relative;
+  min-height: 60px;
+  text-align: center;
+}
+
+.et-vb-loader-inline .et-vb-preloader__top-level {
+  position: static;
+}
+
+.et-vb-loader-wrapper {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: var(--app-background);
+  width: 100px;
+  height: 100px;
+  border-radius: 100px;
+  box-shadow: var(--shadow-lg);
+  margin: -50px auto auto -50px;
+}
+
+.et-vb-loader,
+.et-vb-page-preloading:before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 17px);
+  top: calc(50% - 17px);
+  display: block;
+  width: 35px;
+  aspect-ratio: 1;
+  background: 
+    no-repeat linear-gradient(var(--app-color) 0 0) 0 0,
+    no-repeat linear-gradient(var(--app-color) 0 0) 100% 0,
+    no-repeat linear-gradient(var(--app-color) 0 0) 100% 100%,
+    no-repeat linear-gradient(var(--app-color) 0 0) 0 100%;
+  animation: et-loader 2s infinite, et-loader-2 2s infinite;
+}
+
+.et-vb-preloader__top-level {
+  z-index: var(--z-preloader);
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+}

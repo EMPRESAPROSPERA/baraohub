@@ -162,6 +162,7 @@ export function WoodQuotationModule() {
   const [showPreview, setShowPreview] = useState(false);
   const [showPreviewForApproval, setShowPreviewForApproval] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [previewPdfBlob, setPreviewPdfBlob] = useState<Blob | null>(null);
   const [previewPdfUrlForApproval, setPreviewPdfUrlForApproval] = useState<string | null>(null);
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
   const [showApprovalConfirm, setShowApprovalConfirm] = useState(false);
@@ -727,69 +728,41 @@ export function WoodQuotationModule() {
           total_amount: items.reduce((sum, item) => sum + item.total, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
 
-      // 3. Select Template & Build Multi-Page
-      let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
-      let isSmartTemplate = false;
-      let smartContent: SmartTemplateContent | null = null;
+      // 3. Send to Webhook & Get PDF
+      console.log('[WoodQuotationModule] 🚀 Sending data to N8N Webhook for PDF Generation');
       
-      if (selectedTemplateId && selectedTemplateId !== 'default') {
-          const t = templates.find(t => t.id === selectedTemplateId);
-          if (t) {
-              if (t.type === 'smart') {
-                  isSmartTemplate = true;
-                  smartContent = t.content as SmartTemplateContent;
-              } else if (t.content) {
-                  templateToUse = t.content;
-              }
-          }
-      }
+      const webhookPayload = {
+        ...fullData,
+        items: mappedItems,
+        template_id: selectedTemplateId,
+        is_preview: true
+      };
 
-      if (isSmartTemplate && smartContent) {
-           console.log('[WoodQuotationModule] 🧠 Generating Smart PDF');
-           const smartData = {
-               ...fullData,
-               items: mappedItems, // Flat list for Smart Renderer
-               quote: {
-                   number: fullData.order_number,
-                   date: fullData.created_at,
-                   total: fullData.total_amount,
-                   observations: fullData.notes
-               }
-           };
-
-           const blob = await pdf(
-                <SmartPDFDocument 
-                    content={smartContent} 
-                    data={smartData} 
-                />
-            ).toBlob();
-            
-            const url = URL.createObjectURL(blob);
-            setPreviewPdfUrl(url);
-            return;
-      }
-
-      // Generate Multi-Page Template Structure (Legacy)
-      const multiPageTemplate = createMultiPageTemplate(templateToUse, mappedItems, logoBase64);
-      
-      // Add paged items to data
-      const itemChunks = chunkItems(mappedItems, PAGE_ITEM_LIMIT);
-      itemChunks.forEach((chunk, i) => {
-           (fullData as any)[`items_page_${i}`] = chunk;
+      const response = await fetch('https://webhookn8n.chatprospero.com.br/webhook/barao-orcamento', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(webhookPayload)
       });
 
-      console.log('[WoodQuotationModule] 🚀 Generating Multi-Page PDF', { pages: itemChunks.length });
+      if (!response.ok) {
+        throw new Error(`Webhook error: ${response.status} ${response.statusText}`);
+      }
 
-      // 4. Render
-      const pdfBytes = await generatePDFFromTemplate(multiPageTemplate, fullData);
-      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const blob = await response.blob();
+      setPreviewPdfBlob(blob);
       const url = URL.createObjectURL(blob);
       setPreviewPdfUrl(url);
 
-    } catch (error) {
+    } catch (error: any) {
        console.error('Erro ao gerar preview:', error);
        setShowPreview(false);
-       toast({ title: "Erro", description: "Falha ao gerar PDF", variant: "destructive" });
+       toast({ 
+         title: "Erro ao gerar PDF", 
+         description: error.message || "Falha na comunicação com o gerador de PDF.", 
+         variant: "destructive" 
+       });
     }
   };
 
@@ -3291,6 +3264,23 @@ export function WoodQuotationModule() {
                   >
                     <Edit2 className="mr-2 h-4 w-4" />
                     Voltar para Editar
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                        if (previewPdfUrl) {
+                            const link = document.createElement('a');
+                            link.href = previewPdfUrl;
+                            link.download = `Orcamento-Preview-${new Date().getTime()}.pdf`;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                        }
+                    }}
+                    className="flex-1"
+                  >
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Baixar PDF
                   </Button>
                   <Button
                     onClick={handleConfirmCreate}

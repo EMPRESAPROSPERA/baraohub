@@ -4,7 +4,6 @@ import {
     Type, Bold, Italic, Underline,
     AlignLeft, AlignCenter, AlignRight, Square
 } from 'lucide-react';
-import { WoodLayoutProperties } from './WoodLayoutProperties';
 import { Button } from "@/core/ui/library/button";
 import { Separator } from "@/core/ui/library/separator";
 import {
@@ -92,7 +91,6 @@ export const WoodCompanyDetailsProperties = ({ editor }: Props) => {
             </div>
        </div>
 
-       <WoodLayoutProperties editor={editor} nodeType="woodCompanyDetails" />
     </div>
   );
 };

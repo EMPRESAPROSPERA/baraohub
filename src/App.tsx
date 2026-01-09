@@ -71,6 +71,7 @@ const PDFTemplateDesignerCore = lazy(() => import("@/core/modules/pdf-designer/c
 const VisualBuilderPOC = lazy(() => import("@/pages/lab/builder-poc"));
 const VisualBuilderV1 = lazy(() => import("@/pages/lab/builder-v1"));
 const SmartDocumentEditorPage = lazy(() => import("@/core/modules/document-editor/SmartDocumentEditor").then(m => ({ default: m.SmartDocumentEditor })));
+const DiviTest = lazy(() => import("@/pages/lab/divi-test"));
 
 // Loading component
 const PageLoader = () => (
@@ -416,6 +417,7 @@ const App = () => {
                     {/* 🎯 Lab / POC Routes */}
                     <Route path="/lab/builder-poc" element={<VisualBuilderPOC />} />
                     <Route path="/lab/builder-v1" element={<VisualBuilderV1 />} />
+                    <Route path="/lab/divi-test" element={<DiviTest />} />
 
                     {/* 🎯 Rotas Dinâmicas dos Módulos */}
                     {dynamicRoutes}

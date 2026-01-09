@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { WoodItemsTableComponent } from '../components/WoodItemsTableComponent';
+import { defaultWoodModuleAttributes } from './WoodExtensionUtils';
 
 export const WoodItemsTableExtension = Node.create({
   name: 'woodItemsTable',
@@ -13,6 +14,7 @@ export const WoodItemsTableExtension = Node.create({
 
   addAttributes() {
     return {
+      ...defaultWoodModuleAttributes,
       items: {
         default: [
             { id: '1', code: '0055', description: 'CAIBRO 5 X 5 X 1.50 METRO CAMBARA ROSA B RUTA', qty: 1, unitPrice: 15.35, m3: 0.0038 },

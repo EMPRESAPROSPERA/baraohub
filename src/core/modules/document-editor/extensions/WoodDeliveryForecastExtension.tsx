@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { WoodDeliveryForecastComponent } from '../components/WoodDeliveryForecastComponent';
+import { defaultWoodModuleAttributes } from './WoodExtensionUtils';
 
 export const WoodDeliveryForecastExtension = Node.create({
   name: 'woodDeliveryForecast',
@@ -13,6 +14,7 @@ export const WoodDeliveryForecastExtension = Node.create({
 
   addAttributes() {
     return {
+      ...defaultWoodModuleAttributes,
       deliveryDate: {
         default: '',
       },

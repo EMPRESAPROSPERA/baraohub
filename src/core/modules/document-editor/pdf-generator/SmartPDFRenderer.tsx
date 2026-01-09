@@ -1,16 +1,81 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Image, Font } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Image, Font, Svg, Path } from '@react-pdf/renderer';
 import type { SmartTemplateContent } from '@/modules/comercial/vendas/nicho/madereira/hooks/usePDFTemplates';
+import { DIVIDER_STYLES, DividerStyleKey } from '../components/properties/WoodDividerSvgs';
 
 // Registry fonts for better fidelity
 // Note: In a real environment, we'd use Font.register for custom Inter/Outfit fonts.
 // For now, we use standard Helvetica/Times.
 
+// Phase 2 Upgrade: Helper to resolve responsive values in PDF context
+// Defaults to desktop values for PDF print
+const resolve = (val: any) => {
+    if (val === undefined || val === null) return undefined;
+    if (typeof val !== 'object') return val;
+    // It's a complex object
+    
+    // Handle HoverValue wrapper first (ignore hover in PDF)
+    const responsiveVal = val.default !== undefined ? val.default : val;
+    
+    if (typeof responsiveVal !== 'object') return responsiveVal;
+
+    // Handle ResponsiveValue -> Default to Desktop for PDF
+    if (responsiveVal.desktop !== undefined) return responsiveVal.desktop;
+    
+    return undefined; // Fallback
+};
+
+const parseUnit = (val: any): number => {
+    const v = resolve(val); // Extract first
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string') {
+        const parsed = parseFloat(v);
+        return isNaN(parsed) ? 0 : parsed;
+    }
+    return 0;
+};
+
+const calculateWidths = (columns: string[], totalWidth: number = 100): string[] => {
+    const resolvedCols = columns.map(c => String(resolve(c) || '1fr'));
+    
+    const totalFr = resolvedCols.reduce((acc, col) => {
+        if (col.includes('fr')) {
+            return acc + parseFloat(col);
+        }
+        return acc;
+    }, 0);
+
+    const fixedWidthPercent = resolvedCols.reduce((acc, col) => {
+        if (col.includes('px') || (!col.includes('fr') && !col.includes('%'))) {
+            // Simplified: assume 1080px is 100% for fixed widths if needed, 
+            // but for now, let's treat non-fr/non-% as small fixed values or placeholders.
+            return acc + (parseFloat(col) / 10.8); // 10.8px = 1% of 1080px
+        }
+        if (col.includes('%')) {
+            return acc + parseFloat(col);
+        }
+        return acc;
+    }, 0);
+
+    const remainingPercent = Math.max(0, 100 - fixedWidthPercent);
+
+    return resolvedCols.map(col => {
+        if (col.includes('fr')) {
+            const fr = parseFloat(col);
+            return `${(fr / totalFr) * remainingPercent}%`;
+        }
+        if (col.includes('px')) {
+            return `${parseFloat(col) / 10.8}%`;
+        }
+        return col; // Already % or other
+    });
+};
+
 const styles = StyleSheet.create({
   page: {
     flexDirection: 'column',
     backgroundColor: '#FFFFFF',
-    padding: '45px', // Exact editor margin
+    padding: '15px', 
     fontFamily: 'Helvetica',
     fontSize: 10,
     color: '#000000',
@@ -140,53 +205,224 @@ const styles = StyleSheet.create({
   }
 });
 
-const sanitizeStyle = (style: any) => {
-    if (!style) return {};
-    const sanitized = { ...style };
+const sanitizeStyle = (attrs: any) => {
+    if (!attrs) return {};
+    const sanitized: any = {};
     
-    if (sanitized.fontFamily) {
-        const font = sanitized.fontFamily.toLowerCase();
-        if (font.includes('serif')) sanitized.fontFamily = 'Times-Roman';
-        else if (font.includes('sans')) sanitized.fontFamily = 'Helvetica';
-        else if (font.includes('mono')) sanitized.fontFamily = 'Courier';
-        else sanitized.fontFamily = 'Helvetica';
+    // Spacing - Strip px for react-pdf
+    if (resolve(attrs.marginTop) !== undefined) sanitized.marginTop = parseUnit(attrs.marginTop);
+    if (resolve(attrs.marginBottom) !== undefined) sanitized.marginBottom = parseUnit(attrs.marginBottom);
+    if (resolve(attrs.marginLeft) !== undefined) sanitized.marginLeft = parseUnit(attrs.marginLeft);
+    if (resolve(attrs.marginRight) !== undefined) sanitized.marginRight = parseUnit(attrs.marginRight);
+
+    if (resolve(attrs.paddingTop) !== undefined) sanitized.paddingTop = parseUnit(attrs.paddingTop);
+    if (resolve(attrs.paddingBottom) !== undefined) sanitized.paddingBottom = parseUnit(attrs.paddingBottom);
+    if (resolve(attrs.paddingLeft) !== undefined) sanitized.paddingLeft = parseUnit(attrs.paddingLeft);
+    if (resolve(attrs.paddingRight) !== undefined) sanitized.paddingRight = parseUnit(attrs.paddingRight);
+
+    // Borders
+    if (resolve(attrs.borderColor)) sanitized.borderColor = resolve(attrs.borderColor);
+    if (resolve(attrs.borderStyle)) sanitized.borderStyle = resolve(attrs.borderStyle);
+    
+    // Support individual border widths or global one
+    if (resolve(attrs.borderWidth) !== undefined) {
+        sanitized.borderWidth = parseUnit(attrs.borderWidth);
+    } else {
+        if (resolve(attrs.borderWidthTop) !== undefined) sanitized.borderTopWidth = parseUnit(attrs.borderWidthTop);
+        if (resolve(attrs.borderWidthRight) !== undefined) sanitized.borderRightWidth = parseUnit(attrs.borderWidthRight);
+        if (resolve(attrs.borderWidthBottom) !== undefined) sanitized.borderBottomWidth = parseUnit(attrs.borderWidthBottom);
+        if (resolve(attrs.borderWidthLeft) !== undefined) sanitized.borderLeftWidth = parseUnit(attrs.borderWidthLeft);
     }
 
-    if (typeof sanitized.fontSize === 'string' && sanitized.fontSize.includes('px')) {
-        sanitized.fontSize = parseInt(sanitized.fontSize);
+    // Border Radius
+    if (resolve(attrs.borderRadius) !== undefined) {
+        sanitized.borderRadius = parseUnit(attrs.borderRadius);
+    } else {
+        if (resolve(attrs.radiusTopLeft) !== undefined) sanitized.borderTopLeftRadius = parseUnit(attrs.radiusTopLeft);
+        if (resolve(attrs.radiusTopRight) !== undefined) sanitized.borderTopRightRadius = parseUnit(attrs.radiusTopRight);
+        if (resolve(attrs.radiusBottomLeft) !== undefined) sanitized.borderBottomLeftRadius = parseUnit(attrs.radiusBottomLeft);
+        if (resolve(attrs.radiusBottomRight) !== undefined) sanitized.borderBottomRightRadius = parseUnit(attrs.radiusBottomRight);
     }
-    
-    if (sanitized.textAlign === 'start') sanitized.textAlign = 'left';
-    if (sanitized.textAlign === 'end') sanitized.textAlign = 'right';
 
-    // Handle padding/margin units
-    ['marginTop', 'marginBottom', 'paddingTop', 'paddingBottom'].forEach(prop => {
-        if (typeof sanitized[prop] === 'string' && sanitized[prop].includes('px')) {
-            sanitized[prop] = parseInt(sanitized[prop]);
-        }
-    });
+    // Box Shadow (React-PDF mapping)
+    if (resolve(attrs.boxShadowHorizontal) !== undefined || resolve(attrs.boxShadowVertical) !== undefined) {
+        sanitized.shadowColor = resolve(attrs.boxShadowColor) || 'rgba(0,0,0,0.3)';
+        sanitized.shadowOffset = {
+            width: parseUnit(attrs.boxShadowHorizontal || 0),
+            height: parseUnit(attrs.boxShadowVertical || 0),
+        };
+        sanitized.shadowOpacity = 1; 
+        sanitized.shadowRadius = parseUnit(attrs.boxShadowBlur || 0);
+    }
+
+    // Dimensions
+    const w = resolve(attrs.width); if (w && w !== 'auto' && w !== 'none') sanitized.width = w;
+    const mw = resolve(attrs.maxWidth); if (mw && mw !== 'none' && mw !== 'auto') sanitized.maxWidth = mw;
+    const mh = resolve(attrs.minHeight); if (mh && mh !== 'auto' && mh !== 'none') sanitized.minHeight = mh;
+    const maxH = resolve(attrs.maxHeight); if (maxH && maxH !== 'none' && maxH !== 'auto') sanitized.maxHeight = maxH;
+    const h = resolve(attrs.height); if (h && h !== 'auto' && h !== 'none') sanitized.height = h;
+
+    // Typography
+    if (resolve(attrs.fontSize)) sanitized.fontSize = parseUnit(attrs.fontSize);
+    if (resolve(attrs.fontWeight)) sanitized.fontWeight = resolve(attrs.fontWeight);
+    if (resolve(attrs.textAlign)) sanitized.textAlign = resolve(attrs.textAlign);
+    if (resolve(attrs.color)) sanitized.color = resolve(attrs.color);
+    if (resolve(attrs.lineHeight)) sanitized.lineHeight = resolve(attrs.lineHeight);
+    if (resolve(attrs.letterSpacing)) sanitized.letterSpacing = parseUnit(attrs.letterSpacing);
+    if (resolve(attrs.textTransform)) sanitized.textTransform = resolve(attrs.textTransform);
+    if (resolve(attrs.textDecoration)) sanitized.textDecoration = resolve(attrs.textDecoration);
+
+    // Misc
+    if (resolve(attrs.opacity) !== undefined) sanitized.opacity = parseUnit(attrs.opacity) / 100;
+    if (resolve(attrs.overflow) && resolve(attrs.overflow) !== 'visible' && resolve(attrs.overflow) !== 'auto') sanitized.overflow = resolve(attrs.overflow);
+    if (resolve(attrs.zIndex) && resolve(attrs.zIndex) !== 'auto') sanitized.zIndex = typeof resolve(attrs.zIndex) === 'number' ? resolve(attrs.zIndex) : parseInt(resolve(attrs.zIndex));
+
+    // Alignment
+    if (resolve(attrs.alignment)) {
+        if (resolve(attrs.alignment) === 'center') sanitized.alignSelf = 'center';
+        else if (resolve(attrs.alignment) === 'right') sanitized.alignSelf = 'flex-end';
+        else sanitized.alignSelf = 'flex-start';
+    }
+
+    // Colors
+    if (resolve(attrs.backgroundColor) && resolve(attrs.backgroundColor) !== 'transparent' && resolve(attrs.backgroundColor) !== 'none' && resolve(attrs.backgroundColor) !== '') {
+        sanitized.backgroundColor = resolve(attrs.backgroundColor);
+    }
 
     return sanitized;
 };
 
+// Helper Component for PDF Layering (Backgrounds & Dividers)
+const WoodPDFBlock = ({ node, children }: { node: any, children: React.ReactNode }) => {
+    const attrs = node.attrs || {};
+    const stylesFn = StyleSheet.create({ wrapper: sanitizeStyle(attrs) });
+    
+    // Background Image Logic (React-PDF doesn't support bg image in styles)
+    const bgImage = resolve(attrs.backgroundImage);
+    const bgGradient = resolve(attrs.backgroundGradient); // Not fully supported yet, fallback to color
+    
+    // Dividers
+    const renderDivider = (type: 'Top' | 'Bottom') => {
+        const prefix = `divider${type}`;
+        const styleKey = resolve(attrs[`${prefix}Style`]) as DividerStyleKey;
+        if (!styleKey || styleKey === 'none' || !DIVIDER_STYLES[styleKey]) return null;
+    
+        const def = DIVIDER_STYLES[styleKey];
+        const height = parseUnit(resolve(attrs[`${prefix}Height`]) || 100);
+        const color = resolve(attrs[`${prefix}Color`]) || '#ffffff';
+        const flipH = resolve(attrs[`${prefix}FlipH`]);
+        const flipV = resolve(attrs[`${prefix}FlipV`]);
+        const arrangement = resolve(attrs[`${prefix}Arrangement`]); 
+    
+        const zIndex = arrangement === 'above' ? 20 : 5;
+        
+        // Scale/Flip Logic
+        const scaleX = flipH ? -1 : 1;
+        const scaleY = type === 'Bottom' ? (flipV ? 1 : -1) : (flipV ? -1 : 1);
+
+        // Parse ViewBox to find center
+        const vb = def.viewBox.split(' ').map(Number);
+        const cx = (vb[2] || 100) / 2;
+        const cy = (vb[3] || 100) / 2;
+
+        return (
+            <View 
+                style={{
+                    position: 'absolute',
+                    left: 0, right: 0,
+                    top: type === 'Top' ? 0 : undefined,
+                    bottom: type === 'Bottom' ? 0 : undefined,
+                    height: height,
+                    zIndex,
+                    overflow: 'hidden'
+                }}
+            >
+                <Svg viewBox={def.viewBox} preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
+                     <Path 
+                        d={def.path} 
+                        fill={color} 
+                        transform={`translate(${cx}, ${cy}) scale(${scaleX}, ${scaleY}) translate(-${cx}, -${cy})`}
+                    />
+                </Svg>
+            </View>
+        );
+    };
+
+    return (
+        <View style={[stylesFn.wrapper, { position: 'relative' }]}>
+            {/* Background Image Layer */}
+            {bgImage && (
+                <Image 
+                    src={bgImage} 
+                    style={{
+                        position: 'absolute',
+                        top: 0, left: 0, right: 0, bottom: 0,
+                        objectFit: resolve(attrs.backgroundSize) || 'cover',
+                        zIndex: 0,
+                        opacity: 1 
+                    }}
+                />
+            )}
+            
+            {/* Divider Below */}
+            {renderDivider('Top')}
+            {renderDivider('Bottom')}
+            
+            {/* Content (Z-10 implied by document flow, but explicit is safer if siblings are abs) */}
+            <View style={{ position: 'relative', zIndex: 10 }}>
+                {children}
+            </View>
+        </View>
+    );
+};
+
 const PDFItemsTable = ({ attrs, data }: { attrs: any, data: any }) => {
-    const items = attrs?.items || data.items || [];
-    const themeColor = attrs?.themeColor || '#2F5C34';
+    const items = resolve(attrs?.items) || data.items || [];
+    const themeColor = resolve(attrs?.themeColor) || '#2F5C34';
     const totalM3 = items.reduce((acc: number, item: any) => acc + (item.m3 || 0), 0);
     const totalValue = items.reduce((acc: number, item: any) => acc + ((item.qty || 0) * (item.unitPrice || 0)), 0);
 
+    const columns = resolve(attrs?.columns) || [
+        { id: 'code', label: 'CÓDIGO', width: '12%' },
+        { id: 'desc', label: 'DESCRIÇÃO DO PRODUTO', width: '48%' },
+        { id: 'qty', label: 'QTD', width: '10%' },
+        { id: 'unit', label: 'UNITÁRIO', width: '15%' },
+        { id: 'total', label: 'TOTAL', width: '15%' }
+    ];
+
+    const colWidths = calculateWidths(columns.map((c: any) => c.width || '1fr'));
+
     const formatCurrency = (val: number) => `R$ ${val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+    const getFieldValue = (item: any, colId: string) => {
+        switch(colId) {
+            case 'code': return item.code || '-';
+            case 'desc': return item.description || item.product_name || '-';
+            case 'qty': return item.qty || item.quantity || 0;
+            case 'unit': return formatCurrency(item.unitPrice || item.price || 0);
+            case 'total': return formatCurrency((item.qty || item.quantity || 0) * (item.unitPrice || item.price || 0));
+            case 'm3': return (item.m3 || 0).toFixed(4);
+            default: return item[colId] || '-';
+        }
+    };
+
     return (
-        <View style={sanitizeStyle(attrs?.layout)}>
+        <View style={sanitizeStyle(attrs)}>
             <View style={styles.tableContainer}>
                 {/* Header */}
                 <View style={[styles.tableHeader, { backgroundColor: themeColor }]}>
-                    <Text style={[styles.tableHeaderCell, { width: '12%' }]}>CÓDIGO</Text>
-                    <Text style={[styles.tableHeaderCell, { width: '48%', textAlign: 'left', paddingLeft: 8 }]}>DESCRIÇÃO DO PRODUTO</Text>
-                    <Text style={[styles.tableHeaderCell, { width: '10%' }]}>QTD</Text>
-                    <Text style={[styles.tableHeaderCell, { width: '15%', textAlign: 'right', paddingRight: 8 }]}>UNITÁRIO</Text>
-                    <Text style={[styles.tableHeaderCell, { width: '15%', textAlign: 'right', paddingRight: 8 }]}>TOTAL</Text>
+                    {columns.map((col: any, i: number) => (
+                        <Text key={i} style={[
+                            styles.tableHeaderCell, 
+                            { 
+                                width: colWidths[i],
+                                textAlign: col.id === 'desc' ? 'left' : 'center',
+                                paddingLeft: col.id === 'desc' ? 8 : 0
+                            }
+                        ]}>
+                            {col.label}
+                        </Text>
+                    ))}
                 </View>
 
                 {/* Simulated Group Header */}
@@ -197,11 +433,20 @@ const PDFItemsTable = ({ attrs, data }: { attrs: any, data: any }) => {
                 {/* Rows */}
                 {items.map((item: any, idx: number) => (
                     <View key={idx} style={[styles.tableRow, { backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F9F9F7' }]}>
-                        <Text style={[styles.tableCell, { width: '12%', textAlign: 'center' }]}>{item.code || '-'}</Text>
-                        <Text style={[styles.tableCell, styles.tableCellDesc, { width: '48%' }]}>{item.description || item.product_name}</Text>
-                        <Text style={[styles.tableCell, { width: '10%', textAlign: 'center' }]}>{item.qty || item.quantity}</Text>
-                        <Text style={[styles.tableCell, { width: '15%', textAlign: 'right' }]}>{formatCurrency(item.unitPrice || item.price || 0)}</Text>
-                        <Text style={[styles.tableCell, { width: '15%', textAlign: 'right', fontWeight: 'bold' }]}>{formatCurrency((item.qty || item.quantity || 0) * (item.unitPrice || item.price || 0))}</Text>
+                        {columns.map((col: any, i: number) => (
+                            <Text key={i} style={[
+                                styles.tableCell, 
+                                col.id === 'desc' ? styles.tableCellDesc : {},
+                                { 
+                                    width: colWidths[i],
+                                    textAlign: col.id === 'desc' ? 'left' : (col.id === 'unit' || col.id === 'total') ? 'right' : 'center',
+                                    paddingRight: (col.id === 'unit' || col.id === 'total') ? 8 : 0,
+                                    fontWeight: col.id === 'total' ? 'bold' : 'normal'
+                                }
+                            ]}>
+                                {getFieldValue(item, col.id)}
+                            </Text>
+                        ))}
                     </View>
                 ))}
             </View>
@@ -210,7 +455,7 @@ const PDFItemsTable = ({ attrs, data }: { attrs: any, data: any }) => {
             <View style={styles.summaryContainer}>
                 <View style={styles.summaryLeft}>
                     <Text style={styles.summaryLabel}>FORMA DE PAGAMENTO</Text>
-                    <Text style={styles.paymentText}>{attrs?.paymentMethod || data.paymentMethod || 'Dinheiro'}........................... {formatCurrency(totalValue)}</Text>
+                    <Text style={styles.paymentText}>{resolve(attrs?.paymentMethod) || data.paymentMethod || 'Dinheiro'}........................... {formatCurrency(totalValue)}</Text>
                 </View>
                 <View style={styles.summaryRight}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
@@ -232,51 +477,70 @@ const PDFItemsTable = ({ attrs, data }: { attrs: any, data: any }) => {
     );
 };
 
-const NodeRenderer = ({ node, data }: { node: any, data: any }) => {
+const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: any, data: any, inheritedStyles?: any }) => {
     if (!node.type) return null;
+
+    const attrs = node.attrs || {};
 
     switch (node.type) {
         case 'woodSection':
             return (
-                <View style={[styles.section, sanitizeStyle(node.attrs?.layout), { backgroundColor: node.attrs?.backgroundColor === 'transparent' ? 'transparent' : node.attrs?.backgroundColor }]}>
+                <WoodPDFBlock node={node}>
                     {node.content?.map((child: any, i: number) => (
-                        <NodeRenderer key={i} node={child} data={data} />
+                        <NodeRenderer key={i} node={child} data={data} inheritedStyles={inheritedStyles} />
                     ))}
-                </View>
+                </WoodPDFBlock>
             );
         
         case 'woodMultiColumnRow':
+            const colWidths = calculateWidths(Array.isArray(resolve(attrs.columns)) ? resolve(attrs.columns) : ['1fr', '1fr']);
             return (
-                <View style={[sanitizeStyle(node.attrs?.layout), { flexDirection: 'row' }]}>
-                    {node.content?.map((child: any, i: number) => (
-                        <NodeRenderer key={i} node={child} data={data} />
-                    ))}
-                </View>
+                <WoodPDFBlock node={node}>
+                    <View style={{ flexDirection: 'row', width: '100%' }}>
+                        {node.content?.map((child: any, i: number) => {
+                            return (
+                                <View key={i} style={{ width: colWidths[i] || 'auto' }}>
+                                    <NodeRenderer node={child} data={data} inheritedStyles={inheritedStyles} />
+                                </View>
+                            );
+                        })}
+                    </View>
+                </WoodPDFBlock>
             );
         
         case 'woodColumn':
             return (
-                <View style={{ flex: 1, paddingHorizontal: 5 }}>
+                <View style={[sanitizeStyle(attrs)]}>
                     {node.content?.map((child: any, i: number) => (
-                        <NodeRenderer key={i} node={child} data={data} />
+                        <NodeRenderer key={i} node={child} data={data} inheritedStyles={inheritedStyles} />
                     ))}
                 </View>
             );
 
         case 'woodCompanyHeader':
+            const config = resolve(attrs.config) || {};
+            const logo = config.logo || {};
+            const headerLayout = resolve(attrs.layout) || {};
+            
             return (
-                 <View style={[sanitizeStyle(node.attrs?.layout), { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E4E4E7', paddingBottom: 10, marginBottom: 20, alignItems: 'center' }]}>
-                    {data.logo_url && <Image src={data.logo_url} style={{ width: 80, height: 60, objectFit: 'contain' }} />}
-                    <View style={{ marginLeft: 20, flex: 1 }}>
-                        <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#047857' }}>Barão das Madeiras</Text>
-                        <Text style={{ fontSize: 9, color: '#555' }}>Soluções em Madeira e Acabamentos</Text>
-                        {data.customer && (
-                            <View style={{ marginTop: 5 }}>
-                                <Text style={{ fontSize: 10, fontWeight: 'bold' }}>Cliente:</Text>
-                                <Text style={{ fontSize: 9 }}>{data.customer.name || 'Cliente Exemplo'}</Text>
-                                <Text style={{ fontSize: 9 }}>{data.customer.document || ''}</Text>
-                            </View>
-                        )}
+                 <View style={[sanitizeStyle(headerLayout), { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E4E4E7', paddingBottom: 10, marginBottom: 20, alignItems: 'center', minHeight: 60 }]}>
+                    {(logo.src || data.logo_url) && 
+                        <Image 
+                            src={logo.src || data.logo_url} 
+                            style={{ 
+                                width: parseUnit(logo.width || 80), 
+                                opacity: (logo.opacity || 100) / 100,
+                                objectFit: 'contain' 
+                            }} 
+                        />
+                    }
+                    <View style={{ marginLeft: 20, flex: 1, alignItems: config.titleStyle?.textAlign === 'center' ? 'center' : config.titleStyle?.textAlign === 'right' ? 'flex-end' : 'flex-start' }}>
+                        <Text style={[sanitizeStyle(config.titleStyle || {}), { fontWeight: 'bold' }]}>
+                            {config.title || 'BARAO DAS MADEIRAS LTDA'}
+                        </Text>
+                        <Text style={[sanitizeStyle(config.subtitleStyle || {}), { marginTop: 4 }]}>
+                            {config.subtitle || ''}
+                        </Text>
                     </View>
                     <View style={{ textAlign: 'right' }}>
                         <Text style={{ fontSize: 14, fontWeight: 'bold' }}>PEDIDO #{data.quote?.number || '0000'}</Text>
@@ -287,29 +551,29 @@ const NodeRenderer = ({ node, data }: { node: any, data: any }) => {
         
         case 'woodCompanyDetails':
             return (
-                <View style={[sanitizeStyle(node.attrs?.layout), { alignItems: node.attrs?.alignment || 'center' }]}>
-                    <Text style={[sanitizeStyle(node.attrs?.titleStyle), { fontWeight: 'bold' }]}>{node.attrs?.title || 'NOME DA EMPRESA'}</Text>
-                    <Text style={[{ fontSize: 10, color: '#52525b', marginTop: 4 }, sanitizeStyle(node.attrs?.subtitleStyle)]}>{node.attrs?.subtitle || ''}</Text>
+                <View style={[sanitizeStyle(attrs), { alignItems: resolve(attrs.alignment) || 'center' }]}>
+                    <Text style={[sanitizeStyle(resolve(attrs.titleStyle) || {}), { fontWeight: 'bold' }]}>{resolve(attrs.title) || 'NOME DA EMPRESA'}</Text>
+                    <Text style={[{ fontSize: 10, color: '#52525b', marginTop: 4 }, sanitizeStyle(resolve(attrs.subtitleStyle) || {})]}>{resolve(attrs.subtitle) || ''}</Text>
                 </View>
             );
         
         case 'woodCompanyLogo':
             return (
-                <View style={[sanitizeStyle(node.attrs?.layout), { alignItems: node.attrs?.alignment || 'left' }]}>
-                    { (node.attrs?.src || data.logo_url) && 
-                        <Image src={node.attrs?.src || data.logo_url} style={{ width: node.attrs?.width || 120, opacity: (node.attrs?.opacity || 100) / 100 }} />
+                <View style={[sanitizeStyle(attrs), { alignItems: resolve(attrs.alignment) || 'left' }]}>
+                    { (resolve(attrs.src) || data.logo_url) && 
+                        <Image src={resolve(attrs.src) || data.logo_url} style={{ width: resolve(attrs.width) || 120, opacity: (resolve(attrs.opacity) || 100) / 100 }} />
                     }
                 </View>
             );
         
         case 'woodCustomerInfo':
-            const rows = node.attrs.config?.rows || [];
+            const infoRows = resolve(attrs.config)?.rows || [];
             return (
-                <View style={[sanitizeStyle(node.attrs?.layout), { marginTop: 10, marginBottom: 10 }]}>
+                <View style={[sanitizeStyle(attrs), { marginTop: 10, marginBottom: 10 }]}>
                     {/* Dynamic Fields Section */}
                     <View style={{ gap: 4 }}>
-                        {rows.map((row: any, rIdx: number) => (
-                            <View key={rIdx} style={{ flexDirection: 'row', gap: 10 }}>
+                        {infoRows.map((row: any, rIdx: number) => (
+                            <View key={rIdx} style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
                                 {row.fields.map((field: any, fIdx: number) => (
                                     <View 
                                         key={fIdx} 
@@ -319,15 +583,15 @@ const NodeRenderer = ({ node, data }: { node: any, data: any }) => {
                                             borderBottomWidth: 1, 
                                             borderBottomColor: '#e4e4e7',
                                             paddingBottom: 1,
-                                            flex: field.width ? 'none' : 1,
-                                            width: field.width || 'auto'
+                                            flex: field.width ? 0 : 1,
+                                            width: field.width ? (field.width.includes('px') ? parseUnit(field.width) / 10.8 + '%' : field.width) : 'auto'
                                         }}
                                     >
-                                        <Text style={[{ fontSize: 8, fontWeight: 'bold', marginRight: 4 }, sanitizeStyle(field.style)]}>
-                                            {field.label}:
+                                        <Text style={[{ fontSize: 7, fontWeight: 'bold', marginRight: 4, color: '#71717a' }, sanitizeStyle(field.style || {})]}>
+                                            {field.label.toUpperCase()}:
                                         </Text>
-                                        <Text style={{ fontSize: 9 }}>
-                                            {data.customer?.[field.id] || node.attrs[field.id] || ''}
+                                        <Text style={[{ fontSize: 9, color: '#18181b' }, sanitizeStyle(field.valueStyle || {})]}>
+                                            {data.customer?.[field.id] || resolve(attrs[field.id]) || ''}
                                         </Text>
                                     </View>
                                 ))}
@@ -336,34 +600,55 @@ const NodeRenderer = ({ node, data }: { node: any, data: any }) => {
                     </View>
 
                     {/* Delivery & Seller Footer */}
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, borderTopWidth: 2, borderTopColor: '#000', paddingTop: 8, opacity: 0.1 }}>
-                        {/* Just for parity border effect */}
-                    </View>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, borderTopWidth: 1, borderTopColor: '#e4e4e7', paddingTop: 8 }}>
                          <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
-                            <Text style={{ fontSize: 8, fontWeight: 'bold' }}>PREVISÃO DE ENTREGA:</Text>
-                            <Text style={{ fontSize: 9, borderBottomWidth: 1, borderBottomColor: '#a1a1aa', width: 60, textAlign: 'center' }}>/  /</Text>
+                            <Text style={{ fontSize: 8, fontWeight: 'bold', color: '#71717a' }}>PREVISÃO DE ENTREGA:</Text>
+                            <Text style={{ fontSize: 9, borderBottomWidth: 1, borderBottomColor: '#a1a1aa', width: 60, textAlign: 'center' }}>  /    /  </Text>
                         </View>
                         <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
-                            <Text style={{ fontSize: 8, fontWeight: 'bold' }}>VENDEDOR(A):</Text>
-                            <Text style={{ fontSize: 9, textTransform: 'uppercase' }}>{node.attrs.sellerName || '(000) -'}</Text>
+                            <Text style={{ fontSize: 8, fontWeight: 'bold', color: '#71717a' }}>VENDEDOR(A):</Text>
+                            <Text style={{ fontSize: 9, textTransform: 'uppercase' }}>{resolve(attrs.sellerName) || '(SISTEMA)'}</Text>
                         </View>
                     </View>
                 </View>
             );
 
         case 'woodItemsTable':
-            return <PDFItemsTable attrs={node.attrs} data={data} />;
+            return <PDFItemsTable attrs={attrs} data={data} />;
+
+        case 'woodText':
+             const textStyles = {
+                 ...inheritedStyles, // Keep parent styles
+                 fontFamily: resolve(attrs.bodyFont),
+                 fontSize: resolve(attrs.bodyFontSize) ? parseUnit(attrs.bodyFontSize) : undefined,
+                 color: resolve(attrs.bodyTextColor),
+                 lineHeight: resolve(attrs.bodyLineHeight),
+                 letterSpacing: resolve(attrs.bodyLetterSpacing) ? parseUnit(attrs.bodyLetterSpacing) : undefined,
+                 textAlign: resolve(attrs.textOrientation),
+             };
+             // Remove undefined
+             Object.keys(textStyles).forEach(key => textStyles[key] === undefined && delete textStyles[key]);
+
+             return (
+                 <View style={sanitizeStyle(attrs)}>
+                     {node.content?.map((child: any, i: number) => (
+                         <NodeRenderer key={i} node={child} data={data} inheritedStyles={textStyles} />
+                     ))}
+                 </View>
+             );
         
         case 'paragraph':
-            if (!node.content) return <Text style={styles.paragraph}> </Text>;
+            if (!node.content) return <Text style={[styles.paragraph, inheritedStyles]}> </Text>;
             return (
-                <View style={styles.paragraph}>
+                <View style={[styles.paragraph, inheritedStyles]}>
                      {node.content.map((child: any, i: number) => (
                          <Text key={i} style={{ 
-                             fontWeight: child.marks?.find((m: any) => m.type === 'bold') ? 'bold' : 'normal',
-                             fontStyle: child.marks?.find((m: any) => m.type === 'italic') ? 'italic' : 'normal',
-                             textDecoration: child.marks?.find((m: any) => m.type === 'strike') ? 'line-through' : 'none',
+                             fontWeight: child.marks?.find((m: any) => m.type === 'bold') ? 'bold' : (inheritedStyles.fontWeight || 'normal'),
+                             fontStyle: child.marks?.find((m: any) => m.type === 'italic') ? 'italic' : (inheritedStyles.fontStyle || 'normal'),
+                             textDecoration: child.marks?.find((m: any) => m.type === 'strike') ? 'line-through' : (child.marks?.find((m: any) => m.type === 'underline') ? 'underline' : 'none'),
+                             fontFamily: inheritedStyles.fontFamily,
+                             fontSize: inheritedStyles.fontSize,
+                             color: inheritedStyles.color
                          }}>
                              {child.text}
                          </Text>
@@ -371,11 +656,11 @@ const NodeRenderer = ({ node, data }: { node: any, data: any }) => {
                 </View>
             );
         case 'heading':
-            const style = node.attrs?.level === 1 ? styles.heading1 : styles.heading2;
+            const style = resolve(attrs?.level) === 1 ? styles.heading1 : styles.heading2;
              return (
                 <View style={{ marginBottom: 5 }}>
                      {node.content?.map((child: any, i: number) => (
-                         <Text key={i} style={sanitizeStyle(style)}>{child.text}</Text>
+                         <Text key={i} style={{ ...sanitizeStyle(style), ...inheritedStyles, fontSize: style.fontSize }}>{child.text}</Text>
                      ))}
                 </View>
             );
@@ -386,7 +671,7 @@ const NodeRenderer = ({ node, data }: { node: any, data: any }) => {
 
 export const SmartPDFDocument = ({ content, data }: { content: SmartTemplateContent, data: any }) => {
     // Get doc layout from content attributes if available
-    const docAttr = (content as any).attrs?.layout || {};
+    const docAttr = resolve((content as any).attrs?.layout) || {};
     const layout = {
         paddingTop: docAttr.paddingTop ?? 40,
         paddingBottom: docAttr.paddingBottom ?? 40,
@@ -445,7 +730,7 @@ export const SmartPDFDocument = ({ content, data }: { content: SmartTemplateCont
                                     color: '#000', 
                                     opacity: layout.watermarkOpacity, 
                                     transform: 'rotate(-45deg)',
-                                    textAlign: 'center',
+                                    textAlign: 'center', 
                                     width: 1000
                                 }}
                             >

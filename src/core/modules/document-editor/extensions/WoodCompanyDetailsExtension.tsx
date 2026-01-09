@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { WoodCompanyDetailsComponent } from '../components/WoodCompanyDetailsComponent';
+import { defaultWoodModuleAttributes } from './WoodExtensionUtils';
 
 export const WoodCompanyDetailsExtension = Node.create({
   name: 'woodCompanyDetails',
@@ -13,6 +14,7 @@ export const WoodCompanyDetailsExtension = Node.create({
 
   addAttributes() {
     return {
+      ...defaultWoodModuleAttributes,
       title: {
         default: 'BARAO DAS MADEIRAS LTDA',
       },

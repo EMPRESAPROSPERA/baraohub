@@ -2,6 +2,7 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { WoodTextComponent } from '../components/WoodTextComponent';
+import { defaultWoodModuleAttributes } from './WoodExtensionUtils';
 
 export const WoodTextExtension = Node.create({
   name: 'woodText',
@@ -11,6 +12,12 @@ export const WoodTextExtension = Node.create({
   content: 'paragraph+',
 
   draggable: true,
+
+  addAttributes() {
+    return {
+      ...defaultWoodModuleAttributes,
+    };
+  },
 
   parseHTML() {
     return [

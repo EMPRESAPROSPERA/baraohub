@@ -6,6 +6,7 @@ import {
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Editor } from '@tiptap/react';
 import { WoodEditorUtils } from '../../utils/WoodEditorUtils';
+import { Tabs as DiviTabs, TabsList as DiviTabsList, TabsTrigger as DiviTabsTrigger, TabsContent as DiviTabsContent } from '@/core/ui/library/tabs';
 
 // DND Kit
 import {

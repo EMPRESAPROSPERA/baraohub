@@ -1,0 +1,579 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'DiviModules';
+  src: url('/src/core/modules/document-editor/assets/fonts/divi-modules.woff') format('woff'),
+       url('/src/core/modules/document-editor/assets/fonts/divi-modules.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* DIVI / DOC EDITOR PREVIEW MODE */
+.wood-preview-active .wood-action-toolbar,
+.wood-preview-active .wood-add-button,
+.wood-preview-active [data-drag-handle],
+.wood-preview-active .absolute.inset-0.bg-emerald-500\/10,
+.wood-preview-active [data-node-view-content] > div[class*="border-dashed"] {
+    display: none !important;
+}
+
+.wood-preview-active .wood-document-pages-container {
+    border-color: transparent !important;
+    box-shadow: none !important;
+    background-image: none !important;
+    padding: 0 !important;
+}
+
+.wood-preview-active .wood-document-pages-container::after {
+    display: none !important;
+}
+
+.wood-preview-active div[class*="border-dashed"],
+.wood-preview-active .border-dashed {
+    border-style: none !important;
+    background-color: transparent !important;
+}
+
+.wood-preview-active .border-2,
+.wood-preview-active .border,
+.wood-preview-active .ring-1,
+.wood-preview-active .ring-2,
+.wood-preview-active .ring-4 {
+    border-color: transparent !important;
+    box-shadow: none !important;
+    --tw-ring-width: 0px !important;
+}
+
+.wood-preview-active .min-h-\[80px\],
+.wood-preview-active .min-h-\[50px\] {
+    min-height: 0 !important;
+}
+
+.wood-preview-active .tiptap-editor-container {
+    padding: 0 !important;
+}
+
+/* Layout Guides Toggle */
+.wood-guides-hidden div[class*="border-dashed"],
+.wood-guides-hidden .border-dashed {
+    border-style: none !important;
+    background-color: transparent !important;
+}
+
+.wood-guides-hidden .wood-add-button {
+    display: none !important;
+}
+
+.wood-document-pages-container::after {
+    content: "FIM DA PÁGINA";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 29.7cm;
+    font-size: 10px;
+    color: #cbd5e1;
+    font-weight: bold;
+    pointer-events: none;
+}
+
+/* Print Rules */
+@media print {
+    .wood-page-break-container {
+        page-break-after: always;
+        break-after: page;
+        height: 0;
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+    
+    wood-section, wood-multi-column-row {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+}
+
+wood-page-break {
+    display: block;
+}
+
+/* Drag & Drop Visuals - Improved */
+.ProseMirror-selectednode {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.wood-dragging {
+    opacity: 0.5;
+    border: 2px dashed var(--primary);
+}
+
+/* Enhanced Gap Cursor for Drop Zones */
+.ProseMirror-gapcursor {
+    border-top: 2px solid #2ea3f2 !important;
+    margin-top: -2px;
+    position: relative;
+}
+
+.ProseMirror-gapcursor::before {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #2ea3f2;
+    border-radius: 50%;
+    left: -4px;
+    top: -5px;
+    box-shadow: 0 0 0 2px white, 0 0 0 3px #2ea3f2;
+}
+
+/* Ensure empty columns are drop targets */
+.ProseMirror .wood-column-empty {
+    min-height: 80px;
+    background-color: rgba(0,0,0,0.02);
+}
+
+/* Z-Index Hierarchy - Fix layering issues */
+.wood-editor-canvas { z-index: 1; }
+.wood-action-toolbar { z-index: 10; }
+.wood-properties-modal { z-index: 100; }
+.wood-layers-panel { z-index: 100; }
+[data-radix-popper-content-wrapper],
+.wood-dropdown-menu { z-index: 200 !important; }
+.wood-dialog-overlay { z-index: 300; }
+.wood-dialog-content { z-index: 301; }
+[data-radix-tooltip-content] { z-index: 400 !important; }
+.wood-toast, [data-sonner-toaster] { z-index: 500 !important; }
+
+/* Improved Color Contrast for Accessibility */
+.text-zinc-500 { color: #52525b !important; } /* Darker for better contrast */
+.text-zinc-400 { color: #71717a !important; } /* Darker for better contrast */
+.text-slate-500 { color: #475569 !important; }
+.text-slate-400 { color: #64748b !important; }
+
+    --secondary-foreground: 210 11% 15%;
+    --secondary-gradient-end: 200 91% 60%; /* Ciano */
+
+    --muted: 210 11% 96%;
+    --muted-foreground: 215 15% 45%;
+
+    /* Accent Azul */
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 98%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 210 11% 88%;
+    --input: 210 11% 96%;
+    --ring: 217 91% 60%;
+
+    /* Glassmorphism & Gradients */
+    --glass-bg: 0 0% 100% / 0.8;
+    --glass-border: 217 91% 60% / 0.2;
+    --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%), hsl(224 76% 48%));
+    --gradient-wood: linear-gradient(135deg, hsl(210 11% 85%), hsl(210 11% 75%));
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.9), hsl(210 11% 96% / 0.8));
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 217 91% 95%;
+    --sidebar-accent-foreground: 217 91% 35%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217 91% 60%;
+  }
+
+  /* Tema Barão das Madeiras (Verde Madeira) */
+  [data-company="MADEIRAS"] {
+    --background: 0 0% 100%;
+    --foreground: 120 10% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 120 10% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 120 10% 15%;
+
+    /* Verde Floresta */
+    --primary: 142 76% 36%;
+    --primary-foreground: 0 0% 98%;
+    --primary-glow: 142 76% 45%;
+    --gradient-end: 180 70% 40%; /* Verde-azulado/Teal que combina com verde */
+
+    /* Madeira Clara */
+    --secondary: 30 25% 85%;
+    --secondary-foreground: 30 25% 15%;
+    --secondary-gradient-end: 45 70% 50%; /* Dourado/Amber */
+
+    --muted: 120 10% 96%;
+    --muted-foreground: 120 10% 45%;
+
+    /* Accent Verde */
+    --accent: 142 76% 36%;
+    --accent-foreground: 0 0% 98%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 120 10% 88%;
+    --input: 120 10% 96%;
+    --ring: 142 76% 36%;
+
+    /* Glassmorphism & Gradients */
+    --glass-bg: 0 0% 100% / 0.8;
+    --glass-border: 142 76% 36% / 0.2;
+    --gradient-primary: linear-gradient(135deg, hsl(142 76% 36%), hsl(142 76% 45%));
+    --gradient-wood: linear-gradient(135deg, hsl(30 50% 50%), hsl(25 45% 40%));
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.9), hsl(120 10% 96% / 0.8));
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 120 10% 15%;
+    --sidebar-primary: 142 76% 36%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 142 76% 95%;
+    --sidebar-accent-foreground: 142 76% 25%;
+    --sidebar-border: 120 10% 88%;
+    --sidebar-ring: 142 76% 36%;
+  }
+
+  /* Tema Dark Mode Barão dos Móveis */
+  [data-company="MOVEIS"].dark {
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 13%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 13%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+    --gradient-end: 270 91% 65%; /* Roxo para dark mode */
+
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+    --secondary-gradient-end: 200 91% 60%; /* Ciano */
+
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 224 76% 48%;
+
+    --glass-bg: 222 47% 13% / 0.8;
+    --glass-border: 217 91% 60% / 0.2;
+    --gradient-glass: linear-gradient(135deg, hsl(222 47% 13% / 0.9), hsl(217 33% 17% / 0.8));
+
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 217 91% 25%;
+    --sidebar-accent-foreground: 217 91% 90%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 217 91% 60%;
+  }
+
+  /* Tema Dark Mode Barão das Madeiras */
+  [data-company="MADEIRAS"].dark {
+    --background: 120 20% 8%;
+    --foreground: 120 10% 98%;
+
+    --card: 120 20% 10%;
+    --card-foreground: 120 10% 98%;
+
+    --popover: 120 20% 10%;
+    --popover-foreground: 120 10% 98%;
+
+    --primary: 142 76% 36%;
+    --primary-foreground: 120 10% 98%;
+    --gradient-end: 180 70% 40%; /* Teal para dark mode */
+
+    --secondary: 30 25% 20%;
+    --secondary-foreground: 120 10% 98%;
+    --secondary-gradient-end: 45 70% 50%; /* Dourado */
+
+    --muted: 120 20% 15%;
+    --muted-foreground: 120 10% 65%;
+
+    --accent: 142 76% 36%;
+    --accent-foreground: 120 10% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 120 10% 98%;
+
+    --border: 120 20% 15%;
+    --input: 120 20% 12%;
+    --ring: 142 76% 36%;
+
+    --glass-bg: 120 20% 10% / 0.8;
+    --glass-border: 142 76% 36% / 0.2;
+    --gradient-glass: linear-gradient(135deg, hsl(120 20% 10% / 0.9), hsl(120 20% 15% / 0.8));
+
+    --sidebar-background: 120 20% 8%;
+    --sidebar-foreground: 120 10% 98%;
+    --sidebar-primary: 142 76% 36%;
+    --sidebar-primary-foreground: 120 10% 98%;
+    --sidebar-accent: 142 76% 20%;
+    --sidebar-accent-foreground: 142 76% 90%;
+    --sidebar-border: 120 20% 15%;
+    --sidebar-ring: 142 76% 36%;
+  }
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
+All colors MUST be HSL.
+*/
+@layer base {
+    :root {
+        /* Divi 5 Official Color Palette */
+        --divi-primary: 211 63% 42%; /* #2271B1 */
+        --divi-primary-hover: 211 75% 33%; /* #135E96 */
+        --divi-text-primary: 210 11% 15%; /* #1D2327 */
+        --divi-text-secondary: 210 7% 34%; /* #50575E */
+        --divi-text-tertiary: 210 8% 48%; /* #6C7781 */
+        --divi-border: 0 0% 87%; /* #DCDCDE */
+        --divi-background: 120 7% 97%; /* #F6F7F7 */
+        --divi-background-hover: 0 0% 94%; /* #F0F0F1 */
+        --divi-white: 0 0% 100%; /* #FFFFFF */
+        
+        /* Map to shadcn variables for compatibility */
+        --background: var(--divi-white);
+        --foreground: var(--divi-text-primary);
+        --card: var(--divi-white);
+        --card-foreground: var(--divi-text-primary);
+        --popover: var(--divi-white);
+        --popover-foreground: var(--divi-text-primary);
+        --primary: var(--divi-primary);
+        --primary-foreground: var(--divi-white);
+        --secondary: var(--divi-background);
+        --secondary-foreground: var(--divi-text-primary);
+        --muted: var(--divi-background);
+        --muted-foreground: var(--divi-text-tertiary);
+        --accent: var(--divi-background-hover);
+        --accent-foreground: var(--divi-text-primary);
+        --destructive: 0 84.2% 60.2%;
+        --destructive-foreground: var(--divi-white);
+        --border: var(--divi-border);
+        --input: var(--divi-border);
+        --ring: var(--divi-primary);
+        --radius: 0.25rem; /* 4px - Divi uses 4px border radius */
+        
+        /* Divi Typography */
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+        --font-size-heading: 0.875rem; /* 14px */
+        --font-size-label: 0.75rem; /* 12px */
+        --font-size-body: 0.8125rem; /* 13px */
+        --font-size-small: 0.6875rem; /* 11px */
+        --font-weight-normal: 400;
+        --font-weight-medium: 500;
+        --font-weight-semibold: 600;
+    }
+
+    .dark {
+        --background: 222.2 84% 4.9%;
+        --foreground: 210 40% 98%;
+        --card: 222.2 84% 4.9%;
+        --card-foreground: 210 40% 98%;
+        --popover: 222.2 84% 4.9%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 210 40% 98%;
+        --primary-foreground: 222.2 47.4% 11.2%;
+        --secondary: 217.2 32.6% 17.5%;
+        --secondary-foreground: 210 40% 98%;
+        --muted: 217.2 32.6% 17.5%;
+        --muted-foreground: 215 20.2% 65.1%;
+        --accent: 217.2 32.6% 17.5%;
+        --accent-foreground: 210 40% 98%;
+        --destructive: 0 62.8% 30.6%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 217.2 32.6% 17.5%;
+        --input: 217.2 32.6% 17.5%;
+        --ring: 212.7 26.8% 83.9%;
+    }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-normal);
+  }
+}
+
+/* Divi-specific utility classes */
+.divi-heading {
+    font-size: var(--font-size-heading);
+    font-weight: var(--font-weight-semibold);
+    color: hsl(var(--divi-text-primary));
+}
+
+.divi-label {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    color: hsl(var(--divi-text-secondary));
+}
+
+.divi-body {
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-normal);
+    color: hsl(var(--divi-text-primary));
+}
+
+.divi-small {
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-normal);
+    color: hsl(var(--divi-text-tertiary));
+}
+
+/* Override Tailwind colors with Divi colors */
+.text-primary { color: hsl(var(--divi-text-primary)) !important; }
+.text-secondary { color: hsl(var(--divi-text-secondary)) !important; }
+.text-tertiary { color: hsl(var(--divi-text-tertiary)) !important; }
+.bg-divi-primary { background-color: hsl(var(--divi-primary)) !important; }
+.bg-divi-background { background-color: hsl(var(--divi-background)) !important; }
+.border-divi { border-color: hsl(var(--divi-border)) !important; }
+
+/* Divi Component Styles */
+.divi-input {
+    height: 2rem; /* 32px */
+    padding: 0.375rem 0.75rem; /* 6px 12px */
+    border: 1px solid #8C8F94;
+    border-radius: 0.25rem; /* 4px */
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-normal);
+}
+
+.divi-input:focus {
+    border-color: hsl(var(--divi-primary));
+    box-shadow: 0 0 0 1px hsl(var(--divi-primary));
+    outline: none;
+}
+
+.divi-button-primary {
+    height: 2rem; /* 32px */
+    padding: 0 1rem; /* 0 16px */
+    background-color: hsl(var(--divi-primary));
+    color: hsl(var(--divi-white));
+    border-radius: 0.25rem; /* 4px */
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
+    transition: background-color 0.2s;
+}
+
+.divi-button-primary:hover {
+    background-color: hsl(var(--divi-primary-hover));
+}
+
+.divi-button-secondary {
+    height: 2rem; /* 32px */
+    padding: 0 1rem; /* 0 16px */
+    background-color: hsl(var(--divi-white));
+    color: hsl(var(--divi-primary));
+    border: 1px solid hsl(var(--divi-primary));
+    border-radius: 0.25rem; /* 4px */
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
+    transition: background-color 0.2s;
+}
+
+.divi-button-secondary:hover {
+    background-color: hsl(var(--divi-background-hover));
+}
+
+@layer components {
+  /* Glassmorphism Components - GPU Optimized */
+  .glass-card {
+    backdrop-filter: blur(12px);
+    background: hsl(210 11% 18% / 0.8);
+    border: 1px solid hsl(142 76% 36% / 0.2);
+    border-radius: 0.75rem;
+    will-change: transform;
+    transform: translateZ(0);
+  }
+  
+  .glass-button {
+    backdrop-filter: blur(12px);
+    background: hsl(210 11% 18% / 0.8);
+    border: 1px solid hsl(142 76% 36% / 0.2);
+    transition: all 0.3s ease;
+    will-change: transform;
+    transform: translateZ(0);
+  }
+  
+  .glass-button:hover {
+    background: hsl(142 76% 36% / 0.2);
+  }
+  
+  /* Optimized backdrop blur for better performance */
+  .backdrop-blur-optimized {
+    backdrop-filter: blur(12px);
+    will-change: transform;
+    transform: translateZ(0);
+  }
+  
+  .gradient-primary {
+    background: var(--gradient-primary);
+  }
+  
+  .gradient-wood {
+    background: var(--gradient-wood);
+  }
+  
+  .gradient-glass {
+    background: var(--gradient-glass);
+  }
+  
+  /* Logo & Brand */
+  .logo-glow {
+    filter: drop-shadow(0 0 8px hsl(var(--primary-glow) / 0.25));
+  }
+  
+  /* Animations */
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite alternate;
+  }
+}
+
+@layer utilities {
+  .text-gradient-primary {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes pulse-glow {
+  0% { filter: drop-shadow(0 0 10px hsl(var(--primary) / 0.3)); }
+  100% { filter: drop-shadow(0 0 25px hsl(var(--primary-glow) / 0.7)); }
+}
+}
