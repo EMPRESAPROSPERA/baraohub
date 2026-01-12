@@ -1,3 +1,4 @@
+import React from 'react';
 import { ModuleProps, BuilderNode } from '../../types';
 import { GenericModuleRenderer } from '../GenericModuleRenderer';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -10,6 +11,8 @@ import { Button } from '@/core/ui/library/button';
 import { cn } from "@/core/ui/utils";
 import { createPortal } from 'react-dom';
 import { FloatingActionMenu } from '../canvas/FloatingActionMenu';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 /**
  * QueryLoopModule
@@ -194,6 +197,3 @@ export const QueryLoopModule = ({ node, activeViewport }: ModuleProps) => {
     </div>
   );
 };
-
-// Utils import for conditional classes
-import { cn } from "@/core/ui/utils";

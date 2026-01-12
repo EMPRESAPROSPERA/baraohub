@@ -1,10 +1,12 @@
 import React from 'react';
 import { ModuleProps } from '../../types';
 
-export const DividerModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
+export const DividerModuleRenderer: React.FC<ModuleProps> = ({ node, isActive }) => {
+  const content = node?.settings || {};
+  const style = content.style || {};
   const {
       color = '#e5e7eb',
-      style: dividerStyle = 'solid', // solid, dashed, dotted, double
+      dividerStyle = 'solid', // solid, dashed, dotted, double
       weight = '1px',
       width = '100%',
       position = 'top', // top, center, bottom for vertical alignment if we add height later

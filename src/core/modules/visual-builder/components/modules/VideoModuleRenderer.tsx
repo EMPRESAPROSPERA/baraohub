@@ -1,7 +1,9 @@
 import React from 'react';
 import { ModuleProps } from '../../types';
 
-export const VideoModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
+export const VideoModuleRenderer: React.FC<ModuleProps> = ({ node, isActive }) => {
+  const content = node?.settings || {};
+  const style = content.style || {};
   const videoSrc = content.src || 'https://www.youtube.com/embed/dQw4w9WgXcQ';
   const isYoutube = videoSrc.includes('youtube.com') || videoSrc.includes('youtu.be');
   const isVimeo = videoSrc.includes('vimeo.com');

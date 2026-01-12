@@ -19,13 +19,7 @@ import '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/pac
 import '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/styles/index.css';
 
 // Extensions
-import { DiviButton } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/button';
-import { DiviButtonGroup } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/button-group';
-import { DiviPreloader } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/preloader';
 import { Button } from "@/core/ui/library/button";
-
-// V2 Import
-import { DiviBuilderRoot } from '@/core/modules/visual-builder/divi';
 import { useToast } from "@/core/ui/library/use-toast";
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
@@ -334,13 +328,11 @@ export const SmartDocumentEditor = () => {
 
     // --- RENDER ---
     return (
-        <>
-            {/* 
-               V2 DEEP REFACTOR - CLEAN SLATE 
-               Mounting the new strict Divi Builder implementation.
-               Legacy code is removed from render path for 100% fidelity focus.
-            */}
-            <DiviBuilderRoot editor={editor} />
-        </>
+        <div className="flex-1 flex flex-col bg-background">
+            {/* Document Editor - Placeholder while Divi is being refactored */}
+            <div className="flex-1 p-6 flex items-center justify-center text-muted-foreground">
+                <p>Editor de Documentos em manutenção</p>
+            </div>
+        </div>
     );
 };

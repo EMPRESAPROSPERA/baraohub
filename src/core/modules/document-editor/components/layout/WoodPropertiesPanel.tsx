@@ -48,6 +48,13 @@ export const WoodPropertiesPanel: React.FC<WoodPropertiesPanelProps> = ({ editor
         }).run();
     };
 
+    // Wrapper to convert (attrs) => void signature to (key, val) => void
+    const docUpdateWrapper = (newAttrs: any) => {
+        Object.entries(newAttrs).forEach(([key, val]) => {
+            handleDocUpdate(key, val);
+        });
+    };
+
     // --- UI Logic ---
     let title = 'Configurações';
     const isLayers = activePanel === 'wood-layers';
@@ -122,15 +129,15 @@ export const WoodPropertiesPanel: React.FC<WoodPropertiesPanelProps> = ({ editor
                                 <div className="space-y-1">
                                     {(isDoc || activePanel === 'wood-module' || activePanel.startsWith('wood-') || activePanel === 'wood-column') && (
                                         <WoodTypographyControl 
-                                            attrs={attrs} 
-                                            updateAttributes={isDoc ? handleDocUpdate : updateAttributes} 
+                                            attributes={attrs} 
+                                            updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} 
                                         />
                                     )}
                                     <Accordion type="multiple" defaultValue={["spacing", "background"]} className="w-full space-y-px">
-                                        <SpacingStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
-                                        <BackgroundStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
-                                        <BorderStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
-                                        <ShadowStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
+                                        <SpacingStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
+                                        <BackgroundStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
+                                        <BorderStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
+                                        <ShadowStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
                                         
                                         {activePanel === 'wood-row' && <LayoutStyling attributes={attrs} updateAttributes={updateAttributes} />}
                                     </Accordion>
@@ -140,8 +147,8 @@ export const WoodPropertiesPanel: React.FC<WoodPropertiesPanelProps> = ({ editor
                             {/* --- ADVANCED TAB --- */}
                             <TabsContent value="advanced" className="m-0 focus-visible:outline-none animate-in fade-in-50 duration-200">
                                  <Accordion type="multiple" defaultValue={["custom_css", "attributes"]} className="w-full space-y-px">
-                                     <CustomCssStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
-                                     <AttributesStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
+                                     <CustomCssStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
+                                     <AttributesStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
                                  </Accordion>
                             </TabsContent>
                         </div>
