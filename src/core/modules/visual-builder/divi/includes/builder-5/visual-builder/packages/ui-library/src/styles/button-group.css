@@ -1,0 +1,107 @@
+/* ============================================
+   DIVI 5 BUTTON GROUP STYLES
+   Extracted from: ui-library.css
+   ============================================ */
+
+.et-vb-button-group {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: var(--radius);
+  line-height: 16px;
+  vertical-align: middle;
+}
+
+.et-vb-button-group .et-vb-button {
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.et-vb-button-group .et-vb-button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.et-vb-button-group .et-vb-button:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.et-vb-button-group .et-vb-button:only-child {
+  border-radius: var(--radius);
+}
+
+.et-vb-button-group .et-vb-button--round,
+.et-vb-button-group .et-vb-button--round:first-child,
+.et-vb-button-group .et-vb-button--round:last-child,
+.et-vb-button-group .et-vb-button--round:only-child {
+  border-radius: var(--radius-full);
+}
+
+/* ===== BUTTON GROUP VARIANTS ===== */
+.et-vb-button-group--default {
+  background: var(--feather-gray);
+}
+
+.et-vb-button-group--success {
+  background: #0acfa0;
+  color: #fff;
+}
+
+.et-vb-button-group--primary {
+  background: #326bff;
+  color: #fff;
+}
+
+.et-vb-button-group--primary-alt {
+  background: #326bff;
+  color: #fff;
+}
+
+.et-vb-button-group--info {
+  background: #326bff;
+  color: #fff;
+}
+
+.et-vb-button-group--danger {
+  background: red;
+  color: #fff;
+}
+
+.et-vb-button-group--danger-alt {
+  background: #ed3e3e;
+  color: #fff;
+}
+
+.et-vb-button-group--inverse {
+  background: #222c39;
+  color: #fff;
+}
+
+.et-vb-button-group--warning {
+  background: #ff9232;
+  color: #fff;
+}
+
+.et-vb-button-group--globalitem {
+  background: #97d000;
+  color: #fff;
+}
+
+/* ===== BUTTON GROUP MODIFIERS ===== */
+.et-vb-button-group--block {
+  display: flex;
+}
+
+.et-vb-button-group--elevate {
+  box-shadow: var(--shadow-lg);
+}
+
+.et-vb-button-group--vertical {
+  flex-direction: column;
+}
+
+.et-vb-button-group--vertical .et-vb-button:first-child {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.et-vb-button-group--vertical .et-vb-button:last-child {
+  border-radius: 0 0 var(--radius) var(--radius);
+}

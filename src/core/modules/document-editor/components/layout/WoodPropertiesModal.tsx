@@ -116,13 +116,6 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
         }).run();
     };
 
-    // Wrapper to convert (attrs) => void signature to (key, val) => void
-    const docUpdateWrapper = (newAttrs: any) => {
-        Object.entries(newAttrs).forEach(([key, val]) => {
-            handleDocUpdate(key, val);
-        });
-    };
-
 
     return (
         <div 
@@ -198,20 +191,23 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
                                          {/* Typography */}
                                          {(isDoc || activePanel === 'wood-module' || activePanel.startsWith('wood-') || activePanel === 'wood-column') && (
                                              <WoodTypographyControl 
-                                                attributes={attrs} 
-                                                updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} 
+                                                attrs={attrs} 
+                                                updateAttributes={isDoc ? handleDocUpdate : updateAttributes} 
                                              />
                                          )}
 
                                          {/* Layout (Sizing/Spacing) */}
                                          {/* TODO: Create WoodSectionStyling, WoodRowStyling, WoodColumnStyling components */}
+                                         {/* {(activePanel === 'wood-section' || isDoc) && <WoodSectionStyling attrs={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} isDoc={isDoc} />} */}
+                                         {/* {activePanel === 'wood-row' && <WoodRowStyling attrs={attrs} updateAttributes={updateAttributes} />} */}
+                                         {/* {activePanel === 'wood-column' && <WoodColumnStyling attrs={attrs} updateAttributes={updateAttributes} />} */}
                                          
                                          {/* Common Design Groups */}
                                          <Accordion type="multiple" defaultValue={["spacing", "background"]} className="w-full">
-                                             <SpacingStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
-                                             <BackgroundStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
-                                             <BorderStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
-                                             <ShadowStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
+                                             <SpacingStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
+                                             <BackgroundStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
+                                             <BorderStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
+                                             <ShadowStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
                                              
                                              {activePanel === 'wood-row' && <LayoutStyling attributes={attrs} updateAttributes={updateAttributes} />}
                                          </Accordion>
@@ -220,8 +216,8 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
                                     {/* --- ADVANCED TAB --- */}
                                     <TabsContent value="advanced" className="mt-0 space-y-4 data-[state=active]:animate-in data-[state=active]:fade-in-50 data-[state=active]:slide-in-from-bottom-2">
                                          <Accordion type="multiple" defaultValue={["custom_css", "attributes"]} className="w-full">
-                                             <CustomCssStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
-                                             <AttributesStyling attributes={attrs} updateAttributes={isDoc ? docUpdateWrapper : updateAttributes} />
+                                             <CustomCssStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
+                                             <AttributesStyling attributes={attrs} updateAttributes={isDoc ? handleDocUpdate : updateAttributes} />
                                          </Accordion>
                                          
                                          {/* Placeholder View for Attributes */}

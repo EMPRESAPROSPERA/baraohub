@@ -2,9 +2,7 @@ import React from 'react';
 import { ModuleProps } from '../../types';
 import { Facebook, Twitter, Linkedin, Instagram } from 'lucide-react';
 
-export const TeamMemberModuleRenderer: React.FC<ModuleProps> = ({ node, isActive }) => {
-  const content = node?.settings || {};
-  const style = content.style || {};
+export const TeamMemberModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
   const {
       name = 'John Doe',
       position = 'CEO',

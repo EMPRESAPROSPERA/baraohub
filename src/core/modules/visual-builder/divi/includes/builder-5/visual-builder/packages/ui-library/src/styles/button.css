@@ -1,0 +1,148 @@
+/* ============================================
+   DIVI 5 BUTTON STYLES
+   Extracted from: ui-library.css
+   ============================================ */
+
+/* ===== BASE BUTTON ===== */
+.et-vb-button {
+  outline: none;
+  z-index: 1;
+  position: relative;
+  display: inline-block;
+  background: rgba(0, 0, 0, 0);
+  max-height: 40px;
+  border: 0;
+  border-radius: var(--radius);
+  margin: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  color: var(--dark-gray);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 16px !important;
+  overflow: hidden;
+  vertical-align: middle;
+  cursor: pointer;
+  text-transform: none;
+  min-height: 0;
+  font-family: var(--font-family);
+  transition: all var(--transition-base);
+}
+
+.et-vb-button:hover {
+  background: none;
+  color: var(--dark-gray);
+}
+
+.et-vb-button[disabled],
+.et-vb-button--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ===== BUTTON VARIANTS ===== */
+.et-vb-button--default,
+.et-vb-button--secondary {
+  padding: 0 12px;
+  height: 28px;
+  line-height: 26px !important;
+  background: var(--feather-gray);
+  border: 1px solid var(--feather-gray);
+}
+
+.et-vb-button--default:hover,
+.et-vb-button--secondary:hover {
+  background: var(--feather-gray);
+  border-color: var(--light-gray);
+}
+
+.et-vb-button--default--dark,
+.et-vb-button--secondary--dark {
+  color: #fff;
+  background: #434f6f;
+  border-color: #434f6f;
+}
+
+.et-vb-button--default--dark:hover,
+.et-vb-button--secondary--dark:hover {
+  color: #fff;
+  background: #434f6f;
+  border-color: #56668f;
+}
+
+.et-vb-button--primary {
+  padding: 0 12px;
+  height: 28px;
+  line-height: 26px !important;
+  background: var(--app-color);
+  border: 1px solid var(--app-color);
+  color: #fff;
+}
+
+.et-vb-button--primary:hover {
+  background: var(--app-color);
+  border-color: var(--app-color-dark);
+  color: #fff;
+}
+
+.et-vb-button--success {
+  background: #0acfa0;
+  border: 1px solid #0acfa0;
+  color: #fff;
+}
+
+.et-vb-button--success:hover {
+  background: #09b88d;
+  border-color: #09b88d;
+}
+
+.et-vb-button--danger {
+  background: #ed3e3e;
+  border: 1px solid #ed3e3e;
+  color: #fff;
+}
+
+.et-vb-button--danger:hover {
+  background: #d63535;
+  border-color: #d63535;
+}
+
+/* ===== BUTTON SIZES ===== */
+.et-vb-button--large {
+  max-height: 60px;
+  padding: 22px;
+}
+
+.et-vb-button--small {
+  padding: 7px;
+  font-size: var(--font-size-sm);
+  line-height: 0.75;
+}
+
+/* ===== BUTTON MODIFIERS ===== */
+.et-vb-button--block {
+  display: block;
+  width: 100%;
+}
+
+.et-vb-button--fullwidth {
+  width: 100%;
+}
+
+.et-vb-button--elevate {
+  box-shadow: var(--shadow-lg);
+}
+
+.et-vb-button--round {
+  border-radius: var(--radius-full);
+}
+
+/* ===== BUTTON ICON ===== */
+.et-vb-button .et-vb-icon {
+  vertical-align: top;
+}
+
+.et-vb-button .et-vb-icon--move {
+  cursor: move;
+}

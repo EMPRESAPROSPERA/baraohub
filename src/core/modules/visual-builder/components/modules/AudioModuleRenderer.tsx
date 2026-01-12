@@ -2,9 +2,7 @@ import React from 'react';
 import { ModuleProps } from '../../types';
 import { Music, Play, Pause } from 'lucide-react';
 
-export const AudioModuleRenderer: React.FC<ModuleProps> = ({ node, isActive }) => {
-  const content = node?.settings || {};
-  const style = content.style || {};
+export const AudioModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
   const {
       audioSrc,
       title = 'Audio Track',

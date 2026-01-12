@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import LogicFlow from '@logicflow/core';
+import { Extension } from '@logicflow/extension';
 import '@logicflow/core/dist/index.css';
 import '@logicflow/extension/lib/style/index.css';
 

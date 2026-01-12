@@ -2,9 +2,7 @@ import React from 'react';
 import { ModuleProps } from '../../types';
 import { RichTextEditor } from '../shared/RichTextEditor';
 
-export const CtaModuleRenderer: React.FC<ModuleProps> = ({ node, isActive }) => {
-  const content = node?.settings || {};
-  const style = content.style || {};
+export const CtaModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
   const {
       title = 'Your Title Here',
       body = 'Your content goes here. Edit this text.',

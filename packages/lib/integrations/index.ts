@@ -42,9 +42,6 @@ export abstract class BaseIntegrationAdapter {
   ): Promise<any> {
     const url = `${this.config.baseUrl}${endpoint}`;
     
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
-    
     const response = await fetch(url, {
       ...options,
       headers: {
@@ -52,10 +49,8 @@ export abstract class BaseIntegrationAdapter {
         'Authorization': `Bearer ${this.config.apiKey}`,
         ...options.headers,
       },
-      signal: controller.signal,
+      timeout: this.config.timeout,
     });
-    
-    clearTimeout(timeoutId);
 
     if (!response.ok) {
       throw new Error(`Integration request failed: ${response.statusText}`);

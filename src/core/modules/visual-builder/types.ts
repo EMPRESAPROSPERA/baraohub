@@ -22,7 +22,4 @@ export interface ModuleProps {
     node: BuilderNode;
     isActive?: boolean;
     activeViewport?: 'desktop' | 'tablet' | 'mobile';
-    content?: Record<string, any>;
-    style?: React.CSSProperties;
-    context?: any;
 }

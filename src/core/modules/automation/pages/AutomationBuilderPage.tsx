@@ -133,6 +133,7 @@ export default function AutomationBuilderPage() {
       <PageHeader
         title="Construtor de Automações"
         description="Monte fluxos reutilizáveis usando eventos, condições e ações conectadas ao core"
+        icon={Zap}
         actions={
           <div className="flex items-center gap-2">
             <TooltipProvider>

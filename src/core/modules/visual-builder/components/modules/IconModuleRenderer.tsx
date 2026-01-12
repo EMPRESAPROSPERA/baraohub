@@ -3,9 +3,7 @@ import { ModuleProps } from '../../types';
 import * as Icons from 'lucide-react';
 import { LucideIcon } from 'lucide-react';
 
-export const IconModuleRenderer: React.FC<ModuleProps> = ({ node, isActive }) => {
-  const content = node?.settings || {};
-  const style = content.style || {};
+export const IconModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
   const {
       icon = 'Star',
       color = '#7c3aed', // Purple as default

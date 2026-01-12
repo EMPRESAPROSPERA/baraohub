@@ -77,7 +77,7 @@ interface BankAccountForm {
     const { toast } = useToast();
     const queryClient = useQueryClient();
     
-
+    console.log('🏗️ [Financeiro] RENDER', { timestamp: new Date().toISOString() });
   
   // Obter data atual no timezone local
   const getTodayDate = () => {
@@ -107,7 +107,7 @@ interface BankAccountForm {
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const { hasRole: isSuperAdmin } = useHasRole('superadmin');
 
-
+  console.log('🛡️ [Financeiro] SuperAdmin Check:', { isSuperAdmin });
 
   // SEMPRE usar companyId do hook - não permitir override local
   const effectiveCompanyId = companyData.companyId;
@@ -116,7 +116,7 @@ interface BankAccountForm {
   const { data: chartOfAccounts = [] } = useQuery({
     queryKey: ['chart-of-accounts', effectiveCompanyId],
     queryFn: async () => {
-
+      console.log('[Financeiro] 📊 Buscando plano de contas para company:', effectiveCompanyId);
       
       if (!effectiveCompanyId) return [];
       
@@ -125,6 +125,7 @@ interface BankAccountForm {
         .from('chart_of_accounts')
         .select('*')
         .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
+        .eq('is_active', true)
         .order('code');
       
       if (error) {
@@ -132,7 +133,7 @@ interface BankAccountForm {
         throw error;
       }
       
-
+      console.log('[Financeiro] ✅ Plano de contas encontrado:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -151,6 +152,7 @@ interface BankAccountForm {
         .from('cost_centers')
         .select('*')
         .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
+        .eq('is_active', true)
         .order('name');
       
       if (error) {
@@ -158,7 +160,7 @@ interface BankAccountForm {
         throw error;
       }
       
-
+      console.log('[Financeiro] ✅ Centros de custo encontrados:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -212,7 +214,7 @@ interface BankAccountForm {
         throw error;
       }
       
-
+      console.log('[Financeiro] ✅ Contas bancárias encontradas:', data?.length || 0);
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -271,36 +273,112 @@ interface BankAccountForm {
   const { data: cashEntries = [], isLoading: isLoadingCashEntries, error: cashEntriesError } = useQuery({
     queryKey: ['cash-entries', effectiveCompanyId, sisterCompanyIds],
     queryFn: async () => {
-      if (!effectiveCompanyId) return [];
+      console.log('[Financeiro] 💰 Buscando lançamentos de caixa para company:', effectiveCompanyId);
+      console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
+      
+      if (!effectiveCompanyId) {
+        console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio! Não é possível buscar lançamentos.');
+        return [];
+      }
 
-      const { data, error } = await supabase
+      // Diagnóstico: Verificar se há dados na tabela antiga (deprecated)
+      try {
+        const { data: oldData, count: oldCount } = await supabase
+          .from('transactions')
+          .select('*', { count: 'exact', head: true })
+          .eq('company_id', effectiveCompanyId);
+        
+        console.log('[Financeiro] 🔍 Diagnóstico - Tabela antiga (cash_entries):', {
+          count: oldCount || 0,
+          companyId: effectiveCompanyId
+        });
+      } catch (oldError) {
+        console.warn('[Financeiro] ⚠️ Não foi possível verificar tabela antiga:', oldError);
+      }
+
+      // Diagnóstico: Verificar quantos registros existem no total (sem filtro de RLS)
+      try {
+        const { count: totalCount } = await supabase
+          .from('lancamentos_caixa')
+          .select('*', { count: 'exact', head: true });
+        
+        console.log('[Financeiro] 🔍 Diagnóstico - Total na tabela nova:', totalCount || 0);
+      } catch (totalError) {
+        console.warn('[Financeiro] ⚠️ Não foi possível contar total:', totalError);
+      }
+
+      // Query principal com todas as relações
+      const { data, error, count } = await supabase
         .from('transactions')
         .select('*', { count: 'exact' })
         .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .order('date', { ascending: false });
       
-      if (error) throw error;
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar lançamentos de caixa:', error);
+        console.error('[Financeiro] ❌ Detalhes do erro:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
+        
+        // Diagnóstico adicional para erros de permissão
+        if (error.code === '42501' || error.message?.includes('permission') || error.message?.includes('policy')) {
+          console.error('[Financeiro] 🔒 ERRO DE PERMISSÃO RLS DETECTADO!');
+          console.error('[Financeiro] 🔒 Verifique se o usuário tem acesso à empresa:', effectiveCompanyId);
+          console.error('[Financeiro] 🔒 Verifique a tabela core_user_companies para este usuário');
+        }
+        
+        throw error;
+      }
+      
+      console.log('[Financeiro] ✅ Query executada com sucesso!');
+      console.log('[Financeiro] 📊 Lançamentos encontrados:', data?.length || 0);
+      console.log('[Financeiro] 📊 Total no banco (count):', count);
+      
+      if (data && data.length > 0) {
+        console.log('[Financeiro] 🔍 Primeiros 3 registros:', data.slice(0, 3));
+        console.log('[Financeiro] 🔍 Hub company IDs encontrados:', [...new Set(data.map(e => e.hub_company_id))]);
+      } else {
+        console.warn('[Financeiro] ⚠️ Nenhum registro encontrado para hub_company_id:', effectiveCompanyId);
+        console.warn('[Financeiro] 💡 Possíveis causas:');
+        console.warn('[Financeiro]   1. Não há dados na tabela mod_financeiro_lancamentos_caixa para esta empresa');
+        console.warn('[Financeiro]   2. Dados podem estar na tabela antiga cash_entries (precisa migração)');
+        console.warn('[Financeiro]   3. Problema de RLS (política bloqueando acesso)');
+        console.warn('[Financeiro]   4. hub_company_id não corresponde a uma empresa válida');
+      }
       
       return data || [];
     },
     enabled: !!effectiveCompanyId,
-    staleTime: 0,
-    gcTime: 0,
-    refetchInterval: 10000,
+    staleTime: 0, // Dados financeiros sempre frescos
+    gcTime: 0, // Não manter em cache
+    refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
     refetchOnWindowFocus: true,
-    retry: 2,
-    retryDelay: 1000
+    retry: 2, // Tentar 2 vezes em caso de erro
+    retryDelay: 1000 // Esperar 1 segundo entre tentativas
   });
 
-
+  console.log('[Financeiro] 📊 Estado atual:', {
+    'cashEntries.length': cashEntries.length,
+    'effectiveCompanyId': effectiveCompanyId,
+    'isLoadingCashEntries': isLoadingCashEntries,
+    'cashEntriesError': cashEntriesError ? {
+      message: cashEntriesError.message,
+      code: (cashEntriesError as any).code
+    } : null
+  });
 
   // Realtime subscriptions para atualizações instantâneas
   useEffect(() => {
     if (!effectiveCompanyId) {
+      console.log('[Financeiro] ⏸️ Realtime: effectiveCompanyId vazio, não criando subscription');
       return;
     }
 
-
+    console.log('[Financeiro] 📡 Criando subscription realtime para company:', effectiveCompanyId);
+    console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
 
     const channel = supabase
       .channel(`financial-changes-${effectiveCompanyId}`)
