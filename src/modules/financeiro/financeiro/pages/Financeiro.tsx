@@ -24,7 +24,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2, CheckCircle2 } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/modules/financeiro/financeiro/components/DashboardGerencial";
@@ -64,6 +64,16 @@ interface BankAccountForm {
 
   const Financeiro = () => {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    
+    // URL-based Tab State
+    const currentTab = searchParams.get('tab') || 'dashboard';
+    const setTab = (value: string) => {
+      setSearchParams(prev => {
+        prev.set('tab', value);
+        return prev;
+      });
+    };
     const { toast } = useToast();
     const queryClient = useQueryClient();
     
@@ -114,7 +124,7 @@ interface BankAccountForm {
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .eq('is_active', true)
         .order('code');
       
@@ -141,7 +151,7 @@ interface BankAccountForm {
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .eq('is_active', true)
         .order('name');
       
@@ -168,7 +178,7 @@ interface BankAccountForm {
       const { data, error } = await supabase
         .from('payment_methods')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .eq('is_active', true)
         .order('name');
       
@@ -1229,9 +1239,9 @@ interface BankAccountForm {
       </div>
 
       <Tabs 
-        defaultValue="dashboard" 
+        value={currentTab} 
+        onValueChange={setTab}
         className="space-y-4"
-        onValueChange={(value) => console.log('📑 [Financeiro] Tab changed to:', value)}
       >
         <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="dashboard">

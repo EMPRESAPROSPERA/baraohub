@@ -139,6 +139,16 @@ interface Customer {
   phone: string;
   email: string;
   customer_type: string;
+  street_type?: string;
+  street_name?: string;
+  number?: string;
+  block?: string;
+  lot?: string;
+  neighborhood?: string;
+  condominium?: string;
+  km?: string;
+  city?: string;
+  reference?: string;
 }
 
 // Constantes movidas para src/lib/constants/wood.ts
@@ -186,6 +196,7 @@ export function WoodQuotationModule() {
     customer_name: "",
     customer_phone: "",
     valid_until: "",
+    delivery_forecast: "",
     payment_terms: "",
     notes: "",
   });
@@ -204,7 +215,8 @@ export function WoodQuotationModule() {
     neighborhood: "",
     condominium: "",
     km: "",
-    city: ""
+    city: "",
+    reference: ""
   });
 
   const [items, setItems] = useState<WoodItem[]>([]);
@@ -451,7 +463,8 @@ export function WoodQuotationModule() {
           neighborhood: customerData.neighborhood || null,
           condominium: customerData.condominium || null,
           km: customerData.km || null,
-          city: customerData.city || null
+          city: customerData.city || null,
+          reference: customerData.reference || null
         }])
         .select()
         .single();
@@ -656,8 +669,24 @@ export function WoodQuotationModule() {
         }
       }
       if (quotationForm.payment_terms) {
-        const { data: pt } = await supabase.from('payment_terms').select('description, name').eq('id', quotationForm.payment_terms).single();
-        if (pt) paymentTermsDescription = pt.description || pt.name;
+        const { data: pt } = await supabase.from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
+          .select('description, name, installments, payment_method_id')
+          .eq('id', quotationForm.payment_terms)
+          .maybeSingle();
+        
+        if (pt) {
+          let methodName = '';
+          if (pt.payment_method_id) {
+              const { data: pm } = await supabase.from('mod_finance.payment_methods').select('name').eq('id', pt.payment_method_id).maybeSingle();
+              if (pm) methodName = pm.name;
+          }
+          
+          if (pt.payment_method_id && pt.installments) {
+              paymentTermsDescription = `${methodName} - ${pt.installments}x ${pt.description ? `(${pt.description})` : ''}`;
+          } else {
+              paymentTermsDescription = pt.description || pt.name;
+          }
+        }
       }
 
       let customerDocument = '';
@@ -711,6 +740,7 @@ export function WoodQuotationModule() {
       const fullData = {
           logo_url: logoBase64,
           order_number: previewNumber,
+          quote_number: previewNumber,
           created_at: format(new Date(), "dd/mm/yyyy"),
           customer: {
               name: quotationForm.customer_name,
@@ -721,9 +751,20 @@ export function WoodQuotationModule() {
               zip_code: customerFullData.zip_code || '',
               neighborhood: customerFullData.neighborhood || '',
               city: customerFullData.city || '',
+              reference: customerFullData.reference || '',
+              street_type: customerFullData.street_type || '',
+              street_name: customerFullData.street_name || '',
+              number: customerFullData.number || '',
+              block: customerFullData.block || '',
+              lot: customerFullData.lot || '',
+              condominium: customerFullData.condominium || '',
+              km: customerFullData.km || '',
           },
           seller_name: companyName,
           payment_method: paymentTermsDescription,
+          payment_conditions: paymentTermsDescription,
+          valid_until: quotationForm.valid_until ? format(stringToDate(quotationForm.valid_until) || new Date(), "dd/MM/yyyy") : '',
+          delivery_forecast: quotationForm.delivery_forecast ? format(stringToDate(quotationForm.delivery_forecast) || new Date(), "dd/MM/yyyy") : '',
           notes: quotationForm.notes,
           total_amount: items.reduce((sum, item) => sum + item.total, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
@@ -890,14 +931,23 @@ export function WoodQuotationModule() {
     let paymentTermsDescription = quote.payment_terms;
     
     if (quote.payment_terms) {
-      const { data: paymentTermData } = await supabase
-        .from('payment_terms')
-        .select('description, name')
+      const { data: pt } = await supabase.from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
+        .select('description, name, installments, payment_method_id')
         .eq('id', quote.payment_terms)
         .maybeSingle();
       
-      if (paymentTermData) {
-        paymentTermsDescription = paymentTermData.description || paymentTermData.name;
+      if (pt) {
+        let methodName = '';
+        if (pt.payment_method_id) {
+            const { data: pm } = await supabase.from('mod_finance.payment_methods').select('name').eq('id', pt.payment_method_id).maybeSingle();
+            if (pm) methodName = pm.name;
+        }
+        
+        if (pt.payment_method_id && pt.installments) {
+            paymentTermsDescription = `${methodName} - ${pt.installments}x ${pt.description ? `(${pt.description})` : ''}`;
+        } else {
+            paymentTermsDescription = pt.description || pt.name;
+        }
       }
     }
 
@@ -984,19 +1034,32 @@ export function WoodQuotationModule() {
       const fullData = {
           logo_url: logoBase64,
           order_number: quote.order_number || quote.id.slice(0, 8),
+          quote_number: quote.order_number || quote.id.slice(0, 8),
           created_at: format(new Date(quote.created_at), "dd/mm/yyyy HH:mm"),
           customer: {
               name: quote.customer_name || quote.customer?.name,
               phone: quote.customer_phone || quote.customer?.phone,
               document: formattedDocument,
               address: customerAddress,
-              contact_name: quote.customer?.contact_name || quote.customer_name,
+              contact_name: quote.customer_name,
               zip_code: customerFullData.zip_code || '',
               neighborhood: customerFullData.neighborhood || '',
               city: customerFullData.city || '',
+              reference: customerFullData.reference || '',
+              street_type: customerFullData.street_type || '',
+              street_name: customerFullData.street_name || '',
+              number: customerFullData.number || '',
+              block: customerFullData.block || '',
+              lot: customerFullData.lot || '',
+              condominium: customerFullData.condominium || '',
+              km: customerFullData.km || '',
           },
+
           seller_name: companyName, // Or fetch specific seller
           payment_method: paymentTermsDescription,
+          payment_conditions: paymentTermsDescription,
+          valid_until: quote.valid_until ? format(new Date(quote.valid_until), "dd/MM/yyyy") : '',
+          delivery_forecast: quote.delivery_forecast ? format(new Date(quote.delivery_forecast), "dd/MM/yyyy") : '',
           notes: quote.notes,
           total_amount: (quote.total_price || quote.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
@@ -1149,6 +1212,7 @@ export function WoodQuotationModule() {
           customer_phone: quotationForm.customer_phone || null,
           payment_terms: quotationForm.payment_terms || null,
           valid_until: quotationForm.valid_until || null,
+          delivery_forecast: quotationForm.delivery_forecast || null,
         })
         .eq('id', quoteId);
 
@@ -1316,7 +1380,7 @@ export function WoodQuotationModule() {
             if (quote.payment_terms && typeof quote.payment_terms === 'string' && quote.payment_terms.length < 100 && isValidUUID(quote.payment_terms)) {
               // Se payment_terms é um ID VÁLIDO, buscar descrição
               const { data: paymentTermData } = await supabase
-                .from('payment_terms')
+                .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
                 .select('description, name')
                 .eq('id', quote.payment_terms)
                 .maybeSingle();
@@ -1417,6 +1481,7 @@ export function WoodQuotationModule() {
                         // Garantir que company_id está presente (pode ser igual a hub_company_id)
                         company_id: inst.company_id || userCompany,
                       })));
+
 
                     if (installmentsError) {
                       console.error('[WoodQuotationModule] ❌ Erro ao criar parcelas:', installmentsError);
@@ -1696,7 +1761,7 @@ export function WoodQuotationModule() {
       
       if (quote.payment_terms) {
         const { data: paymentTermData } = await supabase
-          .from('payment_terms')
+          .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
           .select('description, name')
           .eq('id', quote.payment_terms)
           .maybeSingle();
@@ -2312,7 +2377,7 @@ export function WoodQuotationModule() {
                                 
                                 if (quote.payment_terms) {
                                   const { data: paymentTermData } = await supabase
-                                    .from('payment_terms')
+                                    .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
                                     .select('description, name')
                                     .eq('id', quote.payment_terms)
                                     .maybeSingle();
@@ -2422,7 +2487,7 @@ export function WoodQuotationModule() {
                 Novo Orçamento de Madeira
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-w-[95vw] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Criar Orçamento de Madeira</DialogTitle>
               </DialogHeader>
@@ -2635,6 +2700,14 @@ export function WoodQuotationModule() {
                                 placeholder="Nome da cidade"
                               />
                             </div>
+                            <div className="space-y-2 col-span-2">
+                              <Label>Referência</Label>
+                              <Input
+                                value={newCustomerForm.reference}
+                                onChange={(e) => setNewCustomerForm({ ...newCustomerForm, reference: e.target.value })}
+                                placeholder="Ponto de referência"
+                              />
+                            </div>
 
                             <Button onClick={handleCreateCustomer} className="w-full">
                               Cadastrar Cliente
@@ -2684,6 +2757,41 @@ export function WoodQuotationModule() {
                             setQuotationForm({ ...quotationForm, valid_until: isoDate });
                           }}
                           disabled={(date) => date < new Date("1900-01-01")}
+                          initialFocus
+                          className="p-3 pointer-events-auto"
+                          locale={ptBR}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Previsão de Entrega</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !quotationForm.delivery_forecast && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {quotationForm.delivery_forecast ? (
+                            format(stringToDate(quotationForm.delivery_forecast) || new Date(), "dd/MM/yyyy", { locale: ptBR })
+                          ) : (
+                            <span>Selecione uma data</span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={stringToDate(quotationForm.delivery_forecast || '')}
+                          onSelect={(date) => {
+                            const isoDate = dateToString(date);
+                            setQuotationForm({ ...quotationForm, delivery_forecast: isoDate });
+                          }}
                           initialFocus
                           className="p-3 pointer-events-auto"
                           locale={ptBR}

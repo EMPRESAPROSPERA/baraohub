@@ -8,12 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Badge } from "@/core/ui/library/badge";
+import { Checkbox } from "@/core/ui/library/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 
-import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign, AlertTriangle } from "lucide-react";
+import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign, AlertTriangle, Link2, CheckSquare } from "lucide-react";
 import { TABLES } from "@/core/utils/supabase-tables";
 import {
   AlertDialog,
@@ -81,10 +84,24 @@ interface BankAccountForm {
   initial_balance?: number;
 }
 
+interface PaymentRuleForm {
+  installments: number;
+  days_interval: number;
+}
+
 export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompanyIds }: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedTab, setSelectedTab] = useState("plano-contas");
+  const [searchParams, setSearchParams] = useSearchParams();
+  
+  const selectedTab = searchParams.get('config_tab') || "plano-contas";
+  const setSelectedTab = (value: string) => {
+    setSearchParams(prev => {
+      prev.set('config_tab', value);
+      return prev;
+    });
+  };
+
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
@@ -117,6 +134,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       initial_balance: 0
     }
   });
+  const { register: registerRule, handleSubmit: handleSubmitRule, reset: resetRule } = useForm<PaymentRuleForm>({
+    defaultValues: { installments: 1, days_interval: 0 }
+  });
 
   // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
   const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
@@ -124,6 +144,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryFn: async () => {
       console.log('[ConfigFinanceiras] 🔍 Buscando plano de contas para:', targetIds);
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .select('*')
         .in('hub_company_id', targetIds)
@@ -141,6 +162,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['cost-centers', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .select('*')
         .in('hub_company_id', targetIds)
@@ -155,6 +177,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['monthly-targets', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('monthly_targets')
         .select('*')
         .in('hub_company_id', targetIds)
@@ -170,6 +193,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-methods', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('payment_methods')
         .select('*')
         .in('hub_company_id', targetIds)
@@ -184,10 +208,41 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['bank-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('bank_accounts')
         .select('*')
-        .in('hub_company_id', targetIds)
+        .in('company_id', targetIds)
         .order('bank_name');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!companyId
+  });
+
+  const { data: paymentRules = [] } = useQuery({
+    queryKey: ['payment-rules', companyId, sisterCompanyIds],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .schema('mod_finance')
+        .from('payment_rules')
+        .select('*')
+        .in('hub_company_id', targetIds)
+        .order('installments')
+        .order('days_interval');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!companyId
+  });
+
+  const { data: paymentConfigs = [] } = useQuery({
+    queryKey: ['payment-configs', companyId, sisterCompanyIds],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .schema('mod_finance')
+        .from('payment_configurations')
+        .select('*')
+        .in('hub_company_id', targetIds);
       if (error) throw error;
       return data;
     },
@@ -198,6 +253,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -215,6 +271,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createCostCenterMutation = useMutation({
     mutationFn: async (data: CostCenterForm) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -232,6 +289,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createTargetMutation = useMutation({
     mutationFn: async (data: MonthlyTargetForm) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('monthly_targets')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -249,6 +307,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createPaymentMethodMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('payment_methods')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -266,8 +325,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('bank_accounts')
-        .insert([{ ...data, hub_company_id: companyId, current_balance: data.initial_balance || 0 }]);
+        .insert([{ ...data, company_id: companyId, current_balance: data.initial_balance || 0 }]);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -280,10 +340,84 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     }
   });
 
+  const createPaymentRuleMutation = useMutation({
+    mutationFn: async (data: PaymentRuleForm) => {
+      // Auto-generate name based on logic
+      const name = data.installments === 1 && data.days_interval === 0 ? 'À Vista' :
+                   data.installments === 1 ? `${data.days_interval} Dias` :
+                   `${data.installments}x`; // Fallback simple name
+      
+      const { error } = await supabase
+        .schema('mod_finance')
+        .from('payment_rules')
+        .insert([{ 
+          ...data, 
+          name, 
+          hub_company_id: companyId 
+        }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Regra criada!" });
+      resetRule();
+      queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
+  const toggleConfigMutation = useMutation({
+    mutationFn: async ({ methodId, ruleId, isActive }: { methodId: string, ruleId: string, isActive: boolean }) => {
+      if (isActive) {
+        // Create link
+        const { error } = await supabase
+          .schema('mod_finance')
+          .from('payment_configurations')
+          .upsert({ 
+            hub_company_id: companyId,
+            payment_method_id: methodId,
+            payment_rule_id: ruleId,
+            is_active: true
+          }, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id' });
+        if (error) throw error;
+      } else {
+        // Delete link (orphaned configs are bad, deletion is cleaner than is_active=false for this matrix UI)
+        const { error } = await supabase
+          .schema('mod_finance')
+          .from('payment_configurations')
+          .delete()
+          .match({ 
+            hub_company_id: companyId,
+            payment_method_id: methodId,
+            payment_rule_id: ruleId
+          });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['payment-configs'] });
+      // Invalidate the public view cache too if possible, otherwise frontend might stale
+      queryClient.invalidateQueries({ queryKey: ['payment-conditions'] }); 
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
+  const deleteRuleMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.schema('mod_finance').from('payment_rules').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Regra removida" });
+      queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
   // Edit mutations
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .update(data)
         .eq('id', id);
@@ -303,6 +437,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updateCostCenterMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CostCenterForm }) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .update(data)
         .eq('id', id);
@@ -322,6 +457,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updatePaymentMethodMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('payment_methods')
         .update(data)
         .eq('id', id);
@@ -341,6 +477,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updateBankAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('bank_accounts')
         .update(data)
         .eq('id', id);
@@ -361,6 +498,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteAccountMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .delete()
         .eq('id', id);
@@ -378,6 +516,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteCostCenterMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('cost_centers')
         .delete()
         .eq('id', id);
@@ -395,6 +534,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deletePaymentMethodMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('payment_methods')
         .delete()
         .eq('id', id);
@@ -413,6 +553,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       // Primeiro, remover referências da conta nos lançamentos
       const { error: updateError } = await supabase
+        .schema('mod_finance')
         .from('transactions')
         .update({ bank_account_id: null })
         .eq('bank_account_id', id);
@@ -421,6 +562,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       
       // Depois excluir a conta
       const { error } = await supabase
+        .schema('mod_finance')
         .from('bank_accounts')
         .delete()
         .eq('id', id);
@@ -515,7 +657,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="plano-contas">
             <Users className="h-4 w-4 mr-2" />
             Plano de Contas
@@ -535,6 +677,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
           <TabsTrigger value="metas">
             <Target className="h-4 w-4 mr-2" />
             Metas
+          </TabsTrigger>
+          <TabsTrigger value="regras-pagamento" className="data-[state=active]:bg-primary/10">
+            <Link2 className="h-4 w-4 mr-2" />
+            Regras (Debug)
           </TabsTrigger>
         </TabsList>
 
@@ -1044,6 +1190,155 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                 </CardContent>
               </Card>
             ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="regras-pagamento" className="border-2 border-red-500 p-4">
+          <div className="mb-4 p-2 bg-yellow-100 text-yellow-800 rounded text-xs font-mono">
+            DEBUG: Rules={paymentRules?.length ?? 0} | Methods={paymentMethods?.length ?? 0} | Configs={paymentConfigs?.length ?? 0}
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            {/* Seção 1: Cadastro de Regras (Lateral Esquerda) */}
+            <Card className="lg:col-span-1 h-fit">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                   <CheckSquare className="h-5 w-5 text-primary" />
+                   Regras de Prazo
+                </CardTitle>
+                <CardDescription>
+                  Crie opções como "À Vista", "30 Dias" ou "12x".
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Form Inline Simplificado */}
+                <div className="p-4 border rounded-lg bg-muted/20 space-y-3">
+                  <h4 className="text-sm font-medium">Nova Regra</h4>
+                  <form onSubmit={handleSubmitRule((data) => createPaymentRuleMutation.mutate(data))} className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs">Parcelas</Label>
+                        <Input {...registerRule("installments", { valueAsNumber: true, min: 1 })} type="number" placeholder="1" className="h-8" />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Dias/Int.</Label>
+                        <Input {...registerRule("days_interval", { valueAsNumber: true, min: 0 })} type="number" placeholder="0" className="h-8" />
+                      </div>
+                    </div>
+                    <Button type="submit" disabled={createPaymentRuleMutation.isPending} size="sm" className="w-full">
+                      <Plus className="h-3 w-3 mr-2" />
+                      Adicionar Regra
+                    </Button>
+                  </form>
+                </div>
+
+                {/* Lista de Regras */}
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-muted-foreground">Regras Ativas</h4>
+                  {paymentRules.length === 0 ? (
+                    <p className="text-sm text-muted-foreground italic">Nenhuma regra cadastrada.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {paymentRules.map((rule: any) => (
+                        <Badge key={rule.id} variant="outline" className="pl-2 pr-1 py-1 flex items-center gap-2 text-sm bg-background hover:bg-muted">
+                            <span className="font-semibold">{rule.name}</span>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-4 w-4 ml-1 hover:bg-destructive hover:text-destructive-foreground rounded-full" 
+                              onClick={() => deleteRuleMutation.mutate(rule.id)}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Seção 2: Matriz (Direita Expandida) */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                   <Link2 className="h-5 w-5 text-primary" />
+                   Disponibilidade por Método
+                </CardTitle>
+                <CardDescription>
+                  Marque (✅) quais métodos aceitam quais regras. Isso define o que aparece no orçamento.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {paymentMethods.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
+                    <AlertTriangle className="h-10 w-10 text-yellow-500" />
+                    <div>
+                      <h3 className="font-semibold">Nenhum Método de Pagamento</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Cadastre formas de pagamento (Pix, Cartão, Boleto) na aba <strong>Formas de Pagamento</strong> primeiro.
+                      </p>
+                    </div>
+                    <Button variant="outline" onClick={() => setSelectedTab("formas-pagamento")}>
+                      Ir para Formas de Pagamento
+                    </Button>
+                  </div>
+                ) : paymentRules.length === 0 ? (
+                   <div className="text-center py-12 text-muted-foreground border-2 border-dashed rounded-lg">
+                     <p>👈 Cadastre sua primeira regra ao lado para configurar a matriz.</p>
+                   </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-md border">
+                    <Table>
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead className="w-[180px] font-bold">Método de Pagamento</TableHead>
+                          {paymentRules.map((rule: any) => (
+                            <TableHead key={rule.id} className="text-center min-w-[80px] font-bold">{rule.name}</TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                         {paymentMethods.map((method: any) => (
+                           <TableRow key={method.id} className="hover:bg-muted/10">
+                             <TableCell className="font-medium flex items-center gap-2">
+                               <CreditCard className="h-4 w-4 text-muted-foreground" />
+                               {method.name}
+                             </TableCell>
+                             {paymentRules.map((rule: any) => {
+                               const isChecked = paymentConfigs.some((c: any) => 
+                                 c.payment_method_id === method.id && 
+                                 c.payment_rule_id === rule.id &&
+                                 c.is_active
+                               );
+                               
+                               return (
+                                 <TableCell key={rule.id} className="text-center p-0">
+                                   <div className="flex justify-center h-full w-full py-2">
+                                     <Checkbox 
+                                       checked={isChecked}
+                                       onCheckedChange={(checked) => 
+                                         toggleConfigMutation.mutate({ 
+                                           methodId: method.id, 
+                                           ruleId: rule.id, 
+                                           isActive: checked as boolean 
+                                         })
+                                       }
+                                       className="data-[state=checked]:bg-green-600 data-[state=checked]:border-green-600"
+                                     />
+                                   </div>
+                                 </TableCell>
+                               );
+                             })}
+                           </TableRow>
+                         ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
           </div>
         </TabsContent>
       </Tabs>

@@ -26,35 +26,52 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
   const [newTermCode, setNewTermCode] = useState("");
   const [newTermDescription, setNewTermDescription] = useState("");
 
+  // Fetch payment methods
+  const { data: paymentMethods } = useQuery({
+    queryKey: ['payment-methods'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('mod_finance.payment_methods') // Using direct name as it might not be in TABLES yet, or add to TABLES
+        .select('*')
+        .eq('is_active', true);
+      
+      if (error) throw error;
+      return data || [];
+    }
+  });
+
   // Fetch payment terms
   const { data: paymentTerms } = useQuery({
     queryKey: ['payment-terms', companyId],
     queryFn: async () => {
-      if (!companyId) {
-        console.log('[PaymentTermsSelect] No companyId provided');
-        return [];
-      }
-      
-      console.log('[PaymentTermsSelect] Fetching payment terms for company:', companyId);
-      console.log('[PaymentTermsSelect] Using table:', TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO);
+      if (!companyId) return [];
       
       const { data, error } = await supabase
         .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
-        .select('*')
+        .select('*') // Now includes installments, payment_method_id
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .order('name');
 
-      if (error) {
-        console.error('[PaymentTermsSelect] Erro ao buscar payment_terms:', error);
-        throw error;
-      }
-      
-      console.log('[PaymentTermsSelect] Payment terms found:', data);
+      if (error) throw error;
       return data || [];
     },
     enabled: !!companyId
   });
+
+  const getMethodName = (methodId: string) => {
+    return paymentMethods?.find(m => m.id === methodId)?.name || '';
+  };
+
+  const formatTermDisplay = (term: any) => {
+    // If we have the new structured data, use it
+    if (term.payment_method_id && term.installments) {
+      const methodName = getMethodName(term.payment_method_id);
+      return `${methodName} - ${term.installments}x ${term.description ? `(${term.description})` : ''}`;
+    }
+    // Fallback to legacy behavior
+    return `${term.name} - ${term.description || ''}`;
+  };
 
   // Create payment term mutation
   const createPaymentTermMutation = useMutation({
@@ -65,7 +82,6 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
         .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
         .insert([{
           hub_company_id: companyId,
-          company_id: companyId, // Backward compatibility
           name: newTermCode,
           description: newTermDescription
         }])
@@ -154,7 +170,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
           <SelectContent>
             {paymentTerms?.map((term) => (
               <SelectItem key={term.id} value={term.id}>
-                {term.name} - {term.description}
+                {formatTermDisplay(term)}
               </SelectItem>
             ))}
           </SelectContent>
