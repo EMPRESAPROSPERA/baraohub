@@ -14,15 +14,15 @@ import type { ModuleConfig } from '../types';
 export function useModules(): ModuleConfig[] {
   const [modules, setModules] = useState<ModuleConfig[]>(() => {
     const initialModules = getModules();
-    console.log('[useModules] 📦 Módulos iniciais:', initialModules.length);
+    // console.log('[useModules] 📦 Módulos iniciais:', initialModules.length);
     return initialModules;
   });
 
   useEffect(() => {
     const reloadModules = () => {
-      console.log('[useModules] 🔄 Modules changed, reloading...');
+      // console.log('[useModules] 🔄 Modules changed, reloading...');
       const updatedModules = getModules();
-      console.log('[useModules] 📦 Módulos atualizados:', updatedModules.length);
+      // console.log('[useModules] 📦 Módulos atualizados:', updatedModules.length);
       setModules(updatedModules);
     };
 

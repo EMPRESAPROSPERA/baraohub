@@ -18,7 +18,7 @@ import type { RouteConfig, ModuleConfig } from '@/core/systems/module-loader/typ
 export function useDynamicRoutes() {
   const modules = useModules(); // Reativo - atualiza quando módulos são carregados
   
-  console.log('[DynamicRoutes] 🎯 Registrando rotas de', modules.length, 'módulos');
+  // console.log('[DynamicRoutes] 🎯 Registrando rotas de', modules.length, 'módulos');
   
   // useMemo para evitar re-renderizar rotas desnecessariamente
   return React.useMemo(() => {
@@ -29,14 +29,14 @@ export function useDynamicRoutes() {
         return;
       }
       
-      console.log(`[DynamicRoutes] 📍 Módulo ${module.name}: ${module.routes.length} rota(s)`);
+      // console.log(`[DynamicRoutes] 📍 Módulo ${module.name}: ${module.routes.length} rota(s)`);
       
       module.routes.forEach((route) => {
         routes.push(renderRoute(route, module));
       });
     });
     
-    console.log('[DynamicRoutes] ✅ Total de rotas geradas:', routes.length);
+    // console.log('[DynamicRoutes] ✅ Total de rotas geradas:', routes.length);
     return routes;
   }, [modules]); // Re-executa quando módulos mudarem
 }
@@ -64,7 +64,7 @@ function renderRoute(route: RouteConfig, module: ModuleConfig): React.ReactNode 
   // Determina se precisa de layout (default é true)
   const useLayout = route.useLayout !== false;
   
-  console.log(`[DynamicRoutes] 📍 Registrando rota: ${route.path} (módulo: ${module.name})`);
+  // console.log(`[DynamicRoutes] 📍 Registrando rota: ${route.path} (módulo: ${module.name})`);
   
   // Componente com suspense
   const componentWithSuspense = (

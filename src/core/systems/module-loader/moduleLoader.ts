@@ -34,7 +34,7 @@ class ModuleRegistry {
     }
     
     if (import.meta.env.DEV) {
-      console.log(`[ModuleLoader] ✅ Registrando módulo: ${config.name} (${config.id})`);
+      // console.debug(`[ModuleLoader] ✅ Registrando módulo: ${config.name} (${config.id})`);
     }
     this.modules.set(config.id, config);
   }

@@ -112,23 +112,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId];
+  // 🔒 Forçando filtro apenas pela empresa atual para evitar confusão no UI
+  // O usuário relatou ver dados misturados (Barao das Madeiras + Moveis), então vamos isolar o escopo.
+  const targetIds = companyId ? [companyId] : [];
+  // const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId];
 
-  // Debug global
-  if (typeof window !== 'undefined') {
-    (window as any).__DEBUG_FINANCEIRO__ = {
-      companyId,
-      companyName,
-      sisterCompanyIds,
-      timestamp: new Date().toISOString()
-    };
-  }
 
-  console.log('🚀 [ConfigFinanceiras] MOUNTED', {
-    companyId,
-    companyName,
-    sisterCompanyIds
-  });
 
   // Forms
   const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue } = useForm<ChartAccountForm>();
@@ -141,6 +130,26 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       initial_balance: 0
     }
   });
+  
+  // Cache de nomes de empresas para exibição
+  const { data: companiesMap = {} } = useQuery({
+    queryKey: ['companies-map', targetIds],
+    queryFn: async () => {
+      const { data } = await supabase
+        .schema('core')
+        .from('core_companies')
+        .select('id, legal_name, trade_name')
+        .in('id', targetIds);
+      
+      const map: Record<string, { legal_name: string; trade_name: string }> = {};
+      data?.forEach(c => {
+        map[c.id] = c;
+      });
+      return map;
+    },
+    enabled: targetIds.length > 0
+  });
+
   const { register: registerRule, handleSubmit: handleSubmitRule, reset: resetRule } = useForm<PaymentRuleForm>({
     defaultValues: { code: '', name: '', installments: 1, days_interval: 0, interest_rate: 0, display_name: '', description: '', observation: '' }
   });
@@ -149,7 +158,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
     queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
-      console.log('[ConfigFinanceiras] 🔍 Buscando plano de contas para:', targetIds);
       const { data, error } = await supabase
 
         .from('chart_of_accounts')
@@ -200,7 +208,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-methods', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-
+        .schema('mod_finance')
         .from('payment_methods')
         .select('*')
         .in('hub_company_id', targetIds)
@@ -230,7 +238,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-rules', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-
+        .schema('mod_finance')
         .from('payment_rules')
         .select('*')
         .in('hub_company_id', targetIds)
@@ -246,7 +254,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-configs', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-
+        .schema('mod_finance')
         .from('payment_configurations')
         .select('*')
         .in('hub_company_id', targetIds);
@@ -314,7 +322,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createPaymentMethodMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('payment_methods')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -350,10 +358,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createPaymentRuleMutation = useMutation({
     mutationFn: async (data: PaymentRuleForm) => {
       const { error } = await supabase
+        .schema('mod_finance')
         .from('payment_rules')
         .insert([{ 
           ...data,
           name: data.name, // Manual name
+          code: String(paymentRules.length + 1).padStart(3, '0'),
           hub_company_id: companyId 
         }]);
       if (error) throw error;
@@ -371,7 +381,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       if (isActive) {
         // Create link
         const { error } = await supabase
-  
+          .schema('mod_finance')
           .from('payment_configurations')
           .upsert({ 
             hub_company_id: companyId,
@@ -383,7 +393,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       } else {
         // Delete link (orphaned configs are bad, deletion is cleaner than is_active=false for this matrix UI)
         const { error } = await supabase
-  
+          .schema('mod_finance')
           .from('payment_configurations')
           .delete()
           .match({ 
@@ -458,7 +468,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updatePaymentMethodMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('payment_methods')
         .update(data)
         .eq('id', id);
@@ -501,6 +511,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       // Logic for name generation if needed, but usually edit allows manual override or keep
       // Let's rely on display_name mainly.
       const { error } = await supabase
+        .schema('mod_finance')
         .from('payment_rules')
         .update({
           ...data,
@@ -931,77 +942,81 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
         <TabsContent value="formas-pagamento" className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-semibold">Formas de Pagamento</h3>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Nova Forma
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Nova Forma de Pagamento</DialogTitle>
-                  <DialogDescription>Adicione uma nova forma de pagamento</DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleSubmitPayment((data) => createPaymentMethodMutation.mutate(data))} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="code">Código *</Label>
-                      <Input {...registerPayment("code", { required: true })} placeholder="PIX" />
-                    </div>
-                    <div>
-                      <Label htmlFor="name">Nome *</Label>
-                      <Input {...registerPayment("name", { required: true })} placeholder="PIX" />
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="description">Descrição</Label>
-                    <Textarea {...registerPayment("description")} placeholder="Descrição da forma de pagamento" />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <Button type="submit" disabled={createPaymentMethodMutation.isPending}>
-                      {createPaymentMethodMutation.isPending ? "Salvando..." : "Salvar"}
-                    </Button>
-                  </div>
-                </form>
-              </DialogContent>
-            </Dialog>
           </div>
 
-          <div className="border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[100px]">Código</TableHead>
-                  <TableHead className="w-[200px]">Nome</TableHead>
-                  <TableHead>Descrição</TableHead>
-                  <TableHead className="w-[80px]"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paymentMethods.map((method) => (
-                  <TableRow key={method.id}>
-                    <TableCell className="font-medium">
-                      <Badge variant="outline">{method.code}</Badge>
-                    </TableCell>
-                    <TableCell className="font-medium">{method.name}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {method.description}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={() => handleEditItem(method, 'paymentMethod')}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleDeleteItem(method.id, 'paymentMethod')}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+          <div className="space-y-6">
+            {/* Formulário de Criação */}
+            <div className="p-4 border rounded-lg bg-muted/30">
+              <h4 className="text-sm font-semibold mb-4">Nova Forma de Pagamento</h4>
+              <form onSubmit={handleSubmitPayment((data) => createPaymentMethodMutation.mutate(data))} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="code">Código *</Label>
+                    <Input {...registerPayment("code", { required: true })} placeholder="Ex: PIX" />
+                  </div>
+                  <div>
+                    <Label htmlFor="name">Nome *</Label>
+                    <Input {...registerPayment("name", { required: true })} placeholder="Nome da forma" />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="description">Descrição</Label>
+                  <Input {...registerPayment("description")} placeholder="Descrição interna" />
+                </div>
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={createPaymentMethodMutation.isPending}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Adicionar Forma
+                  </Button>
+                </div>
+              </form>
+            </div>
+
+            {/* Lista de Formas (Tabela) */}
+            <div>
+              <h4 className="text-sm font-semibold mb-2">Formas Cadastradas</h4>
+               {paymentMethods.length === 0 ? (
+                  <div className="text-center py-6 text-muted-foreground border-2 border-dashed rounded">
+                    Nenhuma forma de pagamento cadastrada. Adicione acima.
+                  </div>
+                ) : (
+                  <div className="border rounded-md overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[100px]">Código</TableHead>
+                          <TableHead className="w-[200px]">Nome</TableHead>
+                          <TableHead>Descrição</TableHead>
+                          <TableHead className="w-[80px] sticky right-0 bg-background shadow-sm z-10"></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paymentMethods.map((method) => (
+                          <TableRow key={method.id}>
+                            <TableCell className="font-medium">
+                              <Badge variant="outline">{method.code || '-'}</Badge>
+                            </TableCell>
+                            <TableCell className="font-medium">{method.name}</TableCell>
+                            <TableCell className="text-muted-foreground text-sm">
+                              {method.description || '-'}
+                            </TableCell>
+                            <TableCell className="sticky right-0 bg-background shadow-sm z-10 border-l">
+                              <div className="flex items-center gap-1 justify-center">
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={() => handleEditItem(method, 'paymentMethod')}>
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleDeleteItem(method.id, 'paymentMethod')}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+            </div>
           </div>
         </TabsContent>
 
@@ -1250,11 +1265,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
               <div className="p-4 border rounded-lg bg-muted/30">
                 <h4 className="text-sm font-semibold mb-4">Nova Condição</h4>
                 <form onSubmit={handleSubmitRule((data) => createPaymentRuleMutation.mutate(data))} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <Label>Código</Label>
-                      <Input {...registerRule("code")} placeholder="001" />
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label>Nome *</Label>
                       <Input {...registerRule("name", { required: true })} placeholder="Nome Interno" />
@@ -1317,7 +1328,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                               <TableHead className="text-center w-[80px]">Juros</TableHead>
                               <TableHead className="min-w-[200px]">Descrição</TableHead>
                               <TableHead className="min-w-[200px]">Observação</TableHead>
-                              <TableHead className="w-[80px]"></TableHead>
+                              <TableHead className="min-w-[150px]">Empresa</TableHead>
+                              <TableHead className="w-[80px] sticky right-0 bg-background shadow-sm z-10"></TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -1351,8 +1363,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                                 <TableCell className="align-top text-sm text-muted-foreground">
                                   {rule.observation || '-'}
                                 </TableCell>
-                                <TableCell>
-                                  <div className="flex items-center gap-1">
+                                <TableCell className="align-top text-sm">
+                                  {companiesMap[rule.hub_company_id]?.trade_name || companiesMap[rule.hub_company_id]?.legal_name || '-'}
+                                </TableCell>
+                                <TableCell className="sticky right-0 bg-background shadow-sm z-10 border-l">
+                                  <div className="flex items-center gap-1 justify-center">
                                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={() => handleEditItem(rule, 'paymentRule')}>
                                       <Edit className="h-4 w-4" />
                                     </Button>
@@ -1567,6 +1582,92 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                 </Button>
                 <Button type="submit" disabled={updateCostCenterMutation.isPending}>
                   {updateCostCenterMutation.isPending ? "Salvando..." : "Salvar"}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {editingItem?.type === 'paymentRule' && (
+            <form onSubmit={handleSubmitRule(handleSubmitEdit)} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                   <Label>Código</Label>
+                   <Input 
+                     {...registerRule("code")} 
+                     defaultValue={editingItem.code}
+                     placeholder="001" 
+                     readOnly
+                     className="bg-muted"
+                   />
+                </div>
+                <div>
+                  <Label>Nome *</Label>
+                  <Input 
+                    {...registerRule("name", { required: true })} 
+                    defaultValue={editingItem.name}
+                    placeholder="Nome Interno" 
+                  />
+                </div>
+                <div>
+                  <Label>Visualização</Label>
+                  <Input 
+                    {...registerRule("display_name")} 
+                    defaultValue={editingItem.display_name}
+                    placeholder="Ex: 6x no Cartão" 
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <Label>Parcelas</Label>
+                   <Input 
+                     {...registerRule("installments", { valueAsNumber: true, min: 1 })} 
+                     defaultValue={editingItem.installments}
+                     type="number" 
+                   />
+                </div>
+                <div>
+                  <Label>Dias / Intervalo</Label>
+                   <Input 
+                     {...registerRule("days_interval", { valueAsNumber: true, min: 0 })} 
+                     defaultValue={editingItem.days_interval}
+                     type="number" 
+                   />
+                </div>
+                <div>
+                   <Label>Juros (%)</Label>
+                   <Input 
+                     {...registerRule("interest_rate", { valueAsNumber: true, min: 0 })} 
+                     defaultValue={editingItem.interest_rate}
+                     type="number" 
+                     step="0.01"
+                   />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label>Descrição</Label>
+                  <Input 
+                    {...registerRule("description")} 
+                    defaultValue={editingItem.description}
+                    placeholder="Descrição interna" 
+                  />
+                </div>
+                <div>
+                  <Label>Observação</Label>
+                  <Input 
+                    {...registerRule("observation")} 
+                    defaultValue={editingItem.observation}
+                    placeholder="Obs. adicional" 
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={updatePaymentRuleMutation.isPending}>
+                  {updatePaymentRuleMutation.isPending ? "Salvando..." : "Salvar"}
                 </Button>
               </div>
             </form>

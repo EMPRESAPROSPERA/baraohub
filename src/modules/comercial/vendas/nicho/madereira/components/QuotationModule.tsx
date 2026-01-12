@@ -1394,8 +1394,7 @@ const QuotationModule: React.FC = () => {
                         onChange={(e) => setQuotationForm(prev => ({ ...prev, valid_until: e.target.value }))}
                       />
                     </div>
-                    <div>
-                      <Label htmlFor="payment_terms">Condições de Pagamento</Label>
+                    <div className="col-span-2">
                       <PaymentTermsSelect
                         value={quotationForm.payment_terms}
                         onValueChange={(value) => setQuotationForm(prev => ({ ...prev, payment_terms: value }))}
@@ -2009,8 +2008,7 @@ const QuotationModule: React.FC = () => {
                       onChange={(e) => setQuotationForm(prev => ({ ...prev, valid_until: e.target.value }))}
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="edit_payment_terms">Condições de Pagamento</Label>
+                  <div className="col-span-2">
                     <PaymentTermsSelect
                       value={quotationForm.payment_terms}
                       onValueChange={(value) => setQuotationForm(prev => ({ ...prev, payment_terms: value }))}

@@ -29,10 +29,22 @@ interface CompanyScopeData {
 
 export const useCompanyScope = () => {
 
-  
+  // Estado local sincronizado com localStorage para persistência imediata (Evita Flicker)
   const [overrideCompanyId, setOverrideCompanyId] = useState<string | null>(
     typeof window !== "undefined" ? localStorage.getItem("currentCompanyId") : null
   );
+
+  // NOVO: Persistir também o código para aplicar tema imediatamente
+  const [overrideCompanyCode, setOverrideCompanyCode] = useState<string | null>(
+    typeof window !== "undefined" ? localStorage.getItem("currentCompanyCode") : null
+  );
+
+  // Aplicar tema IMEDIATAMENTE ao montar, se tiver código cacheado
+  useEffect(() => {
+    if (typeof window !== "undefined" && overrideCompanyCode) {
+      document.documentElement.setAttribute('data-company', overrideCompanyCode);
+    }
+  }, []); // Run once on mount
 
   // Sincronizar empresa ao montar o componente
   useEffect(() => {
@@ -40,9 +52,14 @@ export const useCompanyScope = () => {
       await ensureCompanySync();
       
       // Recarregar override após sync
-      const synced = localStorage.getItem("currentCompanyId");
-      if (synced !== overrideCompanyId) {
-        setOverrideCompanyId(synced);
+      const syncedId = localStorage.getItem("currentCompanyId");
+      const syncedCode = localStorage.getItem("currentCompanyCode");
+      
+      if (syncedId !== overrideCompanyId) {
+        setOverrideCompanyId(syncedId);
+      }
+      if (syncedCode !== overrideCompanyCode) {
+        setOverrideCompanyCode(syncedCode);
       }
     };
     
@@ -81,8 +98,6 @@ export const useCompanyScope = () => {
         console.error('[useCompanyScope] ❌ Erro ao buscar company_code:', codeError);
       }
       
-
-
       return {
         userId: user.user.id,
         companyId: userCompanyId || null,
@@ -115,8 +130,6 @@ export const useCompanyScope = () => {
         console.error('[useCompanyScope] ❌ Erro ao buscar profile:', error);
         throw error;
       }
-      
-
       
       if (!data || !data.role) {
         return [];
@@ -164,8 +177,6 @@ export const useCompanyScope = () => {
         throw error;
       }
       
-
-      
       // Mapear para formato esperado
       const companies = (data || []).map(c => ({
         id: c.id,
@@ -182,16 +193,20 @@ export const useCompanyScope = () => {
   });
 
   const effectiveCompanyId = useMemo(() => {
-    // Evitar verificações prematuras enquanto roles carregam
-    if (userRolesQuery.isLoading) return null;
+    // ⚡ OPTIMISTIC: Se tiver override local e estiver carregando, usar ele para evitar flicker
+    if (userRolesQuery.isLoading || companiesQuery.isLoading) {
+       return overrideCompanyId || userQuery.data?.companyId || null;
+    }
 
     // Se admin com override, verificar se a empresa existe
     if (isAdmin && overrideCompanyId) {
-      // CRÍTICO: Só validar se companies já carregou (evita limpar override prematuramente)
-      if (companiesQuery.data && companiesQuery.status === 'success') {
+      // CRÍTICO: Só validar se companies já carregou E TEM DADOS (evita limpar override prematuramente)
+      if (companiesQuery.data && companiesQuery.status === 'success' && companiesQuery.data.length > 0) {
         const companyExists = companiesQuery.data.some(c => c.id === overrideCompanyId);
         if (!companyExists) {
+          // Só limpa se a lista foi carregada com sucesso e a empresa não está nela
           setOverrideCompanyId(null);
+          setOverrideCompanyCode(null);
           return userQuery.data?.companyId ?? null;
         }
       }
@@ -206,11 +221,13 @@ export const useCompanyScope = () => {
       
       // Limpar override inválido
       setOverrideCompanyId(null);
+      setOverrideCompanyCode(null);
       localStorage.removeItem("currentCompanyId");
+      localStorage.removeItem("currentCompanyCode");
     }
     
     return userQuery.data?.companyId ?? null;
-  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data, companiesQuery.status, userRolesQuery.isLoading]);
+  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data, companiesQuery.status, userRolesQuery.isLoading, companiesQuery.isLoading]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -225,7 +242,14 @@ export const useCompanyScope = () => {
     } else {
       localStorage.removeItem("currentCompanyId");
     }
-  }, [overrideCompanyId]);
+    
+    if (overrideCompanyCode) {
+      localStorage.setItem("currentCompanyCode", overrideCompanyCode);
+    } else {
+      localStorage.removeItem("currentCompanyCode");
+    }
+
+  }, [overrideCompanyId, overrideCompanyCode]);
 
   // Escutar mudanças de empresa de outros componentes
   useEffect(() => {
@@ -256,32 +280,43 @@ export const useCompanyScope = () => {
       const selectedCompany = companiesQuery.data?.find((c) => c.id === id);
       if (selectedCompany?.code) {
         document.documentElement.setAttribute('data-company', selectedCompany.code);
+        // Persistir código para proxima sessão
+        setOverrideCompanyCode(selectedCompany.code);
+        localStorage.setItem("currentCompanyCode", selectedCompany.code);
+        
         // Notificar mudança usando sistema centralizado
         notifyCompanyChange(id, selectedCompany.code);
       }
     } else {
       document.documentElement.removeAttribute('data-company');
       localStorage.removeItem("currentCompanyId");
+      localStorage.removeItem("currentCompanyCode");
+      setOverrideCompanyCode(null);
     }
   }, [companiesQuery.data]);
 
   // Get company code for effective company
   const effectiveCompanyCode = useMemo(() => {
     
+    // ⚡ OPTIMISTIC: Retornar código do cache enquanto carrega
+    if (overrideCompanyCode && (userRolesQuery.isLoading || companiesQuery.isLoading)) {
+      return overrideCompanyCode;
+    }
+
     if (isAdmin && overrideCompanyId) {
       const foundCompany = companiesQuery.data?.find(c => c.id === overrideCompanyId);
-      return foundCompany?.code ?? null;
+      return foundCompany?.code ?? overrideCompanyCode ?? null; // Fallback para cache se query falhar
     }
     
     return userQuery.data?.companyCode ?? null;
-  }, [isAdmin, overrideCompanyId, companiesQuery.data, userQuery.data?.companyCode]);
+  }, [isAdmin, overrideCompanyId, companiesQuery.data, userQuery.data?.companyCode, overrideCompanyCode, userRolesQuery.isLoading, companiesQuery.isLoading]);
 
   // Aplicar tema automaticamente quando o código da empresa mudar
   useEffect(() => {
     if (effectiveCompanyCode) {
       document.documentElement.setAttribute('data-company', effectiveCompanyCode);
     } else {
-      document.documentElement.removeAttribute('data-company');
+      // document.documentElement.removeAttribute('data-company'); // Não remover agressivamente para evitar flash
     }
   }, [effectiveCompanyCode]);
 
