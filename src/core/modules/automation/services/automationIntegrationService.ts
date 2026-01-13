@@ -125,6 +125,7 @@ export class AutomationIntegrationService {
     }
 
     const { data, error } = await supabase
+      .schema('mod_integrations')
       .from('company_n8n_integrations')
       .select('*')
       .eq('is_active', true)
@@ -159,11 +160,13 @@ export class AutomationIntegrationService {
 
     if (existingConfig?.id) {
       await supabase
+        .schema('mod_integrations')
         .from('company_n8n_integrations')
         .update({ is_active: false })
         .neq('id', existingConfig.id);
 
       const { data, error } = await supabase
+        .schema('mod_integrations')
         .from('company_n8n_integrations')
         .update(payload)
         .eq('id', existingConfig.id)
@@ -174,10 +177,12 @@ export class AutomationIntegrationService {
       savedConfig = data;
     } else {
       await supabase
+        .schema('mod_integrations')
         .from('company_n8n_integrations')
         .update({ is_active: false });
 
       const { data, error } = await supabase
+        .schema('mod_integrations')
         .from('company_n8n_integrations')
         .insert(payload)
         .select('*')

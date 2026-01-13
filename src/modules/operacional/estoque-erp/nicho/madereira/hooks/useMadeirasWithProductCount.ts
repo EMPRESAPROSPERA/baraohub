@@ -16,32 +16,59 @@ export function useMadeirasWithProductCount() {
     queryFn: async () => {
       if (!companyId) return new Map();
 
-      // Buscar todos os items do catálogo que têm species_id definido
-      const { data: products, error } = await supabase
+      // 1. Buscar todas as madeiras para ter o mapa de ID -> Nome
+      const { data: woods, error: woodsError } = await supabase
+        .from(TABLES.MADEIRAS)
+        .select('id, nome_popular')
+        .eq('hub_company_id', companyId)
+        .eq('is_active', true);
+
+      if (woodsError) throw woodsError;
+
+      // 2. Buscar todos os items do catálogo com material preenchido
+      // Como não temos FK, usaremos o campo 'material' (texto)
+      const { data: products, error: productsError } = await supabase
         .from(TABLES.CATALOG_ITEMS)
-        .select('species_id')
+        .select('material')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
-        .not('species_id', 'is', null);
+        .not('material', 'is', null);
 
-      if (error) {
-        console.error('Erro ao buscar contagem de produtos por madeira:', error);
-        throw error;
+      if (productsError) {
+        console.error('Erro ao buscar produtos:', productsError);
+        throw productsError;
       }
 
-      // Contar produtos por species_id
+      // 3. Normalizar e contar
       const countMap = new Map<string, number>();
-      (products || []).forEach(product => {
-        if (product.species_id) {
-          const currentCount = countMap.get(product.species_id) || 0;
-          countMap.set(product.species_id, currentCount + 1);
+      
+      // Criar mapa de lookup de nome -> id
+      const nameToIdMap = new Map<string, string>();
+      (woods || []).forEach(w => {
+        if (w.nome_popular) {
+          nameToIdMap.set(w.nome_popular.trim().toLowerCase(), w.id);
+        }
+      });
+
+      // Iterar produtos e incrementar contagem do wood_id correspondente
+      (products || []).forEach(p => {
+        if (p.material) {
+          const materialName = p.material.trim().toLowerCase();
+          // Tentar match exato ou parcial se necessário
+          // Aqui usamos match exato pelo nome popular
+          const woodId = nameToIdMap.get(materialName);
+          
+          if (woodId) {
+            const currentCount = countMap.get(woodId) || 0;
+            countMap.set(woodId, currentCount + 1);
+          }
         }
       });
 
       return countMap;
     },
     enabled: !!companyId,
-    staleTime: 5 * 60 * 1000, // 5 minutos
+    staleTime: 5 * 60 * 1000, 
   });
 }
 

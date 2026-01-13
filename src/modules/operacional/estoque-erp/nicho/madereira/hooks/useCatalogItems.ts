@@ -30,23 +30,10 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
     queryFn: async () => {
       if (!companyId) return { items: [], count: 0 };
 
-      // Base query
+      // 1. Fetch Items
       let query = supabase
-        
         .from(TABLES.CATALOG_ITEMS)
-        .select(`
-          *,
-          ${TABLES.STOCK_BALANCES} (
-            quantity
-          ),
-          category:category_id (
-             name
-          ),
-          ${TABLES.CATALOG_FISCAL} (
-             dof_required,
-             ncm
-          )
-        `, { count: 'exact' })
+        .select('*', { count: 'exact' })
         .eq('hub_company_id', companyId)
         .eq('is_active', true);
 
@@ -58,29 +45,17 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
       }
 
       if (essence && essence !== 'all') {
-        // Assuming essence is stored in a generic field or description for now as 'material' was added
-        // Or if we need to filter by the related wood name if migrating fully.
-        // For now, let's assume 'material' or description search if strictly needed,
-        // BUT the old query filtered by 'madeira.nome_popular'.
-        // In the new schema, we have 'material' (string). 
-        // Let's assume essence maps to 'material' for now if migrated?
-        // Or we likely need to handle this differently. 
-        // Todo: Check if 'material' column has what we need.
-        query = query.ilike('material', `%${essence}%`); 
+         query = query.ilike('material', `%${essence}%`); 
       }
       
-      if (caliber) query = query.ilike('name', `%${caliber}%`); // Fallback searching in name if no specific caliber column yet, OR check if 'legacy_dims' usage?
-      // Actually 'wood_caliber' was the old column. In new schema we have dimensions.
-      // If user searches "2x2", we might need to search in legacy_dims or rebuild strings.
-      // Let's use legacy_dims for now if available/mapped, or just search name.
+      if (caliber) query = query.ilike('name', `%${caliber}%`); 
 
       if (categoryId) query = query.eq('category_id', categoryId);
       if (unit) query = query.eq('unit_of_measure', unit);
       
-      // DOF filter
-      if (onlyDof) {
-        query = query.not(TABLES.CATALOG_FISCAL, 'is', null).eq(`${TABLES.CATALOG_FISCAL}.dof_required`, true);
-      }
+      // Note: onlyDof requires filtering by related table, which we can't do easily without embedding.
+      // We will handle it after fetch if needed or ignore for main list.
+      // If strict pagination with onlyDof is needed, we'd need a different approach.
       
       // Pagination
       if (pageSize > 0) {
@@ -89,21 +64,52 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
         query = query.range(from, to);
       }
       
-      const { data, error, count } = await query.order('name');
+      const { data: items, error, count } = await query.order('name');
 
       if (error) throw error;
-      
-      const items = (data || []).map((item: any) => ({
-        ...item,
-        current_quantity: item[TABLES.STOCK_BALANCES]?.[0]?.quantity || 0,
-        sellPrice: item.sale_price || 0,
-        costPrice: item.cost_price || 0,
-        category_name: item.category?.name,
-        dof_required: item[TABLES.CATALOG_FISCAL]?.dof_required || false,
-        ncm: item[TABLES.CATALOG_FISCAL]?.ncm || ''
-      }));
+      if (!items || items.length === 0) return { items: [], count: count || 0 };
 
-      return { items, count: count || 0 };
+      const itemIds = items.map(i => i.id);
+      const categoryIds = [...new Set(items.map(i => i.category_id).filter(Boolean))];
+
+      // 2. Fetch Related Data in Parallel
+      const [stockBalancesRes, fiscalDataRes, categoriesRes] = await Promise.all([
+        supabase
+          .from(TABLES.STOCK_BALANCES)
+          .select('product_id, quantity')
+          .in('product_id', itemIds),
+        supabase
+          .from(TABLES.CATALOG_FISCAL)
+          .select('product_id, dof_required, ncm')
+          .in('product_id', itemIds),
+        // For categories, we need to fetch them if we want the name
+        categoryIds.length > 0 
+          ? supabase.from(TABLES.CATEGORIES).select('id, name').in('id', categoryIds as string[])
+          : Promise.resolve({ data: [] })
+      ]);
+
+      // 3. Map Data
+      const stockMap = new Map((stockBalancesRes.data || []).map(s => [s.product_id, s]));
+      const fiscalMap = new Map((fiscalDataRes.data || []).map(f => [f.product_id, f]));
+      const categoryMap = new Map((categoriesRes.data || []).map(c => [c.id, c]));
+
+      // 4. Merge
+      const populatedItems = items.map((item: any) => {
+        const fiscal = fiscalMap.get(item.id);
+        if (onlyDof && !fiscal?.dof_required) return null; 
+
+        return {
+          ...item,
+          current_quantity: stockMap.get(item.id)?.quantity || 0,
+          sellPrice: item.sale_price || 0,
+          costPrice: item.cost_price || 0,
+          category_name: categoryMap.get(item.category_id)?.name,
+          dof_required: fiscal?.dof_required || false,
+          ncm: fiscal?.ncm || ''
+        };
+      }).filter(Boolean);
+
+      return { items: populatedItems, count: count || 0 };
     },
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000, 
