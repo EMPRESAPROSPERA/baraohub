@@ -568,7 +568,7 @@ const Estoque = () => {
 
       <Tabs defaultValue="produtos" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          <TabsTrigger value="produtos">Catálogo</TabsTrigger>
           <TabsTrigger value="categorias">Categorias</TabsTrigger>
           <TabsTrigger value="estoque">Estoque</TabsTrigger>
           <TabsTrigger value="inventario">Inventário</TabsTrigger>
@@ -594,10 +594,10 @@ const Estoque = () => {
                   </div>
                   <div>
                     <h2 className="text-xl font-bold tracking-tight">
-                      Produtos Cadastrados
+                      Catálogo de produtos cadastrados
                     </h2>
                     <p className="text-muted-foreground text-xs">
-                      Gerencie seu inventário de produtos e estoque
+                      Visualize e gerencie todos os itens disponíveis no seu catálogo
                     </p>
                   </div>
                 </div>
@@ -613,7 +613,7 @@ const Estoque = () => {
                     className="h-7 px-2.5 gap-1.5 text-xs shadow-sm hover:shadow-md transition-shadow"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Novo Produto
+                    Cadastrar Novo Produto
                   </Button>
 
                   {/* Separador visual */}
