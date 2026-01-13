@@ -11,7 +11,24 @@ import { formatCurrency } from "@/modules/plataforma/home/_base/utils/formatters
 interface CustomProductFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreateProduct: (product: any) => void;
+  onCreateProduct: (product: CustomProductData) => void;
+}
+
+export interface CustomProductData {
+  furniture_type: string;
+  dimensions: string;
+  essence?: string;
+  height?: string;
+  width?: string;
+  length?: string;
+  finish?: string;
+  doors?: number;
+  accessories?: string;
+  unit_price: number;
+  quantity: number;
+  total: number;
+  convert_to_stock: boolean;
+  is_custom?: boolean;
 }
 
 export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: CustomProductFormProps) => {
