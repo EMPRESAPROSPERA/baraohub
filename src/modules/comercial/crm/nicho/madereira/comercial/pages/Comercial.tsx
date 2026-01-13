@@ -78,6 +78,7 @@ const AtendimentoModule: React.FC = () => {
   );
 };
 
+
 // Mapeamento de valores de tabs para rotas URL
 const TAB_TO_ROUTE: Record<string, string> = {
   'indicators': 'indicadores',
@@ -86,6 +87,7 @@ const TAB_TO_ROUTE: Record<string, string> = {
   'crm': 'crm',
   'quotations': 'orcamentos',
   'templates': 'templates-pdf',
+  'settings': 'configuracoes',
   // 'bulk-send': 'disparo-em-massa', // Desativado
 };
 
@@ -99,8 +101,12 @@ const ROUTE_TO_TAB: Record<string, string> = {
   'clientes': 'contacts', // Redirecionar clientes para contatos
   'orcamentos': 'quotations',
   'templates-pdf': 'templates',
+  'configuracoes': 'settings',
   // 'disparo-em-massa': 'bulk-send', // Desativado
 };
+
+// Importar o novo componente
+import { ComercialSettings } from '@/modules/comercial/comercial/pages/ComercialSettings';
 
 const Comercial: React.FC = () => {
   const navigate = useNavigate();
@@ -285,15 +291,16 @@ const Comercial: React.FC = () => {
                 <FileText className="h-4 w-4 flex-shrink-0" />
                 <span>Templates PDF</span>
               </TabsTrigger>
-              {/* TabsTrigger "Disparo em Massa" desativado e oculto */}
-              {/* <TabsTrigger 
-                value="bulk-send" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/disparo-em-massa')}
-              >
-                <Send className="h-4 w-4 flex-shrink-0" />
-                <span>Disparo em Massa</span>
-              </TabsTrigger> */}
+              {activeTab === 'settings' && (
+                 <TabsTrigger 
+                  value="settings" 
+                  className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
+                  onClick={() => navigate('/comercial/configuracoes')}
+                >
+                  <Settings className="h-4 w-4 flex-shrink-0" />
+                  <span>Configurações</span>
+                </TabsTrigger>
+              )}
             </TabsList>
           </div>
 
@@ -335,12 +342,11 @@ const Comercial: React.FC = () => {
             </div>
           )}
 
-          {/* Conteúdo "Disparo em Massa" desativado e oculto */}
-          {/* {activeTab === 'bulk-send' && (
-            <div className="h-full">
-              <BulkSendInterface />
+          {activeTab === 'settings' && (
+            <div className="h-full overflow-y-auto">
+              <ComercialSettings />
             </div>
-          )} */}
+          )}
         </div>
       </Tabs>
       </div>

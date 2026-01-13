@@ -92,6 +92,13 @@ export const StockProductSearch = ({ open, onOpenChange, onSelectProduct }: Stoc
                             {product.furniture_type} • {product.dimensions || 'N/A'}
                           </div>
                         )}
+                        {(product.wood_essence || product.wood_caliber || product.wood_length || product.essence || product.gauge || product.size) && (
+                          <div className="text-xs text-muted-foreground">
+                             {(product.wood_essence || product.essence) && `Essência: ${product.wood_essence || product.essence} • `}
+                             {(product.wood_caliber || product.gauge) && `Bitola: ${product.wood_caliber || product.gauge} • `}
+                             {(product.wood_length || product.size) && `Tam: ${product.wood_length || product.size}`}
+                          </div>
+                        )}
                       </div>
                       <div className="text-right ml-4 flex flex-col items-end gap-2">
                         <div className="font-bold text-blue-600 dark:text-blue-400">

@@ -9,14 +9,25 @@ export const useCompanyProducts = (companyId: string | null) => {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
-        .select('*')
+        .from(TABLES.CATALOG_ITEMS)
+        .select(`
+          *,
+          ${TABLES.STOCK_BALANCES} (
+            quantity
+          )
+        `)
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .order('name');
 
       if (error) throw error;
-      return data;
+      
+      // Mapear o saldo para o campo stock_quantity para compatibilidade
+      return data.map((product: any) => ({
+        ...product,
+        stock_quantity: product[TABLES.STOCK_BALANCES]?.[0]?.quantity || 0,
+        // Manter referência original se necessário, mas priorizar saldo da nova tabela
+      }));
     },
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutos - produtos não mudam frequentemente

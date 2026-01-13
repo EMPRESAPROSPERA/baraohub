@@ -66,11 +66,20 @@ export const TABLES = {
   DELIVERIES: 'mod_logistics_deliveries',
 
   // ============================================================================
-  // ESTOQUE
   // ============================================================================
-  PRODUCTS: 'mod_estoque_produto',
-  STOCK_MOVEMENTS: 'mod_estoque_produto_movimentacoes',
-  CATEGORIES: 'mod_estoque_produto_categoria',
+  // ESTOQUE (MOD_STOCK)
+  // ============================================================================
+  // Legacy / Deprecated
+  // PRODUCTS: 'mod_estoque_produto', // DELETED
+  
+  // New Architecture
+  CATALOG_ITEMS: 'mod_stock.catalog_items',
+  CATALOG_FISCAL: 'mod_stock.catalog_fiscal_data',
+  STOCK_BALANCES: 'mod_stock.stock_balances',
+  STOCK_MOVEMENTS: 'mod_stock.stock_movements',
+  CATEGORIES: 'mod_stock.categories',
+  
+  // To verify/Refactor:
   MADEIRAS: 'mod_estoque_produto_madeira',
   SPECIES_CATALOG: 'mod_estoque_especies_catalogo',
   COMPRIMENTOS: 'mod_estoque_produto_comprimentos',

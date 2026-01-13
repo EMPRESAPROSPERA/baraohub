@@ -18,8 +18,11 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
   const [formData, setFormData] = useState({
     furniture_type: '',
     dimensions: '',
+    essence: '',
+    gauge: '',
+    size: '',
     finish: '',
-    doors: 1,
+    doors: 0,
     accessories: '',
     description: '',
     unit_price: 0,
@@ -42,8 +45,11 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
     setFormData({
       furniture_type: '',
       dimensions: '',
+      essence: '',
+      gauge: '',
+      size: '',
       finish: '',
-      doors: 1,
+      doors: 0,
       accessories: '',
       description: '',
       unit_price: 0,
@@ -68,19 +74,46 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Tipo de Móvel *</Label>
+              <Label>Tipo de Item *</Label>
               <Input
-                placeholder="Ex: Guarda-roupa, Cozinha..."
+                placeholder="Ex: Tábua, Viga, Móvel..."
                 value={formData.furniture_type}
                 onChange={(e) => setFormData({ ...formData, furniture_type: e.target.value })}
               />
             </div>
             <div>
-              <Label>Dimensões *</Label>
+              <Label>Dimensões / Tamanho</Label>
               <Input
                 placeholder="Ex: 2.50m x 2.20m"
                 value={formData.dimensions}
                 onChange={(e) => setFormData({ ...formData, dimensions: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label>Essência</Label>
+              <Input
+                placeholder="Ex: Pinus, Cedro..."
+                value={formData.essence}
+                onChange={(e) => setFormData({ ...formData, essence: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Bitola</Label>
+              <Input
+                placeholder="Ex: 2x4, 15mm..."
+                value={formData.gauge}
+                onChange={(e) => setFormData({ ...formData, gauge: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Tamanho (m)</Label>
+              <Input
+                placeholder="Ex: 3.00, 2.50..."
+                value={formData.size}
+                onChange={(e) => setFormData({ ...formData, size: e.target.value })}
               />
             </div>
           </div>
@@ -181,7 +214,7 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
             </Button>
             <Button
               onClick={handleSubmit}
-              disabled={!formData.furniture_type || !formData.dimensions || formData.unit_price <= 0}
+              disabled={!formData.furniture_type || formData.unit_price <= 0}
               className="flex-1 bg-blue-600 hover:bg-blue-700"
             >
               Adicionar ao Orçamento

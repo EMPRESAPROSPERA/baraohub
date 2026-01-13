@@ -26,8 +26,14 @@ const DEFAULT_STAGES: KanbanColumn[] = [
 ];
 
 export const CRMKanban = () => {
-  const { data: companyScope } = useCompanyScope();
+  const { data: companyScope, isLoading: isScopeLoading } = useCompanyScope();
   const companyId = companyScope?.companyId;
+
+  console.log('[CRMKanban] 🔍 Renderizando Kanban:', { 
+    companyId, 
+    isScopeLoading,
+    availableKeys: companyScope ? Object.keys(companyScope) : 'none'
+  });
   
   // Estado do modal de edição
   const [editingLead, setEditingLead] = useState<KanbanItem | null>(null);

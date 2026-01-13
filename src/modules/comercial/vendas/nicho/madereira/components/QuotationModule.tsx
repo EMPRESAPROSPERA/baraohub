@@ -53,6 +53,9 @@ interface FurnitureItem {
   id: string;
   furniture_type: string;
   dimensions: string;
+  essence: string;
+  gauge: string;
+  size: string;
   finish: string;
   doors: number;
   accessories: string;
@@ -198,6 +201,9 @@ const QuotationModule: React.FC = () => {
   const [currentFurniture, setCurrentFurniture] = useState<Partial<FurnitureItem>>({
     furniture_type: '',
     dimensions: '',
+    essence: '',
+    gauge: '',
+    size: '',
     finish: '',
     doors: 1,
     accessories: '',
@@ -527,11 +533,25 @@ const QuotationModule: React.FC = () => {
         throw new Error('Company ID não encontrado');
       }
       
+      // Gerar número sequencial
+      const { data: documentNumber, error: seqError } = await supabase
+        .rpc('get_next_sequence_value', {
+          p_company_id: companyData.companyId,
+          p_entity_type: 'QUOTATION'
+        });
+
+      if (seqError) {
+        console.error('Erro ao gerar sequencia:', seqError);
+        // Fallback não bloqueante (opcional, mas recomendado)
+      }
+
       // Usar tabela base para INSERT (não a view)
       const { data: quote, error: quoteError } = await supabase
         .from(TABLES.PROPOSALS)
         .insert([{
           company_id: companyData.companyId, // ✅ Corrigido: usar company_id
+          hub_company_id: companyData.companyId, // Manter compatibilidade se necessario
+          document_number: documentNumber || null, // ✅ Novo campo sequencial
           hub_company_id: companyData.companyId, // Manter compatibilidade se necessario
           customer_id: quotationData.customer_id,
           customer_name: quotationData.customer_name,
@@ -553,16 +573,16 @@ const QuotationModule: React.FC = () => {
       const itemsData = quotationData.items.map((item: FurnitureItem) => ({
         quote_id: quote.id,
         product_code: item.product_id || null,
-        product_name: `${item.furniture_type} - ${item.dimensions}`,
+        product_name: `${item.furniture_type} ${item.essence ? `(${item.essence})` : ''} - ${item.dimensions}`,
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        description: `Essência: ${item.essence || 'N/A'} | Bitola: ${item.gauge || 'N/A'} | Tam: ${item.size || 'N/A'} | Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
         calc_snapshot: item.calc_snapshot || null
       }));
 
       const { error: itemsError } = await supabase
-        .from(TABLES.PRODUCTION_ORDER_ITEMS)
+        .from(TABLES.PROPOSAL_ITEMS)
         .insert(itemsData);
 
       if (itemsError) throw itemsError;
@@ -629,11 +649,11 @@ const QuotationModule: React.FC = () => {
       const itemsData = quotationData.items.map((item: FurnitureItem) => ({
         quote_id: selectedQuotation.id,
         product_code: item.product_id || null,
-        product_name: `${item.furniture_type} - ${item.dimensions}`,
+        product_name: `${item.furniture_type} ${item.essence ? `(${item.essence})` : ''} - ${item.dimensions}`,
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        description: `Essência: ${item.essence || 'N/A'} | Bitola: ${item.gauge || 'N/A'} | Tam: ${item.size || 'N/A'} | Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
         calc_snapshot: item.calc_snapshot || null
       }));
 
@@ -858,6 +878,9 @@ const QuotationModule: React.FC = () => {
       id: Date.now().toString(),
       furniture_type: currentFurniture.furniture_type!,
       dimensions: currentFurniture.dimensions!,
+      essence: (currentFurniture as any).essence || '',
+      gauge: (currentFurniture as any).gauge || '',
+      size: (currentFurniture as any).size || '',
       finish: currentFurniture.finish!,
       doors: currentFurniture.doors || 1,
       accessories: currentFurniture.accessories || '',
@@ -916,6 +939,9 @@ const QuotationModule: React.FC = () => {
       id: Date.now().toString(),
       furniture_type: product.furniture_type || product.name,
       dimensions: product.dimensions || '',
+      essence: (product as any).wood_essence || product.wood_essence || (product as any).essence || '',
+      gauge: (product as any).wood_caliber || product.wood_caliber || (product as any).gauge || '',
+      size: (product as any).wood_length || product.wood_length || (product as any).size || '',
       finish: product.finish || '',
       doors: product.doors || 0,
       accessories: product.accessories || '',
@@ -939,6 +965,9 @@ const QuotationModule: React.FC = () => {
       id: Date.now().toString(),
       furniture_type: productData.furniture_type,
       dimensions: productData.dimensions,
+      essence: (productData as any).essence || '',
+      gauge: (productData as any).gauge || '',
+      size: (productData as any).size || '',
       finish: productData.finish || '',
       doors: productData.doors || 0,
       accessories: productData.accessories || '',
@@ -989,6 +1018,9 @@ const QuotationModule: React.FC = () => {
     setCurrentFurniture({
       furniture_type: '',
       dimensions: '',
+      essence: '',
+      gauge: '',
+      size: '',
       finish: '',
       doors: 1,
       accessories: '',
@@ -1488,7 +1520,13 @@ const QuotationModule: React.FC = () => {
                               ) : null}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              {item.dimensions} • {item.finish} • {item.doors} portas/gavetas
+                              {item.essence && `Essência: ${item.essence} • `}
+                              {item.gauge && `Bitola: ${item.gauge} • `}
+                              {item.size && `Tam: ${item.size} • `}
+                              {item.dimensions && `Dim: ${item.dimensions}`}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.finish} • {item.doors} portas/gavetas
                             </p>
                             {item.accessories && (
                               <p className="text-xs text-muted-foreground">Acessórios: {item.accessories}</p>
