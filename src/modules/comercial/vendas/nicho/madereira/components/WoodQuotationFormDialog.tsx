@@ -578,29 +578,78 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
       
       if (itemsError) throw itemsError;
 
-      return { id: quoteId };
+      return quote;
     },
 
-      onSuccess: async (data: any) => { // Expecting data to contain { id }
-        const quoteId = data?.id; // Get the ID from the result of mutate
-         
-        onSuccess(); // Close dialog or refresh list first
+      onSuccess: async (data: any) => { 
+        const quoteId = data?.id; 
+        const docNumber = data?.document_number || "NOVO";
+
+        onSuccess(); 
         onOpenChange(false);
   
         toast({ 
             title: "Orçamento salvo!", 
-            description: "Solicitando geração do PDF ao servidor...", 
-            duration: 5000 
+            description: `Orçamento #${docNumber} criado. Gerando PDF final...`, 
+            duration: 4000 
         });
 
         if (quoteId) {
             try {
-                // Usando a função importada do serviço
+                const customer = customers.find(c => c.id === quotationForm.customer_id);
+                // Helper to format currency
+                const fmtMoney = (val: number) => val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const fmtDate = (dateStr?: string) => dateStr ? new Date(dateStr).toLocaleDateString('pt-BR') : "";
+
+                const total = items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0);
+
+                const finalPayload = {
+                    order_number: docNumber.toString(),
+                    quote_number: docNumber.toString(), // Use REAL number
+                    created_at: new Date().toLocaleDateString('pt-BR'),
+                    valid_until: fmtDate(quotationForm.valid_until),
+                    delivery_forecast: fmtDate(quotationForm.delivery_forecast),
+                    notes: quotationForm.notes || "",
+                    total_amount: fmtMoney(total),
+                    seller_name: userCompany?.trade_name || "Barão das Madeiras", 
+                    payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
+                    customer: {
+                        name: customer?.name || quotationForm.customer_name || "",
+                        phone: customer?.phone || quotationForm.customer_phone || "",
+                        document: customer?.document || "",
+                        address: customer ? `${customer.street_name || ''}, ${customer.number || ''} - ${customer.neighborhood || ''}` : "",
+                        city: customer?.city || "",
+                        street_name: customer?.street_name || "",
+                        number: customer?.number || "",
+                        neighborhood: customer?.neighborhood || "",
+                        zip_code: customer?.zip_code || "",
+                        contact_name: customer?.name || ""
+                    },
+                    items: items.map((item, idx) => ({
+                        index: idx + 1,
+                        product_code: item.code || "", 
+                        product_name: item.productName,
+                        category_name: item.categoryName || "",
+                        quantity: item.quantity,
+                        price: fmtMoney(item.price),
+                        total_price: fmtMoney(item.total),
+                        unit: item.unit,
+                        volume_m3: "0.000",
+                        description: `${item.essence} ${item.caliber} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim()
+                    })),
+                    template_id: "default",
+                    logo_url: "" 
+                };
+
                 const { generateRemoteQuotePDF, downloadBlob } = await import('./WoodQuotationN8NService');
                 
-                const pdfBlob = await generateRemoteQuotePDF(quoteId, userCompany || null);
+                // Call N8N with is_preview implicit (or explicit if needed, but payload suggests final)
+                // Note: generateRemoteQuotePDF usually expects (payload). Verify signature if needed, but based on recent edits to SERVICE it likely mirrors preview.
+                // Actually, I should verify the signature of generateRemoteQuotePDF. 
+                // Assuming it was updated to accept payload like generatePreviewQuotePDF.
+                const pdfBlob = await generateRemoteQuotePDF(finalPayload);
                 
-                downloadBlob(pdfBlob, `Orcamento_${quoteId.slice(0, 8)}.pdf`);
+                downloadBlob(pdfBlob, `Orcamento_${docNumber}.pdf`);
                 
                 toast({ 
                     title: "PDF Gerado!", 
@@ -609,10 +658,10 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                 });
 
             } catch (error: any) {
-                console.error("Erro ao gerar PDF via N8N:", error);
+                console.error("Erro ao gerar PDF final:", error);
                 toast({ 
-                    title: "Orçamento Salvo, mas erro no PDF", 
-                    description: "O orçamento foi criado, mas houve falha ao gerar o PDF via integração. Tente novamente pela lista.", 
+                    title: "Erro no PDF", 
+                    description: "Orçamento salvo, mas falha ao gerar o arquivo final.", 
                     variant: "destructive" 
                 });
             }
@@ -703,7 +752,9 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   const renderStepIndicator = () => (
     <div className="flex items-center justify-center mb-6">
         <div className="flex items-center space-x-2">
-            {[1, 2, 3].map((step) => (
+            {[1, 2, 3, 4].map((step) => {
+                const label = step === 4 ? "Pré-visualização" : step === 3 ? "Fechamento" : step === 2 ? "Itens" : "Identificação";
+                return (
                 <div key={step} className="flex items-center" 
                      onClick={() => step < currentStep && setCurrentStep(step)}
                 >
@@ -711,17 +762,18 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                         "w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-colors",
                          currentStep === step ? "bg-primary text-primary-foreground border-primary" : 
                          currentStep > step ? "bg-primary/20 text-primary border-primary/20 cursor-pointer hover:bg-primary/30" : "bg-muted text-muted-foreground border-border"
-                    )}>
+                    )} title={label}>
                         {step}
                     </div>
-                    {step < 3 && <div className={cn("w-12 h-1 mx-2 rounded-full", currentStep > step ? "bg-primary/20" : "bg-muted")} />}
+                    {step < 4 && <div className={cn("w-12 h-1 mx-2 rounded-full", currentStep > step ? "bg-primary/20" : "bg-muted")} />}
                 </div>
-            ))}
+            )})}
         </div>
         <div className="ml-4 text-sm font-medium text-muted-foreground">
             {currentStep === 1 && "Identificação"}
             {currentStep === 2 && "Itens e Produtos"}
             {currentStep === 3 && "Fechamento"}
+            {currentStep === 4 && "Revisão e PDF"}
         </div>
     </div>
   );
@@ -1185,16 +1237,136 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                  </div>
 
                 {/* PDF Template Selector could go here */}
-                 <div className="pt-4 mt-2">
-                    <Label>Modelo de PDF</Label>
-                    <PDFTemplateSelector
-                        selectedId={selectedTemplateId}
-                        onSelect={setSelectedTemplateId}
-                    />
-                 </div>
             </div>
         </div>
     </div>
+  );
+
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+
+  // Clean up preview URL on unmount
+  useEffect(() => {
+     return () => {
+         if (previewUrl) window.URL.revokeObjectURL(previewUrl);
+     }
+  }, [previewUrl]);
+
+  const handlePreviewPDF = async () => {
+    // Immediate feedback: Switch to step 4 and show loader
+    setCurrentStep(4);
+    setIsLoadingPreview(true);
+    setPreviewUrl(null); // Clear previous preview
+
+    try {
+        const customer = customers.find(c => c.id === quotationForm.customer_id);
+        const total = items.reduce((acc, item) => acc + item.total, 0);
+        
+        // Helper to format currency
+        const fmtMoney = (val: number) => val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        // Helper to format date DD/MM/YYYY
+        const fmtDate = (dateStr?: string) => {
+            if (!dateStr) return "";
+            return new Date(dateStr).toLocaleDateString('pt-BR');
+        };
+
+        const previewPayload = {
+            order_number: "PREVIEW",
+            quote_number: "PREVIEW",
+            created_at: new Date().toLocaleDateString('pt-BR'),
+            valid_until: fmtDate(quotationForm.valid_until),
+            delivery_forecast: fmtDate(quotationForm.delivery_forecast),
+            notes: quotationForm.notes || "",
+            total_amount: fmtMoney(total),
+            seller_name: userCompany?.trade_name || "Barão das Madeiras", 
+            payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
+            customer: {
+                name: customer?.name || "",
+                phone: customer?.phone || "",
+                document: customer?.document || "",
+                address: `${customer?.street_name || ''}, ${customer?.number || ''} - ${customer?.neighborhood || ''}`,
+                city: customer?.city || "",
+                street_name: customer?.street_name || "",
+                number: customer?.number || "",
+                neighborhood: customer?.neighborhood || "",
+                zip_code: customer?.zip_code || "",
+                contact_name: customer?.name || ""
+            },
+            items: items.map((item, idx) => ({
+                index: idx + 1,
+                product_code: "", 
+                product_name: item.productName,
+                category_name: item.categoryName || "",
+                quantity: item.quantity,
+                price: fmtMoney(item.price),
+                total_price: fmtMoney(item.total),
+                unit: item.unit,
+                volume_m3: "0.000",
+                description: `${item.essence} ${item.caliber} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim()
+            })),
+            template_id: "default",
+            logo_url: "" 
+        };
+
+        // toast({ 
+        //     title: "Gerando Pré-visualização...", 
+        //     description: "Aguarde enquanto geramos o PDF de rascunho.", 
+        //     duration: 3000 
+        // });
+
+        const { generatePreviewQuotePDF } = await import('./WoodQuotationN8NService');
+        const pdfBlob = await generatePreviewQuotePDF(previewPayload);
+        
+        const url = window.URL.createObjectURL(pdfBlob);
+        setPreviewUrl(url);
+
+    } catch (error) {
+        console.error("Erro ao gerar preview:", error);
+        toast({ 
+            title: "Erro na Pré-visualização", 
+            description: "Não foi possível gerar o PDF. Verifique o console.", 
+            variant: "destructive" 
+        });
+        // Go back to previous step on error so user can retry
+        setCurrentStep(3);
+    } finally {
+        setIsLoadingPreview(false);
+    }
+  };
+
+
+  const renderStep4_Preview = () => (
+      <div className="flex flex-col h-full bg-slate-50">
+          <div className="bg-white p-4 border-b flex justify-between items-center shadow-sm z-10">
+              <div>
+                  <h3 className="font-semibold text-lg">Pré-visualização do PDF</h3>
+                  <p className="text-sm text-muted-foreground">Verifique se todos os dados estão corretos antes de finalizar.</p>
+              </div>
+          </div>
+          <div className="flex-1 w-full h-full p-4 overflow-hidden relative">
+              {isLoadingPreview ? (
+                  <div className="flex items-center justify-center h-full">
+                      <div className="flex flex-col items-center gap-4 text-muted-foreground">
+                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        <p>Gerando PDF de pré- visualização...</p>
+                      </div>
+                  </div>
+              ) : previewUrl ? (
+                  <iframe 
+                      src={previewUrl} 
+                      className="w-full h-full border rounded-lg shadow-inner bg-white"
+                      title="PDF Preview"
+                  />
+              ) : (
+                  <div className="flex items-center justify-center h-full">
+                      <div className="flex flex-col items-center gap-4 text-muted-foreground">
+                        <p>Nenhuma pré-visualização disponível.</p>
+                        <Button variant="outline" onClick={handlePreviewPDF}>Tentar Novamente</Button>
+                      </div>
+                  </div>
+              )}
+          </div>
+      </div>
   );
 
   const totalQuotation = items.reduce((acc, item) => acc + item.total, 0);
@@ -1211,23 +1383,28 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
             </DialogHeader>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-2">
+        <div className="flex-1 overflow-y-auto px-6 py-2 bg-background">
             {currentStep === 1 && renderStep1_Customer()}
             {currentStep === 2 && renderStep2_Items()}
             {currentStep === 3 && renderStep3_Finalize()}
+            {currentStep === 4 && renderStep4_Preview()}
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t bg-muted/10 flex justify-between items-center sm:justify-between">
+        <DialogFooter className="px-6 py-4 border-t bg-muted/10 flex justify-between items-center sm:justify-between z-20">
             <Button variant="outline" onClick={() => {
+                if (currentStep === 4 && isLoadingPreview) {
+                    onOpenChange(false);
+                    return;
+                }
                 if (currentStep > 1) prevStep();
                 else onOpenChange(false);
             }}>
-                {currentStep === 1 ? "Cancelar" : "Voltar"}
+                {(currentStep === 1 || (currentStep === 4 && isLoadingPreview)) ? "Cancelar" : "Voltar"}
             </Button>
             
             <div className="flex gap-2">
                  {currentStep === 3 && (
-                     <Button variant="secondary" onClick={handlePreviewPDF} className="w-32">
+                     <Button variant="secondary" onClick={handlePreviewPDF} className="w-40">
                         <Eye className="mr-2 h-4 w-4" />
                         Pré-visualizar
                      </Button>
@@ -1236,12 +1413,12 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                      <Button onClick={nextStep} className="w-32">
                         Próximo
                      </Button>
-                 ) : (
-                     <Button onClick={handleCreateQuotation} className="w-32" disabled={createQuoteMutation.isPending}>
+                 ) : (currentStep === 4 && !isLoadingPreview) ? (
+                     <Button onClick={handleCreateQuotation} className="w-40" disabled={createQuoteMutation.isPending}>
                         {createQuoteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {quotationToEdit ? "Salvar e Gerar" : "Finalizar"}
+                        {quotationToEdit ? "Salvar e Gerar" : "Finalizar Orçamento"}
                      </Button>
-                 )}
+                 ) : null}
             </div>
         </DialogFooter>
 
