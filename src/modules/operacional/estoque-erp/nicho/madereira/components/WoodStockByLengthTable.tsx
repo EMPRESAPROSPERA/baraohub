@@ -103,7 +103,8 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
       const totalStock = stockData.reduce((sum, item) => sum + item.quantity, 0);
       
       await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .update({ stock_quantity: totalStock })
         .eq('id', productId);
 

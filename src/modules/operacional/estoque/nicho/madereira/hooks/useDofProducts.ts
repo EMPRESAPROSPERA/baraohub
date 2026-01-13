@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export interface DofProduct {
@@ -48,8 +49,8 @@ export function useDofProducts(dofId: string) {
 
       // Buscar produtos diretamente vinculados (dof_lote_id)
       const { data: directProducts, error: directError } = await supabase
-        .schema('mod_stock')
-        .from('produtos')
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select(`
           id,
           name,
@@ -70,7 +71,7 @@ export function useDofProducts(dofId: string) {
 
       // Buscar produtos através de cargas DOF (incluindo saídas)
       const { data: cargaProducts, error: cargaError } = await supabase
-        .from('mod_erp_stock_dof_cargas')
+        .from(TABLES.DOF_CARGAS)
         .select(`
           id,
           quantity,

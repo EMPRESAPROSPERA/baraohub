@@ -63,6 +63,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
       // Buscar categorias apenas por hub_company_id (sistema novo)
       const { data, error } = await supabase
+        
         .from(TABLES.CATEGORIES)
         .select('*')
         .eq('hub_company_id', companyId)
@@ -180,6 +181,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   const updateMutation = useMutation({
     mutationFn: async (data: { id: string; name: string; description: string }) => {
       const { error } = await supabase
+        
         .from(TABLES.CATEGORIES)
         .update({
           name: data.name,
@@ -213,6 +215,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   const deleteMutation = useMutation({
     mutationFn: async (categoryId: string) => {
       const { error } = await supabase
+        
         .from(TABLES.CATEGORIES)
         .delete()
         .eq('id', categoryId);

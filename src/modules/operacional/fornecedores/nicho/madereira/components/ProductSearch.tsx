@@ -49,7 +49,7 @@ export function ProductSearch({ hubCompanyId, onSelect, placeholder = "Buscar pr
       setLoading(true);
       try {
         const { data, error } = await supabase
-          .schema('mod_stock')
+          
           .from('produtos')
           .select('*')
           .eq('hub_company_id', hubCompanyId)

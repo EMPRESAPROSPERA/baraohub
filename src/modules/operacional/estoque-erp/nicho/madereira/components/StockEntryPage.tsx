@@ -45,7 +45,8 @@ export const StockEntryPage = ({ companyId }: StockEntryPageProps) => {
     queryKey: ['products-for-movements-filter', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('*')
         .eq('hub_company_id', companyId)
         .order('name');

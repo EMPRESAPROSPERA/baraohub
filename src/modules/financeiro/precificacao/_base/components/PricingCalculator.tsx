@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export const PricingCalculator = () => {
   const { data: companyData } = useCompanyScope();
@@ -41,7 +42,7 @@ export const PricingCalculator = () => {
     queryFn: async () => {
       console.log('[PricingCalculator] 🔍 Buscando produtos para company:', companyId);
       const { data } = await supabase
-        .schema('mod_stock')
+        
         .from('produtos')
         .select('*')
         .eq('hub_company_id', companyId)

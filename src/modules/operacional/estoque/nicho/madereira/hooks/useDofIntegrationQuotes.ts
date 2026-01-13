@@ -36,7 +36,7 @@ export async function validateQuoteDofRequirements(
     if (requiresDof && !item.dof_lote_id) {
       // Buscar nome do produto para mensagem de erro
       const { data: product } = await supabase
-        .schema('mod_stock')
+        
         .from('produtos')
         .select('name')
         .eq('id', item.product_id)
@@ -166,7 +166,7 @@ export function useProcessQuoteConversionWithDof() {
  */
 export async function checkProductRequiresDof(productId: string): Promise<boolean> {
   const { data, error } = await supabase
-    .schema('mod_stock')
+    
     .from('produtos')
     .select(`
       id,

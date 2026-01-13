@@ -70,7 +70,7 @@ export const usePricingCalculation = (companyId: string) => {
   const calculatePrice = async (input: PricingCalculationInput): Promise<PricingResult> => {
     // Buscar produto
     let query = supabase
-      .schema('mod_stock')
+      
       .from('produtos')
       .select('*')
       .eq('hub_company_id', companyId);

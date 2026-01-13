@@ -32,6 +32,7 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
 
       // Base query
       let query = supabase
+        
         .from(TABLES.CATALOG_ITEMS)
         .select(`
           *,

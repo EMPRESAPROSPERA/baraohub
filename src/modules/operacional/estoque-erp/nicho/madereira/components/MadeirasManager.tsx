@@ -442,6 +442,7 @@ export const MadeirasManager = () => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
       const { error } = await supabase
+        
         .from(TABLES.MADEIRAS)
         .delete()
         .eq('id', id)

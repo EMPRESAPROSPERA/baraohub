@@ -320,7 +320,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       }
 
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .update({
           name: productData.name,
           sku: productData.sku,
@@ -413,7 +414,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       // ✅ VALIDAÇÃO: Verificar se já existe produto com mesma categoria + madeira
       if (productData.categoryId && productData.madeiraId) {
         const { data: existingProducts, error: checkError } = await supabase
-          .from(TABLES.PRODUCTS)
+          
+          .from(TABLES.CATALOG_ITEMS)
           .select('id, name')
           .eq('hub_company_id', currentCompanyId)
           .eq('category_id', productData.categoryId)
@@ -461,7 +463,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       }
 
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .insert([{
           name: productData.name,
           sku: productData.sku,
@@ -569,7 +572,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
   const deleteProductMutation = useMutation({
     mutationFn: async (productId: string) => {
       const { error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .delete()
         .eq('id', productId);
 

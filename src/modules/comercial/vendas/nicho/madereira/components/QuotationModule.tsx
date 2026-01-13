@@ -248,7 +248,8 @@ const QuotationModule: React.FC = () => {
       if (!companyData?.companyId) return [];
       
       const { data, error } = await supabase
-        .from('mod_estoque_produto_categoria')
+        
+        .from(TABLES.CATEGORIES)
         .select('*')
         .eq('hub_company_id', companyData.companyId)
         .eq('is_active', true)
@@ -267,7 +268,8 @@ const QuotationModule: React.FC = () => {
       if (!companyData?.companyId) return [];
       
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, price, cost, stock_quantity, furniture_type, dimensions, finish, doors, accessories, image_url, category_id, unit_of_measure')
         .eq('hub_company_id', companyData.companyId)
         .eq('is_active', true)

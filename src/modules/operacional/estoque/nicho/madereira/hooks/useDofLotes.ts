@@ -39,7 +39,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
           especie:mod_estoque_especies_catalogo!fk_dof_lotes_species(id, popular_name, scientific_name)
         `)
         // Using explicit join via string literal in 'select' requires the foreign table to be accessible.
-        // For schema 'mod_stock', Supabase PostgREST usage might need 'mod_stock.especies_catalogo' OR just 'especies_catalogo' if I add .schema('mod_stock').
+        // For schema 'mod_stock', Supabase PostgREST usage might need 'mod_stock.especies_catalogo' OR just 'especies_catalogo' if I add .
         // But here the base table is 'mod_erp_stock_dof_lotes' which is in 'public' (likely).
         // Mixing schemas in a single query with Supabase is tricky if they are not in the search path.
         // Ideally, I should rely on the foreign key name.
@@ -339,7 +339,7 @@ export function useCreateDofLote() {
       // Nota: A tabela mod_estoque_produto_movimentacoes requer product_id
       if (input.product_id) {
         const { error: movementError } = await supabase
-          .schema('mod_stock')
+          
           .from('movimentacoes')
           .insert({
             hub_company_id: companyId,

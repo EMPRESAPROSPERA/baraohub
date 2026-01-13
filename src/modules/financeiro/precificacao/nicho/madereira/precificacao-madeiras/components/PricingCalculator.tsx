@@ -1,4 +1,5 @@
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useFinancialExpenses } from "@/modules/financeiro/financeiro/hooks/useFinancialExpenses";
 import { Card } from "@/core/ui/library/card";
@@ -43,7 +44,8 @@ export const PricingCalculator = () => {
     queryFn: async () => {
       console.log('[PricingCalculator] 🔍 Buscando produtos para company:', companyId);
       const { data } = await supabase
-        .from('mod_estoque_produto')
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);

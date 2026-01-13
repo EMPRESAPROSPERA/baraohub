@@ -35,7 +35,8 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
     queryKey: ['products-for-entry', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, stock_quantity, unit_of_measure')
         .eq('hub_company_id', companyId)
         .order('name');
@@ -81,6 +82,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       }
 
       const { error } = await supabase
+        
         .from(TABLES.STOCK_MOVEMENTS)
         .insert([movementData]);
 

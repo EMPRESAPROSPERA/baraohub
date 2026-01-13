@@ -66,7 +66,7 @@ export function useCreateDofLote(companyId: string) {
 
       // Verificar se DOF já existe
       const { data: existing } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .select('id')
         .eq('hub_company_id', companyId)
         .eq('dof_number', data.dof_number)
@@ -88,8 +88,8 @@ export function useCreateDofLote(companyId: string) {
       if (data.species_id) {
         // 1. PRIMEIRO: Verificar se é ID direto de mod_stock.especies_catalogo (usa ID diretamente)
         const { data: directSpecies, error: directSpeciesError } = await supabase
-          .schema('mod_stock')
-          .from('especies_catalogo')
+          
+          .from(TABLES.SPECIES_CATALOG)
           .select('id, popular_name, scientific_name, is_global')
           .eq('id', data.species_id)
           .maybeSingle();
@@ -113,8 +113,8 @@ export function useCreateDofLote(companyId: string) {
           
           // Priorizar espécies da empresa sobre globais
           const { data: existingSpeciesData } = await supabase
-            .schema('mod_stock')
-            .from('especies_catalogo')
+            
+            .from(TABLES.SPECIES_CATALOG)
             .select('id, popular_name, scientific_name')
             .or(`hub_company_id.eq.${companyId},is_global.eq.true`)
             .ilike('popular_name', essenceName)
@@ -142,6 +142,7 @@ export function useCreateDofLote(companyId: string) {
           // Não filtramos por hub_company_id aqui porque o ID é único e a madeira
           // pode ter sido criada em uma empresa diferente mas estar disponível para uso
           const { data: madeira, error: madeiraError } = await supabase
+            
             .from(TABLES.MADEIRAS)
             .select('id, nome_popular, nome_cientifico')
             .eq('id', data.species_id)
@@ -162,8 +163,8 @@ export function useCreateDofLote(companyId: string) {
             // Priorizar espécies da empresa sobre globais, então ordenar por is_global ASC
             // Usar limit(1) para evitar erro quando há múltiplas espécies com o mesmo nome
             const { data: existingSpeciesData, error: speciesSearchError } = await supabase
-              .schema('mod_stock')
-              .from('especies_catalogo')
+              
+              .from(TABLES.SPECIES_CATALOG)
               .select('id, popular_name, scientific_name, is_global')
               .or(`hub_company_id.eq.${companyId},is_global.eq.true`)
               .ilike('popular_name', madeira.nome_popular.trim())
@@ -187,8 +188,8 @@ export function useCreateDofLote(companyId: string) {
           if (!foundSpecies) {
             // Buscar todas as espécies disponíveis (da empresa + globais)
             const { data: allSpecies, error: allSpeciesError } = await supabase
-              .schema('mod_stock')
-              .from('especies_catalogo')
+              
+              .from(TABLES.SPECIES_CATALOG)
               .select('id, popular_name, scientific_name, is_global, hub_company_id')
               .or(`hub_company_id.eq.${companyId},is_global.eq.true`);
 
@@ -300,7 +301,7 @@ export function useCreateDofLote(companyId: string) {
       console.log('[useCreateDofLote] 📤 Dados para inserção:', insertData);
 
       const { data: newLote, error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .insert(insertData)
         .select()
         .single();
@@ -364,7 +365,7 @@ export function useCreateDofLote(companyId: string) {
 
       if (fileUploads.length > 0) {
         const { error: filesError } = await supabase
-          .from('mod_erp_stock_dof_files')
+          .from(TABLES.DOF_FILES)
           .insert(fileUploads);
         
         if (filesError) console.error('Erro ao salvar arquivos:', filesError);
@@ -382,7 +383,8 @@ export function useCreateDofLote(companyId: string) {
         
         if (productIds.length > 0 && madeiraIdForValidation && !madeiraIdForValidation.startsWith('wood_essence_')) {
           const { data: products, error: productsError } = await supabase
-            .from(TABLES.PRODUCTS)
+            
+            .from(TABLES.CATALOG_ITEMS)
             .select('id, name, madeira_id')
             .in('id', productIds)
             .eq('hub_company_id', companyId);
@@ -587,7 +589,7 @@ export function useCreateDofLote(companyId: string) {
 
           // 2.2. Agrupar por comprimento para mod_stock.comprimentos
           const { data: existingStock } = await supabase
-            .schema('mod_stock')
+            
             .from('comprimentos')
             .select('quantity')
             .eq('product_id', piece.product_id)
@@ -597,7 +599,7 @@ export function useCreateDofLote(companyId: string) {
 
           if (existingStock) {
             await supabase
-              .schema('mod_stock')
+              
               .from('comprimentos')
               .update({ quantity: existingStock.quantity + piece.quantity })
               .eq('product_id', piece.product_id)
@@ -605,7 +607,7 @@ export function useCreateDofLote(companyId: string) {
               .eq('length', piece.length);
           } else {
             await supabase
-              .schema('mod_stock')
+              
               .from('comprimentos')
               .insert({
                 product_id: piece.product_id,
@@ -620,7 +622,8 @@ export function useCreateDofLote(companyId: string) {
           // A relação completa entre produtos e DOFs é mantida em mod_erp_stock_dof_cargas.
           // Se o produto já estiver vinculado a outro DOF, este vínculo será sobrescrito.
           const { data: product, error: productFetchError } = await supabase
-            .from(TABLES.PRODUCTS)
+            
+            .from(TABLES.CATALOG_ITEMS)
             .select('stock_quantity, dof_lote_id, dof_number, dof_color_tag, name, sku')
             .eq('id', piece.product_id)
             .maybeSingle();
@@ -662,7 +665,8 @@ export function useCreateDofLote(companyId: string) {
             });
 
             const { error: productUpdateError } = await supabase
-              .from(TABLES.PRODUCTS)
+              
+              .from(TABLES.CATALOG_ITEMS)
               .update(updateData)
               .eq('id', piece.product_id);
 
@@ -689,7 +693,8 @@ export function useCreateDofLote(companyId: string) {
             
             // Criar produto básico se não existir
             const { error: createProductError } = await supabase
-              .from(TABLES.PRODUCTS)
+              
+              .from(TABLES.CATALOG_ITEMS)
               .insert({
                 id: piece.product_id,
                 hub_company_id: companyId,
@@ -739,6 +744,7 @@ export function useCreateDofLote(companyId: string) {
           });
 
           const { data: newMovement, error: movementError } = await supabase
+            
             .from(TABLES.STOCK_MOVEMENTS)
             .insert(movementData)
             .select()
@@ -765,7 +771,8 @@ export function useCreateDofLote(companyId: string) {
               
               // Criar produto básico se não existir
               const { error: createProductError } = await supabase
-                .from(TABLES.PRODUCTS)
+                
+                .from(TABLES.CATALOG_ITEMS)
                 .insert({
                   id: piece.product_id,
                   hub_company_id: companyId,
@@ -781,6 +788,7 @@ export function useCreateDofLote(companyId: string) {
               } else {
                 // Tentar criar movimentação novamente
                 const { data: retryMovement, error: retryError } = await supabase
+                  
                   .from(TABLES.STOCK_MOVEMENTS)
                   .insert(movementData)
                   .select()

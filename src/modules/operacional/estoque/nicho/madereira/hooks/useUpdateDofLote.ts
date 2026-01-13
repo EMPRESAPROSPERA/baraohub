@@ -18,6 +18,7 @@ export function useUpdateDofLote(companyId: string) {
         // Não filtramos por hub_company_id aqui porque o ID é único e a madeira
         // pode ter sido criada em uma empresa diferente mas estar disponível para uso
         const { data: madeira } = await supabase
+          
           .from(TABLES.MADEIRAS)
           .select('id, nome_popular, nome_cientifico')
           .eq('id', data.species_id)
@@ -61,7 +62,7 @@ export function useUpdateDofLote(companyId: string) {
       }
 
       const { data: updated, error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .update({
           dof_number: data.dof_number,
           color_tag: data.color_tag,

@@ -112,6 +112,7 @@ const Estoque = () => {
 
       // Buscar categorias apenas por hub_company_id (sistema novo)
       const { data, error } = await supabase
+        
         .from(TABLES.CATEGORIES)
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
@@ -267,8 +268,8 @@ const Estoque = () => {
         'postgres_changes',
         {
           event: '*',
-          schema: 'public',
-          table: TABLES.PRODUCTS,
+          schema: 'mod_stock',
+          table: TABLES.CATALOG_ITEMS,
           filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         (payload) => {

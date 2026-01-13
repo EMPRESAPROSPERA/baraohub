@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Plus, Pencil, Trash2, Calculator, Download } from "lucide-react";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { usePriceLists, usePriceListItems } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePriceLists";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
@@ -188,7 +189,8 @@ const PriceListItemsGrid = ({ priceListId, channel, onEditList, onDeleteList }: 
     queryFn: async () => {
       if (!companyData?.companyId) return [];
       const { data } = await supabase
-        .from('mod_estoque_produto')
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, unit_of_measure')
         .eq('hub_company_id', companyData.companyId)
         .order('name');

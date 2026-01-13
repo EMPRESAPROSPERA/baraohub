@@ -28,6 +28,7 @@ export function useMadeirasParaDof() {
       if (!companyId) return [];
 
       const { data, error } = await supabase
+        
         .from(TABLES.MADEIRAS)
         .select('*')
         .eq('hub_company_id', companyId)

@@ -113,7 +113,8 @@ export const StockMovementsTable = ({
     queryKey: ['products-for-movements-filter', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku')
         .eq('hub_company_id', companyId)
         .order('name');
@@ -138,6 +139,7 @@ export const StockMovementsTable = ({
       // Query básica primeiro - garantir que as movimentações apareçam
       // Join com DOF será adicionado depois se necessário
         let query = supabase
+          
           .from(TABLES.STOCK_MOVEMENTS)
           .select(`
             *,

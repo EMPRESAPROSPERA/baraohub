@@ -73,16 +73,18 @@ export const TABLES = {
   // PRODUCTS: 'mod_estoque_produto', // DELETED
   
   // New Architecture
-  CATALOG_ITEMS: 'mod_stock.catalog_items',
-  CATALOG_FISCAL: 'mod_stock.catalog_fiscal_data',
-  STOCK_BALANCES: 'mod_stock.stock_balances',
-  STOCK_MOVEMENTS: 'mod_stock.stock_movements',
-  CATEGORIES: 'mod_stock.categories',
+  CATALOG_ITEMS: 'catalog_items',
+  CATALOG_FISCAL: 'catalog_fiscal_data',
+  STOCK_BALANCES: 'stock_balances',
+  STOCK_MOVEMENTS: 'stock_movements',
+  CATEGORIES: 'categories',
   
   // To verify/Refactor:
-  MADEIRAS: 'mod_estoque_produto_madeira',
-  SPECIES_CATALOG: 'mod_estoque_especies_catalogo',
-  COMPRIMENTOS: 'mod_estoque_produto_comprimentos',
+  MADEIRAS: 'wood_types',
+  WOOD_TYPES: 'wood_types',
+  SPECIES_CATALOG: 'species_catalog',
+  COMPRIMENTOS: 'standard_lengths',
+  STANDARD_LENGTHS: 'standard_lengths',
 
   // ============================================================================
   // FINANCEIRO
@@ -98,6 +100,14 @@ export const TABLES = {
   // ============================================================================
   ATTENDANCE_CONTACTS: 'mod_comercial_contacts',
   ATTENDANCE_MESSAGES: 'mod_attendance_messages',
+  
+  // ============================================================================
+  // DOF / IBAMA
+  // ============================================================================
+  DOF_LOTES: 'dof_lotes',
+  DOF_CARGAS: 'dof_cargas',
+  DOF_FILES: 'dof_files',
+  DOF_SAIDAS: 'dof_saidas',
   CHAT_CONVERSATIONS: 'mod_comercial_atendimento_chat_conversations',
   PDF_TEMPLATES: 'mod_comercial_pdf_templates',
 

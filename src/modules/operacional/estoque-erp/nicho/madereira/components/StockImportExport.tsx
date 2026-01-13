@@ -112,7 +112,8 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
 
       // Buscar TODOS os produtos da empresa sem paginação
       const { data: allProducts, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -122,6 +123,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
 
       // Buscar categorias separadamente
       const { data: categories } = await supabase
+        
         .from(TABLES.CATEGORIES)
         .select('id, name');
 
@@ -218,16 +220,18 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
       let errorCount = 0;
 
       // 1. Verificar categorias existentes
-      const { data: existingCategories } = await supabase
+      const { data: categoryData } = await supabase
+        
         .from(TABLES.CATEGORIES)
         .select('id, name')
         .eq('hub_company_id', companyId);
 
-      const categoryMap = new Map(existingCategories?.map(cat => [cat.name.toUpperCase(), cat.id]) || []);
+      const categoryMap = new Map(categoryData?.map(cat => [cat.name.toUpperCase(), cat.id]) || []);
 
       // 2. Verificar produtos existentes (apenas SKUs para otimização)
       const { data: existingProducts } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, sku')
         .eq('hub_company_id', companyId);
 
@@ -303,6 +307,7 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
             } else {
               // Inserir nova categoria se não existir
               const { data: newCategory, error: categoryError } = await supabase
+                
                 .from(TABLES.CATEGORIES)
                 .insert({
                   name: categoryName,
@@ -352,7 +357,8 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
           if (existingProductId) {
             // Atualizar produto existente
             const { error } = await supabase
-              .from(TABLES.PRODUCTS)
+              
+              .from(TABLES.CATALOG_ITEMS)
               .update(productData)
               .eq('id', existingProductId);
 
@@ -360,7 +366,8 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
           } else {
             // Inserir novo produto
             const { error: insertError } = await supabase
-              .from(TABLES.PRODUCTS)
+              
+              .from(TABLES.CATALOG_ITEMS)
               .insert(productData);
 
             if (insertError) throw insertError;

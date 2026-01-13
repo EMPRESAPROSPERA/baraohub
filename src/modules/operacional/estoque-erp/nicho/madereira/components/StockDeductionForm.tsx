@@ -32,7 +32,8 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
     queryKey: ['product-by-qr', qrCode, companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, stock_quantity, unit_of_measure')
         .eq('hub_company_id', companyId)
         .eq('qr_code', qrCode)
@@ -72,6 +73,7 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
       };
 
       const { error: movementError } = await supabase
+        
         .from(TABLES.STOCK_MOVEMENTS)
         .insert([movementData]);
 

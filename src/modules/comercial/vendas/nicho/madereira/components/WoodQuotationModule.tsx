@@ -338,7 +338,7 @@ export function WoodQuotationModule() {
         const quoteIds = data.map((q: any) => q.id);
         const { data: itemsData, error: itemsError } = await supabase
           .from(TABLES.PROPOSAL_ITEMS)
-          .select('*, product:mod_estoque_produto(*)')
+          .select('*, product:catalog_items(*)')
           .in('quote_id', quoteIds);
         
         console.log('[WoodQuotationModule] 📦 Itens encontrados:', itemsData?.length || 0);
@@ -391,7 +391,8 @@ export function WoodQuotationModule() {
     queryKey: ["all-wood-products", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select("*, unit_of_measure")
         .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null");
@@ -400,7 +401,8 @@ export function WoodQuotationModule() {
       // Buscar categorias separadamente
       const categoryIds = [...new Set(data.map(p => p.category_id).filter(Boolean))];
       const { data: categories } = await supabase
-        .from("mod_estoque_produto_categoria")
+        
+        .from(TABLES.CATEGORIES)
         .select("id, name")
         .in("id", categoryIds);
       
@@ -418,7 +420,8 @@ export function WoodQuotationModule() {
     queryKey: ["wood-products-stock", userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select("*")
         .eq('hub_company_id', userCompany)
         .or("wood_essence.not.is.null,wood_caliber.not.is.null")

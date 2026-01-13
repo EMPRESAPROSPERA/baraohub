@@ -8,30 +8,35 @@ export const useCompanyProducts = (companyId: string | null) => {
     queryFn: async () => {
       if (!companyId) return [];
 
-      const { data, error } = await supabase
+      const { data: items, error } = await supabase
         .from(TABLES.CATALOG_ITEMS)
-        .select(`
-          *,
-          ${TABLES.STOCK_BALANCES} (
-            quantity
-          )
-        `)
+        .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .order('name');
 
       if (error) throw error;
+      if (!items || items.length === 0) return [];
+
+      const itemIds = items.map(i => i.id);
+
+      // Fetch stock balances separately
+      const { data: stockBalances } = await supabase
+        .from(TABLES.STOCK_BALANCES)
+        .select('product_id, quantity')
+        .in('product_id', itemIds);
+
+      const stockMap = new Map((stockBalances || []).map(s => [s.product_id, s]));
       
       // Mapear o saldo para o campo stock_quantity para compatibilidade
-      return data.map((product: any) => ({
+      return items.map((product: any) => ({
         ...product,
-        stock_quantity: product[TABLES.STOCK_BALANCES]?.[0]?.quantity || 0,
-        // Manter referência original se necessário, mas priorizar saldo da nova tabela
+        stock_quantity: stockMap.get(product.id)?.quantity || 0,
       }));
     },
     enabled: !!companyId,
-    staleTime: 5 * 60 * 1000, // 5 minutos - produtos não mudam frequentemente
-    gcTime: 15 * 60 * 1000, // 15 minutos - cache longo para produtos
+    staleTime: 5 * 60 * 1000, 
+    gcTime: 15 * 60 * 1000, 
     refetchOnWindowFocus: false,
   });
 };

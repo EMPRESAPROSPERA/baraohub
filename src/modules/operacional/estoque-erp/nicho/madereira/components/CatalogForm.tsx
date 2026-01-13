@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface CatalogFormProps {
   isOpen: boolean;
@@ -114,6 +115,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
       if (editingProduct?.id) {
          // Update
          const { data: updateRes, error: updateError } = await supabase
+           
            .from(TABLES.CATALOG_ITEMS)
            .update(payload)
            .eq('id', editingProduct.id)
@@ -124,6 +126,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
       } else {
          // Insert
          const { data: insertRes, error: insertError } = await supabase
+           
            .from(TABLES.CATALOG_ITEMS)
            .insert([payload])
            .select()
@@ -135,6 +138,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
       // Update Fiscal Extension
       if (data.ncm) { // Only if NCM provided for now
           const { error: fiscalError } = await supabase
+            
             .from(TABLES.CATALOG_FISCAL)
             .upsert({ 
                 id: result.id, 

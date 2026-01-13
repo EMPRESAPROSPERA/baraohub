@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { toast } from 'sonner';
 
 export function useDeleteDofLote(companyId: string) {
@@ -11,7 +12,7 @@ export function useDeleteDofLote(companyId: string) {
 
       // 1. Buscar todas as cargas do DOF antes de deletar
       const { data: cargas, error: cargasError } = await supabase
-        .from('mod_erp_stock_dof_cargas')
+        .from(TABLES.DOF_CARGAS)
         .select(`
           id,
           product_id,
@@ -46,8 +47,8 @@ export function useDeleteDofLote(companyId: string) {
           const newStockQuantity = Math.max(0, (product.stock_quantity || 0) - (carga.quantity || 0));
           
           const { error: productUpdateError } = await supabase
-            .schema('mod_stock')
-            .from('produtos')
+            
+            .from(TABLES.CATALOG_ITEMS)
             .update({
               stock_quantity: newStockQuantity,
               dof_lote_id: null,
@@ -78,8 +79,8 @@ export function useDeleteDofLote(companyId: string) {
           // Como não temos o comprimento armazenado na carga, vamos buscar todas as entradas
           // e reverter da entrada que tem quantidade suficiente (ou proporcionalmente)
           const { data: allLengths } = await supabase
-            .schema('mod_stock')
-            .from('comprimentos')
+            
+            .from(TABLES.STANDARD_LENGTHS)
             .select('length, quantity')
             .eq('product_id', product.id)
             .eq('hub_company_id', companyId)
@@ -98,8 +99,8 @@ export function useDeleteDofLote(companyId: string) {
                 
                 if (newLengthQuantity > 0) {
                   await supabase
-                    .schema('mod_stock')
-                    .from('comprimentos')
+                    
+                    .from(TABLES.STANDARD_LENGTHS)
                     .update({ quantity: newLengthQuantity })
                     .eq('product_id', product.id)
                     .eq('hub_company_id', companyId)
@@ -107,8 +108,8 @@ export function useDeleteDofLote(companyId: string) {
                 } else {
                   // Se a quantidade ficar zero ou negativa, deletar o registro
                   await supabase
-                    .schema('mod_stock')
-                    .from('comprimentos')
+                    
+                    .from(TABLES.STANDARD_LENGTHS)
                     .delete()
                     .eq('product_id', product.id)
                     .eq('hub_company_id', companyId)
@@ -123,8 +124,8 @@ export function useDeleteDofLote(companyId: string) {
                 
                 // Deletar esta entrada (quantidade toda revertida)
                 await supabase
-                  .schema('mod_stock')
-                  .from('comprimentos')
+                  
+                  .from(TABLES.STANDARD_LENGTHS)
                   .delete()
                   .eq('product_id', product.id)
                   .eq('hub_company_id', companyId)
@@ -145,8 +146,8 @@ export function useDeleteDofLote(companyId: string) {
 
           // 2.3. Deletar movimentações de entrada vinculadas à carga
           const { error: movementDeleteError } = await supabase
-            .schema('mod_stock')
-            .from('movimentacoes')
+            
+            .from(TABLES.STOCK_MOVEMENTS)
             .delete()
             .eq('dof_carga_id', carga.id)
             .eq('movement_type', 'entrada')
@@ -175,7 +176,7 @@ export function useDeleteDofLote(companyId: string) {
       //    - mod_logistics.deliveries.dof_lote_id (SET NULL)
       //    - mod_production.orders.dof_lote_id (SET NULL)
       const { error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .delete()
         .eq('id', id)
         .eq('hub_company_id', companyId);

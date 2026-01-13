@@ -24,7 +24,8 @@ export function useProductsBySpecies({
     queryKey: ['products-by-species', companyId, speciesId, processingType],
     queryFn: async () => {
       let query = supabase
-        .from(TABLES.PRODUCTS)
+        .schema('mod_stock')
+        .from(TABLES.CATALOG_ITEMS)
         .select(`
           *,
           madeira:${TABLES.MADEIRAS}!inner (

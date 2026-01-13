@@ -40,7 +40,8 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
     queryKey: ['products-for-exit', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.PRODUCTS)
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, stock_quantity, unit_of_measure')
         .eq('hub_company_id', companyId)
         .gt('stock_quantity', 0)
@@ -93,6 +94,7 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
       }
 
       const { error } = await supabase
+        
         .from(TABLES.STOCK_MOVEMENTS)
         .insert([movementData]);
 

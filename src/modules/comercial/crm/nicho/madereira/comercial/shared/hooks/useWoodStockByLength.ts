@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface StockByLength {
   length: number;
@@ -11,7 +12,8 @@ export const useWoodStockByLength = (productId: string, companyId: string) => {
     queryKey: ['wood-stock-by-length', productId, companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_estoque_produto_comprimento')
+        
+        .from(TABLES.COMPRIMENTOS)
         .select('*')
         .eq('product_id', productId)
         .eq('hub_company_id', companyId)
@@ -95,7 +97,8 @@ export const deductStockByLength = async (
 ): Promise<void> => {
   // Buscar estoque atual
   const { data: currentStock, error: fetchError } = await supabase
-    .from('mod_estoque_produto_comprimento')
+    
+    .from(TABLES.COMPRIMENTOS)
     .select('quantity')
     .eq('product_id', productId)
     .eq('hub_company_id', companyId)
@@ -108,7 +111,8 @@ export const deductStockByLength = async (
 
   // Atualizar estoque
   const { error: updateError } = await supabase
-    .from('mod_estoque_produto_comprimento')
+    
+    .from(TABLES.COMPRIMENTOS)
     .update({ quantity: newQuantity })
     .eq('product_id', productId)
     .eq('hub_company_id', companyId)
@@ -118,7 +122,8 @@ export const deductStockByLength = async (
 
   // Recalcular e atualizar estoque total do produto
   const { data: allStock } = await supabase
-    .from('mod_estoque_produto_comprimento')
+    
+    .from(TABLES.COMPRIMENTOS)
     .select('quantity')
     .eq('product_id', productId)
     .eq('hub_company_id', companyId);
@@ -126,7 +131,8 @@ export const deductStockByLength = async (
   const totalStock = allStock?.reduce((sum, s) => sum + s.quantity, 0) || 0;
 
   await supabase
-    .from('mod_estoque_produto')
+    
+    .from(TABLES.CATALOG_ITEMS)
     .update({ stock_quantity: totalStock })
     .eq('id', productId);
 };

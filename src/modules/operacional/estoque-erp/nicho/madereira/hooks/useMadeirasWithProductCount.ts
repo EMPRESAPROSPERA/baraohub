@@ -16,26 +16,25 @@ export function useMadeirasWithProductCount() {
     queryFn: async () => {
       if (!companyId) return new Map();
 
-      // Buscar todos os produtos ativos com madeira_id
-      // Buscar todos os produtos ativos com madeira_id
+      // Buscar todos os items do catálogo que têm species_id definido
       const { data: products, error } = await supabase
-        .from(TABLES.PRODUCTS)
-        .select('madeira_id')
+        .from(TABLES.CATALOG_ITEMS)
+        .select('species_id')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
-        .not('madeira_id', 'is', null);
+        .not('species_id', 'is', null);
 
       if (error) {
         console.error('Erro ao buscar contagem de produtos por madeira:', error);
         throw error;
       }
 
-      // Contar produtos por madeira_id
+      // Contar produtos por species_id
       const countMap = new Map<string, number>();
       (products || []).forEach(product => {
-        if (product.madeira_id) {
-          const currentCount = countMap.get(product.madeira_id) || 0;
-          countMap.set(product.madeira_id, currentCount + 1);
+        if (product.species_id) {
+          const currentCount = countMap.get(product.species_id) || 0;
+          countMap.set(product.species_id, currentCount + 1);
         }
       });
 

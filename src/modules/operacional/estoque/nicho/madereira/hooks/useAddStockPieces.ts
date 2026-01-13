@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { toast } from 'sonner';
 import type { StockPiece } from '../types/dof.types';
 
@@ -59,8 +60,8 @@ export function useAddStockPieces() {
       for (const lengthData of Object.values(piecesByLength)) {
         // Verificar se já existe registro para este produto/comprimento
         const { data: existing } = await supabase
-          .schema('mod_stock')
-          .from('comprimentos')
+          
+          .from(TABLES.STANDARD_LENGTHS)
           .select('quantity')
           .eq('product_id', input.product_id)
           .eq('hub_company_id', dofLote.hub_company_id)
@@ -70,8 +71,8 @@ export function useAddStockPieces() {
         if (existing) {
           // Atualizar quantidade existente
           const { error: updateError } = await supabase
-            .schema('mod_stock')
-            .from('comprimentos')
+            
+            .from(TABLES.STANDARD_LENGTHS)
             .update({ quantity: existing.quantity + lengthData.quantity })
             .eq('product_id', input.product_id)
             .eq('hub_company_id', dofLote.hub_company_id)
@@ -81,8 +82,8 @@ export function useAddStockPieces() {
         } else {
           // Inserir novo registro
           const { error: insertError } = await supabase
-            .schema('mod_stock')
-            .from('comprimentos')
+            
+            .from(TABLES.STANDARD_LENGTHS)
             .insert({
               product_id: input.product_id,
               hub_company_id: dofLote.hub_company_id,
@@ -98,8 +99,8 @@ export function useAddStockPieces() {
       const totalPieces = input.pieces.reduce((sum, p) => sum + p.quantity, 0);
       
       const { data: product, error: productError } = await supabase
-        .schema('mod_stock')
-        .from('produtos')
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('stock_quantity')
         .eq('id', input.product_id)
         .single();
@@ -107,8 +108,8 @@ export function useAddStockPieces() {
       if (productError) throw productError;
 
       const { error: updateProductError } = await supabase
-        .schema('mod_stock')
-        .from('produtos')
+        
+        .from(TABLES.CATALOG_ITEMS)
         .update({ stock_quantity: product.stock_quantity + totalPieces })
         .eq('id', input.product_id);
 
@@ -126,8 +127,8 @@ export function useAddStockPieces() {
       // 8. Registrar movimentação de saída do lote DOF
       // Tabela correta: mod_stock.movimentacoes
       const { error: movementError } = await supabase
-        .schema('mod_stock')
-        .from('movimentacoes')
+        
+        .from(TABLES.STOCK_MOVEMENTS)
         .insert({
           hub_company_id: dofLote.hub_company_id,
           product_id: input.product_id,

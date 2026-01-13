@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Plus, Pencil, Trash2, Search } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCostProfiles } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/useCostProfiles";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,7 +46,8 @@ export const CostProfilesManager = () => {
     queryFn: async () => {
       if (!companyData?.companyId) return [];
       const { data } = await supabase
-        .from('mod_estoque_produto')
+        
+        .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, cost')
         .eq('hub_company_id', companyData.companyId)
         .order('name');

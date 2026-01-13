@@ -309,7 +309,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         
         // Estoque - buscar dados completos para calcular peças e m³
         isModuleManager('estoque') ? supabase
-          .schema('mod_stock')
+          
           .from("produtos")
           .select("stock_quantity, min_stock_quantity, unit_of_measure, wood_essence, wood_caliber, wood_length")
           .eq("hub_company_id", companyId)

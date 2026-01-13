@@ -29,6 +29,7 @@ export function useMadeirasAll() {
       if (!companyId) return [];
 
       const { data, error } = await supabase
+        
         .from(TABLES.MADEIRAS)
 
         .select('*')
