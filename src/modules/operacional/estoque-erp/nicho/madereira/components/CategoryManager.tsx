@@ -14,7 +14,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
-import { Pencil, Trash2, Plus, RefreshCw, Package, List, ChevronRight, ChevronDown, FolderOpen, ArrowRightLeft } from "lucide-react";
+import { Pencil, Trash2, Plus, RefreshCw, Package, List, ChevronRight, ChevronDown, FolderOpen, ArrowRightLeft, GripVertical } from "lucide-react";
 import { Card } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import {
@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/core/ui/library/alert-dialog";
 import { cn } from "@/core/ui/utils";
+import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 
 interface CategoryManagerProps {
   isOpen?: boolean;
@@ -51,6 +52,10 @@ interface Category {
   parent_id?: string | null;
   hub_company_id: string;
   children?: Category[]; 
+}
+
+interface FlatCategory extends Category {
+  level: number;
 }
 
 export const CategoryManager = ({ isOpen = false, onClose, categories: categoriesProp, companyId, asTab = false }: CategoryManagerProps) => {
@@ -92,7 +97,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
-        .order('name');
+        .order('name'); 
 
       if (error) throw error;
       return data || [];
@@ -123,9 +128,27 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
         }
       }
     });
-
+    
+    // Sort logic could go here if we had order field
     return roots;
   }, [rawCategories]);
+
+  // Flatten Tree for Rendering (respecting collapsed state)
+  const visibleFlatCategories = useMemo(() => {
+    const flat: FlatCategory[] = [];
+    
+    const traverse = (nodes: Category[], level = 0) => {
+      nodes.forEach(node => {
+        flat.push({ ...node, level });
+        if (expandedCategories.has(node.id) && node.children && node.children.length > 0) {
+           traverse(node.children, level + 1);
+        }
+      });
+    };
+
+    traverse(categoryTree);
+    return flat;
+  }, [categoryTree, expandedCategories]);
 
   // Recursively get all descendant IDs to prevent circular parents
   const getSubtreeIds = (rootId: string, allCats: Category[]): string[] => {
@@ -139,12 +162,12 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     const targetCategory = editingCategory || movingCategory; 
     if (!targetCategory) return rawCategories;
     
-    // Cannot move a category into itself or one of its children
     const descendantIds = getSubtreeIds(targetCategory.id, rawCategories);
     return rawCategories.filter(c => !descendantIds.includes(c.id));
   }, [rawCategories, editingCategory, movingCategory]);
 
 
+  // Real-time subscription
   useEffect(() => {
     if (!companyId || !asTab) return;
 
@@ -169,6 +192,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     };
   }, [companyId, asTab, queryClient]);
 
+  // -- Mutations --
   const createMutation = useMutation({
     mutationFn: async (data: { name: string; description: string; parentId: string }) => {
       if (!companyId) throw new Error('Company ID não encontrado');
@@ -241,11 +265,11 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   });
 
   const moveMutation = useMutation({
-    mutationFn: async (data: { id: string; parentId: string }) => {
+    mutationFn: async (data: { id: string; parentId: string | null }) => {
       const { error } = await supabase
         .from(TABLES.CATEGORIES)
         .update({
-          parent_id: data.parentId === "null" ? null : data.parentId
+          parent_id: data.parentId
         })
         .eq('id', data.id);
 
@@ -261,6 +285,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     }
   });
+
+  // -- Handlers --
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -284,9 +310,32 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     if (movingCategory) {
       moveMutation.mutate({
         id: movingCategory.id,
-        parentId: formData.parentId
+        parentId: formData.parentId === "null" ? null : formData.parentId
       });
     }
+  };
+
+  const onDragEnd = (result: DropResult) => {
+    const { combine, draggableId } = result;
+
+    if (combine) {
+      // Reparenting via "Drop On"
+      const targetId = combine.draggableId;
+      const movedId = draggableId;
+
+      if (targetId === movedId) return;
+
+      // Circular check
+      const subtreeIds = getSubtreeIds(movedId, rawCategories);
+      if (subtreeIds.includes(targetId)) {
+         toast({ title: "Ação Inválida", description: "Não é possível mover uma categoria para dentro de sua filha.", variant: "destructive" });
+         return;
+      }
+
+      moveMutation.mutate({ id: movedId, parentId: targetId });
+    }
+    
+    // Future: Reordering logic if result.destination exists
   };
 
   const handleOpenEditDialog = (category: Category) => {
@@ -314,97 +363,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     setIsDeleteDialogOpen(true);
   };
 
-  const renderCategoryList = (nodes: Category[], level = 0) => {
-    return nodes.map(node => {
-      const hasChildren = node.children && node.children.length > 0;
-      const currentlyExpanded = expandedCategories.has(node.id);
-
-      return (
-        <div key={node.id} className="w-full">
-          <div 
-            className={cn(
-              "group flex items-center justify-between gap-4 p-2 transition-colors duration-200 border-b last:border-b-0 hover:bg-muted/50",
-              level > 0 && "ml-4 border-l pl-3", 
-              editingCategory?.id === node.id && "bg-muted"
-            )}
-          >
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-               {hasChildren ? (
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-6 w-6 p-0 shrink-0" 
-                  onClick={() => toggleExpand(node.id)}
-                >
-                  {currentlyExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                </Button>
-               ) : (
-                 <div className="w-6 shrink-0" /> 
-               )}
-
-              <div className="p-1.5 rounded-md bg-primary/10 group-hover:bg-primary/20 transition-colors shrink-0">
-                 {hasChildren ? <FolderOpen className="h-4 w-4 text-primary" /> : <Package className="h-4 w-4 text-primary" />}
-              </div>
-              
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                   <h4 className="font-semibold text-sm group-hover:text-primary transition-colors">
-                    {node.name}
-                  </h4>
-                  {node.children && node.children.length > 0 && (
-                     <Badge variant="outline" className="text-[10px] h-4 px-1">{node.children.length}</Badge>
-                  )}
-                </div>
-                {node.description && (
-                  <p className="text-xs text-muted-foreground line-clamp-1">
-                    {node.description}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleOpenMoveDialog(node)}
-                className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary"
-                title="Mover (Alterar Hierarquia)"
-              >
-                <ArrowRightLeft className="h-3.5 w-3.5" />
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleOpenEditDialog(node)}
-                className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary"
-                title="Editar"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleOpenDeleteDialog(node)}
-                className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                title="Excluir"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
-          
-          {hasChildren && currentlyExpanded && (
-            <div className="border-l border-border/40 ml-5">
-              {renderCategoryList(node.children!, level + 1)}
-            </div>
-          )}
-        </div>
-      );
-    });
-  };
-
+  // -- Render Helpers --
   const ParentSelect = () => (
      <div className="space-y-2">
         <Label>Categoria Pai (Opcional)</Label>
@@ -576,7 +535,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
               <div>
                 <h2 className="text-xl font-bold tracking-tight">Categorias</h2>
                 <p className="text-muted-foreground text-xs">
-                  Organize em subcategorias (hierarquia)
+                  Arraste uma categoria sobre outra para torná-la filha.
                 </p>
               </div>
             </div>
@@ -598,6 +557,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
         </div>
       </Card>
 
+      {/* Main Content Area */}
       {categoriesError ? (
         <Card className="p-6 border-red-200 bg-red-50 dark:bg-red-900/20">
             <p className="text-red-600 font-semibold mb-2">Erro ao carregar categorias</p>
@@ -621,11 +581,111 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
             </Button>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-           <div className="divide-y divide-border">
-              {renderCategoryList(categoryTree)}
-           </div>
-        </Card>
+        <DragDropContext onDragEnd={onDragEnd}>
+            <Droppable droppableId="categories-list" isCombineEnabled>
+              {(provided) => (
+                <Card className="overflow-hidden" ref={provided.innerRef} {...provided.droppableProps}>
+                   <div className="divide-y divide-border">
+                      {visibleFlatCategories.map((node) => {
+                          const hasChildren = node.children && node.children.length > 0;
+                          const currentlyExpanded = expandedCategories.has(node.id);
+                          
+                          return (
+                            <Draggable key={node.id} draggableId={node.id} index={0}> 
+                              {(provided, snapshot) => (
+                                <div
+                                   ref={provided.innerRef}
+                                   {...provided.draggableProps}
+                                   className={cn(
+                                     "flex items-center justify-between gap-4 p-2 transition-all duration-200 border-b last:border-b-0",
+                                     snapshot.isDragging ? "bg-primary/10 shadow-lg border-transparent" : "hover:bg-muted/50 bg-background",
+                                     snapshot.combineTargetFor && "bg-primary/20 ring-2 ring-inset ring-primary" // Highlight drop target
+                                   )}
+                                   style={{
+                                      ...provided.draggableProps.style,
+                                      marginLeft: (node.level * 24) + "px" // Indentation via margin
+                                   }}
+                                >
+                                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                                     <div {...provided.dragHandleProps} className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-foreground">
+                                        <GripVertical className="h-4 w-4" />
+                                     </div>
+
+                                     {hasChildren ? (
+                                      <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-6 w-6 p-0 shrink-0" 
+                                        onClick={() => toggleExpand(node.id)}
+                                      >
+                                        {currentlyExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                      </Button>
+                                     ) : (
+                                       <div className="w-6 shrink-0" /> 
+                                     )}
+                      
+                                    <div className="p-1.5 rounded-md bg-primary/10 group-hover:bg-primary/20 transition-colors shrink-0">
+                                       {hasChildren ? <FolderOpen className="h-4 w-4 text-primary" /> : <Package className="h-4 w-4 text-primary" />}
+                                    </div>
+                                    
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-2">
+                                         <h4 className="font-semibold text-sm group-hover:text-primary transition-colors">
+                                          {node.name}
+                                        </h4>
+                                        {node.children && node.children.length > 0 && (
+                                           <Badge variant="outline" className="text-[10px] h-4 px-1">{node.children.length}</Badge>
+                                        )}
+                                      </div>
+                                      {node.description && (
+                                        <p className="text-xs text-muted-foreground line-clamp-1">
+                                          {node.description}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                      
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleOpenMoveDialog(node)}
+                                      className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary"
+                                      title="Mover (Alterar Hierarquia)"
+                                    >
+                                      <ArrowRightLeft className="h-3.5 w-3.5" />
+                                    </Button>
+                      
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleOpenEditDialog(node)}
+                                      className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary"
+                                      title="Editar"
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleOpenDeleteDialog(node)}
+                                      className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                      title="Excluir"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              )}
+                            </Draggable>
+                          );
+                      })}
+                      {provided.placeholder}
+                   </div>
+                </Card>
+              )}
+            </Droppable>
+        </DragDropContext>
       )}
     </div>
   );

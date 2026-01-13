@@ -54,8 +54,11 @@ interface FurnitureItem {
   furniture_type: string;
   dimensions: string;
   essence: string;
-  gauge: string;
-  size: string;
+  height?: string; // Altura / Espessura
+  width?: string;  // Largura
+  length?: string; // Comprimento
+  gauge?: string;  // Mantido para compatibilidade, mas preterido
+  size?: string;   // Mantido para compatibilidade, mas preterido
   finish: string;
   doors: number;
   accessories: string;
@@ -141,6 +144,10 @@ interface Product {
 interface CustomProductData {
   furniture_type: string;
   dimensions: string;
+  essence?: string;
+  height?: string;
+  width?: string;
+  length?: string;
   finish?: string;
   doors?: number;
   accessories?: string;
@@ -202,8 +209,9 @@ const QuotationModule: React.FC = () => {
     furniture_type: '',
     dimensions: '',
     essence: '',
-    gauge: '',
-    size: '',
+    height: '',
+    width: '',
+    length: '',
     finish: '',
     doors: 1,
     accessories: '',
@@ -552,7 +560,6 @@ const QuotationModule: React.FC = () => {
         .from(TABLES.PROPOSALS)
         .insert([{
           company_id: companyData.companyId, // ✅ Corrigido: usar company_id
-          hub_company_id: companyData.companyId, // Manter compatibilidade se necessario
           document_number: documentNumber || null, // ✅ Novo campo sequencial
           hub_company_id: companyData.companyId, // Manter compatibilidade se necessario
           customer_id: quotationData.customer_id,
@@ -579,7 +586,7 @@ const QuotationModule: React.FC = () => {
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Essência: ${item.essence || 'N/A'} | Bitola: ${item.gauge || 'N/A'} | Tam: ${item.size || 'N/A'} | Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        description: `Essência: ${item.essence || 'N/A'} | Alt: ${item.height || 'N/A'} | Larg: ${item.width || 'N/A'} | Comp: ${item.length || 'N/A'} | Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
         calc_snapshot: item.calc_snapshot || null
       }));
 
@@ -655,7 +662,7 @@ const QuotationModule: React.FC = () => {
         quantity: item.quantity,
         unit_price: item.unit_price,
         total_price: item.total,
-        description: `Essência: ${item.essence || 'N/A'} | Bitola: ${item.gauge || 'N/A'} | Tam: ${item.size || 'N/A'} | Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
+        description: `Essência: ${item.essence || 'N/A'} | Alt: ${item.height || 'N/A'} | Larg: ${item.width || 'N/A'} | Comp: ${item.length || 'N/A'} | Acabamento: ${item.finish} | Portas/Gavetas: ${item.doors} | Acessórios: ${item.accessories || 'N/A'}`,
         calc_snapshot: item.calc_snapshot || null
       }));
 
@@ -941,9 +948,10 @@ const QuotationModule: React.FC = () => {
       id: Date.now().toString(),
       furniture_type: product.furniture_type || product.name,
       dimensions: product.dimensions || '',
-      essence: (product as any).wood_essence || product.wood_essence || (product as any).essence || '',
-      gauge: (product as any).wood_caliber || product.wood_caliber || (product as any).gauge || '',
-      size: (product as any).wood_length || product.wood_length || (product as any).size || '',
+      essence: (product as any).wood_essence || (product as any).essence || '',
+      height: (product as any).wood_caliber || (product as any).gauge || '', // Mapping caliber/gauge to height for now
+      width: '', // No direct mapping from old stock yet
+      length: (product as any).wood_length || (product as any).size || '',
       finish: product.finish || '',
       doors: product.doors || 0,
       accessories: product.accessories || '',
@@ -967,9 +975,10 @@ const QuotationModule: React.FC = () => {
       id: Date.now().toString(),
       furniture_type: productData.furniture_type,
       dimensions: productData.dimensions,
-      essence: (productData as any).essence || '',
-      gauge: (productData as any).gauge || '',
-      size: (productData as any).size || '',
+      essence: productData.essence || '',
+      height: productData.height || '',
+      width: productData.width || '',
+      length: productData.length || '',
       finish: productData.finish || '',
       doors: productData.doors || 0,
       accessories: productData.accessories || '',
@@ -1747,6 +1756,10 @@ const QuotationModule: React.FC = () => {
                         // Converter quote_items para FurnitureItem format
                         const furnitureItems: FurnitureItem[] = (quotation.quote_items || []).map((item: QuoteItem, idx: number) => {
                           const description = item.description || '';
+                          const essence = description.match(/Essência: ([^|]+)/)?.[1]?.trim() || '';
+                          const height = description.match(/Alt: ([^|]+)/)?.[1]?.trim() || '';
+                          const width = description.match(/Larg: ([^|]+)/)?.[1]?.trim() || '';
+                          const length = description.match(/Comp: ([^|]+)/)?.[1]?.trim() || '';
                           const acabamento = description.match(/Acabamento: ([^|]+)/)?.[1]?.trim() || '';
                           const portas = parseInt(description.match(/Portas\/Gavetas: (\d+)/)?.[1] || '0');
                           const acessorios = description.match(/Acessórios: (.+)$/)?.[1]?.trim() || '';
@@ -1755,9 +1768,13 @@ const QuotationModule: React.FC = () => {
                             id: `edit-${idx}`,
                             furniture_type: item.product_name?.split(' - ')[0] || item.product_name,
                             dimensions: item.product_name?.split(' - ')[1] || '',
+                            essence, // Extracted or default
+                            height,
+                            width,
+                            length,
                             finish: acabamento,
                             doors: portas,
-                            accessories: item.accessories || '',
+                            accessories: acessorios || '', // Use parsed accessories only
                             unit_price: item.unit_price || 0,
                             quantity: item.quantity || 1,
                             total: item.total_price || 0,
@@ -2146,10 +2163,22 @@ const QuotationModule: React.FC = () => {
                   <div key={item.id} className="p-4 border rounded-lg space-y-2 bg-muted/50">
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
-                        <p className="font-medium">{item.furniture_type} - {item.dimensions}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {item.finish} | Portas: {item.doors} | {item.accessories || 'Sem acessórios'}
-                        </p>
+                        <div className="flex gap-2 items-center mb-1">
+                          <p className="font-medium text-base">{item.furniture_type}</p>
+                          <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
+                            {item.dimensions}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                          {item.essence && <span>Essência: <span className="text-foreground">{item.essence}</span></span>}
+                          {item.height && <span>Alt: <span className="text-foreground">{item.height}</span></span>}
+                          {item.width && <span>Larg: <span className="text-foreground">{item.width}</span></span>}
+                          {item.length && <span>Comp: <span className="text-foreground">{item.length}</span></span>}
+                          
+                          <span className="col-span-2 mt-1 border-t pt-1">
+                             {item.finish} | Portas: {item.doors} | {item.accessories || 'Sem acessórios'}
+                          </span>
+                        </div>
                       </div>
                       <Button
                         variant="ghost"
@@ -2434,9 +2463,8 @@ const QuotationModule: React.FC = () => {
       <FurnitureInventoryModal
         open={inventoryModalOpen}
         onOpenChange={setInventoryModalOpen}
-        products={products}
-        categoryName={categories?.find(c => c.id === selectedCategory)?.name || 'Categoria'}
-        onSelectProduct={(product) => {
+        // Removed unsupported props 'products' and 'categoryName'
+        onSelect={(product) => {
           setCurrentFurniture({
             furniture_type: product.furniture_type || product.name,
             dimensions: product.dimensions || '',

@@ -19,8 +19,9 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
     furniture_type: '',
     dimensions: '',
     essence: '',
-    gauge: '',
-    size: '',
+    height: '',
+    width: '',
+    length: '',
     finish: '',
     doors: 0,
     accessories: '',
@@ -31,12 +32,14 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
   });
 
   const handleSubmit = () => {
-    if (!formData.furniture_type || !formData.dimensions || formData.unit_price <= 0) {
+    if (!formData.furniture_type || formData.unit_price <= 0) {
       return;
     }
 
     onCreateProduct({
       ...formData,
+      // Auto-construct dimensions string for display if empty
+      dimensions: formData.dimensions || `${formData.height || '?'}x${formData.width || '?'}x${formData.length || '?'}`,
       is_custom: true,
       total: formData.unit_price * formData.quantity
     });
@@ -46,8 +49,9 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
       furniture_type: '',
       dimensions: '',
       essence: '',
-      gauge: '',
-      size: '',
+      height: '',
+      width: '',
+      length: '',
       finish: '',
       doors: 0,
       accessories: '',
@@ -82,17 +86,6 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
               />
             </div>
             <div>
-              <Label>Dimensões / Tamanho</Label>
-              <Input
-                placeholder="Ex: 2.50m x 2.20m"
-                value={formData.dimensions}
-                onChange={(e) => setFormData({ ...formData, dimensions: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-4">
-            <div>
               <Label>Essência</Label>
               <Input
                 placeholder="Ex: Pinus, Cedro..."
@@ -100,20 +93,31 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
                 onChange={(e) => setFormData({ ...formData, essence: e.target.value })}
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
             <div>
-              <Label>Bitola</Label>
+              <Label>Altura (m)</Label>
               <Input
-                placeholder="Ex: 2x4, 15mm..."
-                value={formData.gauge}
-                onChange={(e) => setFormData({ ...formData, gauge: e.target.value })}
+                placeholder="Ex: 0.05"
+                value={formData.height}
+                onChange={(e) => setFormData({ ...formData, height: e.target.value })}
               />
             </div>
             <div>
-              <Label>Tamanho (m)</Label>
+              <Label>Largura (m)</Label>
               <Input
-                placeholder="Ex: 3.00, 2.50..."
-                value={formData.size}
-                onChange={(e) => setFormData({ ...formData, size: e.target.value })}
+                placeholder="Ex: 0.15"
+                value={formData.width}
+                onChange={(e) => setFormData({ ...formData, width: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Comprimento (m)</Label>
+              <Input
+                placeholder="Ex: 3.00"
+                value={formData.length}
+                onChange={(e) => setFormData({ ...formData, length: e.target.value })}
               />
             </div>
           </div>
