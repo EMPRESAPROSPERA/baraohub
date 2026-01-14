@@ -8,6 +8,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { Checkbox } from "@/core/ui/library/checkbox";
 import { 
   AlertDialog, 
   AlertDialogAction, 
@@ -25,7 +26,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2, CheckCircle2 } from "lucide-react";
+import { 
+  Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, 
+  ArrowLeft, Building2, CreditCard, Users, Target, FileText, 
+  BarChart3, Edit, Trash2, CheckCircle2, Search, Filter, X, 
+  ChevronRight, Calendar, ArrowRight, ArrowLeftRight, MousePointerClick 
+} from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/modules/financeiro/financeiro/components/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/modules/financeiro/financeiro/components/ConfiguracoesFinanceiras";
@@ -103,8 +109,16 @@ interface BankAccountForm {
   });
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const [editingEntry, setEditingEntry] = useState<any>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [keepValues, setKeepValues] = useState(false);
+  
+  // States para filtros
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+
   const { hasRole: isSuperAdmin } = useHasRole('superadmin');
 
   // console.log('🛡️ [Financeiro] SuperAdmin Check:', { isSuperAdmin });
@@ -474,11 +488,15 @@ interface BankAccountForm {
           ? `${installmentsCount} parcelas foram adicionadas com sucesso.`
           : "O lançamento foi adicionado com sucesso.",
       });
-      reset({
-        date: getTodayDate(),
-        installments: 1,
-        installment_interval_days: 30
-      });
+      
+      if (!keepValues) {
+        reset({
+          date: getTodayDate(),
+          installments: 1,
+          installment_interval_days: 30
+        });
+      }
+
       queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
     onError: (error: any) => {
@@ -617,12 +635,39 @@ interface BankAccountForm {
     }
   });
 
+  // Sincronizar selectedTransaction com os dados atualizados do cashEntries
+  // Isso garante que após edição ou mudança de status, a seleção permaneça no item com dados novos.
+  useEffect(() => {
+    if (selectedTransaction && cashEntries.length > 0) {
+      const updated = cashEntries.find((e: any) => e.id === selectedTransaction.id);
+      if (updated && JSON.stringify(updated) !== JSON.stringify(selectedTransaction)) {
+        setSelectedTransaction(updated);
+      }
+    }
+  }, [cashEntries, selectedTransaction]);
+
   // Helper para formatar data ISO sem conversão de timezone
   const formatISODate = (dateString: string): string => {
     if (!dateString) return 'N/A';
     const [year, month, day] = dateString.split('T')[0].split('-');
     return `${day}/${month}/${year}`;
   };
+
+  const filteredEntries = cashEntries.filter(entry => {
+    const searchLower = searchQuery.toLowerCase();
+    const entryDesc = (entry.description || "").toLowerCase();
+    const entryDoc = (entry.document_number || "").toLowerCase();
+    
+    const matchesSearch = !searchQuery || 
+      entryDesc.includes(searchLower) || 
+      entryDoc.includes(searchLower);
+      
+    const matchesStatus = statusFilter === "all" || entry.status === statusFilter;
+    const entryTypeNormalized = (entry.type === 'receita' || entry.type === 'in') ? 'in' : 'out';
+    const matchesType = typeFilter === "all" || entryTypeNormalized === typeFilter;
+
+    return matchesSearch && matchesStatus && matchesType;
+  });
 
   const onSubmit = (data: CashEntryForm) => {
     if (editingEntry) {
@@ -1031,7 +1076,26 @@ interface BankAccountForm {
 
                 <div>
                   <Label htmlFor="description">Descrição</Label>
-                  <Textarea {...register("description")} placeholder="Descrição detalhada do lançamento" />
+                  <Textarea {...register("description")} placeholder="Detalhes adicionais do lançamento..." />
+                </div>
+
+                <div className="flex items-center space-x-2 border p-3 rounded-lg bg-muted/20">
+                  <Checkbox 
+                    id="keepValues" 
+                    checked={keepValues} 
+                    onCheckedChange={(checked) => setKeepValues(!!checked)} 
+                  />
+                  <div className="grid gap-1.5 leading-none">
+                    <label
+                      htmlFor="keepValues"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Manter dados após salvar
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      Útil para realizar vários lançamentos seguidos com informações similares.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4 border-t">
@@ -1260,156 +1324,272 @@ interface BankAccountForm {
           <ImportadorFinanceiroCompleto companyId={effectiveCompanyId || ''} />
         </TabsContent>
 
-        <TabsContent value="fluxo-caixa" className="space-y-4">
-          {isLoadingCashEntries ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Carregando lançamentos...</p>
-            </div>
-          ) : cashEntriesError ? (
-            <div className="text-center py-12">
-              <AlertCircle className="w-16 h-16 mx-auto text-destructive mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Erro ao carregar lançamentos</h3>
-              <p className="text-muted-foreground mb-4">
-                {cashEntriesError.message || 'Ocorreu um erro ao buscar os dados financeiros.'}
-              </p>
-              {(cashEntriesError as any)?.code === '42501' || 
-               cashEntriesError.message?.includes('permission') || 
-               cashEntriesError.message?.includes('policy') ? (
-                <div className="mt-4 p-4 bg-destructive/10 rounded-lg max-w-md mx-auto">
-                  <p className="text-sm font-semibold mb-2">🔒 Erro de Permissão (RLS)</p>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    O sistema bloqueou o acesso aos dados. Possíveis causas:
-                  </p>
-                  <ul className="text-xs text-muted-foreground text-left space-y-1 list-disc list-inside mb-2">
-                    <li>Usuário não tem acesso à empresa selecionada</li>
-                    <li>Política RLS bloqueando o acesso</li>
-                    <li>Empresa não vinculada ao usuário em core_user_companies</li>
-                  </ul>
-                  <p className="text-xs text-muted-foreground">
-                    Verifique o console do navegador para mais detalhes.
-                  </p>
+        <TabsContent value="fluxo-caixa" className="space-y-6">
+          {/* Header de Filtros */}
+          <Card className="border-none shadow-sm bg-muted/20">
+            <CardContent className="p-4">
+              <div className="flex flex-col md:flex-row gap-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Buscar por descrição ou documento..." 
+                    className="pl-9 bg-background border-muted-foreground/20"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
                 </div>
-              ) : null}
-              <div className="mt-4 p-3 bg-muted/30 rounded-lg max-w-md mx-auto">
-                <p className="text-xs text-muted-foreground mb-1">
-                  <strong>Company ID:</strong> {effectiveCompanyId || 'Não definido'}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  <strong>Empresa:</strong> {currentCompany?.name || 'Não encontrada'}
-                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Select value={typeFilter} onValueChange={setTypeFilter}>
+                    <SelectTrigger className="w-[140px] bg-background">
+                      <div className="flex items-center gap-2">
+                        <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+                        <SelectValue placeholder="Tipo" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos os Tipos</SelectItem>
+                      <SelectItem value="in">💰 Receitas</SelectItem>
+                      <SelectItem value="out">💸 Despesas</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-[140px] bg-background">
+                      <div className="flex items-center gap-2">
+                        <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+                        <SelectValue placeholder="Status" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos Status</SelectItem>
+                      <SelectItem value="pago">✓ Pago</SelectItem>
+                      <SelectItem value="pendente">⏳ Pendente</SelectItem>
+                      <SelectItem value="cancelado">✗ Cancelado</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  {(searchQuery || typeFilter !== "all" || statusFilter !== "all") && (
+                    <Button variant="ghost" size="sm" onClick={() => {
+                      setSearchQuery("");
+                      setTypeFilter("all");
+                      setStatusFilter("all");
+                    }} className="text-xs h-9">
+                      <X className="h-3 w-3 mr-2" />
+                      Limpar
+                    </Button>
+                  )}
+                </div>
               </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 min-h-[600px]">
+            {/* Coluna da Esquerda: Lista */}
+            <div className="md:col-span-4 lg:col-span-4 space-y-3 overflow-y-auto max-h-[700px] pr-2 scrollbar-thin scrollbar-thumb-muted">
+              {isLoadingCashEntries ? (
+                <div className="flex flex-col items-center justify-center h-64 border rounded-xl bg-muted/5">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-3"></div>
+                  <p className="text-sm text-muted-foreground font-medium">Carregando...</p>
+                </div>
+              ) : cashEntriesError ? (
+                <div className="p-6 border rounded-xl bg-destructive/5 text-center">
+                  <AlertCircle className="h-8 w-8 mx-auto text-destructive mb-2" />
+                  <p className="text-sm font-semibold">Erro ao carregar</p>
+                </div>
+              ) : filteredEntries.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-64 border border-dashed rounded-xl bg-muted/5 text-center p-6">
+                  <DollarSign className="h-10 w-10 text-muted-foreground/30 mb-3" />
+                  <p className="text-sm text-muted-foreground font-medium">Nenhum lançamento encontrado</p>
+                  <p className="text-xs text-muted-foreground mt-1">Tente ajustar seus filtros</p>
+                </div>
+              ) : (
+                filteredEntries.map((entry) => (
+                  <Card 
+                    key={entry.id} 
+                    className={`cursor-pointer transition-all border-l-4 group hover:shadow-md ${
+                      selectedTransaction?.id === entry.id 
+                        ? 'border-primary shadow-sm bg-primary/5' 
+                        : (entry.type === 'in' || entry.type === 'receita') ? 'border-l-green-500' : 'border-l-red-500 hover:border-l-red-600'
+                    }`}
+                    onClick={() => setSelectedTransaction(entry)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-start mb-1">
+                        <h4 className="font-semibold text-sm truncate flex-1 pr-2 group-hover:text-primary transition-colors">
+                          {entry.description || 'Sem descrição'}
+                        </h4>
+                        <Badge variant={entry.status === 'pago' ? 'default' : entry.status === 'pendente' ? 'secondary' : 'destructive'} className="text-[10px] h-4 px-1">
+                           {entry.status === 'pago' ? 'PAGO' : entry.status === 'pendente' ? 'PEND' : 'CANC'}
+                        </Badge>
+                      </div>
+                      <div className="flex justify-between items-center text-xs">
+                        <div className="flex items-center gap-1.5 text-muted-foreground">
+                          <Calendar className="h-3 w-3" />
+                          {formatISODate(entry.date)}
+                        </div>
+                        <div className={`font-bold ${(entry.type === 'in' || entry.type === 'receita') ? 'text-green-600' : 'text-red-600'}`}>
+                          {(entry.type === 'in' || entry.type === 'receita') ? '+' : '-'}{formatCurrency(entry.amount)}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </div>
-          ) : cashEntries.length === 0 ? (
-            <div className="text-center py-12">
-              <DollarSign className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Nenhum lançamento registrado</h3>
-              <p className="text-muted-foreground mb-4">
-                Não há lançamentos financeiros cadastrados para <strong>{currentCompany?.name || 'esta empresa'}</strong>.
-              </p>
-              <p className="text-sm text-muted-foreground mb-6">
-                Comece registrando seu primeiro lançamento financeiro usando o botão "Novo Lançamento" acima.
-              </p>
-              {isAdmin && effectiveCompanyId && (
-                <div className="mt-4 p-4 bg-muted/30 rounded-lg max-w-md mx-auto">
-                  <p className="text-xs text-muted-foreground mb-2">
-                    💡 <strong>Dica para Admin:</strong> Se você esperava ver dados aqui, verifique:
-                  </p>
-                  <ul className="text-xs text-muted-foreground text-left space-y-1 list-disc list-inside">
-                    <li>Se os dados estão associados à empresa correta</li>
-                    <li>Se a empresa selecionada corresponde à empresa dos lançamentos</li>
-                    <li>Se houve migração de dados da tabela antiga para a nova estrutura</li>
-                  </ul>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Company ID atual: <code className="text-xs bg-background px-1 py-0.5 rounded">{effectiveCompanyId}</code>
+
+            {/* Coluna da Direita: Detalhes */}
+            <div className="md:col-span-8 lg:col-span-8">
+              {selectedTransaction ? (
+                <Card className="h-full border-primary/10 shadow-lg border-2 overflow-hidden flex flex-col">
+                  <div className={`h-1.5 w-full ${(selectedTransaction.type === 'in' || selectedTransaction.type === 'receita') ? 'bg-green-500' : 'bg-red-500'}`} />
+                  <CardHeader className="bg-muted/30 border-b pb-4">
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="min-w-0">
+                        <Badge variant="outline" className="mb-2 bg-background/50">
+                          {selectedTransaction.id.slice(0, 8)}...
+                        </Badge>
+                        <CardTitle className="text-xl sm:text-2xl font-bold truncate leading-tight">
+                          {selectedTransaction.description || 'Sem descrição'}
+                        </CardTitle>
+                        <CardDescription className="flex items-center gap-2 mt-2 font-medium">
+                          <Calendar className="h-3.5 w-3.5 text-primary" />
+                          Movimentação em {formatISODate(selectedTransaction.date)}
+                        </CardDescription>
+                      </div>
+                      <div className="flex shrink-0 gap-1.5 pt-1">
+                        <Button variant="outline" size="sm" onClick={() => handleEditEntry(selectedTransaction)} className="h-8 w-8 p-0">
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="outline" size="sm" className="h-8 w-8 p-0 text-destructive border-destructive/20 hover:bg-destructive/5" onClick={() => handleDeleteEntry(selectedTransaction.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                        <Button variant="secondary" size="sm" onClick={() => setSelectedTransaction(null)} className="h-8 w-8 p-0">
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex-1 overflow-y-auto pt-6 space-y-6">
+                    {/* Grid de Valores e Status */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="p-4 rounded-xl bg-muted/20 border border-muted-foreground/10 flex flex-col gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Valor Total</span>
+                        <p className={`text-xl font-black ${(selectedTransaction.type === 'in' || selectedTransaction.type === 'receita') ? 'text-green-600' : 'text-red-600'}`}>
+                          {formatCurrency(selectedTransaction.amount)}
+                        </p>
+                      </div>
+                      <div className="p-4 rounded-xl bg-muted/20 border border-muted-foreground/10 flex flex-col gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Vencimento</span>
+                        <p className="text-base font-bold flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-primary/70" />
+                          {formatISODate(selectedTransaction.payment_date)}
+                        </p>
+                      </div>
+                      <div className="p-4 rounded-xl bg-muted/20 border border-muted-foreground/10 flex flex-col gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Situação</span>
+                        <div>
+                          <Badge 
+                            variant={selectedTransaction.status === 'pago' ? 'default' : selectedTransaction.status === 'pendente' ? 'secondary' : 'destructive'} 
+                            className="w-full justify-center py-1 mt-1"
+                          >
+                            {selectedTransaction.status === 'pago' ? 'CONCLUÍDO' : selectedTransaction.status === 'pendente' ? 'AGUARDANDO' : 'CANCELADO'}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="p-4 rounded-xl bg-muted/20 border border-muted-foreground/10 flex flex-col gap-1">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Documento</span>
+                        <p className="text-sm font-bold truncate mt-1">
+                          {selectedTransaction.document_number || 'S/ INFO'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Detalhamento Técnico */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                       <div className="space-y-4">
+                        <div className="flex items-center gap-2 pb-2 border-b">
+                          <ArrowLeftRight className="h-4 w-4 text-primary" />
+                          <h5 className="text-xs font-bold uppercase tracking-widest">Classificação</h5>
+                        </div>
+                        <div className="space-y-4">
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs text-muted-foreground">Plano de Contas</span>
+                            <div className="p-3 rounded-lg bg-background border flex justify-between items-center group">
+                               <span className="text-sm font-semibold">{selectedTransaction.chart_of_accounts?.name || 'N/A'}</span>
+                               <Badge variant="outline" className="text-[10px] font-mono">{selectedTransaction.chart_of_accounts?.code}</Badge>
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs text-muted-foreground">Centro de Custo</span>
+                            <div className="p-3 rounded-lg bg-background border">
+                               <span className="text-sm font-semibold">{selectedTransaction.cost_centers?.name || 'N/A'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2 pb-2 border-b">
+                          <CreditCard className="h-4 w-4 text-primary" />
+                          <h5 className="text-xs font-bold uppercase tracking-widest">Liquidamento</h5>
+                        </div>
+                        <div className="space-y-4">
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs text-muted-foreground">Forma de Pagamento</span>
+                            <div className="p-3 rounded-lg bg-background border">
+                               <span className="text-sm font-semibold">{selectedTransaction.payment_methods?.name || 'N/A'}</span>
+                            </div>
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs text-muted-foreground">Conta de Origem/Destino</span>
+                            <div className="p-3 rounded-lg bg-background border flex items-center gap-2">
+                               <Building2 className="h-4 w-4 text-muted-foreground" />
+                               <span className="text-sm font-semibold">{selectedTransaction.bank_accounts?.bank_name || 'N/A'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {selectedTransaction.status === 'pendente' && (
+                      <div className="pt-4">
+                         <Button
+                          className="w-full h-12 bg-green-600 hover:bg-green-700 text-base font-bold shadow-lg shadow-green-900/10"
+                          onClick={() => handleSettleEntry(selectedTransaction.id)}
+                          disabled={settleCashEntryMutation.isPending}
+                        >
+                          <CheckCircle2 className="h-5 w-5 mr-2" />
+                          MARCAR COMO PAGO / RECEBIDO
+                        </Button>
+                      </div>
+                    )}
+
+                    {selectedTransaction.description && (
+                      <div className="pt-4 pb-4">
+                         <div className="flex items-center gap-2 pb-2 border-b mb-3">
+                          <FileText className="h-4 w-4 text-primary" />
+                          <h5 className="text-xs font-bold uppercase tracking-widest">Observações</h5>
+                        </div>
+                        <div className="p-4 rounded-xl bg-muted/10 border border-dashed border-muted-foreground/20 italic text-muted-foreground text-sm">
+                          "{selectedTransaction.description}"
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="h-full min-h-[500px] flex flex-col items-center justify-center text-center p-12 border-2 border-dashed rounded-3xl bg-muted/5 group">
+                  <div className="w-20 h-20 bg-muted/30 rounded-full flex items-center justify-center mb-6 shadow-inner group-hover:scale-110 transition-transform">
+                    <MousePointerClick className="w-10 h-10 text-muted-foreground/40" />
+                  </div>
+                  <h3 className="text-xl font-bold text-muted-foreground/80">Selecione um lançamento</h3>
+                  <p className="text-sm text-muted-foreground max-w-[320px] mt-2 leading-relaxed">
+                    Escolha um item da lista à esquerda para expandir todos os detalhes financeiros, histórico e ações rápidas.
                   </p>
                 </div>
               )}
             </div>
-          ) : (
-            <div className="space-y-3">
-              {cashEntries.map((entry) => (
-                <Card key={entry.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="pt-6">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1 space-y-2">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-3 h-3 rounded-full ${(entry.type === 'in' || entry.type === 'receita') ? 'bg-green-500' : 'bg-red-500'}`} />
-                          <h4 className="font-semibold">{entry.description || 'Sem descrição'}</h4>
-                          <Badge variant={entry.status === 'pago' ? 'default' : entry.status === 'pendente' ? 'secondary' : 'destructive'}>
-                            {entry.status === 'pago' ? '✓ Pago' : entry.status === 'pendente' ? '⏳ Pendente' : '✗ Cancelado'}
-                          </Badge>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-muted-foreground">
-                          <div>
-                            <strong>Conta:</strong><br />
-                            {entry.chart_of_accounts?.code} - {entry.chart_of_accounts?.name || 'N/A'}
-                          </div>
-                          <div>
-                            <strong>Centro:</strong><br />
-                            {entry.cost_centers?.name || 'N/A'}
-                          </div>
-                          <div>
-                            <strong>Pagamento:</strong><br />
-                            {entry.payment_methods?.name || 'N/A'}
-                          </div>
-                          <div>
-                            <strong>Banco:</strong><br />
-                            {entry.bank_accounts ? `${entry.bank_accounts.bank_name}` : 'N/A'}
-                          </div>
-                        </div>
-                        {entry.document_number && (
-                          <div className="text-sm">
-                            <strong>Documento:</strong> {entry.document_number}
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-right space-y-1">
-                        <div className="flex items-center gap-2 justify-end mb-2">
-                          {entry.status === 'pendente' && (
-                            <Button
-                              size="sm"
-                              variant="default"
-                              className="bg-green-600 hover:bg-green-700"
-                              onClick={() => handleSettleEntry(entry.id)}
-                              disabled={settleCashEntryMutation.isPending}
-                            >
-                              <CheckCircle2 className="h-3 w-3" />
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleEditEntry(entry)}
-                          >
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDeleteEntry(entry.id)}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                        <div className={`text-2xl font-bold ${(entry.type === 'in' || entry.type === 'receita') ? 'text-green-600' : 'text-red-600'}`}>
-                          {(entry.type === 'in' || entry.type === 'receita') ? '+' : '-'}{formatCurrency(Math.abs(parseFloat(entry.amount.toString())))}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {formatISODate(entry.date)}
-                        </div>
-                        {entry.payment_date && (
-                          <div className="text-sm text-muted-foreground">
-                            Venc: {formatISODate(entry.payment_date)}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
+          </div>
         </TabsContent>
 
         <TabsContent value="contas" className="space-y-4">
