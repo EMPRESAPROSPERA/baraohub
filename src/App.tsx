@@ -42,7 +42,7 @@ const ResetPassword = lazy(() => import("@/core/pages/ResetPassword.tsx"));
 const Home = lazy(() => import("@/modules/plataforma/home/_base/pages/Home.tsx"));
 const Marketing = lazy(() => import("@/modules/comercial/marketing").then(m => ({ default: m.MarketingModule })));
 const Comercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/comercial/pages/Comercial.tsx"));
-// const ConfiguracoesComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/pages/Settings.tsx")); // Módulo CRM isolado temporariamente
+const ComercialSettings = lazy(() => import("@/modules/comercial/comercial/pages/ComercialSettings.tsx").then(m => ({ default: m.ComercialSettings })));
 const Financeiro = lazy(() => import("@/modules/financeiro/financeiro/pages/Financeiro.tsx"));
 const Estoque = lazy(() => import("@/modules/operacional/estoque-erp/nicho/madereira/pages/Estoque.tsx"));
 const Producao = lazy(() => import("@/modules/operacional/producao/nicho/madereira/pages/Producao.tsx"));
@@ -247,6 +247,13 @@ const App = () => {
                       </ProtectedRoute>
                     } />
                     <Route path={`${ROUTES.COMERCIAL}/templates-pdf`} element={
+                      <ProtectedRoute>
+                        <ModularLayout>
+                          <Comercial />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path={`${ROUTES.COMERCIAL}/configuracoes`} element={
                       <ProtectedRoute>
                         <ModularLayout>
                           <Comercial />

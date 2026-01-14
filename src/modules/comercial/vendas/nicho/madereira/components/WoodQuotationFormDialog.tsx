@@ -11,18 +11,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { toast } from "@/core/ui/hooks/useToast";
-import { Plus, Trash2, Check, ChevronsUpDown, UserPlus, AlertTriangle, Eye, Edit2, Info, Calendar as CalendarIcon, Loader2 } from "lucide-react";
+import { Plus, Trash2, Check, ChevronsUpDown, UserPlus, AlertTriangle, Eye, Edit2, Info, Calendar as CalendarIcon, Loader2, X } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/core/ui/library/alert-dialog";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
+import { DatePicker } from "@/core/ui/library/date-picker";
 import { PDFTemplateSelector } from "./PDFTemplateSelector";
 import { usePDFTemplates } from "../hooks/usePDFTemplates";
 import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
 import type { StockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
 import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLoteSelector";
+import { WoodQuotationCustomerStep } from "./WoodQuotationCustomerStep";
+
+import { addDays } from "date-fns";
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 import { formatCPF, formatCNPJ, stringToDate, dateToString } from "@/core/utils/formatUtils";
 import { Calendar } from "@/core/ui/library/calendar";
@@ -114,7 +119,12 @@ interface WoodQuotationFormDialogProps {
   quotationToEdit?: any; // Add prop for edit mode
 }
 
+import { useAuth } from "@/core/systems/auth/context/AuthContext";
+
+// ... imports
+
 export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuccess, quotationToEdit }: WoodQuotationFormDialogProps) {
+  const { session } = useAuth();
   const queryClient = useQueryClient();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("default");
   const { templates } = usePDFTemplates();
@@ -122,6 +132,8 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+  const [currentStep, setCurrentStep] = useState(1);
+  const totalSteps = 3;
   
   const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
   const [tempItemForDof, setTempItemForDof] = useState<WoodItem | null>(null);
@@ -145,6 +157,8 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
     notes: "",
     discount: 0
   });
+
+
 
   const [newCustomerForm, setNewCustomerForm] = useState({
     name: "",
@@ -285,64 +299,164 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
     }
   }, [selectedProductId, stockByLength]);
 
-  // Effect to populate form when editing
+  // Draft Logic
+  const [showResumeAlert, setShowResumeAlert] = useState(false);
+  const DRAFT_KEY = "wood_quote_draft";
+
+  // Auto-save draft
   useEffect(() => {
-    if (open && quotationToEdit) {
-      console.log('Populating form for edit:', quotationToEdit);
-      setQuotationForm({
-        customer_id: quotationToEdit.customer_id || "",
-        customer_name: quotationToEdit.customer_name || "",
-        customer_phone: quotationToEdit.customer_phone || "",
-        valid_until: quotationToEdit.valid_until ? quotationToEdit.valid_until.split('T')[0] : "",
-        delivery_forecast: quotationToEdit.delivery_forecast ? quotationToEdit.delivery_forecast.split('T')[0] : "",
-        payment_terms: quotationToEdit.payment_terms || "",
-        notes: quotationToEdit.notes || "",
-      });
-      setSelectedCustomerId(quotationToEdit.customer_id || "");
-
-      // Map items
-      if (quotationToEdit.quote_items) {
-        const mappedItems = quotationToEdit.quote_items.map((item: any) => {
-           let descriptionDetails: any = {};
-           try {
-             if (item.description) descriptionDetails = JSON.parse(item.description);
-           } catch (e) {}
-
-           return {
-             id: item.id,
-             code: item.product_code || "",
-             productName: item.product_name || "",
-             categoryName: descriptionDetails.category || "",
-             essence: descriptionDetails.essence || "",
-             caliber: descriptionDetails.caliber || "",
-             price: item.unit_price || 0,
-             quantity: item.quantity || 1,
-             total: item.total_price || 0,
-             unit: item.unit || "un",
-             requestedLength: descriptionDetails.requestedLength,
-             selectedLength: descriptionDetails.selectedLength,
-             dof_lote_id: item.dof_lote_id
-           };
-        });
-        setItems(mappedItems);
-      }
-    } else if (open && !quotationToEdit) {
-       // Reset if opening new
-       setQuotationForm({
-        customer_id: "",
-        customer_name: "",
-        customer_phone: "",
-        valid_until: "",
-        delivery_forecast: "",
-        payment_terms: "",
-        notes: "",
-      });
-      setItems([]);
-      setSelectedCustomerId("");
-      setValidationErrors({});
-      setCurrentStep(1);
+    if (open && !quotationToEdit && (quotationForm.customer_id || items.length > 0)) {
+        const timer = setTimeout(() => {
+            const draftData = {
+                quotationForm,
+                items,
+                selectedCustomerId,
+                currentStep
+            };
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
+        }, 800);
+        return () => clearTimeout(timer);
     }
-  }, [open, quotationToEdit]);
+  }, [quotationForm, items, selectedCustomerId, currentStep, open, quotationToEdit]);
+
+  // Combined Effect for Initialization and Defaults
+  useEffect(() => {
+    if (open) {
+      if (quotationToEdit) {
+        // ... (edit logic unchanged)
+        console.log('Populating form for edit:', quotationToEdit);
+        setShowResumeAlert(false); // No resume for edits
+        setQuotationForm({
+          customer_id: quotationToEdit.customer_id || "",
+          customer_name: quotationToEdit.customer_name || "",
+          customer_phone: quotationToEdit.customer_phone || "",
+          valid_until: quotationToEdit.valid_until ? quotationToEdit.valid_until.split('T')[0] : "",
+          delivery_forecast: quotationToEdit.delivery_forecast ? quotationToEdit.delivery_forecast.split('T')[0] : "",
+          payment_terms: quotationToEdit.payment_terms || "",
+          notes: quotationToEdit.notes || "",
+          discount: quotationToEdit.discount_amount || 0
+        });
+        setSelectedCustomerId(quotationToEdit.customer_id || "");
+        // Map items...
+        if (quotationToEdit.quote_items) {
+          const mappedItems = quotationToEdit.quote_items.map((item: any) => {
+             let descriptionDetails: any = {};
+             try {
+               if (item.description) descriptionDetails = JSON.parse(item.description);
+             } catch (e) {}
+
+             return {
+               id: item.id,
+               code: item.product_code || "",
+               productName: item.product_name || "",
+               categoryName: descriptionDetails.category || "",
+               essence: descriptionDetails.essence || "",
+               caliber: descriptionDetails.caliber || "",
+               price: item.unit_price || 0,
+               quantity: item.quantity || 1,
+               total: item.total_price || 0,
+               unit: item.unit || "un",
+               requestedLength: descriptionDetails.requestedLength,
+               selectedLength: descriptionDetails.selectedLength,
+               dof_lote_id: item.dof_lote_id,
+               dof_lote: item.dof_lote
+             };
+          });
+          setItems(mappedItems);
+        }
+      } else {
+         // NEW QUOTE
+         
+         // Check for draft FIRST
+         const savedDraft = localStorage.getItem(DRAFT_KEY);
+         if (savedDraft) {
+             setShowResumeAlert(true);
+             // We wait for user choice before resetting or loading
+             return; 
+         }
+
+         // If no draft, reset form
+         resetFormToDefaults();
+      }
+    }
+  }, [open, quotationToEdit, session]);
+
+  const resetFormToDefaults = () => {
+         const today = new Date();
+         setQuotationForm({
+          customer_id: "",
+          customer_name: "",
+          customer_phone: "",
+          valid_until: format(addDays(today, 7), 'yyyy-MM-dd'),
+          delivery_forecast: format(addDays(today, 15), 'yyyy-MM-dd'),
+          payment_terms: "",
+          notes: "",
+          discount: 0
+        });
+        setItems([]);
+        setSelectedCustomerId("");
+        setValidationErrors({});
+        setCurrentStep(1);
+
+         // Fetch settings override
+         if (session?.user?.user_metadata?.hub_company_id) {
+             supabase
+              .from('mod_comercial_vendas_quotation_settings')
+              .select('*')
+              .eq('hub_company_id', session.user.user_metadata.hub_company_id)
+              .single()
+              .then(({ data }) => {
+                  if (data) {
+                      setQuotationForm(prev => ({
+                          ...prev,
+                          valid_until: format(addDays(new Date(), data.default_validity_days || 7), 'yyyy-MM-dd'),
+                          delivery_forecast: format(addDays(new Date(), data.default_delivery_days || 15), 'yyyy-MM-dd')
+                      }));
+                  }
+              });
+        }
+  };
+
+  const handleResumeDraft = () => {
+      try {
+          const savedDraft = localStorage.getItem(DRAFT_KEY);
+          if (savedDraft) {
+              const parsed = JSON.parse(savedDraft);
+              setQuotationForm(parsed.quotationForm);
+              setItems(parsed.items);
+              setSelectedCustomerId(parsed.selectedCustomerId);
+              setCurrentStep(parsed.currentStep || 1);
+              setShowResumeAlert(false);
+              toast({ title: "Rascunho recuperado", description: "Seu progresso foi restaurado." });
+          }
+      } catch (e) {
+          console.error("Error resuming draft", e);
+          resetFormToDefaults();
+      }
+  };
+
+  const handleDiscardDraft = () => {
+      localStorage.removeItem(DRAFT_KEY);
+      setShowResumeAlert(false);
+      resetFormToDefaults();
+      toast({ title: "Rascunho descartado", description: "Iniciado novo orçamento." }); // Optional feedback
+  };
+
+  const handleCancel = () => {
+       if (currentStep === 4 && isLoadingPreview) {
+          onOpenChange(false);
+          return;
+      }
+      if (currentStep > 1) {
+          prevStep();
+      } else {
+          // If on step 1 and clicking cancel, we assume they want to ABORT completely
+          if (!quotationToEdit) {
+            localStorage.removeItem(DRAFT_KEY); // Clear draft on explicit cancel
+          }
+          onOpenChange(false);
+      }
+  };
 
 
   // Handlers
@@ -483,6 +597,11 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
       if (!items.length) throw new Error("Adicione itens");
       if (!quotationForm.customer_id) throw new Error("Selecione um cliente");
 
+      // Verify and get latest customer data
+      const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
+      const customerName = currentCustomer?.name || quotationForm.customer_name;
+      const customerPhone = currentCustomer?.phone || quotationForm.customer_phone;
+
       
       let quoteId = quotationToEdit?.id;
 
@@ -492,8 +611,8 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
           .from(TABLES.PROPOSALS)
           .update({
              customer_id: quotationForm.customer_id,
-             customer_name: quotationForm.customer_name,
-             customer_phone: quotationForm.customer_phone,
+             customer_name: customerName,
+             customer_phone: customerPhone,
              payment_terms: quotationForm.payment_terms,
              valid_until: quotationForm.valid_until || null,
              delivery_forecast: quotationForm.delivery_forecast || null,
@@ -530,8 +649,8 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
             hub_company_id: userCompany,
             document_number: documentNumber,
             customer_id: quotationForm.customer_id,
-            customer_name: quotationForm.customer_name,
-            customer_phone: quotationForm.customer_phone,
+            customer_name: customerName,
+            customer_phone: customerPhone,
             payment_terms: quotationForm.payment_terms || null,
             valid_until: quotationForm.valid_until || null,
             delivery_forecast: quotationForm.delivery_forecast || null,
@@ -713,8 +832,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   };
 
   // Wizard State
-  const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 3;
+
 
   const nextStep = () => {
     let isValid = true;
@@ -749,204 +867,62 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
 
 
 
-  // Render Steps
+  // Render Steps - Improved Design
   const renderStepIndicator = () => (
-    <div className="flex items-center justify-center mb-6">
-        <div className="flex items-center space-x-2">
+    <div className="flex flex-col w-full max-w-xs mx-auto">
+        <div className="flex items-center justify-between mb-2">
             {[1, 2, 3, 4].map((step) => {
-                const label = step === 4 ? "Pré-visualização" : step === 3 ? "Fechamento" : step === 2 ? "Itens" : "Identificação";
+                const isActive = currentStep === step;
+                const isCompleted = currentStep > step;
                 return (
-                <div key={step} className="flex items-center" 
-                     onClick={() => step < currentStep && setCurrentStep(step)}
-                >
-                    <div className={cn(
-                        "w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-colors",
-                         currentStep === step ? "bg-primary text-primary-foreground border-primary" : 
-                         currentStep > step ? "bg-primary/20 text-primary border-primary/20 cursor-pointer hover:bg-primary/30" : "bg-muted text-muted-foreground border-border"
-                    )} title={label}>
-                        {step}
+                    <div key={step} className="flex flex-col items-center relative z-10">
+                        <div 
+                            className={cn(
+                                "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300",
+                                isActive 
+                                    ? "bg-primary text-primary-foreground scale-110 shadow-lg z-20" 
+                                    : isCompleted 
+                                        ? "bg-primary text-primary-foreground" 
+                                        : "bg-background text-muted-foreground border border-muted/50"
+                            )}
+                            onClick={() => step < currentStep && setCurrentStep(step)}
+                            role="button"
+                            tabIndex={0}
+                        >
+                            {isCompleted ? <Check className="w-4 h-4" /> : step}
+                        </div>
                     </div>
-                    {step < 4 && <div className={cn("w-12 h-1 mx-2 rounded-full", currentStep > step ? "bg-primary/20" : "bg-muted")} />}
-                </div>
-            )})}
+                );
+            })}
+             {/* Creating the connecting line behind the circles */}
+             <div className="absolute left-0 right-0 top-4 h-[2px] bg-muted -z-0 hidden" /> 
         </div>
-        <div className="ml-4 text-sm font-medium text-muted-foreground">
-            {currentStep === 1 && "Identificação"}
-            {currentStep === 2 && "Itens e Produtos"}
-            {currentStep === 3 && "Fechamento"}
-            {currentStep === 4 && "Revisão e PDF"}
+        {/* Progress Bar Line */}
+        <div className="relative w-full h-1 bg-muted rounded-full overflow-hidden mt-1">
+             <div 
+                className="absolute top-0 left-0 h-full bg-primary transition-all duration-500 ease-in-out" 
+                style={{ width: `${((currentStep - 1) / (totalSteps)) * 100}%` }}
+             />
+        </div>
+        <div className="flex justify-between text-[10px] text-muted-foreground mt-1 px-1">
+            <span>Identificação</span>
+            <span className="ml-4">Itens</span>
+            <span className="ml-4">Fechamento</span>
+            <span>Revisão</span>
         </div>
     </div>
-  );
+  );  
 
   const renderStep1_Customer = () => (
     <div className="space-y-6 py-4">
-        <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-4">
-                <Label className={cn("text-base", showValidation && validationErrors.customer ? "text-destructive" : "")}>
-                   Dados do Cliente *
-                </Label>
-                <div className="flex gap-2">
-                    <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant="outline"
-                                role="combobox"
-                                aria-expanded={customerSearchOpen}
-                                className={cn(
-                                    "flex-1 justify-between h-10",
-                                    showValidation && validationErrors.customer && "border-destructive"
-                                )}
-                            >
-                                {selectedCustomerId
-                                    ? customers.find((c) => c.id === selectedCustomerId)?.name
-                                    : "Buscar ou selecionar cliente..."}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[400px] p-0">
-                            <Command>
-                                <CommandInput placeholder="Buscar cliente..." />
-                                <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
-                                <CommandGroup className="max-h-[300px] overflow-auto">
-                                    {customers.map((customer) => (
-                                        <CommandItem
-                                            key={customer.id}
-                                            value={customer.name}
-                                            onSelect={() => handleSelectCustomer(customer.id)}
-                                        >
-                                            <Check
-                                                className={cn(
-                                                    "mr-2 h-4 w-4",
-                                                    selectedCustomerId === customer.id ? "opacity-100" : "opacity-0"
-                                                )}
-                                            />
-                                            <div className="flex flex-col">
-                                                <span>{customer.name}</span>
-                                                <span className="text-xs text-muted-foreground">{customer.phone}</span>
-                                            </div>
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </Command>
-                        </PopoverContent>
-                    </Popover>
-
-                    <Dialog open={isCustomerDialogOpen} onOpenChange={setIsCustomerDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button variant="outline" size="icon" className="h-10 w-10">
-                                <UserPlus className="h-4 w-4" />
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-h-[80vh] overflow-y-auto">
-                            <DialogHeader>
-                                <DialogTitle>Cadastrar Novo Cliente</DialogTitle>
-                            </DialogHeader>
-                            <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label>Nome *</Label>
-                                    <Input 
-                                        value={newCustomerForm.name} 
-                                        onChange={e => setNewCustomerForm({...newCustomerForm, name: e.target.value})} 
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Telefone *</Label>
-                                    <Input 
-                                        value={newCustomerForm.phone} 
-                                        onChange={e => setNewCustomerForm({...newCustomerForm, phone: e.target.value})} 
-                                    />
-                                </div>
-                                <Button onClick={handleCreateCustomer}>Cadastrar</Button>
-                            </div>
-                        </DialogContent>
-                    </Dialog>
-                </div>
-
-                {selectedCustomerId && (
-                     <Card className="bg-muted/50 border-none shadow-none">
-                        <CardContent className="p-4 space-y-3 text-sm">
-                            <div className="grid grid-cols-2 gap-2">
-                                <div><span className="font-semibold">Telefone:</span> {quotationForm.customer_phone || "-"}</div>
-                                <div><span className="font-semibold">Email:</span> {customers.find(c => c.id === selectedCustomerId)?.email || "-"}</div>
-                                <div className="col-span-2"><span className="font-semibold">Documento:</span> {customers.find(c => c.id === selectedCustomerId)?.document || "-"}</div>
-                            </div>
-                            
-                            {/* Address Details */}
-                            <div className="border-t pt-2 mt-2">
-                                <span className="font-semibold block mb-1">Endereço Completo:</span>
-                                {(() => {
-                                    const c = customers.find(c => c.id === selectedCustomerId);
-                                    if (!c) return null;
-                                    
-                                    const addressParts = [
-                                        c.street_type, 
-                                        c.street_name, 
-                                        c.number ? `Nº ${c.number}` : null,
-                                        c.neighborhood ? `Bairro: ${c.neighborhood}` : null,
-                                        c.city ? `Cidade: ${c.city}` : null,
-                                        c.condominium ? `Cond: ${c.condominium}` : null,
-                                        c.block ? `Q: ${c.block}` : null,
-                                        c.lot ? `L: ${c.lot}` : null,
-                                        c.km ? `KM: ${c.km}` : null
-                                    ].filter(Boolean);
-                                    
-                                    return (
-                                        <div className="text-muted-foreground">
-                                            {addressParts.length > 0 ? (
-                                                <>
-                                                    <p>{`${c.street_type || ''} ${c.street_name || ''}, ${c.number || 'S/N'}`}</p>
-                                                    <p>{[c.neighborhood, c.city].filter(Boolean).join(' - ')}</p>
-                                                    {(c.condominium || c.block || c.lot) && (
-                                                        <p className="text-xs mt-1">
-                                                            {[
-                                                                c.condominium ? `Cond: ${c.condominium}` : null,
-                                                                c.block ? `Quadra: ${c.block}` : null,
-                                                                c.lot ? `Lote: ${c.lot}` : null
-                                                            ].filter(Boolean).join(' | ')}
-                                                        </p>
-                                                    )}
-                                                    {c.reference && <p className="text-xs italic mt-1">Ref: {c.reference}</p>}
-                                                </>
-                                            ) : (
-                                                <span className="italic text-muted-foreground">Endereço não cadastrado</span>
-                                            )}
-                                        </div>
-                                    );
-                                })()}
-                            </div>
-                        </CardContent>
-                     </Card>
-                )}
-            </div>
-            
-            <div className="space-y-4">
-                 <Label className="text-base">Previsões</Label>
-                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label>Válido até</Label>
-                        <div className="relative">
-                            <Input 
-                                type="date" 
-                                value={quotationForm.valid_until} 
-                                onChange={e => setQuotationForm({...quotationForm, valid_until: e.target.value})} 
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label>Previsão de Entrega</Label>
-                        <Input 
-                            type="date" 
-                            value={quotationForm.delivery_forecast} 
-                            onChange={e => setQuotationForm({...quotationForm, delivery_forecast: e.target.value})} 
-                        />
-                    </div>
-                 </div>
-            </div>
-        </div>
+        <WoodQuotationCustomerStep 
+            selectedCustomerId={selectedCustomerId}
+            onSelectCustomer={handleSelectCustomer}
+            userCompany={userCompany}
+        />
     </div>
   );
+
 
   const renderStep2_Items = () => (
     <div className="space-y-6 py-4">
@@ -1279,7 +1255,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
             delivery_forecast: fmtDate(quotationForm.delivery_forecast),
             notes: quotationForm.notes || "",
             total_amount: fmtMoney(total),
-            seller_name: userCompany?.trade_name || "Barão das Madeiras", 
+            seller_name: "Barão das Madeiras", 
             payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
             customer: {
                 name: customer?.name || "",
@@ -1290,7 +1266,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                 street_name: customer?.street_name || "",
                 number: customer?.number || "",
                 neighborhood: customer?.neighborhood || "",
-                zip_code: customer?.zip_code || "",
+                zip_code: (customer as any)?.cep || (customer as any)?.zip_code || "",
                 contact_name: customer?.name || ""
             },
             items: items.map((item, idx) => ({
@@ -1375,54 +1351,177 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[70vw] max-h-[90vh] h-[80vh] flex flex-col p-0 gap-0 overflow-hidden">
-        <div className="px-6 py-4 border-b bg-muted/10">
-            <DialogHeader>
-                <DialogTitle>{quotationToEdit ? `Editando Orçamento #${quotationToEdit.document_number || quotationToEdit.id.slice(0,8)}` : "Criar Orçamento de Madeira"}</DialogTitle>
-                <div className="pt-4">
-                    {renderStepIndicator()}
+      <DialogContent className="w-full max-w-[95vw] lg:max-w-6xl h-[90vh] flex flex-col p-0 overflow-hidden gap-0 [&>button:last-child]:hidden">
+        
+        {/* Close Button X - Custom positioning */}
+        <div className="absolute right-3 top-3 z-50">
+            <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8 rounded-full text-foreground border border-border/80 hover:!bg-red-600 hover:!text-white dark:hover:!bg-red-500 dark:hover:!text-white transition-colors"
+                onClick={() => onOpenChange(false)}
+                title="Fechar (Salva como Rascunho)"
+            >
+                <X className="h-5 w-5" />
+                <span className="sr-only">Fechar</span>
+            </Button>
+        </div>
+        
+        {/* Header - Improved Layout */}
+        <div className="px-6 py-5 border-b bg-background dark:bg-muted/20 z-10">
+            <DialogHeader className="space-y-0">
+                <div className="flex items-start justify-between gap-4 pr-10">
+                    <div className="space-y-1 flex-1">
+                        <DialogTitle className="text-xl font-bold text-foreground">
+                            {quotationToEdit ? "Editar Orçamento" : "Novo Orçamento"}
+                        </DialogTitle>
+                        {currentStep > 1 && quotationForm.customer_name ? (
+                            <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1 bg-muted/40 p-1.5 px-2.5 rounded-full w-fit">
+                                <span className="font-semibold text-foreground flex items-center gap-1">
+                                    <UserPlus className="h-3 w-3" /> {quotationForm.customer_name}
+                                </span>
+                                {quotationForm.customer_phone && (
+                                    <>
+                                        <span className="h-3 w-px bg-border" />
+                                        <span>{quotationForm.customer_phone}</span>
+                                    </>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                {quotationToEdit 
+                                    ? `Alterando dados do orçamento #${quotationToEdit.document_number || "..."}` 
+                                    : "Preencha as informações para gerar um orçamento."}
+                            </p>
+                        )}
+                    </div>
+
+                     {/* Dates Inputs - Simplified */}
+                     <div className="flex items-center gap-4">
+                        <div className="flex flex-col gap-1 w-[160px]">
+                            <span className="text-[10px] uppercase text-muted-foreground font-bold tracking-wider px-1 flex items-center gap-1">
+                                <CalendarIcon className="h-3 w-3" /> Válido Até
+                            </span>
+                            <DatePicker 
+                                date={quotationForm.valid_until ? new Date(quotationForm.valid_until + 'T12:00:00') : undefined}
+                                onDateChange={(date) => {
+                                    setQuotationForm({
+                                        ...quotationForm, 
+                                        valid_until: date ? format(date, 'yyyy-MM-dd') : ''
+                                    });
+                                }}
+                                placeholder="Selecione..."
+                                className="w-full !bg-transparent !shadow-none gap-2 [&_input]:text-xs"
+                            />
+                        </div>
+                        <div className="flex flex-col gap-1 w-[160px]">
+                            <span className="text-[10px] uppercase text-muted-foreground font-bold tracking-wider px-1 flex items-center gap-1">
+                                <CalendarIcon className="h-3 w-3" /> Entrega
+                            </span>
+                            <DatePicker 
+                                date={quotationForm.delivery_forecast ? new Date(quotationForm.delivery_forecast + 'T12:00:00') : undefined}
+                                onDateChange={(date) => {
+                                    setQuotationForm({
+                                        ...quotationForm, 
+                                        delivery_forecast: date ? format(date, 'yyyy-MM-dd') : ''
+                                    });
+                                }}
+                                placeholder="Selecione..."
+                                className="w-full !bg-transparent !shadow-none gap-2 [&_input]:text-xs"
+                            />
+                        </div>
+                    </div>
                 </div>
             </DialogHeader>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-2 bg-background">
-            {currentStep === 1 && renderStep1_Customer()}
-            {currentStep === 2 && renderStep2_Items()}
-            {currentStep === 3 && renderStep3_Finalize()}
-            {currentStep === 4 && renderStep4_Preview()}
+        {/* Content Area */}
+        <div className="flex-1 overflow-y-auto bg-slate-50/50 dark:bg-background">
+             <div className="max-w-6xl mx-auto px-6 py-6 h-full"> 
+                {currentStep === 1 && renderStep1_Customer()}
+                {currentStep === 2 && renderStep2_Items()}
+                {currentStep === 3 && renderStep3_Finalize()}
+                {currentStep === 4 && renderStep4_Preview()}
+            </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t bg-muted/10 flex justify-between items-center sm:justify-between z-20">
-            <Button variant="outline" onClick={() => {
-                if (currentStep === 4 && isLoadingPreview) {
-                    onOpenChange(false);
-                    return;
-                }
-                if (currentStep > 1) prevStep();
-                else onOpenChange(false);
-            }}>
-                {(currentStep === 1 || (currentStep === 4 && isLoadingPreview)) ? "Cancelar" : "Voltar"}
-            </Button>
+        {/* Footer - Steps & Navigation */}
+        <div className="px-6 py-4 border-t bg-background dark:bg-muted/20 grid grid-cols-1 md:grid-cols-12 items-center gap-4 z-20">
             
-            <div className="flex gap-2">
+            {/* LEFT: Cancel - Always Visible */}
+            <div className="md:col-span-3 flex justify-start order-2 md:order-1">
+                 <Button 
+                     variant="ghost"
+                     onClick={handleCancel}
+                     className="px-4 font-medium !bg-red-600 hover:!bg-red-700 !text-white"
+                 >
+                     Cancelar e Sair
+                 </Button>
+            </div>
+
+            {/* CENTER: Step Indicator */}
+            <div className="md:col-span-6 flex justify-center order-1 md:order-2 w-full">
+                 <div className="w-full max-w-md">
+                    {renderStepIndicator()}
+                 </div>
+            </div>
+
+            {/* RIGHT: Navigation */}
+            <div className="md:col-span-3 flex gap-3 justify-end order-3">
+                 {currentStep > 1 && (
+                     <Button 
+                        variant="ghost" 
+                        onClick={() => {
+                            if (currentStep === 4 && isLoadingPreview) {
+                                onOpenChange(false);
+                                return;
+                            }
+                            prevStep();
+                        }}
+                        className="hover:bg-muted text-muted-foreground"
+                    >
+                        Voltar
+                    </Button>
+                 )}
+                 
                  {currentStep === 3 && (
-                     <Button variant="secondary" onClick={handlePreviewPDF} className="w-40">
+                     <Button variant="outline" onClick={handlePreviewPDF} className="border-primary/20 text-primary hover:bg-primary/5">
                         <Eye className="mr-2 h-4 w-4" />
                         Pré-visualizar
                      </Button>
                  )}
                  {currentStep < 3 ? (
-                     <Button onClick={nextStep} className="w-32">
+                     <Button onClick={nextStep} className="w-32 shadow-sm font-semibold">
                         Próximo
                      </Button>
                  ) : (currentStep === 4 && !isLoadingPreview) ? (
-                     <Button onClick={handleCreateQuotation} className="w-40" disabled={createQuoteMutation.isPending}>
+                     <Button 
+                        onClick={handleCreateQuotation} 
+                        className="w-40 shadow-md font-bold bg-green-600 hover:bg-green-700 text-white" 
+                        disabled={createQuoteMutation.isPending}
+                    >
                         {createQuoteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {quotationToEdit ? "Salvar e Gerar" : "Finalizar Orçamento"}
+                        {quotationToEdit ? "Salvar Alterações" : "Concluir Orçamento"}
                      </Button>
                  ) : null}
             </div>
-        </DialogFooter>
+        </div>
+
+      {/* Draft Resume Alert */}
+      <AlertDialog open={showResumeAlert}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Recuperar Orçamento?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Encontramos um orçamento que você estava preenchendo anteriormente. Deseja continuar de onde parou ou começar um novo?
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={handleDiscardDraft}>Começar Novo</AlertDialogCancel>
+                <AlertDialogAction onClick={handleResumeDraft}>Continuar Rascunho</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* DOF Selector Component - has its own Dialog */}
       {dofSelectorOpen && tempItemForDof && tempItemForDof.productId && (

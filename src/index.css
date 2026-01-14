@@ -432,6 +432,16 @@ All colors MUST be HSL.
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Remove default browser focus outlines */
+  :focus-visible {
+    outline: none !important;
+  }
+
+  /* Specific fix for clicking - some browsers show a quick outline even without keyboard */
+  :focus {
+    outline: none !important;
+  }
 }
 
 @layer components {

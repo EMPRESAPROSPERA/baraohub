@@ -106,7 +106,7 @@ const ROUTE_TO_TAB: Record<string, string> = {
 };
 
 // Importar o novo componente
-import { ComercialSettings } from '@/modules/comercial/comercial/pages/ComercialSettings';
+import { ComercialSettingsContent } from '@/modules/comercial/comercial/pages/ComercialSettings';
 
 const Comercial: React.FC = () => {
   const navigate = useNavigate();
@@ -233,7 +233,7 @@ const Comercial: React.FC = () => {
               </div>
               
               <Button 
-                variant="outline" 
+                variant={activeTab === 'settings' ? "default" : "outline"} 
                 size="sm" 
                 onClick={() => navigate('/comercial/configuracoes')}
               >
@@ -291,16 +291,6 @@ const Comercial: React.FC = () => {
                 <FileText className="h-4 w-4 flex-shrink-0" />
                 <span>Templates PDF</span>
               </TabsTrigger>
-              {activeTab === 'settings' && (
-                 <TabsTrigger 
-                  value="settings" 
-                  className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                  onClick={() => navigate('/comercial/configuracoes')}
-                >
-                  <Settings className="h-4 w-4 flex-shrink-0" />
-                  <span>Configurações</span>
-                </TabsTrigger>
-              )}
             </TabsList>
           </div>
 
@@ -344,7 +334,7 @@ const Comercial: React.FC = () => {
 
           {activeTab === 'settings' && (
             <div className="h-full overflow-y-auto">
-              <ComercialSettings />
+              <ComercialSettingsContent />
             </div>
           )}
         </div>

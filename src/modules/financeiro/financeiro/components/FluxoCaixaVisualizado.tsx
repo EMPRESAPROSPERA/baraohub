@@ -43,7 +43,7 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
       const { data: entries, error: entriesError } = await supabase
         .schema('mod_finance')
         .from('transactions')
-        .select('*')
+        .select('*, chart_of_accounts!fk_mod_fin_trans_chart_account(*), cost_centers!fk_mod_fin_trans_cost_center(*), payment_methods!fk_transactions_payment_methods(*), bank_accounts!fk_mod_fin_lanc_bank_account(*)')
         .in('hub_company_id', targetIds)
         .gte('date', monthStart.toISOString())
         .lte('date', monthEnd.toISOString())

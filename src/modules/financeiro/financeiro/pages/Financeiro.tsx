@@ -292,7 +292,7 @@ interface BankAccountForm {
       const { data, error, count } = await supabase
         .schema('mod_finance')
         .from('transactions')
-        .select('*', { count: 'exact' })
+        .select('*, chart_of_accounts!fk_mod_fin_trans_chart_account(*), cost_centers!fk_mod_fin_trans_cost_center(*), payment_methods!fk_transactions_payment_methods(*), bank_accounts!fk_mod_fin_lanc_bank_account(*)', { count: 'exact' })
         .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .order('date', { ascending: false });
       
