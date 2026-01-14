@@ -122,7 +122,7 @@ interface BankAccountForm {
       const { data, error } = await supabase
         .from('chart_of_accounts')
         .select('*')
-        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
+        .eq('hub_company_id', effectiveCompanyId)
         //.eq('is_active', true)
         .order('code');
       
@@ -148,7 +148,7 @@ interface BankAccountForm {
       const { data, error } = await supabase
         .from('cost_centers')
         .select('*')
-        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
+        .eq('hub_company_id', effectiveCompanyId)
         //.eq('is_active', true)
         .order('name');
       
@@ -175,7 +175,7 @@ interface BankAccountForm {
         .schema('mod_finance')
         .from('payment_methods')
         .select('*')
-        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('name');
       
