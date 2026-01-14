@@ -26,6 +26,7 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
     queryKey: ['dashboard-cash-entries', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
+        .schema('mod_finance')
         .from('transactions')
         .select('*')
         .in('hub_company_id', sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId])

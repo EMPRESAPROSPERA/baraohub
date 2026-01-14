@@ -41,6 +41,7 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
 
       // Buscar todas as entradas do mês
       const { data: entries, error: entriesError } = await supabase
+        .schema('mod_finance')
         .from('transactions')
         .select('*')
         .in('hub_company_id', targetIds)

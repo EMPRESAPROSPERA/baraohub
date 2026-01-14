@@ -50,6 +50,7 @@ export const DREProjetada = ({ sisterCompanyIds }: DREProjetadaProps) => {
       const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId];
 
       const { data: receitas } = await supabase
+        .schema('mod_finance')
         .from('transactions')
         .select('amount, date')
         .in('hub_company_id', targetIds)
@@ -58,6 +59,7 @@ export const DREProjetada = ({ sisterCompanyIds }: DREProjetadaProps) => {
         .gte('date', threeMonthsAgo.toISOString());
 
       const { data: despesas } = await supabase
+        .schema('mod_finance')
         .from('transactions')
         .select('amount, date')
         .in('hub_company_id', targetIds)

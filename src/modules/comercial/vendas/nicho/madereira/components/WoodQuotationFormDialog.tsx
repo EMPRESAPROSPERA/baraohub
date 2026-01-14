@@ -635,7 +635,8 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                         total_price: fmtMoney(item.total),
                         unit: item.unit,
                         volume_m3: "0.000",
-                        description: `${item.essence} ${item.caliber} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim()
+                        description: `${item.essence} ${item.caliber} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim(),
+                        dof: item.dof_lote?.dof_number || ""
                     })),
                     template_id: "default",
                     logo_url: "" 
@@ -1120,7 +1121,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                                         </div>
                                         {item.dof_lote_id && (
                                             <Badge variant="outline" className="mt-2 text-[10px] border-green-200 text-green-700 bg-green-50">
-                                                DOF Vinculado
+                                                DOF: {item.dof_lote?.dof_number || "Vinculado"}
                                             </Badge>
                                         )}
                                     </TableCell>
@@ -1302,7 +1303,8 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                 total_price: fmtMoney(item.total),
                 unit: item.unit,
                 volume_m3: "0.000",
-                description: `${item.essence} ${item.caliber} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim()
+                description: `${item.essence} ${item.caliber} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim(),
+                dof: item.dof_lote?.dof_number || "" 
             })),
             template_id: "default",
             logo_url: "" 
