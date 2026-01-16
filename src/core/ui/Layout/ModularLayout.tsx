@@ -6,7 +6,7 @@
  */
 
 import React, { ReactNode, useState } from 'react';
-import { SidebarProvider } from "@/core/ui/library/sidebar";
+import { Sidebar, SidebarContent, SidebarProvider } from "@/core/ui/library/sidebar";
 import { DynamicSidebar } from '../DynamicSidebar';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -35,6 +35,12 @@ export interface ModularLayoutProps {
   showHeader?: boolean;
   /** Componente de header customizado */
   headerComponent?: ReactNode;
+  /** Custom Title to display in Header (next to Brand) */
+  headerCustomTitle?: ReactNode;
+  /** Callback for back button in header */
+  onBack?: () => void;
+  /** Center the custom title in the header */
+  headerCenterTitle?: boolean;
 }
 
 /**
@@ -69,7 +75,10 @@ export function ModularLayout({
   className,
   contentClassName,
   showHeader = true,
-  headerComponent
+  headerComponent,
+  headerCustomTitle,
+  onBack,
+  headerCenterTitle
 }: ModularLayoutProps) {
   const { signOut, user } = useAuth();
   const { isAdmin, companies, setCompanyId, data: companyScope } = useCompanyScope();
@@ -98,13 +107,18 @@ export function ModularLayout({
     <SidebarProvider>
       <div className={`h-screen flex w-full mp-premium-bg overflow-hidden ${className || ''}`}>
         {/* Sidebar - apenas se habilitado, visível (preferência) e usuário for super admin */}
+        {/* Sidebar - apenas se habilitado, visível (preferência) e usuário for super admin */}
         {isSuperAdmin && isSidebarVisible && (useDynamicSidebar || sidebarComponent) && (
-          sidebarComponent || (
-            <DynamicSidebar 
-              groupLabel={sidebarLabel || 'Menu Principal'}
-              autoInit={true}
-            />
-          )
+          <Sidebar collapsible="icon" className="border-r theme-neutral">
+            <SidebarContent>
+              {sidebarComponent || (
+                <DynamicSidebar 
+                  groupLabel={sidebarLabel || 'Menu Principal'}
+                  autoInit={true}
+                />
+              )}
+            </SidebarContent>
+          </Sidebar>
         )}
 
         {/* Main Content Area */}
@@ -123,6 +137,9 @@ export function ModularLayout({
                   onSearchClick={() => setSearchOpen(true)}
                   onNotificationsClick={() => setNotificationsOpen(true)}
                   onLogout={handleLogout}
+                  customTitle={headerCustomTitle}
+                  onBack={onBack}
+                  centerTitle={headerCenterTitle}
                 />
               )}
             </div>

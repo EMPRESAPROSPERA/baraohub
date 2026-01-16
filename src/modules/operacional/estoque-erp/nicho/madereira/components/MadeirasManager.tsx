@@ -568,8 +568,8 @@ export const MadeirasManager = () => {
         <div className="flex justify-between items-start gap-4">
           <div className="flex-1">
             <h2 className="text-3xl font-bold flex items-center gap-3 mb-2 text-slate-900 dark:text-slate-100">
-              <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-100 to-green-100 dark:from-emerald-900 dark:to-green-900 border border-emerald-200 dark:border-emerald-700">
-                <TreePine className="h-6 w-6 text-emerald-700 dark:text-emerald-300" />
+              <div className="p-2 rounded-lg bg-primary/10 border border-primary/20">
+                <TreePine className="h-6 w-6 text-primary" />
               </div>
               Gerenciar Madeiras
             </h2>
@@ -774,7 +774,7 @@ export const MadeirasManager = () => {
                       key={madeira.id}
                       className={`
                         transition-all duration-200 border-b border-slate-100 dark:border-slate-800
-                        ${isEditing ? 'bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border-l-4 border-l-blue-500 dark:border-l-blue-400 shadow-sm' : ''}
+                        ${isEditing ? 'bg-primary/5 dark:bg-primary/10 border-l-4 border-l-primary shadow-sm' : ''}
                         ${isNotWorking ? 'opacity-70 bg-slate-50/50 dark:bg-slate-900/30' : 'bg-white dark:bg-slate-950'}
                         ${!isEditing && !isNotWorking ? 'hover:bg-slate-50 dark:hover:bg-slate-900/50' : ''}
                       `}

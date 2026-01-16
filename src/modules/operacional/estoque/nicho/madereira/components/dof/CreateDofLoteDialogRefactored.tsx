@@ -29,7 +29,7 @@ import {
   FormMessage,
   FormDescription,
 } from '@/core/ui/library/form';
-import { Calendar } from '@/core/ui/library/calendar';
+import { Calendar } from '@/core/ui/library';
 import {
   Popover,
   PopoverContent,

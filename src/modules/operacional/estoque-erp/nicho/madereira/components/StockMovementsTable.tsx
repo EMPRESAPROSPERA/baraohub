@@ -282,7 +282,7 @@ export const StockMovementsTable = ({
     } else if (isExit) {
       return <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400"><ArrowDown className="h-3 w-3 mr-1" />{getMovementTypeLabel(movement)}</Badge>;
     } else if (isAdjustment) {
-      return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400"><RotateCw className="h-3 w-3 mr-1" />{getMovementTypeLabel(movement)}</Badge>;
+      return <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 dark:bg-primary/20 dark:text-primary"><RotateCw className="h-3 w-3 mr-1" />{getMovementTypeLabel(movement)}</Badge>;
     }
     return <Badge variant="outline">{getMovementTypeLabel(movement)}</Badge>;
   };
@@ -467,10 +467,7 @@ export const StockMovementsTable = ({
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <div 
-                className="p-2 rounded-lg text-primary-foreground shadow-md shadow-primary/20"
-                style={{
-                  background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))'
-                }}
+                className="p-2 rounded-lg text-primary-foreground shadow-md shadow-primary/20 bg-gradient-brand"
               >
                 <RotateCw className="h-5 w-5" />
               </div>

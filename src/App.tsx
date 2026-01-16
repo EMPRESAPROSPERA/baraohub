@@ -16,6 +16,8 @@ import { AuthProvider } from "@/core/systems/auth";
 import { useDynamicRoutes } from "@/core/systems/routing/DynamicRoutes";
 import { ActiveInstanceProvider } from "@/integrations/evolution";
 import { SidebarPreferenceProvider } from "@/core/hooks/useSidebarPreference";
+import { ThemeEngine } from "@/core/systems/theme/ThemeEngine";
+import ThemeSettings from "@/core/pages/admin/ThemeSettings";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -141,7 +143,8 @@ const App = () => {
       <QueryCacheProvider>
         <AuthProvider>
           <ActiveInstanceProvider>
-          <SidebarPreferenceProvider>
+            <ThemeEngine />
+            <SidebarPreferenceProvider>
           <ThemeProvider
             defaultTheme="system"
             storageKey="vite-ui-theme"
@@ -166,6 +169,64 @@ const App = () => {
                     <Route path="/reset-password" element={<ResetPassword />} />
                     
                     {/* Rotas protegidas (com ModularLayout do Core) */}
+                    {/* Estoque Routes - Explicit Registration for Reliability */}
+                    <Route path={ROUTES.ESTOQUE} element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/dashboard" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/catalogo" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/catalogo/produtos" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/catalogo/categorias" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/catalogo/tags" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/dof" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/entrada" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/saida" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/movimentacoes" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/inventario" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
+                    <Route path="/dashboard" element={<Navigate to="/home" replace />} />
                     <Route path={ROUTES.HOME_PAGE} element={
                       <ProtectedRoute>
                         <ModularLayout>
@@ -268,13 +329,7 @@ const App = () => {
                         </ModularLayout>
                       </ProtectedRoute>
                     } />
-                    <Route path={ROUTES.ESTOQUE} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Estoque />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
+
                     <Route path={ROUTES.PRODUCAO} element={
                       <ProtectedRoute>
                         <ModularLayout>
@@ -328,6 +383,13 @@ const App = () => {
                       <ProtectedRoute>
                         <ModularLayout>
                           <DynamicSettingsPage />
+                        </ModularLayout>
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/configuracoes/design" element={
+                      <ProtectedRoute>
+                        <ModularLayout className="theme-neutral">
+                          <ThemeSettings />
                         </ModularLayout>
                       </ProtectedRoute>
                     } />

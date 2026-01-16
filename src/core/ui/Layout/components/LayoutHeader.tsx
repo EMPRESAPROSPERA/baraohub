@@ -8,7 +8,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/core/ui/library/button";
-import { Search, Bell, Settings, LogOut } from 'lucide-react';
+import { Search, Bell, Settings, LogOut, ArrowLeft } from 'lucide-react';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
 import { SidebarTrigger } from "@/core/ui/library/sidebar";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
@@ -28,6 +28,9 @@ interface LayoutHeaderProps {
   onSearchClick: () => void;
   onNotificationsClick: () => void;
   onLogout: () => void;
+  onBack?: () => void;
+  centerTitle?: boolean;
+  customTitle?: React.ReactNode;
 }
 
 export function LayoutHeader({
@@ -39,7 +42,10 @@ export function LayoutHeader({
   onCompanyChange,
   onSearchClick,
   onNotificationsClick,
-  onLogout
+  onLogout,
+  customTitle,
+  onBack,
+  centerTitle
 }: LayoutHeaderProps) {
   // Hooks devem ser chamados no top level (Rules of Hooks)
   const isSuperAdmin = useIsSuperAdmin();
@@ -58,40 +64,70 @@ export function LayoutHeader({
     : "bg-gradient-to-r from-primary/5 via-primary/3 to-primary/5 border-border/40";
 
   return (
-    <header className={`h-14 md:h-[72px] flex items-center border-b ${headerBgClass} backdrop-blur-sm mx-4 mt-2 md:mt-3 mb-2 px-3 md:px-8 rounded-xl md:rounded-2xl shadow-lg z-30`}>
+    <header className={`h-14 md:h-[72px] flex items-center border-b ${headerBgClass} backdrop-blur-sm mx-4 mt-2 md:mt-3 mb-2 px-3 md:px-8 rounded-xl md:rounded-2xl shadow-lg z-30 relative`}>
       <div className="flex h-full w-full items-center justify-between gap-2 md:gap-6 min-w-0">
         
-        {/* LEFT: Brand */}
+        {/* LEFT: Brand & Back Button */}
         <div className="flex items-center gap-2 md:gap-4 flex-shrink-0 min-w-0">
-          {isSuperAdmin && isSidebarVisible && (
-            <SidebarTrigger 
-              className={`p-1.5 md:p-2.5 rounded-lg transition-all flex-shrink-0 ${
+            {/* Back Button - First Item if present */}
+            {onBack && (
+              <Button
+                variant="ghost" 
+                size="icon"
+                onClick={onBack}
+                className="mr-1 md:mr-2 h-8 w-8 md:h-10 md:w-10 hover:bg-muted/50 rounded-full"
+              >
+                  <ArrowLeft className="h-5 w-5" />
+              </Button>
+            )}
+
+            {isSuperAdmin && isSidebarVisible && (
+              <SidebarTrigger 
+                className={`p-1.5 md:p-2.5 rounded-lg transition-all flex-shrink-0 ${
+                  isGlobal
+                    ? "text-foreground hover:bg-muted hover:text-foreground"
+                    : "text-foreground hover:text-white hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:shadow-md hover:scale-105"
+                }`}
+                aria-label="Alternar menu lateral"
+              />
+            )}
+            
+            <Link to="/dashboard" className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity cursor-pointer group">
+              <img 
+                src={grupoBaraoLogo} 
+                alt="Grupo Barão" 
+                  className="w-7 h-7 md:w-10 md:h-10 logo-glow rounded-lg flex-shrink-0 group-hover:scale-105 transition-transform" 
+              />
+              <h1 className={`text-base md:text-2xl font-bold truncate max-w-[140px] sm:max-w-[200px] lg:max-w-none ${
                 isGlobal
-                  ? "text-foreground hover:bg-muted hover:text-foreground"
-                  : "text-foreground hover:text-white hover:bg-gradient-to-r hover:from-primary hover:to-primary-gradient hover:shadow-md hover:scale-105"
-              }`}
-              aria-label="Alternar menu lateral"
-            />
-          )}
-          <Link to="/dashboard" className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity cursor-pointer group">
-          <img 
-            src={grupoBaraoLogo} 
-            alt="Grupo Barão" 
-              className="w-7 h-7 md:w-10 md:h-10 logo-glow rounded-lg flex-shrink-0 group-hover:scale-105 transition-transform" 
-          />
-          <h1 className={`text-base md:text-2xl font-bold truncate max-w-[140px] sm:max-w-[200px] lg:max-w-none ${
-            isGlobal
-              ? "text-foreground"
-              : "bg-gradient-to-r from-primary to-primary-gradient bg-clip-text text-transparent"
-          }`}>
-            {displayTitle}
-          </h1>
-          </Link>
+                  ? "text-foreground"
+                  : "bg-gradient-brand bg-clip-text text-transparent"
+              }`}>
+                {displayTitle}
+              </h1>
+            </Link>
+
+            {/* Custom Title (If NOT centered) */}
+            {customTitle && !centerTitle && (
+              <>
+                <div className="h-8 w-px bg-border/50 hidden md:block" />
+                <div className="hidden md:block">
+                  {customTitle}
+                </div>
+              </>
+            )}
         </div>
 
-        {/* CENTER: Company Selector - Responsivo ao espaço disponível */}
+        {/* CENTER: Custom Title (If centered) - Absolute Positioning */}
+        {customTitle && centerTitle && (
+           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex items-center justify-center">
+               {customTitle}
+           </div>
+        )}
+
+        {/* CENTER: Company Selector - Push Right */}
         {isAdmin && companies.length > 0 && (
-          <div className="flex-1 min-w-0 hidden sm:flex sm:justify-center">
+          <div className="flex-1 min-w-0 hidden sm:flex justify-end pr-4">
             <CompanySelector
               companies={companies}
               currentCompanyId={currentCompanyId}

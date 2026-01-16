@@ -7,10 +7,13 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { TABLES } from "@/core/utils/supabase-tables";
+import { Badge } from "@/core/ui/library/badge";
+import { X, Plus } from "lucide-react";
+import { stockRepository } from "../repositories/StockRepository";
 
 interface CatalogFormProps {
   isOpen: boolean;
@@ -54,6 +57,43 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
     is_active: true
   });
 
+  const [tags, setTags] = useState<string[]>([]);
+  const [currentTag, setCurrentTag] = useState("");
+  const [macroCategory, setMacroCategory] = useState<string>("");
+  const [subCategory, setSubCategory] = useState<string>("");
+
+  // Fetch all categories to build the cascade
+  const { data: allCategories = [] } = useQuery({
+    queryKey: ['all-categories-form', currentCompanyId],
+    queryFn: async () => {
+        if(!currentCompanyId) return [];
+        const { data } = await supabase
+            .from(TABLES.CATEGORIES)
+            .select('*')
+            .eq('hub_company_id', currentCompanyId)
+            .eq('is_active', true);
+        return data || [];
+    },
+    enabled: !!currentCompanyId
+  });
+
+  const macroCategories = allCategories.filter((c: any) => !c.parent_id);
+  const subCategories = allCategories.filter((c: any) => c.parent_id === macroCategory);
+
+  const handleAddTag = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && currentTag.trim()) {
+        e.preventDefault(); // Prevent form submission
+        if (!tags.includes(currentTag.trim())) {
+            setTags([...tags, currentTag.trim()]);
+        }
+        setCurrentTag("");
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(t => t !== tagToRemove));
+  };
+
   useEffect(() => {
     if (editingProduct && isOpen) {
       setFormData({
@@ -84,71 +124,50 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
          net_weight: "", gross_weight: "", ncm: "", supplier_code: "",
          is_active: true
       });
+      setTags([]);
+      setMacroCategory("");
+      setSubCategory("");
     }
   }, [isOpen, editingProduct]);
 
+  // Effect to find macro/sub when editing
+  useEffect(() => {
+    if (editingProduct && allCategories.length > 0) {
+        if (editingProduct.tags && Array.isArray(editingProduct.tags)) {
+            setTags(editingProduct.tags);
+        }
+
+        const catId = editingProduct.category_id;
+        if (catId) {
+            const cat = allCategories.find((c: any) => c.id === catId);
+            if (cat) {
+                if (cat.parent_id) {
+                    setMacroCategory(cat.parent_id);
+                    setSubCategory(cat.id);
+                } else {
+                    setMacroCategory(cat.id);
+                    setSubCategory("");
+                }
+            }
+        }
+    }
+  }, [editingProduct, allCategories]);
+
+  // ... inside component
   const upsertMutation = useMutation({
     mutationFn: async (data: any) => {
       if (!currentCompanyId) throw new Error("Empresa não definida");
-
-      const payload: any = {
-        hub_company_id: currentCompanyId,
-        name: data.name,
-        sku: data.sku,
-        category_id: data.categoryId || null,
-        description: data.description,
-        sale_price: data.sale_price ? parseFloat(data.sale_price) : 0,
-        cost_price: data.cost_price ? parseFloat(data.cost_price) : 0,
-        material: data.material,
-        finish: data.finish,
-        unit_of_measure: data.unit_of_measure,
-        height: data.height ? parseFloat(data.height) : null,
-        width: data.width ? parseFloat(data.width) : null,
-        length: data.length ? parseFloat(data.length) : null,
-        net_weight: data.net_weight ? parseFloat(data.net_weight) : null,
-        gross_weight: data.gross_weight ? parseFloat(data.gross_weight) : null,
-        supplier_code: data.supplier_code,
-        is_active: data.is_active
+      
+      const prepareData = {
+          ...data,
+          tags,
+          category_id: subCategory || macroCategory || null
       };
 
-      let result;
-      if (editingProduct?.id) {
-         // Update
-         const { data: updateRes, error: updateError } = await supabase
-           
-           .from(TABLES.CATALOG_ITEMS)
-           .update(payload)
-           .eq('id', editingProduct.id)
-           .select()
-           .single();
-         if (updateError) throw updateError;
-         result = updateRes;
-      } else {
-         // Insert
-         const { data: insertRes, error: insertError } = await supabase
-           
-           .from(TABLES.CATALOG_ITEMS)
-           .insert([payload])
-           .select()
-           .single();
-         if (insertError) throw insertError;
-         result = insertRes;
-      }
-      
-      // Update Fiscal Extension
-      if (data.ncm) { // Only if NCM provided for now
-          const { error: fiscalError } = await supabase
-            
-            .from(TABLES.CATALOG_FISCAL)
-            .upsert({ 
-                id: result.id, 
-                ncm: data.ncm 
-            });
-          if (fiscalError) console.error("Erro ao salvar dados fiscais", fiscalError);
-      }
-
-      return result;
+      return await stockRepository.upsertProduct(currentCompanyId, prepareData, editingProduct?.id);
     },
+
+
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
       toast({ title: "Sucesso", description: "Produto salvo com sucesso." });
@@ -249,6 +268,57 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
                                 onChange={e => setFormData({...formData, finish: e.target.value})} 
                             />
                         </div>
+
+                        {/* CATEGORY CASCADING SELECT */}
+                        <div>
+                             <Label>Macro Categoria</Label>
+                             <Select 
+                                value={macroCategory} 
+                                onValueChange={v => { setMacroCategory(v); setSubCategory(""); }}
+                             >
+                                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                <SelectContent>
+                                    {macroCategories.map((c: any) => (
+                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div>
+                             <Label>Sub Categoria</Label>
+                             <Select 
+                                value={subCategory} 
+                                onValueChange={v => setSubCategory(v)}
+                                disabled={!macroCategory || subCategories.length === 0}
+                             >
+                                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                <SelectContent>
+                                    {subCategories.map((c: any) => (
+                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {/* TAGS INPUT */}
+                        <div className="col-span-2">
+                             <Label>Tags (Tecle Enter para adicionar)</Label>
+                             <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-background min-h-[42px]">
+                                {tags.map(tag => (
+                                    <Badge key={tag} variant="secondary" className="gap-1">
+                                        {tag}
+                                        <X className="h-3 w-3 cursor-pointer hover:text-destructive" onClick={() => removeTag(tag)} />
+                                    </Badge>
+                                ))}
+                                <Input 
+                                    className="flex-1 bg-transparent border-none shadow-none outline-none min-w-[120px] text-sm h-auto p-0 focus-visible:ring-0"
+                                    placeholder={tags.length === 0 ? "Ex: MDF, Puxador, 15mm..." : ""}
+                                    value={currentTag}
+                                    onChange={e => setCurrentTag(e.target.value)}
+                                    onKeyDown={handleAddTag}
+                                />
+                             </div>
+                        </div>
                         
                         <div className="col-span-2">
                             <Label>Descrição</Label>
@@ -326,7 +396,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
 
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" type="button" onClick={onClose}>Cancelar</Button>
-            <Button type="submit">Salvar Item</Button>
+            <Button type="submit" className="bg-gradient-brand text-primary-foreground border-0 hover:opacity-90">Salvar Item</Button>
           </div>
         </form>
       </DialogContent>

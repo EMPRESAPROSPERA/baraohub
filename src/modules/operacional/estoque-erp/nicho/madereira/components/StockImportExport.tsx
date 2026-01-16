@@ -1,5 +1,5 @@
 import { Button } from "@/core/ui/library/button";
-import { Download, Upload, MoreVertical } from "lucide-react";
+import { Download, Upload, MoreVertical, Settings2 } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
@@ -12,17 +12,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuLabel,
 } from "@/core/ui/library/dropdown-menu";
 
 interface StockImportExportProps {
   companyId: string;
   companyCode?: string | null;
   products: any[];
+  onConfigureColumns?: () => void;
+  hasActiveChanges?: boolean;
 }
 
-export const StockImportExport = ({ companyId, companyCode, products }: StockImportExportProps) => {
+export const StockImportExport = ({ companyId, companyCode, products, onConfigureColumns, hasActiveChanges }: StockImportExportProps) => {
   const { toast } = useToast();
   const [isImporting, setIsImporting] = useState(false);
+  // ... existing code ...
+
   const isMadereira = companyCode === 'MADEIRAS';
   const isMoveis = companyCode === 'MOVEIS';
 
@@ -406,15 +411,30 @@ export const StockImportExport = ({ companyId, companyCode, products }: StockImp
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="outline"
-          size="sm"
-          className="h-7 w-7 p-0"
+          variant="ghost"
+          size="icon"
+          className={`h-8 w-8 p-0 rounded-full border border-transparent hover:border-border/30 relative transition-colors
+            ${hasActiveChanges 
+              ? 'bg-gradient-brand text-primary-foreground shadow-sm' 
+              : 'hover:bg-muted/50 dark:hover:bg-muted/30 dark:bg-transparent dark:data-[state=open]:bg-transparent'
+            }`}
           title="Mais opções"
         >
-          <MoreVertical className="h-3.5 w-3.5" />
+          <MoreVertical className={`h-4 w-4 ${hasActiveChanges ? 'text-primary-foreground' : 'text-muted-foreground dark:text-white'}`} />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-56">
+        {onConfigureColumns && (
+            <>
+                <DropdownMenuLabel>Visualização</DropdownMenuLabel>
+                <DropdownMenuItem onClick={onConfigureColumns} className="cursor-pointer">
+                  <Settings2 className="h-4 w-4 mr-2" />
+                  Configurar Colunas
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+            </>
+        )}
+        <DropdownMenuLabel>Dados</DropdownMenuLabel>
         <DropdownMenuItem onClick={handleDownloadTemplate} className="cursor-pointer">
           <Download className="h-4 w-4 mr-2" />
           Baixar Template

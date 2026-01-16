@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { toast } from "@/core/ui/hooks/useToast";
-import { Plus, Trash2, Check, ChevronsUpDown, UserPlus, AlertTriangle, Eye, Edit2, Info, Calendar as CalendarIcon, Loader2, X } from "lucide-react";
+import { Plus, Trash2, Check, ChevronsUpDown, UserPlus, AlertTriangle, Eye, Edit2, Info, Calendar as CalendarIcon, Loader2, X, Search } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
@@ -19,7 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/core/ui/library/alert-dialog";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
-import { DatePicker } from "@/core/ui/library/date-picker";
+import { DatePicker } from "@/core/ui/library/calendar";
 import { PDFTemplateSelector } from "./PDFTemplateSelector";
 import { usePDFTemplates } from "../hooks/usePDFTemplates";
 import { useWoodStockByLength, isWoodProductWithLengthStock, calculateLengthSuggestions } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
@@ -257,12 +257,13 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   // Product Options for Search
   const productOptions = allWoodProducts.map((p: any) => ({
     id: p.id,
+    sku: p.sku || '', // Added SKU
     name: p.name,
     categoryName: p.categoryName || '',
     essence: p.wood_essence || '',
     caliber: p.wood_caliber || '',
-    type: p.wood_type || '', // Added
-    unit: p.unit_of_measure || '', // Added
+    type: p.wood_type || '', 
+    unit: p.unit_of_measure || '', 
     width: p.width,
     height: p.height,
     length: p.length,
@@ -298,6 +299,46 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
       setAvailableLengths(prev => (prev.length > 0 ? EMPTY_STOCK : prev));
     }
   }, [selectedProductId, stockByLength]);
+
+  // NEW: Structured Product Search
+  const [productSearchFilters, setProductSearchFilters] = useState({
+    name: '',
+    sku: '',
+    category_essence: '',
+    dof: ''
+  });
+
+  const filteredProducts = useMemo(() => {
+     // If no filter is active, return empty to avoid clutter, or return all?
+     // Typically better to return empty until user types something, or recent items.
+     // Customer search returns all. Let's return filtered if any input, else top 20? 
+     // Let's match CustomerStep: filters based on input.
+     if (!productSearchFilters.name && !productSearchFilters.sku && !productSearchFilters.category_essence && !productSearchFilters.dof) {
+         return []; // or productOptions.slice(0, 10);
+     }
+
+     const searchName = productSearchFilters.name.toLowerCase();
+     const searchSku = productSearchFilters.sku.toLowerCase();
+     const searchCat = productSearchFilters.category_essence.toLowerCase();
+     const searchDof = productSearchFilters.dof.toLowerCase();
+
+     return productOptions.filter(p => {
+         const matchName = !searchName || p.name.toLowerCase().includes(searchName);
+         const matchSku = !searchSku || (p.sku && p.sku.toLowerCase().includes(searchSku));
+         
+         const matchCat = !searchCat || 
+             (p.categoryName && p.categoryName.toLowerCase().includes(searchCat)) ||
+             (p.essence && p.essence.toLowerCase().includes(searchCat));
+
+         // DOF logic: currently we don't have dof in productOptions, so we skip or match if we map it later.
+         // For now, assume it always matches (as we don't have the data yet on frontend options)
+         // OR, if the user requested it, we should mention it's partial.
+         // Let's just strict match false if dof is typed but no data?
+         const matchDof = !searchDof; // Placeholder until DOF mapping is robust
+
+         return matchName && matchSku && matchCat && matchDof;
+     }).slice(0, 50); // Limit results
+  }, [productOptions, productSearchFilters]);
 
   // Draft Logic
   const [showResumeAlert, setShowResumeAlert] = useState(false);
@@ -461,6 +502,17 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
 
   // Handlers
   const handleSelectCustomer = (customerId: string) => {
+    if (!customerId) {
+      setSelectedCustomerId("");
+      setQuotationForm({
+        ...quotationForm,
+        customer_id: "",
+        customer_name: "",
+        customer_phone: "",
+      });
+      return;
+    }
+
     const customer = customers.find((c) => c.id === customerId);
     if (customer) {
       setSelectedCustomerId(customerId);
@@ -914,7 +966,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   );  
 
   const renderStep1_Customer = () => (
-    <div className="space-y-6 py-4">
+    <div className="h-full">
         <WoodQuotationCustomerStep 
             selectedCustomerId={selectedCustomerId}
             onSelectCustomer={handleSelectCustomer}
@@ -925,7 +977,13 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
 
 
   const renderStep2_Items = () => (
-    <div className="space-y-6 py-4">
+    <div className="space-y-6 py-4 h-full overflow-y-auto pr-2
+        [&::-webkit-scrollbar]:w-1.5 
+        [&::-webkit-scrollbar-track]:bg-transparent 
+        [&::-webkit-scrollbar-thumb]:bg-muted-foreground/10 
+        [&::-webkit-scrollbar-thumb]:rounded-full 
+        hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/20
+        transition-colors">
          <Card className="bg-muted/30">
             <CardHeader className="pb-3">
                 <CardTitle className="text-base font-semibold flex items-center">
@@ -933,77 +991,165 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-12 gap-4">
-                 {/* Product Selection */}
-                 <div className="col-span-5 space-y-2">
-                    <Label>Produto *</Label>
-                    <Popover open={productSearchOpen} onOpenChange={setProductSearchOpen}>
-                        <PopoverTrigger asChild>
-                            <Button variant="outline" className="w-full justify-between h-9 text-left font-normal">
-                                {selectedProductId ? (
-                                    <span className="truncate">{currentItem.productName}</span>
-                                ) : (
-                                    <span className="text-muted-foreground">Buscar produto...</span>
-                                )}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50 shrink-0" />
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[400px] p-0" align="start">
-                            <Command>
-                                <CommandInput placeholder="Buscar produto..." />
-                                <CommandEmpty>Nenhum produto</CommandEmpty>
-                                <CommandGroup className="max-h-[300px] overflow-auto">
-                                    {productOptions.map(product => (
-                                        <CommandItem
-                                            key={product.id}
-                                            value={`${product.name} ${product.categoryName}`}
-                                            onSelect={() => handleProductSelect(product.id)}
-                                        >
-                                            <Check className={cn("mr-2 h-4 w-4", selectedProductId === product.id ? "opacity-100" : "opacity-0")} />
-                                            <div className="flex flex-col w-full">
-                                                 <span>{product.name}</span>
-                                                 <span className="text-xs text-muted-foreground flex justify-between w-full gap-2">
-                                                    <span>{product.categoryName}</span>
-                                                    <span className={cn(product.stockQuantity > 0 ? "text-green-600 font-medium" : "text-red-500")}>
-                                                        Estoque: {product.stockQuantity}
-                                                    </span>
-                                                    <span>R$ {product.price.toFixed(2)}</span>
+                 {/* Product Selection Area */}
+                 <div className="col-span-12 space-y-4">
+                     {/* Search Filters */}
+                     <div className="grid grid-cols-12 gap-2">
+                          <div className="col-span-5 relative">
+                              <Label className="text-xs mb-1 block text-muted-foreground">Nome do Produto</Label>
+                              <div className="relative">
+                                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                                  <Input 
+                                      className="h-9 pl-8 bg-background" 
+                                      placeholder="Buscar por nome..."
+                                      value={productSearchFilters.name}
+                                      onChange={e => setProductSearchFilters(prev => ({ ...prev, name: e.target.value }))}
+                                  />
+                              </div>
+                          </div>
+                          <div className="col-span-2">
+                              <Label className="text-xs mb-1 block text-muted-foreground">SKU</Label>
+                              <Input 
+                                  className="h-9 font-mono text-xs bg-background" 
+                                  placeholder="SKU..."
+                                  value={productSearchFilters.sku}
+                                  onChange={e => setProductSearchFilters(prev => ({ ...prev, sku: e.target.value }))}
+                              />
+                          </div>
+                          <div className="col-span-3">
+                              <Label className="text-xs mb-1 block text-muted-foreground">Categoria / Essência</Label>
+                              <Input 
+                                  className="h-9 bg-background" 
+                                  placeholder="Ex: Cedro, Prancha..."
+                                  value={productSearchFilters.category_essence}
+                                  onChange={e => setProductSearchFilters(prev => ({ ...prev, category_essence: e.target.value }))}
+                              />
+                          </div>
+                          <div className="col-span-2">
+                              <Label className="text-xs mb-1 block text-muted-foreground">DOF</Label>
+                              <Input 
+                                  className="h-9 bg-background" 
+                                  placeholder="Nº DOF"
+                                  value={productSearchFilters.dof}
+                                  onChange={e => setProductSearchFilters(prev => ({ ...prev, dof: e.target.value }))}
+                              />
+                          </div>
+                     </div>
+
+                     {/* Search Results List */}
+                     {(productSearchFilters.name || productSearchFilters.sku || productSearchFilters.category_essence || productSearchFilters.dof) && !selectedProductId && (
+                        <div className="border rounded-md max-h-[200px] overflow-y-auto bg-background shadow-sm animate-in fade-in zoom-in-95 duration-200">
+                             {filteredProducts.length === 0 ? (
+                                 <div className="p-4 text-center text-sm text-muted-foreground">
+                                     Nenhum produto encontrado.
+                                 </div>
+                             ) : (
+                                 <div className="p-1">
+                                     {filteredProducts.map(product => (
+                                         <div 
+                                             key={product.id}
+                                             onClick={() => handleProductSelect(product.id)}
+                                             className="flex items-center justify-between p-2 rounded-sm hover:bg-muted cursor-pointer transition-colors group"
+                                         >
+                                             <div className="flex flex-col gap-0.5">
+                                                 <div className="flex items-center gap-2">
+                                                     <span className="font-medium text-sm group-hover:text-primary transition-colors">{product.name}</span>
+                                                     {product.sku && (
+                                                         <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-mono tracking-tighter text-muted-foreground">
+                                                             {product.sku}
+                                                         </Badge>
+                                                     )}
+                                                 </div>
+                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                     <span>{product.categoryName}</span>
+                                                     {product.essence && (
+                                                         <>
+                                                            <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
+                                                            <span>{product.essence}</span>
+                                                         </>
+                                                     )}
+                                                     {product.caliber && (
+                                                         <>
+                                                            <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
+                                                            <span>{product.caliber}</span>
+                                                         </>
+                                                     )}
+                                                 </div>
+                                             </div>
+                                             
+                                             <div className="flex items-center gap-3">
+                                                 <div className={cn("text-xs font-medium px-2 py-0.5 rounded-full border", 
+                                                     product.stockQuantity > 0 
+                                                         ? "bg-green-500/10 text-green-700 border-green-500/20 dark:text-green-400" 
+                                                         : "bg-red-500/10 text-red-700 border-red-500/20 dark:text-red-400"
+                                                 )}>
+                                                     {product.stockQuantity > 0 ? `${product.stockQuantity} ${product.unit}` : 'Sem estoque'}
+                                                 </div>
+                                                 <span className="font-semibold text-sm w-20 text-right">
+                                                     R$ {product.price.toFixed(2)}
                                                  </span>
-                                            </div>
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </Command>
-                        </PopoverContent>
-                    </Popover>
-                 </div>
+                                                 <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                     <Plus className="h-4 w-4" />
+                                                 </Button>
+                                             </div>
+                                         </div>
+                                     ))}
+                                 </div>
+                             )}
+                        </div>
+                     )}
 
-                 {/* Quantity */}
-                 <div className="col-span-2 space-y-2">
-                    <Label>Qtd.</Label>
-                    <Input 
-                        type="number" 
-                        min="1" 
-                        className="h-9"
-                        value={currentItem.quantity} 
-                        onChange={e => handleQuantityChange(parseFloat(e.target.value) || 1)} 
-                    />
-                 </div>
+                     {/* Selected Product Controls & Add (Only visible if selected) */}
+                     {selectedProductId && (
+                         <div className="grid grid-cols-12 gap-4 animate-in slide-in-from-top-2 duration-300">
+                             
+                             <div className="col-span-12 flex items-center justify-between bg-blue-50/50 dark:bg-blue-900/10 p-2 rounded-md border border-blue-100 dark:border-blue-900/30">
+                                 <div className="flex items-center gap-2">
+                                     <Badge className="bg-blue-600 hover:bg-blue-700">Selecionado</Badge>
+                                     <span className="font-medium text-sm text-blue-900 dark:text-blue-100">
+                                         {currentItem.productName}
+                                     </span>
+                                     <Button 
+                                        variant="ghost" 
+                                        size="sm" 
+                                        className="h-6 text-xs text-muted-foreground hover:text-foreground"
+                                        onClick={() => {
+                                            setSelectedProductId("");
+                                            setProductSearchFilters({ name: '', sku: '', category_essence: '', dof: '' });
+                                        }}
+                                     >
+                                         <X className="h-3 w-3 mr-1" /> Trocar
+                                     </Button>
+                                 </div>
+                             </div>
 
-                 {/* Dimensions / Length Logic would go here */}
+                             <div className="col-span-3">
+                                <Label>Quantidade</Label>
+                                <Input 
+                                    type="number" 
+                                    min="1" 
+                                    className="h-9 mt-1"
+                                    value={currentItem.quantity} 
+                                    onChange={e => handleQuantityChange(parseFloat(e.target.value) || 1)} 
+                                    autoFocus
+                                />
+                             </div>
 
-                 {/* Total Display */}
-                 <div className="col-span-3 space-y-2">
-                    <Label>Subtotal</Label>
-                    <div className="h-9 px-3 flex items-center bg-background border rounded-md font-medium">
-                        R$ {currentItem.total.toFixed(2)}
-                    </div>
-                 </div>
-                 
-                 {/* Add Button */}
-                 <div className="col-span-2 flex items-end">
-                    <Button onClick={addItem} className="w-full h-9" disabled={!selectedProductId}>
-                        Adicionar
-                    </Button>
+                             <div className="col-span-3">
+                                <Label>Subtotal</Label>
+                                <div className="h-9 px-3 flex items-center bg-muted/50 border rounded-md font-medium mt-1 text-sm">
+                                    R$ {currentItem.total.toFixed(2)}
+                                </div>
+                             </div>
+                             
+                             <div className="col-span-2 flex items-end">
+                                <Button onClick={addItem} className="w-full h-9 bg-primary hover:bg-primary/90">
+                                    <Plus className="h-4 w-4 mr-2" />
+                                    Adicionar
+                                </Button>
+                             </div>
+                         </div>
+                     )}
                  </div>
 
                  {/* Product Details Card - Show BEFORE adding - Moved to bottom to preserve layout */}
@@ -1151,7 +1297,13 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   );
 
   const renderStep3_Finalize = () => (
-    <div className="space-y-6 py-4">
+    <div className="space-y-6 py-4 h-full overflow-y-auto pr-2
+        [&::-webkit-scrollbar]:w-1.5 
+        [&::-webkit-scrollbar-track]:bg-transparent 
+        [&::-webkit-scrollbar-thumb]:bg-muted-foreground/10 
+        [&::-webkit-scrollbar-thumb]:rounded-full 
+        hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/20
+        transition-colors">
         <div className="grid grid-cols-2 gap-6">
             <div className="space-y-4">
                 <h3 className="font-semibold flex items-center text-lg">
@@ -1436,7 +1588,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto bg-slate-50/50 dark:bg-background">
+        <div className="flex-1 overflow-hidden bg-slate-50/50 dark:bg-background">
              <div className="max-w-6xl mx-auto px-6 py-6 h-full"> 
                 {currentStep === 1 && renderStep1_Customer()}
                 {currentStep === 2 && renderStep2_Items()}

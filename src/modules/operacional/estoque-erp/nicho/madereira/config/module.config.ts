@@ -7,7 +7,7 @@ import { ModuleConfig } from '@/core/systems/module-loader';
 import { estoqueMenuConfig } from './menu.config';
 import { estoqueSettingsConfig } from './settings.config';
 
-const EstoquePage = lazy(() => import('../pages/EstoquePage'));
+const EstoquePage = lazy(() => import('../pages/Estoque'));
 
 export const estoqueModuleConfig: ModuleConfig = {
   id: 'estoque',
@@ -27,12 +27,65 @@ export const estoqueModuleConfig: ModuleConfig = {
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true
+    },
+    {
+      path: '/estoque/catalogo',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    {
+      path: '/estoque/catalogo/produtos',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    {
+      path: '/estoque/catalogo/categorias',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    {
+      path: '/estoque/catalogo/tags',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    // Estoque Operation Routes
+    {
+      path: '/estoque/dof',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    {
+      path: '/estoque/entrada',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    {
+      path: '/estoque/saida',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    {
+      path: '/estoque/movimentacoes',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
+    },
+    {
+      path: '/estoque/inventario',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
     }
   ],
 
-  
   featureFlag: 'lumber.estoque',
-
   
   menu: estoqueMenuConfig,
   settings: estoqueSettingsConfig,
@@ -41,4 +94,3 @@ export const estoqueModuleConfig: ModuleConfig = {
 };
 
 export default estoqueModuleConfig;
-

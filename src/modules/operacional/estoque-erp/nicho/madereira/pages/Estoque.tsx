@@ -1,24 +1,27 @@
 import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, 
   Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, 
   Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight, ArrowUpDown, 
-  ArrowUp, ArrowDown 
+  ArrowUp, ArrowDown, Search, Settings2, LayoutDashboard, BookOpen, Boxes, ClipboardList
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
 
 import { useMadeirasParaDof } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof";
 // import ProductForm from "@/modules/operacional/estoque-erp/nicho/madereira/components/ProductForm";
 import { CatalogForm } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CatalogForm";
+import { StockDashboard } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockDashboard";
 import { CatalogList } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CatalogList";
+import { CatalogSettings, ColumnConfig, DEFAULT_COLUMNS } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CatalogSettings";
 import { useCatalogItems } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useCatalogItems";
 import { StockImportExport } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockImportExport";
 import { StockEntryPage } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockEntryPage";
@@ -27,6 +30,7 @@ import { StockMovementsTable } from "@/modules/operacional/estoque-erp/nicho/mad
 import { WoodStockByLengthTable } from "@/modules/operacional/estoque-erp/nicho/madereira/components/WoodStockByLengthTable";
 import { MadeirasManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/MadeirasManager";
 import { CategoryManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CategoryManager";
+import { stockRepository } from "@/modules/operacional/estoque-erp/nicho/madereira/repositories/StockRepository";
 
 import { DofLotesPage } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesPage";
 import { CreateDofLoteDialogRefactored } from "@/modules/operacional/estoque/nicho/madereira/components/dof/CreateDofLoteDialogRefactored";
@@ -38,6 +42,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Switch } from "@/core/ui/library/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
@@ -45,7 +50,7 @@ import { useSidebar } from "@/core/ui/library/sidebar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/core/ui/library/alert-dialog";
 import { toast } from "sonner";
 
-const Estoque = () => {
+const EstoqueContent = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [movements] = useState([]);
@@ -55,9 +60,78 @@ const Estoque = () => {
   
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const { open: isSidebarOpen } = useSidebar();
+  
+  // Rebuild Verification Comment
+  const location = useLocation();
+  // const [searchParams, setSearchParams] = useSearchParams();
+  // const currentTab = searchParams.get('tab') || 'produtos';
+  
+  // State for Tabs controlled by URL Path
+  const [currentMainTab, setCurrentMainTab] = useState(() => {
+    if (location.pathname.includes('/dashboard')) return 'dashboard';
+    if (location.pathname.includes('/inventario')) return 'inventario';
+    if (location.pathname.includes('/dof') || location.pathname.includes('/entrada') || location.pathname.includes('/saida')) return 'estoque';
+    return 'catalogo';
+  });
+  const [currentCatalogoTab, setCurrentCatalogoTab] = useState('produtos');
+  const [currentStockTab, setCurrentStockTab] = useState('dof');
+
+  // Sync Tab with URL Path
+  useEffect(() => {
+    const path = location.pathname;
+    console.log('[Estoque] 📍 URL Changed:', path);
+    console.log('[Estoque] Current Tab State before update:', currentMainTab);
+    
+    // Dashboard
+    if (path.includes('/dashboard')) {
+      setCurrentMainTab('dashboard');
+    }
+    // Catalogo Group
+    else if (path.includes('/catalogo/categorias')) {
+      console.log('[Estoque] Setting tab to catalogo > categorias');
+      setCurrentMainTab('catalogo');
+      setCurrentCatalogoTab('categorias');
+    } else if (path.includes('/catalogo/tags')) {
+      console.log('[Estoque] Setting tab to catalogo > tags');
+      setCurrentMainTab('catalogo');
+      setCurrentCatalogoTab('tags');
+    } else if (path.includes('/catalogo/produtos')) {
+      console.log('[Estoque] Setting tab to catalogo > produtos');
+      setCurrentMainTab('catalogo');
+      setCurrentCatalogoTab('produtos');
+    } else if (path.includes('/catalogo')) {
+       // Legacy Fallback -> Redirect if needed, but for now just set tab
+       console.log('[Estoque] Strict path fallback for catalogo');
+       setCurrentMainTab('catalogo');
+       setCurrentCatalogoTab('produtos');
+      
+    // Estoque Group
+    } else if (path.includes('/dof')) {
+      setCurrentMainTab('estoque');
+      setCurrentStockTab('dof');
+    } else if (path.includes('/entrada')) {
+      setCurrentMainTab('estoque');
+      setCurrentStockTab('entrada');
+    } else if (path.includes('/saida')) {
+      setCurrentMainTab('estoque');
+      setCurrentStockTab('saida');
+    } else if (path.includes('/movimentacoes')) {
+      setCurrentMainTab('estoque');
+      setCurrentStockTab('movimentacoes');
+    
+    // Outros
+    } else if (path.includes('/inventario')) {
+      setCurrentMainTab('inventario');
+    } else if (path.includes('/estoque') && path === '/estoque') {
+       // Default main route -> Redirects to catalogo usually, or treats as catalogo
+       setCurrentMainTab('catalogo');
+       setCurrentCatalogoTab('produtos');
+    }
+  }, [location.pathname]);
 
   // Usar companyCode diretamente do hook useCompanyScope
   const isMadereira = companyData.companyCode === COMPANY_CODES.MADEIRAS;
+  const [isColumnSettingsOpen, setIsColumnSettingsOpen] = useState(false);
   
   // Debug log para verificar empresa
   useEffect(() => {
@@ -76,7 +150,11 @@ const Estoque = () => {
   const [search, setSearch] = useState('');
   const [essence, setEssence] = useState('');
   const [caliber, setCaliber] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState(''); // Legacy/Internal used
+  const [macroCategoryFilter, setMacroCategoryFilter] = useState('');
+  const [subCategoryFilter, setSubCategoryFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+
   const [unitFilter, setUnitFilter] = useState(''); // Filtro por unidade
   const [onlyDofMadeiras, setOnlyDofMadeiras] = useState(false); // Filtro para mostrar apenas madeiras que precisam de DOF
   const [sortColumn, setSortColumn] = useState<string | null>(null); // Coluna atual de ordenação
@@ -94,17 +172,6 @@ const Estoque = () => {
   const effectiveCompanyId = companyData.companyId;
 
   // Buscar categorias
-  const { data: productsResult = { items: [], count: 0 }, isLoading, refetch } = useCatalogItems(effectiveCompanyId, {
-    page,
-    pageSize,
-    search: debouncedSearch,
-    essence,
-    caliber: debouncedCaliber,
-    categoryId: categoryFilter,
-    unit: unitFilter,
-    onlyDof: onlyDofMadeiras
-  });
-
   const { data: categories = [] } = useQuery({
     queryKey: ['product-categories', effectiveCompanyId],
     queryFn: async () => {
@@ -124,6 +191,32 @@ const Estoque = () => {
     },
     enabled: !!effectiveCompanyId
   });
+
+  // Buscar categorias
+  // Derived category filter logic
+  const effectiveCategoryFilter = useMemo(() => {
+    if (subCategoryFilter) return subCategoryFilter;
+    if (macroCategoryFilter) {
+      // Find all children
+      const children = categories.filter((c: any) => c.parent_id === macroCategoryFilter).map((c: any) => c.id);
+      return [macroCategoryFilter, ...children];
+    }
+    return '';
+  }, [macroCategoryFilter, subCategoryFilter, categories]);
+
+  // Buscar categorias
+  const { data: productsResult = { items: [], count: 0 }, isLoading, refetch } = useCatalogItems(effectiveCompanyId, {
+    page,
+    pageSize,
+    search: debouncedSearch,
+    essence,
+    caliber: debouncedCaliber,
+    categoryId: effectiveCategoryFilter, // Pass array or string
+    unit: unitFilter,
+    onlyDof: onlyDofMadeiras,
+    tags: tagFilter
+  });
+
 
   // Buscar madeiras que devem aparecer no DOF (mostrar_no_dof = true)
   const { data: madeirasParaDof = [], isLoading: isLoadingMadeiras } = useMadeirasParaDof();
@@ -167,15 +260,44 @@ const Estoque = () => {
 
   
   // Função para ordenar produtos
+  // Column Config State
+  const [catalogColumns, setCatalogColumns] = useState<ColumnConfig[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('catalog-columns-config-v1');
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error("Failed to parse columns config", e);
+        }
+      }
+    }
+    return DEFAULT_COLUMNS;
+  });
+
+  const handleSaveColumns = (newCols: ColumnConfig[]) => {
+    setCatalogColumns(newCols);
+    localStorage.setItem('catalog-columns-config-v1', JSON.stringify(newCols));
+  };
+
   const handleSort = (column: string) => {
     if (sortColumn === column) {
-      // Se já está ordenando por essa coluna, inverte a direção
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      if (sortDirection === 'asc') {
+         setSortDirection('desc');
+      } else {
+         // Cycle to off
+         setSortColumn(null);
+         setSortDirection('asc'); 
+      }
     } else {
-      // Se é uma nova coluna, ordena em ordem ascendente
       setSortColumn(column);
       setSortDirection('asc');
     }
+  };
+
+  const handleEditProduct = (product: any) => {
+      setEditingProduct(product);
+      setIsProductFormOpen(true);
   };
 
   // Produtos já estão processados com joins de madeira e categoria e ordenados
@@ -200,38 +322,29 @@ const Estoque = () => {
             bValue = b.name || '';
             break;
           case 'category':
-            aValue = a.categoryName || '';
-            bValue = b.categoryName || '';
+            aValue = a.category_name || '';
+            bValue = b.category_name || '';
             break;
-          case 'essence':
-            aValue = a.woodEssence || '';
-            bValue = b.woodEssence || '';
+          case 'material':
+            aValue = a.material || '';
+            bValue = b.material || '';
             break;
-          case 'caliber':
-            aValue = a.woodCaliber || '';
-            bValue = b.woodCaliber || '';
+          case 'current_quantity':
+            aValue = a.current_quantity || 0;
+            bValue = b.current_quantity || 0;
             break;
-          case 'stock':
-            aValue = a.currentStock || 0;
-            bValue = b.currentStock || 0;
-            break;
-          case 'minStock':
-            aValue = a.minStock || 0;
-            bValue = b.minStock || 0;
-            break;
-          case 'cost':
+          case 'costPrice':
             aValue = a.costPrice || 0;
             bValue = b.costPrice || 0;
             break;
-          case 'price':
+          case 'sellPrice':
             aValue = a.sellPrice || 0;
             bValue = b.sellPrice || 0;
             break;
-          case 'status':
-            aValue = a.isActive ? 1 : 0;
-            bValue = b.isActive ? 1 : 0;
-            break;
           default:
+            // Generic fallback for simple string fields like supplier_code, ncm
+            aValue = (a as any)[sortColumn] || '';
+            bValue = (b as any)[sortColumn] || '';
             return 0;
         }
         
@@ -367,488 +480,472 @@ const Estoque = () => {
     }).format(value);
   };
 
-  const criticalProducts = products.filter(p => p.currentStock <= p.minStock);
-  const totalCostValue = products.reduce((sum, p) => sum + (p.costPrice * p.currentStock), 0);
-  const totalSellValue = products.reduce((sum, p) => sum + (p.sellPrice * p.currentStock), 0);
-
+  // Dashboard Stats (Real Data from Hub)
+  const { data: dashboardStats } = useQuery({
+    queryKey: ['stock-dashboard-stats', effectiveCompanyId],
+    queryFn: async () => {
+        if (!effectiveCompanyId) return null;
+        return await stockRepository.getDashboardStats(effectiveCompanyId);
+    },
+    enabled: !!effectiveCompanyId
+  });
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" className="h-8" onClick={() => navigate('/home')}>
-            <ArrowLeft className="h-4 w-4 mr-1.5" />
-            <span className="text-xs">Voltar</span>
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold">Estoque & Produtos</h1>
-            <p className="text-muted-foreground">Gerencie produtos e movimentações de estoque</p>
-          </div>
-        </div>
-        <div className="flex gap-2 items-center">
-          {isAdmin && companies.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-              <Select
-                value={companyData.companyId || ""}
-                onValueChange={(value) => {
-                  setCompanyId(value);
-                  setPage(1); // Reset página ao mudar empresa
-                }}
-              >
-                <SelectTrigger className="w-[200px] h-8 text-xs">
-                  <SelectValue placeholder="Selecione empresa" />
-                </SelectTrigger>
-                <SelectContent>
-                  {companies.map((company) => (
-                    <SelectItem key={company.id} value={company.id}>
-                      {company.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <Button 
-            variant={isInventoryVisible ? "default" : "outline"}
-            size="sm"
-            className="h-8 w-8 p-0"
-            onClick={() => {
-              setIsInventoryVisible(!isInventoryVisible);
-            }}
-            title="Inventário"
-          >
-            <BarChart3 className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* KPIs Summary - Design Unificado e Responsivo */}
-      {isInventoryVisible && (
-        <Card className={`${isSidebarOpen ? 'p-3 md:p-4' : 'p-4'} bg-gradient-to-br from-background to-muted/20 border-2`}>
-        <div className={`grid gap-3 ${
-          isSidebarOpen 
-            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5' 
-            : 'grid-cols-1 md:grid-cols-5'
-        }`}>
-          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
-            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex-shrink-0`}>
-              <Package className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Total Produtos</p>
-              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
-                {isLoading ? '...' : totalProducts}
-              </p>
-              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
-                {isLoading ? 'Carregando...' : `Exibindo ${products.length} de ${totalProducts}`}
-              </p>
-            </div>
-          </div>
-
-          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
-            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex-shrink-0`}>
-              <DollarSign className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Valor Estoque (Custo)</p>
-              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
-                {formatCurrency(totalCostValue)}
-              </p>
-              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
-                Custo total do estoque
-              </p>
-            </div>
-          </div>
-
-          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
-            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex-shrink-0`}>
-              <TrendingDown className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Valor Estoque (Venda)</p>
-              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
-                {formatCurrency(totalSellValue)}
-              </p>
-              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
-                Valor de venda do estoque
-              </p>
-            </div>
-          </div>
-
-          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-red-300/50 dark:border-red-700/50 hover:bg-background/80 transition-colors`}>
-            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex-shrink-0`}>
-              <AlertTriangle className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Estoque Crítico</p>
-              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-red-600 dark:text-red-400`}>
-                {criticalProducts.length}
-              </p>
-              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
-                Produtos abaixo do mínimo
-              </p>
-            </div>
-          </div>
-
-          <div className={`flex items-center ${isSidebarOpen ? 'gap-2 md:gap-3 p-2 md:p-3' : 'gap-3 p-3'} rounded-lg bg-background/50 border border-border/50 hover:bg-background/80 transition-colors`}>
-            <div className={`${isSidebarOpen ? 'p-1.5 md:p-2' : 'p-2'} rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex-shrink-0`}>
-              <BarChart3 className={isSidebarOpen ? 'h-4 w-4 md:h-5 md:w-5' : 'h-5 w-5'} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`${isSidebarOpen ? 'text-[10px] md:text-xs' : 'text-xs'} font-medium text-muted-foreground mb-0.5 truncate`}>Movimentações</p>
-              <p className={`${isSidebarOpen ? 'text-base md:text-lg' : 'text-lg'} font-bold text-foreground`}>
-                {movements.length}
-              </p>
-              <p className={`${isSidebarOpen ? 'text-[9px] md:text-[10px]' : 'text-[10px]'} text-muted-foreground mt-0.5 truncate`}>
-                Esta semana
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Seção de Metros Cúbicos por Essência */}
-        {showEssenceDashboard && (
-          <div className="mt-4 pt-4 border-t border-border/50">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-2 flex items-center gap-1.5">
-                <Package className="h-3.5 w-3.5" />
-                Metros Cúbicos por Essência
-              </span>
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
-            </div>
-            <Collapsible>
-              <CollapsibleTrigger asChild>
-                <Button variant="outline" size="sm" className="w-full mb-3 text-xs">
-                  <ChevronsUpDown className="h-3.5 w-3.5 mr-2" />
-                  {cubicMeterData.length === 0 ? 'Ver Essências Cadastradas' : `Ver ${cubicMeterData.length} Essências`}
+    <>
+      <div className="h-[calc(100vh-7rem)] bg-background mx-4 mb-4 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
+        {/* Content Area - Tabs control the view */}
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+          <Tabs value={currentMainTab} onValueChange={(val) => {
+            // Navigation Handler
+            if (val === 'dashboard') navigate('/estoque/dashboard');
+            else if (val === 'catalogo') navigate('/estoque/catalogo/produtos');
+            else if (val === 'estoque') navigate('/estoque/dof');
+            else if (val === 'inventario') navigate('/estoque/inventario');
+          }} className="flex flex-col h-full">
+            
+            {/* Tabs List within the Envelope - Sticky Top */}
+            <div className="flex-shrink-0 px-4 pt-3 pb-0 border-b border-border bg-muted/40 backdrop-blur-sm relative min-h-[60px] flex items-end justify-center z-10">
+              {/* Left: Back Button & Title */}
+              <div className="absolute left-4 top-1/2 -translate-y-[calc(50%-1px)] flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full h-8 w-8 hover:bg-muted/50"
+                  onClick={() => navigate(-1)}
+                  title="Voltar"
+                >
+                  <ArrowLeft className="h-5 w-5" />
                 </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                {cubicMeterData.length === 0 ? (
-                  <div className="text-center py-4">
-                    <p className="text-xs text-muted-foreground">
-                      Nenhuma essência cadastrada para DOF
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {cubicMeterData.map((item) => (
-                      <div key={item.id} className="flex justify-between items-center border-b pb-2 last:border-0">
-                        <div>
-                          <p className="text-sm font-medium">{item.essence}</p>
-                          {item.scientificName && (
-                            <p className="text-xs text-muted-foreground italic">
-                              {item.scientificName}
-                            </p>
-                          )}
-                          <p className="text-xs text-muted-foreground">
-                            {item.totalPieces} peças
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className={`text-sm font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
-                            {item.totalCubicMeters.toFixed(4)} m³
-                          </p>
-                          {item.totalCubicMeters === 0 && (
-                            <p className="text-xs text-orange-600">Sem estoque</p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CollapsibleContent>
-            </Collapsible>
-          </div>
-        )}
-      </Card>
-      )}
-
-      <Tabs defaultValue="produtos" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="produtos">Catálogo</TabsTrigger>
-          <TabsTrigger value="categorias">Categorias</TabsTrigger>
-          <TabsTrigger value="estoque">Estoque</TabsTrigger>
-          <TabsTrigger value="inventario">Inventário</TabsTrigger>
-          {isMadereira && (
-            <TabsTrigger value="madeiras">Madeiras</TabsTrigger>
-          )}
-        </TabsList>
-
-        <TabsContent value="produtos" className="space-y-4">
-          {/* Header com ações */}
-          <Card className="p-4 bg-gradient-to-br from-background to-muted/20 border-2">
-            <div className="flex flex-col gap-3">
-              {/* Título e descrição */}
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2.5">
-                  <div 
-                    className="p-2 rounded-lg text-primary-foreground shadow-md shadow-primary/20"
-                    style={{
-                      background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))'
-                    }}
-                  >
-                    <Package className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold tracking-tight">
-                      Catálogo de produtos cadastrados
-                    </h2>
-                    <p className="text-muted-foreground text-xs">
-                      Visualize e gerencie todos os itens disponíveis no seu catálogo
-                    </p>
-                  </div>
-                </div>
                 
-                {/* Botões de ação */}
+                <div className="h-8 w-px bg-border/50 hidden md:block" />
+                
                 <div className="flex items-center gap-2">
-                  <Button 
-                    onClick={() => {
-                      setEditingProduct(null);
-                      setIsProductFormOpen(true);
-                    }}
-                    size="sm"
-                    className="h-7 px-2.5 gap-1.5 text-xs shadow-sm hover:shadow-md transition-shadow"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Cadastrar Novo Produto
-                  </Button>
-
-                  {/* Separador visual */}
-                  <div className="h-6 w-px bg-border" />
-
-                  {/* Botão de filtros */}
-                  <Button
-                    variant={isFiltersOpen ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-                    className="h-7 w-7 p-0 relative"
-                    title="Filtros"
-                  >
-                    <Filter className="h-3.5 w-3.5" />
-                    {(search || essence || caliber || categoryFilter || unitFilter || onlyDofMadeiras) && (
-                      <Badge variant="secondary" className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] font-semibold">
-                        {[
-                          search ? 1 : 0,
-                          essence ? 1 : 0,
-                          caliber ? 1 : 0,
-                          categoryFilter ? 1 : 0,
-                          unitFilter ? 1 : 0,
-                          onlyDofMadeiras ? 1 : 0
-                        ].reduce((a, b) => a + b, 0)}
-                      </Badge>
-                    )}
-                  </Button>
-                  
-                  {effectiveCompanyId && (
-                    <StockImportExport 
-                      companyId={effectiveCompanyId}
-                      companyCode={companyData.companyCode}
-                      products={products}
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Barra de ferramentas */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-3 border-t">
-                {/* Todos os controles alinhados à direita */}
-                <div className="flex items-center gap-2 flex-wrap justify-end">
-                  {/* Toggle de visualização */}
-                  <div className="flex items-center gap-0.5 p-0.5 bg-muted/50 rounded-md border">
-                    <Button
-                      variant={viewMode === "list" ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => setViewMode('list')}
-                      className="h-7 px-2.5"
-                      title="Visualização em Lista"
-                    >
-                      <List className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant={viewMode === "grid" ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => setViewMode('grid')}
-                      className="h-7 px-2.5"
-                      title="Visualização em Grid"
-                    >
-                      <LayoutGrid className="h-3.5 w-3.5" />
-                    </Button>
+                  <div className="p-1.5 bg-primary/10 rounded-lg">
+                    <Package className="h-5 w-5 text-primary" />
                   </div>
-
-                  {/* Separador visual */}
-                  <div className="h-6 w-px bg-border" />
-
-                  {/* Seletor de itens por página */}
-                  <div className="flex items-center gap-2">
-                    <label htmlFor="page-size" className="text-xs text-muted-foreground whitespace-nowrap hidden sm:block">
-                      Por página:
-                    </label>
-                    <Select
-                      value={pageSize === -1 ? 'all' : pageSize.toString()}
-                      onValueChange={(value) => {
-                        const newPageSize = value === 'all' ? -1 : parseInt(value);
-                        setPageSize(newPageSize);
-                        setPage(1);
-                      }}
-                    >
-                      <SelectTrigger id="page-size" className="h-7 w-16 text-xs font-medium">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="20">20</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
-                        <SelectItem value="all">Todos</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="flex flex-col">
+                    <h1 className="text-sm font-semibold text-foreground leading-none">Estoque & Produtos</h1>
+                    <span className="text-xs text-muted-foreground mt-0.5">Gerencie produtos e movimentações de estoque</span>
                   </div>
                 </div>
               </div>
 
-              {/* Filtros - Collapsible */}
-              <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-                <CollapsibleContent className="pt-3 border-t space-y-3">
-                  <div className={`grid grid-cols-1 gap-3 ${isMadereira ? 'md:grid-cols-6' : 'md:grid-cols-3'}`}>
-                <div className={isMadereira ? 'md:col-span-2' : ''}>
-                  <Input
-                    placeholder="Buscar por nome ou SKU..."
-                    value={search}
-                    onChange={(e) => {
-                      setSearch(e.target.value);
-                      setPage(1);
-                    }}
-                  />
-                </div>
-                {!isMadereira && categories.length > 0 && (
-                  <Select value={categoryFilter} onValueChange={(value) => { setCategoryFilter(value); setPage(1); }}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Todas Categorias" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                {/* Filtro por Unidade - Sempre visível */}
-                <Select value={unitFilter} onValueChange={(value) => { setUnitFilter(value); setPage(1); }}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Todas Unidades" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="un">Unidade/Peça (un)</SelectItem>
-                    <SelectItem value="kg">Quilograma (kg)</SelectItem>
-                    <SelectItem value="m">Metro Linear (m)</SelectItem>
-                    <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
-                    <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
-                  </SelectContent>
-                </Select>
-                {isMadereira && (
-                  <>
-                    <Select value={essence} onValueChange={(value) => { setEssence(value); setPage(1); }}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Essência" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
-                        <SelectItem value="all">Todas Essências</SelectItem>
-                        {essenciasParaDof.map((essenceName) => (
-                          <SelectItem key={essenceName} value={essenceName}>
-                            {essenceName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Input
-                      placeholder="Bitola..."
-                      value={caliber}
-                      onChange={(e) => {
-                        setCaliber(e.target.value);
-                        setPage(1);
-                      }}
-                    />
+              {/* Center: Tabs */}
+              <TabsList className="bg-transparent h-auto p-0 gap-4">
+                <TabsTrigger 
+                  value="dashboard"
+                  className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                >
                     <div className="flex items-center gap-2">
-                      <Switch
-                        id="only-dof-madeiras"
-                        checked={onlyDofMadeiras}
-                        onCheckedChange={(checked) => {
-                          setOnlyDofMadeiras(checked);
-                          setPage(1);
-                        }}
-                      />
-                      <Label 
-                        htmlFor="only-dof-madeiras" 
-                        className="text-sm font-normal cursor-pointer whitespace-nowrap"
-                      >
-                        Apenas DOF
-                      </Label>
+                        <LayoutDashboard className="h-4 w-4" />
+                        <span>Dashboard</span>
                     </div>
-                  </>
-                )}
-                  </div>
-                  {(search || essence || caliber || categoryFilter || unitFilter || onlyDofMadeiras) && (
-                    <div className="mt-3">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSearch('');
-                          setEssence('');
-                          setCaliber('');
-                          setCategoryFilter('');
-                          setUnitFilter('');
-                          setOnlyDofMadeiras(false);
-                          setSortColumn(null);
-                          setSortDirection('asc');
-                          setPage(1);
-                        }}
-                      >
-                        Limpar Filtros
-                      </Button>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="catalogo"
+                  className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                >
+                    <div className="flex items-center gap-2">
+                        <BookOpen className="h-4 w-4" />
+                        <span>Catálogo</span>
                     </div>
-                  )}
-                </CollapsibleContent>
-              </Collapsible>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="estoque"
+                  className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                >
+                    <div className="flex items-center gap-2">
+                        <Boxes className="h-4 w-4" />
+                        <span>Estoque</span>
+                    </div>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="inventario"
+                  className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                >
+                    <div className="flex items-center gap-2">
+                        <ClipboardList className="h-4 w-4" />
+                        <span>Inventário</span>
+                    </div>
+                </TabsTrigger>
+              </TabsList>
+              
+              {/* Optional: Add Global Actions here if needed, or keep them in specific tabs */}
             </div>
-          </Card>
+
+        <TabsContent value="dashboard" className="flex-1 overflow-auto p-4 space-y-4 data-[state=inactive]:hidden">
+            <StockDashboard 
+                isSidebarOpen={isSidebarOpen}
+                isLoading={isLoading}
+                totalProducts={dashboardStats?.totalProducts || 0}
+                productsCount={dashboardStats?.totalProducts || 0}
+                totalCostValue={dashboardStats?.totalCost || 0}
+                totalSellValue={dashboardStats?.totalSell || 0}
+                criticalProductsCount={dashboardStats?.criticalProducts || 0}
+                movementsCount={0} // Movements table not yet fully aggregated
+                showEssenceDashboard={showEssenceDashboard}
+                cubicMeterData={cubicMeterData}
+                formatCurrency={formatCurrency}
+            />
+        </TabsContent>
+
+        <TabsContent value="catalogo" className="flex-1 overflow-hidden flex flex-col data-[state=inactive]:hidden mt-0">
+            <Tabs value={currentCatalogoTab} onValueChange={(val) => {
+              if (val === 'produtos') navigate('/estoque/catalogo/produtos');
+              else if (val === 'categorias') navigate('/estoque/catalogo/categorias');
+              else if (val === 'tags') navigate('/estoque/catalogo/tags');
+            }} className="flex flex-col h-full w-full">
+
+           {/* Header Compartilhado Moderno - Compact */}
+           <Card className="border-0 shadow-none bg-muted/10 overflow-hidden shrink-0 mb-0 rounded-none border-t-0">
+             <CardHeader className="px-4 pt-3 pb-0 border-b border-border/30 bg-transparent relative">
+               <div className="flex flex-col md:flex-row items-end justify-center w-full min-h-[44px]">
+                                  <TabsList className="bg-transparent h-auto p-0 gap-4 w-full md:w-auto flex justify-start">
+                      <TabsTrigger 
+                          value="produtos" 
+                          className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                      >
+                          Produtos
+                      </TabsTrigger>
+                      <TabsTrigger 
+                          value="categorias" 
+                          className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                      >
+                          Categorias
+                      </TabsTrigger>
+                      <TabsTrigger 
+                          value="tags" 
+                          className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                      >
+                          Tags
+                      </TabsTrigger>
+                  </TabsList>
+
+                  {/* Right Corner Button in Sub-menu */}
+                  <div className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2">
+                      <Button 
+                        onClick={() => {
+                          setEditingProduct(null);
+                          setIsProductFormOpen(true);
+                        }}
+                        className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide"
+                      >
+                        Cadastrar Produto
+                      </Button>
+                  </div>
+                </div>
+             </CardHeader>
+           </Card>
+
+             {/* Barra de Controle (Visível apenas em Produtos) */}
+             {currentCatalogoTab === 'produtos' && (
+                <div className="py-2 px-4 bg-background flex flex-col xl:flex-row gap-3 justify-between items-start xl:items-center border-b border-border/40 min-h-[48px]">
+                    <div className="flex items-center gap-2 pl-2">
+                         <CardTitle className="text-sm font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent flex items-center gap-2">
+                             <Package className="h-4 w-4 text-primary" />
+                             Catálogo de Produtos
+                         </CardTitle>
+                    </div>
+                    
+                    {/* Mobile Only: Cadastrar Novo Produto */}
+                    <div className="w-full xl:w-auto md:hidden mb-2">
+                        <Button 
+                          onClick={() => {
+                            setEditingProduct(null);
+                            setIsProductFormOpen(true);
+                          }}
+                          className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold w-full text-xs uppercase tracking-tight bg-gradient-brand text-primary-foreground dark:text-primary-foreground"
+                        >
+                          Cadastrar Produto
+                        </Button>
+                    </div>
+
+                    {/* RIGHTSIDE: Elementos da direita para esquerda conforme solicitado */}
+                    {/* Ordem Visual L->R: Search -> View -> Filter -> Sep -> Cols -> 3-Dots */}
+                    <div className="flex flex-col sm:flex-row items-center gap-2 w-full xl:w-auto justify-end">
+                        
+                        {/* 6. Buscar (Último na lista da direita para esquerda, logo o primeiro da esquerda neste grupo) */}
+                        <div className="relative flex-1 min-w-[200px] sm:max-w-[250px] w-full">
+                            <Search className="absolute left-3 top-2.5 h-3 w-3 text-muted-foreground/70" />
+                            <Input 
+                                placeholder="Buscar..." 
+                                className="pl-8 h-8 bg-background border-border/40 focus-visible:bg-background transition-all text-xs" 
+                                value={search}
+                                onChange={(e) => {
+                                  setSearch(e.target.value);
+                                  setPage(1);
+                                }}
+                            />
+                        </div>
+
+                        {/* 5. Seletor de Lista e Card */}
+                        <SegmentedControl
+                            value={viewMode}
+                            onChange={(val) => setViewMode(val as 'list' | 'grid')}
+                            options={[
+                                { value: 'list', icon: List, title: 'Visualização em Lista' },
+                                { value: 'grid', icon: LayoutGrid, title: 'Visualização em Grade' }
+                            ]}
+                        />
+
+                        {/* 4. Só o ícone do filtro */}
+                        <Button
+                          variant={isFiltersOpen ? "secondary" : "ghost"}
+                          size="icon"
+                          onClick={() => setIsFiltersOpen(!isFiltersOpen)}
+                          className="h-8 w-8 border-transparent rounded-full hover:bg-muted/50"
+                          title="Filtros"
+                        >
+                          <div className="relative">
+                            <Filter className="h-3.5 w-3.5" />
+                            {(essence || caliber || macroCategoryFilter || subCategoryFilter || tagFilter || unitFilter || onlyDofMadeiras) && (
+                                <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/80 opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+                                </span>
+                            )}
+                          </div>
+                        </Button>
+
+                        {/* 3. A linha vertical */}
+                        <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
+
+                        {/* 2. Só o ícone de colunas */}
+                        {/* 1. Botão de 3 pontos (Actions/Import) no canto direito */}
+                        {effectiveCompanyId && (
+                           <>
+                               <StockImportExport 
+                                 companyId={effectiveCompanyId}
+                                 companyCode={companyData.companyCode}
+                                 products={products}
+                                 onConfigureColumns={() => setIsColumnSettingsOpen(true)}
+                                 hasActiveChanges={JSON.stringify(catalogColumns) !== JSON.stringify(DEFAULT_COLUMNS)}
+                               />
+                               
+                               <CatalogSettings 
+                                    columns={catalogColumns} 
+                                    onSave={handleSaveColumns} 
+                                    defaultColumns={DEFAULT_COLUMNS}
+                                    open={isColumnSettingsOpen}
+                                    onOpenChange={setIsColumnSettingsOpen}
+                                    trigger={null}
+                                />
+                           </>
+                        )}
+
+                    </div>
+                </div>
+             )}
+             
+             {/* Área de Filtros Expansível (Integrada ao Card) */}
+             <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
+                <CollapsibleContent className="border-b bg-muted/20">
+                   <div className="p-4 md:px-6 py-6 space-y-6">
+                        
+                        {/* Linha 1: Específico de Madeira (Se for madereira) */}
+                        {isMadereira && (
+                            <div className="space-y-3 pb-6 border-b border-border/40">
+                                <div className="flex items-center gap-2 text-muted-foreground">
+                                    <TreePine className="h-3.5 w-3.5" />
+                                    <Label className="text-xs font-semibold uppercase tracking-wider">Especificações de Madeira</Label>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+                                    <Select value={essence} onValueChange={(v) => { setEssence(v === 'all' ? '' : v); setPage(1); }}>
+                                      <SelectTrigger className="h-9 bg-background">
+                                        <SelectValue placeholder="Todas Essências" />
+                                      </SelectTrigger>
+                                      <SelectContent className="max-h-[200px]">
+                                        <SelectItem value="all">Todas Essências</SelectItem>
+                                        {essenciasParaDof.map((essenceName) => (
+                                          <SelectItem key={essenceName} value={essenceName}>
+                                            {essenceName}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+
+                                    <Input
+                                      placeholder="Bitola (ex: 3x10)"
+                                      value={caliber}
+                                      onChange={(e) => {
+                                        setCaliber(e.target.value);
+                                        setPage(1);
+                                      }}
+                                      className="h-9 bg-background"
+                                    />
+
+                                    <div className="flex items-center gap-2 h-9 px-3 border rounded-md bg-background/50 whitespace-nowrap">
+                                      <Switch
+                                        id="only-dof-madeiras"
+                                        checked={onlyDofMadeiras}
+                                        onCheckedChange={(checked) => {
+                                          setOnlyDofMadeiras(checked);
+                                          setPage(1);
+                                        }}
+                                      />
+                                      <Label 
+                                        htmlFor="only-dof-madeiras" 
+                                        className="text-xs font-medium cursor-pointer"
+                                      >
+                                        Apenas com DOF
+                                      </Label>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Linha 2: Categorização e Características Gerais */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            
+                            {/* Grupo Categorização */}
+                            {!isMadereira && categories.length > 0 && (
+                                <div className="lg:col-span-4 space-y-3">
+                                    <div className="flex items-center gap-2 text-muted-foreground">
+                                        <ScanLine className="h-3.5 w-3.5" />
+                                        <Label className="text-xs font-semibold uppercase tracking-wider">Categorização</Label>
+                                    </div>
+                                    <div className="flex flex-col sm:flex-row gap-3">
+                                         <Select value={macroCategoryFilter} onValueChange={(v) => { setMacroCategoryFilter(v === 'all' ? '' : v); setSubCategoryFilter(''); setPage(1); }}>
+                                            <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Macro Categoria" /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">Todas</SelectItem>
+                                                {categories.filter((c:any) => !c.parent_id).map((cat:any) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                                            </SelectContent>
+                                         </Select>
+                                         <Select value={subCategoryFilter} onValueChange={(v) => { setSubCategoryFilter(v === 'all' ? '' : v); setPage(1); }} disabled={!macroCategoryFilter}>
+                                            <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Sub Categoria" /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">Todas</SelectItem>
+                                                {categories.filter((c:any) => c.parent_id === macroCategoryFilter).map((cat:any) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                                            </SelectContent>
+                                         </Select>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {/* Grupo Características - Expandido com Novos Campos */}
+                            <div className={`${!isMadereira && categories.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-3`}>
+                                 <div className="flex items-center gap-2 text-muted-foreground">
+                                     <PackageCheck className="h-3.5 w-3.5" />
+                                     <Label className="text-xs font-semibold uppercase tracking-wider">Características</Label>
+                                 </div>
+                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                     {/* Tag */}
+                                     <Input
+                                        placeholder="Filtrar por Tag..."
+                                        value={tagFilter}
+                                        onChange={(e) => {
+                                          setTagFilter(e.target.value);
+                                          setPage(1);
+                                        }}
+                                        className="h-9 bg-background"
+                                      />
+                                     {/* Unidade */}
+                                     <Select value={unitFilter} onValueChange={(v) => { setUnitFilter(v); setPage(1); }}>
+                                         <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Unidade" /></SelectTrigger>
+                                         <SelectContent>
+                                            <SelectItem value="un">Unidade (un)</SelectItem>
+                                            <SelectItem value="kg">Quilograma (kg)</SelectItem>
+                                            <SelectItem value="m">Metro Linear (m)</SelectItem>
+                                            <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
+                                            <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
+                                         </SelectContent>
+                                     </Select>
+                                     
+                                     {/* NOVO: Status do Produto (Exemplo placeholder, precisa conectar lógica real se houver backend filter) */}
+                                     <Select> 
+                                         <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Status" /></SelectTrigger>
+                                         <SelectContent>
+                                            <SelectItem value="all">Todos</SelectItem>
+                                            <SelectItem value="active">Ativo</SelectItem>
+                                            <SelectItem value="inactive">Inativo</SelectItem>
+                                         </SelectContent>
+                                     </Select>
+
+                                     {/* NOVO: Nível de Estoque */}
+                                     <Select>
+                                         <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Nível de Estoque" /></SelectTrigger>
+                                         <SelectContent>
+                                            <SelectItem value="all">Qualquer</SelectItem>
+                                            <SelectItem value="positive">Positivo</SelectItem>
+                                            <SelectItem value="low">Baixo Estoque</SelectItem>
+                                            <SelectItem value="zero">Zerado</SelectItem>
+                                         </SelectContent>
+                                     </Select>
+                                 </div>
+                            </div>
+                        </div>
+
+                         {/* Botão Limpar */}
+                         <div className="flex justify-end pt-2">
+                             {(search || essence || caliber || macroCategoryFilter || subCategoryFilter || tagFilter || unitFilter || onlyDofMadeiras) && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      setSearch('');
+                                      setEssence('');
+                                      setCaliber('');
+                                      setMacroCategoryFilter('');
+                                      setSubCategoryFilter('');
+                                      setTagFilter('');
+                                      setUnitFilter('');
+                                      setOnlyDofMadeiras(false);
+                                      setSortColumn(null);
+                                      setSortDirection('asc');
+                                      setPage(1);
+                                    }}
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive border-dashed"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5 mr-2" />
+                                    Limpar Filtros
+                                  </Button>
+                              )}
+                        </div>
+                   </div>
+                </CollapsibleContent>
+             </Collapsible>
+
+
+
+            <TabsContent value="produtos" className="flex flex-col h-full min-h-0 space-y-0 p-0 transition-colors mt-0">
+              {/* Removed Old Toolbar and Filters - Now integrated above */}
+
+
 
           {isLoading ? (
-            <div className="text-center py-12">
+            <div className="text-center py-12 flex-1">
               <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
               <p className="text-muted-foreground">Carregando produtos...</p>
             </div>
-          ) : products.length === 0 ? (
-            <div className="text-center py-12">
-              <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Nenhum produto cadastrado</h3>
-              <p className="text-muted-foreground mb-6">
-                Comece cadastrando seu primeiro produto no estoque
-              </p>
-              <Button 
-                onClick={() => setIsProductFormOpen(true)}
-                size="sm"
-                className="h-8"
-              >
-                <Plus className="h-3.5 w-3.5 mr-2" />
-                Cadastrar Produto
-              </Button>
-            </div>
-          ) : (
-             <CatalogList
+            ) : products.length === 0 ? (
+              <div className="text-center py-12 flex-1">
+                <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-lg font-semibold mb-2">Nenhum produto cadastrado</h3>
+                <p className="text-muted-foreground mb-6">
+                  Comece cadastrando seu primeiro produto no estoque
+                </p>
+                <Button 
+                  onClick={() => setIsProductFormOpen(true)}
+                  size="sm"
+                  className="h-8 bg-gradient-brand text-primary-foreground border-0"
+                >
+                  <Plus className="h-3.5 w-3.5 mr-2" />
+                  Cadastrar Produto
+                </Button>
+              </div>
+            ) : (
+                <CatalogList
                   products={productsResult.items}
                   viewMode={viewMode}
-                  onEdit={(product) => {
-                    setEditingProduct(product);
-                    setIsProductFormOpen(true);
-                  }}
+                  columns={catalogColumns}
+                  onSaveColumns={handleSaveColumns}
+                  onSort={handleSort}
+                  sortColumn={sortColumn}
+                  sortDirection={sortDirection}
+                  onEdit={handleEditProduct}
                   onDelete={(id) => {
-                     console.log("Delete not implemented", id);
+                    console.log("Delete not implemented", id);
                   }}
                   onAddToQuote={(product) => {
                     localStorage.setItem('pendingQuotationProduct', JSON.stringify({
@@ -860,38 +957,13 @@ const Estoque = () => {
                     }));
                     navigate('/comercial');
                   }}
-               />
-             )}
-
-            {/* Unified Pagination */}
-            {pageSize > 0 && productsResult.count > 0 && (
-              <div className="flex items-center justify-between pt-4 border-t mt-auto">
-                <span className="text-sm text-muted-foreground">
-                  Mostrando {((page - 1) * pageSize) + 1} a {Math.min(page * pageSize, productsResult.count)} de {productsResult.count} produtos
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                    disabled={page === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <span className="text-sm font-medium px-2">
-                    Página {page} de {Math.ceil(productsResult.count / pageSize)}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(p => Math.min(Math.ceil(productsResult.count / pageSize), p + 1))}
-                    disabled={page >= Math.ceil(productsResult.count / pageSize)}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
+                  // New Pagination Props
+                  page={page}
+                  totalCount={productsResult.count}
+                  pageSize={pageSize}
+                  onPageChange={(newPage) => setPage(newPage)}
+                />
+              )}
         </TabsContent>
 
 
@@ -908,8 +980,33 @@ const Estoque = () => {
           )}
         </TabsContent>
 
+        <TabsContent value="tags" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Gerenciamento de Tags</CardTitle>
+              <CardDescription>
+                Gerencie as tags utilizadas nos produtos para categorização rápida.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-center text-muted-foreground py-8">
+                Funcionalidade de gerenciamento de tags em desenvolvimento.
+                Por enquanto, as tags são gerenciadas diretamente no cadastro do produto.
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+          </Tabs>
+        </TabsContent>
+
         <TabsContent value="estoque" className="space-y-4">
-          <Tabs defaultValue={isMadereira ? "dof" : "entrada"} className="space-y-4">
+          <Tabs value={currentStockTab} onValueChange={(val) => {
+              // Sub-navigation for Estoque
+              if (val === 'dof') navigate('/estoque/dof');
+              else if (val === 'entrada') navigate('/estoque/entrada');
+              else if (val === 'saida') navigate('/estoque/saida');
+              else if (val === 'movimentacoes') navigate('/estoque/movimentacoes');
+          }} className="space-y-4">
             <TabsList>
               {isMadereira && (
                 <TabsTrigger value="dof">DOF</TabsTrigger>
@@ -969,7 +1066,8 @@ const Estoque = () => {
           </TabsContent>
         )}
       </Tabs>
-
+        </div>
+      </div>
       <CatalogForm
         isOpen={isProductFormOpen || !!editingProduct}
         onClose={() => {
@@ -1014,7 +1112,19 @@ const Estoque = () => {
         onOpenChange={setDofDialogOpen}
         companyId={effectiveCompanyId}
       />
-    </div>
+    </>
+  );
+};
+
+
+
+const Estoque = () => {
+  const navigate = useNavigate();
+
+  return (
+    <ModularLayout>
+      <EstoqueContent />
+    </ModularLayout>
   );
 };
 

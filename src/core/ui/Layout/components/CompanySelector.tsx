@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Factory, Store } from 'lucide-react';
 import { useRouteScope } from '@/core/hooks/useRouteScope';
 
@@ -64,76 +64,46 @@ export function CompanySelector({
   const fontSizeClass = isSidebarVisible ? 'text-xs xl:text-sm' : 'text-xs md:text-sm';
 
   return (
-    <TooltipProvider>
-      <div className="flex bg-white dark:bg-muted/30 rounded-md md:rounded-lg p-1 md:p-1.5 shadow-sm border border-border/30 dark:border-border/25 gap-1 md:gap-1.5">
-        {companies.map((company) => {
-          const isSelected = currentCompanyId === company.id;
-          const isMoveis = company.code === 'MOVEIS';
-          const isMadeiras = company.code === 'MADEIRAS';
-          
-          return (
-            <Tooltip key={company.id}>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    onCompanyChange(company.id);
-                  }}
-                  className={`flex items-center justify-center ${gapClass} transition-all rounded-md md:rounded-lg h-6 md:h-9 ${paddingClass} ${fontSizeClass} font-medium ${
-                    // Se for rota global, usar APENAS cores neutras (sem cores de empresa)
-                    isGlobal
-                      ? isSelected
-                        ? "!bg-muted !text-foreground border border-border shadow-sm"
-                        : "!text-muted-foreground hover:!bg-muted/50 hover:!text-foreground"
-                      : isSelected
-                        ? isMoveis
-                          ? "bg-gradient-to-r from-[hsl(217,91%,60%)] to-[hsl(270,91%,65%)] text-white hover:from-[hsl(217,91%,55%)] hover:to-[hsl(270,91%,60%)] shadow-md hover:shadow-lg"
-                          : isMadeiras
-                          ? "bg-gradient-to-r from-[hsl(142,76%,36%)] to-[hsl(180,70%,40%)] text-white hover:from-[hsl(142,76%,32%)] hover:to-[hsl(180,70%,36%)] shadow-md hover:shadow-lg"
-                          : "bg-gradient-to-r from-primary to-primary-gradient text-white shadow-md"
-                        : isMoveis
-                        ? "text-foreground dark:text-foreground/90 hover:bg-[hsl(217,91%,60%)]/10 dark:hover:bg-[hsl(217,91%,60%)]/20 hover:text-[hsl(217,91%,60%)] dark:hover:text-[hsl(217,91%,70%)]"
-                        : isMadeiras
-                        ? "text-foreground dark:text-foreground/90 hover:bg-[hsl(142,76%,36%)]/10 dark:hover:bg-[hsl(142,76%,36%)]/20 hover:text-[hsl(142,76%,36%)] dark:hover:text-[hsl(142,76%,45%)]"
-                        : "text-foreground dark:text-foreground/90 hover:bg-primary/10 dark:hover:bg-primary/20 hover:text-primary"
-                  }`}
-                  style={isGlobal ? {
-                    // Forçar cores neutras via inline style quando global
-                    ...(isSelected ? {
-                      backgroundColor: 'var(--muted)',
-                      color: 'var(--foreground)',
-                    } : {
-                      color: 'var(--muted-foreground)',
-                    })
-                  } : undefined}
-                >
-                  {/* Em rotas globais, sempre usar ícone neutro (Store) sem cores específicas */}
+    <div className="min-w-[140px] md:min-w-[180px]">
+      <Select value={currentCompanyId} onValueChange={onCompanyChange}>
+        <SelectTrigger className={`h-8 md:h-9 text-xs md:text-sm font-medium transition-all ${
+          isGlobal 
+            ? "border-border/60 bg-background/50" 
+            : currentCompanyId && companies.find(c => c.id === currentCompanyId)?.code === 'MADEIRAS'
+              ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 focus:ring-emerald-500/20"
+              : currentCompanyId && companies.find(c => c.id === currentCompanyId)?.code === 'MOVEIS'
+                ? "border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-400 focus:ring-blue-500/20"
+                : "border-primary/30 bg-primary/5 text-primary focus:ring-primary/20"
+        }`}>
+          <div className="flex items-center gap-2 truncate">
+            <SelectValue placeholder="Selecione a empresa" />
+          </div>
+        </SelectTrigger>
+        <SelectContent align="end">
+          {companies.map((company) => {
+            const isMoveis = company.code === 'MOVEIS';
+            const isMadeiras = company.code === 'MADEIRAS';
+            
+            return (
+              <SelectItem key={company.id} value={company.id} className="cursor-pointer focus:ring-0 focus:outline-none border-0 ring-0 focus:border-0 focus:shadow-none transition-none">
+                <div className="flex items-center gap-2">
                   {isGlobal ? (
-                    <Store className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" style={{ color: isSelected ? 'var(--foreground)' : 'var(--muted-foreground)' }} />
-                  ) : isMoveis ? (
-                    <Store className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" />
+                    <Store className="w-3.5 h-3.5 opacity-50" />
                   ) : isMadeiras ? (
-                    <Factory className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" />
+                    <Factory className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  ) : isMoveis ? (
+                    <Store className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   ) : (
-                    <Store className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" />
+                    <Store className="w-3.5 h-3.5 text-primary" />
                   )}
-                  <span 
-                    className={`${textClass} whitespace-nowrap`}
-                    style={isGlobal ? { color: isSelected ? 'var(--foreground)' : 'var(--muted-foreground)' } : undefined}
-                  >
-                    {company.name}
-                  </span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="bg-card dark:bg-card border-border dark:border-border/60">
-                <p className="text-xs font-medium text-foreground dark:text-foreground">{company.name}</p>
-              </TooltipContent>
-            </Tooltip>
-          );
-        })}
-      </div>
-    </TooltipProvider>
+                  <span>{company.name}</span>
+                </div>
+              </SelectItem>
+            );
+          })}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 

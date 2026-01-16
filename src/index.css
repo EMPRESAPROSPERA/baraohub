@@ -479,6 +479,63 @@ All colors MUST be HSL.
     background: var(--gradient-primary);
   }
   
+  /* Neutral Theme Zone - Resets branding to System Defaults */
+  .theme-neutral {
+    /* Apply the neutral variables */
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 98%;
+    --muted: 210 11% 96%;
+    --muted-foreground: 215 15% 45%;
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 98%;
+    --background: 0 0% 100%;
+    --foreground: 210 11% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 11% 15%;
+    --border: 210 11% 88%;
+
+    /* Force the element to paint itself with these new variables */
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  .dark .theme-neutral {
+    /* Dark Mode Neutral Defaults (Premium Zinc Palette) */
+    /* Reference: Tailwind Zinc Colors */
+    
+    --background: 240 10% 3.9%; /* Zinc 950 (#09090b) - Deep Professional Dark */
+    --foreground: 0 0% 98%;     /* Zinc 50 */
+    
+    --card: 240 10% 3.9%;       /* Zinc 950 (Seamless) or Zinc 900 for elevated? usually seamless in modern UI */
+    --card-foreground: 0 0% 98%;
+
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    
+    --primary: 217 91% 60%;     /* System Blue (Restored) */
+    --primary-foreground: 0 0% 100%;
+    
+    --secondary: 240 3.7% 15.9%; /* Zinc 800 */
+    --secondary-foreground: 0 0% 98%;
+    
+    --muted: 240 3.7% 15.9%;     /* Zinc 800 */
+    --muted-foreground: 240 5% 64.9%; /* Zinc 400 */
+    
+    --accent: 240 3.7% 15.9%;    /* Zinc 800 */
+    --accent-foreground: 0 0% 98%;
+    
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 240 3.7% 15.9%;    /* Zinc 800 */
+    --input: 240 3.7% 15.9%;
+    --ring: 240 4.9% 83.9%;      /* Zinc 300 (or Blue if preferred for focus ring) */
+
+    /* Force the element to paint itself with these new variables */
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
   .gradient-wood {
     background: var(--gradient-wood);
   }
@@ -508,6 +565,44 @@ All colors MUST be HSL.
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  /* Modern Scrollbar Utilities */
+  .modern-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .modern-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .modern-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.2);
+    border-radius: 10px;
+    transition: background 0.2s ease;
+  }
+
+  .modern-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.4);
+  }
+
+  /* Hide scrollbar by default and show on hover if desired */
+  .modern-scrollbar-hover::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+
+  .modern-scrollbar-hover:hover::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.2);
+  }
+
+  /* Centralized Brand Gradient */
+  .bg-gradient-brand {
+    @apply bg-gradient-to-r from-primary to-primary/80;
+  }
+  
+  .bg-gradient-brand:hover {
+    @apply to-primary;
   }
 }
 
@@ -637,4 +732,104 @@ All colors MUST be HSL.
 
 .divi-accordion-content {
   padding: 1rem 1.25rem; /* 16px 20px */
+}
+
+/* 
+  Neutral Theme Sidebar Overrides
+  Forces the DynamicSidebar to abandon its colorful gradients and use the Neutral/Zinc palette.
+  Uses distinct data-slot attributes for robustness.
+*/
+.theme-neutral [data-sidebar="group-label"],
+.theme-neutral [data-sidebar="menu-button"] {
+  background: hsl(var(--muted) / 0.2) !important;
+  border-color: hsl(var(--border) / 0.4) !important;
+  box-shadow: none !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+/* Neutralize the hover gradient overlay */
+.theme-neutral [data-sidebar="group-label"] [data-slot="hover-gradient"] {
+  display: none !important;
+}
+
+/* Neutralize the icon container (the colored square) */
+.theme-neutral [data-sidebar="group-label"] [data-slot="icon-container"] {
+  background: hsl(var(--muted)) !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+/* Neutralize the icon itself */
+.theme-neutral [data-sidebar="group-label"] [data-slot="system-icon"] {
+  color: hsl(var(--foreground)) !important;
+  opacity: 0.7;
+}
+
+/* Neutralize the text label */
+.theme-neutral [data-sidebar="group-label"] [data-slot="system-text"] {
+  color: hsl(var(--foreground)) !important;
+}
+
+/* Neutralize the chevron */
+.theme-neutral [data-sidebar="group-label"] [data-slot="chevron"] {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+/* 
+  Interactive States (Hover) - System Blue 
+*/
+.theme-neutral [data-sidebar="group-label"]:hover [data-slot="icon-container"] {
+  background: hsl(var(--primary)) !important;
+}
+
+.theme-neutral [data-sidebar="group-label"]:hover [data-slot="system-icon"] {
+  color: hsl(var(--primary-foreground)) !important;
+  opacity: 1;
+}
+
+.theme-neutral [data-sidebar="group-label"]:hover [data-slot="system-text"] {
+  color: hsl(var(--foreground)) !important;
+}
+
+/* Keep badge neutral but visible */
+
+
+/* Neutralize Menu Buttons (Items inside groups) */
+.theme-neutral [data-sidebar="menu-button"] svg {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+/* Neutralize Menu Icon Container to match Group Label style */
+.theme-neutral [data-slot="icon-container"] {
+  background-color: hsl(var(--muted) / 0.3) !important;
+}
+
+/* Force icon color inside the container to be foreground */
+.theme-neutral [data-slot="icon-container"] svg {
+  color: hsl(var(--foreground)) !important;
+  opacity: 0.8;
+  width: 1rem !important;
+  height: 1rem !important;
+}
+
+/* Hover/Active states for Icon Container */
+.theme-neutral [data-sidebar="group-label"]:hover [data-slot="icon-container"],
+.theme-neutral [data-sidebar="menu-button"]:hover [data-slot="icon-container"],
+.theme-neutral [data-sidebar="menu-button"][data-active="true"] [data-slot="icon-container"] {
+  background-color: hsl(var(--primary)) !important;
+}
+
+.theme-neutral [data-sidebar="group-label"]:hover svg,
+.theme-neutral [data-sidebar="menu-button"]:hover svg,
+.theme-neutral [data-sidebar="menu-button"][data-active="true"] svg {
+  color: hsl(var(--primary-foreground)) !important;
+  opacity: 1 !important;
+}
+
+.theme-neutral [data-sidebar="menu-button"] span {
+  color: hsl(var(--foreground)) !important;
+}
+
+.theme-neutral [data-sidebar="menu-button"]:hover span,
+.theme-neutral [data-sidebar="menu-button"][data-active="true"] span {
+  color: hsl(var(--foreground)) !important;
 }
