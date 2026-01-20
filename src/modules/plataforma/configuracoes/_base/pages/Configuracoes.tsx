@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { 
+  AlertTriangle,
   Settings, 
   User, 
   Zap, 
@@ -38,6 +39,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Badge } from "@/core/ui/library/badge";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import MetaAdsIntegration from "@/modules/plataforma/configuracoes/_base/components/integrations/MetaAdsIntegration";
 import GoogleAdsIntegration from "@/modules/plataforma/configuracoes/_base/components/integrations/GoogleAdsIntegration";
 import SecurityAuditDashboard from "@/core/modules/users/components/SecurityAuditDashboard";
@@ -49,6 +51,8 @@ import ThemeCustomizer from "./ThemeCustomizer";
 import RoleManager from "./RoleManager";
 import SystemAssistant from "./SystemAssistant";
 import { LogicBuilderPage } from "./LogicBuilderPage";
+import { SettingsSidebar } from "../components/SettingsSidebar";
+import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 
 interface CompanySettings {
   name: string;
@@ -66,6 +70,7 @@ interface NotificationSettings {
   push_notifications: boolean;
   low_stock_alerts: boolean;
   order_updates: boolean;
+  
 }
 
 interface SystemSettings {
@@ -107,7 +112,7 @@ const Configuracoes = () => {
   });
 
   // Fetch user profile
-  const { data: userProfile, isLoading: isLoadingProfile } = useQuery({
+  const { data: userProfile, isLoading: isLoadingProfile, isError: isProfileError, error: profileError } = useQuery({
     queryKey: ['user-profile'],
     queryFn: async () => {
       const { data: user } = await supabase.auth.getUser();
@@ -116,17 +121,18 @@ const Configuracoes = () => {
       }
       
       const { data: profile, error } = await supabase
-        .schema('core')
         .from('core_profiles')
         .select('*')
         .eq('user_id', user.user.id)
-        .single();
+        .maybeSingle();
 
       if (error) {
         console.error('Error fetching profile:', error);
         throw error;
       }
 
+      // If no profile found, we don't throw, just return null. 
+      // The UI can handle empty values or we could trigger a create flow if needed.
       if (profile) {
         setUserValue('name', profile.name);
         setUserValue('email', profile.email);
@@ -135,7 +141,7 @@ const Configuracoes = () => {
 
       return profile;
     },
-    retry: 3,
+    retry: 1, // Reduce retries for faster feedback
     retryDelay: 1000
   });
 
@@ -148,7 +154,6 @@ const Configuracoes = () => {
     queryKey: ['all-users', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
       let query = supabase
-        .schema('core')
         .from('core_profiles')
         .select('*');
 
@@ -178,7 +183,7 @@ const Configuracoes = () => {
   const { data: companies } = useQuery({
     queryKey: ['companies', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
-      let query = supabase.schema('core').from('core_companies').select('*, name:trade_name');
+      let query = supabase.from('core_companies').select('*, name:trade_name');
       
       // Se for admin do grupo (não superadmin), mostrar apenas a empresa do usuário
       if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
@@ -191,19 +196,18 @@ const Configuracoes = () => {
     enabled: isAdmin && !!userProfile
   });
 
-  // Ensure redirect happens without breaking hooks order
-  // Do not early-return before hooks; navigate via effect instead
-  useEffect(() => {
-    if (!isLoadingProfile && !userProfile) {
-      navigate('/auth');
-    }
-  }, [isLoadingProfile, userProfile, navigate]);
+  // Removed aggressive redirect to prevent loops on refresh
+  // useEffect(() => {
+  //   if (!isLoadingProfile && !userProfile) {
+  //     // navigate('/auth');
+  //     console.warn('[Configuracoes] userProfile missing but redirect disabled for debugging.');
+  //   }
+  // }, [isLoadingProfile, userProfile, navigate]);
 
   const updateUserMutation = useMutation({
     mutationFn: async (data: UserSettings) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
-        .schema('core')
         .from('core_profiles')
         .update({
           name: data.name,
@@ -232,14 +236,11 @@ const Configuracoes = () => {
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
     mutationFn: async ({ userId, role, companyId }: { userId: string; role: any; companyId?: string }) => {
-      // Mapear role (oficial ou legado) para core role do banco antes de salvar
       const mappedRole = mapAnyRoleToCoreRole(role);
       
       console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
       
-      // Atualizar role na tabela core_profiles
       const { error: roleError } = await supabase
-        .schema('core')
         .from('core_profiles')
         .update({ role: mappedRole })
         .eq('user_id', userId);
@@ -251,11 +252,8 @@ const Configuracoes = () => {
       
       console.log('[UpdateRole] Role atualizado com sucesso');
 
-      // Se companyId foi fornecido, atualizar associação de empresa
       if (companyId) {
-        // Verificar se já existe associação
         const { data: existingAssoc } = await supabase
-          .schema('core')
           .from('core_user_companies')
           .select('*')
           .eq('user_id', userId)
@@ -263,16 +261,12 @@ const Configuracoes = () => {
           .maybeSingle();
 
         if (!existingAssoc) {
-          // Remover outras associações como padrão
           await supabase
-            .schema('core')
             .from('core_user_companies')
             .update({ is_default: false })
             .eq('user_id', userId);
 
-          // Criar nova associação padrão
           const { error: companyError } = await supabase
-            .schema('core')
             .from('core_user_companies')
             .insert({
               user_id: userId,
@@ -282,15 +276,12 @@ const Configuracoes = () => {
 
           if (companyError) throw companyError;
         } else {
-          // Atualizar para ser a padrão
           await supabase
-            .schema('core')
             .from('core_user_companies')
             .update({ is_default: false })
             .eq('user_id', userId);
 
           const { error: companyError } = await supabase
-            .schema('core')
             .from('core_user_companies')
             .update({ is_default: true })
             .eq('user_id', userId)
@@ -302,20 +293,12 @@ const Configuracoes = () => {
     },
     onSuccess: async () => {
       console.log('[UpdateRole] Invalidando queries e fechando dialog');
-      
-      // Invalidar todas as variações da query all-users
       await queryClient.invalidateQueries({ queryKey: ['all-users'] });
-      
-      // Forçar refetch imediato e aguardar
       await refetchUsers();
-      
-      console.log('[UpdateRole] Queries atualizadas, usuários após refetch:', allUsers?.map(u => ({ email: u.email, role: u.role })));
-      
       toast({
         title: "Perfil atualizado",
         description: "O perfil do usuário foi atualizado com sucesso.",
       });
-      
       setEditUserDialogOpen(false);
     },
     onError: (error) => {
@@ -388,23 +371,15 @@ const Configuracoes = () => {
   // System settings mutation
   const updateSystemMutation = useMutation({
     mutationFn: async (data: SystemSettings) => {
-      // Apply theme immediately
       if (data.theme) {
         setTheme(data.theme);
       }
-
-      // Apply sidebar visibility immediately
       if (typeof data.showSidebar === 'boolean') {
         setSidebarVisible(data.showSidebar);
       }
-      
-      // Store other settings in localStorage
       const { theme: _, showSidebar: __, ...otherSettings } = data;
       localStorage.setItem('systemSettings', JSON.stringify(otherSettings));
-      
-      // Simulate API call delay
       await new Promise(resolve => setTimeout(resolve, 500));
-      
       return data;
     },
     onSuccess: () => {
@@ -426,8 +401,6 @@ const Configuracoes = () => {
   const approveUserMutation = useMutation({
     mutationFn: async ({ userId, companyId }: { userId: string; companyId: string }) => {
       const { data: user } = await supabase.auth.getUser();
-      
-      // Atualizar status do perfil
       const { error: profileError } = await supabase
         .schema('core')
         .from('core_profiles')
@@ -440,7 +413,6 @@ const Configuracoes = () => {
 
       if (profileError) throw profileError;
 
-      // Criar associação com empresa
       const { error: companyError } = await supabase
         .from('core_user_companies')
         .insert({
@@ -511,20 +483,6 @@ const Configuracoes = () => {
     updateSystemMutation.mutate(data);
   };
 
-  const handleApproval = () => {
-    if (!selectedCompany || !userProfile?.user_id) {
-      toast({
-        title: "Seleção obrigatória",
-        description: "Selecione uma empresa antes de aprovar o cadastro.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    // selectedCompany agora já é o ID da empresa
-    approveUserMutation.mutate({ userId: userProfile.user_id, companyId: selectedCompany });
-  };
-
   const handleApprovalForUser = (userId: string) => {
     if (!selectedCompany) {
       toast({
@@ -534,8 +492,6 @@ const Configuracoes = () => {
       });
       return;
     }
-    
-    // selectedCompany agora já é o ID da empresa
     approveUserMutation.mutate({ userId, companyId: selectedCompany });
   };
 
@@ -720,32 +676,6 @@ const Configuracoes = () => {
     }
   };
 
-  const getUserRoleLabel = (role: string) => {
-    const roleLabels: Record<string, string> = {
-      // Core roles (roles do banco após mapeamento)
-      'superadmin': 'Super Admin',
-      'admin': 'Administrador',
-      'supervisor': 'Supervisor',
-      'marketing': 'Marketing',
-      'vendedor': 'Vendedor',
-      'parceiro': 'Parceiro',
-      'indicador': 'Indicador',
-      
-      // Legacy roles (para compatibilidade)
-      'admin_grupo': 'Admin do Grupo',
-      'gerente_geral': 'Gerente Geral',
-      'gerente_rh': 'Gerente de RH',
-      'gerente_comercial': 'Gerente Comercial',
-      'gerente_financeiro': 'Gerente Financeiro',
-      'gerente_marketing': 'Gerente de Marketing',
-      'gerente_producao': 'Gerente de Produção',
-      'gerente_logistica': 'Gerente de Logística',
-      'colaborador': 'Colaborador'
-    };
-   return roleLabels[role] || role;
-  };
-
-  // Show loading state while checking authentication
   if (isLoadingProfile) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -757,871 +687,838 @@ const Configuracoes = () => {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background p-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center space-x-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/home')}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar
-            </Button>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-blue-500 to-cyan-500 flex items-center justify-center">
-              <Settings className="w-5 h-5 text-white" />
-            </div>
-            <h1 className="text-3xl font-bold">Configurações</h1>
-          </div>
+  if (isProfileError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center text-destructive">
+          <AlertTriangle className="h-16 w-16 mx-auto mb-4" />
+          <h2 className="text-xl font-bold">Erro ao carregar perfil</h2>
+          <p className="mt-2">{profileError instanceof Error ? profileError.message : "Erro desconhecido"}</p>
+          <Button variant="outline" className="mt-4" onClick={() => window.location.reload()}>
+            Tentar novamente
+          </Button>
         </div>
-        <p className="text-muted-foreground">
-          Gerencie suas configurações de perfil, empresa e sistema
-        </p>
       </div>
+    );
+  }
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7">
-          <TabsTrigger value="perfil" className="flex items-center gap-2">
-            <User className="w-4 h-4" />
-            Perfil
-          </TabsTrigger>
-          <TabsTrigger value="integracoes" className="flex items-center gap-2">
-            <Zap className="w-4 h-4" />
-            Integrações
-          </TabsTrigger>
-          <TabsTrigger value="seguranca" className="flex items-center gap-2">
-            <Shield className="w-4 h-4" />
-            Segurança
-          </TabsTrigger>
-          <TabsTrigger value="notificacoes" className="flex items-center gap-2">
-            <Bell className="w-4 h-4" />
-            Notificações
-          </TabsTrigger>
-          <TabsTrigger value="sistema" className="flex items-center gap-2">
-            <Database className="w-4 h-4" />
-            Sistema
-          </TabsTrigger>
-          {isAdmin && (
-            <TabsTrigger value="usuarios" className="flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              Usuários
-            </TabsTrigger>
-          )}
-          {isAdmin && (
-            <TabsTrigger value="aprovacao" className="flex items-center gap-2">
-              <CheckCircle className="w-4 h-4" />
-              Aprovação
-            </TabsTrigger>
-          )}
-          {isSuperAdmin && (
-             <TabsTrigger value="visual-builder" className="flex items-center gap-2">
-                <Paintbrush className="w-4 h-4" />
-                Visual Builder
-             </TabsTrigger>
-          )}
-          {isSuperAdmin && (
-             <TabsTrigger value="fluxos" className="flex items-center gap-2">
-                <Zap className="w-4 h-4" />
-                Fluxos (LogicFlow)
-             </TabsTrigger>
-          )}
+  // Sidebar Items Definition
+  const sidebarItems = [
+    { id: "perfil", title: "Perfil", icon: User, description: "Suas informações" },
+    { id: "integracoes", title: "Integrações", icon: Zap, description: "Apps conectados" },
+    { id: "seguranca", title: "Segurança", icon: Shield, description: "Senha e acesso" },
+    { id: "notificacoes", title: "Notificações", icon: Bell, description: "Preferências de alerta" },
+    { id: "sistema", title: "Sistema", icon: Database, description: "Configurações gerais" },
+  ];
 
-        </TabsList>
+  if (isAdmin) {
+    sidebarItems.push({ id: "usuarios", title: "Usuários", icon: Users, description: "Gestão de equipe" });
+    sidebarItems.push({ id: "aprovacao", title: "Aprovação", icon: CheckCircle, description: "Novos cadastros" });
+  }
 
-        {/* Visual Builder Hub - Unified Admin Panel */}
-        {isSuperAdmin && (
-             <TabsContent value="visual-builder" className="space-y-6">
-                 <div className="flex flex-col space-y-4">
-                     <div>
-                         <h2 className="text-2xl font-bold tracking-tight">Visual Builder Hub</h2>
-                         <p className="text-muted-foreground">Manage your site's global design, templates, and permissions from one place.</p>
-                     </div>
-                     
-                     <Tabs defaultValue="theme-builder" className="w-full">
-                         <div className="border-b mb-6">
-                            <TabsList className="bg-transparent p-0 h-auto space-x-6">
-                                <TabsTrigger 
-                                    value="theme-builder" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    Theme Builder
-                                </TabsTrigger>
-                                <TabsTrigger 
-                                    value="theme-options" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    Theme Options
-                                </TabsTrigger>
-                                <TabsTrigger 
-                                    value="role-editor" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    Role Editor
-                                </TabsTrigger>
-                                <TabsTrigger 
-                                    value="system-status" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    System Status
-                                </TabsTrigger>
-                            </TabsList>
-                         </div>
+  if (isSuperAdmin) {
+    sidebarItems.push({ id: "visual-builder", title: "Visual Builder", icon: Paintbrush, description: "Editor de temas" });
+    sidebarItems.push({ id: "fluxos", title: "Fluxos", icon: Zap, description: "LogicFlow" });
+  }
 
-                         <TabsContent value="theme-builder" className="mt-0">
-                             <ThemeBuilder />
-                         </TabsContent>
 
-                         <TabsContent value="theme-options" className="mt-0">
-                             <ThemeCustomizer />
-                         </TabsContent>
+  return (
+    <>
+      <div className="h-[calc(100vh-7rem)] bg-background mx-4 mb-4 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
+        {/* Inner Header - Matches Estoque Layout */}
+        <div className="flex-shrink-0 px-4 py-3 border-b border-border bg-muted/40 backdrop-blur-sm relative min-h-[60px] flex items-center justify-between z-10">
+           <div className="flex items-center gap-2">
+             <Button
+               variant="ghost"
+               size="icon"
+               className="rounded-full h-8 w-8 hover:bg-muted/50"
+               onClick={() => navigate('/home')}
+               title="Voltar"
+             >
+               <ArrowLeft className="h-5 w-5" />
+             </Button>
 
-                         <TabsContent value="role-editor" className="mt-0">
-                             <RoleManager />
-                         </TabsContent>
+             <div className="h-8 w-px bg-border/50 hidden md:block" />
 
-                          <TabsContent value="system-status" className="mt-0">
-                             <SystemAssistant />
-                         </TabsContent>
-                     </Tabs>
-                 </div>
-             </TabsContent>
-        )}
+             <div className="flex items-center gap-2">
+               <div className="p-1.5 bg-primary/10 rounded-lg">
+                 <Settings className="h-5 w-5 text-primary" />
+               </div>
+               <div className="flex flex-col">
+                 <h1 className="text-sm font-semibold text-foreground leading-none">Configurações</h1>
+                 <span className="text-xs text-muted-foreground mt-0.5">Gerencie suas preferências e conta</span>
+               </div>
+             </div>
+           </div>
+        </div>
 
-        {/* Visual Builder Hub - Unified Admin Panel */}
-        {isSuperAdmin && (
-             <TabsContent value="visual-builder" className="space-y-6">
-                 <div className="flex flex-col space-y-4">
-                     <div>
-                         <h2 className="text-2xl font-bold tracking-tight">Visual Builder Hub</h2>
-                         <p className="text-muted-foreground">Manage your site's global design, templates, and permissions from one place.</p>
-                     </div>
-                     
-                     <Tabs defaultValue="theme-builder" className="w-full">
-                         <div className="border-b mb-6">
-                            <TabsList className="bg-transparent p-0 h-auto space-x-6">
-                                <TabsTrigger 
-                                    value="theme-builder" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    Theme Builder
-                                </TabsTrigger>
-                                <TabsTrigger 
-                                    value="theme-options" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    Theme Options
-                                </TabsTrigger>
-                                <TabsTrigger 
-                                    value="role-editor" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    Role Editor
-                                </TabsTrigger>
-                                <TabsTrigger 
-                                    value="system-status" 
-                                    className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
-                                >
-                                    System Status
-                                </TabsTrigger>
-                            </TabsList>
-                         </div>
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+          {/* Sidebar with Custom ScrollArea */}
+          <aside className="w-64 border-r bg-muted/10 flex-shrink-0 flex flex-col">
+            <ScrollArea className="flex-1 h-full">
+              <SettingsSidebar
+                items={sidebarItems}
+                activeItem={activeTab}
+                onItemSelect={setActiveTab}
+                className="p-4"
+              />
+            </ScrollArea>
+          </aside>
 
-                         <TabsContent value="theme-builder" className="mt-0">
-                             <ThemeBuilder />
-                         </TabsContent>
-
-                         <TabsContent value="theme-options" className="mt-0">
-                             <ThemeCustomizer />
-                         </TabsContent>
-
-                         <TabsContent value="role-editor" className="mt-0">
-                             <RoleManager />
-                         </TabsContent>
-
-                          <TabsContent value="system-status" className="mt-0">
-                             <SystemAssistant />
-                         </TabsContent>
-                     </Tabs>
-                 </div>
-             </TabsContent>
-        )}
-
-        <TabsContent value="perfil" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="w-5 h-5" />
-                Informações Pessoais
-              </CardTitle>
-              <CardDescription>
-                Atualize suas informações de perfil
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmitUser(onSubmitUser)} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nome Completo</Label>
-                    <Input
-                      id="name"
-                      {...registerUser("name", { required: true })}
-                      placeholder="Seu nome completo"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="email">E-mail</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      {...registerUser("email", { required: true })}
-                      placeholder="seu@email.com"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Função</Label>
-                    <Input
-                      id="role"
-                      {...registerUser("role")}
-                      disabled
-                      placeholder="Sua função no sistema"
-                    />
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div className="flex justify-end">
-                  <Button 
-                    type="submit" 
-                    disabled={updateUserMutation.isPending}
-                    className="flex items-center gap-2"
-                  >
-                    <Save className="w-4 h-4" />
-                    {updateUserMutation.isPending ? "Salvando..." : "Salvar Alterações"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="integracoes" className="space-y-6">
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Integrações de Marketing</h3>
-              <p className="text-muted-foreground mb-6">
-                Conecte suas plataformas de anúncios para visualizar métricas em tempo real
-              </p>
-            </div>
-            
-            <MetaAdsIntegration
-              isConnected={metaAdsConnected}
-              onConnect={handleMetaAdsConnect}
-              onDisconnect={handleMetaAdsDisconnect}
-            />
-            
-            <GoogleAdsIntegration
-              isConnected={googleAdsConnected}
-              onConnect={handleGoogleAdsConnect}
-              onDisconnect={handleGoogleAdsDisconnect}
-            />
-          </div>
-        </TabsContent>
-
-        <TabsContent value="seguranca" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="w-5 h-5" />
-                Segurança
-              </CardTitle>
-              <CardDescription>
-                Gerencie suas configurações de segurança
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-4">
-                <div>
-                  <h4 className="text-sm font-medium">Alterar Senha</h4>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Para alterar sua senha, você será redirecionado para a tela de autenticação.
-                  </p>
-                  <Button variant="outline">
-                    Alterar Senha
-                  </Button>
-                </div>
-
-                <Separator />
-
-                <div>
-                  <h4 className="text-sm font-medium">Sessões Ativas</h4>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Gerencie suas sessões ativas no sistema.
-                  </p>
-                  <Button variant="outline">
-                    Ver Sessões
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="notificacoes" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bell className="w-5 h-5" />
-                Preferências de Notificação
-              </CardTitle>
-              <CardDescription>
-                Configure como deseja receber notificações
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Notificações por E-mail</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Receba notificações importantes por e-mail
-                    </p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Notificações Push</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Receba notificações em tempo real no navegador
-                    </p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Alertas de Estoque Baixo</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Seja notificado quando produtos estiverem com estoque baixo
-                    </p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Atualizações de Pedidos</Label>
-                    <p className="text-sm text-muted-foreground">
-                      Receba notificações sobre mudanças de status dos pedidos
-                    </p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="sistema" className="space-y-6">
-          {isAdmin && (
-            <div className="mb-6">
-              <BusinessTypeSelector />
-            </div>
-          )}
-          {/* Card de Seleção de Sistema - Exclusivo para Admin */}
-          {isAdmin && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Database className="w-5 h-5" />
-                  Seleção de Sistema
-                </CardTitle>
-                <CardDescription>
-                  Alterne entre os sistemas disponíveis (Barão dos Móveis e Barão das Madeiras)
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/20">
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Sistema Atual</p>
-                    <p className="text-lg font-semibold text-primary">
-                      {companies?.find(c => c.id === userProfile?.company_id)?.name || 'Nenhum sistema selecionado'}
-                    </p>
-                  </div>
-                  <Button 
-                    onClick={() => setSystemSelectorOpen(true)}
-                    variant="outline"
-                    className="flex items-center gap-2"
-                  >
-                    <Settings className="w-4 h-4" />
-                    Alterar Sistema
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Database className="w-5 h-5" />
-                Configurações do Sistema
-              </CardTitle>
-              <CardDescription>
-                Configurações gerais do sistema
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmitSystem(onSubmitSystem)} className="space-y-4">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Tema</Label>
-                    <Controller
-                      name="theme"
-                      control={systemControl}
-                      render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o tema" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="light">Claro</SelectItem>
-                            <SelectItem value="dark">Escuro</SelectItem>
-                            <SelectItem value="system">Sistema</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Idioma</Label>
-                    <Controller
-                      name="language"
-                      control={systemControl}
-                      render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o idioma" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pt-br">Português (Brasil)</SelectItem>
-                            <SelectItem value="en-us">English (US)</SelectItem>
-                            <SelectItem value="es-es">Español</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Fuso Horário</Label>
-                    <Controller
-                      name="timezone"
-                      control={systemControl}
-                      render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o fuso horário" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="america/sao_paulo">América/São Paulo</SelectItem>
-                            <SelectItem value="america/new_york">América/Nova York</SelectItem>
-                            <SelectItem value="europe/london">Europa/Londres</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
-                  </div>
-
-                  <Separator />
-
-                  {isSuperAdmin && (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                          <Label className="text-base">Visualização do Menu Lateral</Label>
-                          <p className="text-sm text-muted-foreground">
-                            Ativar ou desativar a visualização global do menu lateral de navegação em todo o sistema. Quando desativado, o menu lateral fica oculto e o botão de alternância no cabeçalho não será exibido.
-                          </p>
+          {/* Content with Custom ScrollArea */}
+          <main className="flex-1 flex flex-col min-h-0 bg-background/50">
+            <ScrollArea className="flex-1 h-full">
+              <div className="p-4 md:p-8">
+                <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    {/* Error State for Profile Load */}
+                    {!userProfile && !isLoadingProfile && (
+                        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 mb-6">
+                          <div className="flex items-start gap-3">
+                             <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5" />
+                             <div>
+                               <h3 className="text-sm font-medium text-yellow-800">Perfil não encontrado</h3>
+                               <p className="text-sm text-yellow-700 mt-1">
+                                 Não foi possível carregar os dados do seu perfil. Tente recarregar a página.
+                               </p>
+                               <Button 
+                                 variant="outline" 
+                                 size="sm" 
+                                 className="mt-3 border-yellow-300 text-yellow-800 hover:bg-yellow-100"
+                                 onClick={() => window.location.reload()}
+                               >
+                                 Recarregar
+                               </Button>
+                             </div>
+                          </div>
                         </div>
-                        <Controller
-                          name="showSidebar"
-                          control={systemControl}
-                          render={({ field }) => (
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={(checked) => {
-                                field.onChange(checked);
-                                // Aplica a mudança imediatamente
-                                setSidebarVisible(checked);
-                                toast({
-                                  title: "Configuração atualizada",
-                                  description: `Menu lateral ${checked ? 'ativado' : 'desativado'} com sucesso.`,
-                                });
-                              }}
-                            />
-                          )}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
+                    )}
 
-                <Separator />
+                    {activeTab === "perfil" && (
+                       <Card className="border-none shadow-sm">
+                       <CardHeader>
+                         <CardTitle className="flex items-center gap-2 text-xl">
+                           <User className="w-5 h-5 text-primary" />
+                         Informações Pessoais
+                       </CardTitle>
+                       <CardDescription>
+                         Atualize suas informações de perfil e contato
+                       </CardDescription>
+                     </CardHeader>
+                     <CardContent>
+                       <form onSubmit={handleSubmitUser(onSubmitUser)} className="space-y-6">
+                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                           <div className="space-y-2">
+                             <Label htmlFor="name">Nome Completo</Label>
+                             <Input
+                               id="name"
+                               {...registerUser("name", { required: true })}
+                               placeholder="Seu nome completo"
+                             />
+                           </div>
+         
+                           <div className="space-y-2">
+                             <Label htmlFor="email">E-mail</Label>
+                             <Input
+                               id="email"
+                               type="email"
+                               {...registerUser("email", { required: true })}
+                               placeholder="seu@email.com"
+                             />
+                           </div>
+         
+                           <div className="space-y-2">
+                             <Label htmlFor="role">Função</Label>
+                             <Input
+                               id="role"
+                               {...registerUser("role")}
+                               disabled
+                               className="bg-muted"
+                               placeholder="Sua função no sistema"
+                             />
+                           </div>
+                         </div>
+         
+                         <Separator />
+         
+                         <div className="flex justify-end">
+                           <Button 
+                             type="submit" 
+                             disabled={updateUserMutation.isPending}
+                             className="flex items-center gap-2"
+                           >
+                             <Save className="w-4 h-4" />
+                             {updateUserMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                           </Button>
+                         </div>
+                       </form>
+                     </CardContent>
+                   </Card>
+                )}
 
-                <div className="flex justify-end">
-                  <Button 
-                    type="submit" 
-                    disabled={updateSystemMutation.isPending}
-                    className="flex items-center gap-2"
-                  >
-                    <Save className="w-4 h-4" />
-                    {updateSystemMutation.isPending ? "Salvando..." : "Salvar Configurações"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {isAdmin && (
-          <TabsContent value="usuarios" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5" />
-                  Gerenciamento de Usuários
-                </CardTitle>
-                <CardDescription>
-                  Gerencie perfis, permissões e status dos usuários do sistema
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="rounded-md border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Nome</TableHead>
-                          <TableHead>E-mail</TableHead>
-                          <TableHead>Perfil</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Empresa</TableHead>
-                          <TableHead>Criado em</TableHead>
-                          <TableHead className="text-right">Ações</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {allUsers?.map((user) => (
-                          <TableRow key={user.id}>
-                            <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell>
-                              <Badge variant="outline">
-                                {getRoleMetadata(user.role)?.label || user.role}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <Badge 
-                                variant={
-                                  user.status === 'approved' ? 'default' : 
-                                  user.status === 'pending' ? 'secondary' : 'destructive'
-                                }
-                              >
-                                {user.status === 'approved' ? 'Aprovado' : 
-                                 user.status === 'pending' ? 'Pendente' : 'Congelado'}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              {user.companies?.name || '-'}
-                            </TableCell>
-                            <TableCell>
-                              {new Date(user.created_at).toLocaleDateString('pt-BR')}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" className="h-8 w-8 p-0 bg-background border z-50">
-                                    <span className="sr-only">Abrir menu</span>
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="bg-background border z-50">
-                                  {user.status === 'pending' && (
-                                    <>
-                                      <DropdownMenuItem 
-                                        onClick={() => handleApproveUser(user.user_id)}
-                                        className="cursor-pointer text-green-600 focus:text-green-600"
-                                      >
-                                        <CheckCircle className="mr-2 h-4 w-4" />
-                                        Aprovar
-                                      </DropdownMenuItem>
-                                      <DropdownMenuSeparator />
-                                    </>
-                                  )}
-                                   <DropdownMenuItem 
-                                     onClick={() => handleEditUser(user.user_id, user.role, user.company_id)}
-                                     className="cursor-pointer"
-                                   >
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Editar Perfil
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem 
-                                    onClick={() => handleToggleUserStatus(user.user_id, user.status)}
-                                    className="cursor-pointer"
-                                  >
-                                    <Lock className="mr-2 h-4 w-4" />
-                                    {user.status === 'approved' ? 'Congelar' : 'Descongelar'}
-                                  </DropdownMenuItem>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem 
-                                    onClick={() => handleDeleteUser(user.user_id)}
-                                    className="cursor-pointer text-destructive focus:text-destructive"
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Excluir
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </div>
-
-                {/* Edit User Dialog */}
-                <Dialog open={editUserDialogOpen} onOpenChange={setEditUserDialogOpen}>
-                  <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                      <DialogTitle>Editar Perfil do Usuário</DialogTitle>
-                      <DialogDescription>
-                        Altere o perfil/função do usuário no sistema.
-                      </DialogDescription>
-                    </DialogHeader>
-                     <div className="grid gap-4 py-4">
-                       <div className="space-y-2">
-                         <Label htmlFor="role-select">Perfil/Função</Label>
-                         <Select value={selectedUserRole} onValueChange={setSelectedUserRole}>
-                           <SelectTrigger className="bg-background border">
-                             <SelectValue placeholder="Selecione o perfil" />
-                           </SelectTrigger>
-                <SelectContent className="bg-background border z-50">
-                  {/* Apenas as 10 roles oficiais - nenhuma outra é permitida */}
-                  {OFFICIAL_ROLES_ARRAY.map((role) => {
-                    // Super Admin só aparece para gutorazevedo@gmail.com
-                    if (role.key === 'superadmin' && userProfile?.email !== 'gutorazevedo@gmail.com') {
-                      return null;
-                    }
-                    
-                    return (
-                      <SelectItem key={role.key} value={role.key} className="cursor-pointer">
-                        <div className="flex flex-col">
-                          <span className="font-medium">{role.label}</span>
-                          <span className="text-xs text-muted-foreground">{role.description}</span>
-                        </div>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-                         </Select>
-                         <p className="text-xs text-muted-foreground">
-                           Perfis legados. Migrados automaticamente para roles core no banco de dados.
+                {activeTab === "integracoes" && (
+                    <div className="space-y-6">
+                       <div>
+                         <h3 className="text-lg font-semibold mb-2">Integrações de Marketing</h3>
+                         <p className="text-muted-foreground mb-6">
+                           Conecte suas plataformas de anúncios para visualizar métricas em tempo real
                          </p>
                        </div>
                        
-                       <div className="space-y-2">
-                         <Label htmlFor="company-select">Empresa</Label>
-                         <Select value={selectedUserCompany} onValueChange={setSelectedUserCompany}>
-                           <SelectTrigger className="bg-background border">
-                             <SelectValue placeholder="Selecione a empresa" />
-                           </SelectTrigger>
-                            <SelectContent className="bg-background border z-50">
-                              <SelectItem value="none">Nenhuma empresa</SelectItem>
-                              {companies?.map((company) => (
-                                <SelectItem key={company.id} value={company.id}>
-                                  {company.name} ({company.code})
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                         </Select>
+                       <div className="grid grid-cols-1 gap-4">
+                           <MetaAdsIntegration
+                             isConnected={metaAdsConnected}
+                             onConnect={handleMetaAdsConnect}
+                             onDisconnect={handleMetaAdsDisconnect}
+                           />
+                           
+                           <GoogleAdsIntegration
+                             isConnected={googleAdsConnected}
+                             onConnect={handleGoogleAdsConnect}
+                             onDisconnect={handleGoogleAdsDisconnect}
+                           />
                        </div>
                      </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setEditUserDialogOpen(false)}>
-                        Cancelar
-                      </Button>
-                      <Button 
-                        onClick={handleUpdateUserRole}
-                        disabled={updateUserRoleMutation.isPending}
-                      >
-                        {updateUserRoleMutation.isPending ? "Salvando..." : "Salvar"}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
+                )}
 
-        {isAdmin && (
-          <TabsContent value="aprovacao" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5" />
-                  Aprovação de Cadastro
-                </CardTitle>
-                <CardDescription>
-                  Aprove cadastros de usuários e defina a empresa correspondente
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="text-sm font-medium">Aprovação de Usuários</h4>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Aprove novos cadastros e defina se o usuário pertence à Barão Madeiras ou Barão Móveis.
-                    </p>
+                {activeTab === "seguranca" && (
+                     <div className="space-y-6">
+                       <div>
+                         <h3 className="text-lg font-medium">Segurança e Acesso</h3>
+                         <p className="text-sm text-muted-foreground">
+                           Gerencie suas credenciais e monitore atividades suspeitas.
+                         </p>
+                       </div>
+                       <Separator />
+                       <Card>
+                         <CardContent className="space-y-6 p-6">
+                           <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <h4 className="text-base font-medium">Senha de Acesso</h4>
+                                <p className="text-sm text-muted-foreground">Recomendamos alterar sua senha a cada 90 dias.</p>
+                              </div>
+                              <Button variant="outline">Alterar Senha</Button>
+                           </div>
+                           <Separator />
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <h4 className="text-base font-medium">Sessões Ativas</h4>
+                                <p className="text-sm text-muted-foreground">Gerencie os dispositivos conectados à sua conta.</p>
+                              </div>
+                              <Button variant="outline">Ver Dispositivos</Button>
+                           </div>
+                         </CardContent>
+                       </Card>
+                     </div>
+                )}
+
+                {activeTab === "notificacoes" && (
+                    <div className="space-y-6">
+                      <div>
+                        <h3 className="text-lg font-medium">Preferências de Notificação</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Escolha como e quando você deseja ser notificado.
+                        </p>
+                      </div>
+                      <Separator />
+                      <Card>
+                        <CardContent className="space-y-6 p-6">
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <Label className="text-base">Notificações por E-mail</Label>
+                                <p className="text-sm text-muted-foreground">
+                                  Receba resumos e alertas importantes diretamente no seu e-mail
+                                </p>
+                              </div>
+                              <Switch defaultChecked />
+                            </div>
+                            <Separator />
+            
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <Label className="text-base">Notificações Push</Label>
+                                <p className="text-sm text-muted-foreground">
+                                  Alertas em tempo real no navegador durante o uso do sistema
+                                </p>
+                              </div>
+                              <Switch defaultChecked />
+                            </div>
+                            <Separator />
+            
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <Label className="text-base">Alertas de Estoque</Label>
+                                <p className="text-sm text-muted-foreground">
+                                  Notificar quando produtos atingirem o nível mínimo de estoque
+                                </p>
+                              </div>
+                              <Switch defaultChecked />
+                            </div>
+                            <Separator />
+            
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <Label className="text-base">Atualizações de Pedidos</Label>
+                                <p className="text-sm text-muted-foreground">
+                                  Mudanças de status em pedidos e orçamentos
+                                </p>
+                              </div>
+                              <Switch defaultChecked />
+                            </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+                )}
+
+                {activeTab === "sistema" && (
+                    <div className="space-y-6">
+                      <div>
+                        <h3 className="text-lg font-medium">Preferências do Sistema</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Personalize a aparência e comportamento da plataforma.
+                        </p>
+                      </div>
+                      <Separator />
+
+                    {isAdmin && (
+                      <div className="mb-6">
+                        <BusinessTypeSelector />
+                      </div>
+                    )}
                     
-                     {/* Lista de usuários pendentes */}
-                     {allUsers?.filter(user => user.status === 'pending').length === 0 ? (
-                       <p className="text-muted-foreground text-center py-4">
-                         Não há usuários pendentes para aprovação.
-                       </p>
-                     ) : (
-                       <div className="space-y-3">
-                         {allUsers?.filter(user => user.status === 'pending').map((user) => (
-                           <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg">
-                             <div className="flex-1">
-                               <h4 className="font-medium">{user.name}</h4>
-                               <p className="text-sm text-muted-foreground">{user.email}</p>
-                               <p className="text-xs text-muted-foreground">Função: {user.role}</p>
-                             </div>
-                             <div className="flex items-center gap-2">
-                               <Dialog>
-                                 <DialogTrigger asChild>
-                                   <Button 
-                                     size="sm" 
-                                     className="flex items-center gap-2"
-                                     onClick={() => setSelectedUserId(user.user_id)}
-                                   >
-                                     <CheckCircle className="w-4 h-4" />
-                                     Aprovar
-                                   </Button>
-                                 </DialogTrigger>
-                                 <DialogContent className="sm:max-w-[500px]">
-                                   <DialogHeader>
-                                     <DialogTitle>Aprovação de Cadastro</DialogTitle>
-                                     <DialogDescription>
-                                       Revise as informações do usuário e selecione a empresa correspondente.
-                                     </DialogDescription>
-                                   </DialogHeader>
-                                   <div className="grid gap-6 py-4">
-                                     {/* Profile and Company Information Section */}
-                                     <div className="space-y-4">
-                                       <h4 className="text-sm font-medium text-foreground">Informações do Perfil</h4>
-                                       <div className="bg-muted/30 p-4 rounded-lg space-y-3">
-                                         <div className="grid grid-cols-2 gap-4">
-                                           <div>
-                                             <Label className="text-xs text-muted-foreground">Nome</Label>
-                                             <p className="text-sm font-medium">{user.name || 'N/A'}</p>
-                                           </div>
-                                           <div>
-                                             <Label className="text-xs text-muted-foreground">E-mail</Label>
-                                             <p className="text-sm font-medium">{user.email || 'N/A'}</p>
-                                           </div>
-                                           <div>
-                                             <Label className="text-xs text-muted-foreground">Função</Label>
-                                             <p className="text-sm font-medium">{user.role || 'N/A'}</p>
-                                           </div>
-                                           <div>
-                                             <Label className="text-xs text-muted-foreground">Status</Label>
-                                             <p className="text-sm font-medium">{user.status || 'N/A'}</p>
+                    {isAdmin && (
+                      <Card>
+                        <CardHeader>
+                          <CardTitle className="text-base">Ambiente de Negócio</CardTitle>
+                          <CardDescription>
+                             Selecione qual sistema empresarial você está gerenciando.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/20">
+                            <div className="space-y-1">
+                              <p className="text-sm font-medium">Sistema Atual</p>
+                              <p className="text-lg font-semibold text-primary">
+                                {companies?.find(c => c.id === userProfile?.company_id)?.name || 'Nenhum sistema selecionado'}
+                              </p>
+                            </div>
+                            <Button 
+                              onClick={() => setSystemSelectorOpen(true)}
+                              variant="outline"
+                              className="flex items-center gap-2"
+                            >
+                              <Settings className="w-4 h-4" />
+                              Alterar Sistema
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+          
+                    <Card>
+                      <CardContent className="p-6">
+                        <form onSubmit={handleSubmitSystem(onSubmitSystem)} className="space-y-6">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                              <Label>Tema</Label>
+                              <Controller
+                                name="theme"
+                                control={systemControl}
+                                render={({ field }) => (
+                                  <Select value={field.value} onValueChange={field.onChange}>
+                                    <SelectTrigger className="bg-muted/30">
+                                      <SelectValue placeholder="Selecione o tema" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="light">Claro</SelectItem>
+                                      <SelectItem value="dark">Escuro</SelectItem>
+                                      <SelectItem value="system">Sistema</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              />
+                            </div>
+          
+                            <div className="space-y-2">
+                              <Label>Idioma</Label>
+                              <Controller
+                                name="language"
+                                control={systemControl}
+                                render={({ field }) => (
+                                  <Select value={field.value} onValueChange={field.onChange}>
+                                    <SelectTrigger className="bg-muted/30">
+                                      <SelectValue placeholder="Selecione o idioma" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="pt-br">Português (Brasil)</SelectItem>
+                                      <SelectItem value="en-us">English (US)</SelectItem>
+                                      <SelectItem value="es-es">Español</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              />
+                            </div>
+          
+                            <div className="space-y-2">
+                              <Label>Fuso Horário</Label>
+                              <Controller
+                                name="timezone"
+                                control={systemControl}
+                                render={({ field }) => (
+                                  <Select value={field.value} onValueChange={field.onChange}>
+                                    <SelectTrigger className="bg-muted/30">
+                                      <SelectValue placeholder="Selecione o fuso horário" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="america/sao_paulo">América/São Paulo</SelectItem>
+                                      <SelectItem value="america/new_york">América/Nova York</SelectItem>
+                                      <SelectItem value="europe/london">Europa/Londres</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              />
+                            </div>
+                          </div>
+          
+                          <Separator />
+          
+                          {isSuperAdmin && (
+                            <div className="space-y-4">
+                              <div className="flex items-center justify-between">
+                                <div className="space-y-0.5">
+                                  <Label className="text-base">Visualização do Menu Lateral</Label>
+                                  <p className="text-sm text-muted-foreground">
+                                    Ativar ou desativar a visualização global do menu lateral de navegação.
+                                  </p>
+                                </div>
+                                <Controller
+                                  name="showSidebar"
+                                  control={systemControl}
+                                  render={({ field }) => (
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={(checked) => {
+                                        field.onChange(checked);
+                                        setSidebarVisible(checked);
+                                        toast({
+                                          title: "Configuração atualizada",
+                                          description: `Menu lateral ${checked ? 'ativado' : 'desativado'} com sucesso.`,
+                                        });
+                                      }}
+                                    />
+                                  )}
+                                />
+                              </div>
+                            </div>
+                          )}
+          
+                          <div className="flex justify-end pt-4">
+                            <Button 
+                              type="submit" 
+                              disabled={updateSystemMutation.isPending}
+                              className="flex items-center gap-2"
+                            >
+                              <Save className="w-4 h-4" />
+                              {updateSystemMutation.isPending ? "Salvando..." : "Salvar Preferências"}
+                            </Button>
+                          </div>
+                        </form>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+
+            {/* Admin Modules */}
+            {isAdmin && activeTab === "usuarios" && (
+                 <div className="space-y-6">
+                   <div>
+                     <h3 className="text-lg font-medium">Gestão de Usuários</h3>
+                     <p className="text-sm text-muted-foreground">
+                       Administre os acessos e permissões dos colaboradores.
+                     </p>
+                   </div>
+                   <Separator />
+                   <Card>
+                     <CardContent className="p-0">
+                       <Table>
+                         <TableHeader>
+                           <TableRow>
+                             <TableHead className="pl-6">Nome</TableHead>
+                             <TableHead>E-mail</TableHead>
+                             <TableHead>Perfil</TableHead>
+                             <TableHead>Status</TableHead>
+                             <TableHead>Empresa</TableHead>
+                             <TableHead>Criado em</TableHead>
+                             <TableHead className="text-right pr-6">Ações</TableHead>
+                           </TableRow>
+                         </TableHeader>
+                         <TableBody>
+                           {allUsers?.map((user) => (
+                             <TableRow key={user.id}>
+                               <TableCell className="font-medium">{user.name}</TableCell>
+                               <TableCell>{user.email}</TableCell>
+                               <TableCell>
+                                 <Badge variant="outline">
+                                   {getRoleMetadata(user.role)?.label || user.role}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell>
+                                 <Badge 
+                                   variant={
+                                     user.status === 'approved' ? 'default' : 
+                                     user.status === 'pending' ? 'secondary' : 'destructive'
+                                   }
+                                 >
+                                   {user.status === 'approved' ? 'Aprovado' : 
+                                    user.status === 'pending' ? 'Pendente' : 'Congelado'}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell>
+                                 {user.companies?.name || '-'}
+                               </TableCell>
+                               <TableCell>
+                                 {new Date(user.created_at).toLocaleDateString('pt-BR')}
+                               </TableCell>
+                               <TableCell className="text-right">
+                                 <DropdownMenu>
+                                   <DropdownMenuTrigger asChild>
+                                     <Button variant="ghost" className="h-8 w-8 p-0">
+                                       <span className="sr-only">Abrir menu</span>
+                                       <MoreHorizontal className="h-4 w-4" />
+                                     </Button>
+                                   </DropdownMenuTrigger>
+                                   <DropdownMenuContent align="end">
+                                     {user.status === 'pending' && (
+                                       <>
+                                         <DropdownMenuItem 
+                                           onClick={() => handleApproveUser(user.user_id)}
+                                           className="cursor-pointer text-green-600 focus:text-green-600"
+                                         >
+                                           <CheckCircle className="mr-2 h-4 w-4" />
+                                           Aprovar
+                                         </DropdownMenuItem>
+                                         <DropdownMenuSeparator />
+                                       </>
+                                     )}
+                                      <DropdownMenuItem 
+                                        onClick={() => handleEditUser(user.user_id, user.role, user.company_id)}
+                                        className="cursor-pointer"
+                                      >
+                                       <Edit className="mr-2 h-4 w-4" />
+                                       Editar Perfil
+                                     </DropdownMenuItem>
+                                     <DropdownMenuItem 
+                                       onClick={() => handleToggleUserStatus(user.user_id, user.status)}
+                                       className="cursor-pointer"
+                                     >
+                                       <Lock className="mr-2 h-4 w-4" />
+                                       {user.status === 'approved' ? 'Congelar' : 'Descongelar'}
+                                     </DropdownMenuItem>
+                                     <DropdownMenuSeparator />
+                                     <DropdownMenuItem 
+                                       onClick={() => handleDeleteUser(user.user_id)}
+                                       className="cursor-pointer text-destructive focus:text-destructive"
+                                     >
+                                       <Trash2 className="mr-2 h-4 w-4" />
+                                       Excluir
+                                     </DropdownMenuItem>
+                                   </DropdownMenuContent>
+                                 </DropdownMenu>
+                               </TableCell>
+                             </TableRow>
+                           ))}
+                         </TableBody>
+                       </Table>
+                     </CardContent>
+                   </Card>
+   
+                   {/* Edit User Dialog */}
+                   <Dialog open={editUserDialogOpen} onOpenChange={setEditUserDialogOpen}>
+                     <DialogContent className="sm:max-w-[425px]">
+                       <DialogHeader>
+                         <DialogTitle>Editar Perfil do Usuário</DialogTitle>
+                         <DialogDescription>
+                           Altere o perfil/função do usuário no sistema.
+                         </DialogDescription>
+                       </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="role-select">Perfil/Função</Label>
+                            <Select value={selectedUserRole} onValueChange={setSelectedUserRole}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o perfil" />
+                              </SelectTrigger>
+                   <SelectContent>
+                     {OFFICIAL_ROLES_ARRAY.map((role) => {
+                       if (role.key === 'superadmin' && userProfile?.email !== 'gutorazevedo@gmail.com') {
+                         return null;
+                       }
+                       
+                       return (
+                         <SelectItem key={role.key} value={role.key} className="cursor-pointer">
+                           <div className="flex flex-col">
+                             <span className="font-medium">{role.label}</span>
+                             <span className="text-xs text-muted-foreground">{role.description}</span>
+                           </div>
+                         </SelectItem>
+                       );
+                     })}
+                   </SelectContent>
+                            </Select>
+                            <p className="text-xs text-muted-foreground">
+                              Perfis legados. Migrados automaticamente para roles core no banco de dados.
+                            </p>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <Label htmlFor="company-select">Empresa</Label>
+                            <Select value={selectedUserCompany} onValueChange={setSelectedUserCompany}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione a empresa" />
+                              </SelectTrigger>
+                               <SelectContent>
+                                 <SelectItem value="none">Nenhuma empresa</SelectItem>
+                                 {companies?.map((company) => (
+                                   <SelectItem key={company.id} value={company.id}>
+                                     {company.name} ({company.code})
+                                   </SelectItem>
+                                 ))}
+                               </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                       <DialogFooter>
+                         <Button variant="outline" onClick={() => setEditUserDialogOpen(false)}>
+                           Cancelar
+                         </Button>
+                         <Button 
+                           onClick={handleUpdateUserRole}
+                           disabled={updateUserRoleMutation.isPending}
+                         >
+                           {updateUserRoleMutation.isPending ? "Salvando..." : "Salvar"}
+                         </Button>
+                       </DialogFooter>
+                     </DialogContent>
+                   </Dialog>
+                 </div>
+            )}
+
+            {isAdmin && activeTab === 'aprovacao' && (
+                <div className="space-y-6">
+                  <div>
+                     <h3 className="text-lg font-medium">Aprovação de Cadastros</h3>
+                     <p className="text-sm text-muted-foreground">
+                        Novos usuários aguardando liberação de acesso.
+                     </p>
+                  </div>
+                  <Separator />
+                  <Card>
+                    <CardContent className="space-y-6 p-6">
+                      <div className="space-y-4">
+                    <div>
+                      <h4 className="text-sm font-medium">Aprovação de Usuários</h4>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Aprove novos cadastros e defina se o usuário pertence à Barão Madeiras ou Barão Móveis.
+                      </p>
+                      
+                       {allUsers?.filter(user => user.status === 'pending').length === 0 ? (
+                         <p className="text-muted-foreground text-center py-8 border rounded-lg border-dashed">
+                           Não há usuários pendentes para aprovação.
+                         </p>
+                       ) : (
+                         <div className="space-y-3">
+                           {allUsers?.filter(user => user.status === 'pending').map((user) => (
+                             <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg bg-card">
+                               <div className="flex-1">
+                                 <h4 className="font-medium">{user.name}</h4>
+                                 <p className="text-sm text-muted-foreground">{user.email}</p>
+                                 <p className="text-xs text-muted-foreground">Função: {user.role}</p>
+                               </div>
+                               <div className="flex items-center gap-2">
+                                 <Dialog>
+                                   <DialogTrigger asChild>
+                                     <Button 
+                                       size="sm" 
+                                       className="flex items-center gap-2"
+                                       onClick={() => setSelectedUserId(user.user_id)}
+                                     >
+                                       <CheckCircle className="w-4 h-4" />
+                                       Aprovar
+                                     </Button>
+                                   </DialogTrigger>
+                                   <DialogContent className="sm:max-w-[500px]">
+                                     <DialogHeader>
+                                       <DialogTitle>Aprovação de Cadastro</DialogTitle>
+                                       <DialogDescription>
+                                         Revise as informações do usuário e selecione a empresa correspondente.
+                                       </DialogDescription>
+                                     </DialogHeader>
+                                     <div className="grid gap-6 py-4">
+                                       <div className="space-y-4">
+                                         <h4 className="text-sm font-medium text-foreground">Informações do Perfil</h4>
+                                         <div className="bg-muted/30 p-4 rounded-lg space-y-3">
+                                           <div className="grid grid-cols-2 gap-4">
+                                             <div>
+                                               <Label className="text-xs text-muted-foreground">Nome</Label>
+                                               <p className="text-sm font-medium">{user.name || 'N/A'}</p>
+                                             </div>
+                                             <div>
+                                               <Label className="text-xs text-muted-foreground">E-mail</Label>
+                                               <p className="text-sm font-medium">{user.email || 'N/A'}</p>
+                                             </div>
+                                             <div>
+                                               <Label className="text-xs text-muted-foreground">Função</Label>
+                                               <p className="text-sm font-medium">{user.role || 'N/A'}</p>
+                                             </div>
+                                             <div>
+                                               <Label className="text-xs text-muted-foreground">Status</Label>
+                                               <p className="text-sm font-medium">{user.status || 'N/A'}</p>
+                                             </div>
                                            </div>
                                          </div>
                                        </div>
-                                     </div>
-
-                                     <Separator />
-
-                                      {/* Company Selection */}
-                                      <div className="space-y-2">
-                                        <Label htmlFor="company-select">Aprovar para Empresa</Label>
-                                        <Select value={selectedCompany} onValueChange={setSelectedCompany}>
-                                          <SelectTrigger>
-                                            <SelectValue placeholder="Selecione a empresa" />
-                                          </SelectTrigger>
-                                          <SelectContent className="bg-background border z-50">
-                                            {companies && companies.length > 0 ? (
-                                              companies.map((company) => (
-                                                <SelectItem key={company.id} value={company.id}>
-                                                  {company.name}
+ 
+                                       <Separator />
+ 
+                                        {/* Company Selection */}
+                                        <div className="space-y-2">
+                                          <Label htmlFor="company-select">Aprovar para Empresa</Label>
+                                          <Select value={selectedCompany} onValueChange={setSelectedCompany}>
+                                            <SelectTrigger>
+                                              <SelectValue placeholder="Selecione a empresa" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {companies && companies.length > 0 ? (
+                                                companies.map((company) => (
+                                                  <SelectItem key={company.id} value={company.id}>
+                                                    {company.name}
+                                                  </SelectItem>
+                                                ))
+                                              ) : (
+                                                <SelectItem value="loading" disabled>
+                                                  Carregando empresas...
                                                 </SelectItem>
-                                              ))
-                                            ) : (
-                                              <SelectItem value="loading" disabled>
-                                                Carregando empresas...
-                                              </SelectItem>
-                                            )}
-                                          </SelectContent>
-                                        </Select>
-                                      </div>
-                                   </div>
-                                   <DialogFooter>
-                                     <Button variant="outline" onClick={() => {
-                                       setSelectedCompany("");
-                                       setSelectedUserId("");
-                                     }}>
-                                       Cancelar
-                                     </Button>
-                                      <Button 
-                                        onClick={() => handleApprovalForUser(user.user_id)}
-                                        disabled={approveUserMutation.isPending || !selectedCompany || !companies || companies.length === 0}
-                                        className="flex items-center gap-2"
-                                      >
-                                       <CheckCircle className="w-4 h-4" />
-                                       {approveUserMutation.isPending ? "Aprovando..." : "Aprovar"}
-                                     </Button>
-                                   </DialogFooter>
-                                 </DialogContent>
-                               </Dialog>
+                                              )}
+                                            </SelectContent>
+                                          </Select>
+                                        </div>
+                                     </div>
+                                     <DialogFooter>
+                                       <Button variant="outline" onClick={() => {
+                                         setSelectedCompany("");
+                                         setSelectedUserId("");
+                                       }}>
+                                         Cancelar
+                                       </Button>
+                                        <Button 
+                                          onClick={() => handleApprovalForUser(user.user_id)}
+                                          disabled={approveUserMutation.isPending || !selectedCompany || !companies || companies.length === 0}
+                                          className="flex items-center gap-2"
+                                        >
+                                         <CheckCircle className="w-4 h-4" />
+                                         {approveUserMutation.isPending ? "Aprovando..." : "Aprovar"}
+                                       </Button>
+                                     </DialogFooter>
+                                   </DialogContent>
+                                 </Dialog>
+                               </div>
                              </div>
-                           </div>
-                         ))}
-                       </div>
-                     )}
+                           ))}
+                         </div>
+                       )}
+                    </div>
                   </div>
+                 </CardContent>
+                </Card>
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
+            )}
 
-        <TabsContent value="auditoria" className="space-y-6">
-          <SecurityAuditDashboard />
-        </TabsContent>
+            {isSuperAdmin && activeTab === "visual-builder" && (
+                <div className="space-y-6">
+                    <div className="flex flex-col space-y-4">
+                        <div>
+                            <h2 className="text-2xl font-bold tracking-tight">Visual Builder Hub</h2>
+                            <p className="text-muted-foreground">Manage your site's global design, templates, and permissions from one place.</p>
+                        </div>
+                        
+                        <Tabs defaultValue="theme-builder" className="w-full">
+                            <div className="border-b mb-6">
+                               <TabsList className="bg-transparent p-0 h-auto space-x-6">
+                                   <TabsTrigger 
+                                       value="theme-builder" 
+                                       className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                   >
+                                       Theme Builder
+                                   </TabsTrigger>
+                                   <TabsTrigger 
+                                       value="theme-options" 
+                                       className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                   >
+                                       Theme Options
+                                   </TabsTrigger>
+                                   <TabsTrigger 
+                                       value="role-editor" 
+                                       className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                   >
+                                       Role Editor
+                                   </TabsTrigger>
+                                   <TabsTrigger 
+                                       value="system-status" 
+                                       className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-blue-500 rounded-none px-0 py-3 font-medium"
+                                   >
+                                       System Status
+                                   </TabsTrigger>
+                               </TabsList>
+                            </div>
 
-        <TabsContent value="empresa" className="space-y-6">
-          <CompanyUserManager />
-        </TabsContent>
-        <TabsContent value="fluxos" className="space-y-6">
-           <LogicBuilderPage />
-        </TabsContent>
-      </Tabs>
+                            <TabsContent value="theme-builder" className="mt-0">
+                                <ThemeBuilder />
+                            </TabsContent>
 
-      {/* System Selector Modal */}
-      <SystemSelectorModal 
-        open={systemSelectorOpen}
-        onOpenChange={setSystemSelectorOpen}
-      />
+                            <TabsContent value="theme-options" className="mt-0">
+                                <ThemeCustomizer />
+                            </TabsContent>
+
+                            <TabsContent value="role-editor" className="mt-0">
+                                <RoleManager />
+                            </TabsContent>
+
+                             <TabsContent value="system-status" className="mt-0">
+                                <SystemAssistant />
+                            </TabsContent>
+                        </Tabs>
+                    </div>
+                </div>
+            )}
+
+            {isSuperAdmin && activeTab === "fluxos" && (
+                 <div className="space-y-6">
+                   <LogicBuilderPage />
+                 </div>
+            )}
+            </div>
+            </div>
+            </ScrollArea>
+        </main>
+      </div>
+
+       <Dialog open={systemSelectorOpen} onOpenChange={setSystemSelectorOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Alterar Sistema</DialogTitle>
+            <DialogDescription>
+              Selecione outro sistema para gerenciar
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+             <BusinessTypeSelector />
+          </div>
+          <DialogFooter>
+             <Button onClick={() => setSystemSelectorOpen(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+    </>
   );
 };
 

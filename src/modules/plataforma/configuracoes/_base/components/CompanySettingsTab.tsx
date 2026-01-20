@@ -7,6 +7,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Settings } from "lucide-react";
+import { Separator } from "@/core/ui/library/separator";
 
 interface CompanySettings {
   name: string;
@@ -84,54 +85,85 @@ export const CompanySettingsTab = () => {
 
   if (profile?.role !== 'admin_grupo' && profile?.role !== 'superadmin') {
     return (
-      <Card>
-        <CardContent className="pt-6">
-          <p className="text-muted-foreground text-center">
-            Você não tem permissão para editar as configurações da empresa.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground animate-in fade-in zoom-in-95 duration-300">
+        <div className="bg-muted/30 p-4 rounded-full mb-4">
+          <Settings className="h-8 w-8 opacity-50" />
+        </div>
+        <h3 className="text-lg font-medium text-foreground mb-1">Acesso Restrito</h3>
+        <p className="max-w-md text-sm">
+          Apenas administradores podem gerenciar as configurações da empresa.
+          Entre em contato com o responsável se precisar alterar estes dados.
+        </p>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Settings className="h-5 w-5" />
-          Configurações da Empresa
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmitCompany(onSubmitCompany)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="company_name">Nome da Empresa</Label>
-              <Input
-                id="company_name"
-                {...registerCompany("name")}
-                placeholder="Nome da empresa"
-              />
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-medium">Dados da Empresa</h3>
+        <p className="text-sm text-muted-foreground">
+          Gerencie as informações principais da sua organização.
+        </p>
+      </div>
+      <Separator />
+      
+      <Card>
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmitCompany(onSubmitCompany)} className="space-y-8">
+            
+            {/* Company Identity Header */}
+            <div className="flex items-center gap-6">
+              <div className="h-20 w-20 rounded-lg bg-primary/5 flex items-center justify-center text-primary text-3xl font-bold border-2 border-primary/10 shadow-sm">
+                {profile?.companies?.name?.charAt(0).toUpperCase() || "E"}
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-xl font-semibold tracking-tight">{profile?.companies?.name || "Minha Empresa"}</h4>
+                <div className="flex items-center gap-2">
+                   <div className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded font-mono font-medium">
+                      {profile?.companies?.code || "SEM CODIGO"}
+                   </div>
+                   <span className="text-xs text-muted-foreground">Código da Filial</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <Label htmlFor="company_code">Código da Empresa</Label>
-              <Input
-                id="company_code"
-                {...registerCompany("code")}
-                placeholder="CODIGO"
-              />
-            </div>
-          </div>
 
-          <Button 
-            type="submit" 
-            className="w-full"
-            disabled={updateCompanyMutation.isPending}
-          >
-            {updateCompanyMutation.isPending ? "Salvando..." : "Salvar Empresa"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="company_name">Razão Social / Nome</Label>
+                <Input
+                  id="company_name"
+                  {...registerCompany("name")}
+                  placeholder="Nome da empresa"
+                  className="bg-muted/30"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="company_code">Código Identificador</Label>
+                <Input
+                  id="company_code"
+                  {...registerCompany("code")}
+                  placeholder="CODIGO"
+                  className="bg-muted/30 font-mono"
+                />
+                <p className="text-[10px] text-muted-foreground">
+                   * Código único usado para integrações e identificação no sistema.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-4 border-t">
+              <Button 
+                type="submit" 
+                className="w-full md:w-auto min-w-[150px]"
+                disabled={updateCompanyMutation.isPending}
+              >
+                {updateCompanyMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   );
 };

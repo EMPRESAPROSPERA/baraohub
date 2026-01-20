@@ -109,7 +109,7 @@ export function ModularLayout({
         {/* Sidebar - apenas se habilitado, visível (preferência) e usuário for super admin */}
         {/* Sidebar - apenas se habilitado, visível (preferência) e usuário for super admin */}
         {isSuperAdmin && isSidebarVisible && (useDynamicSidebar || sidebarComponent) && (
-          <Sidebar collapsible="icon" className="border-r theme-neutral">
+          <Sidebar collapsible="icon" className="border-r">
             <SidebarContent>
               {sidebarComponent || (
                 <DynamicSidebar 
@@ -147,7 +147,7 @@ export function ModularLayout({
 
           {/* Main Content - Scrollável */}
           <main 
-            className={`flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${contentClassName || ''}`}
+            className={`flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${!companyScope?.companyId ? 'theme-neutral' : ''} ${contentClassName || ''}`}
             role="main"
             aria-label="Conteúdo principal"
           >

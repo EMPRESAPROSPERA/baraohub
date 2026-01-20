@@ -5,32 +5,16 @@ const DEFAULT_N8N_WEBHOOK = 'https://webhookn8n.chatprospero.com.br/webhook/bara
 /**
  * Sends a request to n8n to generate the Quote PDF and returns the blob.
  */
-export const generateRemoteQuotePDF = async (quoteId: string, companyId: string | null): Promise<Blob> => {
-    console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PDF via N8N...', { quoteId, companyId });
+export const generateRemoteQuotePDF = async (payload: any): Promise<Blob> => {
+    console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PDF FINAL via N8N...', { quoteNumber: payload.quote_number });
 
-    // 1. Tentar buscar URL configurada (opcional, fallback para default)
-    // Se houver uma tabela de config, buscaríamos aqui. Por enquanto, usa default ou busca de configs gerais se disponíveis no contexto.
-    // Para manter simples e restaurar o comportamento "como era antes" (assumindo hardcoded ou ENV), vamos usar a URL encontrada.
-    
-    // Tentar buscar URL específica da empresa se houver (exemplo)
-    let webhookUrl = DEFAULT_N8N_WEBHOOK;
-
-    // Se tivermos acesso a configs, poderíamos buscar aqui.
-    // Ex: const { data } = await supabase.from('...')...
-
-    const payload = {
-        action: 'generate_pdf',
-        quoteId: quoteId,
-        company_id: companyId,
-        timestamp: new Date().toISOString()
-    };
+    const webhookUrl = DEFAULT_N8N_WEBHOOK;
 
     try {
         const response = await fetch(webhookUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                // Adicione auth headers se necessário
             },
             body: JSON.stringify(payload)
         });
@@ -42,12 +26,10 @@ export const generateRemoteQuotePDF = async (quoteId: string, companyId: string 
 
         console.log('[WoodQuotationN8NService] ✅ Resposta recebida do N8N. Baixando Blob...');
         
-        // Assumindo que o n8n retorna o PDF diretamente como binary/blob
         const blob = await response.blob();
         
         if (blob.type !== 'application/pdf') {
              console.warn('[WoodQuotationN8NService] ⚠️ Tipo do blob recebido não é PDF:', blob.type);
-             // Tentar continuar mesmo assim, ou lançar erro se for JSON de erro
         }
 
         return blob;

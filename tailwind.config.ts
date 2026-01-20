@@ -2,8 +2,27 @@ import type { Config } from "tailwindcss";
 
 export default {
   darkMode: ["class"],
-  content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  content: [
+    "./pages/**/*.{ts,tsx}", 
+    "./components/**/*.{ts,tsx}", 
+    "./app/**/*.{ts,tsx}", 
+    "./src/**/*.{ts,tsx}",
+    "./src/core/systems/module-loader/systemMapping.ts" // Explicitly include mapping file
+  ],
   prefix: "",
+  safelist: [
+    ...['blue', 'purple', 'green', 'orange', 'indigo', 'cyan', 'pink', 'slate'].flatMap(c => [
+      `!text-${c}-600`, `!dark:text-${c}-400`,
+      `!text-${c}-700`, `!dark:text-${c}-300`,
+      `!from-${c}-50/60`, `!via-${c}-50/40`, `!to-transparent`,
+      `dark:!from-${c}-950/40`, `dark:!via-${c}-950/20`, `dark:!to-transparent`,
+      `hover:!from-${c}-100/80`, `hover:!via-${c}-100/60`, `hover:!to-transparent`,
+      `dark:hover:!from-${c}-900/50`, `dark:hover:!via-${c}-900/30`, `dark:hover:!to-transparent`,
+      `!border-${c}-200/60`, `!dark:border-${c}-800/40`,
+      `!from-${c}-500/10`, `!to-${c}-400/10`,
+      `!shadow-${c}-500/10`, `!dark:shadow-${c}-500/20`
+    ])
+  ],
   theme: {
     container: {
       center: true,

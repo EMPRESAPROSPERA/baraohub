@@ -7,6 +7,7 @@ import {
   DialogTitle,
   DialogFooter
 } from "@/core/ui/library/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -626,79 +627,123 @@ export const QuotationFormDialog = ({
 
            {/* STEP 2: ITENS */}
            {step === 2 && (
-             <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                    <h3 className="text-lg font-semibold">Itens do Orçamento</h3>
-                    <Button onClick={() => setSourceModalOpen(true)}>
-                        <Plus className="mr-2 h-4 w-4" /> Adicionar Produto
-                    </Button>
-                </div>
-                
-                <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
-                    {items.length === 0 ? (
-                        <div className="text-center py-10 border-2 border-dashed rounded-lg text-muted-foreground">
-                            Nenhum item adicionado. Clique em "Adicionar Produto" para começar.
-                        </div>
-                    ) : (
-                        items.map((item, idx) => (
-                          <Card key={item.id} className="relative group">
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                className="absolute top-2 right-2 text-destructive hover:bg-destructive/10"
-                                onClick={() => removeItem(item.id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                              <CardContent className="p-4">
-                                  <div className="grid grid-cols-12 gap-4 items-center">
-                                      <div className="col-span-6">
-                                          <div className="font-semibold">{item.furniture_type}</div>
-                                          <div className="text-xs text-muted-foreground">{item.dimensions}</div>
-                                          <div className="flex flex-wrap gap-2 mt-1">
-                                              {item.essence && <Badge variant="outline" className="text-[10px]">{item.essence}</Badge>}
-                                              {item.height && <Badge variant="outline" className="text-[10px]">Alt: {item.height}</Badge>}
-                                              {item.width && <Badge variant="outline" className="text-[10px]">Larg: {item.width}</Badge>}
-                                              {item.length && <Badge variant="outline" className="text-[10px]">Comp: {item.length}</Badge>}
-                                          </div>
-                                          <div className="text-xs mt-1 text-muted-foreground">
-                                              {item.finish}, {item.doors} portas/gavetas
-                                          </div>
-                                      </div>
-                                      
-                                      <div className="col-span-2">
-                                          <Label className="text-[10px] uppercase">Qtd</Label>
-                                          <Input 
-                                            type="number" 
-                                            min="1" 
-                                            value={item.quantity} 
-                                            onChange={(e) => updateItem(item.id, 'quantity', parseInt(e.target.value) || 1)}
-                                            className="h-8"
-                                          />
-                                      </div>
-                                      <div className="col-span-2">
-                                          <Label className="text-[10px] uppercase">Unitário</Label>
-                                           <Input 
-                                            type="number" 
-                                            step="0.01" 
-                                            value={item.unit_price} 
-                                            onChange={(e) => updateItem(item.id, 'unit_price', parseFloat(e.target.value) || 0)}
-                                            className="h-8"
-                                          />
-                                      </div>
-                                      <div className="col-span-2 text-right font-bold">
-                                          <div>Total</div>
-                                          <div>R$ {item.total.toFixed(2)}</div>
-                                      </div>
-                                  </div>
-                              </CardContent>
-                          </Card>
-                        ))
-                    )}
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full min-h-[400px]">
+                {/* Main Content - Table */}
+                <div className="md:col-span-2 flex flex-col h-full border rounded-lg bg-background overflow-hidden shadow-sm">
+                    <div className="p-4 border-b bg-muted/40 flex justify-between items-center">
+                        <h3 className="font-semibold flex items-center gap-2">
+                            <Package className="h-4 w-4" /> Produtos
+                        </h3>
+                        <span className="text-xs text-muted-foreground">{items.length} item(s)</span>
+                    </div>
+                    
+                    <div className="flex-1 overflow-auto">
+                        {items.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center h-full p-8 text-center text-muted-foreground">
+                                <Package className="h-12 w-12 mb-4 opacity-20" />
+                                <p className="mb-2 font-medium">Nenhum item adicionado</p>
+                                <p className="text-sm">Clique em "Adicionar Produto" para começar a compor o orçamento.</p>
+                            </div>
+                        ) : (
+                            <Table>
+                                <TableHeader className="bg-muted/20">
+                                    <TableRow>
+                                        <TableHead>Produto</TableHead>
+                                        <TableHead className="w-[80px] text-center">Qtd</TableHead>
+                                        <TableHead className="w-[100px] text-right">Unitário</TableHead>
+                                        <TableHead className="w-[100px] text-right">Total</TableHead>
+                                        <TableHead className="w-[50px]"></TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {items.map((item) => (
+                                        <TableRow key={item.id} className="group hover:bg-muted/5">
+                                            <TableCell className="align-top py-3">
+                                                <div className="font-medium text-sm">{item.furniture_type}</div>
+                                                <div className="text-xs text-muted-foreground">{item.dimensions}</div>
+                                                <div className="text-[10px] text-muted-foreground mt-1 flex flex-wrap gap-1">
+                                                    {item.essence && <Badge variant="secondary" className="text-[9px] px-1 h-4">{item.essence}</Badge>}
+                                                    {item.finish && <Badge variant="outline" className="text-[9px] px-1 h-4">{item.finish}</Badge>}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="text-center align-top py-3">
+                                                <Input 
+                                                    type="number" 
+                                                    min="1" 
+                                                    value={item.quantity} 
+                                                    onChange={(e) => updateItem(item.id, 'quantity', parseInt(e.target.value) || 1)}
+                                                    className="h-7 w-16 text-center mx-auto"
+                                                />
+                                            </TableCell>
+                                            <TableCell className="text-right align-top py-3">
+                                                <Input 
+                                                    type="number" 
+                                                    step="0.01"
+                                                    value={item.unit_price} 
+                                                    onChange={(e) => updateItem(item.id, 'unit_price', parseFloat(e.target.value) || 0)}
+                                                    className="h-7 w-24 text-right ml-auto"
+                                                />
+                                            </TableCell>
+                                            <TableCell className="text-right font-medium align-top py-3 text-sm">
+                                                R$ {item.total.toFixed(2)}
+                                            </TableCell>
+                                            <TableCell className="align-top py-3">
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="icon" 
+                                                    className="h-7 w-7 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                                                    onClick={() => removeItem(item.id)}
+                                                    title="Remover item"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        )}
+                    </div>
                 </div>
 
-                <div className="flex justify-end pt-4 border-t">
-                    <div className="text-xl font-bold">Total Itens: R$ {items.reduce((acc, i) => acc + i.total, 0).toFixed(2)}</div>
+                {/* Sidebar - Actions & Summary */}
+                <div className="md:col-span-1 space-y-4">
+                    <Card className="bg-primary/5 border-primary/20 shadow-sm">
+                        <CardHeader className="pb-3 pt-4 px-4">
+                            <CardTitle className="text-sm font-semibold uppercase tracking-wider text-primary">Ações</CardTitle>
+                        </CardHeader>
+                        <CardContent className="px-4 pb-4">
+                            <Button className="w-full shadow-md transition-all hover:shadow-lg" onClick={() => setSourceModalOpen(true)}>
+                                <Plus className="mr-2 h-4 w-4" /> Adicionar Produto
+                            </Button>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="shadow-sm">
+                        <CardHeader className="pb-3 pt-4 px-4 bg-muted/40 border-b">
+                            <CardTitle className="text-sm font-semibold uppercase tracking-wider">Resumo do Pedido</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-4 space-y-4">
+                            <div className="space-y-2 text-sm">
+                                <div className="flex justify-between items-center text-muted-foreground">
+                                    <span>Total de Itens:</span>
+                                    <span className="font-medium text-foreground">{items.reduce((acc, i) => acc + i.quantity, 0)}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="font-medium">Subtotal:</span>
+                                    <span className="font-bold text-lg text-primary">R$ {items.reduce((acc, i) => acc + i.total, 0).toFixed(2)}</span>
+                                </div>
+                            </div>
+                            
+                            <Separator />
+                            
+                            <div className="pt-2">
+                                <p className="text-xs text-muted-foreground text-center">
+                                    Avance para o próximo passo para configurar pagamento e entrega.
+                                </p>
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
              </div>
            )}

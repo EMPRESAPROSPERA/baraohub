@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { toast } from "@/core/ui/hooks/useToast";
-import { Plus, Trash2, Check, ChevronsUpDown, UserPlus, AlertTriangle, Eye, Edit2, Info, Calendar as CalendarIcon, Loader2, X, Search } from "lucide-react";
+import { Plus, Trash2, Check, ChevronsUpDown, UserPlus, AlertTriangle, Eye, Edit2, Info, Calendar as CalendarIcon, Loader2, X, Search, Package, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, BoxIcon } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
@@ -54,14 +54,15 @@ interface QuoteWithDetails {
   available_quantity: number;
 }
 
-const EMPTY_STOCK: StockByLength[] = [];
-
 interface DofLote {
   id: string;
   dof_number: string;
   color_tag: string;
   available_quantity: number;
 }
+
+const EMPTY_STOCK: StockByLength[] = [];
+const ITEMS_PER_PAGE = 50;
 
 interface WoodItem {
   id?: string;
@@ -82,6 +83,9 @@ interface WoodItem {
   wastePercent?: number;
   dof_lote_id?: string;
   dof_lote?: Pick<DofLote, 'dof_number' | 'color_tag'>;
+  planingSurchargePercent?: number;
+  isPlaned?: boolean;
+  basePrice?: number;
 }
 
 interface Customer {
@@ -101,6 +105,8 @@ interface Customer {
   km?: string;
   city?: string;
   reference?: string;
+  zip_code?: string;
+  cep?: string;
 }
 
 interface AlternativeSuggestion {
@@ -119,6 +125,7 @@ interface WoodQuotationFormDialogProps {
   quotationToEdit?: any; // Add prop for edit mode
 }
 
+import { Switch } from "@/core/ui/library/switch";
 import { useAuth } from "@/core/systems/auth/context/AuthContext";
 
 // ... imports
@@ -195,6 +202,9 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   const [productSearchOpen, setProductSearchOpen] = useState(false);
   const [availableLengths, setAvailableLengths] = useState<{ length: number; quantity: number }[]>([]);
   const [lengthSuggestions, setLengthSuggestions] = useState<AlternativeSuggestion[]>([]);
+  const [showProductDetails, setShowProductDetails] = useState(false);
+
+
 
   // Fetch Customers
   const { data: customers = [] } = useQuery({
@@ -269,7 +279,12 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
     length: p.length,
     price: p.sale_price || 0,
     hasStock: p.hasStock,
-    stockQuantity: p.stockQuantity
+    stockQuantity: p.stockQuantity,
+    price: p.sale_price || 0,
+    hasStock: p.hasStock,
+    stockQuantity: p.stockQuantity,
+    description: p.description || '',
+    planingSurchargePercent: p.planing_surcharge_percent
   }));
 
   const selectedProductHasStock = selectedProductId 
@@ -314,7 +329,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
      // Customer search returns all. Let's return filtered if any input, else top 20? 
      // Let's match CustomerStep: filters based on input.
      if (!productSearchFilters.name && !productSearchFilters.sku && !productSearchFilters.category_essence && !productSearchFilters.dof) {
-         return []; // or productOptions.slice(0, 10);
+         return productOptions.slice(0, 50);
      }
 
      const searchName = productSearchFilters.name.toLowerCase();
@@ -337,8 +352,16 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
          const matchDof = !searchDof; // Placeholder until DOF mapping is robust
 
          return matchName && matchSku && matchCat && matchDof;
-     }).slice(0, 50); // Limit results
+     });
   }, [productOptions, productSearchFilters]);
+
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [productSearchFilters]);
 
   // Draft Logic
   const [showResumeAlert, setShowResumeAlert] = useState(false);
@@ -411,12 +434,20 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
          // Check for draft FIRST
          const savedDraft = localStorage.getItem(DRAFT_KEY);
          if (savedDraft) {
-             setShowResumeAlert(true);
-             // We wait for user choice before resetting or loading
-             return; 
+             try {
+                 const parsed = JSON.parse(savedDraft);
+                 setQuotationForm(parsed.quotationForm);
+                 setItems(parsed.items);
+                 setSelectedCustomerId(parsed.selectedCustomerId);
+                 setCurrentStep(parsed.currentStep || 1);
+                 // Silent restore - strict user requirement
+                 return;
+             } catch (e) {
+                 console.error("Failed to auto-restore draft", e);
+             }
          }
 
-         // If no draft, reset form
+         // If no draft (or failed), reset form
          resetFormToDefaults();
       }
     }
@@ -595,9 +626,12 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
         caliber: product.wood_caliber || "",
         price: product.sale_price || 0,
         unit: product.unit_of_measure || "un",
-        productId: product.id,
-        hasStockByLength: hasLengthStock,
+
+
         total,
+        planingSurchargePercent: product.planingSurchargePercent || 0,
+        isPlaned: false,
+        basePrice: product.price
       });
       setProductSearchOpen(false);
       setLengthSuggestions([]);
@@ -611,6 +645,20 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
       quantity: qty,
       total: newTotal
     });
+  };
+
+  const togglePlaning = (checked: boolean) => {
+      // Logic for planing toggle
+      const basePrice = currentItem.basePrice || currentItem.price;
+      const surcharge = (currentItem.planingSurchargePercent || 0) / 100;
+      const newPrice = checked ? basePrice * (1 + surcharge) : basePrice;
+
+      setCurrentItem({
+          ...currentItem,
+          isPlaned: checked,
+          price: newPrice,
+          total: newPrice * currentItem.quantity
+      });
   };
 
   const addItem = () => {
@@ -749,7 +797,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
       
       if (itemsError) throw itemsError;
 
-      return quote;
+      return { id: quoteId };
     },
 
       onSuccess: async (data: any) => { 
@@ -774,6 +822,16 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
 
                 const total = items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0);
 
+                const getProductDescription = (item: WoodItem) => {
+                    const parts = [
+                        item.essence, 
+                        item.caliber, 
+                        item.isPlaned ? 'Aparelhado' : ''
+                    ];
+                    if (item.requestedLength) parts.push(item.requestedLength + 'm');
+                    return parts.filter(Boolean).join(' ');
+                };
+
                 const finalPayload = {
                     order_number: docNumber.toString(),
                     quote_number: docNumber.toString(), // Use REAL number
@@ -782,7 +840,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                     delivery_forecast: fmtDate(quotationForm.delivery_forecast),
                     notes: quotationForm.notes || "",
                     total_amount: fmtMoney(total),
-                    seller_name: userCompany?.trade_name || "Barão das Madeiras", 
+                    seller_name: "Barão das Madeiras",  // TODO: Fetch company name properly 
                     payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
                     customer: {
                         name: customer?.name || quotationForm.customer_name || "",
@@ -793,7 +851,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                         street_name: customer?.street_name || "",
                         number: customer?.number || "",
                         neighborhood: customer?.neighborhood || "",
-                        zip_code: customer?.zip_code || "",
+                        zip_code: (customer as any)?.cep || (customer as any)?.zip_code || "",
                         contact_name: customer?.name || ""
                     },
                     items: items.map((item, idx) => ({
@@ -806,7 +864,7 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
                         total_price: fmtMoney(item.total),
                         unit: item.unit,
                         volume_m3: "0.000",
-                        description: `${item.essence} ${item.caliber} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim(),
+
                         dof: item.dof_lote?.dof_number || ""
                     })),
                     template_id: "default",
@@ -976,324 +1034,424 @@ export function WoodQuotationFormDialog({ open, onOpenChange, userCompany, onSuc
   );
 
 
+  /* New Layout Implementation */
   const renderStep2_Items = () => (
-    <div className="space-y-6 py-4 h-full overflow-y-auto pr-2
-        [&::-webkit-scrollbar]:w-1.5 
-        [&::-webkit-scrollbar-track]:bg-transparent 
-        [&::-webkit-scrollbar-thumb]:bg-muted-foreground/10 
-        [&::-webkit-scrollbar-thumb]:rounded-full 
-        hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/20
-        transition-colors">
-         <Card className="bg-muted/30">
-            <CardHeader className="pb-3">
-                <CardTitle className="text-base font-semibold flex items-center">
-                    <Plus className="h-4 w-4 mr-2" /> Adicionar Produto
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-12 gap-4">
-                 {/* Product Selection Area */}
-                 <div className="col-span-12 space-y-4">
-                     {/* Search Filters */}
-                     <div className="grid grid-cols-12 gap-2">
-                          <div className="col-span-5 relative">
-                              <Label className="text-xs mb-1 block text-muted-foreground">Nome do Produto</Label>
-                              <div className="relative">
-                                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                                  <Input 
-                                      className="h-9 pl-8 bg-background" 
-                                      placeholder="Buscar por nome..."
-                                      value={productSearchFilters.name}
-                                      onChange={e => setProductSearchFilters(prev => ({ ...prev, name: e.target.value }))}
-                                  />
-                              </div>
-                          </div>
-                          <div className="col-span-2">
-                              <Label className="text-xs mb-1 block text-muted-foreground">SKU</Label>
-                              <Input 
-                                  className="h-9 font-mono text-xs bg-background" 
-                                  placeholder="SKU..."
-                                  value={productSearchFilters.sku}
-                                  onChange={e => setProductSearchFilters(prev => ({ ...prev, sku: e.target.value }))}
-                              />
-                          </div>
-                          <div className="col-span-3">
-                              <Label className="text-xs mb-1 block text-muted-foreground">Categoria / Essência</Label>
-                              <Input 
-                                  className="h-9 bg-background" 
-                                  placeholder="Ex: Cedro, Prancha..."
-                                  value={productSearchFilters.category_essence}
-                                  onChange={e => setProductSearchFilters(prev => ({ ...prev, category_essence: e.target.value }))}
-                              />
-                          </div>
-                          <div className="col-span-2">
-                              <Label className="text-xs mb-1 block text-muted-foreground">DOF</Label>
-                              <Input 
-                                  className="h-9 bg-background" 
-                                  placeholder="Nº DOF"
-                                  value={productSearchFilters.dof}
-                                  onChange={e => setProductSearchFilters(prev => ({ ...prev, dof: e.target.value }))}
-                              />
-                          </div>
-                     </div>
-
-                     {/* Search Results List */}
-                     {(productSearchFilters.name || productSearchFilters.sku || productSearchFilters.category_essence || productSearchFilters.dof) && !selectedProductId && (
-                        <div className="border rounded-md max-h-[200px] overflow-y-auto bg-background shadow-sm animate-in fade-in zoom-in-95 duration-200">
-                             {filteredProducts.length === 0 ? (
-                                 <div className="p-4 text-center text-sm text-muted-foreground">
-                                     Nenhum produto encontrado.
-                                 </div>
-                             ) : (
-                                 <div className="p-1">
-                                     {filteredProducts.map(product => (
-                                         <div 
-                                             key={product.id}
-                                             onClick={() => handleProductSelect(product.id)}
-                                             className="flex items-center justify-between p-2 rounded-sm hover:bg-muted cursor-pointer transition-colors group"
-                                         >
-                                             <div className="flex flex-col gap-0.5">
-                                                 <div className="flex items-center gap-2">
-                                                     <span className="font-medium text-sm group-hover:text-primary transition-colors">{product.name}</span>
-                                                     {product.sku && (
-                                                         <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-mono tracking-tighter text-muted-foreground">
-                                                             {product.sku}
-                                                         </Badge>
-                                                     )}
-                                                 </div>
-                                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                     <span>{product.categoryName}</span>
-                                                     {product.essence && (
-                                                         <>
-                                                            <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
-                                                            <span>{product.essence}</span>
-                                                         </>
-                                                     )}
-                                                     {product.caliber && (
-                                                         <>
-                                                            <span className="w-1 h-1 rounded-full bg-muted-foreground/30" />
-                                                            <span>{product.caliber}</span>
-                                                         </>
-                                                     )}
-                                                 </div>
-                                             </div>
-                                             
-                                             <div className="flex items-center gap-3">
-                                                 <div className={cn("text-xs font-medium px-2 py-0.5 rounded-full border", 
-                                                     product.stockQuantity > 0 
-                                                         ? "bg-green-500/10 text-green-700 border-green-500/20 dark:text-green-400" 
-                                                         : "bg-red-500/10 text-red-700 border-red-500/20 dark:text-red-400"
-                                                 )}>
-                                                     {product.stockQuantity > 0 ? `${product.stockQuantity} ${product.unit}` : 'Sem estoque'}
-                                                 </div>
-                                                 <span className="font-semibold text-sm w-20 text-right">
-                                                     R$ {product.price.toFixed(2)}
-                                                 </span>
-                                                 <Button size="icon" variant="ghost" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                     <Plus className="h-4 w-4" />
-                                                 </Button>
-                                             </div>
-                                         </div>
-                                     ))}
-                                 </div>
-                             )}
-                        </div>
-                     )}
-
-                     {/* Selected Product Controls & Add (Only visible if selected) */}
-                     {selectedProductId && (
-                         <div className="grid grid-cols-12 gap-4 animate-in slide-in-from-top-2 duration-300">
-                             
-                             <div className="col-span-12 flex items-center justify-between bg-blue-50/50 dark:bg-blue-900/10 p-2 rounded-md border border-blue-100 dark:border-blue-900/30">
-                                 <div className="flex items-center gap-2">
-                                     <Badge className="bg-blue-600 hover:bg-blue-700">Selecionado</Badge>
-                                     <span className="font-medium text-sm text-blue-900 dark:text-blue-100">
-                                         {currentItem.productName}
-                                     </span>
-                                     <Button 
-                                        variant="ghost" 
-                                        size="sm" 
-                                        className="h-6 text-xs text-muted-foreground hover:text-foreground"
-                                        onClick={() => {
-                                            setSelectedProductId("");
-                                            setProductSearchFilters({ name: '', sku: '', category_essence: '', dof: '' });
-                                        }}
-                                     >
-                                         <X className="h-3 w-3 mr-1" /> Trocar
-                                     </Button>
-                                 </div>
-                             </div>
-
-                             <div className="col-span-3">
-                                <Label>Quantidade</Label>
-                                <Input 
-                                    type="number" 
-                                    min="1" 
-                                    className="h-9 mt-1"
-                                    value={currentItem.quantity} 
-                                    onChange={e => handleQuantityChange(parseFloat(e.target.value) || 1)} 
-                                    autoFocus
-                                />
-                             </div>
-
-                             <div className="col-span-3">
-                                <Label>Subtotal</Label>
-                                <div className="h-9 px-3 flex items-center bg-muted/50 border rounded-md font-medium mt-1 text-sm">
-                                    R$ {currentItem.total.toFixed(2)}
-                                </div>
-                             </div>
-                             
-                             <div className="col-span-2 flex items-end">
-                                <Button onClick={addItem} className="w-full h-9 bg-primary hover:bg-primary/90">
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Adicionar
-                                </Button>
-                             </div>
-                         </div>
-                     )}
-                 </div>
-
-                 {/* Product Details Card - Show BEFORE adding - Moved to bottom to preserve layout */}
-                 {selectedProductId && (
-                    <div className="col-span-12 mt-2">
-                        <Card className="bg-muted/50 border-dashed">
-                            <CardContent className="p-3 text-sm space-y-2">
-                                <div className="font-semibold flex items-center gap-2">
-                                    <Info className="h-4 w-4 text-primary" />
-                                    Detalhes do Produto Selecionado
-                                </div>
-                                {(() => {
-                                    const prod = productOptions.find(p => p.id === selectedProductId);
-                                    if (!prod) return null;
-                                    return (
-                                        <div className="grid grid-cols-4 gap-3 text-muted-foreground">
-                                             <div className="col-span-2"><span className="font-medium text-foreground">Nome:</span> {prod.name}</div>
-                                             <div><span className="font-medium text-foreground">Categoria:</span> {prod.categoryName}</div>
-                                             <div><span className="font-medium text-foreground">Preço:</span> R$ {prod.price.toFixed(2)} / {prod.unit}</div>
-                                             
-                                             <div className="col-span-4 grid grid-cols-4 gap-3 border-t pt-2 mt-1">
-                                                 {prod.essence && <div><span className="font-medium text-foreground">Essência:</span> {prod.essence}</div>}
-                                                 {prod.caliber && <div><span className="font-medium text-foreground">Bitola:</span> {prod.caliber}</div>}
-                                                 {prod.type && <div><span className="font-medium text-foreground">Tipo:</span> {prod.type}</div>}
-                                                 {(prod.width || prod.height || prod.length) && (
-                                                     <div>
-                                                         <span className="font-medium text-foreground">Dimensões:</span>{' '}
-                                                         {[prod.height, prod.width, prod.length].filter(Boolean).join('x')}
-                                                     </div>
-                                                 )}
-                                             </div>
-                                             
-                                             <div className="col-span-4 mt-1 pt-1 border-t">
-                                                 <span className={cn("font-medium", prod.stockQuantity > 0 ? "text-green-600" : "text-red-600")}>
-                                                    Estoque Atual: {prod.stockQuantity} {prod.unit}
-                                                 </span>
-                                             </div>
-                                        </div>
-                                    );
-                                })()}
-                            </CardContent>
-                        </Card>
+    <div className="flex flex-col h-full gap-4 overflow-hidden">
+        
+        {/* TOP: Global Product Search */}
+        <div className="bg-background border rounded-lg p-2 shadow-sm flex-shrink-0 z-20">
+             <div className="flex items-end gap-2">
+                <div className="flex-1 space-y-0.5">
+                    <div className="flex items-center justify-between mb-1">
+                        <Label className="text-xs font-semibold flex items-center gap-2">
+                             <Search className="h-3 w-3" /> Localizar Produto
+                        </Label>
+                        
+                        {/* Pagination Controls */}
+                        {filteredProducts.length > ITEMS_PER_PAGE && (
+                            <div className="flex items-center gap-1">
+                                 <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-5 w-5"
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                 >
+                                    <ChevronLeft className="h-3 w-3" />
+                                 </Button>
+                                 <span className="text-[10px] text-muted-foreground font-medium min-w-[30px] text-center">
+                                    {currentPage} / {Math.ceil(filteredProducts.length / ITEMS_PER_PAGE)}
+                                 </span>
+                                 <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-5 w-5"
+                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredProducts.length / ITEMS_PER_PAGE), p + 1))}
+                                    disabled={currentPage >= Math.ceil(filteredProducts.length / ITEMS_PER_PAGE)}
+                                 >
+                                    <ChevronRight className="h-3 w-3" />
+                                 </Button>
+                            </div>
+                        )}
                     </div>
-                 )}
-            </CardContent>
-         </Card>
+                    <div className="relative">
+                        <Search className="absolute left-2 top-2 h-3.5 w-3.5 text-muted-foreground" />
+                        <Input 
+                            className="h-8 pl-8 bg-muted/30 focus-visible:bg-background transition-all font-medium text-xs"
+                            placeholder="Digite o nome do produto..." 
+                            value={productSearchFilters.name}
+                            onChange={e => setProductSearchFilters(prev => ({ ...prev, name: e.target.value }))}
+                            autoFocus
+                        />
+                    </div>
+                </div>
+                <div className="w-[100px] space-y-0.5">
+                    <Label className="text-[10px] uppercase text-muted-foreground font-bold">SKU</Label>
+                    <Input 
+                        className="h-8 font-mono text-[10px]"
+                        placeholder="SKU"
+                        value={productSearchFilters.sku}
+                        onChange={e => setProductSearchFilters(prev => ({ ...prev, sku: e.target.value }))}
+                    />
+                </div>
+                <div className="w-[110px] space-y-0.5">
+                    <Label className="text-[10px] uppercase text-muted-foreground font-bold">Categoria</Label>
+                    <Input 
+                        className="h-8 text-[10px]"
+                        placeholder="Categoria"
+                        value={productSearchFilters.category_essence}
+                        onChange={e => setProductSearchFilters(prev => ({ ...prev, category_essence: e.target.value }))}
+                    />
+                </div>
+                <div className="w-[80px] space-y-0.5">
+                    <Label className="text-[10px] uppercase text-muted-foreground font-bold">DOF</Label>
+                    <Input 
+                        className="h-8 text-[10px]"
+                        placeholder="DOF"
+                        value={productSearchFilters.dof}
+                        onChange={e => setProductSearchFilters(prev => ({ ...prev, dof: e.target.value }))}
+                    />
+                </div>
+             </div>
+        </div>
 
-         <div className="rounded-md border">
-            <Table>
-                <TableHeader>
-                    <TableRow className="bg-muted/50">
-                        <TableHead className="w-[50%]">Produto / Detalhes</TableHead>
-                        <TableHead>Qtd</TableHead>
-                        <TableHead>Unitário</TableHead>
-                        <TableHead>Subtotal</TableHead>
-                        <TableHead className="w-[100px]"></TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {items.length === 0 ? (
-                        <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                                Nenhum item adicionado.
-                            </TableCell>
-                        </TableRow>
-                    ) : (
-                        items.map((item, idx) => {
-                            // Find original product to get extra details if needed, or use item props if they were mapped
-                            // Assuming we might need to look up details if not fully stored in item, 
-                            // but item seems to have basic props. Let's use what we have or enrich.
-                            // The item interface should ideally carry these, but looking at 'items' state, 
-                            // we added 'essence', 'caliber'. Let's check 'addItem' logic if I missed something.
-                            // For now, I'll display what's on 'item' + try to lookup from options if missing (fallback).
-                            const productOriginal = productOptions.find(p => p.id === item.productId);
-                            
-                            return (
-                                <TableRow key={idx}>
-                                    <TableCell>
-                                        <div className="font-medium text-base">{item.productName}</div>
-                                        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground mt-1">
-                                            <span><span className="font-semibold">Cat:</span> {item.categoryName}</span>
-                                            {item.essence && <span><span className="font-semibold">Essência:</span> {item.essence}</span>}
-                                            {item.caliber && <span><span className="font-semibold">Bitola:</span> {item.caliber}</span>}
-                                            {productOriginal?.type && <span><span className="font-semibold">Tipo:</span> {productOriginal.type}</span>}
-                                            {(productOriginal?.width || productOriginal?.height || productOriginal?.length) && (
-                                                <span>
-                                                    <span className="font-semibold">Dim:</span>{' '}
-                                                    {[productOriginal.height, productOriginal.width, productOriginal.length].filter(Boolean).join('x')}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 overflow-hidden min-h-0">
+            
+            {/* LEFT COLUMN (5/12): Search Results LIST */}
+            <div className="lg:col-span-5 flex flex-col h-full border rounded-lg bg-background shadow-sm overflow-hidden">
+                 <div className="py-2 px-3 border-b bg-muted/40 flex justify-between items-center h-9">
+                    <h3 className="font-semibold flex items-center gap-2 text-xs">
+                        <Package className="h-3.5 w-3.5 text-primary" /> Produtos ({filteredProducts.length})
+                    </h3>
+                 </div>
+                 
+                 <div className="flex-1 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar">
+                     {filteredProducts.length === 0 ? (
+                          <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 gap-2 min-h-[200px]">
+                            <Search className="h-10 w-10" />
+                            <p className="text-sm">Nenhum produto encontrado</p>
+                          </div>
+                     ) : (
+
+
+                          filteredProducts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(product => {
+                              const isSelected = selectedProductId === product.id;
+                              const isAdded = items.some(i => i.productId === product.id);
+
+                              return (
+                                <div 
+                                    key={product.id}
+                                    onClick={() => handleProductSelect(product.id)}
+                                    className={cn(
+                                        "group flex items-stretch justify-between py-1.5 px-2 rounded-md border bg-card shadow-sm cursor-pointer transition-all hover:bg-muted/50 hover:border-primary/30 relative overflow-hidden",
+                                        isSelected ? "border-primary ring-1 ring-primary bg-primary/5" : "border-transparent",
+                                        isAdded ? "bg-green-50/40 dark:bg-green-900/10" : ""
+                                    )}
+                                >
+                                    {isSelected && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary" />}
+                                    
+                                    {/* LEFT: Details */}
+                                    <div className="flex-1 min-w-0 pr-2 flex flex-col justify-center">
+                                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                                            <span className={cn("font-bold text-sm truncate leading-none text-foreground", isSelected && "text-primary", isAdded && "text-green-700 dark:text-green-400")}>
+                                                {product.name}
+                                            </span>
+                                            {product.type && (
+                                                <span className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground bg-muted dark:bg-muted/50 px-1.5 py-0.5 rounded-[2px] border border-border/50 flex-shrink-0">
+                                                    {product.type}
                                                 </span>
                                             )}
                                         </div>
-                                        {item.dof_lote_id && (
-                                            <Badge variant="outline" className="mt-2 text-[10px] border-green-200 text-green-700 bg-green-50">
-                                                DOF: {item.dof_lote?.dof_number || "Vinculado"}
-                                            </Badge>
-                                        )}
-                                    </TableCell>
-                                    <TableCell>{item.quantity} {item.unit}</TableCell>
-                                    <TableCell>R$ {item.price.toFixed(2)}</TableCell>
-                                    <TableCell className="font-semibold">R$ {item.total.toFixed(2)}</TableCell>
-                                    <TableCell>
-                                        <div className="flex gap-1 justify-end">
-                                            <Button 
-                                                variant="ghost" 
-                                                size="icon" 
-                                                className="h-8 w-8 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
-                                                onClick={() => handleEditDof(idx)} 
-                                                title="Gerenciar DOF"
-                                            >
-                                                <AlertTriangle className="h-4 w-4" />
-                                            </Button>
-                                            <Button 
-                                                variant="ghost" 
-                                                size="icon" 
-                                                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                                                onClick={() => removeItem(idx)}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
+
+                                        <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground h-3.5">
+                                            {product.stockQuantity > 0 ? (
+                                                <span className="text-green-600 dark:text-green-400 font-medium font-mono flex items-center justify-between gap-0.5 bg-green-50/50 dark:bg-green-900/30 px-1.5 rounded-[2px] w-[75px]">
+                                                    <BoxIcon className="h-[9px] w-[9px]" /> 
+                                                    <span className="text-[9px]">{product.stockQuantity} {product.unit}</span>
+                                                </span>
+                                            ) : (
+                                                <span className="text-red-500 dark:text-red-400 font-medium font-mono bg-red-50/50 dark:bg-red-900/30 px-1 rounded-[2px] flex-shrink-0 w-[75px] text-center text-[9px]">0 Est.</span>
+                                            )}
+                                            
+                                            <span className="w-px h-2 bg-border"></span>
+                                            <span className="font-mono opacity-80">SKU: {product.sku || '-'}</span>
+                                            
+                                            {(product.width || product.height || product.length) && (
+                                                <>
+                                                    <span className="w-px h-2 bg-border"></span>
+                                                    <span className="font-mono">
+                                                        {[product.height, product.width, product.length].filter(Boolean).join('x')}
+                                                    </span>
+                                                </>
+                                            )}
                                         </div>
-                                    </TableCell>
-                                </TableRow>
-                            );
-                        })
-                    )}
-                </TableBody>
-            </Table>
-            {items.length > 0 && (
-                <div className="p-4 bg-muted/50 flex flex-col items-end gap-1">
-                     <div className="text-sm text-muted-foreground">
-                        Subtotal: R$ {items.reduce((acc, item) => acc + item.total, 0).toFixed(2)}
-                     </div>
-                     {quotationForm.discount > 0 && (
-                        <div className="text-sm text-red-500">
-                            Desconto: - R$ {quotationForm.discount.toFixed(2)}
-                        </div>
+                                    </div>
+
+                                    {/* RIGHT: Price (Centered & Bordered) */}
+                                    <div className="text-right flex flex-col justify-center items-end pl-2 border-l border-dashed border-border/60 ml-1 w-[100px] flex-shrink-0">
+                                        <div className="text-sm font-bold text-primary whitespace-nowrap leading-none">
+                                            R$ {product.price.toFixed(2)}
+                                        </div>
+                                        {isAdded ? (
+                                             <div className="mt-1 flex items-center justify-end gap-1">
+                                                <Badge variant="secondary" className="h-4 px-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800 rounded-[2px] shadow-none">
+                                                    <span className="text-[9px] font-bold">Qtd: {items.find(i => i.productId === product.id)?.quantity}</span>
+                                                </Badge>
+                                             </div>
+                                        ) : (
+                                            <div className="h-4 mt-1"></div> /* Spacer to maintain height consistency */
+                                        )}
+                                    </div>
+                                </div>
+                              )
+                          })
                      )}
-                    <div className="text-lg font-bold">
-                        Total Final: R$ {(items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0)).toFixed(2)}
+                 </div>
+            </div>
+
+            {/* RIGHT COLUMN (7/12): Selected Detail & Cart */}
+            <div className="lg:col-span-7 flex flex-col h-full gap-3 overflow-hidden">
+                
+                {/* 1. Unified Item Configuration Section (Parent) */}
+                <div className={cn("border rounded-md bg-background shadow-sm transition-all overflow-hidden flex flex-col", !selectedProductId ? "opacity-60 pointer-events-none grayscale-[0.5]" : "opacity-100")}>
+                    
+                    {/* Header Section (Always Visible) */}
+                    <div className="py-2 px-3 border-b bg-muted/40 flex justify-between items-center h-9">
+                        <h3 className="font-semibold flex items-center gap-2 text-xs text-primary">
+                            <Plus className="h-3.5 w-3.5" /> Produto Selecionado
+                        </h3>
+                         {selectedProductId && (
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => { setSelectedProductId(""); setCurrentItem({ ...currentItem, quantity: 1, total: 0 }); setShowProductDetails(false); }}
+                                className="h-5 w-5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                title="Cancelar Seleção"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                            </Button>
+                        )}
                     </div>
+
+                    <div className="flex flex-col gap-2 p-2 relative">
+                        {/* Title Row - Overlay */}
+                        {!selectedProductId && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-background/50 z-10">
+                                <span className="text-xs text-muted-foreground font-medium">Selecione um produto ao lado para adicionar</span>
+                            </div>
+                        )}
+
+                        {/* Controls Row (Single Line) */}
+                        <div className="flex items-center justify-between gap-3 h-10 px-1">
+                             {/* Product Name (Truncated) + Expand Button */}
+                             <div 
+                                className={cn("w-1/3 max-w-[200px] flex items-center justify-between gap-2 group cursor-pointer select-none rounded-sm px-2 py-1 hover:bg-muted/50 transition-colors", !selectedProductId && "pointer-events-none")}
+                                onClick={() => selectedProductId && setShowProductDetails(!showProductDetails)}
+                             >
+                                <div className="font-bold text-sm truncate text-foreground leading-none" title={currentItem.productName || ""}>
+                                    {currentItem.productName || "-"}
+                                </div>
+                                {/* Toggle Details Button (Fixed next to name) */}
+                                {selectedProductId && (
+                                    <div
+                                        className={cn("h-5 w-5 rounded-full flex items-center justify-center bg-muted/50 group-hover:bg-muted transition-all flex-shrink-0", showProductDetails ? "transform rotate-180" : "")}
+                                    >
+                                        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                                    </div>
+                                )}
+                             </div>
+                             </div>
+                             
+                             {/* Divider - Equal spacing */}
+                             <div className="h-6 w-px bg-border/60 hidden sm:block mx-1.5 flex-shrink-0"></div>
+
+                            {/* Action Group */}
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+
+                                {/* Qty Stepper - Calendar Icon Style */}
+                                <div className="flex items-center bg-background border rounded-md shadow-sm overflow-hidden transition-all hover:border-primary/50 group/qty h-8 w-[140px] flex-shrink-0">
+                                    {/* Label Section */}
+                                    <div className="bg-muted-foreground/15 text-muted-foreground text-[9px] font-bold uppercase px-2 h-full flex items-center justify-center border-r border-border/50">
+                                        Qtd
+                                    </div>
+                                    
+                                    {/* Value Section */}
+                                    <div className="flex items-center h-full pl-2 pr-1 w-[90px] border-x border-border/10 cursor-text bg-background" onClick={(e) => {
+                                        const input = e.currentTarget.querySelector('input');
+                                        if(input) input.focus();
+                                    }}>
+                                        <Input 
+                                            type="number" 
+                                            min="1" 
+                                            className="h-full w-full bg-transparent border-0 font-bold text-base text-foreground text-center p-0 focus-visible:ring-0 shadow-none px-0 appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                            value={currentItem.quantity} 
+                                            onChange={e => handleQuantityChange(parseFloat(e.target.value) || 1)} 
+                                        />
+                                        <span className="text-[10px] text-muted-foreground font-medium self-center pt-0.5 ml-1 flex-shrink-0">{currentItem.unit}</span>
+                                    </div>
+                                    
+                                    {/* Stacked Arrows */}
+                                    <div className="flex flex-col h-full border-l border-border/50 w-5">
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon"
+                                            className="h-4 w-full rounded-none hover:bg-muted text-muted-foreground"
+                                            onClick={() => handleQuantityChange(currentItem.quantity + 1)}
+                                            disabled={!selectedProductId}
+                                        >
+                                            <ChevronUp className="h-2.5 w-2.5" />
+                                        </Button>
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon"
+                                            className="h-4 w-full rounded-none hover:bg-muted text-muted-foreground border-t border-border/30"
+                                            onClick={() => handleQuantityChange(Math.max(1, currentItem.quantity - 1))}
+                                            disabled={!selectedProductId || currentItem.quantity <= 1}
+                                        >
+                                            <ChevronDown className="h-2.5 w-2.5" />
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                {/* Total */}
+                                <div className="flex items-center justify-between flex-1 h-8 bg-primary/10 rounded-md px-3 border border-primary/20 min-w-[80px]">
+                                    <span className="text-primary/70 font-semibold text-xs">R$</span>
+                                    <span className="font-bold text-base text-primary leading-none">
+                                        {currentItem.total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </span>
+                                </div>
+
+                                {/* Add Button (Icon Only) */}
+                                <Button 
+                                    onClick={addItem} 
+                                    disabled={!selectedProductId}
+                                    size="icon"
+                                    className="h-8 w-8 bg-primary hover:bg-primary/90 shadow-md hover:shadow-lg hover:scale-105 transition-all rounded-md flex items-center justify-center flex-shrink-0"
+                                    title="ADICIONAR ITEM"
+                                >
+                                    <Plus className="h-5 w-5" />
+                                </Button>
+                            </div>
+                        </div>
+
+
+                         {/* Planing Switch - Only if Surcharge > 0 */}
+                         {currentItem.planingSurchargePercent ? (currentItem.planingSurchargePercent > 0) && (
+                            <div className="px-2 pb-2">
+                                <div className="flex items-center gap-2 p-2 bg-muted/40 rounded-md border border-dashed border-border/60">
+                                    <Switch 
+                                        id="planing-mode" 
+                                        checked={currentItem.isPlaned || false}
+                                        onCheckedChange={togglePlaning}
+                                    />
+                                    <Label htmlFor="planing-mode" className="flex-1 cursor-pointer flex items-center justify-between">
+                                        <span className="text-xs font-semibold">Entregar Aparelhado</span>
+                                        <Badge variant="outline" className="text-[10px] h-5 bg-background">
+                                            +{currentItem.planingSurchargePercent}% no valor
+                                        </Badge>
+                                    </Label>
+                                </div>
+                            </div>
+                         ) : null}
+                    </div>
+
+                    {/* Collapsible Details Panel */}
+                    {selectedProductId && showProductDetails && (() => {
+                        const prod = productOptions.find(p => p.id === selectedProductId);
+                        if (!prod) return null;
+                        return (
+                            <div className="border-t bg-muted/30 p-2 animate-in slide-in-from-top-1 fade-in duration-200">
+                                <h4 className="font-bold text-muted-foreground uppercase text-[9px] flex items-center gap-1 mb-2">
+                                    <Info className="h-3 w-3" /> Especificações Técnicas
+                                </h4>
+                                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px]">
+                                    <div className="flex justify-between border-b border-dashed border-muted/50 pb-0.5">
+                                        <span className="text-muted-foreground">Essência</span>
+                                        <span className="font-medium text-foreground">{prod.essence || "-"}</span>
+                                    </div>
+                                    <div className="flex justify-between border-b border-dashed border-muted/50 pb-0.5">
+                                        <span className="text-muted-foreground">Bitola</span>
+                                        <span className="font-medium text-foreground">{prod.caliber || "-"}</span>
+                                    </div>
+                                    <div className="flex justify-between border-b border-dashed border-muted/50 pb-0.5">
+                                        <span className="text-muted-foreground">Dimensões</span>
+                                        <span className="font-medium text-foreground font-mono">
+                                            {[prod.height, prod.width, prod.length].filter(Boolean).join(' x ') || "-"}
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between border-b border-dashed border-muted/50 pb-0.5">
+                                        <span className="text-muted-foreground">Categoria</span>
+                                        <span className="font-medium text-foreground">{prod.categoryName || "-"}</span>
+                                    </div>
+                                    <div className="col-span-2 pt-0.5">
+                                        <span className="text-muted-foreground block mb-0.5">Obs:</span>
+                                        <p className="text-muted-foreground/80 italic leading-tight">
+                                            {prod.description || "Sem descrição."}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    })()}
                 </div>
-            )}
-         </div>
-    </div>
+
+                {/* 2. Added Items List (Compact) */}
+                <div className="flex-1 border rounded-lg bg-background shadow-sm overflow-hidden flex flex-col">
+                    <div className="py-2 px-3 border-b bg-muted/20 flex justify-between items-center h-8">
+                        <h3 className="font-semibold text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                             Itens Adicionados ({items.length})
+                        </h3>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-0">
+                        {items.length === 0 ? (
+                            <div className="h-full flex flex-col items-center justify-center p-4 text-center text-muted-foreground/60 text-xs">
+                                <Package className="h-6 w-6 mb-1 opacity-20" />
+                                <p>Lista vazia.</p>
+                            </div>
+                        ) : (
+                            <div className="divide-y">
+                                {items.map((item, idx) => (
+                                    <div key={idx} className="p-3 hover:bg-muted/10 flex gap-3 group relative">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="font-medium text-xs truncate" title={item.productName}>{item.productName}</div>
+                                            <div className="text-[10px] text-muted-foreground flex gap-2 mt-0.5">
+                                                <span>{item.quantity} {item.unit}</span>
+                                                <span>x R$ {item.price.toFixed(2)}</span>
+                                            </div>
+                                        </div>
+                                        <div className="text-right">
+                                            <div className="font-bold text-sm text-primary">R$ {item.total.toFixed(2)}</div>
+                                            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white shadow-sm rounded-md p-0.5 border">
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="icon" 
+                                                    className="h-6 w-6 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                                    onClick={(e) => { e.stopPropagation(); removeItem(idx); }}
+                                                >
+                                                    <Trash2 className="h-3 w-3" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                
+                    {/* Compact Footer Summary */}
+                    {items.length > 0 && (
+                        <div className="p-3 border-t bg-muted/10">
+                            <div className="flex justify-between items-center text-sm font-bold">
+                                <span>Total Geral</span>
+                                <span className="text-lg text-primary">R$ {items.reduce((acc, item) => acc + item.total, 0).toFixed(2)}</span>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+            </div>
+        </div>
+
   );
 
   const renderStep3_Finalize = () => (

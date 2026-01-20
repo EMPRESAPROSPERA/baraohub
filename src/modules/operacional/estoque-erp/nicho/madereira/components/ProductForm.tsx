@@ -85,7 +85,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     dof_number: dofNumber || "",
     dof_color_tag: dofColorTag || "",
     // Tipo de processamento
-    processing_type: "" as ProductProcessingType | ""
+    processing_type: "" as ProductProcessingType | "",
+    // Acabamento extra
+    planing_surcharge_percent: ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -222,7 +224,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         accessories: editingProduct.accessories || "",
         processing_type: editingProduct.processing_type || "",
         dof_number: editingProduct.dof_number || "",
-        dof_color_tag: editingProduct.dof_color_tag || ""
+        dof_number: editingProduct.dof_number || "",
+        dof_color_tag: editingProduct.dof_color_tag || "",
+        planing_surcharge_percent: editingProduct.planing_surcharge_percent?.toString() || ""
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -348,7 +352,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           qr_code: productData.qr_code,
           qr_code_generated_at: editingProduct.qr_code ? undefined : new Date().toISOString(),
           dof_number: productData.dof_number || null,
+          dof_number: productData.dof_number || null,
           dof_color_tag: productData.dof_color_tag || null,
+          planing_surcharge_percent: productData.planing_surcharge_percent ? parseFloat(productData.planing_surcharge_percent) : 0,
         })
         .eq('id', editingProduct.id)
         .select()
@@ -390,7 +396,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         accessories: "",
         processing_type: "",
         dof_number: "",
-        dof_color_tag: ""
+        dof_number: "",
+        dof_color_tag: "",
+        planing_surcharge_percent: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -488,6 +496,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           unit_of_measure: productData.unit_of_measure,
           dof_number: productData.dof_number || null,
           dof_color_tag: productData.dof_color_tag || null,
+          planing_surcharge_percent: productData.planing_surcharge_percent ? parseFloat(productData.planing_surcharge_percent) : 0,
           furniture_type: productData.furniture_type || null,
           dimensions: productData.dimensions || null,
           finish: productData.finish || null,
@@ -552,7 +561,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         accessories: "",
         processing_type: "",
         dof_number: "",
-        dof_color_tag: ""
+        dof_number: "",
+        dof_color_tag: "",
+        planing_surcharge_percent: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -662,7 +673,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       finish: formData.finish,
       doors: formData.doors,
       accessories: formData.accessories,
-      processing_type: formData.processing_type
+      processing_type: formData.processing_type,
+      planing_surcharge_percent: formData.planing_surcharge_percent
     };
 
     if (editingProduct) {
@@ -916,6 +928,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                     value={formData.finish}
                     onChange={(e) => handleInputChange("finish", e.target.value)}
                     placeholder="Ex: MDF Branco, Madeira Natural"
+                    required={isMoveis} 
+                    readOnly={isMadereira && !!formData.madeiraId}
+                    className={cn(isMadereira && !!formData.madeiraId && "bg-muted")}
                   />
                 </div>
               </div>
@@ -1118,6 +1133,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                       const madeiraSelecionada = madeirasTrabalhamos.find(m => m.id === value) || madeirasAll.find(m => m.id === value);
                       if (madeiraSelecionada) {
                         handleInputChange("woodEssence", madeiraSelecionada.nome_popular.toUpperCase());
+                        handleInputChange("finish", "Bruto");
                       }
                     }}
                   >
@@ -1209,7 +1225,28 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                 <p className="text-xs text-muted-foreground">
                   Classificação do produto para filtros e relatórios DOF
                 </p>
+
               </div>
+
+               {/* Acréscimo para Aparelhamento (Sempre visível para madeiras) */}
+               <div className="space-y-2">
+                 <Label htmlFor="planing_surcharge_percent">
+                   Acréscimo Aparelhamento (%) *
+                 </Label>
+                 <Input
+                   id="planing_surcharge_percent"
+                   type="number"
+                   step="0.01"
+                   min="0"
+                   value={formData.planing_surcharge_percent}
+                   onChange={(e) => handleInputChange("planing_surcharge_percent", e.target.value)}
+                   placeholder="0"
+                   required
+                 />
+                 <p className="text-xs text-muted-foreground">
+                   Percentual adicionado ao valor se for escolhido "Aparelhado" no orçamento
+                 </p>
+               </div>
             </>
           )}
 

@@ -33,6 +33,7 @@ import {
   useSidebar,
 } from "@/core/ui/library/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
+import { getSidebarItemClassName, SIDEBAR_THEME } from "./sidebar-utils"
 import { Separator } from "@/core/ui/library/separator";
 import { 
   ChevronRight, 
@@ -45,67 +46,14 @@ import { initializeApp } from '@/core/systems/bootstrap';
 import { SYSTEMS, getArea } from '@/core/systems/module-loader/systemMapping';
 import { cn } from '@/core/ui/utils';
 
-// Mapeamento de ícones removido - agora dinâmico via systemMapping.ts
+// Mapeamento de ícones dinâmico via systemMapping.ts
 
 // --- Sidebar Design System (The "Core") ---
 // Centralizing all visual tokens to eliminate hardcoding and residue.
 
-const SIDEBAR_THEME = {
-  variants: {
-    root: {
-      height: 'min-h-[44px]',
-      padding: 'px-4 py-3',
-      fontSize: 'text-sm',
-      fontWeight: 'font-semibold',
-      iconSize: 'h-4 w-4',
-      badgeSize: 'text-[10px] px-1.5 py-0.5',
-      gap: 'gap-3',
-      container: 'rounded-xl',
-      border: 'border border-transparent hover:border-border/40',
-      shadow: 'hover:shadow-md'
-    },
-    nested: {
-      height: 'min-h-[30px]',
-      padding: 'px-2.5 py-1',
-      fontSize: 'text-[10px]',
-      fontWeight: 'font-semibold',
-      iconSize: 'h-2.5 w-2.5',
-      badgeSize: 'text-[8px] px-1 py-0.5',
-      gap: 'gap-1.5',
-      container: 'rounded-lg',
-      border: 'border border-transparent hover:border-border/25',
-      shadow: 'hover:shadow-sm'
-    },
-    system: {
-      height: 'min-h-[44px]',
-      padding: 'px-4 py-3',
-      fontSize: 'text-sm',
-      fontWeight: 'font-semibold',
-      iconSize: 'h-4 w-4',
-      container: 'rounded-xl',
-    }
-  },
-  animations: 'transition-all duration-300 ease-out',
-  effects: {
-    glass: 'backdrop-blur-sm',
-    activeGlow: 'shadow-inner ring-1 ring-primary/20',
-  },
-  decorations: {
-    indicatorLine: 'w-0.5 rounded-full',
-    indicatorDot: {
-      nested: 'w-1.5 h-1.5 rounded-full',
-      sub: 'w-1 h-1 rounded-full'
-    },
-    groupHeader: 'text-[9px] font-bold uppercase tracking-wider text-muted-foreground/60 px-2 py-1 mb-1',
-    iconContainer: 'p-1.5 rounded-lg',
-    indicatorSpacing: {
-      nested: 'pl-3',
-      sub: 'pl-3'
-    }
-  }
-};
+// Sidebar Theme moved to sidebar-utils.ts
 
-// Função getAreaIcon removida - uso direto de getArea
+
 
 
 export interface DynamicSidebarProps {
@@ -119,8 +67,38 @@ export interface DynamicSidebarProps {
   className?: string;
 }
 
-// Cores e estilos removidos - agora dinâmico via systemMapping.ts
 
+
+
+// --- Dynamic Theme Injection ---
+// Generates CSS variables for each system to bypass Tailwind JIT issues
+// and ensure correct color fidelity.
+const SidebarSystemStyles = () => {
+  const styles = Object.entries(SYSTEMS).map(([key, config]) => {
+    const palette = config.theme.palette;
+    if (!palette) return ''; // Fallback
+    
+    return `
+      [data-system-id="${key}"] {
+        --sys-primary: ${palette.primary};
+        --sys-text-main: ${palette.textMain};
+        --sys-text-secondary: ${palette.textMainDark}; /* Fallback key */
+        --sys-text-icon: ${palette.textIcon};
+        --sys-bg-gradient: ${palette.bgGradient};
+        --sys-icon-bg: ${palette.iconBgGradient};
+        --sys-border: ${palette.borderColor};
+      }
+      .dark [data-system-id="${key}"] {
+        --sys-text-main: ${palette.textMainDark};
+        --sys-text-icon: ${palette.textSecondary}; /* Lighter icon in dark mode */
+        --sys-bg-gradient: ${palette.bgGradientDark || palette.bgGradient};
+        --sys-border: ${palette.borderColorDark || palette.borderColor};
+      }
+    `;
+  }).join('\n');
+
+  return <style dangerouslySetInnerHTML={{ __html: styles }} />;
+};
 
 /**
  * Sidebar 100% Dinâmico
@@ -232,7 +210,8 @@ export function DynamicSidebar({
       "z-50",
       className
     )}>
-      <SidebarContent className={cn("gap-1 py-2", SIDEBAR_THEME.variants.root.gap)}>
+      <SidebarSystemStyles />
+      <SidebarContent className={cn("gap-0 py-2")}>
         {/* Renderizar por Sistema */}
         {groupedMenus.map((systemGroup, systemIndex) => {
           const systemStyle = SYSTEMS[systemGroup.system as keyof typeof SYSTEMS]?.theme || SYSTEMS['sistema'].theme;
@@ -245,7 +224,7 @@ export function DynamicSidebar({
             <React.Fragment key={systemKey}>
               {/* Separador elegante entre sistemas */}
               {systemIndex > 0 && (
-                <div className="relative mx-3 my-2">
+                <div className="relative mx-3 my-0.5">
                   <Separator className="bg-gradient-to-r from-transparent via-border/50 to-transparent" />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="h-px w-12 bg-gradient-to-r from-transparent via-muted-foreground/30 to-transparent" />
@@ -253,7 +232,10 @@ export function DynamicSidebar({
                 </div>
               )}
               
-              <SidebarGroup className={cn("transition-all duration-300", SIDEBAR_THEME.variants.root.padding)}>
+              <SidebarGroup 
+                data-system-id={systemKey}
+                className={cn("transition-all duration-300", SIDEBAR_THEME.variants.root.padding)}
+              >
                 <Collapsible
                   open={isSystemExpanded}
                   onOpenChange={(isOpen) => setExpandedSystem(isOpen ? systemKey : null)}
@@ -276,6 +258,10 @@ export function DynamicSidebar({
                         isSystemExpanded && systemStyle.glow,
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
                       )}
+                      style={{
+                        backgroundImage: 'var(--sys-bg-gradient)',
+                        borderColor: 'var(--sys-border)'
+                      }}
                     >
                       {/* Efeito de brilho sutil no hover */}
                       <div 
@@ -293,7 +279,9 @@ export function DynamicSidebar({
                             SIDEBAR_THEME.decorations.iconContainer,
                             systemStyle.gradient,
                             "group-hover/system:scale-110 group-hover/system:rotate-3"
-                          )}>
+                          )}
+                          style={{ backgroundImage: 'var(--sys-icon-bg)' }}
+                          >
                             <SystemIcon 
                               data-slot="system-icon"
                               className={cn(
@@ -301,7 +289,9 @@ export function DynamicSidebar({
                                 SIDEBAR_THEME.animations,
                                 systemStyle.color,
                                 "group-hover/system:scale-110"
-                              )} />
+                              )} 
+                              style={{ color: 'var(--sys-text-icon)' }}
+                              />
                           </div>
                           <div className="flex-1 min-w-0">
                             <span 
@@ -309,14 +299,16 @@ export function DynamicSidebar({
                               className={cn(
                                 SIDEBAR_THEME.variants.system.fontSize,
                                 SIDEBAR_THEME.variants.system.fontWeight,
-                                "block truncate",
+                                "block truncate leading-none pb-0.5", // Added leading-none + padding fix
                                 systemStyle.textColor,
                                 "group-hover/system:font-bold"
-                              )}>
+                              )}
+                              style={{ color: 'var(--sys-text-main)' }}
+                              >
                               {systemGroup.systemName}
                             </span>
                             {systemGroup.systemDescription && (
-                              <span className={cn(SIDEBAR_THEME.variants.nested.fontSize, "text-muted-foreground/70 mt-0.5 block truncate")}>
+                              <span className={cn(SIDEBAR_THEME.variants.nested.fontSize, "text-muted-foreground/70 -mt-0.5 block truncate leading-none")}>
                                 {systemGroup.systemDescription}
                               </span>
                             )}
@@ -343,13 +335,15 @@ export function DynamicSidebar({
                             systemStyle.color,
                             "opacity-50 group-hover/system:opacity-100",
                             isSystemExpanded && "rotate-90 opacity-100 scale-110"
-                          )} />
+                          )} 
+                          style={{ color: 'var(--sys-text-icon)' }}
+                          />
                       </div>
                     </SidebarGroupLabel>
                   </CollapsibleTrigger>
                   
                   <CollapsibleContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-1 data-[state=open]:slide-in-from-top-1 overflow-hidden">
-                    <SidebarGroupContent className="mt-1.5 space-y-1 pl-1">
+                    <SidebarGroupContent className="mt-1 space-y-0.5 pl-1">
                       {/* Renderizar Áreas dentro do Sistema */}
                       {systemGroup.areas.map((area) => {
                         const isAreaExpanded = expandedArea === `${systemKey}-${area.area}`;
@@ -380,30 +374,40 @@ export function DynamicSidebar({
                                   <CollapsibleTrigger asChild>
                                       <SidebarMenuButton 
                                         data-sidebar="menu-button"
-                                        className={cn(
-                                          SIDEBAR_THEME.animations,
-                                          SIDEBAR_THEME.variants.root.height,
-                                          SIDEBAR_THEME.variants.root.padding,
-                                          SIDEBAR_THEME.variants.root.container,
-                                          SIDEBAR_THEME.variants.root.border,
-                                          SIDEBAR_THEME.effects.glass,
-                                          "h-auto",
-                                          "bg-muted/30 hover:bg-muted/60 dark:bg-muted/20 dark:hover:bg-muted/40",
-                                          // Override library's default blue gradient for open state
-                                          "data-[state=open]:!bg-none data-[state=open]:!bg-muted/40",
-                                          isItemActive && SIDEBAR_THEME.effects.activeGlow,
-                                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
-                                        )}
+                                        className={getSidebarItemClassName({
+                                          isActive: isItemActive || isAreaExpanded,
+                                          systemStyle,
+                                          className: cn(
+                                            "group/item",
+                                            SIDEBAR_THEME.variants.root.height,
+                                            SIDEBAR_THEME.variants.root.padding,
+                                            SIDEBAR_THEME.variants.root.container,
+                                            "hover:translate-x-1 hover:shadow-sm", 
+                                            // Remove default open styles which were causing conflict
+                                            "data-[state=open]:!bg-none",
+                                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1"
+                                          )
+                                        })}
+                                        style={{
+                                          color: (isItemActive || isAreaExpanded) ? 'var(--sys-text-main)' : undefined
+                                        }}
                                     >
                                       <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.root.gap)}>
                                         {Icon && (
                                           <div 
                                             data-slot="icon-container"
-                                            className={cn(SIDEBAR_THEME.decorations.iconContainer, "bg-muted/30 group-hover/item:bg-primary/10 transition-colors duration-300")}>
+                                            className={cn(
+                                              SIDEBAR_THEME.decorations.iconContainer, 
+                                              (isItemActive || isAreaExpanded)
+                                                ? cn("bg-current/15 text-current") 
+                                                : cn("bg-muted/30 text-muted-foreground group-hover/item:bg-current/10 group-hover/item:text-current"),
+                                              "transition-all duration-300"
+                                            )}>
                                             <Icon className={cn(
                                               SIDEBAR_THEME.variants.root.iconSize,
                                               SIDEBAR_THEME.animations,
-                                              "flex-shrink-0 text-muted-foreground group-hover/item:text-primary/80"
+                                              "flex-shrink-0 text-current",
+                                              (isItemActive || isAreaExpanded) ? "scale-110" : "opacity-70 group-hover/item:opacity-100"
                                             )} />
                                           </div>
                                         )}
@@ -411,7 +415,7 @@ export function DynamicSidebar({
                                           SIDEBAR_THEME.variants.root.fontSize,
                                           SIDEBAR_THEME.variants.root.fontWeight,
                                           SIDEBAR_THEME.animations,
-                                          "flex-1 min-w-0 truncate group-hover/item:text-foreground"
+                                          "flex-1 min-w-0 truncate"
                                         )}>
                                           {menuItem.label}
                                         </span>
@@ -437,7 +441,8 @@ export function DynamicSidebar({
                                           SIDEBAR_THEME.variants.root.iconSize,
                                           SIDEBAR_THEME.animations,
                                           "flex-shrink-0",
-                                          "text-muted-foreground opacity-50 group-hover/item:opacity-100",
+                                          systemStyle.color,
+                                          "opacity-50 group-hover/item:opacity-100",
                                           "group-data-[state=open]/item:rotate-90 group-data-[state=open]/item:opacity-100 group-data-[state=open]/item:scale-110"
                                         )} />
                                       </div>
@@ -500,35 +505,41 @@ export function DynamicSidebar({
                                                         <CollapsibleTrigger asChild>
                                                           <SidebarMenuSubButton 
                                                             data-sidebar="menu-button"
-                                                            className={cn(
-                                                              SIDEBAR_THEME.animations,
-                                                              SIDEBAR_THEME.variants.nested.height,
-                                                              SIDEBAR_THEME.variants.nested.padding,
-                                                              SIDEBAR_THEME.variants.nested.container,
-                                                              SIDEBAR_THEME.variants.nested.border,
-                                                              SIDEBAR_THEME.effects.glass,
-                                                              "w-full justify-start h-auto",
-                                                              isChildActive && "bg-primary/12 text-primary border-primary/15 shadow-sm",
-                                                              !isChildActive && "bg-muted/15 hover:bg-muted/35 dark:bg-muted/8 dark:hover:bg-muted/18",
-                                                              "hover:translate-x-0.5 hover:shadow-sm",
-                                                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-1"
-                                                            )}
+                                                            className={getSidebarItemClassName({
+                                                                isActive: isChildActive,
+                                                                systemStyle,
+                                                                className: cn(
+                                                                  SIDEBAR_THEME.animations,
+                                                                  SIDEBAR_THEME.variants.nested.height,
+                                                                  SIDEBAR_THEME.variants.nested.padding,
+                                                                  SIDEBAR_THEME.variants.nested.container,
+                                                                  SIDEBAR_THEME.variants.nested.border,
+                                                                  SIDEBAR_THEME.effects.glass,
+                                                                  "w-full justify-start cursor-pointer transition-all duration-300",
+                                                                  "hover:translate-x-1 hover:shadow-sm",
+                                                                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1"
+                                                                )
+                                                              })}
                                                             style={{
-                                                              animationDelay: `${childIndex * 25}ms`
+                                                              animationDelay: `${childIndex * 25}ms`, // Keep default animation
+                                                              color: isChildActive ? 'var(--sys-text-main)' : undefined
                                                             }}
                                                           >
-                                                            <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.nested.gap)}>
+                                                              <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.nested.gap)}>
                                                                 <div 
                                                                   data-slot="icon-container"
-                                                                  className={cn(
-                                                                  SIDEBAR_THEME.decorations.iconContainer,
-                                                                  isChildActive ? "bg-primary/25" : "bg-muted/25 group-hover/subitem:bg-primary/15"
-                                                                )}>
+                                                                 className={cn(
+                                                                   SIDEBAR_THEME.decorations.iconContainer,
+                                                                   isChildActive 
+                                                                     ? cn("bg-current/15 text-current") 
+                                                                     : cn("bg-muted/30 text-muted-foreground group-hover/subitem:bg-current/10 group-hover/subitem:text-current"),
+                                                                   "transition-all duration-300"
+                                                                 )}>
                                                                 <ChildIcon className={cn(
                                                                                                                                      SIDEBAR_THEME.variants.nested.iconSize,
-                                                                   SIDEBAR_THEME.animations,
-                                                                   "flex-shrink-0",
-                                                                  isChildActive ? "text-primary scale-110" : "text-muted-foreground group-hover/subitem:text-primary/80",
+                                                                  SIDEBAR_THEME.animations,
+                                                                  "flex-shrink-0 text-current",
+                                                                  isChildActive ? "scale-110" : "opacity-70 group-hover/subitem:opacity-100",
                                                                   !child.icon && "opacity-50"
                                                                 )} />
                                                               </div>
@@ -536,7 +547,8 @@ export function DynamicSidebar({
                                                                 SIDEBAR_THEME.variants.nested.fontSize,
                                                                 SIDEBAR_THEME.variants.nested.fontWeight,
                                                                 SIDEBAR_THEME.animations,
-                                                                "truncate flex-1"
+                                                                "truncate flex-1",
+                                                                isChildActive ? systemStyle.textColor : "text-muted-foreground group-hover/subitem:text-foreground"
                                                               )}>
                                                                 {child.label}
                                                               </span>
@@ -546,10 +558,11 @@ export function DynamicSidebar({
                                                                   className={cn(
                                                                     "ml-auto font-bold rounded-full flex-shrink-0 backdrop-blur-sm border",
                                                                     SIDEBAR_THEME.variants.nested.badgeSize,
-                                                                    isChildActive 
-                                                                      ? "bg-primary/25 text-primary border-primary/40" 
-                                                                      : "bg-primary/12 text-primary/70 border-primary/20"
-                                                                  )}>
+                                                                    SIDEBAR_THEME.variants.nested.badgeSize,
+                                      isChildActive 
+                                        ? cn("bg-current/15 border-current/40", systemStyle.textColor, systemStyle.color) 
+                                        : cn("bg-current/10 border-current/20 text-muted-foreground group-hover/subitem:text-[--sys-text-main]")
+                                    )}>
                                                                   {child.badge || child.children!.length}
                                                                 </span>
                                                               )}
@@ -558,7 +571,8 @@ export function DynamicSidebar({
                                                                                                                              SIDEBAR_THEME.variants.nested.iconSize,
                                                                SIDEBAR_THEME.animations,
                                                                "ml-2 flex-shrink-0",
-                                                              "text-muted-foreground opacity-40 group-hover/subitem:opacity-70",
+                                                               systemStyle.color,
+                                                              "opacity-40 group-hover/subitem:opacity-70",
                                                               "group-data-[state=open]/subitem:rotate-90 group-data-[state=open]/subitem:opacity-100"
                                                             )} />
                                                           </SidebarMenuSubButton>
@@ -584,8 +598,8 @@ export function DynamicSidebar({
                                                                     SIDEBAR_THEME.variants.nested.border,
                                                                     SIDEBAR_THEME.effects.glass,
                                                                     "w-full h-auto",
-                                                                    isGrandChildActive && "bg-primary/15 text-primary border-primary/20 shadow-md",
-                                                                    !isGrandChildActive && "bg-muted/8 hover:bg-muted/20 dark:bg-muted/3 dark:hover:bg-muted/10",
+                                                                    isGrandChildActive && cn(systemStyle.bgColor, systemStyle.textColor, "font-medium shadow-md border-current/20"),
+                                                                    !isGrandChildActive && cn(systemStyle.hoverBg, "text-muted-foreground"),
                                                                     "hover:translate-x-1 hover:shadow-md",
                                                                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2",
                                                                     "group/subsubitem"
@@ -603,18 +617,19 @@ export function DynamicSidebar({
                                                                       data-slot="icon-container"
                                                                       className={cn(
                                                                       SIDEBAR_THEME.decorations.iconContainer,
+                                                                      systemStyle.color,
                                                                       "bg-background/60 dark:bg-background/40",
                                                                       isGrandChildActive 
-                                                                        ? "bg-primary/25 shadow-sm" 
-                                                                        : "group-hover/subsubitem:bg-primary/15 group-hover/subsubitem:shadow-sm"
+                                                                        ? "bg-current/15 shadow-sm" 
+                                                                        : "group-hover/subsubitem:bg-current/10 group-hover/subsubitem:shadow-sm"
                                                                     )}>
                                                                       <GrandChildIcon className={cn(
                                                                         SIDEBAR_THEME.variants.nested.iconSize,
                                                                         SIDEBAR_THEME.animations,
-                                                                        "flex-shrink-0",
+                                                                        "flex-shrink-0 text-current",
                                                                         isGrandChildActive 
-                                                                          ? "text-primary scale-110" 
-                                                                          : "text-muted-foreground/60 group-hover/subsubitem:text-primary/90",
+                                                                          ? "scale-110" 
+                                                                          : "opacity-60 group-hover/subsubitem:opacity-90",
                                                                         !grandChild.icon && "opacity-40"
                                                                       )} />
                                                                     </div>
@@ -623,7 +638,7 @@ export function DynamicSidebar({
                                                                       SIDEBAR_THEME.variants.nested.fontWeight,
                                                                       SIDEBAR_THEME.animations,
                                                                       "truncate flex-1",
-                                                                      isGrandChildActive && "text-primary"
+                                                                      isGrandChildActive ? systemStyle.textColor : "text-muted-foreground group-hover/subsubitem:text-foreground"
                                                                     )}>
                                                                       {grandChild.label}
                                                                     </span>
@@ -654,22 +669,24 @@ export function DynamicSidebar({
                                                         data-sidebar="menu-button"
                                                         asChild
                                                         isActive={isChildActive}
-                                                        className={cn(
-                                                                                                                     SIDEBAR_THEME.variants.nested.height,
-                                                           SIDEBAR_THEME.variants.nested.padding,
-                                                           SIDEBAR_THEME.variants.nested.container,
-                                                           "w-full justify-start h-auto",
-                                                          "transition-all duration-300 ease-out",
-                                                          "bg-muted/15 hover:bg-muted/35 dark:bg-muted/8 dark:hover:bg-muted/18",
-                                                          "border border-transparent hover:border-border/25",
-                                                          "backdrop-blur-sm",
-                                                          isChildActive && "bg-primary/12 text-primary font-semibold border-primary/15 shadow-sm",
-                                                          "hover:translate-x-0.5 hover:shadow-sm",
-                                                          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2",
-                                                          "group/subitem"
-                                                        )}
+                                                        className={getSidebarItemClassName({
+                                                            isActive: isChildActive,
+                                                            systemStyle,
+                                                            className: cn(
+                                                              SIDEBAR_THEME.variants.nested.height,
+                                                              SIDEBAR_THEME.variants.nested.padding,
+                                                              SIDEBAR_THEME.variants.nested.container,
+                                                              "w-full justify-start cursor-pointer transition-all duration-300",
+                                                              SIDEBAR_THEME.variants.nested.border,
+                                                              "backdrop-blur-sm",
+                                                              "hover:translate-x-1 hover:shadow-sm",
+                                                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1",
+                                                              "group/subitem"
+                                                            )
+                                                          })}
                                                         style={{
-                                                          animationDelay: `${childIndex * 25}ms`
+                                                          animationDelay: `${childIndex * 25}ms`,
+                                                          color: isChildActive ? 'var(--sys-text-main)' : undefined
                                                         }}
                                                       >
                                                         <Link 
@@ -677,17 +694,20 @@ export function DynamicSidebar({
                                                           onClick={() => setOpenMobile(false)}
                                                           className={cn("flex items-center w-full", SIDEBAR_THEME.variants.nested.gap)}
                                                         >
-                                                          <div 
-                                                            data-slot="icon-container"
-                                                            className={cn(
-                                                            SIDEBAR_THEME.decorations.iconContainer,
-                                                            isChildActive ? "bg-primary/25" : "bg-muted/25 group-hover/subitem:bg-primary/15"
-                                                          )}>
+                                                           <div 
+                                                             data-slot="icon-container"
+                                                             className={cn(
+                                                               SIDEBAR_THEME.decorations.iconContainer,
+                                                               isChildActive 
+                                                                 ? cn("bg-current/15 text-current") 
+                                                                 : cn("bg-muted/30 text-muted-foreground group-hover/subitem:bg-current/10 group-hover/subitem:text-current"),
+                                                               "transition-all duration-300"
+                                                             )}>
                                                             <ChildIcon className={cn(
                                                                                                                                  SIDEBAR_THEME.variants.nested.iconSize,
                                                                    SIDEBAR_THEME.animations,
-                                                                   "flex-shrink-0",
-                                                              isChildActive ? "text-primary scale-110" : "text-muted-foreground group-hover/subitem:text-primary/80",
+                                                                   "flex-shrink-0 text-current",
+                                                              isChildActive ? "scale-110" : "opacity-70 group-hover/subitem:opacity-100",
                                                               !child.icon && "opacity-50"
                                                             )} />
                                                           </div>
@@ -695,7 +715,8 @@ export function DynamicSidebar({
                                                                                                                          SIDEBAR_THEME.variants.nested.fontSize,
                                                              SIDEBAR_THEME.animations,
                                                              "flex-1 min-w-0",
-                                                            "font-semibold"
+                                                            "font-semibold",
+                                                            isChildActive ? systemStyle.textColor : "text-muted-foreground group-hover/subitem:text-foreground"
                                                           )}>
                                                             {child.label}
                                                           </span>
@@ -730,34 +751,39 @@ export function DynamicSidebar({
                                     data-sidebar="menu-button"
                                     isActive={isItemActive}
                                     onClick={() => menuItem.path && handleNavigation(menuItem.path)}
-                                    className={cn(
-                                      SIDEBAR_THEME.animations,
-                                      SIDEBAR_THEME.variants.root.height,
-                                      SIDEBAR_THEME.variants.root.padding,
-                                      SIDEBAR_THEME.variants.root.container,
-                                      "h-auto",
-                                      "border border-transparent",
-                                      "backdrop-blur-sm",
-                                      "group/item",
-                                      isItemActive && "bg-primary/15 text-primary font-semibold shadow-md border-primary/20",
-                                      !isItemActive && "bg-muted/30 hover:bg-muted/60 dark:bg-muted/20 dark:hover:bg-muted/40 hover:border-border/40 hover:shadow-sm",
-                                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
-                                    )}
+                                    className={getSidebarItemClassName({
+                                      isActive: isItemActive,
+                                      systemStyle,
+                                      className: cn(
+                                        SIDEBAR_THEME.animations,
+                                        SIDEBAR_THEME.variants.root.height,
+                                        SIDEBAR_THEME.variants.root.padding,
+                                        SIDEBAR_THEME.variants.root.container,
+                                        "h-auto cursor-pointer transition-all duration-300",
+                                        "border border-transparent hover:border-border/50",
+                                        "backdrop-blur-sm",
+                                        "group/item",
+                                        "hover:translate-x-1 hover:shadow-sm",
+                                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1"
+                                      )
+                                    })}
                                   >
                                   <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.root.gap)}>
                                     {Icon && (
                                       <div 
                                         data-slot="icon-container"
                                         className={cn(
-                                        SIDEBAR_THEME.decorations.iconContainer,
-                                        "bg-muted/30 group-hover/item:bg-primary/10 transition-all duration-300",
-                                        isItemActive && "bg-primary/20"
-                                      )}>
+                                          SIDEBAR_THEME.decorations.iconContainer,
+                                          isItemActive 
+                                            ? cn("bg-current/15 text-current") 
+                                            : cn("bg-muted/30 text-muted-foreground group-hover/item:bg-current/10 group-hover/item:text-current"),
+                                          "transition-all duration-300"
+                                        )}>
                                         <Icon className={cn(
                                           SIDEBAR_THEME.variants.root.iconSize,
                                           SIDEBAR_THEME.animations,
-                                          "flex-shrink-0 text-muted-foreground group-hover/item:text-primary/80",
-                                          isItemActive && "text-primary scale-110"
+                                          "flex-shrink-0 text-current",
+                                          isItemActive ? "scale-110" : "opacity-70 group-hover/item:opacity-100"
                                         )} />
                                       </div>
                                     )}
@@ -770,20 +796,20 @@ export function DynamicSidebar({
                                       {menuItem.label}
                                     </span>
                                   </div>
-                                  <div className={cn("flex items-center", SIDEBAR_THEME.variants.nested.gap)}>
-                                    {(menuItem.badge || (hasChildren && menuItem.children!.length > 0)) && (
-                                      <span className={cn(
-                                        "ml-auto font-bold px-2 py-0.5 rounded-full flex-shrink-0 border shadow-sm backdrop-blur-sm",
-                                        SIDEBAR_THEME.variants.nested.fontSize,
-                                        systemStyle.textColor,
-                                        "bg-background/80 border-border/20",
-                                        "transition-all duration-300",
-                                        "group-hover/item:bg-background group-hover/item:scale-105"
-                                      )}>
-                                        {menuItem.badge || menuItem.children!.length}
-                                      </span>
-                                    )}
-                                  </div>
+                                    <div className={cn("flex items-center", SIDEBAR_THEME.variants.nested.gap)}>
+                                      {(menuItem.badge || (hasChildren && menuItem.children!.length > 0)) && (
+                                        <span className={cn(
+                                          "ml-auto font-bold px-2 py-0.5 rounded-full flex-shrink-0 border shadow-sm backdrop-blur-sm",
+                                          SIDEBAR_THEME.variants.nested.fontSize,
+                                          isItemActive ? systemStyle.textColor : "text-muted-foreground group-hover/item:text-[--sys-text-main]",
+                                          "bg-background/80 border-border/20",
+                                          "transition-all duration-300",
+                                          "group-hover/item:bg-background group-hover/item:scale-105"
+                                        )}>
+                                          {menuItem.badge || menuItem.children!.length}
+                                        </span>
+                                      )}
+                                    </div>
                                 </SidebarMenuButton>
                               )}
                             </div>
@@ -800,23 +826,20 @@ export function DynamicSidebar({
                               <CollapsibleTrigger asChild>
                                 <SidebarMenuButton 
                                   data-sidebar="menu-button"
-                                  className={cn(
-                                  SIDEBAR_THEME.animations,
-                                  SIDEBAR_THEME.variants.root.height,
-                                  SIDEBAR_THEME.variants.root.padding,
-                                  SIDEBAR_THEME.variants.root.fontSize,
-                                  SIDEBAR_THEME.variants.root.fontWeight,
-                                  SIDEBAR_THEME.variants.root.container,
-                                  SIDEBAR_THEME.variants.root.border,
-                                  "h-auto justify-start",
-                                  "text-muted-foreground hover:text-foreground",
-                                  "bg-muted/30 hover:bg-muted/60 dark:bg-muted/20 dark:hover:bg-muted/40",
-                                  "group/area",
-                                  SIDEBAR_THEME.effects.glass,
-                                  "hover:shadow-md",
-                                  isAreaExpanded && "bg-primary/10 text-foreground",
-                                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
-                                )}>
+                                  className={getSidebarItemClassName({
+                                    isActive: isAreaExpanded,
+                                    systemStyle,
+                                    className: cn(
+                                      SIDEBAR_THEME.variants.root.height,
+                                      SIDEBAR_THEME.variants.root.padding,
+                                      SIDEBAR_THEME.variants.root.container,
+                                      "justify-start cursor-pointer transition-all duration-300",
+                                      "group/area",
+                                      SIDEBAR_THEME.effects.glass,
+                                      "hover:translate-x-1 hover:shadow-sm",
+                                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1"
+                                    )
+                                  })}>
                                   <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.root.gap)}>
                                     {(() => {
                                       const areaInfo = getArea(systemGroup.system as any, area.area);
@@ -824,14 +847,20 @@ export function DynamicSidebar({
                                       return (
                                         <div 
                                           data-slot="icon-container"
-                                          className={cn(SIDEBAR_THEME.decorations.iconContainer, "bg-muted/30 group-hover/area:bg-primary/10 transition-all duration-300")}>
+                                          className={cn(
+                                            SIDEBAR_THEME.decorations.iconContainer, 
+                                            isAreaExpanded 
+                                              ? cn("bg-current/15 text-current") 
+                                              : cn("bg-muted/30 text-muted-foreground group-hover/area:bg-current/10 group-hover/area:text-current"), 
+                                            "transition-all duration-300"
+                                          )}>
                                           <AreaIcon 
                                             data-slot="system-icon"
                                             className={cn(
                                             SIDEBAR_THEME.variants.root.iconSize,
                                             SIDEBAR_THEME.animations,
-                                            "flex-shrink-0 text-muted-foreground group-hover/area:text-primary/80",
-                                            isAreaExpanded && "text-primary scale-110"
+                                            "flex-shrink-0 text-current",
+                                            isAreaExpanded ? "scale-110" : "opacity-70 group-hover/area:opacity-100"
                                           )} />
                                         </div>
                                       );
@@ -845,7 +874,7 @@ export function DynamicSidebar({
                                         <span className={cn(
                                           "ml-auto font-bold px-2 py-0.5 rounded-full flex-shrink-0 border shadow-sm backdrop-blur-sm",
                                           SIDEBAR_THEME.variants.nested.fontSize,
-                                          systemStyle.textColor,
+                                          isAreaExpanded ? systemStyle.textColor : "text-muted-foreground group-hover/area:text-[--sys-text-main]",
                                           "bg-background/80 border-border/20",
                                           "transition-all duration-300",
                                           "group-hover/area:bg-background group-hover/area:scale-105"
