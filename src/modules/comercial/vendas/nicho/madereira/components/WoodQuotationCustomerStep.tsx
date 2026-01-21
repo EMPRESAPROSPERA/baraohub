@@ -241,7 +241,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
       </Card>
 
       {/* Main Content Flex Container - Supports slide animation */}
-      <div className="flex-1 min-h-0 flex gap-4 overflow-hidden relative">
+      <div className={cn("flex-1 min-h-0 flex overflow-hidden relative", selectedCustomer ? "gap-4" : "")}>
         
         {/* LEFT COLUMN: DETAILS (Sliding Area) */}
         <div 
@@ -258,16 +258,16 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
           )}>
           {selectedCustomer ? (
             <div className="flex flex-col h-full animate-in fade-in duration-300">
-                      <div className="shrink-0 p-5 border-b bg-gradient-to-r from-muted/20 to-transparent">
+                      <div className="shrink-0 p-3 border-b bg-gradient-to-r from-muted/20 to-transparent">
                            <div className="flex justify-between items-center">
-                                <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-3">
                                      {isEditing ? (
-                                         <div className="h-14 w-14 rounded-xl bg-blue-100 dark:bg-blue-500/20 border border-blue-200 dark:border-blue-500/40 flex items-center justify-center">
-                                             <Edit2 className="h-6 w-6 text-blue-600 dark:text-blue-400 animate-pulse" />
+                                         <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-500/20 border border-blue-200 dark:border-blue-500/40 flex items-center justify-center">
+                                             <Edit2 className="h-5 w-5 text-blue-600 dark:text-blue-400 animate-pulse" />
                                          </div>
                                      ) : (
-                                        <div className="h-14 w-14 rounded-xl bg-white dark:bg-muted border shadow-sm flex items-center justify-center">
-                                            <span className="text-xl font-bold text-primary">
+                                        <div className="h-10 w-10 rounded-lg bg-white dark:bg-muted border shadow-sm flex items-center justify-center">
+                                            <span className="text-lg font-bold text-primary">
                                                  {selectedCustomer.name.substring(0,2).toUpperCase()}
                                             </span>
                                         </div>
@@ -275,14 +275,14 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                     <div className="space-y-0.5 min-w-0 flex-1">
                                         {isEditing ? (
                                             <Input
-                                                className="h-8 text-lg font-bold bg-white dark:bg-black/40 border-2 border-border/20 focus-visible:border-blue-600 focus-visible:ring-0 px-3 transition-all"
+                                                className="h-7 text-base font-bold bg-white dark:bg-black/40 border-2 border-border/20 focus-visible:border-blue-600 focus-visible:ring-0 px-2 transition-all"
                                                 value={editingCustomer?.name || ''}
                                                 onChange={(e) => setEditingCustomer(prev => prev ? {...prev, name: e.target.value} : null)}
                                                 autoFocus
                                             />
                                         ) : (
                                             <>
-                                                <h1 className="text-xl font-bold tracking-tight text-foreground truncate">{selectedCustomer.name}</h1>
+                                                <h1 className="text-lg font-bold tracking-tight text-foreground truncate">{selectedCustomer.name}</h1>
                                                 <div className="flex items-center gap-2">
                                                     <span className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded border border-muted-foreground/10">
                                                         <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
@@ -337,8 +337,8 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                       </div>
 
                      {/* Details Content - SCROLL SYNCED WITH LIST */}
-                     <div className="flex-1 p-5 overflow-hidden">
-                          <div className="h-full overflow-y-auto pr-2 flex flex-col gap-6
+                     <div className="flex-1 p-3 overflow-hidden">
+                          <div className="h-full overflow-y-auto pr-2 flex flex-col gap-3
                             [&::-webkit-scrollbar]:w-1.5 
                             [&::-webkit-scrollbar-track]:bg-transparent 
                             [&::-webkit-scrollbar-thumb]:bg-muted-foreground/10 
@@ -376,13 +376,13 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                        <Phone className="h-3.5 w-3.5" /> Contato
                                    </h3>
                                    <div className={cn(
-                                       "p-4 rounded-lg border border-border/50 flex flex-col gap-4 transition-colors",
+                                       "p-3 rounded-lg border border-border/50 flex flex-col gap-3 transition-colors",
                                        (selectedCustomer && isEditing) 
                                         ? "bg-white dark:bg-blue-500/5 border-blue-200 dark:border-blue-500/30 shadow-sm" 
                                         : "bg-muted/10 dark:bg-muted/5"
                                    )}>
                                        {/* Layout: Phones on Left, Email on Right */}
-                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                            {/* Phones Stack */}
                                            <div className="space-y-4">
                                                {/* Primary Phone */}
@@ -526,12 +526,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                        <MapPin className="h-3.5 w-3.5" /> Endereço
                                    </h3>
                                    <div className={cn(
-                                       "p-4 rounded-lg border border-border/50 flex flex-col gap-4 transition-colors",
+                                       "p-3 rounded-lg border border-border/50 flex flex-col gap-3 transition-colors",
                                        (selectedCustomer && isEditing) 
                                         ? "bg-white dark:bg-blue-500/5 border-blue-200 dark:border-blue-500/30 shadow-sm" 
                                         : "bg-muted/10 dark:bg-muted/5"
                                    )}>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                             <div className="space-y-1">
                                                 <label className="text-[10px] text-muted-foreground block mb-0.5">Rua/Logradouro</label>
                                                 {isEditing ? (

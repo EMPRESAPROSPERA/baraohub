@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { SettingsCard } from "@/core/ui/library/settings-card";
+import { Separator } from "@/core/ui/library/separator";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Button } from "@/core/ui/library/button";
@@ -7,143 +9,118 @@ import { Loader2, Save, FileText, Hash, Receipt, Settings2 } from "lucide-react"
 import { useSequences, EntityType } from '@/modules/comercial/_base/hooks/useSequences';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 
-interface SequenceFormProps {
-  entityType: EntityType;
-}
 
-const SequenceForm = ({ entityType }: SequenceFormProps) => {
+export function SequenceSettingsCard() {
+    const [activeTab, setActiveTab] = useState<EntityType>('QUOTATION');
     const { getSettings, updateSettings } = useSequences();
-    const { data: settings, isLoading } = getSettings(entityType);
+    const { data: settings, isLoading } = getSettings(activeTab);
     
     const [currentValue, setCurrentValue] = useState<string>('');
     const [prefix, setPrefix] = useState<string>('');
-    const [padding, setPadding] = useState<number>(0);
-  
+    const [padding, setPadding] = useState<number>(6);
+
+    // Sync state when settings are loaded
     useEffect(() => {
-      if (settings) {
-        setCurrentValue(settings.current_value.toString());
-        setPrefix(settings.prefix || '');
-        setPadding(settings.padding || 0);
-      }
-    }, [settings]);
-  
-    const handleSave = () => {
-      updateSettings.mutate({
-        entityType,
-        settings: {
-          current_value: parseInt(currentValue) || 0,
-          prefix: prefix,
-          padding: padding
+        if (settings) {
+            setCurrentValue(settings.current_value.toString());
+            setPrefix(settings.prefix || (activeTab === 'QUOTATION' ? 'ORC' : 'PED'));
+            setPadding(settings.padding || 6);
         }
-      });
-    };
-  
+    }, [settings, activeTab]);
+
+    // Preview based on current local state
     const preview = () => {
-      const val = (parseInt(currentValue) || 0) + 1;
-      let formatted = val.toString();
-      if (padding > 0) formatted = formatted.padStart(padding, '0');
-      if (prefix) formatted = prefix + formatted;
-      return formatted;
+        const p = prefix || (activeTab === 'QUOTATION' ? 'ORC' : 'PED');
+        const nextVal = (parseInt(currentValue) || 0) + 1;
+        const pad = padding || 6;
+        return `${p}-${nextVal.toString().padStart(pad, '0')}`;
     };
-  
-    if (isLoading) return <div className="flex justify-center p-8"><Loader2 className="animate-spin text-primary" /></div>;
+
+    const handleSave = () => {
+        updateSettings.mutate({
+             entityType: activeTab,
+             settings: {
+                 current_value: parseInt(currentValue) || 0,
+                 prefix: prefix,
+                 padding: padding
+             }
+        });
+    };
+
+    const sequencePreview = preview();
 
     return (
-        <div className="space-y-6 pt-2">
-            <div className="bg-secondary/20 p-4 rounded-lg border border-secondary/20 flex flex-col items-center justify-center text-center">
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-                    Próximo {entityType === 'QUOTATION' ? 'Orçamento' : 'Pedido'}
-                </span>
-                <span className="text-3xl font-mono font-bold text-primary tracking-tight">{preview()}</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-                 <div className="space-y-2 col-span-2">
-                    <Label className="flex items-center gap-2">
-                        <Hash className="h-3.5 w-3.5 text-muted-foreground" />
-                        Último Número Gerado
-                    </Label>
-                    <Input 
-                      type="number" 
-                      value={currentValue} 
-                      onChange={(e) => setCurrentValue(e.target.value)} 
-                      className="font-mono bg-background"
-                    />
-                    <p className="text-xs text-muted-foreground">O sistema incrementará a partir deste valor.</p>
-                  </div>
-            
-                  <div className="space-y-2">
-                    <Label>Prefixo</Label>
-                    <Input 
-                      value={prefix} 
-                      onChange={(e) => setPrefix(e.target.value)} 
-                      placeholder="Ex: ORC-"
-                      className="font-mono bg-muted/20"
-                    />
-                  </div>
-        
-                  <div className="space-y-2">
-                    <Label>Dígitos (Zero)</Label>
-                    <Input 
-                      type="number" 
-                      value={padding} 
-                      onChange={(e) => setPadding(parseInt(e.target.value) || 0)} 
-                      className="font-mono bg-muted/20"
-                    />
-                  </div>
-            </div>
-
-            <div className="pt-2">
+        <SettingsCard
+            title="Sequenciamento"
+            description="Numeração automática."
+            icon={<Hash className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+            action={
                 <Button 
                     onClick={handleSave} 
-                    disabled={updateSettings.isPending}
-                    className="w-full"
+                    disabled={updateSettings.isPending || isLoading}
+                    size="sm" 
                     variant="outline"
+                    className="h-8 text-xs gap-1.5 px-3 bg-background"
                 >
-                    {updateSettings.isPending ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-                    Salvar Configuração
+                    {updateSettings.isPending ? <Loader2 className="animate-spin h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+                    Salvar
                 </Button>
-            </div>
-        </div>
-    );
-};
-
-export function SequenceSettingsCard() {
-    return (
-        <Card className="mb-6 shadow-sm border-muted-foreground/10 overflow-hidden h-full flex flex-col">
-            <CardHeader className="bg-muted/30 pb-4 border-b">
-                <div className="flex items-center gap-2 mb-1">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                        <Settings2 className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                        <CardTitle className="text-xl font-semibold">Numeração Automática</CardTitle>
-                        <CardDescription className="mt-1">Defina como os números de documentos são gerados.</CardDescription>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-6 pt-6 flex-1">
-                <Tabs defaultValue="quotations" className="w-full">
-                    <TabsList className="w-full grid grid-cols-2 mb-4">
-                        <TabsTrigger value="quotations" className="flex items-center gap-2">
-                            <FileText className="h-4 w-4" />
-                            Orçamentos
-                        </TabsTrigger>
-                        <TabsTrigger value="orders" className="flex items-center gap-2">
-                            <Receipt className="h-4 w-4" />
-                            Pedidos
-                        </TabsTrigger>
+            }
+        >
+            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as EntityType)} className="w-full h-full flex flex-col">
+                    <TabsList className="w-full grid grid-cols-2 h-9 mb-4 p-1 bg-muted/50 rounded-lg">
+                        <TabsTrigger value="QUOTATION" className="text-xs h-7 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md transition-all">Orçamentos</TabsTrigger>
+                        <TabsTrigger value="ORDER" className="text-xs h-7 data-[state=active]:bg-background data-[state=active]:shadow-sm rounded-md transition-all">Pedidos</TabsTrigger>
                     </TabsList>
                     
-                    <TabsContent value="quotations" className="mt-0">
-                        <SequenceForm entityType="QUOTATION" />
-                    </TabsContent>
-                    
-                    <TabsContent value="orders" className="mt-0">
-                        <SequenceForm entityType="ORDER" />
-                    </TabsContent>
-                </Tabs>
-            </CardContent>
-        </Card>
+                    {isLoading ? (
+                        <div className="flex justify-center p-8"><Loader2 className="animate-spin text-primary" /></div>
+                    ) : (
+                        <div className="space-y-4 pt-1">
+                            {/* Status Banner */}
+                            <div className="flex items-center justify-between px-1">
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                                    <Receipt className="h-3.5 w-3.5" />
+                                    Próximo {activeTab === 'QUOTATION' ? 'Orçamento' : 'Pedido'}
+                                </span>
+                                <span className="font-mono font-bold text-lg text-primary tracking-tight">{sequencePreview}</span>
+                            </div>
+
+                            <Separator />
+                            
+                            {/* Inputs */}
+                            <div className="grid grid-cols-12 gap-4">
+                                    <div className="col-span-6 space-y-1.5">
+                                    <Label className="text-xs text-muted-foreground font-medium">Último Gerado</Label>
+                                    <Input 
+                                        type="number" 
+                                        value={currentValue} 
+                                        onChange={(e) => setCurrentValue(e.target.value)} 
+                                        className="h-9 font-mono bg-background"
+                                    />
+                                    </div>
+                                    <div className="col-span-3 space-y-1.5">
+                                    <Label className="text-xs text-muted-foreground font-medium">Prefixo</Label>
+                                    <Input 
+                                        value={prefix} 
+                                        onChange={(e) => setPrefix(e.target.value)} 
+                                        placeholder="-"
+                                        className="h-9 font-mono bg-background"
+                                    />
+                                    </div>
+                                    <div className="col-span-3 space-y-1.5">
+                                    <Label className="text-xs text-muted-foreground font-medium">Dígitos</Label>
+                                    <Input 
+                                        type="number" 
+                                        value={padding} 
+                                        onChange={(e) => setPadding(parseInt(e.target.value) || 0)} 
+                                        className="h-9 font-mono bg-background"
+                                    />
+                                    </div>
+                            </div>
+                        </div>
+                    )}
+            </Tabs>
+        </SettingsCard>
     );
 }

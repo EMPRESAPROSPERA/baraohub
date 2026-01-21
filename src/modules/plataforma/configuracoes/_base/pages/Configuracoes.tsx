@@ -723,77 +723,79 @@ const Configuracoes = () => {
 
 
   return (
-    <>
+    <ModularLayout>
       <div className="h-[calc(100vh-7rem)] bg-background mx-4 mb-4 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
-        {/* Inner Header - Matches Estoque Layout */}
-        <div className="flex-shrink-0 px-4 py-3 border-b border-border bg-muted/40 backdrop-blur-sm relative min-h-[60px] flex items-center justify-between z-10">
-           <div className="flex items-center gap-2">
-             <Button
-               variant="ghost"
-               size="icon"
-               className="rounded-full h-8 w-8 hover:bg-muted/50"
-               onClick={() => navigate('/home')}
-               title="Voltar"
-             >
-               <ArrowLeft className="h-5 w-5" />
-             </Button>
+        {/* Internal Header Strip */}
+        <div className="flex-shrink-0 px-4 pt-3 pb-0 border-b border-border bg-muted/40 backdrop-blur-sm relative min-h-[60px] flex items-end justify-center z-10">
+              {/* Left: Back Button & Title */}
+              <div className="absolute left-4 top-1/2 -translate-y-[calc(50%-1px)] flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full h-8 w-8 hover:bg-muted/50"
+                  onClick={() => navigate('/home')}
+                  title="Voltar"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                
+                <div className="h-8 w-px bg-border/50 hidden md:block" />
+                
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-primary/10 rounded-lg">
+                    <Settings className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex flex-col">
+                    <h1 className="text-sm font-semibold text-foreground leading-none">Configurações</h1>
+                    <span className="text-xs text-muted-foreground mt-0.5">Gerencie as preferências do sistema</span>
+                  </div>
+                </div>
+              </div>
 
-             <div className="h-8 w-px bg-border/50 hidden md:block" />
-
-             <div className="flex items-center gap-2">
-               <div className="p-1.5 bg-primary/10 rounded-lg">
-                 <Settings className="h-5 w-5 text-primary" />
-               </div>
-               <div className="flex flex-col">
-                 <h1 className="text-sm font-semibold text-foreground leading-none">Configurações</h1>
-                 <span className="text-xs text-muted-foreground mt-0.5">Gerencie suas preferências e conta</span>
-               </div>
-             </div>
-           </div>
+              {/* Center: Tabs or Title (Empty for Settings as it uses Sidebar) */}
+              <div className="h-full flex items-center justify-center">
+                 {/* Optional: Add active tab title here if desired */}
+              </div>
         </div>
 
         <div className="flex flex-1 min-h-0 overflow-hidden">
-          {/* Sidebar with Custom ScrollArea */}
-          <aside className="w-64 border-r bg-muted/10 flex-shrink-0 flex flex-col">
-            <ScrollArea className="flex-1 h-full">
-              <SettingsSidebar
-                items={sidebarItems}
-                activeItem={activeTab}
-                onItemSelect={setActiveTab}
-                className="p-4"
-              />
-            </ScrollArea>
+          {/* Sidebar */}
+          <aside className="w-64 border-r bg-muted/10 overflow-y-auto flex-shrink-0">
+            <SettingsSidebar
+              items={sidebarItems}
+              activeItem={activeTab}
+              onItemSelect={setActiveTab}
+              className="p-4"
+            />
           </aside>
 
-          {/* Content with Custom ScrollArea */}
-          <main className="flex-1 flex flex-col min-h-0 bg-background/50">
-            <ScrollArea className="flex-1 h-full">
-              <div className="p-4 md:p-8">
-                <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                    {/* Error State for Profile Load */}
-                    {!userProfile && !isLoadingProfile && (
-                        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 mb-6">
-                          <div className="flex items-start gap-3">
-                             <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5" />
-                             <div>
-                               <h3 className="text-sm font-medium text-yellow-800">Perfil não encontrado</h3>
-                               <p className="text-sm text-yellow-700 mt-1">
-                                 Não foi possível carregar os dados do seu perfil. Tente recarregar a página.
-                               </p>
-                               <Button 
-                                 variant="outline" 
-                                 size="sm" 
-                                 className="mt-3 border-yellow-300 text-yellow-800 hover:bg-yellow-100"
-                                 onClick={() => window.location.reload()}
-                               >
-                                 Recarregar
-                               </Button>
-                             </div>
-                          </div>
+          {/* Content */}
+          <main className="flex-1 overflow-y-auto bg-background/50">
+              <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 p-4 md:p-8">
+                  {/* Error State for Profile Load */}
+                  {!userProfile && !isLoadingProfile && (
+                      <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 mb-6">
+                        <div className="flex items-start gap-3">
+                           <AlertTriangle className="h-5 w-5 text-yellow-600 mt-0.5" />
+                           <div>
+                             <h3 className="text-sm font-medium text-yellow-800">Perfil não encontrado</h3>
+                             <p className="text-sm text-yellow-700 mt-1">
+                               Não foi possível carregar os dados do seu perfil. Tente recarregar a página.
+                             </p>
+                             <Button 
+                               variant="outline" 
+                               size="sm" 
+                               className="mt-3 border-yellow-300 text-yellow-800 hover:bg-yellow-100"
+                               onClick={() => window.location.reload()}
+                             >
+                               Recarregar
+                             </Button>
+                           </div>
                         </div>
-                    )}
+                      </div>
+                  )}
 
-                    {activeTab === "perfil" && (
+                  {activeTab === "perfil" && (
                        <Card className="border-none shadow-sm">
                        <CardHeader>
                          <CardTitle className="flex items-center gap-2 text-xl">
@@ -1496,9 +1498,8 @@ const Configuracoes = () => {
                  </div>
             )}
             </div>
-            </div>
-            </ScrollArea>
-        </main>
+          </main>
+        </div>
       </div>
 
        <Dialog open={systemSelectorOpen} onOpenChange={setSystemSelectorOpen}>
@@ -1517,8 +1518,7 @@ const Configuracoes = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-    </>
+    </ModularLayout>
   );
 };
 

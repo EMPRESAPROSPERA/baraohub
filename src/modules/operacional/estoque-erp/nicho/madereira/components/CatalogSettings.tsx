@@ -41,6 +41,7 @@ export const DEFAULT_COLUMNS: ColumnConfig[] = [
   { id: 'costPrice', label: 'Custo', visible: true, width: '' },
   { id: 'sellPrice', label: 'Venda', visible: true, width: '' },
   { id: 'current_quantity', label: 'Estoque', visible: true, width: '' },
+  { id: 'planing_surcharge_percent', label: 'Emparelhado', visible: true, width: '' },
   { id: 'actions', label: '', visible: true, width: '40px' },
 ];
 

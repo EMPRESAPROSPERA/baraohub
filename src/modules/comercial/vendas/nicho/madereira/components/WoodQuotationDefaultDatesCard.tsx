@@ -6,7 +6,7 @@ import { Button } from "@/core/ui/library/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Loader2, Save, CalendarClock, Truck, Calendar } from "lucide-react";
+import { Loader2, Save, CalendarClock, Truck, Calendar, Webhook } from "lucide-react";
 import { addDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -14,13 +14,15 @@ interface QuotationSettings {
     id?: string;
     default_validity_days: number;
     default_delivery_days: number;
+    n8n_webhook_url?: string;
 }
 
 export function WoodQuotationDefaultDatesCard() {
     const [loading, setLoading] = useState(false);
     const [settings, setSettings] = useState<QuotationSettings>({
         default_validity_days: 7,
-        default_delivery_days: 15
+        default_delivery_days: 15,
+        n8n_webhook_url: ''
     });
     
     // Use CompanyScopeContext to get the active company ID safely
@@ -63,6 +65,7 @@ export function WoodQuotationDefaultDatesCard() {
                 hub_company_id: companyId,
                 default_validity_days: settings.default_validity_days,
                 default_delivery_days: settings.default_delivery_days,
+                n8n_webhook_url: settings.n8n_webhook_url,
                 updated_at: new Date().toISOString()
             }, { onConflict: 'hub_company_id' });
 
@@ -89,8 +92,8 @@ export function WoodQuotationDefaultDatesCard() {
                         <Calendar className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                        <CardTitle className="text-xl font-semibold">Prazos e Validades</CardTitle>
-                        <CardDescription className="mt-1">Configure os prazos automáticos aplicados a novos orçamentos.</CardDescription>
+                        <CardTitle className="text-xl font-semibold">Configurações de Orçamentos</CardTitle>
+                        <CardDescription className="mt-1">Prazos padrão e integrações para geração de PDF.</CardDescription>
                     </div>
                 </div>
             </CardHeader>
@@ -143,6 +146,24 @@ export function WoodQuotationDefaultDatesCard() {
                              Se criar hoje: Entrega prevista para <strong className="whitespace-nowrap">{format(deliveryExample, "dd 'de' MMMM", { locale: ptBR })}</strong>
                         </div>
                     </div>
+                </div>
+
+                {/* Webhook Configuration */}
+                <div className="pt-6 border-t space-y-4">
+                    <div className="flex items-center gap-2">
+                         <Webhook className="h-4 w-4 text-muted-foreground" />
+                         <Label htmlFor="webhook" className="text-base font-medium">Webhook N8N (Geração de PDF)</Label>
+                    </div>
+                    <div className="relative">
+                        <Input
+                            id="webhook"
+                            placeholder="https://webhookn8n..."
+                            className="h-11 font-mono text-sm"
+                            value={settings.n8n_webhook_url || ''}
+                            onChange={(e) => setSettings({ ...settings, n8n_webhook_url: e.target.value })}
+                        />
+                    </div>
+                     <p className="text-xs text-muted-foreground">URL do fluxo N8N responsável por receber os dados do orçamento e gerar o PDF.</p>
                 </div>
 
                 <div className="flex justify-end pt-4 border-t mt-4">

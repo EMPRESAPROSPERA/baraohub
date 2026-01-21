@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { PageLayout } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PageLayout';
+import { ModularLayout } from '@/core/ui/Layout/ModularLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -11,7 +11,9 @@ import {
   // Send, // Desativado - removido do Disparo em Massa
   Settings,
   Contact,
-  FileText
+  FileText,
+  Store,
+  ArrowLeft
 } from 'lucide-react';
 import { CRMKanban } from '@/modules/comercial/crm/nicho/madereira/components/kanban/CRMKanban';
 import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/components/CommercialIndicators';
@@ -46,35 +48,15 @@ const AtendimentoModule: React.FC = () => {
   );
 
   return (
-    <StandardPage
-      variant="live"
-      showHeader={false}
-      header={{
-        title: '',
-        description: undefined
-      }}
-      loading={isLoading}
-      loadingProps={{
-        variant: 'default'
-      }}
-      container={{
-        className: 'p-0 m-0 h-full'
-      }}
-      content={{
-        className: 'p-0 h-full',
-        padding: false
-      }}
-    >
-      <div className="h-full flex flex-col">
-        <AtendimentoLiveLayout
-          allConversations={allConversations}
-          queueConversations={queueConversations}
-          activeConversations={activeConversations}
-          isLoading={isLoading}
-          onRefreshQueue={refetch}
-        />
-      </div>
-    </StandardPage>
+    <div className="h-full flex flex-col">
+      <AtendimentoLiveLayout
+        allConversations={allConversations}
+        queueConversations={queueConversations}
+        activeConversations={activeConversations}
+        isLoading={isLoading}
+        onRefreshQueue={refetch}
+      />
+    </div>
   );
 };
 
@@ -117,20 +99,32 @@ const Comercial: React.FC = () => {
   // Determinar aba ativa baseada na URL
   const activeTab = useMemo(() => {
     // Se estiver em /comercial sem subrota, redirecionar para indicadores
-    if (location.pathname === '/comercial') {
+    if (location.pathname === '/comercial' || location.pathname === '/comercial/') {
       return 'indicators';
     }
     
-    // Extrair a última parte da URL (ex: /comercial/leads -> 'leads')
+    // Extrair partes do path
     const pathParts = location.pathname.split('/').filter(Boolean);
-    const currentTab = pathParts[pathParts.length - 1];
     
-    // Mapear rota para valor de tab (leads e clientes agora redirecionam para contacts)
+    // Verificar se alguma parte do path corresponde a uma rota conhecida
+    // Prioridade para definir a aba pai (ex: /comercial/orcamentos/lista -> 'orcamentos' -> 'quotations')
+    for (const part of pathParts) {
+        if (ROUTE_TO_TAB[part]) {
+            const mapped = ROUTE_TO_TAB[part];
+             // Se for leads ou clientes, redirecionar para contacts
+            if (mapped === 'contacts' && (part === 'leads' || part === 'clientes')) {
+                return 'contacts';
+            }
+            return mapped;
+        }
+    }
+
+    // Fallback normal
+    const currentTab = pathParts[pathParts.length - 1];
     const mappedTab = ROUTE_TO_TAB[currentTab] || 'indicators';
     
     // Se for leads ou clientes, redirecionar para contacts
     if (mappedTab === 'contacts' && (currentTab === 'leads' || currentTab === 'clientes')) {
-      // Não redirecionar, apenas usar contacts como tab ativa
       return 'contacts';
     }
     
@@ -176,171 +170,132 @@ const Comercial: React.FC = () => {
 
   if (companyScopeLoading || !companyScopeData.companyId) {
     return (
-      <PageLayout title="Comercial">
+      <ModularLayout>
         <div className="flex items-center justify-center h-full">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
               <p className="mt-4 text-muted-foreground">Carregando dados da empresa...</p>
             </div>
           </div>
-      </PageLayout>
+      </ModularLayout>
     );
   }
 
-  return (
-    <PageLayout title="Comercial">
-      <div className="h-full">
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full flex flex-col">
-          <div className="border-b border-border bg-card px-6 py-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-md">
-                  <span className="text-sm font-medium text-primary">
-                    Empresa Atual:
-                  </span>
-                  <span className="text-sm font-semibold">
-                    {companies.find(c => c.id === companyScopeData.companyId)?.name || 'Carregando...'}
-                  </span>
-                </div>
-                {/* Só mostra select para admins com mais de uma empresa */}
-                {isAdmin && companies.length > 1 && (
-                  <select 
-                    className="text-sm border rounded px-2 py-1"
-                    value={companyScopeData.companyId || ''}
-                    onChange={(e) => {
-                      const newCompanyId = e.target.value;
-                      console.log('🔄 Trocando empresa para:', newCompanyId);
-                      const selectedCompany = companies.find(c => c.id === newCompanyId);
-                      console.log('🏢 Empresa selecionada:', selectedCompany);
-                      
-                      // Usar setCompanyId do hook (aplica tema e sanitiza)
-                      setCompanyId(newCompanyId);
-                      
-                      // Invalidar queries do módulo comercial
-                      queryClient.invalidateQueries({ queryKey: ['quotations', newCompanyId] });
-                      queryClient.invalidateQueries({ queryKey: ['quotes', newCompanyId] });
-                      queryClient.invalidateQueries({ queryKey: ['customers', newCompanyId] });
-                      queryClient.invalidateQueries({ queryKey: ['commercial_leads', newCompanyId] });
-                    }}
-                  >
-                    {companies.map(company => (
-                      <option key={company.id} value={company.id}>
-                        {company.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-              
-              <Button 
-                variant={activeTab === 'settings' ? "default" : "outline"} 
-                size="sm" 
-                onClick={() => navigate('/comercial/configuracoes')}
-              >
-                <Settings className="h-4 w-4 mr-2" />
-                Configurações
-              </Button>
-            </div>
+  const tabTriggerClass = "rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative flex items-center gap-2";
 
-            <TabsList className="inline-flex h-auto w-full overflow-x-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-              <TabsTrigger 
-                value="indicators" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/indicadores')}
-              >
-                <BarChart3 className="h-4 w-4 flex-shrink-0" />
-                <span>Indicadores</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="atendimento" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/atendimento')}
-              >
-                <MessageSquare className="h-4 w-4 flex-shrink-0" />
-                <span>Atendimento</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="contacts" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/contatos')}
-              >
-                <Contact className="h-4 w-4 flex-shrink-0" />
-                <span>Contatos</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="crm" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/crm')}
-              >
-                <Users className="h-4 w-4 flex-shrink-0" />
-                <span>Vendas (CRM)</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="quotations" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/orcamentos')}
-              >
-                <Target className="h-4 w-4 flex-shrink-0" />
-                <span>Orçamentos</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="templates" 
-                className="flex items-center gap-2 whitespace-nowrap min-w-fit px-4"
-                onClick={() => navigate('/comercial/templates-pdf')}
-              >
-                <FileText className="h-4 w-4 flex-shrink-0" />
-                <span>Templates PDF</span>
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-        <div className="flex-1 overflow-hidden">
-          {/* Renderizar conteúdo baseado na aba ativa */}
-          {activeTab === 'indicators' && (
-            <div className="h-full">
-              <CommercialIndicators />
-            </div>
-          )}
-          
-          {activeTab === 'atendimento' && (
-            <div className="h-full">
-              <AtendimentoModule />
-            </div>
-          )}
-
-          {activeTab === 'contacts' && (
-            <div className="h-full">
-              <ContactsSubMenu />
-            </div>
-          )}
-
-          {activeTab === 'crm' && (
-            <div className="h-full">
-              <CRMKanban />
-            </div>
-          )}
-
-          {activeTab === 'quotations' && (
-            <div className="h-full">
-              <SalesModule />
-            </div>
-          )}
-
-          {activeTab === 'templates' && (
-            <div className="h-full">
-              <PDFTemplatesManager />
-            </div>
-          )}
-
-          {activeTab === 'settings' && (
-            <div className="h-full overflow-y-auto">
-              <ComercialSettingsContent />
-            </div>
-          )}
-        </div>
-      </Tabs>
+  const customTitle = (
+    <div className="flex items-center gap-2">
+      <div className="p-1.5 bg-primary/10 rounded-lg">
+        <Store className="h-5 w-5 text-primary" />
       </div>
-    </PageLayout>
+      <div className="flex flex-col">
+        <h1 className="text-sm font-semibold text-foreground leading-none">Comercial</h1>
+        <span className="text-xs text-muted-foreground mt-0.5">Gestão de Vendas e CRM</span>
+      </div>
+    </div>
+  );
+
+  return (
+    <ModularLayout>
+      <div className="h-[calc(100vh-7rem)] bg-background mx-4 mb-4 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
+        {/* Content Area - Tabs control the view */}
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+          <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col h-full">
+            
+            {/* Tabs List within the Envelope - Sticky Top */}
+            <div className="flex-shrink-0 px-4 pt-3 pb-0 border-b border-border bg-muted/40 backdrop-blur-sm relative min-h-[60px] flex items-end justify-center z-10">
+              {/* Left: Back Button & Title */}
+              <div className="absolute left-4 top-1/2 -translate-y-[calc(50%-1px)] flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full h-8 w-8 hover:bg-muted/50"
+                  onClick={() => navigate('/home')}
+                  title="Voltar"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                
+                <div className="h-8 w-px bg-border/50 hidden md:block" />
+                
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-primary/10 rounded-lg">
+                    <Store className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex flex-col">
+                    <h1 className="text-sm font-semibold text-foreground leading-none">Comercial</h1>
+                    <span className="text-xs text-muted-foreground mt-0.5">Gestão de Vendas e CRM</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Center: Tabs */}
+              <TabsList className="bg-transparent h-auto p-0 gap-4">
+                 <TabsTrigger value="indicators" className={tabTriggerClass}>
+                   <BarChart3 className="h-4 w-4" />
+                   <span>Indicadores</span>
+                 </TabsTrigger>
+                 <TabsTrigger value="atendimento" className={tabTriggerClass}>
+                   <MessageSquare className="h-4 w-4" />
+                   <span>Atendimento</span>
+                 </TabsTrigger>
+                 <TabsTrigger value="contacts" className={tabTriggerClass}>
+                   <Contact className="h-4 w-4" />
+                   <span>Contatos</span>
+                 </TabsTrigger>
+                 <TabsTrigger value="crm" className={tabTriggerClass}>
+                   <Users className="h-4 w-4" />
+                   <span>Vendas (CRM)</span>
+                 </TabsTrigger>
+                 <TabsTrigger value="quotations" className={tabTriggerClass}>
+                   <Target className="h-4 w-4" />
+                   <span>Orçamentos</span>
+                 </TabsTrigger>
+                 <TabsTrigger value="templates" className={tabTriggerClass}>
+                   <FileText className="h-4 w-4" />
+                   <span>Templates</span>
+                 </TabsTrigger>
+              </TabsList>
+            </div>
+
+            {/* Content Area */}
+            <div className="flex-1 overflow-hidden relative">
+               <TabsContent value="indicators" className="h-full m-0 data-[state=inactive]:hidden">
+                  <div className="h-full overflow-y-auto p-4 md:p-6 space-y-6">
+                    <CommercialIndicators />
+                  </div>
+               </TabsContent>
+
+               <TabsContent value="atendimento" className="h-full m-0 data-[state=inactive]:hidden">
+                  <AtendimentoModule />
+               </TabsContent>
+
+               <TabsContent value="contacts" className="h-full m-0 data-[state=inactive]:hidden">
+                  <ContactsSubMenu />
+               </TabsContent>
+
+               <TabsContent value="crm" className="h-full m-0 data-[state=inactive]:hidden">
+                  <CRMKanban />
+               </TabsContent>
+
+               <TabsContent value="quotations" className="h-full m-0 data-[state=inactive]:hidden">
+                  <SalesModule />
+               </TabsContent>
+
+               <TabsContent value="templates" className="h-full m-0 data-[state=inactive]:hidden">
+                  <PDFTemplatesManager />
+               </TabsContent>
+
+               <TabsContent value="settings" className="h-full m-0 data-[state=inactive]:hidden">
+                  <div className="h-full overflow-y-auto">
+                     <ComercialSettingsContent />
+                  </div>
+               </TabsContent>
+            </div>
+          </Tabs>
+        </div>
+      </div>
+    </ModularLayout>
   );
 };
 

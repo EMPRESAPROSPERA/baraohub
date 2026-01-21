@@ -1,0 +1,100 @@
+import React from 'react';
+import { Card, CardHeader } from "@/core/ui/library/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { cn } from "@/core/ui/utils";
+
+export interface ModuleTab {
+  value: string;
+  label: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  content: React.ReactNode;
+  className?: string; // Optional class for content wrapper
+}
+
+interface ModuleTabbedLayoutProps {
+  /**
+   * Array of tab configurations
+   */
+  tabs: ModuleTab[];
+  /**
+   * Default tab value if activeTab is not provided
+   */
+  defaultTab: string;
+  /**
+   * Controlled active tab value
+   */
+  activeTab?: string;
+  /**
+   * Callback when tab changes
+   */
+  onTabChange?: (tab: string) => void;
+  /**
+   * Optional content to render on the right side of the header (actions, etc)
+   */
+  headerActions?: React.ReactNode;
+  /**
+   * Optional class functionality
+   */
+  className?: string;
+}
+
+export function ModuleTabbedLayout({
+  tabs,
+  defaultTab,
+  activeTab,
+  onTabChange,
+  headerActions,
+  className
+}: ModuleTabbedLayoutProps) {
+  return (
+    <div className={cn("h-full flex flex-col", className)}>
+      <Tabs 
+        defaultValue={defaultTab} 
+        value={activeTab} 
+        onValueChange={onTabChange} 
+        className="h-full flex flex-col"
+      >
+        {/* Header Compartilhado Moderno */}
+        <Card className="border-0 shadow-none bg-muted/10 overflow-hidden shrink-0 mb-0 rounded-none border-t-0">
+          <CardHeader className="px-4 pt-3 pb-0 border-b border-border/30 bg-transparent relative">
+            <div className="flex flex-col md:flex-row items-end justify-center w-full min-h-[44px]">
+               <TabsList className="bg-transparent h-auto p-0 gap-4 w-full md:w-auto flex justify-start md:justify-center">
+                 {tabs.map((tab) => {
+                   const Icon = tab.icon;
+                   return (
+                     <TabsTrigger 
+                       key={tab.value}
+                       value={tab.value} 
+                       className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                     >
+                       {Icon && <Icon className="h-4 w-4 mr-2" />}
+                       {tab.label}
+                     </TabsTrigger>
+                   );
+                 })}
+               </TabsList>
+               
+               {headerActions && (
+                 <div className="mb-2 md:mb-0 md:absolute md:right-4 md:top-1/2 md:-translate-y-1/2 flex items-center">
+                   {headerActions}
+                 </div>
+               )}
+             </div>
+          </CardHeader>
+        </Card>
+
+        <div className="flex-1 overflow-hidden relative">
+          {tabs.map((tab) => (
+            <TabsContent 
+              key={tab.value} 
+              value={tab.value} 
+              className={cn("h-full m-0 mt-0", tab.className)}
+            >
+              {tab.content}
+            </TabsContent>
+          ))}
+        </div>
+      </Tabs>
+    </div>
+  );
+}

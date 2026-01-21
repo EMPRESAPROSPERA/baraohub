@@ -3,45 +3,245 @@ import React from 'react';
 import QuotationModule from './components/QuotationModule';
 import { WoodQuotationModule } from './components/WoodQuotationModule';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
-import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
-import { Info } from 'lucide-react';
+import { SalesMetrics } from './components/SalesMetrics';
+import { useWoodQuotes } from './hooks/useWoodQuotes';
+import { useFurnitureQuotes } from './hooks/useFurnitureQuotes';
+import { Button } from "@/core/ui/library/button";
+import { CardTitle } from "@/core/ui/library/card";
+import { WoodQuotationFormDialog } from './components/WoodQuotationFormDialog';
+import { SalesSettingsTab } from './components/SalesSettingsTab';
+import { PDFTemplatesManager } from './components/PDFTemplatesManager';
+import { Target, FileText, Settings, BarChart3, List, Settings2 } from "lucide-react";
+import { useNavigate, useLocation } from 'react-router-dom';
+import { ModuleTabbedLayout } from '@/core/ui/Layout/ModuleTabbedLayout';
+import { ModuleListToolbar } from '@/core/ui/Layout/ModuleListToolbar'; 
+import { SalesImportExport } from './components/SalesImportExport';
+import { toast } from "sonner";
+import { Collapsible, CollapsibleContent } from "@/core/ui/library/collapsible";
+import { Label } from "@/core/ui/library/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 
 export const SalesModule = () => {
   const { data: companyScopeData, isLoading } = useCompanyScope();
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const [listViewMode, setListViewMode] = React.useState<'list' | 'grid'>('list');
+  const [isFiltersOpen, setIsFiltersOpen] = React.useState(false);
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  
+  // URL Routing Logic
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Redirect root path to /lista
+  React.useEffect(() => {
+      if (location.pathname === '/comercial/orcamentos' || location.pathname === '/comercial/orcamentos/') {
+          navigate('/comercial/orcamentos/lista', { replace: true });
+      }
+  }, [location.pathname, navigate]);
+
+  // Extract the last part of the path as the current tab, default to 'lista'
+  const currentTab = location.pathname.split('/').pop() === 'orcamentos' ? 'lista' : (location.pathname.split('/').pop() || 'lista');
+
+  const handleTabChange = (value: string) => {
+      navigate(`/comercial/orcamentos/${value}`);
+  };
+
+  // Hooks para buscar orçamentos
+  const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes();
+  const { data: furnitureQuotes = [], isLoading: furnitureLoading, refetch: refetchFurniture } = useFurnitureQuotes();
+  
+  const isFurniture = companyScopeData?.companyCode?.toUpperCase() === "MOVEIS";
+  const quotes = isFurniture ? furnitureQuotes : woodQuotes;
+  const quotesLoading = isFurniture ? furnitureLoading : woodLoading;
+  const refetch = isFurniture ? refetchFurniture : refetchWood;
+  
+
+  // Calcular métricas em tempo real
+  const metrics = React.useMemo(() => {
+    const total = quotes.length;
+    const active = quotes.filter(q => q.status === 'pending').length;
+    const totalVolume = quotes.reduce((acc, q) => acc + (q.total_price || 0), 0);
+    // Taxa de conversão: (aprovados / total) * 100
+    const approved = quotes.filter(q => q.status === 'approved').length;
+    const conversion = total > 0 ? (approved / total) * 100 : 0;
+
+    return {
+      totalQuotes: total,
+      activeQuotes: active,
+      conversionRate: Math.round(conversion),
+      monthlyVolume: totalVolume
+    };
+  }, [quotes]);
 
   if (isLoading) {
     return <div>Carregando módulo de vendas...</div>;
   }
 
-  // Lógica de seleção do sub-módulo (Móveis vs Madeiras)
-  // Isso é específico do nicho e "Lumber" (Madeireira/Varejo Físico)
-  // O Nicho "Broker" terá sua própria lógica (ex: apólices)
-  
-  // Se não tiver company code, assume Madeiras (padrão) ou exibe erro?
-  const isFurniture = companyScopeData?.companyCode === "MOVEIS";
-  
-  return (
-    <div className="space-y-6">
-       <Card className="border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-900/20">
-        <CardContent className="pt-6">
-          <div className="flex items-center gap-4">
-            <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
-              <Info className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+  // Removed duplicate isFurniture declaration
+  // Removed early return for isFurniture to enable ModuleTabbedLayout
+
+
+  // Header Action Button (Desktop Only)
+  const headerAction = (
+     <div className="hidden md:flex">
+          <Button 
+            onClick={() => setIsDialogOpen(true)}
+            className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide"
+          >
+            Novo Orçamento
+          </Button>
+      </div>
+  );
+
+  // Define tabs configuration
+  const tabs = [
+    {
+      value: 'estatisticas',
+      label: 'Estatísticas',
+      icon: BarChart3,
+      content: (
+        <div className="h-full flex flex-col bg-muted/5">
+            <ModuleListToolbar 
+              title={
+                 <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4" />
+                    <span className="font-semibold text-sm">Estatísticas de Vendas</span>
+                 </div>
+              }
+            />
+            <div className="h-full overflow-y-auto p-4 md:p-6 custom-scrollbar">
+                <SalesMetrics 
+                        totalQuotes={metrics.totalQuotes} 
+                        activeQuotes={metrics.activeQuotes}
+                        conversionRate={metrics.conversionRate}
+                        monthlyVolume={metrics.monthlyVolume}
+                    />
             </div>
-            <div>
-              <h3 className="font-medium text-blue-900 dark:text-blue-100">
-                Módulo de Vendas (Lumber)
-              </h3>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
-                Modo Ativo: {isFurniture ? 'Móveis & Planejados' : 'Madeiras & Compesados'}
-              </p>
+        </div>
+      )
+    },
+    {
+       value: 'lista',
+       label: 'Lista',
+       icon: List,
+       content: (
+          <div className="h-full flex flex-col">
+             
+             {/* Shared ModuleListToolbar for both niches */}
+            <ModuleListToolbar 
+               title={
+                   <div className="flex items-center gap-2">
+                       <Target className="h-4 w-4" />
+                       {isFurniture ? "Orçamentos de Móveis" : "Orçamentos de Madeiras"}
+                   </div>
+               }
+               searchValue={searchTerm}
+               onSearchChange={setSearchTerm}
+               searchPlaceholder="Buscar por cliente, documento ou ID..."
+               viewMode={listViewMode}
+               onViewModeChange={setListViewMode}
+               isFiltersOpen={isFiltersOpen}
+               onFilterToggle={() => setIsFiltersOpen(!isFiltersOpen)}
+               hasActiveFilters={statusFilter !== 'all'}
+               actions={
+                  <Button 
+                    onClick={() => setIsDialogOpen(true)}
+                    className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold w-full text-xs uppercase tracking-tight bg-gradient-brand text-primary-foreground dark:text-primary-foreground"
+                  >
+                    Novo Orçamento
+                  </Button>
+               }
+               settings={
+                  <SalesImportExport 
+                    quotes={quotes} 
+                    onConfigureColumns={() => {
+                         // Placeholder for column config
+                         toast.info("Configuração de colunas em breve.");
+                    }}
+                  />
+               }
+            />
+
+            {/* Área de Filtros Expansível */}
+            <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
+                <CollapsibleContent className="border-b bg-muted/20">
+                   <div className="p-4 md:px-6 py-6 space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+                             <div className="space-y-1">
+                                <Label className="text-xs font-medium">Status</Label>
+                                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                                  <SelectTrigger className="h-9 bg-background">
+                                    <SelectValue placeholder="Todos" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="all">Todos</SelectItem>
+                                    <SelectItem value="pending">Pendente</SelectItem>
+                                    <SelectItem value="approved">Aprovado</SelectItem>
+                                    <SelectItem value="rejected">Rejeitado</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                             </div>
+                        </div>
+                   </div>
+                </CollapsibleContent>
+            </Collapsible>
+
+           <div className="flex-1 flex flex-col min-h-0 relative"> 
+                {isFurniture ? (
+                     <QuotationModule 
+                         quotes={quotes}
+                         searchTerm={searchTerm}
+                         isLoading={quotesLoading}
+                         viewMode={listViewMode}
+                         onAdd={() => setIsDialogOpen(true)}
+                     />
+                  ) : (
+                     <WoodQuotationModule 
+                         quotes={quotes} 
+                         searchTerm={searchTerm} 
+                         isLoading={quotesLoading}
+                         onAdd={() => setIsDialogOpen(true)}
+                     />
+                  )}
             </div>
           </div>
-        </CardContent>
-      </Card>
+       )
+    },
+    {
+       value: 'templates',
+       label: 'Templates',
+       icon: FileText,
+       content: <PDFTemplatesManager />
+    },
+    {
+       value: 'configuracoes',
+       label: 'Configurações',
+       icon: Settings,
+       content: <SalesSettingsTab />
+    }
+  ];
 
-      {isFurniture ? <QuotationModule /> : <WoodQuotationModule />}
+  return (
+    <div className="h-full flex flex-col">
+       <ModuleTabbedLayout
+          tabs={tabs}
+          defaultTab="estatisticas"
+          activeTab={currentTab}
+          onTabChange={handleTabChange}
+          headerActions={headerAction}
+       />
+
+      {/* Dialog Controlado pelo Pai para acessar via Toolbar */}
+      <WoodQuotationFormDialog 
+         open={isDialogOpen} 
+         onOpenChange={setIsDialogOpen} 
+         userCompany={companyScopeData?.companyId}
+         onSuccess={() => {
+              refetch(); // Atualiza a lista após criar
+              setIsDialogOpen(false);
+         }}
+      />
     </div>
   );
 };

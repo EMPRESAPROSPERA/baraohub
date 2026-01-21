@@ -50,6 +50,7 @@ interface CatalogItem {
   // Other
   supplier_code?: string;
   ncm?: string;
+  planing_surcharge_percent?: number;
 }
 
 interface CatalogListProps {
@@ -90,7 +91,7 @@ export function CatalogList({
 }: CatalogListProps) {
   const [internalColumns, setInternalColumns] = useState<ColumnConfig[]>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('catalog-columns-config-v1');
+      const saved = localStorage.getItem('catalog-columns-config-v2');
       if (saved) {
         try {
           return JSON.parse(saved);
@@ -109,7 +110,7 @@ export function CatalogList({
        onSaveColumns(newCols);
     } else {
        setInternalColumns(newCols);
-       localStorage.setItem('catalog-columns-config-v1', JSON.stringify(newCols));
+       localStorage.setItem('catalog-columns-config-v2', JSON.stringify(newCols));
     }
   };
 
@@ -187,6 +188,10 @@ export function CatalogList({
              break;
           case 'length':
              displayLabel = "Comp.";
+             break;
+          case 'planing_surcharge_percent':
+             displayLabel = "Emparelhado";
+             helpText = "Acréscimo para emparelhamento (%)";
              break;
       }
 
@@ -293,6 +298,12 @@ export function CatalogList({
               <div className={cn("font-medium tabular-nums text-center", product.current_quantity === 0 && "text-destructive")}>
                   {product.current_quantity} <span className="text-xs font-normal text-muted-foreground">{product.unit_of_measure}</span>
               </div>
+             );
+        case 'planing_surcharge_percent':
+             return (
+               <div className="text-xs text-center text-muted-foreground">
+                 {product.planing_surcharge_percent ? `${product.planing_surcharge_percent}%` : '-'}
+               </div>
              );
         case 'actions':
              return (

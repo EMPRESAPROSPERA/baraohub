@@ -31,6 +31,7 @@ const CompanyManagementPage = lazy(() => import('@/core/modules/company-manageme
 const ThemeCustomizer = lazy(() => import('../pages/ThemeCustomizer'));
 const RoleManager = lazy(() => import('../pages/RoleManager'));
 const SystemAssistant = lazy(() => import('../pages/SystemAssistant'));
+const Configuracoes = lazy(() => import('../pages/Configuracoes'));
 
 export const configuracoesModuleConfig: ModuleConfig = {
   id: 'configuracoes',
@@ -47,6 +48,13 @@ export const configuracoesModuleConfig: ModuleConfig = {
   // Rotas para páginas do CORE (não tem páginas próprias)
   // TODAS as rotas core usam o prefixo /configuracoes/ para consistência
   routes: [
+    // Rota Principal (Desabilita layout automático pois já possui layout interno)
+    {
+      path: '/configuracoes',
+      component: Configuracoes,
+      requiresAuth: true,
+      useLayout: false
+    },
     // Rotas do core/module-loader
     {
       path: '/configuracoes/modules-overview',

@@ -263,7 +263,7 @@ const EstoqueContent = () => {
   // Column Config State
   const [catalogColumns, setCatalogColumns] = useState<ColumnConfig[]>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('catalog-columns-config-v1');
+      const saved = localStorage.getItem('catalog-columns-config-v2');
       if (saved) {
         try {
           return JSON.parse(saved);
@@ -277,7 +277,7 @@ const EstoqueContent = () => {
 
   const handleSaveColumns = (newCols: ColumnConfig[]) => {
     setCatalogColumns(newCols);
-    localStorage.setItem('catalog-columns-config-v1', JSON.stringify(newCols));
+    localStorage.setItem('catalog-columns-config-v2', JSON.stringify(newCols));
   };
 
   const handleSort = (column: string) => {

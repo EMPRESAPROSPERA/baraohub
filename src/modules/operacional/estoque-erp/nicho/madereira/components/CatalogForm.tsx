@@ -20,9 +20,10 @@ interface CatalogFormProps {
   onClose: () => void;
   editingProduct?: any;
   currentCompanyId: string | null | undefined;
+  currentCompanyCode?: string | null;
 }
 
-export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId }: CatalogFormProps) => {
+export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId, currentCompanyCode }: CatalogFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: companyData } = useCompanyScope();
@@ -54,13 +55,23 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
     supplier_code: "",
     
     // Legacy mapping (kept for now if needed, but UI focuses on new fields)
-    is_active: true
+    is_active: true,
+    planing_surcharge_percent: "",
+    qr_code: ""
   });
 
   const [tags, setTags] = useState<string[]>([]);
   const [currentTag, setCurrentTag] = useState("");
   const [macroCategory, setMacroCategory] = useState<string>("");
   const [subCategory, setSubCategory] = useState<string>("");
+
+  const generateAutoSKU = () => {
+    const timestamp = Date.now().toString().slice(-6);
+    const random = Math.random().toString(36).substr(2, 4).toUpperCase();
+    const prefix = currentCompanyCode === 'MAD' ? 'MAD' : 
+                   currentCompanyCode === 'MOV' ? 'MOV' : 'PROD';
+    return `${prefix}-${timestamp}-${random}`;
+  };
 
   // Fetch all categories to build the cascade
   const { data: allCategories = [] } = useQuery({
@@ -113,16 +124,20 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
         gross_weight: editingProduct.gross_weight?.toString() || "",
         ncm: editingProduct.ncm || "", // Note: This might need a separate fetch if joined or in extension
         supplier_code: editingProduct.supplier_code || "",
-        is_active: editingProduct.is_active ?? true
+        is_active: editingProduct.is_active ?? true,
+        planing_surcharge_percent: editingProduct.planing_surcharge_percent?.toString() || "",
+        qr_code: editingProduct.qr_code || editingProduct.sku || ""
       });
     } else if (isOpen) {
+      const autoSKU = generateAutoSKU();
       setFormData({
-         name: "", sku: "", categoryId: "", description: "",
+         name: "", sku: autoSKU, categoryId: "", description: "",
          sale_price: "", cost_price: "",
          material: "", finish: "", unit_of_measure: "un",
          height: "", width: "", length: "",
          net_weight: "", gross_weight: "", ncm: "", supplier_code: "",
-         is_active: true
+         is_active: true, planing_surcharge_percent: "",
+         qr_code: autoSKU
       });
       setTags([]);
       setMacroCategory("");
@@ -160,6 +175,8 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
       
       const prepareData = {
           ...data,
+          planing_surcharge_percent: data.planing_surcharge_percent ? parseFloat(data.planing_surcharge_percent) : 0,
+          qr_code: data.sku, // Force sync QR Code with SKU on save
           tags,
           category_id: subCategory || macroCategory || null
       };
@@ -200,132 +217,161 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId 
                 </TabsList>
 
                 <TabsContent value="geral" className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="col-span-2">
-                            <Label>Nome do Item *</Label>
-                            <Input 
-                                value={formData.name} 
-                                onChange={e => setFormData({...formData, name: e.target.value})} 
-                                required 
-                            />
-                        </div>
-                        <div>
-                            <Label>SKU</Label>
-                            <Input 
-                                value={formData.sku} 
-                                onChange={e => setFormData({...formData, sku: e.target.value})} 
-                            />
-                        </div>
-                        
-                        <div>
-                             <Label>Preço de Venda (R$)</Label>
-                             <Input 
-                                 type="number" 
-                                 step="0.01"
-                                 value={formData.sale_price} 
-                                 onChange={e => setFormData({...formData, sale_price: e.target.value})} 
-                             />
-                        </div>
-                         <div>
-                             <Label>Custo (R$)</Label>
-                             <Input 
-                                 type="number" 
-                                 step="0.01"
-                                 value={formData.cost_price} 
-                                 onChange={e => setFormData({...formData, cost_price: e.target.value})} 
-                             />
-                        </div>
-
-                        <div>
-                            <Label>Unidade</Label>
-                             <Select 
-                                value={formData.unit_of_measure} 
-                                onValueChange={v => setFormData({...formData, unit_of_measure: v})}
-                             >
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="un">Unidade (un)</SelectItem>
-                                    <SelectItem value="m">Metro (m)</SelectItem>
-                                    <SelectItem value="m2">M²</SelectItem>
-                                    <SelectItem value="m3">M³</SelectItem>
-                                    <SelectItem value="kg">Quilo (kg)</SelectItem>
-                                    <SelectItem value="l">Litro (l)</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                         
-                        <div>
-                            <Label>Material (Ex: Pinus, Aço)</Label>
-                            <Input 
-                                value={formData.material} 
-                                onChange={e => setFormData({...formData, material: e.target.value})} 
-                            />
-                        </div>
-                        <div>
-                            <Label>Acabamento (Ex: Aparelhado)</Label>
-                            <Input 
-                                value={formData.finish} 
-                                onChange={e => setFormData({...formData, finish: e.target.value})} 
-                            />
-                        </div>
-
-                        {/* CATEGORY CASCADING SELECT */}
-                        <div>
-                             <Label>Macro Categoria</Label>
-                             <Select 
-                                value={macroCategory} 
-                                onValueChange={v => { setMacroCategory(v); setSubCategory(""); }}
-                             >
-                                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                                <SelectContent>
-                                    {macroCategories.map((c: any) => (
-                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div>
-                             <Label>Sub Categoria</Label>
-                             <Select 
-                                value={subCategory} 
-                                onValueChange={v => setSubCategory(v)}
-                                disabled={!macroCategory || subCategories.length === 0}
-                             >
-                                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                                <SelectContent>
-                                    {subCategories.map((c: any) => (
-                                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        {/* TAGS INPUT */}
-                        <div className="col-span-2">
-                             <Label>Tags (Tecle Enter para adicionar)</Label>
-                             <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-background min-h-[42px]">
-                                {tags.map(tag => (
-                                    <Badge key={tag} variant="secondary" className="gap-1">
-                                        {tag}
-                                        <X className="h-3 w-3 cursor-pointer hover:text-destructive" onClick={() => removeTag(tag)} />
-                                    </Badge>
-                                ))}
+                    <div className="space-y-4">
+                        {/* IDENTIFICAÇÃO */}
+                        <div className="grid grid-cols-12 gap-4">
+                            <div className="col-span-8">
+                                <Label>Nome do Item *</Label>
                                 <Input 
-                                    className="flex-1 bg-transparent border-none shadow-none outline-none min-w-[120px] text-sm h-auto p-0 focus-visible:ring-0"
-                                    placeholder={tags.length === 0 ? "Ex: MDF, Puxador, 15mm..." : ""}
-                                    value={currentTag}
-                                    onChange={e => setCurrentTag(e.target.value)}
-                                    onKeyDown={handleAddTag}
+                                    value={formData.name} 
+                                    onChange={e => setFormData({...formData, name: e.target.value})} 
+                                    required 
                                 />
-                             </div>
+                            </div>
+                             <div className="col-span-4">
+                                <Label>SKU</Label>
+                                <Input 
+                                    value={formData.sku} 
+                                    onChange={e => setFormData({...formData, sku: e.target.value, qr_code: e.target.value})} 
+                                />
+                            </div>
                         </div>
-                        
-                        <div className="col-span-2">
-                            <Label>Descrição</Label>
-                            <Textarea 
-                                value={formData.description} 
-                                onChange={e => setFormData({...formData, description: e.target.value})} 
-                            />
+
+                        {/* CATEGORIZAÇÃO E UNIDADE */}
+                        <div className="grid grid-cols-3 gap-4">
+                             <div>
+                                 <Label>Macro Categoria</Label>
+                                 <Select 
+                                    value={macroCategory} 
+                                    onValueChange={v => { setMacroCategory(v); setSubCategory(""); }}
+                                 >
+                                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {macroCategories.map((c: any) => (
+                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                 <Label>Sub Categoria</Label>
+                                 <Select 
+                                    value={subCategory} 
+                                    onValueChange={v => setSubCategory(v)}
+                                    disabled={!macroCategory || subCategories.length === 0}
+                                 >
+                                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {subCategories.map((c: any) => (
+                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <Label>Unidade</Label>
+                                 <Select 
+                                    value={formData.unit_of_measure} 
+                                    onValueChange={v => setFormData({...formData, unit_of_measure: v})}
+                                 >
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="un">Unidade (un)</SelectItem>
+                                        <SelectItem value="m">Metro (m)</SelectItem>
+                                        <SelectItem value="m2">M²</SelectItem>
+                                        <SelectItem value="m3">M³</SelectItem>
+                                        <SelectItem value="kg">Quilo (kg)</SelectItem>
+                                        <SelectItem value="l">Litro (l)</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        {/* CARACTERÍSTICAS FÍSICAS */}
+                        <div className="grid grid-cols-2 gap-4">
+                             <div>
+                                <Label>Material (Ex: Pinus, Aço)</Label>
+                                <Input 
+                                    value={formData.material} 
+                                    onChange={e => setFormData({...formData, material: e.target.value})} 
+                                />
+                            </div>
+                            <div>
+                                <Label>Acabamento (Ex: Aparelhado)</Label>
+                                <Input 
+                                    value={formData.finish} 
+                                    onChange={e => setFormData({...formData, finish: e.target.value})} 
+                                />
+                            </div>
+                        </div>
+
+                         {/* PRECIFICAÇÃO */}
+                         <div className="grid grid-cols-3 gap-4 p-4 border rounded-lg bg-muted/20">
+                            <div>
+                                 <Label>Preço de Venda (R$)</Label>
+                                 <Input 
+                                     type="number" 
+                                     step="0.01"
+                                     value={formData.sale_price} 
+                                     onChange={e => setFormData({...formData, sale_price: e.target.value})} 
+                                     className="font-medium"
+                                 />
+                            </div>
+                             <div>
+                                 <Label>Custo (R$)</Label>
+                                 <Input 
+                                     type="number" 
+                                     step="0.01"
+                                     value={formData.cost_price} 
+                                     onChange={e => setFormData({...formData, cost_price: e.target.value})} 
+                                 />
+                            </div>
+                             <div>
+                                 <Label>Acréscimo Emparelhado (%)</Label>
+                                 <div className="relative">
+                                     <Input 
+                                         type="number" 
+                                         step="0.01"
+                                         min="0"
+                                         value={formData.planing_surcharge_percent} 
+                                         onChange={e => setFormData({...formData, planing_surcharge_percent: e.target.value})} 
+                                         placeholder="0"
+                                         className="pr-8"
+                                     />
+                                     <span className="absolute right-3 top-2.5 text-xs text-muted-foreground">%</span>
+                                 </div>
+                            </div>
+                        </div>
+
+                        {/* TAGS E DESCRIÇÃO */}
+                        <div className="space-y-4">
+                            <div>
+                                 <Label>Tags</Label>
+                                 <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-background min-h-[42px] mt-1.5">
+                                    {tags.map(tag => (
+                                        <Badge key={tag} variant="secondary" className="gap-1">
+                                            {tag}
+                                            <X className="h-3 w-3 cursor-pointer hover:text-destructive" onClick={() => removeTag(tag)} />
+                                        </Badge>
+                                    ))}
+                                    <Input 
+                                        className="flex-1 bg-transparent border-none shadow-none outline-none min-w-[120px] text-sm h-auto p-0 focus-visible:ring-0"
+                                        placeholder={tags.length === 0 ? "Tecle Enter para adicionar..." : ""}
+                                        value={currentTag}
+                                        onChange={e => setCurrentTag(e.target.value)}
+                                        onKeyDown={handleAddTag}
+                                    />
+                                 </div>
+                            </div>
+                            
+                            <div>
+                                <Label>Descrição Detalhada</Label>
+                                <Textarea 
+                                    className="min-h-[80px]"
+                                    value={formData.description} 
+                                    onChange={e => setFormData({...formData, description: e.target.value})} 
+                                />
+                            </div>
                         </div>
                     </div>
                 </TabsContent>

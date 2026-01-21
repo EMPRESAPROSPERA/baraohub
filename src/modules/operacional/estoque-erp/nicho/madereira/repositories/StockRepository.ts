@@ -227,7 +227,9 @@ export class StockRepository extends BaseRepository {
         supplier_code: data.supplier_code,
         is_active: data.is_active,
         tags: data.tags,
-        category_id: data.category_id
+        category_id: data.category_id,
+        planing_surcharge_percent: data.planing_surcharge_percent,
+        qr_code: data.qr_code
       };
 
       let result;

@@ -1228,10 +1228,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
               </div>
 
-               {/* Acréscimo para Aparelhamento (Sempre visível para madeiras) */}
+               {/* Acréscimo para Emparelhamento (Sempre visível para madeiras) */}
                <div className="space-y-2">
                  <Label htmlFor="planing_surcharge_percent">
-                   Acréscimo Aparelhamento (%) *
+                   Acréscimo Emparelhado (%) *
                  </Label>
                  <Input
                    id="planing_surcharge_percent"
@@ -1244,7 +1244,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
                    required
                  />
                  <p className="text-xs text-muted-foreground">
-                   Percentual adicionado ao valor se for escolhido "Aparelhado" no orçamento
+                   Percentual adicionado ao valor se for escolhido "Emparelhado" no orçamento
                  </p>
                </div>
             </>

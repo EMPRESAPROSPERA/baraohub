@@ -3,12 +3,41 @@ import { supabase } from "@/integrations/supabase/client";
 const DEFAULT_N8N_WEBHOOK = 'https://webhookn8n.chatprospero.com.br/webhook/barao-orcamento';
 
 /**
+ * Fetches the N8N configured webhook URL from the settings.
+ * Falls back to DEFAULT_N8N_WEBHOOK if not found.
+ */
+const getWebhookUrl = async (): Promise<string> => {
+    try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const hubCompanyId = user?.user_metadata?.hub_company_id;
+
+        if (hubCompanyId) {
+             const { data } = await supabase
+                .from('mod_comercial_vendas_quotation_settings')
+                .select('n8n_webhook_url')
+                .eq('hub_company_id', hubCompanyId)
+                .single();
+             
+             if (data?.n8n_webhook_url) {
+                 console.log('[WoodQuotationN8NService] ⚙️ Usando URL do Webhook configurada no DB:', data.n8n_webhook_url);
+                 return data.n8n_webhook_url;
+             }
+        }
+    } catch (e) {
+        console.warn('[WoodQuotationN8NService] Erro ao buscar configuração de webhook, usando padrão.', e);
+    }
+    
+    console.log('[WoodQuotationN8NService] ⚠️ Usando URL do Webhook PADRÃO (hardcoded).');
+    return DEFAULT_N8N_WEBHOOK;
+};
+
+/**
  * Sends a request to n8n to generate the Quote PDF and returns the blob.
  */
 export const generateRemoteQuotePDF = async (payload: any): Promise<Blob> => {
     console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PDF FINAL via N8N...', { quoteNumber: payload.quote_number });
 
-    const webhookUrl = DEFAULT_N8N_WEBHOOK;
+    const webhookUrl = await getWebhookUrl();
 
     try {
         const response = await fetch(webhookUrl, {
@@ -47,14 +76,7 @@ export const generateRemoteQuotePDF = async (payload: any): Promise<Blob> => {
 export const generatePreviewQuotePDF = async (quoteData: any): Promise<Blob> => {
     console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PREVIEW PDF via N8N...', { customer: quoteData.customer?.name });
 
-    const webhookUrl = DEFAULT_N8N_WEBHOOK;
-
-    // Wrap the data in the structure expected by N8N (based on user provided payload example)
-    // The user example had "body" inside an array, but typically N8N webhooks receive the body directly.
-    // However, the user said "what was sent before was like this: [ { body: ... } ]".
-    // That structure looks like the internal N8N execution log.
-    // Usually, we just send the JSON object that becomes "body".
-    // I will send the quoteData object directly, adding the is_preview flag.
+    const webhookUrl = await getWebhookUrl();
     
     // Ensure is_preview is true
     const payload = {

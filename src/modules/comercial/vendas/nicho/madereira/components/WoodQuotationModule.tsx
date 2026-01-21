@@ -13,8 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { toast } from "@/core/ui/hooks/useToast";
-import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown, Info } from "lucide-react";
+import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/core/ui/utils";
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
@@ -38,6 +39,9 @@ import { usePDFTemplates, type SmartTemplateContent } from "../hooks/usePDFTempl
 import { pdf } from '@react-pdf/renderer';
 import { SmartPDFDocument } from "@/core/modules/document-editor/pdf-generator/SmartPDFRenderer";
 import { WoodQuotationFormDialog } from "./WoodQuotationFormDialog";
+import { ModuleListEmptyState } from "@/core/ui/Layout/ModuleListEmptyState"; // Core Empty State
+import { ModuleListContent } from "@/core/ui/Layout/ModuleListContent"; // Core List Container
+import { Search } from "lucide-react"; // Ensure Search is imported if not already
 
 // Removido import de DofLote - não é mais necessário
 import { formatCPF, formatCNPJ, stringToDate, dateToString } from "@/core/utils/formatUtils";
@@ -115,10 +119,18 @@ interface QuoteWithDetails {
   mod_comercial_orcamentos_itens?: any[];
   document_number?: string;
 }
+export interface WoodQuotationModuleProps {
+  quotes?: QuoteWithDetails[];
+  searchTerm?: string;
+  onEdit?: (quote: QuoteWithDetails) => void;
+  isLoading?: boolean;
+  onAdd?: () => void;
+}
 
-export function WoodQuotationModule() {
+export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", onEdit, isLoading: externalLoading, onAdd }: WoodQuotationModuleProps) {
   const queryClient = useQueryClient();
   const { data: companyData, isAdmin } = useCompanyScope();
+
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
   
@@ -197,7 +209,7 @@ export function WoodQuotationModule() {
   }, [userCompany, userRole, queryClient]);
 
   // Buscar orçamentos criados - TODOS OS STATUS
-  const { data: quotes = [], refetch: refetchQuotes } = useQuery({
+  const { data: internalQuotes = [], refetch: refetchQuotes } = useQuery({
     queryKey: ["quotes", userCompany, userRole],
     queryFn: async () => {
       console.log('[WoodQuotationModule] 🔍 Buscando TODOS os orçamentos de MADEIRAS para empresa:', userCompany);
@@ -287,8 +299,10 @@ export function WoodQuotationModule() {
       console.log('[WoodQuotationModule] ⚠️ Nenhum orçamento encontrado');
       return [];
     },
-    enabled: (!!userCompany || isAdmin === true) && companyData !== undefined,
+    enabled: !externalQuotes && ((!!userCompany || isAdmin === true) && companyData !== undefined),
   });
+  
+  const quotes = externalQuotes || internalQuotes;
 
   // Buscar TODOS os produtos de madeira (com e sem estoque) com categoria
   const { data: allWoodProducts = [] } = useQuery({
@@ -1409,211 +1423,252 @@ export function WoodQuotationModule() {
     });
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Lista de Orçamentos */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Orçamentos Criados</CardTitle>
-          {userRole === 'superadmin' && (
-            <Button 
-              variant="destructive" 
-              size="sm" 
-              className="bg-red-800 hover:bg-red-900 text-white border-2 border-red-950 shadow-lg"
-              onClick={() => setShowDeleteAllConfirm(true)}
-            >
-              <ShieldAlert className="mr-2 h-4 w-4" />
-              NUKE: Excluir TUDO
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {quotes.length === 0 ? (
-              <p className="text-muted-foreground text-center py-8">Nenhum orçamento criado ainda.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Cliente</TableHead>
-                    <TableHead>Telefone</TableHead>
-                    <TableHead>Valor</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Data</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {quotes.map((quote: any) => {
-                    const isInsufficient = checkInsufficientStock(quote);
-                    const status = getStatusBadge(quote.status);
-                    return (
-                      <TableRow 
-                        key={quote.id}
-                        className={cn(isInsufficient ? "text-red-600 font-medium" : "")}
-                      >
-                        <TableCell className="font-mono text-xs">
-                          {quote.id.slice(0, 8).toUpperCase()}
-                        </TableCell>
-                        <TableCell>{quote.customer_name}</TableCell>
-                        <TableCell>{quote.customer_phone}</TableCell>
-                        <TableCell className="font-semibold">
-                          R$ {(quote.total || 0).toFixed(2)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={status.variant}>{status.label}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          {new Date(quote.created_at).toLocaleDateString('pt-BR')}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-1 justify-end">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={async () => {
-                                // Buscar descrição das condições de pagamento se houver ID
-                                let paymentTermsDescription = quote.payment_terms;
-                                
-                                if (quote.payment_terms) {
-                                  const { data: paymentTermData } = await supabase
-                                    .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
-                                    .select('description, name')
-                                    .eq('id', quote.payment_terms)
-                                    .maybeSingle();
-                                  
-                                  if (paymentTermData) {
-                                    paymentTermsDescription = paymentTermData.description || paymentTermData.name;
-                                  }
-                                }
-                                
-                                setViewingQuote({
-                                  ...quote,
-                                  payment_terms: paymentTermsDescription
-                                });
-                              }}
-                              title="Visualizar Dados"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handlePreviewQuote(quote.id)}
-                              title="Preview do PDF"
-                            >
-                              <FileText className="h-4 w-4 text-blue-600" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleExportPDF(quote)}
-                              title="Baixar PDF"
-                            >
-                              <FileDown className="h-4 w-4 text-green-600" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => sendToCRMMutation.mutate(quote.id)}
-                              title="Enviar para CRM"
-                              disabled={quote.status === "approved" || quote.status === "rejected"}
-                            >
-                              <Send className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleOpenApprovalConfirm(quote)}
-                              title="Marcar como Ganho"
-                              disabled={quote.status === "approved" || quote.status === "rejected"}
-                            >
-                              <ThumbsUp className="h-4 w-4 text-green-600" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "rejected" })}
-                              title="Marcar como Perdido"
-                              disabled={quote.status === "approved" || quote.status === "rejected"}
-                            >
-                              <ThumbsDown className="h-4 w-4 text-red-600" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => deleteQuoteMutation.mutate(quote.id)}
-                              title="Excluir Orçamento"
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                            
-                            {userRole === 'superadmin' && (
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => {
-                                    setQuoteToHardDelete(quote);
-                                    setShowHardDeleteConfirm(true);
-                                  }}
-                                  title="HARD DELETE (Limpeza Profunda)"
-                                  className="hover:bg-red-100 dark:hover:bg-red-900/20"
-                                >
-                                  <Eraser className="h-4 w-4 text-red-700 dark:text-red-400 font-bold" />
-                                </Button>
-                            )}
-                            <Button
-                              variant="ghost" 
-                              size="icon" 
-                              onClick={() => {
-                                setQuotationToEdit(quote);
-                                setIsDialogOpen(true);
-                              }}
-                              className="hover:bg-blue-100 dark:hover:bg-blue-900/20"
-                              title="Editar Orçamento"
-                            >
-                              <Edit2 className="h-4 w-4 text-blue-700 dark:text-blue-400" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* Novo Orçamento Button & Dialog */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Criar Novo Orçamento</CardTitle>
-        </CardHeader>
-        <CardContent>
-           <Button className="w-full" onClick={() => setIsDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Novo Orçamento de Madeira
-           </Button>
-           
-           <WoodQuotationFormDialog 
-                open={isDialogOpen} 
-                onOpenChange={(open) => {
-                    setIsDialogOpen(open);
-                    if (!open) setQuotationToEdit(null);
-                }} 
-                userCompany={userCompany}
-                quotationToEdit={quotationToEdit}
-                onSuccess={() => {
-                    refetchQuotes();
-                    queryClient.invalidateQueries({ queryKey: ["quotes"] });
-                    setQuotationToEdit(null);
-                }}
-           />
-        </CardContent>
-      </Card>
+  return (
+    <div className="h-full flex flex-col">
+       <ModuleListContent>
+
+
+            {quotes.length === 0 ? (
+                <ModuleListEmptyState
+                    title={searchTerm ? "Nenhum orçamento encontrado" : "Comece suas vendas agora"}
+                    description={searchTerm 
+                      ? `Não encontramos resultados para "${searchTerm}". Tente buscar por outros termos.` 
+                      : "Crie seu primeiro orçamento de madeira para este cliente e inicie o processo de venda."}
+                    icon={searchTerm ? Search : FileText}
+                    actionLabel="Criar Novo Orçamento"
+                    onAction={!searchTerm && onAdd ? onAdd : undefined}
+                    showAction={!searchTerm && !!onAdd}
+                />
+            ) : (
+              <div className="flex-1 min-h-0 flex flex-col border border-border/40 border-t-0 rounded-b-lg overflow-hidden bg-background">
+                <ScrollArea 
+                    className="flex-1" 
+                    scrollbarClassName="z-50"
+                    scrollbarStyle={{ top: '40px', bottom: 0, height: 'auto' }}
+                >
+                  <table className="relative w-full table-auto border-collapse text-sm">
+                    <TableHeader className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b shadow-sm">
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">ID</TableHead>
+                        <TableHead className="font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Cliente</TableHead>
+                        <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Telefone</TableHead>
+                        <TableHead className="w-[150px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Valor</TableHead>
+                        <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Status</TableHead>
+                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10">Data</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {quotes.map((quote: any) => {
+                        const isInsufficient = checkInsufficientStock(quote);
+                        const status = getStatusBadge(quote.status);
+                        return (
+                          <TableRow 
+                            key={quote.id}
+                            className={cn(
+                              "group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative",
+                              isInsufficient ? "text-red-600 font-medium" : ""
+                            )}
+                          >
+                            <TableCell className="font-mono text-xs border-r border-border/40 py-2.5 px-3">
+                              {quote.id.slice(0, 8).toUpperCase()}
+                            </TableCell>
+                            <TableCell className="border-r border-border/40 py-2.5 px-3">{quote.customer_name}</TableCell>
+                            <TableCell className="border-r border-border/40 py-2.5 px-3 text-xs italic">{quote.customer_phone}</TableCell>
+                            <TableCell className="font-bold text-primary border-r border-border/40 py-2.5 px-3">
+                              R$ {(quote.total || 0).toFixed(2)}
+                            </TableCell>
+                            <TableCell className="border-r border-border/40 py-2.5 px-3 text-center">
+                              <div className="flex justify-center scale-90">
+                                <Badge variant={status.variant}>{status.label}</Badge>
+                              </div>
+                            </TableCell>
+                            <TableCell className="border-r border-border/40 py-2.5 px-3 pr-14 text-center text-xs sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
+                              <div className="relative flex items-center justify-center w-full h-full">
+                                <span>{new Date(quote.created_at).toLocaleDateString('pt-BR')}</span>
+                                
+                                {/* Integrated Actions Overlay */}
+                                <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
+                                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm mr-2 scale-90 max-w-[280px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground"
+                                      onClick={async (e) => {
+                                        e.stopPropagation();
+                                        let paymentTermsDescription = quote.payment_terms;
+                                        if (quote.payment_terms && quote.payment_terms.length > 20) {
+                                          const { data: paymentTermData } = await supabase
+                                            .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
+                                            .select('description, name')
+                                            .eq('id', quote.payment_terms)
+                                            .maybeSingle();
+                                          if (paymentTermData) {
+                                            paymentTermsDescription = paymentTermData.description || paymentTermData.name;
+                                          }
+                                        }
+                                        setViewingQuote({
+                                          ...quote,
+                                          payment_terms: paymentTermsDescription
+                                        });
+                                      }}
+                                      title="Visualizar Dados"
+                                    >
+                                      <Eye className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-muted text-blue-600"
+                                      onClick={(e) => { e.stopPropagation(); handlePreviewQuote(quote.id); }}
+                                      title="Preview"
+                                    >
+                                      <FileText className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-muted text-green-600"
+                                      onClick={(e) => { e.stopPropagation(); handleExportPDF(quote); }}
+                                      title="Baixar PDF"
+                                    >
+                                      <FileDown className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-muted text-foreground"
+                                      onClick={(e) => { e.stopPropagation(); sendToCRMMutation.mutate(quote.id); }}
+                                      title="CRM"
+                                      disabled={quote.status === "approved" || quote.status === "rejected"}
+                                    >
+                                      <Send className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-green-50 text-green-600"
+                                      onClick={(e) => { e.stopPropagation(); handleOpenApprovalConfirm(quote); }}
+                                      title="Ganho"
+                                      disabled={quote.status === "approved" || quote.status === "rejected"}
+                                    >
+                                      <ThumbsUp className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-red-50 text-red-600"
+                                      onClick={(e) => { e.stopPropagation(); updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "rejected" }); }}
+                                      title="Perdido"
+                                      disabled={quote.status === "approved" || quote.status === "rejected"}
+                                    >
+                                      <ThumbsDown className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-blue-50 text-blue-600"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setQuotationToEdit(quote);
+                                        setIsDialogOpen(true);
+                                      }}
+                                      title="Editar"
+                                    >
+                                      <Edit2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-red-600 hover:text-white text-destructive"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (window.confirm("Deseja excluir este orçamento?")) {
+                                          deleteQuoteMutation.mutate(quote.id);
+                                        }
+                                      }}
+                                      title="Excluir"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                    {userRole === 'superadmin' && (
+                                      <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7 rounded-full hover:bg-red-900 hover:text-white text-red-700"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setQuoteToHardDelete(quote);
+                                          setShowHardDeleteConfirm(true);
+                                        }}
+                                        title="HARD DELETE"
+                                      >
+                                        <Eraser className="h-3.5 w-3.5" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                  
+                                  <div className="flex justify-center items-center group-hover:opacity-0 transition-opacity bg-background/50 rounded-full p-1">
+                                    <MoreVertical className="h-4 w-4 text-muted-foreground" />
+                                  </div>
+                                </div>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </table>
+                </ScrollArea>
+
+                <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg">
+                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                    <span className="opacity-60">Mostrando</span> <span className="text-foreground">{quotes.length > 0 ? 1 : 0}</span> <span className="opacity-60">a</span> <span className="text-foreground">{quotes.length}</span> <span className="opacity-60">de</span> <span className="text-foreground font-bold">{quotes.length}</span> <span className="opacity-60 text-xs uppercase ml-1">orçamentos</span>
+                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled
+                      className="h-7 w-7 p-0 border-border/40 bg-background/50"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </Button>
+                    <div className="flex items-center px-3 h-7">
+                      <span className="text-[10px] font-bold uppercase tracking-tight">
+                        Página <span className="text-primary">1</span> <span className="text-muted-foreground/60 mx-1">/</span> 1
+                      </span>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled
+                      className="h-7 w-7 p-0 border-border/40 bg-background/50"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+       </ModuleListContent>
+    
+    {/* Dialogs logic kept for Edit/Delete actions, but New Quote is handled by parent */}
+    <WoodQuotationFormDialog 
+        open={isDialogOpen} 
+        onOpenChange={(open) => {
+            setIsDialogOpen(open);
+            if (!open) setQuotationToEdit(null);
+        }} 
+        userCompany={userCompany}
+        quotationToEdit={quotationToEdit}
+        onSuccess={() => {
+            refetchQuotes();
+            queryClient.invalidateQueries({ queryKey: ["quotes"] });
+            setQuotationToEdit(null);
+        }}
+    />
 
       {/* Modal de Confirmação de Aprovação (sem PDF) */}
       <Dialog open={showApprovalConfirm} onOpenChange={handleCancelApprovalConfirm}>

@@ -130,3 +130,55 @@ interface SidebarItem {
   ))}
 </nav>
 ```
+
+## 4. Padrão de Layout Interno de Módulo (Estoque/Comercial)
+
+Para módulos que gerenciam sua própria navegação interna (ex: abas) e sidebar, o layout deve ser autocontido.
+
+### Regra de Roteamento (IMPORTANTE)
+> **Se a página do módulo (ex: `Comercial.tsx`) já utiliza `ModularLayout` internamente, ela NÃO DEVE ser envolvida por `ModularLayout` no `App.tsx` (Roteador).**
+
+**Incorreto (Duplicação de Header):**
+```tsx
+// App.tsx
+<Route path="/comercial" element={
+  <ModularLayout>
+    <Comercial /> {/* Comercial também tem ModularLayout! */}
+  </ModularLayout>
+} />
+```
+
+**Correto:**
+```tsx
+// App.tsx
+<Route path="/comercial" element={
+  <Comercial />
+} />
+```
+
+### Estrutura do Container Interno
+O conteúdo deve "flutuar" como um card sobre o fundo da aplicação.
+
+```tsx
+// Comercial.tsx
+<ModularLayout>
+  {/* Container "Card" Flutuante
+      - mx-4 mb-4: Margens laterais e inferiores
+      - rounded-2xl: Bordas arredondadas
+      - shadow-lg: Profundidade
+      - border: Definição
+  */}
+  <div className="h-[calc(100vh-7rem)] bg-background mx-4 mb-4 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
+     {/* Header Interno (Abas + Título) */}
+     <div className="... px-4 pt-3 pb-0 ...">
+        {/* Botão Voltar e Título Aqui */}
+        <TabsList ... /> 
+     </div>
+     
+     {/* Conteúdo */}
+     <div className="flex-1 overflow-hidden relative">
+        <TabsContent ... />
+     </div>
+  </div>
+</ModularLayout>
+```

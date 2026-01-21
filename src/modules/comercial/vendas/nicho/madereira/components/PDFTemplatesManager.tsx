@@ -39,8 +39,11 @@ import {
 
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
 
+import { ModuleListToolbar } from "@/core/ui/Layout/ModuleListToolbar";
+
 export function PDFTemplatesManager() {
     const { templates, isLoading: templatesLoading, deleteTemplate } = usePDFTemplates();
+    // ... hooks ...
     const { defaultTemplates, updateDefault, isLoading: defaultsLoading } = useDefaultTemplates();
     const isLoading = templatesLoading || defaultsLoading;
     const { toast } = useToast();
@@ -49,6 +52,7 @@ export function PDFTemplatesManager() {
     const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [activeTemplate, setActiveTemplate] = useState<DBTemplate | null>(null);
+
 
     const handleEdit = (templateId: string) => {
         const tmpl = templates.find(t => t.id === templateId);
@@ -211,137 +215,149 @@ export function PDFTemplatesManager() {
     }
 
     return (
-        <div className="p-6 space-y-6">
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle className="flex items-center gap-2">
-                        <FileText className="h-5 w-5" />
-                        Templates de PDF
-                    </CardTitle>
-                    <Button onClick={handleNew} className="gap-2">
-                        <Plus className="h-4 w-4" />
+        <div className="h-full flex flex-col bg-muted/5">
+            <ModuleListToolbar 
+                title={
+                    <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4" />
+                        <span className="font-semibold text-sm">Templates de PDF</span>
+                    </div>
+                }
+                actions={
+                    <Button onClick={handleNew} className="h-8 px-3 text-xs gap-2">
+                        <Plus className="h-3.5 w-3.5" />
                         Novo Template
                     </Button>
-                </CardHeader>
-                <CardContent>
-                    {templates.length === 0 ? (
-                        <div className="text-center py-12">
-                            <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <p className="text-muted-foreground mb-4">
-                                Nenhum template personalizado criado ainda.
-                            </p>
-                            <Button onClick={handleNew} variant="outline" className="gap-2">
-                                <Plus className="h-4 w-4" />
-                                Criar Primeiro Template
-                            </Button>
-                        </div>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Nome</TableHead>
-                                    <TableHead>Criado em</TableHead>
-                                    <TableHead>Configurações</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Ações</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {templates.map((template) => (
-                                    <TableRow key={template.id}>
-                                        <TableCell className="font-medium">{template.name}</TableCell>
-                                        <TableCell>
-                                            {new Date(template.created_at || '').toLocaleDateString('pt-BR')}
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex flex-wrap gap-1">
-                                                {defaultTemplates.system === template.id && (
-                                                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px]">Sistema</Badge>
-                                                )}
-                                                {defaultTemplates.quote === template.id && (
-                                                    <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px]">Orçamento</Badge>
-                                                )}
-                                                {defaultTemplates.order === template.id && (
-                                                    <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px]">Pedido</Badge>
-                                                )}
-                                                {!(defaultTemplates.system === template.id || defaultTemplates.quote === template.id || defaultTemplates.order === template.id) && (
-                                                    <span className="text-muted-foreground text-[10px] italic">Personalizado</span>
-                                                )}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                                template.is_active 
-                                                    ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
-                                                    : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200'
-                                            }`}>
-                                                {template.is_active ? 'Ativo' : 'Inativo'}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex gap-2 justify-end">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" title="Configurar Padrões">
-                                                            <Settings2 className="h-4 w-4 text-primary" />
+                }
+            />
+            
+            <div className="flex-1 overflow-y-auto p-4 md:p-8 custom-scrollbar">
+                <Card className="border-muted-foreground/10 shadow-sm">
+                    <CardContent className="p-0">
+                        {templates.length === 0 ? (
+                            <div className="text-center py-16">
+                                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
+                                <p className="text-muted-foreground mb-4 font-medium">
+                                    Nenhum template personalizado.
+                                </p>
+                                <Button onClick={handleNew} variant="outline" className="gap-2 h-9 text-xs">
+                                    <Plus className="h-3.5 w-3.5" />
+                                    Criar Primeiro Template
+                                </Button>
+                            </div>
+                        ) : (
+                            <div className="rounded-md border">
+                                <Table>
+                                    <TableHeader className="bg-muted/40">
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableHead className="h-10 text-xs">Nome</TableHead>
+                                            <TableHead className="h-10 text-xs">Criado em</TableHead>
+                                            <TableHead className="h-10 text-xs">Configurações</TableHead>
+                                            <TableHead className="h-10 text-xs">Status</TableHead>
+                                            <TableHead className="text-right h-10 text-xs">Ações</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {templates.map((template) => (
+                                            <TableRow key={template.id} className="hover:bg-muted/5">
+                                                <TableCell className="font-medium text-xs py-3">{template.name}</TableCell>
+                                                {/* ... Rest of cells ... */}
+                                                <TableCell className="text-xs py-3">
+                                                    {new Date(template.created_at || '').toLocaleDateString('pt-BR')}
+                                                </TableCell>
+                                                <TableCell className="py-3">
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {defaultTemplates.system === template.id && (
+                                                            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] py-0 h-5">Sistema</Badge>
+                                                        )}
+                                                        {defaultTemplates.quote === template.id && (
+                                                            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] py-0 h-5">Orçamento</Badge>
+                                                        )}
+                                                        {defaultTemplates.order === template.id && (
+                                                            <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] py-0 h-5">Pedido</Badge>
+                                                        )}
+                                                        {!(defaultTemplates.system === template.id || defaultTemplates.quote === template.id || defaultTemplates.order === template.id) && (
+                                                            <span className="text-muted-foreground text-[10px] italic">Personalizado</span>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="py-3">
+                                                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                                                        template.is_active 
+                                                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
+                                                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200'
+                                                    }`}>
+                                                        {template.is_active ? 'Ativo' : 'Inativo'}
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell className="text-right py-3">
+                                                    <div className="flex gap-1 justify-end">
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="h-7 w-7" title="Configurar Padrões">
+                                                                    <Settings2 className="h-3.5 w-3.5 text-muted-foreground" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end" className="w-56">
+                                                                <DropdownMenuLabel>Definir como Padrão</DropdownMenuLabel>
+                                                                <DropdownMenuSeparator />
+                                                                <DropdownMenuItem onClick={() => handleSetDefault(template.id, 'system', defaultTemplates.system === template.id)}>
+                                                                    <div className="flex items-center justify-between w-full">
+                                                                        <span>Sistema</span>
+                                                                        {defaultTemplates.system === template.id && <Check className="h-4 w-4 text-green-600" />}
+                                                                    </div>
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleSetDefault(template.id, 'quote', defaultTemplates.quote === template.id)}>
+                                                                    <div className="flex items-center justify-between w-full">
+                                                                        <span>Orçamento</span>
+                                                                        {defaultTemplates.quote === template.id && <Check className="h-4 w-4 text-amber-600" />}
+                                                                    </div>
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleSetDefault(template.id, 'order', defaultTemplates.order === template.id)}>
+                                                                    <div className="flex items-center justify-between w-full">
+                                                                        <span>Pedido</span>
+                                                                        {defaultTemplates.order === template.id && <Check className="h-4 w-4 text-indigo-600" />}
+                                                                    </div>
+                                                                </DropdownMenuItem>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-7"
+                                                            onClick={() => handlePreview(template)}
+                                                            title="Visualizar Template (Preview)"
+                                                        >
+                                                            <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                                                         </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-56">
-                                                        <DropdownMenuLabel>Definir como Padrão</DropdownMenuLabel>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onClick={() => handleSetDefault(template.id, 'system', defaultTemplates.system === template.id)}>
-                                                            <div className="flex items-center justify-between w-full">
-                                                                <span>Sistema</span>
-                                                                {defaultTemplates.system === template.id && <Check className="h-4 w-4 text-green-600" />}
-                                                            </div>
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleSetDefault(template.id, 'quote', defaultTemplates.quote === template.id)}>
-                                                            <div className="flex items-center justify-between w-full">
-                                                                <span>Orçamento</span>
-                                                                {defaultTemplates.quote === template.id && <Check className="h-4 w-4 text-amber-600" />}
-                                                            </div>
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => handleSetDefault(template.id, 'order', defaultTemplates.order === template.id)}>
-                                                            <div className="flex items-center justify-between w-full">
-                                                                <span>Pedido</span>
-                                                                {defaultTemplates.order === template.id && <Check className="h-4 w-4 text-indigo-600" />}
-                                                            </div>
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => handlePreview(template)}
-                                                    title="Visualizar Template (Preview)"
-                                                >
-                                                    <Eye className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => handleEdit(template.id)}
-                                                    title="Editar Template"
-                                                >
-                                                    <Pencil className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => handleDelete(template.id)}
-                                                    title="Excluir Template"
-                                                >
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-7"
+                                                            onClick={() => handleEdit(template.id)}
+                                                            title="Editar Template"
+                                                        >
+                                                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-7"
+                                                            onClick={() => handleDelete(template.id)}
+                                                            title="Excluir Template"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                                        </Button>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
 
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
@@ -407,5 +423,6 @@ export function PDFTemplatesManager() {
                 </DialogContent>
             </Dialog>
         </div>
+    </div>
     );
 }
