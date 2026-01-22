@@ -4,7 +4,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Eye, EyeOff, Shield, CheckCircle } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
@@ -15,16 +15,17 @@ const ResetPassword = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check if we have the necessary tokens in the URL
-    const accessToken = searchParams.get('access_token');
-    const refreshToken = searchParams.get('refresh_token');
+    // Supabase envia tokens como fragmento de URL (#), não como query params (?)
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token');
+    const type = hashParams.get('type');
     
-    if (!accessToken || !refreshToken) {
+    if (!accessToken || !refreshToken || type !== 'recovery') {
       toast({
         title: "Link inválido",
         description: "Este link de redefinição de senha é inválido ou expirou.",
@@ -39,7 +40,7 @@ const ResetPassword = () => {
       access_token: accessToken,
       refresh_token: refreshToken,
     });
-  }, [searchParams, navigate, toast]);
+  }, [navigate, toast]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
