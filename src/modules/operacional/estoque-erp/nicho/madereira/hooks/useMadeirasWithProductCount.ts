@@ -20,19 +20,16 @@ export function useMadeirasWithProductCount() {
       const { data: woods, error: woodsError } = await supabase
         .from(TABLES.MADEIRAS)
         .select('id, nome_popular')
-        .eq('hub_company_id', companyId)
-        .eq('is_active', true);
+        .eq('hub_company_id', companyId);
 
       if (woodsError) throw woodsError;
 
-      // 2. Buscar todos os items do catálogo com material preenchido
-      // Como não temos FK, usaremos o campo 'material' (texto)
+      // 2. Buscar todos os items do catálogo com material ou madeira_id preenchidos
       const { data: products, error: productsError } = await supabase
         .from(TABLES.CATALOG_ITEMS)
-        .select('material')
+        .select('material, madeira_id')
         .eq('hub_company_id', companyId)
-        .eq('is_active', true)
-        .not('material', 'is', null);
+        .eq('is_active', true);
 
       if (productsError) {
         console.error('Erro ao buscar produtos:', productsError);
@@ -52,10 +49,15 @@ export function useMadeirasWithProductCount() {
 
       // Iterar produtos e incrementar contagem do wood_id correspondente
       (products || []).forEach(p => {
-        if (p.material) {
+        // Priorizar madeira_id (FK direta)
+        if (p.madeira_id) {
+          const woodId = p.madeira_id;
+          const currentCount = countMap.get(woodId) || 0;
+          countMap.set(woodId, currentCount + 1);
+        } 
+        // Fallback para material (texto Legado)
+        else if (p.material) {
           const materialName = p.material.trim().toLowerCase();
-          // Tentar match exato ou parcial se necessário
-          // Aqui usamos match exato pelo nome popular
           const woodId = nameToIdMap.get(materialName);
           
           if (woodId) {

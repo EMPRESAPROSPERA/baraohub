@@ -87,7 +87,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     // Tipo de processamento
     processing_type: "" as ProductProcessingType | "",
     // Acabamento extra
-    planing_surcharge_percent: ""
+    planing_surcharge_percent: "",
+    tags: [] as string[]
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -219,14 +220,15 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         unit_of_measure: unitOfMeasure,
         furniture_type: editingProduct.furniture_type || "",
         dimensions: editingProduct.dimensions || "",
-        finish: editingProduct.finish || "",
+        // finish: editingProduct.finish || "", // Removed in favor of processing_type
         doors: editingProduct.doors?.toString() || "",
         accessories: editingProduct.accessories || "",
         processing_type: editingProduct.processing_type || "",
         dof_number: editingProduct.dof_number || "",
         dof_number: editingProduct.dof_number || "",
         dof_color_tag: editingProduct.dof_color_tag || "",
-        planing_surcharge_percent: editingProduct.planing_surcharge_percent?.toString() || ""
+        planing_surcharge_percent: editingProduct.planing_surcharge_percent?.toString() || "",
+        tags: editingProduct.tags || []
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -355,6 +357,7 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           dof_number: productData.dof_number || null,
           dof_color_tag: productData.dof_color_tag || null,
           planing_surcharge_percent: productData.planing_surcharge_percent ? parseFloat(productData.planing_surcharge_percent) : 0,
+          tags: productData.tags,
         })
         .eq('id', editingProduct.id)
         .select()
@@ -391,14 +394,15 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         unit_of_measure: "un",
         furniture_type: "",
         dimensions: "",
-        finish: "",
+        // finish: "",
         doors: "",
         accessories: "",
         processing_type: "",
         dof_number: "",
         dof_number: "",
         dof_color_tag: "",
-        planing_surcharge_percent: ""
+        planing_surcharge_percent: "",
+        tags: []
       });
       setImageFile(null);
       setImagePreview(null);
@@ -499,10 +503,10 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           planing_surcharge_percent: productData.planing_surcharge_percent ? parseFloat(productData.planing_surcharge_percent) : 0,
           furniture_type: productData.furniture_type || null,
           dimensions: productData.dimensions || null,
-          finish: productData.finish || null,
           doors: productData.doors ? parseInt(productData.doors) : null,
           accessories: productData.accessories || null,
           processing_type: productData.processing_type || null,
+          tags: productData.tags,
         }])
         .select()
         .single();
@@ -556,14 +560,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         unit_of_measure: "un",
         furniture_type: "",
         dimensions: "",
-        finish: "",
         doors: "",
         accessories: "",
         processing_type: "",
         dof_number: "",
         dof_number: "",
         dof_color_tag: "",
-        planing_surcharge_percent: ""
+        planing_surcharge_percent: "",
+        tags: []
       });
       setImageFile(null);
       setImagePreview(null);
@@ -670,11 +674,12 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       unit_of_measure: formData.unit_of_measure,
       furniture_type: formData.furniture_type,
       dimensions: formData.dimensions,
-      finish: formData.finish,
+      // finish: formData.finish,
       doors: formData.doors,
       accessories: formData.accessories,
       processing_type: formData.processing_type,
-      planing_surcharge_percent: formData.planing_surcharge_percent
+      planing_surcharge_percent: formData.planing_surcharge_percent,
+      tags: formData.tags
     };
 
     if (editingProduct) {
@@ -912,26 +917,36 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="dimensions">Dimensões *</Label>
+                  <Label htmlFor="doors">Portas/Gavetas</Label>
                   <Input
-                    id="dimensions"
-                    value={formData.dimensions}
-                    onChange={(e) => handleInputChange("dimensions", e.target.value)}
-                    placeholder="Ex: 2.50m x 2.20m x 0.60m"
+                    id="doors"
+                    type="number"
+                    min="0"
+                    value={formData.doors}
+                    onChange={(e) => handleInputChange("doors", e.target.value)}
+                    placeholder="0"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="finish">Acabamento *</Label>
-                  <Input
-                    id="finish"
-                    value={formData.finish}
-                    onChange={(e) => handleInputChange("finish", e.target.value)}
-                    placeholder="Ex: MDF Branco, Madeira Natural"
-                    required={isMoveis} 
-                    readOnly={isMadereira && !!formData.madeiraId}
-                    className={cn(isMadereira && !!formData.madeiraId && "bg-muted")}
-                  />
+                    <Label htmlFor="processing_type">Tipo de Processamento/Acabamento</Label>
+                    <Select 
+                      value={formData.processing_type} 
+                      onValueChange={(value) => handleInputChange("processing_type", value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione o tipo">
+                          {formData.processing_type && PRODUCT_PROCESSING_TYPES.find(t => t.value === formData.processing_type)?.label}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PRODUCT_PROCESSING_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                 </div>
               </div>
 
@@ -1290,6 +1305,20 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
               />
             </div>
           )}
+
+          {/* Tags / Características */}
+          <div className="space-y-2">
+            <Label htmlFor="tags">Tags / Características (separadas por vírgula)</Label>
+            <Input
+              id="tags"
+              value={formData.tags.join(', ')}
+              onChange={(e) => {
+                const values = e.target.value.split(',').map(v => v.trim()).filter(Boolean);
+                handleInputChange("tags", values as any);
+              }}
+              placeholder="Ex: positivo, seco, primeira"
+            />
+          </div>
 
           {/* Foto do Produto - comum para todos */}
           <div className="space-y-2">

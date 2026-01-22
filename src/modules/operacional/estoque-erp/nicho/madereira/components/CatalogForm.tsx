@@ -14,6 +14,8 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { Badge } from "@/core/ui/library/badge";
 import { X, Plus } from "lucide-react";
 import { stockRepository } from "../repositories/StockRepository";
+import { ProductProcessingType, PRODUCT_PROCESSING_TYPES } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
+import { useMadeirasParaDof } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof";
 
 interface CatalogFormProps {
   isOpen: boolean;
@@ -28,6 +30,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
   const queryClient = useQueryClient();
   const { data: companyData } = useCompanyScope();
 
+  const { data: madeiras = [] } = useMadeirasParaDof();
   const [formData, setFormData] = useState({
     name: "",
     sku: "",
@@ -40,7 +43,8 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     
     // General
     material: "",
-    finish: "",
+    madeira_id: "",
+    processing_type: "" as ProductProcessingType | "",
     unit_of_measure: "un",
     
     // Dimensions (Numeric)
@@ -115,7 +119,8 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
         sale_price: editingProduct.sellPrice?.toString() || "", // Note: hook maps to sellPrice
         cost_price: editingProduct.costPrice?.toString() || "",
         material: editingProduct.material || "",
-        finish: editingProduct.finish || "",
+        madeira_id: editingProduct.madeira_id || "",
+        processing_type: editingProduct.processing_type || editingProduct.finish || "",
         unit_of_measure: editingProduct.unit_of_measure || "un",
         height: editingProduct.height?.toString() || "",
         width: editingProduct.width?.toString() || "",
@@ -133,7 +138,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
       setFormData({
          name: "", sku: autoSKU, categoryId: "", description: "",
          sale_price: "", cost_price: "",
-         material: "", finish: "", unit_of_measure: "un",
+         material: "", madeira_id: "", processing_type: "", unit_of_measure: "un",
          height: "", width: "", length: "",
          net_weight: "", gross_weight: "", ncm: "", supplier_code: "",
          is_active: true, planing_surcharge_percent: "",
@@ -178,7 +183,8 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
           planing_surcharge_percent: data.planing_surcharge_percent ? parseFloat(data.planing_surcharge_percent) : 0,
           qr_code: data.sku, // Force sync QR Code with SKU on save
           tags,
-          category_id: subCategory || macroCategory || null
+          category_id: subCategory || macroCategory || null,
+          madeira_id: (data.madeira_id === "none" || !data.madeira_id) ? null : data.madeira_id
       };
 
       return await stockRepository.upsertProduct(currentCompanyId, prepareData, editingProduct?.id);
@@ -288,20 +294,56 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                         </div>
 
                         {/* CARACTERÍSTICAS FÍSICAS */}
-                        <div className="grid grid-cols-2 gap-4">
-                             <div>
-                                <Label>Material (Ex: Pinus, Aço)</Label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <Label>Espécie de Madeira (Se aplicável)</Label>
+                                <Select 
+                                    value={formData.madeira_id} 
+                                    onValueChange={v => {
+                                        const selected = madeiras.find(m => m.id === v);
+                                        setFormData({
+                                            ...formData, 
+                                            madeira_id: v,
+                                            material: selected?.nome_popular || formData.material
+                                        });
+                                    }}
+                                 >
+                                    <SelectTrigger><SelectValue placeholder="Selecione a espécie..." /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">Nenhuma / Outro</SelectItem>
+                                        {madeiras.filter(m => m.id).map((m) => (
+                                            <SelectItem key={m.id} value={m.id}>{m.nome_popular}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-[10px] text-muted-foreground mt-1 italic">
+                                    Vincular a uma espécie permite o controle de DOF e metros cúbicos.
+                                </p>
+                            </div>
+                            <div>
+                                <Label>Nome do Material (Customizado)</Label>
                                 <Input 
                                     value={formData.material} 
                                     onChange={e => setFormData({...formData, material: e.target.value})} 
+                                    placeholder="Ex: Pinus, MDF..."
                                 />
                             </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4">
                             <div>
-                                <Label>Acabamento (Ex: Aparelhado)</Label>
-                                <Input 
-                                    value={formData.finish} 
-                                    onChange={e => setFormData({...formData, finish: e.target.value})} 
-                                />
+                                <Label>Tipo de Processamento</Label>
+                                <Select 
+                                    value={formData.processing_type} 
+                                    onValueChange={v => setFormData({...formData, processing_type: v as ProductProcessingType})}
+                                 >
+                                    <SelectTrigger><SelectValue placeholder="Selecione o processamento..." /></SelectTrigger>
+                                    <SelectContent>
+                                        {PRODUCT_PROCESSING_TYPES.map((t) => (
+                                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 

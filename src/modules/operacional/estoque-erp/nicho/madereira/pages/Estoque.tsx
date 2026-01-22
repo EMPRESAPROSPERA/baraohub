@@ -5,7 +5,8 @@ import {
   Plus, Package, AlertTriangle, TrendingDown, BarChart3, ArrowLeft, ScanLine, Pencil, 
   Building2, List, LayoutGrid, ChevronsUpDown, Trash2, TreePine, DollarSign, PackageCheck, 
   Minus, Eye, Edit2, Filter, Download, Upload, ChevronLeft, ChevronRight, ArrowUpDown, 
-  ArrowUp, ArrowDown, Search, Settings2, LayoutDashboard, BookOpen, Boxes, ClipboardList
+  ArrowUp, ArrowDown, Search, Settings2, LayoutDashboard, BookOpen, Boxes, ClipboardList,
+  ChevronDown, ChevronUp, Check, X
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -49,6 +50,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useSidebar } from "@/core/ui/library/sidebar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/core/ui/library/alert-dialog";
 import { toast } from "sonner";
+import { cn } from "@/core/ui/utils";
 
 const EstoqueContent = () => {
   const navigate = useNavigate();
@@ -163,6 +165,45 @@ const EstoqueContent = () => {
   const [pageSize, setPageSize] = useState<number>(50); // 10, 20, 50, 100 ou -1 (todos)
   const [dofDialogOpen, setDofDialogOpen] = useState(false);
   const [isInventoryVisible, setIsInventoryVisible] = useState(true);
+  
+  // Filtros Locais (para aplicação manual)
+  const [localFilters, setLocalFilters] = useState({
+    essence: '',
+    caliber: '',
+    macroCategoryFilter: '',
+    subCategoryFilter: '',
+    tagFilter: '',
+    unitFilter: '',
+    onlyDofMadeiras: false
+  });
+
+  // Sincronizar filtros locais apenas quando abrir o painel
+  useEffect(() => {
+    if (isFiltersOpen) {
+      setLocalFilters({
+        essence,
+        caliber,
+        macroCategoryFilter,
+        subCategoryFilter,
+        tagFilter,
+        unitFilter,
+        onlyDofMadeiras
+      });
+    }
+  }, [isFiltersOpen]); // Removidas outras dependências para permitir batch edit
+
+  const applyFilters = () => {
+    setEssence(localFilters.essence);
+    setCaliber(localFilters.caliber);
+    setMacroCategoryFilter(localFilters.macroCategoryFilter);
+    setSubCategoryFilter(localFilters.subCategoryFilter);
+    setTagFilter(localFilters.tagFilter);
+    setUnitFilter(localFilters.unitFilter);
+    setOnlyDofMadeiras(localFilters.onlyDofMadeiras);
+    setPage(1);
+    // Opcional: setIsFiltersOpen(false); // Mantendo aberto conforme pedido do usuário (botões separados)
+  };
+
 
   // OTIMIZAÇÃO: Debounce nos filtros de busca para evitar queries excessivas
   const debouncedSearch = useDebounce(search, 300);
@@ -203,6 +244,39 @@ const EstoqueContent = () => {
     }
     return '';
   }, [macroCategoryFilter, subCategoryFilter, categories]);
+
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (essence) count++;
+    if (caliber) count++;
+    if (macroCategoryFilter) count++;
+    if (subCategoryFilter) count++;
+    if (tagFilter) count++;
+    if (unitFilter) count++;
+    if (onlyDofMadeiras) count++;
+    return count;
+  }, [essence, caliber, macroCategoryFilter, subCategoryFilter, tagFilter, unitFilter, onlyDofMadeiras]);
+
+  const activeFilterItems = useMemo(() => {
+    const items = [];
+    if (essence) items.push({ id: 'essence', label: 'Essência', value: essence });
+    if (caliber) items.push({ id: 'caliber', label: 'Bitola', value: caliber });
+    if (macroCategoryFilter) {
+      const cat = categories.find((c: any) => c.id === macroCategoryFilter);
+      items.push({ id: 'macroCategoryFilter', label: 'Macro', value: cat?.name || 'Categoria' });
+    }
+    if (subCategoryFilter) {
+      const cat = categories.find((c: any) => c.id === subCategoryFilter);
+      items.push({ id: 'subCategoryFilter', label: 'Sub', value: cat?.name || 'Subcategoria' });
+    }
+    if (tagFilter) items.push({ id: 'tagFilter', label: 'Tag', value: tagFilter });
+    if (unitFilter) {
+        const labels: Record<string, string> = { un: 'un', kg: 'kg', m: 'm', m2: 'm²', m3: 'm³' };
+        items.push({ id: 'unitFilter', label: 'Unid.', value: labels[unitFilter] || unitFilter });
+    }
+    if (onlyDofMadeiras) items.push({ id: 'onlyDofMadeiras', label: 'DOF', value: 'Sim' });
+    return items;
+  }, [essence, caliber, macroCategoryFilter, subCategoryFilter, tagFilter, unitFilter, onlyDofMadeiras, categories]);
 
   // Buscar categorias
   const { data: productsResult = { items: [], count: 0 }, isLoading, refetch } = useCatalogItems(effectiveCompanyId, {
@@ -688,23 +762,25 @@ const EstoqueContent = () => {
                             ]}
                         />
 
-                        {/* 4. Só o ícone do filtro */}
+                        {/* 4. Filtro com Seta e Badge */}
                         <Button
-                          variant={isFiltersOpen ? "secondary" : "ghost"}
-                          size="icon"
+                          variant={isFiltersOpen ? "secondary" : (activeFiltersCount > 0 ? "outline" : "ghost")}
+                          size="sm"
                           onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-                          className="h-8 w-8 border-transparent rounded-full hover:bg-muted/50"
-                          title="Filtros"
+                          className={cn(
+                            "h-8 gap-2 rounded-full border-border/40 transition-all",
+                            activeFiltersCount > 0 && "border-primary/50 bg-primary/5 text-primary hover:bg-primary/10"
+                          )}
+                          title="Filtros Avançados"
                         >
-                          <div className="relative">
-                            <Filter className="h-3.5 w-3.5" />
-                            {(essence || caliber || macroCategoryFilter || subCategoryFilter || tagFilter || unitFilter || onlyDofMadeiras) && (
-                                <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/80 opacity-75"></span>
-                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
-                                </span>
-                            )}
-                          </div>
+                          <Filter className="h-3.5 w-3.5" />
+                          <span className="text-xs font-semibold hidden sm:inline">Filtros</span>
+                          {activeFiltersCount > 0 && (
+                             <Badge variant="default" className="h-4 px-1 text-[9px] min-w-[16px] flex items-center justify-center bg-primary text-primary-foreground border-0">
+                                {activeFiltersCount}
+                             </Badge>
+                          )}
+                          <ChevronDown className={cn("h-3.5 w-3.5 opacity-50 transition-transform duration-200", isFiltersOpen && "rotate-180")} />
                         </Button>
 
                         {/* 3. A linha vertical */}
@@ -737,6 +813,79 @@ const EstoqueContent = () => {
                 </div>
              )}
              
+             {/* Barra de Filtros Ativos */}
+             {activeFilterItems.length > 0 && (
+                <div className="px-6 py-2 bg-muted/10 border-b border-border/40 flex flex-wrap gap-2 items-center animate-in fade-in slide-in-from-top-1">
+                    <div className="flex items-center gap-1.5 text-muted-foreground mr-2 border-r border-border/40 pr-3 h-4">
+                        <Filter className="h-3 w-3" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Filtros</span>
+                    </div>
+                    
+                    <div className="flex flex-wrap gap-2 items-center">
+                        {activeFilterItems.map(item => (
+                            <Badge 
+                                key={item.id} 
+                                variant="outline" 
+                                className="bg-background/50 hover:bg-background text-foreground border-border/60 px-2 py-0 h-7 gap-1 group transition-all rounded-md shadow-sm"
+                            >
+                                <span className="text-[9px] opacity-60 font-bold uppercase">{item.label}:</span>
+                                <span className="text-xs font-semibold">{item.value}</span>
+                                <div className="flex items-center ml-1 border-l border-border/40 pl-1 h-4 gap-0.5">
+                                    <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-4 w-4 rounded-full p-0 hover:bg-muted transition-colors"
+                                        onClick={() => setIsFiltersOpen(true)}
+                                        title="Exibir opções"
+                                    >
+                                        <ChevronDown className="h-3 w-3 opacity-60" />
+                                    </Button>
+                                    <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-4 w-4 rounded-full p-0 hover:bg-red-50 hover:text-red-500 transition-colors"
+                                        onClick={() => {
+                                            const clearFilter: any = {
+                                                essence: () => setEssence(''),
+                                                caliber: () => setCaliber(''),
+                                                macroCategoryFilter: () => { setMacroCategoryFilter(''); setSubCategoryFilter(''); },
+                                                subCategoryFilter: () => setSubCategoryFilter(''),
+                                                tagFilter: () => setTagFilter(''),
+                                                unitFilter: () => setUnitFilter(''),
+                                                onlyDofMadeiras: () => setOnlyDofMadeiras(false)
+                                            };
+                                            clearFilter[item.id]();
+                                            setPage(1);
+                                        }}
+                                        title="Remover filtro"
+                                    >
+                                        <X className="h-3 w-3 opacity-60" />
+                                    </Button>
+                                </div>
+                            </Badge>
+                        ))}
+                    </div>
+
+                    <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-7 px-2 text-[10px] uppercase font-bold text-muted-foreground hover:text-red-500 transition-colors ml-auto"
+                        onClick={() => {
+                            setEssence('');
+                            setCaliber('');
+                            setMacroCategoryFilter('');
+                            setSubCategoryFilter('');
+                            setTagFilter('');
+                            setUnitFilter('');
+                            setOnlyDofMadeiras(false);
+                            setPage(1);
+                        }}
+                    >
+                        Limpar Tudo
+                    </Button>
+                </div>
+             )}
+             
              {/* Área de Filtros Expansível (Integrada ao Card) */}
              <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
                 <CollapsibleContent className="border-b bg-muted/20">
@@ -750,7 +899,10 @@ const EstoqueContent = () => {
                                     <Label className="text-xs font-semibold uppercase tracking-wider">Especificações de Madeira</Label>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
-                                    <Select value={essence} onValueChange={(v) => { setEssence(v === 'all' ? '' : v); setPage(1); }}>
+                                    <Select 
+                                      value={localFilters.essence} 
+                                      onValueChange={(v) => setLocalFilters(prev => ({ ...prev, essence: v === 'all' ? '' : v }))}
+                                    >
                                       <SelectTrigger className="h-9 bg-background">
                                         <SelectValue placeholder="Todas Essências" />
                                       </SelectTrigger>
@@ -766,22 +918,16 @@ const EstoqueContent = () => {
 
                                     <Input
                                       placeholder="Bitola (ex: 3x10)"
-                                      value={caliber}
-                                      onChange={(e) => {
-                                        setCaliber(e.target.value);
-                                        setPage(1);
-                                      }}
+                                      value={localFilters.caliber}
+                                      onChange={(e) => setLocalFilters(prev => ({ ...prev, caliber: e.target.value }))}
                                       className="h-9 bg-background"
                                     />
 
                                     <div className="flex items-center gap-2 h-9 px-3 border rounded-md bg-background/50 whitespace-nowrap">
                                       <Switch
                                         id="only-dof-madeiras"
-                                        checked={onlyDofMadeiras}
-                                        onCheckedChange={(checked) => {
-                                          setOnlyDofMadeiras(checked);
-                                          setPage(1);
-                                        }}
+                                        checked={localFilters.onlyDofMadeiras}
+                                        onCheckedChange={(checked) => setLocalFilters(prev => ({ ...prev, onlyDofMadeiras: checked }))}
                                       />
                                       <Label 
                                         htmlFor="only-dof-madeiras" 
@@ -805,20 +951,27 @@ const EstoqueContent = () => {
                                         <Label className="text-xs font-semibold uppercase tracking-wider">Categorização</Label>
                                     </div>
                                     <div className="flex flex-col sm:flex-row gap-3">
-                                         <Select value={macroCategoryFilter} onValueChange={(v) => { setMacroCategoryFilter(v === 'all' ? '' : v); setSubCategoryFilter(''); setPage(1); }}>
-                                            <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Macro Categoria" /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="all">Todas</SelectItem>
-                                                {categories.filter((c:any) => !c.parent_id).map((cat:any) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                            </SelectContent>
-                                         </Select>
-                                         <Select value={subCategoryFilter} onValueChange={(v) => { setSubCategoryFilter(v === 'all' ? '' : v); setPage(1); }} disabled={!macroCategoryFilter}>
-                                            <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Sub Categoria" /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="all">Todas</SelectItem>
-                                                {categories.filter((c:any) => c.parent_id === macroCategoryFilter).map((cat:any) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                                            </SelectContent>
-                                         </Select>
+                                          <Select 
+                                            value={localFilters.macroCategoryFilter} 
+                                            onValueChange={(v) => setLocalFilters(prev => ({ ...prev, macroCategoryFilter: v === 'all' ? '' : v, subCategoryFilter: '' }))}
+                                          >
+                                             <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Macro Categoria" /></SelectTrigger>
+                                             <SelectContent>
+                                                 <SelectItem value="all">Todas</SelectItem>
+                                                 {categories.filter((c:any) => !c.parent_id).map((cat:any) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                                             </SelectContent>
+                                          </Select>
+                                          <Select 
+                                            value={localFilters.subCategoryFilter} 
+                                            onValueChange={(v) => setLocalFilters(prev => ({ ...prev, subCategoryFilter: v === 'all' ? '' : v }))} 
+                                            disabled={!localFilters.macroCategoryFilter}
+                                          >
+                                             <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Sub Categoria" /></SelectTrigger>
+                                             <SelectContent>
+                                                 <SelectItem value="all">Todas</SelectItem>
+                                                 {categories.filter((c:any) => c.parent_id === localFilters.macroCategoryFilter).map((cat:any) => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                                             </SelectContent>
+                                          </Select>
                                     </div>
                                 </div>
                             )}
@@ -833,15 +986,15 @@ const EstoqueContent = () => {
                                      {/* Tag */}
                                      <Input
                                         placeholder="Filtrar por Tag..."
-                                        value={tagFilter}
-                                        onChange={(e) => {
-                                          setTagFilter(e.target.value);
-                                          setPage(1);
-                                        }}
+                                        value={localFilters.tagFilter}
+                                        onChange={(e) => setLocalFilters(prev => ({ ...prev, tagFilter: e.target.value }))}
                                         className="h-9 bg-background"
                                       />
                                      {/* Unidade */}
-                                     <Select value={unitFilter} onValueChange={(v) => { setUnitFilter(v); setPage(1); }}>
+                                     <Select 
+                                        value={localFilters.unitFilter} 
+                                        onValueChange={(v) => setLocalFilters(prev => ({ ...prev, unitFilter: v }))}
+                                     >
                                          <SelectTrigger className="h-9 bg-background"><SelectValue placeholder="Unidade" /></SelectTrigger>
                                          <SelectContent>
                                             <SelectItem value="un">Unidade (un)</SelectItem>
@@ -876,32 +1029,66 @@ const EstoqueContent = () => {
                             </div>
                         </div>
 
-                         {/* Botão Limpar */}
-                         <div className="flex justify-end pt-2">
-                             {(search || essence || caliber || macroCategoryFilter || subCategoryFilter || tagFilter || unitFilter || onlyDofMadeiras) && (
+                         {/* Botões de Ação */}
+                         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-border/40">
+                              <div className="flex gap-2 w-full sm:w-auto">
+                                  {(search || essence || caliber || macroCategoryFilter || subCategoryFilter || tagFilter || unitFilter || onlyDofMadeiras) && (
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                          setSearch('');
+                                          setEssence('');
+                                          setCaliber('');
+                                          setMacroCategoryFilter('');
+                                          setSubCategoryFilter('');
+                                          setTagFilter('');
+                                          setUnitFilter('');
+                                          setOnlyDofMadeiras(false);
+                                          setSortColumn(null);
+                                          setSortDirection('asc');
+                                          setPage(1);
+                                          // Limpar locais também
+                                          setLocalFilters({
+                                              essence: '',
+                                              caliber: '',
+                                              macroCategoryFilter: '',
+                                              subCategoryFilter: '',
+                                              tagFilter: '',
+                                              unitFilter: '',
+                                              onlyDofMadeiras: false
+                                          });
+                                          setIsFiltersOpen(false);
+                                        }}
+                                        className="text-destructive hover:bg-red-50 hover:text-red-600 border-red-100 h-8 flex-1 sm:flex-none"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5 mr-2" />
+                                        Limpar Filtros
+                                      </Button>
+                                  )}
+                              </div>
+
+                              <div className="flex gap-2 w-full sm:w-auto">
                                   <Button
-                                    variant="outline"
+                                    variant="ghost"
                                     size="sm"
-                                    onClick={() => {
-                                      setSearch('');
-                                      setEssence('');
-                                      setCaliber('');
-                                      setMacroCategoryFilter('');
-                                      setSubCategoryFilter('');
-                                      setTagFilter('');
-                                      setUnitFilter('');
-                                      setOnlyDofMadeiras(false);
-                                      setSortColumn(null);
-                                      setSortDirection('asc');
-                                      setPage(1);
-                                    }}
-                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive border-dashed"
+                                    onClick={() => setIsFiltersOpen(false)}
+                                    className="h-8 flex-1 sm:flex-none"
                                   >
-                                    <Trash2 className="h-3.5 w-3.5 mr-2" />
-                                    Limpar Filtros
+                                    <X className="h-3.5 w-3.5 mr-2" />
+                                    Recolher
                                   </Button>
-                              )}
-                        </div>
+                                  <Button
+                                    variant="default"
+                                    size="sm"
+                                    onClick={applyFilters}
+                                    className="h-8 bg-primary hover:bg-primary/90 flex-1 sm:flex-none"
+                                  >
+                                    <Check className="h-3.5 w-3.5 mr-2" />
+                                    Aplicar Filtros
+                                  </Button>
+                              </div>
+                         </div>
                    </div>
                 </CollapsibleContent>
              </Collapsible>

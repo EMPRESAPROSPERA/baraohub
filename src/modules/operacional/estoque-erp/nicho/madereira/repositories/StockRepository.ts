@@ -77,7 +77,11 @@ export class StockRepository extends BaseRepository {
       }
     }
     if (unit) query = query.eq('unit_of_measure', unit);
-    if (tags) query = query.contains('tags', [tags]);
+    if (tags) {
+       const term = tags.replace(/'/g, "''").trim();
+       // Busca na array de tags OU na descrição OU no nome (fallback caso não usem tags)
+       query = query.or(`tags.cs.{${term}},description.ilike.%${term}%,name.ilike.%${term}%`);
+    }
     
     // 3. Paginação
     if (pageSize > 0) {
@@ -217,7 +221,8 @@ export class StockRepository extends BaseRepository {
         sale_price: data.sale_price ? parseFloat(data.sale_price) : 0,
         cost_price: data.cost_price ? parseFloat(data.cost_price) : 0,
         material: data.material,
-        finish: data.finish,
+        madeira_id: data.madeira_id,
+        processing_type: data.processing_type,
         unit_of_measure: data.unit_of_measure,
         height: data.height ? parseFloat(data.height) : null,
         width: data.width ? parseFloat(data.width) : null,

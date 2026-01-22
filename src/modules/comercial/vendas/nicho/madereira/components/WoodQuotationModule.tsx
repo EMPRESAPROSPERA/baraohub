@@ -38,7 +38,8 @@ import { PDFTemplateSelector } from "./PDFTemplateSelector";
 import { usePDFTemplates, type SmartTemplateContent } from "../hooks/usePDFTemplates";
 import { pdf } from '@react-pdf/renderer';
 import { SmartPDFDocument } from "@/core/modules/document-editor/pdf-generator/SmartPDFRenderer";
-import { WoodQuotationFormDialog } from "./WoodQuotationFormDialog";
+import { SalesQuotationDialog } from "./SalesQuotationDialog";
+import { getQuoteSettings } from "./WoodQuotationN8NService";
 import { ModuleListEmptyState } from "@/core/ui/Layout/ModuleListEmptyState"; // Core Empty State
 import { ModuleListContent } from "@/core/ui/Layout/ModuleListContent"; // Core List Container
 import { Search } from "lucide-react"; // Ensure Search is imported if not already
@@ -312,8 +313,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         
         .from(TABLES.CATALOG_ITEMS)
         .select("*, unit_of_measure")
-        .eq('hub_company_id', userCompany)
-        .or("wood_essence.not.is.null,wood_caliber.not.is.null");
+        .eq('hub_company_id', userCompany);
       if (error) throw error;
       
       // Buscar categorias separadamente
@@ -342,7 +342,6 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         .from(TABLES.CATALOG_ITEMS)
         .select("*")
         .eq('hub_company_id', userCompany)
-        .or("wood_essence.not.is.null,wood_caliber.not.is.null")
         .gt("stock_quantity", 0);
       if (error) throw error;
       return data;
@@ -518,6 +517,12 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       return;
     }
 
+    if (quote.pdf_url) {
+        console.log('[WoodQuotationModule] 📂 Abrindo PDF Salvo:', quote.pdf_url);
+        window.open(quote.pdf_url, '_blank');
+        return;
+    }
+
     // Buscar descrição das condições de pagamento se houver ID
     let paymentTermsDescription = quote.payment_terms;
     
@@ -655,6 +660,58 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           total_amount: (quote.total_price || quote.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
 
+      // === GENERATION LOGIC ===
+      const settings = await getQuoteSettings(userCompany);
+      
+      if (settings.n8n_gen_list_actions) {
+          // N8N GENERATION & LAZY PERSISTENCE
+          console.log('[WoodQuotationModule] 🚀 Gerando via N8N com Lazy Persistence...');
+          const { generateRemoteQuotePDF } = await import('./WoodQuotationN8NService');
+          
+          // Construct payload for N8N (matches structure in Dialog)
+          const n8nPayload = {
+              ...fullData,
+              items: mappedItems.map((i: any) => ({
+                 ...i,
+                 price: i.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+                 total_price: i.total_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+              })),
+              customer: {
+                 ...fullData.customer,
+                 contact_name: fullData.customer.name
+              }
+          };
+
+          const blob = await generateRemoteQuotePDF(n8nPayload, userCompany);
+          
+          // Upload & Update
+          const date = new Date();
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const docNumber = fullData.quote_number;
+          const customerId = quote.customer_id || 'unknown';
+          const filePath = `${userCompany}/${customerId}/${year}/${month}/${docNumber}.pdf`;
+
+          console.log('[WoodQuotationModule] 📤 Uploading Lazy PDF:', filePath);
+          const { error: uploadError } = await supabase.storage
+             .from('quotations')
+             .upload(filePath, blob, { contentType: 'application/pdf', upsert: true });
+
+          if (!uploadError) {
+             const { data: { publicUrl } } = supabase.storage.from('quotations').getPublicUrl(filePath);
+             
+             await supabase.from(TABLES.ORCAMENTOS_PROPOSTAS)
+                .update({ pdf_url: publicUrl })
+                .eq('id', quoteId);
+                
+             console.log('[WoodQuotationModule] ✅ Lazy Persistence concluída:', publicUrl);
+          }
+
+          const url = URL.createObjectURL(blob);
+          setPreviewPdfUrlForApproval(url);
+
+      } else {
+
       // 3. Select Template - Determine if Order (Approved) or Quote (Pending)
       // If status is 'approved' or 'won', use Order Template
       let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
@@ -717,6 +774,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       setPreviewPdfUrlForApproval(url);
+      }
 
     } catch (error) {
       console.error('Erro ao gerar preview:', error);
@@ -1077,24 +1135,48 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     mutationFn: async (quoteId: string) => {
       console.log('[WoodQuotationModule] ☢️ Iniciando Hard Delete para quote:', quoteId);
 
-      // 1. Deletar Ordens de Produção (Modulares e Legado)
-      await supabase.from(TABLES.PRODUCTION_ORDERS).delete().eq('mod_quote_id', quoteId);
-      await supabase.from('mod_production_orders').delete().eq('mod_quote_id', quoteId); // Garantir limpar tabela específica se diferente
+      // 1. DELETE PDF FROM STORAGE
+      const { data: quoteData } = await supabase
+        .from(TABLES.PROPOSALS)
+        .select('pdf_url')
+        .eq('id', quoteId)
+        .single();
 
-      // 2. Deletar Transações Financeiras refereciadas
+      if (quoteData?.pdf_url) {
+          const url = quoteData.pdf_url;
+          // Extract path from public URL (e.g., .../quotations/COMPANY/CUSTOMER/YEAR/MONTH/QUOTE.pdf)
+          const bucketName = 'quotations';
+          // Split by bucket name to get relative path
+          const pathParts = url.split(`/${bucketName}/`);
+          if (pathParts.length > 1) {
+              const filePath = decodeURIComponent(pathParts[1]);
+              console.log('[WoodQuotationModule] 🗑️ Deletando PDF do Storage:', filePath);
+              const { error: storageError } = await supabase.storage
+                .from(bucketName)
+                .remove([filePath]);
+              
+              if (storageError) console.error('Erro ao deletar PDF:', storageError);
+          }
+      }
+
+      // 2. Deletar Ordens de Produção (Modulares e Legado)
+      await supabase.from(TABLES.PRODUCTION_ORDERS).delete().eq('mod_quote_id', quoteId);
+      await supabase.from('mod_production_orders').delete().eq('mod_quote_id', quoteId);
+
+      // 3. Deletar Transações Financeiras refereciadas
       await supabase.from(TABLES.FINANCIAL_TRANSACTIONS).delete().eq('source_ref', `ORÇ-${quoteId}`);
 
-      // 3. Deletar Parcelas
+      // 4. Deletar Parcelas
       await supabase.from('order_installments').delete().eq('mod_quote_id', quoteId);
 
-      // 4. Deletar Itens do Orçamento
+      // 5. Deletar Itens do Orçamento
       const { error: itemsError } = await supabase
         .from(TABLES.PROPOSAL_ITEMS)
         .delete()
         .eq("quote_id", quoteId);
       if (itemsError) throw itemsError;
 
-      // 5. Deletar o Orçamento
+      // 6. Deletar o Orçamento
       const { error } = await supabase
         .from(TABLES.ORCAMENTOS_PROPOSTAS)
         .delete()
@@ -1128,8 +1210,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       console.log('[WoodQuotationModule] ☢️☢️☢️ INICIANDO DELETE GLOBAL ☢️☢️☢️');
 
       // Buscar IDs de orçamentos de madeira a serem deletados
-      // Se superadmin, deleta TUDO do tipo wood. Se não, filtra por empresa (embora botão só deva aparecer pra superadmin)
-      let query = supabase.from(TABLES.PROPOSALS).select('id').eq('quote_type', 'wood');
+      let query = supabase.from(TABLES.PROPOSALS).select('id, pdf_url').eq('quote_type', 'wood');
       if (userCompany && userRole !== 'superadmin') {
          query = query.eq('hub_company_id', userCompany);
       }
@@ -1141,19 +1222,39 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       const ids = quotesToDelete.map(q => q.id);
 
-      // 1. Limpar Dependentes em Batch
+      // 1. Deletar Arquivos PDF do Storage (Bulk)
+      const filesToDelete: string[] = [];
+      const bucketName = 'quotations';
+      quotesToDelete.forEach(q => {
+          if (q.pdf_url) {
+             const pathParts = q.pdf_url.split(`/${bucketName}/`);
+             if (pathParts.length > 1) {
+                 filesToDelete.push(decodeURIComponent(pathParts[1]));
+             }
+          }
+      });
+
+      if (filesToDelete.length > 0) {
+          console.log('[WoodQuotationModule] 🗑️ Deletando arquivos PDF em massa:', filesToDelete.length);
+          const { error: storageError } = await supabase.storage
+             .from(bucketName)
+             .remove(filesToDelete);
+          
+          if (storageError) console.error('Erro ao deletar PDFs em massa:', storageError);
+      }
+
+      // 2. Limpar Dependentes em Batch
       await supabase.from(TABLES.PRODUCTION_ORDERS).delete().in('mod_quote_id', ids);
       await supabase.from('mod_production_orders').delete().in('mod_quote_id', ids);
       await supabase.from('order_installments').delete().in('mod_quote_id', ids);
       
-      // Para transações financeiras, precisamos dos refs
       const financialRefs = ids.map(id => `ORÇ-${id}`);
       await supabase.from(TABLES.FINANCIAL_TRANSACTIONS).delete().in('source_ref', financialRefs);
 
-      // 2. Deletar Itens
+      // 3. Deletar Itens
       await supabase.from(TABLES.PROPOSAL_ITEMS).delete().in('quote_id', ids);
 
-      // 3. Deletar Orçamentos
+      // 4. Deletar Orçamentos
       const { error } = await supabase.from(TABLES.ORCAMENTOS_PROPOSTAS).delete().in('id', ids);
       
       if (error) throw error;
@@ -1455,7 +1556,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                         <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Telefone</TableHead>
                         <TableHead className="w-[150px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Valor</TableHead>
                         <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Status</TableHead>
-                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10">Data</TableHead>
+                        <TableHead className="w-[160px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10">Data</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1483,13 +1584,14 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                 <Badge variant={status.variant}>{status.label}</Badge>
                               </div>
                             </TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-3 pr-14 text-center text-xs sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
+                            <TableCell className="border-r border-border/40 py-2.5 px-3 pr-12 text-center text-xs sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
                               <div className="relative flex items-center justify-center w-full h-full">
                                 <span>{new Date(quote.created_at).toLocaleDateString('pt-BR')}</span>
                                 
                                 {/* Integrated Actions Overlay */}
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
-                                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm mr-2 scale-90 max-w-[280px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
+                                {/* Integrated Actions Overlay */}
+                                <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
+                                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 max-w-[280px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -1655,7 +1757,8 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
        </ModuleListContent>
     
     {/* Dialogs logic kept for Edit/Delete actions, but New Quote is handled by parent */}
-    <WoodQuotationFormDialog 
+    {/* Dialogs logic kept for Edit/Delete actions, but New Quote is handled by parent */}
+    <SalesQuotationDialog 
         open={isDialogOpen} 
         onOpenChange={(open) => {
             setIsDialogOpen(open);

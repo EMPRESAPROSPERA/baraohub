@@ -30,7 +30,30 @@ serve(async (req) => {
       body: JSON.stringify(body),
     })
 
-    // Get the response body
+    // Check content type to decide how to handle the response
+    const contentType = response.headers.get('content-type') || ''
+    
+    // If it's a binary file (PDF, image, or octet-stream), parse as Blob/ArrayBuffer and return
+    // We forward the raw body stream if possible, or read as arrayBuffer
+    if (
+      contentType.includes('application/pdf') || 
+      contentType.includes('image/') || 
+      contentType.includes('application/octet-stream')
+    ) {
+        // Retrieve as Blob to preserve binary data
+        const blob = await response.blob()
+        
+        return new Response(blob, {
+            headers: { 
+                ...corsHeaders, 
+                'Content-Type': contentType,
+                'Content-Length': response.headers.get('content-length') || String(blob.size)
+            },
+            status: response.status,
+        })
+    }
+
+    // Default: Handle as Text/JSON
     const responseText = await response.text()
     
     // Attempt to parse as JSON if possible, otherwise return text

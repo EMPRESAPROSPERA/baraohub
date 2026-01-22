@@ -52,7 +52,7 @@ import { WoodQuotationModule } from "./WoodQuotationModule";
 import { useFinancialIntegration } from "@/modules/financeiro/financeiro/hooks/useFinancialIntegration";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/gestao/comercial/nicho/madereira/components/MadereiraPDFTemplates';
-import { QuotationFormDialog } from './QuotationFormDialog';
+import { SalesQuotationDialog } from './SalesQuotationDialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
@@ -498,88 +498,169 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
   };
 
-  const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
-    if (!quotation.quote_items || quotation.quote_items.length === 0) {
-      toast({
-        title: "Não é possível gerar PDF",
-        description: "Este orçamento não possui itens. Adicione produtos antes de gerar o PDF.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Buscar dados do cliente no banco para garantir campos atualizados
-    let customerAddress = '';
-    let customerDocument = '';
-
-    if (quotation.customer_id) {
-      const { data: customer } = await supabase
-        .from(TABLES.CLIENTES)
-        .select('*')
-        .eq('id', quotation.customer_id)
-        .single();
-
-      if (customer) {
-        const parts = [];
-        if (customer.street_type && customer.street_name) {
-          parts.push(`${customer.street_type} ${customer.street_name}`);
+const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
+    try {
+        if (!quotation.quote_items || quotation.quote_items.length === 0) {
+            toast({
+                title: "Não é possível gerar PDF",
+                description: "Este orçamento não possui itens. Adicione produtos antes de gerar o PDF.",
+                variant: "destructive"
+            });
+            return;
         }
-        if (customer.number) parts.push(`nº ${customer.number}`);
-        if (customer.neighborhood) parts.push(customer.neighborhood);
-        if (customer.city) parts.push(customer.city);
-        customerAddress = parts.join(', ');
-        customerDocument = customer.document || '';
-      }
+
+        // 1. Lazy Persistence Check
+        if ((quotation as any).pdf_url) { // Cast as any because interface might not have it yet
+             console.log('[QuotationModule] 📄 PDF URL encontrada, abrindo...', (quotation as any).pdf_url);
+             window.open((quotation as any).pdf_url, '_blank');
+             return;
+        }
+
+        toast({ title: "Gerando PDF...", description: "Aguarde um momento." });
+
+        // 2. Fetch Settings
+        const { getQuoteSettings, generateRemoteQuotePDF } = await import('./WoodQuotationN8NService');
+        const settings = await getQuoteSettings(userCompany || '');
+
+        let pdfBlob: Blob;
+
+        // 3. Decide Generator
+        if (settings.n8n_gen_list_actions) {
+             console.log('[QuotationModule] ☁️ Usando N8N para lista...');
+             
+             // Construct generic payload (Furniture specific fields in description)
+             const payload = {
+                  order_number: quotation.number,
+                  quote_number: quotation.number,
+                  created_at: new Date(quotation.created_at).toLocaleDateString('pt-BR'),
+                  valid_until: (quotation as any).valid_until ? new Date((quotation as any).valid_until).toLocaleDateString('pt-BR') : '',
+                  delivery_forecast: (quotation as any).delivery_forecast ? new Date((quotation as any).delivery_forecast).toLocaleDateString('pt-BR') : '',
+                  notes: quotation.notes || (quotation as any).observations || "",
+                  total_amount: quotation.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+                  seller_name: companies?.find(c => c.id === companyData?.companyId)?.name || 'Vendedor',
+                  payment_conditions: (quotation as any).payment_terms_description || quotation.payment_terms || "",
+                  customer: {
+                      name: quotation.customer_name,
+                      phone: quotation.customer_phone,
+                      document: "", // Fetch if needed
+                      address: "", // Fetch if needed, or pass empty if not critical for list view
+                      city: "",
+                      contact_name: quotation.customer_name
+                  },
+                  items: (quotation.quote_items || []).map((item, idx) => ({
+                      index: idx + 1,
+                      product_code: "",
+                      product_name: item.product_name,
+                      category_name: "Móveis",
+                      quantity: item.quantity,
+                      price: item.unit_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+                      total_price: item.total_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+                      unit: "un",
+                      description: item.description || ""
+                  })),
+                  logo_url: ""
+             };
+
+             pdfBlob = await generateRemoteQuotePDF(payload, userCompany || '');
+
+             // Upload and Save URL (Persist)
+             const date = new Date();
+             const year = date.getFullYear();
+             const month = String(date.getMonth() + 1).padStart(2, '0');
+             const docNumber = quotation.number;
+             const custId = quotation.customer_id || 'unknown';
+             const filePath = `${userCompany}/${custId}/${year}/${month}/${docNumber}.pdf`;
+             
+             const { error: uploadError } = await supabase.storage
+                 .from('quotations')
+                 .upload(filePath, pdfBlob, { contentType: 'application/pdf', upsert: true });
+
+             if (!uploadError) {
+                 const { data: { publicUrl } } = supabase.storage.from('quotations').getPublicUrl(filePath);
+                 await supabase.from(TABLES.PROPOSALS).update({ pdf_url: publicUrl }).eq('id', quotation.id);
+             }
+
+        } else {
+             console.log('[QuotationModule] 🏠 Usando Local (React-PDF) para lista...');
+             
+             // Buscar dados do cliente no banco para garantir campos atualizados
+            let customerAddress = '';
+            let customerDocument = '';
+
+            if (quotation.customer_id) {
+              const { data: customer } = await supabase
+                .from(TABLES.CLIENTES)
+                .select('*')
+                .eq('id', quotation.customer_id)
+                .single();
+
+              if (customer) {
+                const parts = [];
+                if (customer.street_type && customer.street_name) {
+                  parts.push(`${customer.street_type} ${customer.street_name}`);
+                }
+                if (customer.number) parts.push(`nº ${customer.number}`);
+                if (customer.neighborhood) parts.push(customer.neighborhood);
+                if (customer.city) parts.push(customer.city);
+                customerAddress = parts.join(', ');
+                customerDocument = customer.document || '';
+              }
+            }
+
+            // Dados para o PDF Local
+            const pdfDataForTemplate = {
+              order_number: quotation.number || 'N/A',
+              id: quotation.id,
+              customer: {
+                name: quotation.customer_name,
+                phone: quotation.customer_phone,
+                document: customerDocument,
+                address: customerAddress || (quotation as any).customer_address,
+              },
+              valid_until: (quotation as any).valid_until,
+              payment_method: (quotation as any).payment_terms_description || quotation.payment_terms,
+              notes: quotation.notes || (quotation as any).observations,
+              seller_name: companies?.find(c => c.id === companyData?.companyId)?.name || 'Vendedor',
+              created_at: quotation.created_at,
+              total_amount: quotation.total || 0,
+              items: (quotation.quote_items || []).map(item => ({
+                product: {
+                  code: (item as any).product_code || '-',
+                  name: item.product_name || '-',
+                },
+                quantity: item.quantity,
+                unit_price: item.unit_price,
+                total_price: item.total_price,
+              }))
+            };
+
+            const isOrder = quotation.status === 'approved' || quotation.status === 'won';
+            const pdfElement = isOrder 
+              ? <MadereiraOrderPDF data={pdfDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />
+              : <MadereiraProposalPDF data={pdfDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />;
+            
+            const pdfInstance = pdf(pdfElement);
+            pdfBlob = await pdfInstance.toBlob();
+        }
+
+        // Action
+        const url = URL.createObjectURL(pdfBlob);
+        if (action === 'print' || action === 'open') {
+            window.open(url, '_blank');
+        } else {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Orçamento-${quotation.number}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+
+    } catch (error: any) {
+        console.error("PDF Gen Error", error);
+        toast({ title: "Erro na geração do PDF", description: error.message, variant: "destructive" });
     }
-
-    // Dados para o PDF
-    const pdfDataForTemplate = {
-      order_number: quotation.number || 'N/A',
-      id: quotation.id,
-      customer: {
-        name: quotation.customer_name,
-        phone: quotation.customer_phone,
-        document: customerDocument,
-        address: customerAddress || (quotation as any).customer_address,
-      },
-      valid_until: (quotation as any).valid_until,
-      payment_method: (quotation as any).payment_terms_description || quotation.payment_terms,
-      notes: quotation.notes || (quotation as any).observations,
-      seller_name: companies?.find(c => c.id === companyData?.companyId)?.name || 'Vendedor',
-      created_at: quotation.created_at,
-      total_amount: quotation.total || 0,
-      items: (quotation.quote_items || []).map(item => ({
-        product: {
-          code: (item as any).product_code || '-',
-          name: item.product_name || '-',
-        },
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        total_price: item.total_price,
-      }))
-    };
-
-    // Gerar PDF (usar Pedido se estiver ganho ou won, senão Proposta)
-    const isOrder = quotation.status === 'approved' || quotation.status === 'won';
-    const pdfElement = isOrder 
-      ? <MadereiraOrderPDF data={pdfDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />
-      : <MadereiraProposalPDF data={pdfDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />;
-    
-    const pdfInstance = pdf(pdfElement);
-    const pdfBlob = await pdfInstance.toBlob();
-
-    const url = URL.createObjectURL(pdfBlob);
-    if (action === 'print' || action === 'open') {
-      window.open(url, '_blank');
-    } else {
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${isOrder ? 'Pedido' : 'Proposta'}-Moveis-${quotation.number}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 100);
   };
 
   const handlePrint = async (quotation: Quotation) => {
@@ -641,7 +722,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                   <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Data</TableHead>
                   <TableHead className="w-[100px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Itens</TableHead>
                   <TableHead className="w-[150px] font-bold text-right border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Total</TableHead>
-                  <TableHead className="w-[120px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10">Status</TableHead>
+                  <TableHead className="w-[180px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -661,15 +742,16 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                     <TableCell className="text-right font-bold text-primary border-r border-border/40 py-2.5 px-3">
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(quotation.total || 0)}
                     </TableCell>
-                    <TableCell className="text-center border-r border-border/40 py-2.5 px-3 pr-14 sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
+                    <TableCell className="text-center border-r border-border/40 py-2.5 px-3 pr-12 sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
                       <div className="relative flex items-center justify-center w-full h-full">
                         <div className="flex justify-center scale-90">
                           {getStatusBadge(quotation.status)}
                         </div>
                         
                         {/* Integrated Actions Overlay */}
-                        <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
-                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm mr-2 scale-90 pointer-events-none group-hover:pointer-events-auto">
+                        {/* Integrated Actions Overlay */}
+                        <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
+                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 pointer-events-none group-hover:pointer-events-auto">
                             <Button 
                               variant="ghost" 
                               size="icon"
@@ -968,10 +1050,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       />
 
       {/* Novo Dialog de Formulário Unificado */}
-      <QuotationFormDialog
+      {/* Novo Dialog de Formulário Unificado */}
+      <SalesQuotationDialog
         open={formDialogOpen}
         onOpenChange={setFormDialogOpen}
-        companyId={companyData?.companyId || ''}
+        userCompany={companyData?.companyId || ''}
         quotationToEdit={quotationToEdit}
         onSuccess={handleSuccess}
       />

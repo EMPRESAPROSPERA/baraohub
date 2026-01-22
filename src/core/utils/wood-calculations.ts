@@ -8,6 +8,8 @@ export interface WoodVolumeParams {
   woodCaliber?: string;
   woodLength?: number;
   quantity: number;
+  width?: number; // Explicit width (cm)
+  height?: number; // Explicit height (cm)
 }
 
 const DEFAULT_DECK_THICKNESS_M = 0.025; // 2.5cm standard for Deck/Forro
@@ -20,7 +22,9 @@ export function calculateWoodVolume({
   unitOfMeasure,
   woodCaliber,
   woodLength,
-  quantity
+  quantity,
+  width,
+  height
 }: WoodVolumeParams): number {
   if (quantity <= 0) return 0;
 
@@ -37,19 +41,20 @@ export function calculateWoodVolume({
   const nums = caliberRaw.replace(/,/g, '.').match(/\d+(?:[.,]\d+)?/g) || [];
 
   // width/height in cm, length in m
-  const widthCm = nums[0] ? parseFloat(nums[0]) : undefined;
-  const heightCm = nums[1] ? parseFloat(nums[1]) : undefined;
+  // Use explicit props if provided (and non-zero), otherwise parse from caliber
+  const widthCm = (width && width > 0) ? width : (nums[0] ? parseFloat(nums[0]) : undefined);
+  const heightCm = (height && height > 0) ? height : (nums[1] ? parseFloat(nums[1]) : undefined);
   
   // Use provided length or try to find 3rd number in caliber string
   let lengthM = typeof woodLength === 'number' ? woodLength : undefined;
   if (!lengthM && nums[2]) lengthM = parseFloat(nums[2]);
 
   if (widthCm && heightCm && lengthM) {
-    const width = widthCm / 100;   // cm -> m
-    const height = heightCm / 100; // cm -> m
+    const widthM = widthCm / 100;   // cm -> m
+    const heightM = heightCm / 100; // cm -> m
     const length = lengthM;        // already in meters
     
-    return width * height * length * quantity;
+    return widthM * heightM * length * quantity;
   }
 
   return 0;

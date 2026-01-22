@@ -1,82 +1,130 @@
 import { supabase } from "@/integrations/supabase/client";
 
-const DEFAULT_N8N_WEBHOOK = 'https://webhookn8n.chatprospero.com.br/webhook/barao-orcamento';
+// Hardcoded fallback REMOVED for security
+// const DEFAULT_N8N_WEBHOOK = '...';
+
+// Helper interface
+export interface QuoteSettings {
+    webhookUrl?: string;
+    n8n_gen_draft_preview: boolean;
+    n8n_gen_final_quote: boolean;
+    n8n_gen_list_actions: boolean;
+    enable_custom_items: boolean;
+}
 
 /**
- * Fetches the N8N configured webhook URL from the settings.
- * Falls back to DEFAULT_N8N_WEBHOOK if not found.
+ * Fetches the full N8N settings for the company.
  */
-const getWebhookUrl = async (): Promise<string> => {
-    try {
-        const { data: { user } } = await supabase.auth.getUser();
-        const hubCompanyId = user?.user_metadata?.hub_company_id;
+export const getQuoteSettings = async (hubCompanyId?: string): Promise<QuoteSettings> => {
+    // Default fallback
+    const defaults: QuoteSettings = {
+        n8n_gen_draft_preview: true,
+        n8n_gen_final_quote: true,
+        n8n_gen_list_actions: true,
+        enable_custom_items: false
+    };
 
-        if (hubCompanyId) {
+    try {
+        let finalHubCompanyId = hubCompanyId;
+
+        if (!finalHubCompanyId) {
+            const { data: { user } } = await supabase.auth.getUser();
+            finalHubCompanyId = user?.user_metadata?.hub_company_id;
+        }
+
+        if (finalHubCompanyId) {
              const { data } = await supabase
                 .from('mod_comercial_vendas_quotation_settings')
-                .select('n8n_webhook_url')
-                .eq('hub_company_id', hubCompanyId)
+                .select('*')
+                .eq('hub_company_id', finalHubCompanyId)
                 .single();
              
-             if (data?.n8n_webhook_url) {
-                 console.log('[WoodQuotationN8NService] ⚙️ Usando URL do Webhook configurada no DB:', data.n8n_webhook_url);
-                 return data.n8n_webhook_url;
+             if (data) {
+                 console.log('[WoodQuotationN8NService] 🛠️ Settings loaded for:', finalHubCompanyId, data);
+                 return {
+                     webhookUrl: data.n8n_webhook_url,
+                     n8n_gen_draft_preview: data.n8n_gen_draft_preview ?? true,
+                     n8n_gen_final_quote: data.n8n_gen_final_quote ?? true, // Default to N8N for consistency if null
+                     n8n_gen_list_actions: data.n8n_gen_list_actions ?? true,
+                     enable_custom_items: data.enable_custom_items ?? false
+                 };
+             } else {
+                 console.warn('[WoodQuotationN8NService] ⚠️ No settings found for:', finalHubCompanyId);
              }
         }
     } catch (e) {
-        console.warn('[WoodQuotationN8NService] Erro ao buscar configuração de webhook, usando padrão.', e);
+        console.warn('[WoodQuotationN8NService] Erro ao buscar configurações.', e);
     }
+    return defaults;
+};
+
+/**
+ * Fetches the N8N configured webhook URL from the settings.
+ * Throws an error if not found.
+ */
+const getWebhookUrl = async (hubCompanyId?: string): Promise<string> => {
+    const settings = await getQuoteSettings(hubCompanyId);
+    if (settings.webhookUrl) return settings.webhookUrl;
     
-    console.log('[WoodQuotationN8NService] ⚠️ Usando URL do Webhook PADRÃO (hardcoded).');
-    return DEFAULT_N8N_WEBHOOK;
+    // Throw error instead of using fallback
+    console.error('[WoodQuotationN8NService] ❌ Webhook N8N não configurado!');
+    throw new Error("Webhook N8N não configurado nas configurações da empresa.");
 };
 
 /**
  * Sends a request to n8n to generate the Quote PDF and returns the blob.
+ * DIRECT CALL (No Proxy) - Requires n8n to handle CORS (Access-Control-Allow-Origin).
  */
-export const generateRemoteQuotePDF = async (payload: any): Promise<Blob> => {
-    console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PDF FINAL via N8N...', { quoteNumber: payload.quote_number });
+export const generateRemoteQuotePDF = async (payload: any, hubCompanyId?: string): Promise<Blob> => {
+    console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PDF FINAL via N8N (Direct)...', { quoteNumber: payload.quote_number });
 
-    const webhookUrl = await getWebhookUrl();
+    const webhookUrl = await getWebhookUrl(hubCompanyId);
 
     try {
         const response = await fetch(webhookUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/pdf, application/json' // Explicitly accept PDF
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+                ...payload,
+                webhookUrl: undefined, // specific cleanup if needed, but safe to send
+                method: undefined
+            })
         });
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(`Erro n8n (${response.status}): ${errorText}`);
+            console.error('[WoodQuotationN8NService] ❌ Erro no N8N:', response.status, errorText);
+            throw new Error(`Erro no N8N (${response.status}): ${errorText}`);
         }
 
-        console.log('[WoodQuotationN8NService] ✅ Resposta recebida do N8N. Baixando Blob...');
-        
+        // Return blob directly from response
         const blob = await response.blob();
         
-        if (blob.type !== 'application/pdf') {
-             console.warn('[WoodQuotationN8NService] ⚠️ Tipo do blob recebido não é PDF:', blob.type);
+        if (blob.size < 100 && blob.type.includes('application/json')) {
+             // Suspiciously small, might be a JSON error despite 200 OK?
+             // Unlikely for n8n binary response but good sanity check if debugging
+             console.warn('[WoodQuotationN8NService] ⚠️ Blob pequeno ou JSON recebido ao invés de PDF.');
         }
 
         return blob;
 
     } catch (error) {
-        console.error('[WoodQuotationN8NService] ❌ Falha na geração remota:', error);
+        console.error('[WoodQuotationN8NService] ❌ Falha na geração remota (Direct):', error);
         throw error;
     }
 };
 
 /**
  * Sends a full data payload to n8n to generate a Preview Quote PDF.
- * Does not require the quote to be saved in the database.
+ * DIRECT CALL (No Proxy).
  */
-export const generatePreviewQuotePDF = async (quoteData: any): Promise<Blob> => {
-    console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PREVIEW PDF via N8N...', { customer: quoteData.customer?.name });
+export const generatePreviewQuotePDF = async (quoteData: any, hubCompanyId?: string): Promise<Blob> => {
+    console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PREVIEW PDF via N8N (Direct)...', { customer: quoteData.customer?.name });
 
-    const webhookUrl = await getWebhookUrl();
+    const webhookUrl = await getWebhookUrl(hubCompanyId);
     
     // Ensure is_preview is true
     const payload = {
@@ -89,25 +137,21 @@ export const generatePreviewQuotePDF = async (quoteData: any): Promise<Blob> => 
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/pdf, application/json'
             },
             body: JSON.stringify(payload)
         });
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(`Erro n8n (${response.status}): ${errorText}`);
+            console.error('[WoodQuotationN8NService] ❌ Erro no N8N (Preview):', response.status, errorText);
+            throw new Error(`Erro no N8N Preview (${response.status}): ${errorText}`);
         }
 
-        console.log('[WoodQuotationN8NService] ✅ Preview recebido do N8N.');
-        
-        const blob = await response.blob();
-        if (blob.type !== 'application/pdf') {
-             console.warn('[WoodQuotationN8NService] ⚠️ Tipo do blob recebido não é PDF:', blob.type);
-        }
-        return blob;
+        return await response.blob();
 
     } catch (error) {
-        console.error('[WoodQuotationN8NService] ❌ Falha na geração de preview:', error);
+        console.error('[WoodQuotationN8NService] ❌ Falha na geração de preview (Direct):', error);
         throw error;
     }
 };

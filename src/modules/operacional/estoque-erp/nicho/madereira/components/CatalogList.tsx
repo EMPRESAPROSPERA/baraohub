@@ -21,6 +21,7 @@ import {
 } from "@/core/ui/library/dropdown-menu";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { CatalogSettings, ColumnConfig, DEFAULT_COLUMNS } from "./CatalogSettings";
+import { PRODUCT_PROCESSING_TYPE_LABELS, type ProductProcessingType } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 
 interface CatalogItem {
   id: string;
@@ -33,7 +34,8 @@ interface CatalogItem {
   
   // New Fields
   material?: string; // Was wood_essence
-  finish?: string;   // Was processing_type
+  finish?: string;   // Legacy/Fallback
+  processing_type?: string;
   
   // Dimensions
   height?: number;
@@ -189,6 +191,9 @@ export function CatalogList({
           case 'length':
              displayLabel = "Comp.";
              break;
+          case 'processing_type':
+             displayLabel = "Processamento";
+             break;
           case 'planing_surcharge_percent':
              displayLabel = "Emparelhado";
              helpText = "Acréscimo para emparelhamento (%)";
@@ -281,8 +286,13 @@ export function CatalogList({
             return <div className="text-xs text-muted-foreground text-center">{product.width || '-'}</div>;
         case 'height':
             return <div className="text-xs text-muted-foreground text-center">{product.height || '-'}</div>;
-        case 'finish':
-            return <div className="text-xs text-muted-foreground">{product.finish || <div className="text-center">-</div>}</div>;
+        case 'processing_type':
+            // Fallback to 'finish' (legacy) if processing_type is empty
+            const displayValue = product.processing_type 
+              ? (PRODUCT_PROCESSING_TYPE_LABELS[product.processing_type as ProductProcessingType] || product.processing_type)
+              : product.finish;
+            
+            return <div className="text-xs text-muted-foreground">{displayValue || <div className="text-center">-</div>}</div>;
         case 'supplier_code':
              return <div className="text-xs text-muted-foreground">{product.supplier_code || <div className="text-center">-</div>}</div>;
         case 'ncm':
@@ -415,9 +425,9 @@ export function CatalogList({
                         </p>
                       )}
 
-                      {product.finish && (
+                      {(product.processing_type || product.finish) && (
                         <p className="text-xs text-muted-foreground col-span-2">
-                             <span className="font-semibold">Acab:</span> {product.finish}
+                             <span className="font-semibold">Proc:</span> {product.processing_type ? (PRODUCT_PROCESSING_TYPE_LABELS[product.processing_type as ProductProcessingType] || product.processing_type) : product.finish}
                         </p>
                       )}
                   </div>

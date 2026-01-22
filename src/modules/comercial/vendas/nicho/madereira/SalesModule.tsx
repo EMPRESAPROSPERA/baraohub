@@ -8,10 +8,11 @@ import { useWoodQuotes } from './hooks/useWoodQuotes';
 import { useFurnitureQuotes } from './hooks/useFurnitureQuotes';
 import { Button } from "@/core/ui/library/button";
 import { CardTitle } from "@/core/ui/library/card";
-import { WoodQuotationFormDialog } from './components/WoodQuotationFormDialog';
+import { SalesQuotationDialog } from './components/SalesQuotationDialog';
+
 import { SalesSettingsTab } from './components/SalesSettingsTab';
 import { PDFTemplatesManager } from './components/PDFTemplatesManager';
-import { Target, FileText, Settings, BarChart3, List, Settings2 } from "lucide-react";
+import { Target, FileText, Settings, BarChart3, List, Settings2, Loader2 } from "lucide-react";
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ModuleTabbedLayout } from '@/core/ui/Layout/ModuleTabbedLayout';
 import { ModuleListToolbar } from '@/core/ui/Layout/ModuleListToolbar'; 
@@ -51,11 +52,40 @@ export const SalesModule = () => {
   const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes();
   const { data: furnitureQuotes = [], isLoading: furnitureLoading, refetch: refetchFurniture } = useFurnitureQuotes();
   
-  const isFurniture = companyScopeData?.companyCode?.toUpperCase() === "MOVEIS";
-  const quotes = isFurniture ? furnitureQuotes : woodQuotes;
-  const quotesLoading = isFurniture ? furnitureLoading : woodLoading;
-  const refetch = isFurniture ? refetchFurniture : refetchWood;
+  // Niche Logic - STRICT
+  const companyCode = companyScopeData?.companyCode?.toUpperCase();
+  const isFurniture = companyCode === "MOVEIS";
+  const isWood = companyCode === "MADEIRAS";
   
+  // Define active context based on strict checks
+  // Se não for nenhum dos dois, array vazio (proteção contra vazamento)
+  const quotes = isFurniture ? furnitureQuotes : (isWood ? woodQuotes : []);
+  const quotesLoading = isFurniture ? furnitureLoading : (isWood ? woodLoading : false);
+  const refetch = isFurniture ? refetchFurniture : (isWood ? refetchWood : () => {});
+
+  // Show nothing or error if niche is unknown (and not loading)
+  // IMPORTANTE: Só mostrar erro se já carregou (isLoading false) e não identificou nicho
+  if (!isLoading && !isFurniture && !isWood) {
+      return (
+          <div className="flex h-full w-full items-center justify-center bg-background">
+              <div className="flex flex-col items-center gap-4 text-muted-foreground p-8 text-center max-w-md border rounded-lg bg-card shadow-sm">
+                  <div className="p-3 bg-muted rounded-full">
+                      <Settings2 className="h-8 w-8 text-muted-foreground/50" />
+                  </div>
+                  <div className="space-y-2">
+                       <h3 className="font-semibold text-lg text-foreground">Módulo Comercial Não Configurado</h3>
+                       <p className="text-sm">Esta empresa não possui um nicho de vendas definido (Móveis ou Madeiras) no sistema.</p>
+                  </div>
+                  
+                  <div className="text-xs bg-muted/50 p-2 rounded w-full border font-mono">
+                      Depuração:<br/>
+                      Company ID: {companyScopeData?.companyId || 'Desconhecido'}<br/>
+                      Company Code: {companyCode || 'N/A'}
+                  </div>
+              </div>
+          </div>
+      );
+  }
 
   // Calcular métricas em tempo real
   const metrics = React.useMemo(() => {
@@ -75,7 +105,14 @@ export const SalesModule = () => {
   }, [quotes]);
 
   if (isLoading) {
-    return <div>Carregando módulo de vendas...</div>;
+    return (
+      <div className="flex h-full w-full items-center justify-center">
+         <div className="flex flex-col items-center gap-2 text-muted-foreground">
+             <Loader2 className="h-8 w-8 animate-spin text-primary" />
+             <p>Carregando módulo de vendas...</p>
+         </div>
+      </div>
+    );
   }
 
   // Removed duplicate isFurniture declaration
@@ -232,15 +269,15 @@ export const SalesModule = () => {
           headerActions={headerAction}
        />
 
-      {/* Dialog Controlado pelo Pai para acessar via Toolbar */}
-      <WoodQuotationFormDialog 
-         open={isDialogOpen} 
-         onOpenChange={setIsDialogOpen} 
-         userCompany={companyScopeData?.companyId}
-         onSuccess={() => {
-              refetch(); // Atualiza a lista após criar
-              setIsDialogOpen(false);
-         }}
+      {/* Dialog Unificado para Madeira e Móveis */}
+      <SalesQuotationDialog 
+          open={isDialogOpen} 
+          onOpenChange={setIsDialogOpen} 
+          userCompany={companyScopeData?.companyId || ''}
+          onSuccess={() => {
+                refetch();
+                setIsDialogOpen(false);
+          }}
       />
     </div>
   );

@@ -34,7 +34,7 @@ export const DEFAULT_COLUMNS: ColumnConfig[] = [
   { id: 'length', label: 'Comp.', visible: false, width: '' },
   { id: 'width', label: 'Larg.', visible: false, width: '' },
   { id: 'height', label: 'Alt.', visible: false, width: '' },
-  { id: 'finish', label: 'Acabamento', visible: true, width: '' },
+  { id: 'processing_type', label: 'Tipo de Processamento', visible: true, width: '' },
   { id: 'supplier_code', label: 'Ref. Fornecedor', visible: true, width: '' },
   { id: 'ncm', label: 'NCM', visible: true, width: '' },
   { id: 'unit_of_measure', label: 'Unidade', visible: false, width: '60px' },
