@@ -9,12 +9,6 @@
 
 import { Moon, Sun, Monitor } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/core/ui/library/dropdown-menu";
 import { useTheme } from "@/core/ui/context/ThemeProvider";
 import { useEffect, useState } from "react";
 
@@ -26,6 +20,12 @@ export function ThemeSelector() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const cycleTheme = () => {
+    if (theme === 'light') setTheme('dark');
+    else if (theme === 'dark') setTheme('system');
+    else setTheme('light');
+  };
 
   const getIcon = () => {
     if (!mounted) return <Sun className="h-4 w-4" />;
@@ -46,10 +46,9 @@ export function ThemeSelector() {
   if (!mounted) {
     return (
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
-        className="glass-button"
-        aria-label="Selecionar tema"
+        className="bg-neutral-100 text-neutral-800 border-neutral-200 border"
         disabled
       >
         <Sun className="h-4 w-4 mr-2" />
@@ -59,45 +58,16 @@ export function ThemeSelector() {
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="glass-button hover:bg-primary/10 hover:border-primary/50 transition-all duration-200"
-          aria-label="Selecionar tema"
-        >
-          {getIcon()}
-          <span className="hidden sm:inline ml-2">{getLabel()}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuItem
-          onClick={() => setTheme('light')}
-          className="flex items-center gap-2 cursor-pointer"
-        >
-          <Sun className="h-4 w-4" />
-          <span>Claro</span>
-          {theme === 'light' && <span className="ml-auto text-primary">✓</span>}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme('dark')}
-          className="flex items-center gap-2 cursor-pointer"
-        >
-          <Moon className="h-4 w-4" />
-          <span>Escuro</span>
-          {theme === 'dark' && <span className="ml-auto text-primary">✓</span>}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme('system')}
-          className="flex items-center gap-2 cursor-pointer"
-        >
-          <Monitor className="h-4 w-4" />
-          <span>Sistema</span>
-          {theme === 'system' && <span className="ml-auto text-primary">✓</span>}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={cycleTheme}
+      className="bg-white dark:bg-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-600 text-neutral-800 dark:text-white border border-neutral-200 dark:border-neutral-600 transition-all duration-200 backdrop-blur-sm shadow-sm"
+      aria-label={`Alterar tema (Atual: ${getLabel()})`}
+    >
+      {getIcon()}
+      <span className="hidden sm:inline ml-2">{getLabel()}</span>
+    </Button>
   );
 }
 

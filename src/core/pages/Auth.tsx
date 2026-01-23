@@ -502,10 +502,11 @@ const Auth = () => {
                   <div className="flex justify-end">
                     <Button
                       type="button"
-                      variant="link"
-                      className="p-0 h-auto font-normal text-primary hover:text-primary-glow"
+                      variant="ghost"
+                      className="p-0 h-auto font-normal text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
                       onClick={() => setShowForgotPassword(true)}
                     >
+                      <Shield className="w-3.5 h-3.5" />
                       Esqueci minha senha
                     </Button>
                   </div>
