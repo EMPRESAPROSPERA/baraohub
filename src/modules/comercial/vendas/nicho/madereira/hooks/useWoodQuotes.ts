@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -27,6 +28,43 @@ export function useWoodQuotes() {
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
+  const queryClient = useQueryClient();
+
+  // Realtime subscription
+  useEffect(() => {
+    if (!userCompany) return;
+
+    const channel = supabase
+      .channel('public:mod_crm_proposals_wood')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLES.PROPOSALS,
+          filter: `quote_type=eq.wood`
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLES.PROPOSAL_ITEMS
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userCompany, userRole, queryClient]);
 
   return useQuery({
     queryKey: ["quotes", userCompany, userRole],

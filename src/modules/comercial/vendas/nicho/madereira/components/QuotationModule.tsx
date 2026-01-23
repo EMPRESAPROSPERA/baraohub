@@ -36,8 +36,11 @@ import {
   List,
   Target,
   Settings,
-  BarChart3
+  BarChart3,
+  CheckSquare,
+  Square
 } from 'lucide-react';
+import { Checkbox } from "@/core/ui/library/checkbox";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -164,6 +167,10 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { calculatePrice } = usePricingCalculation(companyData?.companyId || '');
+
+  // Batch Selection State
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isBatchActionLoading, setIsBatchActionLoading] = useState(false);
 
   const isVendedor = userRole === 'gerente_comercial' || userRole === 'colaborador';
 
@@ -498,6 +505,69 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
   };
 
+  /* -------------------------------------------------------------------------- */
+  /*                               BATCH ACTIONS                                */
+  /* -------------------------------------------------------------------------- */
+  
+  const handleToggleSelectAll = () => {
+    if (selectedIds.length === quotations.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(quotations.map(q => q.id));
+    }
+  };
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
+
+  const handleBatchDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Tem certeza que deseja excluir ${selectedIds.length} orçamentos?`)) return;
+
+    setIsBatchActionLoading(true);
+    try {
+      // 1. Delete Items
+      await supabase.from(TABLES.PROPOSAL_ITEMS).delete().in('quote_id', selectedIds);
+      // 2. Delete Proposals
+      const { error } = await supabase.from(TABLES.PROPOSALS).delete().in('id', selectedIds);
+      
+      if (error) throw error;
+      
+      toast({ title: "Sucesso", description: `${selectedIds.length} orçamentos excluídos.` });
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
+    } catch (err: any) {
+      toast({ title: "Erro", description: err.message, variant: "destructive" });
+    } finally {
+      setIsBatchActionLoading(false);
+    }
+  };
+
+  const handleBatchStatusChange = async (newStatus: string) => {
+    if (selectedIds.length === 0) return;
+    
+    setIsBatchActionLoading(true);
+    try {
+      const { error } = await supabase
+        .from(TABLES.PROPOSALS)
+        .update({ status: newStatus })
+        .in('id', selectedIds);
+      
+      if (error) throw error;
+      
+      toast({ title: "Sucesso", description: `Status de ${selectedIds.length} orçamentos atualizado.` });
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
+    } catch (err: any) {
+      toast({ title: "Erro", description: err.message, variant: "destructive" });
+    } finally {
+      setIsBatchActionLoading(false);
+    }
+  };
+
 const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
     try {
         if (!quotation.quote_items || quotation.quote_items.length === 0) {
@@ -717,6 +787,12 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
               <table className="relative w-full table-auto border-collapse text-sm">
                 <TableHeader className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b shadow-sm">
                 <TableRow>
+                  <TableHead className="w-[40px] border-r border-border/40 sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10 text-center">
+                    <Checkbox 
+                      checked={selectedIds.length === quotations.length && quotations.length > 0}
+                      onCheckedChange={handleToggleSelectAll}
+                    />
+                  </TableHead>
                   <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Número</TableHead>
                   <TableHead className="font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Cliente</TableHead>
                   <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Data</TableHead>
@@ -727,7 +803,20 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
               </TableHeader>
               <TableBody>
                 {quotations.map((quotation: any) => (
-                  <TableRow key={quotation.id} className="group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative">
+                  <TableRow 
+                    key={quotation.id} 
+                    className={cn(
+                      "group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative",
+                      selectedIds.includes(quotation.id) && "bg-primary/5 hover:bg-primary/10"
+                    )}
+                    onClick={() => handleToggleSelect(quotation.id)}
+                  >
+                    <TableCell className="border-r border-border/40 py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                      <Checkbox 
+                        checked={selectedIds.includes(quotation.id)}
+                        onCheckedChange={() => handleToggleSelect(quotation.id)}
+                      />
+                    </TableCell>
                     <TableCell className="font-mono font-medium border-r border-border/40 py-2.5 px-3">{quotation.number}</TableCell>
                     <TableCell className="border-r border-border/40 py-2.5 px-3">
                       <div className="flex flex-col">
@@ -809,6 +898,51 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
               </TableBody>
               </table>
             </ScrollArea>
+
+            {/* Batch Action Toolbar */}
+            {selectedIds.length > 0 && (
+              <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-[60] animate-in slide-in-from-bottom-4 duration-300">
+                <div className="flex items-center gap-3 bg-foreground text-background px-4 py-2 rounded-full shadow-2xl border border-background/20 backdrop-blur-xl">
+                  <span className="text-xs font-bold border-r border-background/20 pr-3 mr-1">
+                    {selectedIds.length} selecionado{selectedIds.length > 1 ? 's' : ''}
+                  </span>
+                  
+                  <div className="flex items-center gap-2">
+                    <Select onValueChange={handleBatchStatusChange} disabled={isBatchActionLoading}>
+                      <SelectTrigger className="h-8 bg-transparent border-background/20 text-background text-xs w-[140px] focus:ring-0">
+                        <SelectValue placeholder="Alterar Status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">Rascunho</SelectItem>
+                        <SelectItem value="sent">Enviado</SelectItem>
+                        <SelectItem value="approved">Aprovado</SelectItem>
+                        <SelectItem value="rejected">Rejeitado</SelectItem>
+                      </SelectContent>
+                    </Select>
+
+                    <Button 
+                      variant="destructive" 
+                      size="sm" 
+                      className="h-8 text-xs font-bold rounded-full"
+                      onClick={handleBatchDelete}
+                      disabled={isBatchActionLoading}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1" />
+                      Excluir
+                    </Button>
+
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-8 text-[10px] text-background hover:bg-background/10 rounded-full uppercase tracking-widest font-bold"
+                      onClick={() => setSelectedIds([])}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
 
           {/* Integrated Pagination Footer */}
           <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg">
