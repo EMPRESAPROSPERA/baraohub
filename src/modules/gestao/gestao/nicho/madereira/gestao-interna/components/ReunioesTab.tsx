@@ -84,70 +84,21 @@ export const ReunioesTab = () => {
         throw new Error('Empresa não identificada');
       }
 
-      console.log('[ReunioesTab] 🔍 Buscando usuários para company:', companyScopeData.companyId);
+      console.log('[ReunioesTab] 🔍 Buscando usuários para company (via RPC seguro):', companyScopeData.companyId);
 
-      // ✅ DIAGNÓSTICO: Verificar role atual do usuário antes da query
-      const { data: currentUserProfile } = await supabase
-        .from('core_profiles')
-        .select('role, email')
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
-        .single();
+      // ✅ SECURE RPC: Usar função segura que bypassa RLS de forma controlada
+      const { data, error } = await supabase
+        .rpc('get_company_users', { p_company_id: companyScopeData.companyId });
 
-      console.log('[ReunioesTab] 👤 Role atual do usuário:', currentUserProfile);
-
-      // ✅ CORRIGIDO: Fazer duas queries separadas pois não há FK entre core_user_companies e core_profiles
-      // Passo 1: Buscar user_ids vinculados à empresa
-      const { data: userCompanies, error: errorCompanies } = await supabase
-        .from('core_user_companies')
-        .select('user_id')
-        .eq('company_id', companyScopeData.companyId);
-
-      if (errorCompanies) {
-        console.error('[ReunioesTab] ❌ ERRO RLS em core_user_companies:', {
-          error: errorCompanies,
-          message: errorCompanies.message,
-          code: errorCompanies.code,
-          details: errorCompanies.details,
-          hint: errorCompanies.hint,
-          userRole: currentUserProfile?.role,
-          companyId: companyScopeData.companyId
-        });
-        throw errorCompanies;
+      if (error) {
+        console.error('[ReunioesTab] ❌ Erro na RPC get_company_users:', error);
+        throw error;
       }
 
-      const userIds = userCompanies?.map(uc => uc.user_id) || [];
-      console.log('[ReunioesTab] 📋 User IDs vinculados à empresa:', userIds.length, userIds);
+      console.log('[ReunioesTab] ✅ Usuários da empresa carregados:', data?.length || 0);
 
-      if (userIds.length === 0) {
-        console.warn('[ReunioesTab] ⚠️ Nenhum usuário vinculado à empresa');
-        return [];
-      }
-
-      // Passo 2: Buscar perfis dos usuários vinculados
-      const { data: profiles, error: errorProfiles } = await supabase
-        .from('core_profiles')
-        .select('user_id, first_name, last_name, email, role, status')
-        .in('user_id', userIds)
-        .eq('status', 'approved')
-        .order('first_name', { ascending: true });
-
-      if (errorProfiles) {
-        console.error('[ReunioesTab] ❌ ERRO RLS em core_profiles:', {
-          error: errorProfiles,
-          message: errorProfiles.message,
-          code: errorProfiles.code,
-          details: errorProfiles.details,
-          hint: errorProfiles.hint,
-          userRole: currentUserProfile?.role,
-          userIdsCount: userIds.length
-        });
-        throw errorProfiles;
-      }
-
-      const usuarios = profiles || [];
-      console.log('[ReunioesTab] ✅ Usuários da empresa carregados:', usuarios.length, usuarios);
-
-      return usuarios as UserProfile[];
+      // Mapear para interface UserProfile se necessário (RPC já retorna snake_case compatível)
+      return (data || []) as UserProfile[];
     },
     enabled: !!companyScopeData?.companyId && !isCompanyScopeLoading,
   });

@@ -183,17 +183,25 @@ const Configuracoes = () => {
   const { data: companies } = useQuery({
     queryKey: ['companies', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
-      let query = supabase.from('core_companies').select('*, name:trade_name');
+      // ✅ PADRÃO OURO: Utilizar RPC para garantir consistência com o resto do sistema
+      const { data, error } = await supabase.rpc('get_user_accessible_companies');
       
-      // Se for admin do grupo (não superadmin), mostrar apenas a empresa do usuário
-      if (isGroupAdmin && !isSuperAdmin && userProfile?.company_id) {
-        query = query.eq('id', userProfile.company_id);
+      if (error) {
+        console.error('Error fetching companies:', error);
+        throw error;
       }
       
-      const { data } = await query.order('name');
-      return data || [];
+      // Mapear para o formato esperado pelo componente
+      return (data || []).map((c: any) => ({
+        id: c.id,
+        code: c.code,
+        name: c.trade_name,
+        // Manter outros campos se existirem na RPC
+        ...c
+      }));
     },
-    enabled: isAdmin && !!userProfile
+    enabled: isAdmin && !!userProfile,
+    staleTime: 5 * 60 * 1000 // Cache por 5m para evitar flicker
   });
 
   // Removed aggressive redirect to prevent loops on refresh

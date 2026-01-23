@@ -82,20 +82,64 @@ serve(async (req) => {
     
     console.log('[AUTH] ✅ Usuário autenticado com sucesso:', user.id, '| Email:', user.email);
 
-    // Buscar company_id da tabela correta (core_user_companies)
-    const { data: userCompany, error: companyError } = await supabaseClient
-      .from('core_user_companies')
-      .select('company_id')
-      .eq('user_id', user.id)
-      .eq('is_default', true)
-      .single();
+    // ✅ CORE LOGIC: Buscar empresa do usuário de forma segura (compatível com Superadmin)
+    let finalCompanyId = null;
 
-    if (companyError || !userCompany) {
-      console.error('[COMPANY] Erro ao buscar empresa do usuário:', companyError);
-      throw new Error('Empresa do usuário não encontrada');
+    // 1. Tentar buscar via RPC de empresa atual (Padrão Ouro)
+    // Nota: Como estamos em Edge Function sem RPC client typed, fazemos via call normal
+    const { data: rpcCompanyId, error: rpcError } = await supabaseClient
+      .rpc('get_current_user_company_id');
+
+    if (rpcCompanyId) {
+      finalCompanyId = rpcCompanyId;
+      console.log('[COMPANY] Empresa detectada via RPC:', finalCompanyId);
+    } else {
+      // 2. Fallback: Se for Superadmin/Admin sem default, pegar a primeira empresa do sistema
+      // Verificar role
+      const { data: profile } = await supabaseClient
+        .from('core_profiles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+
+      if (profile?.role === 'superadmin' || profile?.role === 'admin' || profile?.role === 'admin_grupo') {
+        console.log('[COMPANY] Usuário é Admin/Superadmin sem default. Buscando primeira empresa disponível...');
+        const { data: firstCompany } = await supabaseClient
+          .from('core_hub_companies')
+          .select('id')
+          .eq('status', 'active')
+          .limit(1)
+          .single();
+          
+        if (firstCompany) {
+          finalCompanyId = firstCompany.id;
+        }
+      }
     }
 
-    console.log('[COMPANY] Empresa do usuário:', userCompany.company_id);
+    // 3. Última tentativa: buscar vínculo direto (Legado)
+    if (!finalCompanyId) {
+      const { data: userCompany } = await supabaseClient
+        .from('core_user_companies')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .eq('is_default', true)
+        .maybeSingle(); // maybeSingle para não estourar erro
+
+      if (userCompany) {
+        finalCompanyId = userCompany.company_id;
+      }
+    }
+
+    if (!finalCompanyId) {
+      console.error('[COMPANY] Falha crítica: Nenhuma empresa identificada para o usuário');
+      throw new Error('Empresa do usuário não identificada. Entre em contato com o suporte.');
+    }
+
+    console.log('[COMPANY] Contexto definido:', finalCompanyId);
+    
+    // Mock userCompany object for compatibility with rest of code
+    const userCompany = { company_id: finalCompanyId };
 
     console.log('Gerando criativo com IA...');
 

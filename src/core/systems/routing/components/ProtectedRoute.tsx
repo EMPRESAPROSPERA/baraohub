@@ -120,8 +120,14 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   // Não autenticado ou não autorizado
   if (!user || !isAuthorized) {
-    // Redirect to auth page with return url
-    return <Navigate to="/auth" state={{ from: location }} replace />;
+    // Tentar preservar a empresa na URL de retorno
+    const path = location.pathname.toLowerCase();
+    let redirectPath = '/auth';
+    
+    if (path.includes('moveis')) redirectPath = '/auth/moveis';
+    else if (path.includes('madeiras')) redirectPath = '/auth/madeiras';
+
+    return <Navigate to={redirectPath} state={{ from: location }} replace />;
   }
 
   return <>{children}</>;

@@ -32,21 +32,19 @@ const Auth = () => {
 
   // Detectar empresa pela URL ou localStorage
   useEffect(() => {
-    // Verificar se é uma rota específica de empresa
-    const pathSegments = location.pathname.split('/');
-    const companyPath = pathSegments[2]; // /auth/moveis ou /auth/madeiras
-    
+    // Verificar se é uma rota específica de empresa de forma robusta
+    const path = location.pathname.toLowerCase();
     let companyCode = '';
     
-    if (companyPath === 'moveis') {
+    if (path.includes('/moveis')) {
       companyCode = 'MOVEIS';
-      console.log('🏢 Rota específica detectada: /auth/moveis');
-    } else if (companyPath === 'madeiras') {
+      console.log('🏢 [Auth] Rota /moveis detectada');
+    } else if (path.includes('/madeiras')) {
       companyCode = 'MADEIRAS';
-      console.log('🏢 Rota específica detectada: /auth/madeiras');
+      console.log('🏢 [Auth] Rota /madeiras detectada');
     } else {
       // Rota genérica /auth - remover qualquer tema de empresa
-      console.log('⚪ Rota genérica /auth - modo neutro');
+      console.log('⚪ [Auth] Rota genérica - modo neutro');
       document.documentElement.removeAttribute('data-company');
       localStorage.removeItem('selected_company');
       setSelectedCompany('');
@@ -84,12 +82,29 @@ const Auth = () => {
   const companyInfo = getCompanyInfo();
 
   useEffect(() => {
-    // Verificar se usuário já está autenticado
+    // Verificar se usuário já está autenticado de forma inteligente
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
-        navigate('/home');
-        return;
+        console.log('👤 [Auth] Sessão encontrada, validando perfil...');
+        
+        // Antes de redirecionar para /home, validar se o perfil está aprovado
+        const { data: profile } = await supabase
+          .from('core_profiles')
+          .select('status, role')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+
+        if (profile && (profile.role === 'superadmin' || profile.status === 'approved')) {
+          console.log('✅ [Auth] Perfil aprovado, redirecionando para /home');
+          navigate('/home');
+          return;
+        } else {
+          console.warn('⚠️ [Auth] Perfil não aprovado ou não encontrado. Mantendo na tela de login.');
+          // Se não tem perfil mas tem sessão, algo está errado, mas mantemos aqui para o usuário ver
+        }
+      } else {
+        console.log('🎫 [Auth] Nenhuma sessão ativa encontrada.');
       }
     };
     
@@ -163,14 +178,33 @@ const Auth = () => {
       }
 
       // Buscar empresas do usuário para validação de acesso
-      const { data: userCompanies } = await supabase
-        .from('core_user_companies')
-        .select(`
-          company_id,
-          is_default,
-          core_companies!inner(id, trade_name, code)
-        `)
-        .eq('user_id', data.user?.id);
+      // Buscar empresas do usuário via RPC padronizada (Gold Standard)
+      const { data: accessibleCompanies, error: companiesError } = await supabase
+        .rpc('get_user_accessible_companies');
+
+      if (companiesError) {
+        console.error('Erro ao buscar empresas:', companiesError);
+        toast({
+          title: "Erro de acesso",
+          description: "Falha ao carregar empresas. Tente novamente.",
+          variant: "destructive",
+        });
+        await supabase.auth.signOut();
+        return;
+      }
+
+      // Mapear para o formato que o código abaixo espera (compatibilidade)
+      // O código original esperava um array de objetos { company_id, core_companies: { ... } }
+      // O RPC retorna { id, code, trade_name, is_default }
+      const userCompanies = (accessibleCompanies || []).map((c: any) => ({
+        company_id: c.id,
+        is_default: c.is_default,
+        core_companies: {
+          id: c.id,
+          trade_name: c.trade_name,
+          code: c.code
+        }
+      }));
 
       if (!userCompanies || userCompanies.length === 0) {
         toast({
@@ -239,9 +273,10 @@ const Auth = () => {
       // Navegar imediatamente sem aguardar
       navigate("/dashboard");
     } catch (error: any) {
+      console.error('Login error full details:', error);
       toast({
         title: "Erro no login",
-        description: error.message || "Verifique suas credenciais",
+        description: error.error_description || error.message || "Verifique suas credenciais",
         variant: "destructive",
       });
     } finally {

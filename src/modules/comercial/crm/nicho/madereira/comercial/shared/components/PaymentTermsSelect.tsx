@@ -8,11 +8,14 @@ import { Skeleton } from "@/core/ui/library/skeleton";
 interface PaymentTermsSelectProps {
   value: string; // This is the payment_rule_id (Payment Condition)
   onValueChange: (value: string) => void;
+  methodId?: string;
+  onMethodChange?: (methodId: string) => void;
   companyId: string | undefined;
 }
 
-export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentTermsSelectProps) => {
-  const [selectedMethodId, setSelectedMethodId] = useState<string>("");
+export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodChange, companyId }: PaymentTermsSelectProps) => {
+  const [internalMethodId, setInternalMethodId] = useState<string>("");
+  const selectedMethodId = methodId !== undefined ? methodId : internalMethodId;
 
   // 1. Fetch all active payment methods
   const { data: paymentMethods, isLoading: isLoadingMethods } = useQuery({
@@ -89,17 +92,27 @@ export const PaymentTermsSelect = ({ value, onValueChange, companyId }: PaymentT
     if (value && paymentConfigs && !selectedMethodId) {
       const config = paymentConfigs.find(c => c.payment_rule_id === value);
       if (config) {
-        setSelectedMethodId(config.payment_method_id);
+        if (methodId === undefined) {
+             setInternalMethodId(config.payment_method_id);
+        }
+        // If controlled, parent should handle deduction or we assume parent passed correct methodId
+        if (onMethodChange && methodId !== config.payment_method_id) {
+             onMethodChange(config.payment_method_id);
+        }
       }
     }
-  }, [value, paymentConfigs, selectedMethodId]);
+  }, [value, paymentConfigs, selectedMethodId, methodId, onMethodChange]);
 
-  const handleMethodChange = (methodId: string) => {
-    setSelectedMethodId(methodId);
+  const handleMethodChange = (newMethodId: string) => {
+    if (methodId === undefined) {
+        setInternalMethodId(newMethodId);
+    }
+    onMethodChange?.(newMethodId);
+    
     // Clear the selected rule when the method changes, 
     // unless the current rule is valid for the new method (rare but possible)
     const isValidForNewMethod = paymentConfigs?.some(
-      c => c.payment_method_id === methodId && c.payment_rule_id === value
+      c => c.payment_method_id === newMethodId && c.payment_rule_id === value
     );
     if (!isValidForNewMethod) {
       onValueChange("");

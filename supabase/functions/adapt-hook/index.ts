@@ -34,23 +34,57 @@ serve(async (req) => {
 
     if (!user) throw new Error('Usuário não autenticado');
 
-    // Buscar empresa do usuário através de core_user_companies
-    const { data: userCompany, error: userCompanyError } = await supabaseClient
-      .from('core_user_companies')
-      .select('company_id')
-      .eq('user_id', user.id)
-      .eq('is_default', true)
-      .single();
+    // ✅ CORE LOGIC: Resolução de Empresa Consistente (RPC > Admin > Vínculo)
+    let targetCompanyId = null;
 
-    if (userCompanyError || !userCompany) {
-      console.error('Erro ao buscar empresa do usuário:', userCompanyError);
+    // 1. Tentar obter via RPC de contexto (Ideal)
+    const { data: rpcId } = await supabaseClient.rpc('get_current_user_company_id');
+    if (rpcId) targetCompanyId = rpcId;
+
+    // 2. Se falhar e for admin, pegar primeira empresa (Fallback Superadmin)
+    if (!targetCompanyId) {
+      const { data: profile } = await supabaseClient
+        .from('core_profiles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (['superadmin', 'admin', 'admin_grupo'].includes(profile?.role || '')) {
+         const { data: anyCompany } = await supabaseClient
+          .from('core_hub_companies')
+          .select('id')
+          .eq('status', 'active')
+          .limit(1)
+          .single();
+          
+         if (anyCompany) targetCompanyId = anyCompany.id;
+      }
+    }
+
+    // 3. Fallback legado: Tabela de vínculos
+    if (!targetCompanyId) {
+      const { data: linkCompany } = await supabaseClient
+        .from('core_user_companies')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .eq('is_default', true)
+        .maybeSingle();
+        
+      if (linkCompany) targetCompanyId = linkCompany.company_id;
+    }
+
+    if (!targetCompanyId) {
+      console.error('Falha: Empresa não identificada para usuário', user.id);
       return new Response(
         JSON.stringify({ 
-          error: 'Não foi possível identificar sua empresa. Tente novamente em alguns instantes.' 
+          error: 'Não foi possível identificar sua empresa. Verifique suas permissões.' 
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
       );
     }
+    
+    // Objeto de compatibilidade
+    const userCompany = { company_id: targetCompanyId };
 
     // Buscar informações da empresa para personalizar
     const { data: companyData, error: companyError } = await supabaseClient

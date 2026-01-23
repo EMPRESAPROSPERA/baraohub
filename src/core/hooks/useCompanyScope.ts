@@ -7,8 +7,17 @@
  * 
  * Ver documentação completa: DATABASE_SYSTEMS.md
  */
+/**
+ * UPDATED: 2025-10-27 - Sistema NOVO (core_companies)
+ * 
+ * ✅ USA: core_companies (sistema novo multi-tenant)
+ * ✅ USA: core_profiles.role (enum direto)
+ * ⚠️ ANTIGO: companies (tabela legado - DEPRECATED)
+ * 
+ * Ver documentação completa: DATABASE_SYSTEMS.md
+ */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/core/lib/supabase";
 import { syncUserCompany, ensureCompanySync, notifyCompanyChange } from "@/core/utils/companySync";
 import { AccessLevel, ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
@@ -25,33 +34,47 @@ interface CompanyScopeData {
   companyCode?: string | null;
   role?: string;
   status?: string;
+  isImpersonating?: boolean;
 }
 
 export const useCompanyScope = () => {
+  const queryClient = useQueryClient();
 
-  // Estado local sincronizado com localStorage para persistência imediata (Evita Flicker)
+  // Estado local sincronizado com localStorage para persistência imediata
   const [overrideCompanyId, setOverrideCompanyId] = useState<string | null>(
     typeof window !== "undefined" ? localStorage.getItem("currentCompanyId") : null
   );
 
-  // NOVO: Persistir também o código para aplicar tema imediatamente
   const [overrideCompanyCode, setOverrideCompanyCode] = useState<string | null>(
     typeof window !== "undefined" ? localStorage.getItem("currentCompanyCode") : null
   );
 
-  // Aplicar tema IMEDIATAMENTE ao montar, se tiver código cacheado
+  // 🎭 IMPERSONATION STATES
+  const [impersonatedRole, setImpersonatedRole] = useState<string | null>(
+    typeof window !== "undefined" ? localStorage.getItem("impersonatedRole") : null
+  );
+  
+  const [impersonatedUserId, setImpersonatedUserId] = useState<string | null>(
+    typeof window !== "undefined" ? localStorage.getItem("impersonatedUserId") : null
+  );
+
+  // Aplicar tema IMEDIATAMENTE ao montar
   useEffect(() => {
     if (typeof window !== "undefined" && overrideCompanyCode) {
       document.documentElement.setAttribute('data-company', overrideCompanyCode);
     }
-  }, []); // Run once on mount
+  }, []);
 
-  // Sincronizar empresa ao montar o componente
+  // Sincronizar empresa ao montar
   useEffect(() => {
     const initSync = async () => {
+      // Se estiver impersonando, NÃO sincronizar (respeitar simulação)
+      if (localStorage.getItem("impersonatedUserId") || localStorage.getItem("impersonatedRole")) {
+        return;
+      }
+
       await ensureCompanySync();
       
-      // Recarregar override após sync
       const syncedId = localStorage.getItem("currentCompanyId");
       const syncedCode = localStorage.getItem("currentCompanyCode");
       
@@ -64,297 +87,244 @@ export const useCompanyScope = () => {
     };
     
     initSync();
-  }, []); // Executar apenas uma vez ao montar
+  }, []);
 
-  const userQuery = useQuery({
-    queryKey: ["user-company-profile"],
+  // 1. QUERY REAL USER (Security Source of Truth)
+  const realUserQuery = useQuery({
+    queryKey: ["real-user-profile"],
     queryFn: async () => {
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error("No authenticated user");
 
-      // Buscar perfil + empresa vinculada via função segura
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile } = await supabase
         .from("core_profiles")
-        .select("user_id, role, status")
+        .select("role")
         .eq("user_id", user.user.id)
         .maybeSingle();
-      
-      if (profileError) {
-        console.error('[useCompanyScope] Erro ao buscar perfil:', profileError);
-        throw profileError;
-      }
 
-      // Buscar empresa padrão do usuário via funções RPC seguras
-      const { data: userCompanyId, error: companyError } = await supabase
-        .rpc('get_current_user_company_id');
-      
-      const { data: userCompanyCode, error: codeError } = await supabase
-        .rpc('get_current_user_company_code');
-
-      if (companyError) {
-        console.error('[useCompanyScope] ❌ Erro ao buscar company_id:', companyError);
-      }
-      if (codeError) {
-        console.error('[useCompanyScope] ❌ Erro ao buscar company_code:', codeError);
-      }
-      
       return {
-        userId: user.user.id,
-        companyId: userCompanyId || null,
-        companyCode: userCompanyCode || null,
-        role: profile?.role as string | undefined,
-        status: profile?.status as string | undefined,
-      } as CompanyScopeData;
+        id: user.user.id,
+        role: profile?.role
+      };
     },
-    staleTime: 5 * 60 * 1000, // 5 minutos de cache
-    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
   });
 
-  // Buscar role do core_profiles (fonte de verdade)
-  const userRolesQuery = useQuery({
-    queryKey: ["user-roles", userQuery.data?.userId],
+  const isRealAdmin = useMemo(() => {
+    if (!realUserQuery.data?.role) return false;
+    const level = ROLE_TO_LEVEL[realUserQuery.data.role.toLowerCase()] ?? 99;
+    return level <= AccessLevel.LEVEL_1;
+  }, [realUserQuery.data]);
+
+  // 2. QUERY CONTEXT DATA (Real OR Impersonated)
+  const contextQuery = useQuery({
+    queryKey: ["context-profile", impersonatedUserId, realUserQuery.data?.id],
     queryFn: async () => {
-      if (!userQuery.data?.userId) return [];
-      
-      if (!userQuery.data?.userId) return [];
-      
-      
-      // Buscar role do core_profiles
-      const { data, error } = await supabase
+      // Se tem userId simulado E somos admin, buscar dados do alvo
+      if (impersonatedUserId && isRealAdmin) {
+        console.log('[useCompanyScope] 🎭 Loading Impersonated Profile:', impersonatedUserId);
+        
+        // Buscar perfil do alvo
+        const { data: targetProfile, error } = await supabase
+          .from("core_profiles")
+          .select("user_id, role, status")
+          .eq("user_id", impersonatedUserId)
+          .single();
+          
+        if (error) throw error;
+        
+        // Buscar empresas do alvo (usando RPC Admin)
+        const { data: targetCompanies, error: companiesError } = await supabase
+          .rpc('admin_get_user_accessible_companies', { target_user_id: impersonatedUserId });
+
+        if (companiesError) throw companiesError;
+
+        return {
+          userId: targetProfile.user_id,
+          role: targetProfile.role,
+          status: targetProfile.status,
+          companies: (targetCompanies || []).map((c: any) => ({
+            id: c.id,
+            name: c.trade_name || 'Sem nome',
+            code: c.code
+          })),
+          defaultCompanyId: targetCompanies?.[0]?.id || null, // Fallback safe
+          defaultCompanyCode: targetCompanies?.[0]?.code || null,
+          isImpersonating: true
+        };
+      }
+
+      // Senão, comportamento normal (Real User)
+      const userId = realUserQuery.data?.id;
+      if (!userId) throw new Error("No user");
+
+      const { data: profile } = await supabase
         .from("core_profiles")
-        .select("role, role_id")
-        .eq("user_id", userQuery.data.userId)
+        .select("user_id, role, status")
+        .eq("user_id", userId)
         .maybeSingle();
+
+      // Buscar empresas normais
+      const { data: myCompanies } = await supabase.rpc("get_user_accessible_companies");
       
-      if (error) {
-        console.error('[useCompanyScope] ❌ Erro ao buscar profile:', error);
-        throw error;
-      }
-      
-      if (!data || !data.role) {
-        return [];
-      }
-      
-      // Retornar role como array (pode ser string do enum ou buscar da role_id)
-      const roleName = data.role;
-      return [roleName];
+      const { data: defaultId } = await supabase.rpc('get_current_user_company_id');
+      const { data: defaultCode } = await supabase.rpc('get_current_user_company_code');
+
+      return {
+        userId: userId,
+        role: profile?.role,
+        status: profile?.status,
+        companies: (myCompanies || []).map((c: any) => ({
+          id: c.id,
+          name: c.trade_name || 'Sem nome',
+          code: c.code
+        })),
+        defaultCompanyId: defaultId,
+        defaultCompanyCode: defaultCode,
+        isImpersonating: false
+      };
     },
-    enabled: !!userQuery.data?.userId,
-    staleTime: 10 * 60 * 1000, // 10 minutos
-    refetchOnWindowFocus: false,
+    enabled: !!realUserQuery.data?.id,
+    staleTime: 2 * 60 * 1000, 
   });
 
-  const isAdmin = useMemo(
-    () => {
-      // Se ainda está carregando, retornar false para evitar alternância
-      if (userRolesQuery.isLoading || !userQuery.data?.userId) {
-        return false;
-      }
-      
-      const roles = userRolesQuery.data || [];
-      
-      const hasAdminRole = roles.some(role => {
-        const level = ROLE_TO_LEVEL[role?.toLowerCase()] ?? 99; // 99 = sem acesso
-        return level <= AccessLevel.LEVEL_1; // 0 (SuperAdmin) ou 1 (Admin)
-      });
-      
-      return hasAdminRole;
-    },
-    [userRolesQuery.data, userRolesQuery.isLoading, userQuery.data?.userId]
-  );
 
-  const companiesQuery = useQuery<{ id: string; name: string; code: string | null }[]>({
-    queryKey: ["companies-list"],
-    queryFn: async () => {
-      
-      const { data, error } = await supabase
-        .from("core_hub_companies") // Utilizando tabela legado para manter compatibilidade de ID com dados existentes
-        .select("id, trade_name, legal_name, code")
-        .order("trade_name");
-      
-      if (error) {
-        console.error('[useCompanyScope] ❌ Erro ao buscar empresas:', error);
-        throw error;
-      }
-      
-      // Mapear para formato esperado
-      const companies = (data || []).map(c => ({
-        id: c.id,
-        name: c.trade_name || c.legal_name || 'Sem nome',
-        code: c.code
-      }));
-      
-      return companies;
-    },
-    // Buscar empresas sempre que tiver userId (filtraremos no retorno)
-    enabled: !!userQuery.data?.userId && !userRolesQuery.isLoading,
-    staleTime: 10 * 60 * 1000, // 10 minutos de cache
-    refetchOnWindowFocus: false,
-  });
+  // 3. RESOLVER EFFECTIVE ID E ROLE
+  const effectiveRole = useMemo(() => {
+    // Se override de role manual (Modo Cargo)
+    if (impersonatedRole && isRealAdmin && !impersonatedUserId) {
+      return impersonatedRole;
+    }
+    // Se modo usuário, vem do contextQuery
+    return contextQuery.data?.role;
+  }, [impersonatedRole, isRealAdmin, impersonatedUserId, contextQuery.data?.role]);
+
+  const companiesList = useMemo(() => {
+    return contextQuery.data?.companies || [];
+  }, [contextQuery.data]);
 
   const effectiveCompanyId = useMemo(() => {
-    // ⚡ OPTIMISTIC: Se tiver override local e estiver carregando, usar ele para evitar flicker
-    if (userRolesQuery.isLoading || companiesQuery.isLoading) {
-       return overrideCompanyId || userQuery.data?.companyId || null;
-    }
+    // Se dados ainda carregando...
+    if (contextQuery.isLoading) return overrideCompanyId;
 
-    // Se admin com override, verificar se a empresa existe
-    if (isAdmin && overrideCompanyId) {
-      // CRÍTICO: Só validar se companies já carregou E TEM DADOS (evita limpar override prematuramente)
-      if (companiesQuery.data && companiesQuery.status === 'success' && companiesQuery.data.length > 0) {
-        const companyExists = companiesQuery.data.some(c => c.id === overrideCompanyId);
-        if (!companyExists) {
-          // Só limpa se a lista foi carregada com sucesso e a empresa não está nela
-          setOverrideCompanyId(null);
-          setOverrideCompanyCode(null);
-          return userQuery.data?.companyId ?? null;
-        }
-      }
-      // Retornar override mesmo se companies ainda estiver carregando
-      return overrideCompanyId;
-    }
-    
-    // 🔒 SEGURANÇA: Se não é admin, IGNORAR qualquer override em localStorage
-    // Sempre usar a empresa padrão do RPC (proteção contra tentativas de burlar o sistema)
-    // Só validar se já carregou tudo (evita falsos positivos durante loading)
-    if (!isAdmin && !userRolesQuery.isLoading && overrideCompanyId && overrideCompanyId !== userQuery.data?.companyId) {
-      
-      // Limpar override inválido
-      setOverrideCompanyId(null);
-      setOverrideCompanyCode(null);
-      localStorage.removeItem("currentCompanyId");
-      localStorage.removeItem("currentCompanyCode");
-    }
-    
-    return userQuery.data?.companyId ?? null;
-  }, [isAdmin, overrideCompanyId, userQuery.data?.companyId, companiesQuery.data, companiesQuery.status, userRolesQuery.isLoading, companiesQuery.isLoading]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    
+    // Se override manual existe...
     if (overrideCompanyId) {
-      localStorage.setItem("currentCompanyId", overrideCompanyId);
+      // Validar se permitido na lista (seja real ou simulada)
+      const exists = companiesList.some(c => c.id === overrideCompanyId);
+      if (exists) return overrideCompanyId;
       
-      // Disparar evento customizado para sincronizar outros componentes
-      window.dispatchEvent(new CustomEvent('companyChanged', { 
-        detail: { companyId: overrideCompanyId } 
-      }));
-    } else {
-      localStorage.removeItem("currentCompanyId");
-    }
-    
-    if (overrideCompanyCode) {
-      localStorage.setItem("currentCompanyCode", overrideCompanyCode);
-    } else {
-      localStorage.removeItem("currentCompanyCode");
+      // Se não existe na lista E não é Admin REAL (no modo simulação, somos o usuário), limpar
+      // Mas se eu sou Admin Real apenas "brincando" de role, talvez eu queira manter?
+      // Melhor segurança: Se estou simulando "Vendedor", e Vendedor não tem acesso a essa empresa, reseta.
+      if (impersonatedUserId || impersonatedRole) {
+         // Reset force se contexto não permitir
+         // Mas cuidado com o loading
+         if (companiesList.length > 0) return companiesList[0].id;
+      }
     }
 
-  }, [overrideCompanyId, overrideCompanyCode]);
+    return overrideCompanyId || contextQuery.data?.defaultCompanyId || companiesList[0]?.id || null;
+  }, [overrideCompanyId, contextQuery.data, companiesList, impersonatedUserId, impersonatedRole]);
 
-  // Escutar mudanças de empresa de outros componentes
+  // Sync effect
   useEffect(() => {
     if (typeof window === "undefined") return;
     
-    const handleCompanyChange = (event: CustomEvent) => {
-      const newCompanyId = event.detail.companyId;
-      
-      // Só atualizar se for diferente
-      if (newCompanyId !== overrideCompanyId) {
-        setOverrideCompanyId(newCompanyId);
-      }
-    };
-    
-    window.addEventListener('companyChanged', handleCompanyChange as EventListener);
-    
-    return () => {
-      window.removeEventListener('companyChanged', handleCompanyChange as EventListener);
-    };
-  }, [overrideCompanyId]);
+    if (effectiveCompanyId) {
+       // Only update local storage if it changed
+       if (localStorage.getItem("currentCompanyId") !== effectiveCompanyId) {
+         localStorage.setItem("currentCompanyId", effectiveCompanyId);
+         
+         const comp = companiesList.find(c => c.id === effectiveCompanyId);
+         if (comp?.code) {
+           localStorage.setItem("currentCompanyCode", comp.code);
+           document.documentElement.setAttribute('data-company', comp.code);
+           setOverrideCompanyCode(comp.code);
+         }
+         
+         window.dispatchEvent(new CustomEvent('companyChanged', { 
+            detail: { companyId: effectiveCompanyId } 
+         }));
+       }
+    }
+  }, [effectiveCompanyId, companiesList]);
 
-  // Estabilizar setCompanyId com useCallback para evitar re-renders
+  // FUNCTIONS to control Impersonation
+  const setImpersonation = useCallback((type: 'role' | 'user' | 'clear', value?: string) => {
+    if (!isRealAdmin) return;
+
+    if (type === 'clear') {
+      localStorage.removeItem("impersonatedRole");
+      localStorage.removeItem("impersonatedUserId");
+      setImpersonatedRole(null);
+      setImpersonatedUserId(null);
+      queryClient.invalidateQueries({ queryKey: ["context-profile"] });
+      return;
+    }
+
+    if (type === 'role' && value) {
+      localStorage.setItem("impersonatedRole", value);
+      localStorage.removeItem("impersonatedUserId"); // Mutual exclusive usually better
+      setImpersonatedRole(value);
+      setImpersonatedUserId(null);
+    }
+
+    if (type === 'user' && value) {
+      localStorage.setItem("impersonatedUserId", value);
+      localStorage.removeItem("impersonatedRole");
+      setImpersonatedUserId(value);
+      setImpersonatedRole(null);
+    }
+    
+    // Force refresh
+    queryClient.invalidateQueries({ queryKey: ["context-profile"] });
+    setTimeout(() => window.location.reload(), 100); // Reload to ensure clean slate for hooks
+  }, [isRealAdmin, queryClient]);
+
+  const isAdminEffective = useMemo(() => {
+    // O "isAdmin" retornado pro app deve refletir o role EFETIVO (simulado)
+    if (!effectiveRole) return false;
+    return (ROLE_TO_LEVEL[effectiveRole.toLowerCase()] ?? 99) <= AccessLevel.LEVEL_1;
+  }, [effectiveRole]);
+
   const setCompanyId = useCallback((id: string | null) => {
     setOverrideCompanyId(id);
-    
-    // Aplicar tema em tempo real ao trocar empresa (para admins)
     if (id) {
-      const selectedCompany = companiesQuery.data?.find((c) => c.id === id);
-      if (selectedCompany?.code) {
-        document.documentElement.setAttribute('data-company', selectedCompany.code);
-        // Persistir código para proxima sessão
-        setOverrideCompanyCode(selectedCompany.code);
-        localStorage.setItem("currentCompanyCode", selectedCompany.code);
-        
-        // Notificar mudança usando sistema centralizado
-        notifyCompanyChange(id, selectedCompany.code);
-      }
+       const c = companiesList.find(x => x.id === id);
+       if (c?.code) {
+         setOverrideCompanyCode(c.code);
+         localStorage.setItem("currentCompanyId", id);
+         localStorage.setItem("currentCompanyCode", c.code);
+         document.documentElement.setAttribute('data-company', c.code);
+         notifyCompanyChange(id, c.code);
+       }
     } else {
-      document.documentElement.removeAttribute('data-company');
-      localStorage.removeItem("currentCompanyId");
-      localStorage.removeItem("currentCompanyCode");
-      setOverrideCompanyCode(null);
+       localStorage.removeItem("currentCompanyId");
+       localStorage.removeItem("currentCompanyCode");
     }
-  }, [companiesQuery.data]);
+  }, [companiesList]);
 
-  // Get company code for effective company
   const effectiveCompanyCode = useMemo(() => {
-    
-    // ⚡ OPTIMISTIC: Retornar código do cache enquanto carrega
-    if (overrideCompanyCode && (userRolesQuery.isLoading || companiesQuery.isLoading)) {
-      return overrideCompanyCode;
-    }
+     return companiesList.find(c => c.id === effectiveCompanyId)?.code || 
+            contextQuery.data?.defaultCompanyCode ||
+            null;
+  }, [effectiveCompanyId, companiesList, contextQuery.data]);
 
-    if (isAdmin && overrideCompanyId) {
-      const foundCompany = companiesQuery.data?.find(c => c.id === overrideCompanyId);
-      return foundCompany?.code ?? overrideCompanyCode ?? null; // Fallback para cache se query falhar
-    }
-    
-    return userQuery.data?.companyCode ?? null;
-  }, [isAdmin, overrideCompanyId, companiesQuery.data, userQuery.data?.companyCode, overrideCompanyCode, userRolesQuery.isLoading, companiesQuery.isLoading]);
-
-  // Aplicar tema automaticamente quando o código da empresa mudar
-  useEffect(() => {
-    if (effectiveCompanyCode) {
-      document.documentElement.setAttribute('data-company', effectiveCompanyCode);
-    } else {
-      // document.documentElement.removeAttribute('data-company'); // Não remover agressivamente para evitar flash
-    }
-  }, [effectiveCompanyCode]);
-
-  // Flag indicando se o scope está completamente carregado
-  const isCompanyScopeReady = useMemo(() => {
-    // Pronto se não estiver carregando e tivermos dados do usuário
-    const ready = !userQuery.isLoading 
-      && !userRolesQuery.isLoading 
-      && !!userQuery.data?.userId;
-    
-    return ready;
-  }, [userQuery.isLoading, userRolesQuery.isLoading, userQuery.data?.userId, effectiveCompanyId]);
-
-  const returnData = useMemo(() => ({
+  return {
     data: {
-      userId: userQuery.data?.userId || "",
+      userId: contextQuery.data?.userId || realUserQuery.data?.id || "",
       companyId: effectiveCompanyId,
       companyCode: effectiveCompanyCode,
-      role: userQuery.data?.role,
-      status: userQuery.data?.status,
+      role: effectiveRole,
+      status: contextQuery.data?.status,
+      isImpersonating: !!(impersonatedRole || impersonatedUserId)
     },
-    isLoading: userQuery.isLoading || companiesQuery.isLoading || userRolesQuery.isLoading,
-    isCompanyScopeReady,
-    isAdmin,
-    companies: (companiesQuery.data || []) as CompanyOption[],
+    isLoading: contextQuery.isLoading || realUserQuery.isLoading,
+    isCompanyScopeReady: !contextQuery.isLoading && !!effectiveRole,
+    isAdmin: isAdminEffective,
+    isRealAdmin, // Expose for UI controls
+    companies: companiesList,
     setCompanyId,
-  }), [
-    userQuery.data, 
-    effectiveCompanyId, 
-    effectiveCompanyCode, 
-    userQuery.isLoading, 
-    companiesQuery.isLoading, 
-    userRolesQuery.isLoading, 
-    isCompanyScopeReady, 
-    isAdmin, 
-    companiesQuery.data, 
-    setCompanyId
-  ]);
-
-  return returnData;
+    setImpersonation // Expose control
+  };
 };

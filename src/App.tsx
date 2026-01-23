@@ -18,6 +18,7 @@ import { ActiveInstanceProvider } from "@/integrations/evolution";
 import { SidebarPreferenceProvider } from "@/core/hooks/useSidebarPreference";
 import { ThemeEngine } from "@/core/systems/theme/ThemeEngine";
 import ThemeSettings from "@/core/pages/admin/ThemeSettings";
+import { ImpersonationControls } from "@/core/components/ImpersonationControls";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -471,6 +472,7 @@ const App = () => {
                   </Routes>
                 </Suspense>
               </BrowserRouter>
+              <ImpersonationControls />
             </TooltipProvider>
           </ThemeProvider>
           </SidebarPreferenceProvider>

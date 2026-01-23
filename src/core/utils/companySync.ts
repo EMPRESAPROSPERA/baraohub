@@ -11,8 +11,9 @@ import { BusinessType } from "@/core/feature-flags/types";
 
 const STORAGE_KEYS = {
   COMPANY_ID: 'currentCompanyId',
-  COMPANY_CODE: 'selected_company',
-  LAST_SYNC: 'company_last_sync',
+  COMPANY_CODE: 'selected_company', // Legacy (Auth)
+  CURRENT_COMPANY_CODE: 'currentCompanyCode', // Modern (Scope)
+  LAST_SYNC: 'company_last_sync_v2',
 } as const;
 
 /**
@@ -46,7 +47,7 @@ export function clearCompanyStorage(): void {
 
 /**
  * Valida e sincroniza a empresa do usuário
- * Retorna a empresa correta baseada nas permissões RLS
+ * Retorna a empresa correta baseada nas permissões RLS (RPC Centralizada)
  */
 export async function syncUserCompany(): Promise<{
   companyId: string | null;
@@ -54,7 +55,7 @@ export async function syncUserCompany(): Promise<{
   isValid: boolean;
 }> {
   try {
-    console.log('[CompanySync] 🔄 Iniciando sincronização de empresa...');
+    console.log('[CompanySync] 🔄 Iniciando sincronização de empresa (Padrão Ouro)...');
     
     // 1. Buscar dados do usuário autenticado
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -65,15 +66,19 @@ export async function syncUserCompany(): Promise<{
       return { companyId: null, companyCode: null, isValid: false };
     }
 
-    // 2. Buscar empresa via RPC (fonte de verdade)
-    const { data: companyId, error: companyError } = await supabase
-      .rpc('get_current_user_company_id');
-    
-    const { data: companyCode, error: codeError } = await supabase
-      .rpc('get_current_user_company_code');
+    // 2. Buscar empresas acessíveis via RPC (Single Source of Truth)
+    const { data: accessibleCompanies, error: rpcError } = await supabase
+      .rpc('get_user_accessible_companies');
 
-    if (companyError || codeError) {
-      console.error('[CompanySync] ❌ Erro ao buscar empresa:', { companyError, codeError });
+    if (rpcError) {
+      console.error('[CompanySync] ❌ Erro ao buscar empresas acessíveis:', rpcError);
+      // Fallback seguro: tentar limpar e retornar falso
+      clearCompanyStorage();
+      return { companyId: null, companyCode: null, isValid: false };
+    }
+
+    if (!accessibleCompanies || accessibleCompanies.length === 0) {
+      console.warn('[CompanySync] ⚠️ Usuário não tem empresas acessíveis.');
       clearCompanyStorage();
       return { companyId: null, companyCode: null, isValid: false };
     }
@@ -82,85 +87,56 @@ export async function syncUserCompany(): Promise<{
     const storedCompanyId = localStorage.getItem(STORAGE_KEYS.COMPANY_ID);
     const storedCompanyCode = localStorage.getItem(STORAGE_KEYS.COMPANY_CODE);
 
-    // 4. Buscar role do usuário para saber se é admin
-    const { data: profile } = await supabase
-      .from('core_profiles')
-      .select('role')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    // Verificar se a empresa armazenada está na lista de permitidas
+    const storedCompany = accessibleCompanies.find((c: any) => c.id === storedCompanyId);
+    
+    let finalCompany: any = null;
 
-    // 🔑 Incluir 'admin' (core role do banco) além dos legacy roles
-    const isAdmin = profile?.role === 'superadmin' || profile?.role === 'admin_grupo' || profile?.role === 'admin';
-
-    // 5. Buscar todas as empresas do usuário para validar se o storedCompanyId é válido
-    const { data: userCompanies } = await supabase
-      .from('core_user_companies')
-      .select('company_id')
-      .eq('user_id', user.id);
-
-    const validCompanyIds = (userCompanies || []).map(uc => uc.company_id);
-    const storedCompanyIsValid = storedCompanyId && validCompanyIds.includes(storedCompanyId);
-
-    let finalCompanyId = companyId;
-    let finalCompanyCode = companyCode;
-
-    // 6. LÓGICA CORRIGIDA: Respeitar seleção do Hub para TODOS os usuários
-    // Se o storedCompanyId é válido (usuário tem acesso), NÃO sobrescrever
-    if (storedCompanyIsValid) {
-      console.log('[CompanySync] ✅ Empresa selecionada é válida, mantendo:', storedCompanyId);
-      finalCompanyId = storedCompanyId;
-      finalCompanyCode = storedCompanyCode || companyCode; // Fallback se o code não estiver no storage
-    } else if (storedCompanyId && !storedCompanyIsValid) {
-      // storedCompanyId existe mas é inválido - corrigir para default
-      console.warn('[CompanySync] ⚠️ Empresa selecionada inválida! Corrigindo para default.');
-      console.warn('[CompanySync] Storage:', storedCompanyId, '| Válidas:', validCompanyIds);
+    if (storedCompany) {
+      // ✅ Empresa do storage é válida!
+      console.log('[CompanySync] ✅ Empresa selecionada é válida:', storedCompany.trade_name);
+      finalCompany = storedCompany;
+    } else {
+      // ⚠️ Empresa inválida ou não selecionada -> Usar Default ou a Primeira
+      console.warn('[CompanySync] ⚠️ Seleção inválida ou ausente. Buscando default...');
       
-      if (companyId) {
-        localStorage.setItem(STORAGE_KEYS.COMPANY_ID, companyId);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.COMPANY_ID);
-      }
+      const defaultCompany = accessibleCompanies.find((c: any) => c.is_default);
+      finalCompany = defaultCompany || accessibleCompanies[0];
       
-      if (companyCode) {
-        localStorage.setItem(STORAGE_KEYS.COMPANY_CODE, companyCode);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.COMPANY_CODE);
-      }
-    } else if (!storedCompanyId) {
-      // Não tem seleção - usar default do RPC
-      console.log('[CompanySync] 📌 Sem seleção prévia, usando default:', companyId);
-      if (companyId) {
-        localStorage.setItem(STORAGE_KEYS.COMPANY_ID, companyId);
-      }
-      if (companyCode) {
-        localStorage.setItem(STORAGE_KEYS.COMPANY_CODE, companyCode);
+      console.log('[CompanySync] 📌 Definindo empresa padrão:', finalCompany.trade_name);
+      
+      // Atualizar Storage com a nova empresa válida
+      localStorage.setItem(STORAGE_KEYS.COMPANY_ID, finalCompany.id);
+      if (finalCompany.code) {
+        localStorage.setItem(STORAGE_KEYS.COMPANY_CODE, finalCompany.code);
+        localStorage.setItem(STORAGE_KEYS.CURRENT_COMPANY_CODE, finalCompany.code);
       }
     }
 
-    // 6. Atualizar timestamp de última sincronização
+    // 4. Garantir consistência do código
+    const finalCompanyCode = finalCompany.code || storedCompanyCode;
+
+    // 5. Atualizar timestamp
     localStorage.setItem(STORAGE_KEYS.LAST_SYNC, Date.now().toString());
 
-    // 7. 🚀 Sincronizar FeatureFlags
+    // 6. Atualizar FeatureFlags
     const businessType = getBusinessTypeFromCode(finalCompanyCode);
-    console.log('[CompanySync] 🔄 Atualizando BusinessType:', businessType);
     featureFlagService.setBusinessType(businessType);
 
     console.log('[CompanySync] ✅ Sincronização completa:', {
-      companyId: finalCompanyId,
+      companyId: finalCompany.id,
       companyCode: finalCompanyCode,
-      isAdmin,
-      wasInconsistent: storedCompanyId !== finalCompanyId,
       businessType
     });
 
     return {
-      companyId: finalCompanyId || null,
-      companyCode: finalCompanyCode || null,
+      companyId: finalCompany.id,
+      companyCode: finalCompanyCode,
       isValid: true
     };
 
   } catch (error) {
-    console.error('[CompanySync] ❌ Erro na sincronização:', error);
+    console.error('[CompanySync] ❌ Erro não tratado na sincronização:', error);
     clearCompanyStorage();
     return { companyId: null, companyCode: null, isValid: false };
   }
@@ -205,6 +181,7 @@ export function notifyCompanyChange(companyId: string, companyCode: string | nul
   localStorage.setItem(STORAGE_KEYS.COMPANY_ID, companyId);
   if (companyCode) {
     localStorage.setItem(STORAGE_KEYS.COMPANY_CODE, companyCode);
+    localStorage.setItem(STORAGE_KEYS.CURRENT_COMPANY_CODE, companyCode);
   }
   localStorage.setItem(STORAGE_KEYS.LAST_SYNC, Date.now().toString());
 }

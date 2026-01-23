@@ -127,14 +127,11 @@ export const useCreateMarketingCampaign = () => {
       // Buscar company_id do usuário se não foi fornecido
       let companyId = campaign.company_id;
       if (!companyId) {
-        const { data: userCompany } = await supabase
-          .from('core_user_companies')
-          .select('company_id')
-          .eq('user_id', user.id)
-          .single();
+        // ✅ PADRÃO OURO: Usar RPC para obter empresa padrão do contexto atual
+        const { data: userCompanyId } = await supabase.rpc('get_current_user_company_id');
         
-        if (userCompany) {
-          companyId = userCompany.company_id;
+        if (userCompanyId) {
+          companyId = userCompanyId;
         }
       }
 

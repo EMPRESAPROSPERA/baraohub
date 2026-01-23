@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -111,6 +111,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  
+  // Matrix Local State
+  // Stores IDs of active method-rule pairs like "methodId|ruleId"
+  const [matrixState, setMatrixState] = useState<Set<string>>(new Set());
+  const [hasChanges, setHasChanges] = useState(false);
 
   // 🔒 Forçando filtro apenas pela empresa atual para evitar confusão no UI
   // O usuário relatou ver dados misturados (Barao das Madeiras + Moveis), então vamos isolar o escopo.
@@ -264,6 +269,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     enabled: !!companyId
   });
 
+  // Sync Matrix State when data loads
+  useEffect(() => {
+    if (paymentConfigs && !hasChanges && matrixState.size === 0 && paymentConfigs.length > 0) {
+      const active = new Set<string>();
+      paymentConfigs.forEach((c: any) => {
+        if (c.is_active) {
+          active.add(`${c.payment_method_id}|${c.payment_rule_id}`);
+        }
+      });
+      setMatrixState(active);
+    }
+  }, [paymentConfigs, hasChanges, matrixState.size]);
+
+
   // Mutations
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
@@ -376,40 +395,43 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
-  const toggleConfigMutation = useMutation({
-    mutationFn: async ({ methodId, ruleId, isActive }: { methodId: string, ruleId: string, isActive: boolean }) => {
-      if (isActive) {
-        // Create link
-        const { error } = await supabase
-          .schema('mod_finance')
-          .from('payment_configurations')
-          .upsert({ 
-            hub_company_id: companyId,
-            payment_method_id: methodId,
-            payment_rule_id: ruleId,
-            is_active: true
-          }, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id' });
-        if (error) throw error;
-      } else {
-        // Delete link (orphaned configs are bad, deletion is cleaner than is_active=false for this matrix UI)
-        const { error } = await supabase
-          .schema('mod_finance')
-          .from('payment_configurations')
-          .delete()
-          .match({ 
-            hub_company_id: companyId,
-            payment_method_id: methodId,
-            payment_rule_id: ruleId
-          });
-        if (error) throw error;
-      }
+  const saveMatrixMutation = useMutation({
+    mutationFn: async () => {
+      const updates: any[] = [];
+      const now = new Date().toISOString();
+      
+      // Iterate all combinations
+      paymentMethods.forEach((method: any) => {
+        paymentRules.forEach((rule: any) => {
+           const key = `${method.id}|${rule.id}`;
+           const isActive = matrixState.has(key);
+           
+           updates.push({
+             hub_company_id: companyId,
+             payment_method_id: method.id,
+             payment_rule_id: rule.id,
+             is_active: isActive,
+             created_at: now // Upsert needs this? Or trigger handles it. Just in case.
+           });
+        });
+      });
+
+      // Split into chunks if too big? For now 10x10=100 is fine.
+      // Upsert all
+      const { error } = await supabase
+        .schema('mod_finance')
+        .from('payment_configurations')
+        .upsert(updates, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id' });
+        
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payment-configs'] });
-      // Invalidate the public view cache too if possible, otherwise frontend might stale
-      queryClient.invalidateQueries({ queryKey: ['payment-conditions'] }); 
+      queryClient.invalidateQueries({ queryKey: ['payment-conditions'] });
+      setHasChanges(false);
+      toast({ title: "Matriz salva com sucesso!" });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: any) => toast({ title: "Erro ao salvar matriz", description: e.message, variant: "destructive" })
   });
 
   const deleteRuleMutation = useMutation({
@@ -1411,50 +1433,85 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                    <Button variant="outline" onClick={() => setSelectedTab("condicoes-pagamento")}>Cadastrar Condições</Button>
                 </div>
               ) : (
-                <div className="overflow-x-auto border rounded-lg">
-                  <Table>
-                    <TableHeader className="bg-muted">
-                      <TableRow>
-                        <TableHead className="w-[200px] font-bold">Forma de Pagamento</TableHead>
-                        {paymentRules.map((rule: any) => (
-                          <TableHead key={rule.id} className="text-center min-w-[100px] font-bold">{rule.display_name || rule.name}</TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                       {paymentMethods.map((method: any) => (
-                         <TableRow key={method.id} className="hover:bg-muted/5">
-                           <TableCell className="font-medium flex items-center gap-2">
-                             {method.name}
-                           </TableCell>
-                           {paymentRules.map((rule: any) => {
-                             const isChecked = paymentConfigs.some((c: any) => 
-                               c.payment_method_id === method.id && 
-                               c.payment_rule_id === rule.id &&
-                               c.is_active
-                             );
-                             
-                             return (
-                               <TableCell key={rule.id} className="text-center p-0">
-                                 <div className="flex justify-center items-center h-12 w-full hover:bg-muted/10 cursor-pointer"
-                                      onClick={() => toggleConfigMutation.mutate({ 
-                                           methodId: method.id, 
-                                           ruleId: rule.id, 
-                                           isActive: !isChecked 
-                                      })}
-                                 >
-                                   <Checkbox 
-                                     checked={isChecked}
-                                     className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                   />
-                                 </div>
-                               </TableCell>
-                             );
-                           })}
-                         </TableRow>
-                       ))}
-                    </TableBody>
-                  </Table>
+                <div className="space-y-4">
+                    <div className="overflow-x-auto border rounded-lg">
+                      <Table>
+                        <TableHeader className="bg-muted">
+                          <TableRow>
+                            <TableHead className="w-[200px] font-bold">Forma de Pagamento</TableHead>
+                            {paymentRules.map((rule: any) => (
+                              <TableHead key={rule.id} className="text-center min-w-[100px] font-bold">{rule.display_name || rule.name}</TableHead>
+                            ))}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {paymentMethods.map((method: any) => (
+                            <TableRow key={method.id} className="hover:bg-muted/5">
+                              <TableCell className="font-medium flex items-center gap-2">
+                                {method.name}
+                              </TableCell>
+                              {paymentRules.map((rule: any) => {
+                                const key = `${method.id}|${rule.id}`;
+                                const isChecked = matrixState.has(key);
+                                
+                                return (
+                                  <TableCell key={rule.id} className="text-center p-0">
+                                    <div className="flex justify-center items-center h-12 w-full hover:bg-muted/10 cursor-pointer"
+                                          onClick={() => {
+                                            const newSet = new Set(matrixState);
+                                            if (newSet.has(key)) {
+                                              newSet.delete(key);
+                                            } else {
+                                              newSet.add(key);
+                                            }
+                                            setMatrixState(newSet);
+                                            setHasChanges(true);
+                                          }}
+                                    >
+                                      <Checkbox 
+                                        checked={isChecked}
+                                        className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                      />
+                                    </div>
+                                  </TableCell>
+                                );
+                              })}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+
+                    <div className="flex justify-end gap-2 bg-muted/20 p-4 rounded-lg border">
+                       {hasChanges && (
+                         <div className="flex items-center text-amber-600 text-sm mr-auto animate-pulse">
+                           <AlertTriangle className="h-4 w-4 mr-2" />
+                           Há alterações não salvas
+                         </div>
+                       )}
+                       <Button 
+                         variant="outline" 
+                         onClick={() => {
+                           // Reset to server state
+                           const active = new Set<string>();
+                           paymentConfigs.forEach((c: any) => {
+                             if (c.is_active) active.add(`${c.payment_method_id}|${c.payment_rule_id}`);
+                           });
+                           setMatrixState(active);
+                           setHasChanges(false);
+                         }}
+                         disabled={!hasChanges || saveMatrixMutation.isPending}
+                       >
+                         Cancelar
+                       </Button>
+                       <Button 
+                         onClick={() => saveMatrixMutation.mutate()} 
+                         disabled={!hasChanges || saveMatrixMutation.isPending}
+                         className={hasChanges ? "animate-in zoom-in-50 duration-300" : ""}
+                       >
+                         {saveMatrixMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                       </Button>
+                    </div>
                 </div>
               )}
             </CardContent>
