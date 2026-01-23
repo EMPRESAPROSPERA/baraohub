@@ -65,6 +65,10 @@ export interface DynamicSidebarProps {
   showLoading?: boolean;
   /** Classe CSS adicional */
   className?: string;
+  /** Comportamento de colapso do sidebar */
+  collapsible?: "offcanvas" | "icon" | "none";
+  /** Variante visual do sidebar */
+  variant?: "sidebar" | "floating" | "inset";
 }
 
 
@@ -122,7 +126,9 @@ export function DynamicSidebar({
   groupLabel = 'Menu Principal',
   autoInit = true,
   showLoading = true,
-  className
+  className,
+  collapsible = "offcanvas",
+  variant = "sidebar"
 }: DynamicSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -170,7 +176,7 @@ export function DynamicSidebar({
   // Loading state
   if (showLoading && groupedMenus.length === 0) {
     return (
-      <Sidebar className={className}>
+      <Sidebar className={className} collapsible={collapsible} variant={variant}>
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel>Carregando...</SidebarGroupLabel>
@@ -188,7 +194,7 @@ export function DynamicSidebar({
   // Sem items
   if (!groupedMenus || groupedMenus.length === 0) {
     return (
-      <Sidebar className={className}>
+      <Sidebar className={className} collapsible={collapsible} variant={variant}>
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
@@ -209,7 +215,7 @@ export function DynamicSidebar({
       "shadow-[0_0_20px_rgba(0,0,0,0.05)] dark:shadow-[0_0_20px_rgba(0,0,0,0.3)]",
       "z-50",
       className
-    )}>
+    )} collapsible={collapsible} variant={variant}>
       <SidebarSystemStyles />
       <SidebarContent className={cn("gap-0 py-2")}>
         {/* Renderizar por Sistema */}

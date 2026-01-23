@@ -109,16 +109,20 @@ export function ModularLayout({
         {/* Sidebar - apenas se habilitado, visível (preferência) e usuário for super admin */}
         {/* Sidebar - apenas se habilitado, visível (preferência) e usuário for super admin */}
         {isSuperAdmin && isSidebarVisible && (useDynamicSidebar || sidebarComponent) && (
-          <Sidebar collapsible="icon" className="border-r">
-            <SidebarContent>
-              {sidebarComponent || (
-                <DynamicSidebar 
-                  groupLabel={sidebarLabel || 'Menu Principal'}
-                  autoInit={true}
-                />
-              )}
-            </SidebarContent>
-          </Sidebar>
+          useDynamicSidebar ? (
+            <DynamicSidebar 
+              groupLabel={sidebarLabel || 'Menu Principal'}
+              autoInit={true}
+              collapsible="icon"
+              className="border-r"
+            />
+          ) : (
+            <Sidebar collapsible="icon" className="border-r">
+              <SidebarContent>
+                {sidebarComponent}
+              </SidebarContent>
+            </Sidebar>
+          )
         )}
 
         {/* Main Content Area */}

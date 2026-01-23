@@ -1333,7 +1333,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         setValidationErrors({});
         
         // Auto-trigger preview when moving to preview step
-        if (next === 4 && !previewUrl && !isLoadingPreview) {
+        if (next === 4 && !isLoadingPreview) {
             handlePreviewPDF();
         }
     }
