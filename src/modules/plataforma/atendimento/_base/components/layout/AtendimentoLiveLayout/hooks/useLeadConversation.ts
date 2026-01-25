@@ -61,7 +61,7 @@ export const useLeadConversation = (
       // Buscar todas as conversas e filtrar no cliente para evitar erros 400
       // Ou buscar filtrando por colunas que sabemos que existem
       let query = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*');
 
       const { data: allData, error } = await query;
@@ -169,7 +169,7 @@ export const useLeadConversation = (
       try {
         // Query simples para evitar erros de coluna inexistente
         const { data: allData, error } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .select('*');
         
         if (!cancelled) {
@@ -306,7 +306,7 @@ export const useLeadConversation = (
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
-        table: 'mod_comercial_atendimento_chat_conversations', // Nome correto da tabela
+        table: TABLES.CHAT_CONVERSATIONS, // Nome correto da tabela
         filter: `id=eq.${leadConversation.id}`
       }, (payload: any) => {
         try {

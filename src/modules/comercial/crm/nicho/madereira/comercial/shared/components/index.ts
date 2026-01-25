@@ -1,3 +1,3 @@
 // Componentes Compartilhados do Módulo Comercial
-export { PaymentTermsSelect } from './PaymentTermsSelect';
+export { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
 

@@ -12,6 +12,7 @@ import { Factory, ArrowLeft, CheckCircle, AlertTriangle } from "lucide-react";
 import { ProductionOrderCard } from "@/modules/operacional/producao/nicho/madereira/components/ProductionOrderCard";
 import { QualityControlCard } from "@/modules/operacional/producao/nicho/madereira/components/QualityControlCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 const Producao = () => {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ const Producao = () => {
       }
       
       const { data, error } = await supabase
-        .from('mod_production_orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -61,8 +62,8 @@ const Producao = () => {
       console.log('[Producao] 🔍 Buscando quality_control para company:', companyId);
       
       const { data, error } = await supabase
-        .from('mod_production_quality_control')
-        .select('*, orders:mod_production_orders(*)')
+        .from(TABLES.PRODUCTION_QUALITY_CONTROL)
+        .select(`*, orders:${TABLES.PRODUCTION_ORDERS}(*)`)
         .eq('company_id', companyId)
         .order('created_at', { ascending: false });
 
@@ -86,8 +87,8 @@ const Producao = () => {
       console.log('[Producao] 📜 Buscando histórico para company:', companyId);
       
       const { data, error } = await supabase
-        .from('mod_production_order_history')
-        .select('*, production_orders:mod_production_orders(product_name)')
+        .from(TABLES.PRODUCTION_ORDER_HISTORY)
+        .select(`*, production_orders:${TABLES.PRODUCTION_ORDERS}(product_name)`)
         .eq('company_id', companyId)
         .order('created_at', { ascending: false })
         .limit(50);
@@ -118,7 +119,7 @@ const Producao = () => {
       console.log('🔄 Atualizando ordem:', orderId, 'para status:', status);
       
       const { data, error } = await supabase
-        .from('mod_production_orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .update(updateData)
         .eq('id', orderId)
         .select();
@@ -152,7 +153,7 @@ const Producao = () => {
   const deleteOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
       const { error } = await supabase
-        .from('mod_production_orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .delete()
         .eq('id', orderId);
 
@@ -191,7 +192,7 @@ const Producao = () => {
 
       // Criar/atualizar registro de controle de qualidade
       const { error: qcError } = await supabase
-        .from('mod_production_quality_control')
+        .from(TABLES.PRODUCTION_QUALITY_CONTROL)
         .upsert({
           production_order_id: orderId,
           company_id: companyId,
@@ -207,7 +208,7 @@ const Producao = () => {
       // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
         const { error: updateError } = await supabase
-          .from('mod_production_orders')
+          .from(TABLES.PRODUCTION_ORDERS)
           .update({
             status: 'produzindo',
             issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
@@ -217,7 +218,7 @@ const Producao = () => {
         if (updateError) throw updateError;
       } else if (action === 'revision') {
         const { error: updateError } = await supabase
-          .from('mod_production_orders')
+          .from(TABLES.PRODUCTION_ORDERS)
           .update({ 
             status: 'produzindo',
             issue_notes: `⚠️ Em revisão - Ajustes solicitados: ${issuesFound}`

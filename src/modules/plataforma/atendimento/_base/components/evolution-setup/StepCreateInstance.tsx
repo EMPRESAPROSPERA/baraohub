@@ -46,7 +46,7 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
       setIsLoadingInstances(true);
       try {
         const { data: instances, error } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .select('id, instance_name, status')
           .eq('hub_company_id', companyId)
           .eq('is_active', true)
@@ -136,7 +136,7 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
       let instanceId = setupData.instance_id;
       if (!instanceId) {
         const { data: newInstance, error: instanceError } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .insert({
             instance_name: instanceName.trim(),
             is_active: true,
@@ -160,7 +160,7 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
       } else {
         // Atualizar nome da instância se mudou
         await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .update({ instance_name: instanceName.trim() })
           .eq('id', instanceId);
       }

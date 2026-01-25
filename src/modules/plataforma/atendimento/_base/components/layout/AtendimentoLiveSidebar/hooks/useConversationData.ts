@@ -4,6 +4,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { useLiveConversations } from '../../../../whatsapp-live/hooks/useLiveConversations';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { getConversationIdentifier } from '../utils/formatters';
@@ -39,7 +40,7 @@ export const useConversationData = ({
       
       // Primeiro tenta buscar da nova tabela mod_comercial_atendimento_whatsapp_instances
       let query = supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('id, instance_name, is_active, status, hub_company_id')
         .eq('is_active', true);
 
@@ -90,7 +91,7 @@ export const useConversationData = ({
       // Último fallback: buscar das conversas, mas apenas instâncias que estão ativas
       // Primeiro, buscar todas as instâncias ativas para validar
       const { data: activeInstancesList } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('instance_name, is_active')
         .eq('is_active', true);
       
@@ -100,7 +101,7 @@ export const useConversationData = ({
       
       // Buscar instâncias das conversas
       const { data: conversationInstances, error: convError } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('wa_instance_name')
         .not('wa_instance_name', 'is', null);
         
@@ -148,7 +149,7 @@ export const useConversationData = ({
       
       // Contar TODAS as conversas (sem filtro de mensagem, para mostrar o total real)
       let query = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*', { count: 'exact', head: true });
       
       // Aplicar filtro de empresa sempre (para garantir multi-tenant nos contadores)
@@ -215,7 +216,7 @@ export const useConversationData = ({
       let allError: any = null;
       
       const { data: profilesWithUserId, error: errorWithUserId } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('user_id, first_name, last_name, role, status, is_active');
       
       if (!errorWithUserId && profilesWithUserId) {
@@ -225,7 +226,7 @@ export const useConversationData = ({
         console.warn('⚠️ [useConversationData] Erro ao buscar com user_id, tentando com id...', errorWithUserId);
         // Fallback: tentar com campo id
         const { data: profilesWithId, error: errorWithId } = await supabase
-          .from('core_profiles')
+          .from(TABLES.PROFILES)
           .select('id, first_name, last_name, role, status, is_active');
         
         if (!errorWithId && profilesWithId) {

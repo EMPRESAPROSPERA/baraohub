@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/core/lib/supabase";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { syncUserCompany, ensureCompanySync, notifyCompanyChange } from "@/core/utils/companySync";
 import { AccessLevel, ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
 
@@ -126,7 +127,7 @@ export const useCompanyScope = () => {
         
         // Buscar perfil do alvo
         const { data: targetProfile, error } = await supabase
-          .from("core_profiles")
+          .from(TABLES.PROFILES)
           .select("user_id, role, status")
           .eq("user_id", impersonatedUserId)
           .single();

@@ -11,6 +11,7 @@ import { Separator } from "@/core/ui/library/separator";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft, Edit, Archive, Trash2, Building2, Mail } from "lucide-react";
@@ -82,7 +83,7 @@ const RH = () => {
       
       // ✅ CORRIGIDO: mod_rh_funcionarios usa hub_company_id
       const { data, error } = await supabase
-        .from('mod_rh_funcionarios')
+        .from(TABLES.RH_EMPLOYEES)
         .select('*')
         .eq('hub_company_id', companyScope.data.companyId)
         .order('name');
@@ -104,7 +105,7 @@ const RH = () => {
         {
           event: '*',
           schema: 'public',
-          table: 'mod_rh_funcionarios',
+          table: TABLES.RH_EMPLOYEES,
           filter: `hub_company_id=eq.${companyScope.data.companyId}`
         },
         (payload) => {
@@ -123,7 +124,7 @@ const RH = () => {
   const archiveEmployeeMutation = useMutation({
     mutationFn: async ({ employeeId, isArchived }: { employeeId: string; isArchived: boolean }) => {
       const { error } = await supabase
-        .from('mod_rh_funcionarios')
+        .from(TABLES.RH_EMPLOYEES)
         .update({ is_archived: isArchived })
         .eq('id', employeeId);
 
@@ -150,7 +151,7 @@ const RH = () => {
     mutationFn: async (employeeId: string) => {
       // First check if employee has a user_id (system access)
       const { data: employee } = await supabase
-        .from('mod_rh_funcionarios')
+        .from(TABLES.RH_EMPLOYEES)
         .select('user_id')
         .eq('id', employeeId)
         .single();
@@ -170,7 +171,7 @@ const RH = () => {
 
       // Delete from mod_rh_funcionarios (will cascade if user was deleted)
       const { error: deleteError } = await supabase
-        .from('mod_rh_funcionarios')
+        .from(TABLES.RH_EMPLOYEES)
         .delete()
         .eq('id', employeeId);
       
@@ -214,7 +215,7 @@ const RH = () => {
       
       // ✅ CORRIGIDO: Filtrar por company_id também!
       const { data, error } = await supabase
-        .from('mod_rh_controle_ponto')
+        .from(TABLES.RH_TIME_TRACKING)
         .select('*')
         .eq('company_id', companyScope.data.companyId)
         .eq('date', selectedDate)
@@ -231,7 +232,7 @@ const RH = () => {
       if (data) {
         const userIds = [...new Set(data.map(record => record.user_id))];
         const { data: profiles } = await supabase
-          .from('core_profiles')
+          .from(TABLES.PROFILES)
           .select('user_id, name, email')
           .in('user_id', userIds);
 
@@ -276,7 +277,7 @@ const RH = () => {
 
       // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
-        .from('mod_rh_controle_ponto')
+        .from(TABLES.RH_TIME_TRACKING)
         .insert([{
           ...data,
           company_id: companyScope.data.companyId,
@@ -308,7 +309,7 @@ const RH = () => {
   const updateTimeTrackingMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<TimeTrackingForm> }) => {
       const { error } = await supabase
-        .from('mod_rh_controle_ponto')
+        .from(TABLES.RH_TIME_TRACKING)
         .update(data)
         .eq('id', id);
 

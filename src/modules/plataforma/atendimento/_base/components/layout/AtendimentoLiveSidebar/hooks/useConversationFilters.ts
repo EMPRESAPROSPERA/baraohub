@@ -4,6 +4,7 @@
 import { useMemo, useCallback, useDeferredValue } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import type { FilterType } from './useSidebarState';
 import { getConversationIdentifier } from '../utils/formatters';
@@ -96,7 +97,7 @@ export const useConversationFilters = ({
     queryKey: ['conversation-count-fila', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*', { count: 'exact', head: true })
         .gt('unread_count', 0);
       
@@ -118,7 +119,7 @@ export const useConversationFilters = ({
     queryKey: ['conversation-count-ativas', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*', { count: 'exact', head: true })
         .in('status', ['active', 'assigned', 'atribuida', 'ativa']);
       
@@ -140,7 +141,7 @@ export const useConversationFilters = ({
     queryKey: ['conversation-count-crm', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*', { count: 'exact', head: true })
         .in('category', ['crm', 'CRM']);
       
@@ -162,7 +163,7 @@ export const useConversationFilters = ({
     queryKey: ['conversation-count-pos', selectedInstance, companyId],
     queryFn: async () => {
       let query = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*', { count: 'exact', head: true })
         .in('category', ['pos_venda', 'pos', 'PÓS']);
       

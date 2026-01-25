@@ -2,6 +2,7 @@ import { RealtimeChannel } from "@supabase/supabase-js";
 import type { LiveMsg } from "../types/LiveMsg";
 import { supabase } from "@/integrations/supabase/client";
 import { debug } from '@/core/modules/debug-control';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 let channel: RealtimeChannel | null = null;
 let connectionStatus: 'connecting' | 'connected' | 'disconnected' = 'disconnected';
@@ -72,7 +73,7 @@ export function subscribeLive(onMessage: OnMessage, onStatusChange?: OnStatusCha
     {
       event: '*', // Ouvir INSERT e UPDATE
       schema: 'public',
-      table: 'mod_comercial_atendimento_chat_conversations_messages'
+      table: TABLES.CHAT_MESSAGES
     },
     (payload) => {
       const record = (payload.new || payload.old) as any;

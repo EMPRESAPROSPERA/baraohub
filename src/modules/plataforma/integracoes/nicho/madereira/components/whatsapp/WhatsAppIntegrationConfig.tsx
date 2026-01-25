@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/core/ui/library/dialog";
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { executeSetupStep, createSetupProcess } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 // import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/plataforma/atendimento/_base/services/contactsService'; // Módulo isolado
@@ -30,7 +31,7 @@ import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';
 async function getContactsByInstance(instanceId: string, options?: { activeOnly?: boolean; limit?: number }) {
   let query = supabase
     .schema('mod_attendance')
-    .from('contacts')
+    .from(TABLES.ATTENDANCE_CONTACTS_INTERNAL)
     .select('*', { count: 'exact' })
     .eq('instance_id', instanceId);
   
@@ -50,7 +51,7 @@ async function getContactsByInstance(instanceId: string, options?: { activeOnly?
     while (hasMore) {
       const batchQuery = supabase
         .schema('mod_attendance')
-        .from('contacts')
+        .from(TABLES.ATTENDANCE_CONTACTS_INTERNAL)
         .select('*', { count: 'exact' })
         .eq('instance_id', instanceId)
         .order('ev_updated_at', { ascending: false })
@@ -91,7 +92,7 @@ async function getContactsByInstance(instanceId: string, options?: { activeOnly?
 async function deleteContact(contactId: string) {
   return await supabase
     .schema('mod_attendance')
-    .from('contacts')
+    .from(TABLES.ATTENDANCE_CONTACTS_INTERNAL)
     .delete()
     .eq('id', contactId);
 }
@@ -99,7 +100,7 @@ async function deleteContact(contactId: string) {
 async function deleteAllContactsFromInstance(instanceId: string) {
   return await supabase
     .schema('mod_attendance')
-    .from('contacts')
+    .from(TABLES.ATTENDANCE_CONTACTS_INTERNAL)
     .delete()
     .eq('instance_id', instanceId);
 }
@@ -107,7 +108,7 @@ async function deleteAllContactsFromInstance(instanceId: string) {
 async function getContactHistory(contactId: string, limit: number = 10) {
   return await supabase
     .schema('mod_attendance')
-    .from('contacts_history')
+    .from(TABLES.ATTENDANCE_CONTACTS_HISTORY)
     .select('*')
     .eq('contact_id', contactId)
     .order('changed_at', { ascending: false })
@@ -301,7 +302,7 @@ export const WhatsAppIntegrationConfig = () => {
   useEffect(() => {
     const loadGroups = async () => {
       const { data, error } = await supabase
-        .from('core_hub_scope_sets')
+        .from(TABLES.SCOPE_SETS)
         .select('id, name, code, description')
         .order('name');
       
@@ -321,7 +322,7 @@ export const WhatsAppIntegrationConfig = () => {
         // ✅ Buscar diretamente da view do banco de dados
         // A view vw_whatsapp_incomplete_setups já filtra apenas setups incompletos
         const { data: incompleteSetupsData, error } = await supabase
-          .from('vw_whatsapp_incomplete_setups')
+          .from(TABLES.VW_WHATSAPP_INCOMPLETE_SETUPS)
           .select('instance_id, setup_id, overall_status, instance_name')
           .eq('hub_company_id', companyId);
 
@@ -330,7 +331,7 @@ export const WhatsAppIntegrationConfig = () => {
           // Fallback: buscar diretamente das tabelas se a view não existir
           const { data: setups, error: fallbackError } = await supabase
             .schema('mod_attendance')
-            .from('n8n_setups')
+            .from(TABLES.ATTENDANCE_N8N_SETUPS)
             .select('id, instance_id, overall_status')
             .eq('hub_company_id', companyId)
             .or('overall_status.is.null,overall_status.neq.completed');
@@ -448,7 +449,7 @@ export const WhatsAppIntegrationConfig = () => {
         // Buscar setup da instância selecionada para carregar instance_key (hash)
         const { data: setupData, error } = await supabase
           .schema('mod_attendance')
-          .from('n8n_setups')
+          .from(TABLES.ATTENDANCE_N8N_SETUPS)
           .select('id, n8n_webhook_url, step_create_data, step_settings_data, step_webhooks_data, step_contacts_data, step_messages_data, step_contacts_total, step_contacts_imported, step_messages_total, step_messages_imported, step_contacts_status, step_messages_status, step_connect_status')
           .eq('instance_id', selectedId)
           .maybeSingle();
@@ -481,7 +482,7 @@ export const WhatsAppIntegrationConfig = () => {
               // Atualizar no banco
               await supabase
                 .schema('mod_attendance')
-                .from('n8n_setups')
+                .from(TABLES.ATTENDANCE_N8N_SETUPS)
                 .update({ n8n_webhook_url: correctUrl })
                 .eq('id', setupData.id);
               
@@ -695,7 +696,7 @@ export const WhatsAppIntegrationConfig = () => {
       // Atualizar diretamente no banco
       const { data, error } = await supabase
         .schema('mod_attendance')
-        .from('instances')
+        .from(TABLES.ATTENDANCE_INSTANCES)
         .update(scopeConfig)
         .eq('id', selectedId)
         .select()
@@ -796,7 +797,7 @@ export const WhatsAppIntegrationConfig = () => {
       // Buscar setup da instância
       const { data: setupData, error: fetchError } = await supabase
         .schema('mod_attendance')
-        .from('n8n_setups')
+        .from(TABLES.ATTENDANCE_N8N_SETUPS)
         .select('id, n8n_webhook_url, step_create_data')
         .eq('instance_id', selectedId)
         .maybeSingle();
@@ -824,7 +825,7 @@ export const WhatsAppIntegrationConfig = () => {
       // Salvar no banco (step_settings_data)
       const { error: updateError } = await supabase
         .schema('mod_attendance')
-        .from('n8n_setups')
+        .from(TABLES.ATTENDANCE_N8N_SETUPS)
         .update({
           step_settings_data: {
             settings_applied: settingsToSave,
@@ -881,7 +882,7 @@ export const WhatsAppIntegrationConfig = () => {
       // Salvar no banco (step_webhooks_data)
       const { error: updateError } = await supabase
         .schema('mod_attendance')
-        .from('n8n_setups')
+        .from(TABLES.ATTENDANCE_N8N_SETUPS)
         .update({
           step_webhooks_data: {
             webhook_config: webhookConfig,
@@ -931,7 +932,7 @@ export const WhatsAppIntegrationConfig = () => {
       // Tentar buscar do banco novamente
       const { data: setupData, error: setupError } = await supabase
         .schema('mod_attendance')
-        .from('n8n_setups')
+        .from(TABLES.ATTENDANCE_N8N_SETUPS)
         .select('n8n_webhook_url')
         .eq('id', setupId)
         .maybeSingle();
@@ -953,7 +954,7 @@ export const WhatsAppIntegrationConfig = () => {
           // Atualizar no banco
           await supabase
             .schema('mod_attendance')
-            .from('n8n_setups')
+            .from(TABLES.ATTENDANCE_N8N_SETUPS)
             .update({ n8n_webhook_url: webhookUrl })
             .eq('id', setupId);
           
@@ -974,7 +975,7 @@ export const WhatsAppIntegrationConfig = () => {
           // Atualizar no banco para não precisar buscar novamente
           await supabase
             .schema('mod_attendance')
-            .from('n8n_setups')
+            .from(TABLES.ATTENDANCE_N8N_SETUPS)
             .update({ n8n_webhook_url: finalWebhookUrl })
             .eq('id', setupId);
         } catch (urlError) {
@@ -1013,7 +1014,7 @@ export const WhatsAppIntegrationConfig = () => {
     // Verificar se a instância está conectada
     const { data: setupCheck } = await supabase
       .schema('mod_attendance')
-      .from('n8n_setups')
+      .from(TABLES.ATTENDANCE_N8N_SETUPS)
       .select('step_connect_status')
       .eq('id', setupId)
       .maybeSingle();
@@ -1102,7 +1103,7 @@ export const WhatsAppIntegrationConfig = () => {
             
             const { data: setupData } = await supabase
               .schema('mod_attendance')
-              .from('n8n_setups')
+              .from(TABLES.ATTENDANCE_N8N_SETUPS)
               .select('step_contacts_total, step_contacts_imported, step_contacts_status')
               .eq('id', setupId)
               .maybeSingle();
@@ -1166,7 +1167,7 @@ export const WhatsAppIntegrationConfig = () => {
           if (contactsResult.data) {
             const { data: setupData } = await supabase
               .schema('mod_attendance')
-              .from('n8n_setups')
+              .from(TABLES.ATTENDANCE_N8N_SETUPS)
               .select('step_contacts_total, step_contacts_imported, step_contacts_status')
               .eq('instance_id', selectedId)
               .maybeSingle();
@@ -1242,7 +1243,7 @@ export const WhatsAppIntegrationConfig = () => {
       // Resetar status para permitir reimportação
       await supabase
         .schema('mod_attendance')
-        .from('n8n_setups')
+        .from(TABLES.ATTENDANCE_N8N_SETUPS)
         .update({
           step_messages_status: 'processing',
           step_messages_imported: 0,
@@ -1488,7 +1489,7 @@ export const WhatsAppIntegrationConfig = () => {
       try {
         const { data: directIntegration, error: dbError } = await supabase
           .schema('mod_attendance')
-          .from('instances')
+          .from(TABLES.ATTENDANCE_INSTANCES)
           .select('*')
           .eq('id', targetId)
           .maybeSingle();
@@ -1589,7 +1590,7 @@ export const WhatsAppIntegrationConfig = () => {
             if (result.success) {
               const { data: updatedSetup } = await supabase
                 .schema('mod_attendance')
-                .from('n8n_setups')
+                .from(TABLES.ATTENDANCE_N8N_SETUPS)
                 .select('step_connect_data, step_connect_status')
                 .eq('id', finalSetupId)
                 .maybeSingle();
@@ -1684,7 +1685,7 @@ export const WhatsAppIntegrationConfig = () => {
       // Buscar setup existente
       const { data: existingSetup, error: setupError } = await supabase
         .schema('mod_attendance')
-        .from('n8n_setups')
+        .from(TABLES.ATTENDANCE_N8N_SETUPS)
         .select('id, n8n_webhook_url')
         .eq('instance_id', targetId)
         .maybeSingle();
@@ -1705,7 +1706,7 @@ export const WhatsAppIntegrationConfig = () => {
           // Atualizar no banco
           await supabase
             .schema('mod_attendance')
-            .from('n8n_setups')
+            .from(TABLES.ATTENDANCE_N8N_SETUPS)
             .update({ n8n_webhook_url: webhookUrl })
             .eq('id', existingSetup.id);
           
@@ -1832,7 +1833,7 @@ export const WhatsAppIntegrationConfig = () => {
         // Buscar status atualizado do setup
         const { data: updatedSetup } = await supabase
           .schema('mod_attendance')
-          .from('n8n_setups')
+          .from(TABLES.ATTENDANCE_N8N_SETUPS)
           .select('step_connect_data, step_connect_status')
           .eq('id', finalSetupId)
           .maybeSingle();
@@ -2210,7 +2211,7 @@ export const WhatsAppIntegrationConfig = () => {
                                     try {
                                       const { data: setupCheck, error: setupError } = await supabase
                                         .schema('mod_attendance')
-                                        .from('n8n_setups')
+                                        .from(TABLES.ATTENDANCE_N8N_SETUPS)
                                         .select('id, overall_status')
                                         .eq('instance_id', integration.id)
                                         .eq('hub_company_id', companyId)

@@ -16,8 +16,7 @@ import { toast } from "@/core/ui/hooks/useToast";
 import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { Checkbox } from "@/core/ui/library/checkbox";
-import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
+import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
 import {
@@ -155,10 +154,6 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
   const [viewingQuote, setViewingQuote] = useState<QuoteWithDetails | null>(null);
   const [quotationToEdit, setQuotationToEdit] = useState<QuoteWithDetails | null>(null);
 
-  // Batch Selection State
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [isBatchActionLoading, setIsBatchActionLoading] = useState(false);
-
   const { data: customers = [] } = useQuery({
     queryKey: ["customers", userCompany],
     queryFn: async () => {
@@ -173,7 +168,46 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     enabled: !!userCompany,
   });
 
-  // Realtime subscription removed - now managed in useWoodQuotes hook
+  // Realtime subscription para orçamentos de madeiras
+  useEffect(() => {
+    if (!userCompany) return;
+
+    console.log('[WoodQuotationModule] 🔄 Configurando Realtime para orçamentos de madeiras');
+
+    const channel = supabase
+      .channel('quotations-wood-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'quotes', // Escutar a tabela base diretamente para Realtime
+          filter: userCompany ? `hub_company_id=eq.${userCompany}` : undefined
+        },
+        (payload) => {
+          console.log('[WoodQuotationModule] 🔔 Mudança detectada em orçamentos:', payload);
+          queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: TABLES.PROPOSAL_ITEMS
+        },
+        (payload) => {
+          console.log('[WoodQuotationModule] 🔔 Mudança detectada em itens de orçamento:', payload);
+          queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      console.log('[WoodQuotationModule] 🔌 Desconectando Realtime');
+      supabase.removeChannel(channel);
+    };
+  }, [userCompany, userRole, queryClient]);
 
   // Buscar orçamentos criados - TODOS OS STATUS
   const { data: internalQuotes = [], refetch: refetchQuotes } = useQuery({
@@ -189,13 +223,12 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         .select('*') // Removendo embeddings de clientes/payment_terms para evitar erros de relação em Views. Usaremos colunas planas.
         .eq('quote_type', 'wood');
       
-      // Superadmin pode ver TODOS os orçamentos (sem filtro de empresa)
-      // Usuários normais só veem orçamentos da sua empresa
-      if (userRole !== 'superadmin' && userCompany) {
+      // Sempre filtrar por empresa (mesmo para superadmin) no contexto de navegação
+      if (userCompany) {
         console.log('[WoodQuotationModule] 🔒 Aplicando filtro de empresa:', userCompany);
         query = query.eq('hub_company_id', userCompany);
       } else {
-        console.log('[WoodQuotationModule] 🔓 Superadmin ou sem empresa - sem filtro de empresa');
+        console.log('[WoodQuotationModule] ⚠️ Sem empresa definida no contexto');
       }
       
       const { data, error } = await query.order("created_at", { ascending: false });
@@ -1517,12 +1550,6 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                   <table className="relative w-full table-auto border-collapse text-sm">
                     <TableHeader className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b shadow-sm">
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="w-[40px] border-r border-border/40 sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10 text-center">
-                          <Checkbox 
-                            checked={selectedIds.length === quotes.length && quotes.length > 0}
-                            onCheckedChange={handleToggleSelectAll}
-                          />
-                        </TableHead>
                         <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">ID</TableHead>
                         <TableHead className="font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Cliente</TableHead>
                         <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Telefone</TableHead>
@@ -1540,17 +1567,9 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                             key={quote.id}
                             className={cn(
                               "group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative",
-                              isInsufficient ? "text-red-600 font-medium" : "",
-                              selectedIds.includes(quote.id) && "bg-primary/5 hover:bg-primary/10"
+                              isInsufficient ? "text-red-600 font-medium" : ""
                             )}
-                            onClick={() => handleToggleSelect(quote.id)}
                           >
-                            <TableCell className="border-r border-border/40 py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                              <Checkbox 
-                                checked={selectedIds.includes(quote.id)}
-                                onCheckedChange={() => handleToggleSelect(quote.id)}
-                              />
-                            </TableCell>
                             <TableCell className="font-mono text-xs border-r border-border/40 py-2.5 px-3">
                               {quote.id.slice(0, 8).toUpperCase()}
                             </TableCell>
@@ -1702,51 +1721,6 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                     </TableBody>
                   </table>
                 </ScrollArea>
-
-                {/* Batch Action Toolbar */}
-                {selectedIds.length > 0 && (
-                  <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-[60] animate-in slide-in-from-bottom-4 duration-300">
-                    <div className="flex items-center gap-3 bg-foreground text-background px-4 py-2 rounded-full shadow-2xl border border-background/20 backdrop-blur-xl">
-                      <span className="text-xs font-bold border-r border-background/20 pr-3 mr-1">
-                        {selectedIds.length} selecionado{selectedIds.length > 1 ? 's' : ''}
-                      </span>
-                      
-                      <div className="flex items-center gap-2">
-                        <Select onValueChange={handleBatchStatusChange} disabled={isBatchActionLoading}>
-                          <SelectTrigger className="h-8 bg-transparent border-background/20 text-background text-xs w-[140px] focus:ring-0">
-                            <SelectValue placeholder="Alterar Status" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pending">Pendente</SelectItem>
-                            <SelectItem value="sent">Enviado</SelectItem>
-                            <SelectItem value="approved">Ganho</SelectItem>
-                            <SelectItem value="rejected">Perdido</SelectItem>
-                          </SelectContent>
-                        </Select>
-
-                        <Button 
-                          variant="destructive" 
-                          size="sm" 
-                          className="h-8 text-xs font-bold rounded-full"
-                          onClick={handleBatchDelete}
-                          disabled={isBatchActionLoading}
-                        >
-                          <Trash2 className="h-3.5 w-3.5 mr-1" />
-                          Excluir
-                        </Button>
-
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="h-8 text-[10px] text-background hover:bg-background/10 rounded-full uppercase tracking-widest font-bold"
-                          onClick={() => setSelectedIds([])}
-                        >
-                          Cancelar
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                )}
 
                 <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg">
                   <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">

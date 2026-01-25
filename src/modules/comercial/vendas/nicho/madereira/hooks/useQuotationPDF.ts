@@ -1,0 +1,94 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/core/ui/hooks/useToast";
+import { WoodItem, QuoteForm } from "./useSalesQuotationForm";
+
+interface UseQuotationPDFProps {
+  userCompany: string;
+  sellerName: string;
+}
+
+export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProps) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+
+  // Clean up preview URL on unmount
+  useEffect(() => {
+     return () => {
+         if (previewUrl) window.URL.revokeObjectURL(previewUrl);
+     }
+  }, [previewUrl]);
+
+  const generatePreview = async (
+    quotationForm: QuoteForm, 
+    items: WoodItem[], 
+    customerData: any,
+    reservedQuoteNum?: string
+  ) => {
+    setIsLoadingPreview(true);
+    setPreviewUrl(null);
+
+    try {
+        const total = items.reduce((acc, item) => acc + item.total, 0);
+        
+        const fmtMoney = (val: number) => val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmtDate = (dateStr?: string) => {
+            if (!dateStr) return "";
+            return new Date(dateStr).toLocaleDateString('pt-BR');
+        };
+
+        const previewPayload = {
+            quote_number: reservedQuoteNum || "RASCUNHO",
+            created_at: new Date().toLocaleDateString('pt-BR'),
+            valid_until: fmtDate(quotationForm.valid_until),
+            delivery_forecast: fmtDate(quotationForm.delivery_forecast),
+            notes: quotationForm.notes || "",
+            total_amount: fmtMoney(total - (quotationForm.discount || 0)),
+            seller_name: sellerName,
+            customer: customerData,
+            items: items.map((item, idx) => ({
+                index: idx + 1,
+                code: item.code || "-",
+                name: item.productName,
+                quantity: item.quantity,
+                unit: item.unit,
+                price: fmtMoney(item.price),
+                total: fmtMoney(item.total),
+                details: item.is_custom_manual ? item.description_manual : `${item.essence || ''} ${item.caliber || ''}`.trim()
+            }))
+        };
+
+        const { data, error } = await supabase.functions.invoke('generate-pdf-quotation', {
+            body: { 
+                payload: previewPayload,
+                company_id: userCompany 
+            }
+        });
+
+        if (error) throw error;
+
+        // Convert base64 to Blob
+        const byteCharacters = atob(data.pdf_base64);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: 'application/pdf' });
+        const url = window.URL.createObjectURL(blob);
+        
+        setPreviewUrl(url);
+    } catch (error: any) {
+        console.error("Error generating PDF:", error);
+        toast({ title: "Erro ao gerar PDF", description: error.message, variant: "destructive" });
+    } finally {
+        setIsLoadingPreview(false);
+    }
+  };
+
+  return {
+    previewUrl,
+    isLoadingPreview,
+    generatePreview
+  };
+}

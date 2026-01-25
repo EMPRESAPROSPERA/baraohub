@@ -57,7 +57,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
         });
 
         const { count, error } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .from(TABLES.WHATSAPP_CONTACTS)
           .select('*', { count: 'exact', head: true })
           .eq('instance_id', setupData.instance_id)
           .eq('hub_company_id', companyId);
@@ -153,7 +153,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
         // ✅ Recarregar a contagem real de contatos após importação
         if (companyId && setupData.instance_id) {
           const { count } = await supabase
-            .from('mod_comercial_atendimento_whatsapp_contacts')
+            .from(TABLES.WHATSAPP_CONTACTS)
             .select('*', { count: 'exact', head: true })
             .eq('instance_id', setupData.instance_id)
             .eq('hub_company_id', companyId);
@@ -196,7 +196,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
 
     try {
       const { count, error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_contacts')
+        .from(TABLES.WHATSAPP_CONTACTS)
         .select('*', { count: 'exact', head: true })
         .eq('instance_id', setupData.instance_id)
         .eq('hub_company_id', companyId);

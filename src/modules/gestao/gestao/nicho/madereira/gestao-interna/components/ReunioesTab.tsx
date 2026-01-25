@@ -10,6 +10,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Calendar, Clock, Plus, Users, Video, Edit, Trash2 } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/core/ui/library/alert-dialog";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -112,7 +113,7 @@ export const ReunioesTab = () => {
 
       // ✅ CORRIGIDO: Usar hub_company_id (migrado para padrão multi-tenant)
       const { data, error } = await supabase
-        .from('mod_gestao_reunioes')
+        .from(TABLES.MEETINGS)
         .select('*')
         .eq('hub_company_id', companyScopeData?.companyId)
         .order('data_hora', { ascending: false });
@@ -146,7 +147,7 @@ export const ReunioesTab = () => {
 
       // ✅ CORRIGIDO: Usar hub_company_id (migrado para padrão multi-tenant)
       const { data, error } = await supabase
-        .from('mod_gestao_reunioes')
+        .from(TABLES.MEETINGS)
         .insert({
           titulo: reuniao.titulo,
           tipo: reuniao.tipo,
@@ -187,7 +188,7 @@ export const ReunioesTab = () => {
   const deleteReuniao = useMutation({
     mutationFn: async (reuniaoId: string) => {
       const { error } = await supabase
-        .from('mod_gestao_reunioes')
+        .from(TABLES.MEETINGS)
         .delete()
         .eq('id', reuniaoId);
       
@@ -217,7 +218,7 @@ export const ReunioesTab = () => {
       const dataHoraISO = reuniao.data_hora ? new Date(reuniao.data_hora).toISOString() : undefined;
 
       const { data, error } = await supabase
-        .from('mod_gestao_reunioes')
+        .from(TABLES.MEETINGS)
         .update({
           titulo: reuniao.titulo,
           tipo: reuniao.tipo,

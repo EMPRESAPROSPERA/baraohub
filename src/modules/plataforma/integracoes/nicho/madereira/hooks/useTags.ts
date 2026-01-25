@@ -1,6 +1,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 export interface Tag {
@@ -16,7 +17,7 @@ export const useTags = () => {
     queryKey: ['tags'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_comercial_vendas_tags')
+        .from(TABLES.TAGS)
         .select('*')
         .order('name');
 
@@ -36,7 +37,7 @@ export const useCreateTag = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('mod_comercial_vendas_tags')
+        .from(TABLES.TAGS)
         .insert([{ ...tag, user_id: user.id }])
         .select()
         .single();
@@ -68,8 +69,7 @@ export const useUpdateClientTags = () => {
   return useMutation({
     mutationFn: async ({ conversationId, tags }: { conversationId: string; tags: string[] }) => {
       const { data, error } = await supabase
-        .schema('mod_attendance')
-        .from('conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .update({ tags })
         .eq('id', conversationId)
         .select()
@@ -102,7 +102,7 @@ export const useDeleteTag = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_comercial_vendas_tags')
+        .from(TABLES.TAGS)
         .delete()
         .eq('id', id);
 

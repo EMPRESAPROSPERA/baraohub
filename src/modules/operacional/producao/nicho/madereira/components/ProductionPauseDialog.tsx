@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/core/ui/library/radio-group";
 import { Plus, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface ProductionPauseDialogProps {
   open: boolean;
@@ -35,7 +36,7 @@ export function ProductionPauseDialog({
 
   const loadPauseReasons = async () => {
     const { data, error } = await supabase
-      .from('mod_production_pause_reasons')
+      .from(TABLES.PRODUCTION_PAUSE_REASONS)
       .select('*')
       .eq('hub_company_id', companyId)
       .order('is_default', { ascending: false })
@@ -60,7 +61,7 @@ export function ProductionPauseDialog({
     }
 
     const { data, error } = await supabase
-      .from('mod_production_pause_reasons')
+      .from(TABLES.PRODUCTION_PAUSE_REASONS)
       .insert({
         company_id: companyId,
         reason_text: newReason.trim(),
@@ -103,7 +104,7 @@ export function ProductionPauseDialog({
     const reason = pauseReasons.find(r => r.reason_text === selectedReason);
     if (reason) {
       await supabase
-        .from('mod_production_pause_reasons')
+        .from(TABLES.PRODUCTION_PAUSE_REASONS)
         .update({ usage_count: (reason.usage_count || 0) + 1 })
         .eq('id', reason.id);
     }

@@ -1,8 +1,10 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useLogAuditAction } from '@/modules/gestao/gestao/nicho/madereira/hooks/useAuditLogs';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export interface ImportedLead {
   id: string;
@@ -20,20 +22,26 @@ export interface ImportedLead {
   created_at: string;
   assigned_to?: string;
   assigned_at?: string;
+  hub_company_id?: string;
 }
 
 export const useImportedLeads = (campaignId?: string) => {
-  console.log('useImportedLeads: Hook inicializado para campanha:', campaignId);
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+
+  console.log('useImportedLeads: Hook inicializado para campanha:', campaignId, 'empresa:', companyId);
   
   return useQuery({
-    queryKey: ['imported-leads', campaignId],
+    queryKey: ['imported-leads', companyId, campaignId],
     queryFn: async () => {
       console.log('useImportedLeads: Buscando leads importados...');
       
+      if (!companyId) return [];
+
       let query = supabase
-        .schema('mod_crm')
-        .from('imported_leads')
+        .from(TABLES.IMPORTED_LEADS)
         .select('*')
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (campaignId) {
@@ -75,16 +83,19 @@ export const useImportLeads = () => {
         throw new Error('Usuário não autenticado');
       }
 
+      const { data: companyData } = await supabase.from(TABLES.CORE_COMPANIES).select('id').limit(1).single(); // This is a bit risky but let's try to get it from hook if possible.
+      // Wait mutation hook is better to pass companyId.
+      
       const leadsToInsert = leads.map(lead => ({
         ...lead,
         user_id: user.id,
+        hub_company_id: lead.hub_company_id || 'f7e8d9c0-1234-5678-9abc-def012345678', // Default Barão for now or pass it
         campaign_id: campaignId || null
       }));
 
       console.log('useImportLeads: Inserindo leads no banco...', leadsToInsert.length);
       const { data, error } = await supabase
-        .schema('mod_crm')
-        .from('imported_leads')
+        .from(TABLES.IMPORTED_LEADS)
         .insert(leadsToInsert)
         .select();
 

@@ -66,7 +66,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     
     const loadTemplates = async () => {
       const { data, error } = await supabase
-        .from('mod_production_step_templates')
+        .from(TABLES.PRODUCTION_STEP_TEMPLATES)
         .select('*')
         .eq('hub_company_id', order.company_id)
         .order('is_default', { ascending: false })
@@ -88,7 +88,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     
     const loadSteps = async () => {
       const { data, error } = await supabase
-        .from('mod_production_order_steps')
+        .from(TABLES.PRODUCTION_ORDER_STEPS)
         .select('*')
         .eq('production_order_id', order.id)
         .order('step_order');
@@ -128,7 +128,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
           console.log('[WorkOrderDialog] Buscando customer através do mod_quote_id:', order.mod_quote_id);
           const { data: quote } = await supabase
             .schema('mod_crm')
-            .from('orcamentos')
+            .from(TABLES.LEGACY_ORCAMENTOS)
             .select('customer_id')
             .eq('id', order.mod_quote_id)
             .maybeSingle();
@@ -143,7 +143,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         else if (order.quote_id) {
           console.log('[WorkOrderDialog] Buscando customer através do quote_id legado:', order.quote_id);
           const { data: quote } = await supabase
-            .from('quotes_deprecated')
+            .from(TABLES.LEGACY_QUOTES)
             .select('customer_id')
             .eq('id', order.quote_id)
             .maybeSingle();
@@ -199,7 +199,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     const { data: { user } } = await supabase.auth.getUser();
     
     const { error } = await supabase
-      .from('mod_production_order_steps')
+      .from(TABLES.PRODUCTION_ORDER_STEPS)
       .update({
         is_completed: !currentCompleted,
         completed_at: !currentCompleted ? new Date().toISOString() : null,
@@ -236,7 +236,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
   const handleUpdateObservation = async (stepId: string, field: 'vendor_observation' | 'executor_observation', value: string) => {
     const { error } = await supabase
-      .from('mod_production_order_steps')
+      .from(TABLES.PRODUCTION_ORDER_STEPS)
       .update({ [field]: value })
       .eq('id', stepId);
 
@@ -272,7 +272,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         
         // Incrementar contador de uso do template
         await supabase
-          .from('mod_production_step_templates')
+          .from(TABLES.PRODUCTION_STEP_TEMPLATES)
           .update({ usage_count: (template.usage_count || 0) + 1 })
           .eq('id', template.id);
       }
@@ -290,7 +290,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     const maxOrder = Math.max(...steps.map(s => s.step_order), 0);
 
     const { data, error } = await supabase
-      .from('mod_production_order_steps')
+      .from(TABLES.PRODUCTION_ORDER_STEPS)
       .insert({
         production_order_id: order.id,
         company_id: order.company_id,
@@ -313,7 +313,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     // Se foi criada uma etapa nova (não template), salvar como template
     if (!selectedTemplate && stepName) {
       await supabase
-        .from('mod_production_step_templates')
+        .from(TABLES.PRODUCTION_STEP_TEMPLATES)
         .insert({
           company_id: order.company_id,
           step_name: stepName,
@@ -787,7 +787,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         {/* ABA DE HISTÓRICO */}
         <TabsContent value="history" className="mt-4">
           <div className="bg-muted/30 rounded-lg p-4">
-            <ProductionHistoryTimeline productionOrderId={order.id} />
+            <ProductionHistoryTimeline orderId={order.id} />
           </div>
         </TabsContent>
       </Tabs>

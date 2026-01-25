@@ -24,11 +24,10 @@ export function useQuotationLogic() {
       console.log('[useQuotationLogic] 🔍 Buscando orçamentos');
       
       let query = supabase
-        .schema('mod_crm')
-        .from('quotes')
+        .from(TABLES.QUOTES_VIEW) // Resolves to 'quotes' (public view)
         .select(`
           *,
-          quote_items(*)
+          quote_items:quote_items(*)
         `)
         .order('created_at', { ascending: false });
 
@@ -56,8 +55,7 @@ export function useQuotationLogic() {
     queryKey: ['customers', userCompany],
     queryFn: async () => {
       let query = supabase
-        .schema('mod_crm')
-        .from('clientes')
+        .from(TABLES.CLIENTES_VIEW)
         .select('*')
         .eq('is_active', true)
         .order('name');
@@ -82,8 +80,7 @@ export function useQuotationLogic() {
       
       // 1. Criar orçamento
       const { data: newQuote, error: quoteError } = await supabase
-        .schema('mod_crm')
-        .from('quotes')
+        .from(TABLES.QUOTES_VIEW)
         .insert({
           hub_company_id: userCompany,
           customer_id: quotationData.customer_id, // Ensure this is passed
@@ -122,8 +119,7 @@ export function useQuotationLogic() {
         }));
 
         const { error: itemsError } = await supabase
-          .schema('mod_crm')
-          .from('quote_items')
+          .from(TABLES.CRM_QUOTE_ITEMS)
           .insert(items);
 
         if (itemsError) throw itemsError;
@@ -151,8 +147,7 @@ export function useQuotationLogic() {
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase
-        .schema('mod_crm')
-        .from('quotes')
+        .from(TABLES.QUOTES_VIEW)
         .update({ status })
         .eq('id', id);
 
@@ -178,8 +173,7 @@ export function useQuotationLogic() {
     mutationFn: async (id: string) => {
       // Itens serão excluídos automaticamente por CASCADE
       const { error } = await supabase
-        .schema('mod_crm')
-        .from('quotes')
+        .from(TABLES.QUOTES_VIEW)
         .delete()
         .eq('id', id);
 
@@ -204,8 +198,7 @@ export function useQuotationLogic() {
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
       const { data, error } = await supabase
-        .schema('mod_crm')
-        .from('clientes')
+        .from(TABLES.CLIENTES_VIEW)
         .insert({
           ...customerData,
           hub_company_id: userCompany,

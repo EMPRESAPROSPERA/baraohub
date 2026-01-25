@@ -1,8 +1,9 @@
 import type { LiveMsg } from "../types/LiveMsg";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 // Função auxiliar para mapear mensagens do banco para o formato LiveMsg
-function mapDbMessageToLiveMsg(msg: unknown): LiveMsg {
+function mapDbMessageToLiveMsg(msg: any): LiveMsg {
   return {
     instance: msg.instance_id, // Ajuste conforme necessário
     msgId: msg.whatsapp_message_id || msg.id,
@@ -22,7 +23,7 @@ export async function findChats(instance: string, body: unknown = {}) {
   try {
     // Busca na tabela de conversas
     const { data, error } = await supabase
-      .from('mod_comercial_atendimento_chat_conversations')
+      .from(TABLES.CHAT_CONVERSATIONS)
       .select('*')
       .order('last_message_at', { ascending: false });
 
@@ -44,7 +45,7 @@ export async function findContacts(instance: string, body: unknown = {}) {
   
   try {
     const { data, error } = await supabase
-      .from('mod_comercial_atendimento_whatsapp_contacts')
+      .from(TABLES.WHATSAPP_CONTACTS)
       .select('*');
 
     if (error) {
@@ -74,7 +75,7 @@ export async function findLastMessage(instance: string, remoteJid: string, limit
 
     if (!isUuid) {
         const { data: conversation } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id')
         .eq('whatsapp_id', remoteJid)
         .maybeSingle();
@@ -89,7 +90,7 @@ export async function findLastMessage(instance: string, remoteJid: string, limit
 
     // Buscar a última mensagem dessa conversa
     const { data: message, error: msgError } = await supabase
-      .from('mod_comercial_atendimento_chat_conversations_messages')
+      .from(TABLES.CHAT_MESSAGES)
       .select('*')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
@@ -176,7 +177,7 @@ export async function findMessagesByConversationId(
       referencia: 'mod_comercial_atendimento_chat_conversations.id'
     });
     const query = supabase
-      .from('mod_comercial_atendimento_chat_conversations_messages')
+      .from(TABLES.CHAT_MESSAGES)
       .select('*')
       .eq('conversation_id', conversationId) // ✅ FK que referencia mod_comercial_atendimento_chat_conversations.id
       .order('created_at', { ascending: false })
@@ -217,7 +218,7 @@ export async function findMessagesByConversationId(
         metodo: 'Busca por mod_comercial_atendimento_chat_conversations.id (PK)'
       });
       const { data: convCheck, error: convError } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id, whatsapp_id, wa_remote_jid')
         .eq('id', conversationId) // ✅ Busca usando ID da tabela (PK)
         .maybeSingle();
@@ -233,7 +234,7 @@ export async function findMessagesByConversationId(
         
         // Verificar se há mensagens usando outro campo (caso conversation_id não esteja populado)
         const { data: altMessages, error: altError } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations_messages')
+          .from(TABLES.CHAT_MESSAGES)
           .select('id, conversation_id, content, created_at')
           .limit(5);
         
@@ -340,7 +341,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
         
         // 🔧 CORREÇÃO: Buscar o JID real da conversa quando recebemos apenas o LID
         const { data: conversation } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .select('id, whatsapp_id')
           .eq('id', cleanedRemoteJid)
           .maybeSingle();
@@ -361,7 +362,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
     } else {
         // Tenta buscar por whatsapp_id (que é o JID)
         let { data: conversation } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id, whatsapp_id')
         .eq('whatsapp_id', cleanedRemoteJid)
         .maybeSingle();
@@ -370,7 +371,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
         if (!conversation) {
             const phoneOnly = cleanedRemoteJid.split('@')[0];
             const { data: conversationByPhone } = await supabase
-                .from('mod_comercial_atendimento_chat_conversations')
+                .from(TABLES.CHAT_CONVERSATIONS)
                 .select('id, whatsapp_id')
                 .ilike('whatsapp_id', `${phoneOnly}%`)
                 .maybeSingle();
@@ -416,7 +417,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
     
     // Estratégia 1: Buscar por conversation_id (padrão)
     const query = supabase
-      .from('mod_comercial_atendimento_chat_conversations_messages')
+      .from(TABLES.CHAT_MESSAGES)
       .select('*')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
@@ -433,7 +434,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
       });
       
       const result2 = await supabase
-        .from('mod_comercial_atendimento_chat_conversations_messages')
+        .from(TABLES.CHAT_MESSAGES)
         .select('*')
         .eq('conversation_id', conversationId)
         .limit(limit);
@@ -462,7 +463,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
       if (msgsError.code === 'PGRST116' || msgsError.message?.includes('permission') || msgsError.message?.includes('RLS')) {
         console.warn('⚠️ [findMessages] Erro de permissão detectado, tentando query simplificada');
         const simpleResult = await supabase
-          .from('mod_comercial_atendimento_chat_conversations_messages')
+          .from(TABLES.CHAT_MESSAGES)
           .select('id, conversation_id, content, created_at, message_type, is_from_me')
           .eq('conversation_id', conversationId)
           .limit(limit);
@@ -490,7 +491,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
       
       // 🔍 DEBUG: Tentar contar total de mensagens para esta conversa
       const { count, error: countError } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations_messages')
+        .from(TABLES.CHAT_MESSAGES)
         .select('*', { count: 'exact', head: true })
         .eq('conversation_id', conversationId);
       
@@ -511,7 +512,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
         console.warn('⚠️ [findMessages] Nenhuma mensagem encontrada, verificando se há last_message na conversa');
         
         const { data: convData } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .select('id, whatsapp_id, last_message, last_message_at')
           .eq('id', conversationId)
           .maybeSingle();
@@ -543,7 +544,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
           
           // Buscar todas as mensagens para ver se há alguma com conversation_id similar
           const { data: allMessages, error: allError } = await supabase
-            .from('mod_comercial_atendimento_chat_conversations_messages')
+            .from(TABLES.CHAT_MESSAGES)
             .select('conversation_id, id, created_at')
             .limit(10);
           
@@ -564,7 +565,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
         
         // Tentar buscar uma mensagem diretamente para ver se há problema de permissão
         const { data: sampleMsg, error: sampleError } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations_messages')
+          .from(TABLES.CHAT_MESSAGES)
           .select('id')
           .eq('conversation_id', conversationId)
           .limit(1)
@@ -581,7 +582,7 @@ export async function findMessages(instance: string, remoteJid: string, opts?: {
       
       // 🔍 DEBUG: Verificar se a conversa existe
       const { data: convCheck } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id, whatsapp_id')
         .eq('id', conversationId)
         .maybeSingle();
@@ -645,17 +646,17 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: unk
     instance,
     requestedJid,
     sampleItem: items[0] ? {
-      hasKey: !!items[0].key,
-      hasMessage: !!items[0].message,
-      keyStructure: items[0].key ? Object.keys(items[0].key) : null,
-      messageStructure: items[0].message ? Object.keys(items[0].message) : null,
-      messageContent: items[0].message?.conversation?.substring(0, 50) || items[0].message?.extendedTextMessage?.text?.substring(0, 50) || 'sem conteúdo',
-      hasConversation: !!items[0].message?.conversation,
-      hasExtendedText: !!items[0].message?.extendedTextMessage
+      hasKey: !!(items[0] as any).key,
+      hasMessage: !!(items[0] as any).message,
+      keyStructure: (items[0] as any).key ? Object.keys((items[0] as any).key) : null,
+      messageStructure: (items[0] as any).message ? Object.keys((items[0] as any).message) : null,
+      messageContent: (items[0] as any).message?.conversation?.substring(0, 50) || (items[0] as any).message?.extendedTextMessage?.text?.substring(0, 50) || 'sem conteúdo',
+      hasConversation: !!(items[0] as any).message?.conversation,
+      hasExtendedText: !!(items[0] as any).message?.extendedTextMessage
     } : null
   });
   
-  return items.map((m: unknown, index: number) => {
+  return items.map((m: any, index: number) => {
     const tsSec = m?.messageTimestamp ?? m?.timestamp ?? m?.ts ?? Date.now()/1000;
     const msgId = m?.key?.id ?? m?.id ?? crypto.randomUUID();
     const fromMe = m?.key?.fromMe ?? false;
@@ -700,7 +701,7 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: unk
   });
 }
 
-function detectType(m: unknown): LiveMsg["messageType"] {
+function detectType(m: any): LiveMsg["messageType"] {
   const msg = m?.message ?? {};
   
   if (msg.imageMessage) return "image";
@@ -709,14 +710,14 @@ function detectType(m: unknown): LiveMsg["messageType"] {
   if (msg.documentMessage) return "document";
   if (msg.conversation || msg.extendedTextMessage?.text) return "text";
   
-  if (msg.stickerMessage) return "sticker";
-  if (msg.locationMessage) return "location";
-  if (msg.contactMessage) return "contact";
+  if (msg.stickerMessage) return "sticker" as any;
+  if (msg.locationMessage) return "location" as any;
+  if (msg.contactMessage) return "contact" as any;
   
   return "unknown";
 }
 
-function extractText(m: unknown) {
+function extractText(m: any) {
   const msg = m?.message ?? {};
   
   const text = msg.extendedTextMessage?.text ?? 
@@ -741,7 +742,7 @@ function extractText(m: unknown) {
   return text;
 }
 
-function extractMediaUrl(m: unknown) {
+function extractMediaUrl(m: any) {
   const msg = m?.message ?? {};
   
   if (msg.imageMessage) return msg.imageMessage.url;

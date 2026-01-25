@@ -56,7 +56,7 @@ export const useBIReports = () => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('bi_reports')
+        .from(TABLES.BI_REPORTS)
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
@@ -80,7 +80,7 @@ export const useManagementIndicators = () => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('management_indicators')
+        .from(TABLES.MANAGEMENT_INDICATORS)
         .select('*')
         .eq('user_id', user.id)
         .order('category', { ascending: true });
@@ -104,7 +104,7 @@ export const useAlerts = () => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('alerts')
+        .from(TABLES.ALERTS)
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
@@ -165,7 +165,7 @@ export const useMarkAlertAsRead = () => {
   return useMutation({
     mutationFn: async (alertId: string) => {
       const { data, error } = await supabase
-        .from('alerts')
+        .from(TABLES.ALERTS)
         .update({ is_read: true })
         .eq('id', alertId)
         .select()

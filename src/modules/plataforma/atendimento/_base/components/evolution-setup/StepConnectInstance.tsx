@@ -275,7 +275,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       // Se não encontrou em step_create_data, buscar diretamente da tabela de instâncias
       if (!instanceName && setupData.instance_id) {
         const { data: instance } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .select('instance_name')
           .eq('id', setupData.instance_id)
           .single();
@@ -374,7 +374,7 @@ export const StepConnectInstance: React.FC<StepConnectInstanceProps> = ({
       // Se não encontrou em step_create_data, buscar diretamente da tabela de instâncias
       if (!instanceName && setupData.instance_id) {
         const { data: instance } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .select('instance_name')
           .eq('id', setupData.instance_id)
           .single();

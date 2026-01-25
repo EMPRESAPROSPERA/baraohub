@@ -197,7 +197,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       // Isso previne acúmulo de instâncias temporárias
       // Buscar instâncias temporárias (nome começa com "setup-" e instance_key começa com "TEMP-")
       const { data: orphanInstances } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('id')
         .eq('hub_company_id', companyId)
         .eq('is_active', false)
@@ -218,7 +218,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
             // Se não há setup, deletar instância órfã
             if (!setup) {
               const { error: deleteError } = await supabase
-                .from('mod_comercial_atendimento_whatsapp_instances')
+                .from(TABLES.WHATSAPP_INSTANCES)
                 .delete()
                 .eq('id', orphan.id);
 
@@ -260,7 +260,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       // Verificar se o nome já existe e gerar novo se necessário
       while (attempts < maxAttempts) {
         const { data: existing } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .select('id')
           .eq('instance_name', uniqueInstanceName)
           .maybeSingle();
@@ -279,7 +279,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
 
       // Criar instância temporária para o setup (sem nome ainda, será definido na etapa 1)
       const { data: tempInstance, error: instanceError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .insert({
           instance_name: uniqueInstanceName,
           instance_key: tempInstanceKey, // Chave temporária (será substituída na etapa 1)
@@ -333,7 +333,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     try {
       // 1. Buscar dados da instância
       const { data: instance, error: instanceError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('*')
         .eq('id', targetInstanceId)
         .single();
@@ -397,8 +397,11 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       const { data: newSetup, error: createError } = await supabase
         .from('mod_comercial_atendimento_whatsapp_n8n_setup')
         .insert(insertData)
-        .select('*, instance:mod_comercial_atendimento_whatsapp_instances!instance_id(id, instance_name, status, is_active)') // Já carregar com join
+        .select(`*, instance:${TABLES.WHATSAPP_INSTANCES}!instance_id(id, instance_name, status, is_active)`) // Já carregar com join
         .single();
+      
+      // Cast para evitar erro de inferência do Supabase com string dinâmica
+      const newSetupData = (newSetup || null) as any;
 
       if (createError) {
         console.error('[EvolutionN8nSetup] ❌ Erro ao criar setup sincronizado:', createError);
@@ -408,15 +411,15 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           variant: 'destructive',
         });
       } else if (newSetup) {
-        // Carregar o setup recém-criado
-         console.log('[EvolutionN8nSetup] ✅ Setup sincronizado criado com sucesso:', newSetup.id);
+         // Carregar o setup recém-criado
+         console.log('[EvolutionN8nSetup] ✅ Setup sincronizado criado com sucesso:', newSetupData?.id);
          
-         if (!forceNew) {
-           setSetupData(newSetup as any);
-           const progressValue = await calculateSetupProgress(newSetup.id);
+         if (!forceNew && newSetupData) {
+           setSetupData(newSetupData as SetupData);
+           const progressValue = await calculateSetupProgress(newSetupData.id);
            setProgress(progressValue);
            
-           const nextStep = await getNextPendingStep(newSetup.id);
+           const nextStep = await getNextPendingStep(newSetupData.id);
            setNextPendingStep(nextStep);
            if (nextStep) setActiveTab(nextStep);
            
@@ -448,20 +451,22 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           .from('mod_comercial_atendimento_whatsapp_n8n_setup')
           .select(`
             *,
-            instance:mod_comercial_atendimento_whatsapp_instances!instance_id(
+            instance:${TABLES.WHATSAPP_INSTANCES}!instance_id(
               id,
               instance_name,
               status,
               is_active
-            )
           `)
           .eq('hub_company_id', companyId) // ✅ Usar hub_company_id
           .order('created_at', { ascending: false });
+        
+        // Cast para evitar erro de tipo na iteração
+        const typedAllSetups = (allSetups || []) as any[];
 
         // Filtrar apenas setups não concluídos
         // Um setup é considerado não concluído se overall_status não é 'completed'
         // (pode ser NULL, 'in_progress', 'failed', 'not_started')
-        const incompleteSetups = allSetups?.filter((setup: any) => {
+        const incompleteSetups = typedAllSetups.filter((setup: any) => {
           return setup.overall_status !== 'completed';
         }) || [];
 
@@ -481,7 +486,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                 .from('mod_comercial_atendimento_whatsapp_n8n_setup')
                 .select(`
                   *,
-                  instance:mod_comercial_atendimento_whatsapp_instances!instance_id(
+                  instance:${TABLES.WHATSAPP_INSTANCES}!instance_id(
                     id,
                     instance_name,
                     status,
@@ -622,7 +627,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     const fetchInstanceName = async () => {
       if (setupData?.instance_id) {
         const { data: instance } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .select('instance_name')
           .eq('id', setupData.instance_id)
           .single();
@@ -765,7 +770,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       // ✅ Atualizar também a tabela de instâncias para marcar setup_completed = true
       if (setupData.instance_id) {
         const { error: instanceError } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .update({
             setup_completed: true,
           })

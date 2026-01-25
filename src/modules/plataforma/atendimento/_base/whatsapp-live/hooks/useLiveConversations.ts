@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { ConversationListItem } from '../types/index';
 import { debug } from '@/core/modules/debug-control';
+import { TABLES, REALTIME_TABLES } from '@/core/utils/supabase-tables';
 
 interface RowAny { [key: string]: unknown }
 
@@ -35,7 +36,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
         while (hasMore && isMounted) {
           // Construir query base
           let query = (supabase as any)
-            .from('mod_comercial_atendimento_chat_conversations')
+            .from(TABLES.CHAT_CONVERSATIONS)
             .select('*');
           
           // Aplicar filtro de empresa sempre (Multi-tenant)
@@ -160,7 +161,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
       if (!isMounted) return;
       
       const { eventType, new: newRecord, old: oldRecord } = payload as any;
-      debug.realtime('📡 Realtime update mod_comercial_atendimento_chat_conversations:', {
+      debug.realtime(`📡 Realtime update ${TABLES.CHAT_CONVERSATIONS}:`, {
         eventType,
         id: newRecord?.id || oldRecord?.id,
         instance: newRecord?.wa_instance_name || oldRecord?.wa_instance_name
@@ -259,7 +260,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
         { 
           event: '*', 
           schema: 'public', 
-          table: 'mod_comercial_atendimento_chat_conversations',
+          table: REALTIME_TABLES.CHAT_CONVERSATIONS,
           filter: companyId ? `hub_company_id=eq.${companyId}` : undefined
         },
         (payload) => {

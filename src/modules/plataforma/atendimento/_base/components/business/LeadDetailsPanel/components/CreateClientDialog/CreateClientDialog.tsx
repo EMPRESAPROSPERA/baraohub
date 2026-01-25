@@ -96,7 +96,7 @@ export const CreateClientDialog: React.FC<CreateClientDialogProps> = ({
 
       // Vincular à conversa
       await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .update({ 
           client_id: inserted.id, 
           updated_at: new Date().toISOString() 

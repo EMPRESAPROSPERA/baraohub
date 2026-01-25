@@ -12,6 +12,7 @@ import { Factory, ArrowLeft, CheckCircle, AlertTriangle } from "lucide-react";
 import { ProductionOrderCard } from "@/modules/operacional/producao/nicho/madereira/components/ProductionOrderCard";
 import { QualityControlCard } from "@/modules/operacional/producao/nicho/madereira/components/QualityControlCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 const Producao = () => {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ const Producao = () => {
       }
       
       const { data, error } = await supabase
-        .from('mod_production_orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -62,7 +63,7 @@ const Producao = () => {
       
       // ✅ CORRIGIDO: quality_control usa company_id (sem join com production_orders)
       const { data, error } = await supabase
-        .from('mod_production_quality_control')
+        .from(TABLES.PRODUCTION_QUALITY_CONTROL)
         .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false });
@@ -88,7 +89,7 @@ const Producao = () => {
       
       // ✅ CORRIGIDO: production_history sem join com production_orders (tabela não existe)
       const { data, error } = await supabase
-        .from('mod_production_order_history')
+        .from(TABLES.PRODUCTION_ORDER_HISTORY)
         .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false })
@@ -120,7 +121,7 @@ const Producao = () => {
       console.log('🔄 Atualizando ordem:', orderId, 'para status:', status);
       
       const { data, error } = await supabase
-        .from('mod_production_orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .update(updateData)
         .eq('id', orderId)
         .select();
@@ -154,8 +155,7 @@ const Producao = () => {
   const deleteOrderMutation = useMutation({
     mutationFn: async (orderId: string) => {
       const { error } = await supabase
-        .schema('mod_production')
-        .from('mod_production_orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .delete()
         .eq('id', orderId);
 
@@ -194,7 +194,7 @@ const Producao = () => {
 
       // Criar/atualizar registro de controle de qualidade
       const { error: qcError } = await supabase
-        .from('mod_production_quality_control')
+        .from(TABLES.PRODUCTION_QUALITY_CONTROL)
         .upsert({
           production_order_id: orderId,
           company_id: companyId,
@@ -211,8 +211,7 @@ const Producao = () => {
       if (action === 'approve') {
         // Buscar dados da ordem de produção
         const { data: productionOrder, error: orderError } = await supabase
-          .schema('mod_production')
-          .from('orders')
+          .from(TABLES.PRODUCTION_ORDERS)
           .select('*')
           .eq('id', orderId)
           .single();
@@ -228,8 +227,7 @@ const Producao = () => {
 
         // Criar registro em deliveries (logística)
         const { error: deliveryError } = await supabase
-          .schema('mod_logistics')
-          .from('deliveries')
+          .from(TABLES.LOGISTICS_DELIVERIES)
           .insert({
             company_id: companyId!,
             hub_company_id: companyId!,
@@ -256,8 +254,7 @@ const Producao = () => {
 
         // Atualizar status da ordem de produção para finalizado
         const { error: finalizeError } = await supabase
-          .schema('mod_production')
-          .from('orders')
+          .from(TABLES.PRODUCTION_ORDERS)
           .update({ 
             status: 'finalizado',
           })
@@ -272,8 +269,7 @@ const Producao = () => {
       // Se reprovado ou em revisão, retornar para produção
       if (action === 'reject') {
         const { error: updateError } = await supabase
-          .schema('mod_production')
-          .from('orders')
+          .from(TABLES.PRODUCTION_ORDERS)
           .update({
             status: 'produzindo',
             issue_notes: `❌ Reprovado no controle de qualidade: ${issuesFound}`
@@ -283,8 +279,7 @@ const Producao = () => {
         if (updateError) throw updateError;
       } else if (action === 'revision') {
         const { error: updateError } = await supabase
-          .schema('mod_production')
-          .from('orders')
+          .from(TABLES.PRODUCTION_ORDERS)
           .update({ 
             status: 'produzindo',
             issue_notes: `⚠️ Em revisão - Ajustes solicitados: ${issuesFound}`

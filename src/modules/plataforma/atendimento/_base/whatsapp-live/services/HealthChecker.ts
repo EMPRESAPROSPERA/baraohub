@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 /**
  * Sistema de Health Checks para monitoramento de serviços
@@ -25,7 +26,7 @@ export class HealthChecker {
     try {
       // Buscar configuração da instância
       const { data: instanceData } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('instance_key')
         .eq('instance_name', instanceName)
         .eq('is_active', true)
@@ -44,7 +45,7 @@ export class HealthChecker {
       const response = await fetch(healthUrl, {
         method: 'GET',
         headers: {
-          'apikey': (instanceData as unknown).instance_key || ''
+          'apikey': (instanceData as any).instance_key || ''
         },
         signal: AbortSignal.timeout(5000) // 5s timeout
       });
@@ -73,7 +74,7 @@ export class HealthChecker {
     
     try {
       const { error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('id')
         .limit(1);
       
@@ -251,7 +252,7 @@ export class PerformanceMonitor {
     const successful = recentMetrics.filter(m => m.success);
     const durations = recentMetrics.map(m => m.duration);
     
-    const bySource: Record<string, unknown> = {};
+    const bySource: Record<string, any> = {};
     for (const metric of recentMetrics) {
       const source = metric.source || 'unknown';
       if (!bySource[source]) {

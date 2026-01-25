@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 export interface EnhancedDashboardMetrics {
   // Métricas financeiras
@@ -43,7 +44,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
   // Sincronização em tempo real para o Dashboard
   useRealtimeSync({
     schema: 'mod_finance',
-    table: 'transactions',
+    table: TABLES.FINANCIAL_TRANSACTIONS,
     queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!user && !!companyId
@@ -51,14 +52,14 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
   useRealtimeSync({
     schema: 'mod_crm',
-    table: 'quotes',
+    table: TABLES.QUOTES_VIEW,
     queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!user && !!companyId
   });
 
   useRealtimeSync({
-    table: 'mod_comercial_crm_funnels',
+    table: TABLES.CRM_FUNNELS,
     queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!user && !!companyId
@@ -79,7 +80,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Buscar transações financeiras (TABELA REAL: cash_entries)
       let transactionsQuery = supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from(TABLES.FINANCIAL_TRANSACTIONS)
         .select('id, amount, type, date, hub_company_id');
       
       if (companyId) {
@@ -98,7 +99,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Buscar vendas/orçamentos (TABELA REAL: quotes)
       let quotesQuery = supabase
         .schema('mod_crm')
-        .from('quotes') // Was mod_comercial_orcamentos_propostas (likely alias or view)
+        .from(TABLES.QUOTES_VIEW) // Was mod_comercial_orcamentos_propostas (likely alias or view)
         .select('id, amount_total, status, created_at, hub_company_id, sale_date'); // total -> amount_total
       
       if (companyId) {
@@ -115,7 +116,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar funis (TABELA REAL: sales_funnels)
       let funnelsQuery = supabase
-        .from('mod_comercial_crm_funnels')
+        .from(TABLES.CRM_FUNNELS)
         .select('id, name, is_active, hub_company_id');
       
       if (companyId) {
@@ -132,7 +133,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Contar etapas (buscar da tabela mod_comercial_crm_funnel_stages)
       const { data: allStages } = await supabase
-        .from('mod_comercial_crm_funnel_stages')
+        .from(TABLES.CRM_FUNNEL_STAGES)
         .select('id, funnel_id');
       
       const totalFunnelStages = allStages?.length || 0;
@@ -140,8 +141,8 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Buscar campanhas de marketing (query simplificada)
       let campaignsQuery = supabase
         .schema('mod_marketing')
-        .from('campaigns')
-        .select('id, budget, spent, conversions, company_id')
+        .from(TABLES.CAMPAIGNS_VIEW)
+        .select('id, budget, spent, conversions, hub_company_id')
         .eq('user_id', user.id);
       
       if (companyId) {
@@ -157,7 +158,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       // Buscar leads das campanhas separadamente para evitar joins complexos
       const { data: campaignLeads } = await supabase
         .schema('mod_crm')
-        .from('mod_crm_leads') // Was mod_marketing_leads
+        .from(TABLES.LEADS) // Was mod_marketing_leads
         .select('source') // campaign_id might be missing in new schema? Checking DDL.
         // DDL: create table leads (id, name, email, phone, status, source, user_id, hub_company_id, ...)
         // DDL did NOT include campaign_id.

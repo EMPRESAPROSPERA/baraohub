@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 type Provider = 'n8n' | 'supabase' | 'custom';
 
@@ -125,8 +126,7 @@ export class AutomationIntegrationService {
     }
 
     const { data, error } = await supabase
-        .schema('core')
-        .from('company_n8n_integrations')
+        .from(TABLES.CORE_N8N_INTEGRATIONS)
       .select('*')
       .eq('is_active', true)
       .maybeSingle();
@@ -160,14 +160,12 @@ export class AutomationIntegrationService {
 
     if (existingConfig?.id) {
       await supabase
-        .schema('core')
-        .from('company_n8n_integrations')
+        .from(TABLES.CORE_N8N_INTEGRATIONS)
         .update({ is_active: false })
         .neq('id', existingConfig.id);
 
       const { data, error } = await supabase
-        .schema('core')
-        .from('company_n8n_integrations')
+        .from(TABLES.CORE_N8N_INTEGRATIONS)
         .update(payload)
         .eq('id', existingConfig.id)
         .select('*')
@@ -182,8 +180,7 @@ export class AutomationIntegrationService {
         .update({ is_active: false });
 
       const { data, error } = await supabase
-        .schema('core')
-        .from('company_n8n_integrations')
+        .from(TABLES.CORE_N8N_INTEGRATIONS)
         .insert(payload)
         .select('*')
         .single();

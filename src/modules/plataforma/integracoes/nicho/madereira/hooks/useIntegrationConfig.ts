@@ -38,7 +38,7 @@ export const useIntegrationConfig = (integrationType: string) => {
         .schema('mod_attendance')
         .from('integration_configs')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('integration_type', integrationType)
         .maybeSingle();
 
@@ -59,7 +59,7 @@ export const useIntegrationConfig = (integrationType: string) => {
       }
 
       const payload = {
-        company_id: companyId,
+        hub_company_id: companyId,
         integration_type: integrationType,
         config_data: configData,
         is_active: true,

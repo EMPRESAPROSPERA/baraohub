@@ -27,7 +27,7 @@ export const StatisticsTab: React.FC<StatisticsTabProps> = ({ conversation }) =>
         // Se não temos conversationId mas temos remoteJid, tentar buscar a conversa
         if (!conversationId && remoteJid) {
           const { data: convData } = await supabase
-            .from('mod_comercial_atendimento_chat_conversations')
+            .from(TABLES.CHAT_CONVERSATIONS)
             .select('id')
             .eq('wa_remote_jid', remoteJid)
             .maybeSingle();
@@ -47,7 +47,7 @@ export const StatisticsTab: React.FC<StatisticsTabProps> = ({ conversation }) =>
         // Buscar todas as mensagens para contar apenas mensagens únicas
         // Isso evita contar duplicatas que podem existir no banco
         const { data: messages, error } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations_messages')
+          .from(TABLES.CHAT_MESSAGES)
           .select('whatsapp_message_id, id, created_at')
           .eq('conversation_id', conversationId)
           .order('created_at', { ascending: true });

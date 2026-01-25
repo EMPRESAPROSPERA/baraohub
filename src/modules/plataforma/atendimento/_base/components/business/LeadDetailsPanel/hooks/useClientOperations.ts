@@ -36,7 +36,7 @@ export const useClientOperations = () => {
       const currentUserId = auth?.user?.id || null;
       
       const { data: integration } = await (supabase as any)
-        .from('mod_comercial_atendimento_whatsapp_integrations')
+        .from(TABLES.WHATSAPP_INTEGRATIONS)
         .select('user_id')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -45,7 +45,7 @@ export const useClientOperations = () => {
       const userId = params.userId || currentUserId || integration?.conv_owner_id;
 
       const { data, error } = await (supabase as any)
-        .from('mod_comercial_atendimento_clients')
+        .from(TABLES.ATTENDANCE_CLIENTS)
         .insert({
           user_id: userId,
           name: params.name.trim(),
@@ -85,7 +85,7 @@ export const useClientOperations = () => {
       if (params.pj !== undefined) updatePayload.pj = params.pj;
 
       const { data, error } = await (supabase as any)
-        .from('mod_comercial_atendimento_clients')
+        .from(TABLES.ATTENDANCE_CLIENTS)
         .update(updatePayload)
         .eq('id', params.clientId)
         .select('id, name, email, document, pf, pj')
@@ -107,7 +107,7 @@ export const useClientOperations = () => {
   const linkClientToConversation = async (conversationId: string, clientId: string) => {
     try {
       const { error } = await (supabase as any)
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .update({ 
           client_id: clientId, 
           updated_at: new Date().toISOString() 

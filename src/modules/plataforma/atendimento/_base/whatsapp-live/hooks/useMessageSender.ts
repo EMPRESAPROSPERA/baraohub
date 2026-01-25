@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { MessageSendData } from "../types/index";
 import { debug } from '@/core/modules/debug-control';
 import { convertAudioForWhatsApp, isWhatsAppCompatible } from "../utils/audio-converter";
@@ -83,7 +84,7 @@ export function useMessageSender() {
       if (!effectiveInstanceId && instance) {
         console.log(`[useMessageSender] ID da instância não fornecido. Buscando por nome: ${instance}...`);
         const { data: instanceData, error: instanceError } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .select('id, instance_id')
           .eq('instance_name', instance)
           .eq('hub_company_id', companyScope.companyId)

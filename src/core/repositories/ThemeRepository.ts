@@ -28,7 +28,7 @@ export class ThemeRepository extends BaseRepository {
     const { data, error } = await this.client
         .from(ThemeRepository.RESOURCES.SETTINGS)
         .select('value')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('key', 'design_system')
         .single();
 
@@ -45,11 +45,11 @@ export class ThemeRepository extends BaseRepository {
     const { error } = await this.client
         .from(ThemeRepository.RESOURCES.SETTINGS)
         .upsert({
-            company_id: companyId,
+            hub_company_id: companyId,
             key: 'design_system',
             value: settings,
             updated_at: new Date().toISOString()
-        }, { onConflict: 'company_id, key' });
+        }, { onConflict: 'hub_company_id, key' });
 
     if (error) {
         throw error;
