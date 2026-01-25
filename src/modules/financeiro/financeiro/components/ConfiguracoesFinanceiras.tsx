@@ -320,9 +320,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createTargetMutation = useMutation({
     mutationFn: async (data: MonthlyTargetForm) => {
       const { error } = await supabase
-
         .from('monthly_targets')
-        .insert([{ ...data, hub_company_id: companyId }]);
+        .insert([{ 
+          ...data, 
+          id: crypto.randomUUID(),
+          hub_company_id: companyId 
+        }]);
       if (error) throw error;
     },
     onSuccess: () => {
