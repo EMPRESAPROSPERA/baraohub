@@ -416,7 +416,8 @@ interface BankAccountForm {
       console.log('[Financeiro] 🛑 Removendo subscription realtime');
       supabase.removeChannel(channel);
     };
-  }, [effectiveCompanyId, queryClient]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveCompanyId]);
 
   const calculateProgress = (current: number, target: number) => {
     return Math.min((current / target) * 100, 100);
