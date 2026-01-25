@@ -1528,10 +1528,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                   />
                 </div>
                 <div>
-                  <Label htmlFor="account_type">Tipo *</Label>
+                  <Label htmlFor="type">Tipo *</Label>
                   <Select 
-                    onValueChange={(value) => setAccountValue("account_type", value)}
-                    defaultValue={editingItem.account_type}
+                    onValueChange={(value) => setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia')}
+                    defaultValue={editingItem.type}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
@@ -1541,6 +1541,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                       <SelectItem value="passivo">Passivo</SelectItem>
                       <SelectItem value="receita">Receita</SelectItem>
                       <SelectItem value="despesa">Despesa</SelectItem>
+                      <SelectItem value="transferencia">Transferência entre Empresas</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1551,32 +1552,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                   {...registerAccount("name", { required: true })} 
                   defaultValue={editingItem.name}
                   placeholder="Nome da conta" 
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="category">Categoria *</Label>
-                  <Input 
-                    {...registerAccount("category", { required: true })} 
-                    defaultValue={editingItem.category}
-                    placeholder="Ex: Vendas" 
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="subcategory">Subcategoria</Label>
-                  <Input 
-                    {...registerAccount("subcategory")} 
-                    defaultValue={editingItem.subcategory}
-                    placeholder="Ex: Vendas Online" 
-                  />
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="description">Descrição</Label>
-                <Textarea 
-                  {...registerAccount("description")} 
-                  defaultValue={editingItem.description}
-                  placeholder="Descrição da conta" 
                 />
               </div>
               <div className="flex justify-end gap-2">
