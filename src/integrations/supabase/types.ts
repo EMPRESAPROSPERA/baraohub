@@ -19,6 +19,7 @@ export type Database = {
           created_at: string | null
           default_delivery_days: number | null
           default_validity_days: number | null
+          enable_custom_items: boolean | null
           hub_company_id: string
           id: string
           n8n_gen_draft_preview: boolean | null
@@ -31,6 +32,7 @@ export type Database = {
           created_at?: string | null
           default_delivery_days?: number | null
           default_validity_days?: number | null
+          enable_custom_items?: boolean | null
           hub_company_id: string
           id?: string
           n8n_gen_draft_preview?: boolean | null
@@ -43,6 +45,7 @@ export type Database = {
           created_at?: string | null
           default_delivery_days?: number | null
           default_validity_days?: number | null
+          enable_custom_items?: boolean | null
           hub_company_id?: string
           id?: string
           n8n_gen_draft_preview?: boolean | null
@@ -2012,6 +2015,156 @@ export type Database = {
         }
         Relationships: []
       }
+      clientes: {
+        Row: {
+          address: string | null
+          block: string | null
+          budget_range: string | null
+          city: string | null
+          company_id: string | null
+          complement: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          interest: string | null
+          is_active: boolean | null
+          km: string | null
+          lot: string | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          phone_secondary: string | null
+          phone_secondary_type: string | null
+          phone_secondary_whatsapp: boolean | null
+          phone_type: string | null
+          phone_whatsapp: boolean | null
+          reference: string | null
+          source: string | null
+          stage: string | null
+          state: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+          value: number | null
+          zip_code: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          budget_range?: never
+          city?: string | null
+          company_id?: string | null
+          complement?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          interest?: never
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          phone_secondary?: string | null
+          phone_secondary_type?: string | null
+          phone_secondary_whatsapp?: boolean | null
+          phone_type?: string | null
+          phone_whatsapp?: boolean | null
+          reference?: string | null
+          source?: never
+          stage?: never
+          state?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          value?: never
+          zip_code?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          budget_range?: never
+          city?: string | null
+          company_id?: string | null
+          complement?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          interest?: never
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          phone_secondary?: string | null
+          phone_secondary_type?: string | null
+          phone_secondary_whatsapp?: boolean | null
+          phone_type?: string | null
+          phone_whatsapp?: boolean | null
+          reference?: string | null
+          source?: never
+          stage?: never
+          state?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          value?: never
+          zip_code?: string | null
+        }
+        Relationships: []
+      }
+      company_n8n_integrations: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          is_active: boolean | null
+          n8n_api_key: string | null
+          n8n_url: string | null
+          updated_at: string | null
+          webhook_url: string | null
+          workflow_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          n8n_api_key?: string | null
+          n8n_url?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+          workflow_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          n8n_api_key?: string | null
+          n8n_url?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+          workflow_id?: string | null
+        }
+        Relationships: []
+      }
       core_access_levels: {
         Row: {
           created_at: string | null
@@ -3404,6 +3557,96 @@ export type Database = {
         }
         Relationships: []
       }
+      deals: {
+        Row: {
+          actual_close_date: string | null
+          assigned_to: string | null
+          client_data: Json | null
+          company_id: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date: string | null
+          funnel_id: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_global: boolean | null
+          legacy_id: string | null
+          legacy_source: string | null
+          origin_deal_id: string | null
+          priority: string | null
+          proposal_data: Json | null
+          scope_set_id: string | null
+          stage: string | null
+          tags: string[] | null
+          title: string | null
+          type: string | null
+          updated_at: string | null
+          value: number | null
+        }
+        Insert: {
+          actual_close_date?: string | null
+          assigned_to?: string | null
+          client_data?: Json | null
+          company_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date?: string | null
+          funnel_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_global?: boolean | null
+          legacy_id?: string | null
+          legacy_source?: string | null
+          origin_deal_id?: string | null
+          priority?: string | null
+          proposal_data?: Json | null
+          scope_set_id?: string | null
+          stage?: string | null
+          tags?: string[] | null
+          title?: string | null
+          type?: string | null
+          updated_at?: string | null
+          value?: number | null
+        }
+        Update: {
+          actual_close_date?: string | null
+          assigned_to?: string | null
+          client_data?: Json | null
+          company_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estimated_close_date?: string | null
+          funnel_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_global?: boolean | null
+          legacy_id?: string | null
+          legacy_source?: string | null
+          origin_deal_id?: string | null
+          priority?: string | null
+          proposal_data?: Json | null
+          scope_set_id?: string | null
+          stage?: string | null
+          tags?: string[] | null
+          title?: string | null
+          type?: string | null
+          updated_at?: string | null
+          value?: number | null
+        }
+        Relationships: []
+      }
       dof_cargas: {
         Row: {
           created_at: string | null
@@ -3599,6 +3842,111 @@ export type Database = {
           product_id?: string | null
           quantity?: number | null
           volume_m3?: number | null
+        }
+        Relationships: []
+      }
+      funnel_stages: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_active: boolean | null
+          is_global: boolean | null
+          name: string | null
+          position: number | null
+          scope_set_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string | null
+          position?: number | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string | null
+          position?: number | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      funnels: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          description: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id: string | null
+          id: string | null
+          is_active: boolean | null
+          is_global: boolean | null
+          name: string | null
+          scope_set_id: string | null
+          type: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string | null
+          scope_set_id?: string | null
+          type?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string | null
+          scope_set_id?: string | null
+          type?: string | null
+          updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -7070,6 +7418,108 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_items: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          product_id: string | null
+          product_name: string | null
+          product_sku: string | null
+          quantity: number | null
+          quote_id: string | null
+          total_price: number | null
+          unit_price: number | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          product_sku?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          product_sku?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+        }
+        Relationships: []
+      }
+      quotes: {
+        Row: {
+          amount_discount: number | null
+          amount_net: number | null
+          amount_total: number | null
+          created_at: string | null
+          customer_id: string | null
+          deal_id: string | null
+          delivery_forecast: string | null
+          hub_company_id: string | null
+          id: string | null
+          lead_id: string | null
+          notes: string | null
+          payment_terms: string | null
+          quote_number: string | null
+          salesperson_end_user_id: string | null
+          status: string | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_discount?: number | null
+          amount_net?: number | null
+          amount_total?: number | null
+          created_at?: string | null
+          customer_id?: string | null
+          deal_id?: string | null
+          delivery_forecast?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          lead_id?: string | null
+          notes?: string | null
+          payment_terms?: string | null
+          quote_number?: string | null
+          salesperson_end_user_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_discount?: number | null
+          amount_net?: number | null
+          amount_total?: number | null
+          created_at?: string | null
+          customer_id?: string | null
+          deal_id?: string | null
+          delivery_forecast?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          lead_id?: string | null
+          notes?: string | null
+          payment_terms?: string | null
+          quote_number?: string | null
+          salesperson_end_user_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
       species: {
         Row: {
           active: boolean | null
@@ -7250,6 +7700,48 @@ export type Database = {
         }
         Relationships: []
       }
+      tags: {
+        Row: {
+          category: string | null
+          color: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string | null
+          is_global: boolean | null
+          name: string | null
+          scope_set_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string | null
+          is_global?: boolean | null
+          name?: string | null
+          scope_set_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string | null
+          is_global?: boolean | null
+          name?: string | null
+          scope_set_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           role: string | null
@@ -7262,6 +7754,1326 @@ export type Database = {
         Update: {
           role?: never
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_core_company_n8n_integrations: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          is_active: boolean | null
+          n8n_api_key: string | null
+          n8n_url: string | null
+          updated_at: string | null
+          webhook_url: string | null
+          workflow_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          n8n_api_key?: string | null
+          n8n_url?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+          workflow_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          n8n_api_key?: string | null
+          n8n_url?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+          workflow_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_core_profiles: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          avatar_url: string | null
+          can_access_crm: boolean | null
+          can_access_proposals: boolean | null
+          can_create_campaigns: boolean | null
+          can_create_copy: boolean | null
+          can_design_creatives: boolean | null
+          can_import_leads: boolean | null
+          can_manage_traffic: boolean | null
+          can_mass_email: boolean | null
+          can_mass_whatsapp: boolean | null
+          can_see_all_deals: boolean | null
+          can_see_financial: boolean | null
+          can_see_reports: boolean | null
+          created_at: string | null
+          email: string | null
+          first_name: string | null
+          is_active: boolean | null
+          last_name: string | null
+          rejection_reason: string | null
+          role: Database["public"]["Enums"]["core_user_role"] | null
+          role_id: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          avatar_url?: string | null
+          can_access_crm?: boolean | null
+          can_access_proposals?: boolean | null
+          can_create_campaigns?: boolean | null
+          can_create_copy?: boolean | null
+          can_design_creatives?: boolean | null
+          can_import_leads?: boolean | null
+          can_manage_traffic?: boolean | null
+          can_mass_email?: boolean | null
+          can_mass_whatsapp?: boolean | null
+          can_see_all_deals?: boolean | null
+          can_see_financial?: boolean | null
+          can_see_reports?: boolean | null
+          created_at?: string | null
+          email?: string | null
+          first_name?: string | null
+          is_active?: boolean | null
+          last_name?: string | null
+          rejection_reason?: string | null
+          role?: Database["public"]["Enums"]["core_user_role"] | null
+          role_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          avatar_url?: string | null
+          can_access_crm?: boolean | null
+          can_access_proposals?: boolean | null
+          can_create_campaigns?: boolean | null
+          can_create_copy?: boolean | null
+          can_design_creatives?: boolean | null
+          can_import_leads?: boolean | null
+          can_manage_traffic?: boolean | null
+          can_mass_email?: boolean | null
+          can_mass_whatsapp?: boolean | null
+          can_see_all_deals?: boolean | null
+          can_see_financial?: boolean | null
+          can_see_reports?: boolean | null
+          created_at?: string | null
+          email?: string | null
+          first_name?: string | null
+          is_active?: boolean | null
+          last_name?: string | null
+          rejection_reason?: string | null
+          role?: Database["public"]["Enums"]["core_user_role"] | null
+          role_id?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_core_settings: {
+        Row: {
+          category: string | null
+          company_id: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          is_public: boolean | null
+          key: string | null
+          updated_at: string | null
+          value: Json | null
+        }
+        Insert: {
+          category?: string | null
+          company_id?: never
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_public?: boolean | null
+          key?: string | null
+          updated_at?: string | null
+          value?: Json | null
+        }
+        Update: {
+          category?: string | null
+          company_id?: never
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_public?: boolean | null
+          key?: string | null
+          updated_at?: string | null
+          value?: Json | null
+        }
+        Relationships: []
+      }
+      vw_core_units: {
+        Row: {
+          code: string | null
+          created_at: string | null
+          label: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string | null
+          label?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string | null
+          label?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_core_user_roles: {
+        Row: {
+          access_level: number | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          is_custom: boolean | null
+          is_system: boolean | null
+          name: string | null
+          permissions: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          access_level?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_custom?: boolean | null
+          is_system?: boolean | null
+          name?: string | null
+          permissions?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          access_level?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_custom?: boolean | null
+          is_system?: boolean | null
+          name?: string | null
+          permissions?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_attendance_conversations: {
+        Row: {
+          assigned_to: string | null
+          client_id: string | null
+          company_id: string | null
+          contact_avatar_url: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string | null
+          deal_id: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id: string | null
+          id: string | null
+          instance_id: string | null
+          is_global: boolean | null
+          last_message: string | null
+          last_message_at: string | null
+          lead_id: string | null
+          metadata: Json | null
+          negocio_id: string | null
+          scope_set_id: string | null
+          status: string | null
+          tags: string[] | null
+          unread_count: number | null
+          updated_at: string | null
+          whatsapp_id: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          client_id?: string | null
+          company_id?: string | null
+          contact_avatar_url?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          deal_id?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          instance_id?: string | null
+          is_global?: boolean | null
+          last_message?: string | null
+          last_message_at?: string | null
+          lead_id?: string | null
+          metadata?: Json | null
+          negocio_id?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          tags?: string[] | null
+          unread_count?: number | null
+          updated_at?: string | null
+          whatsapp_id?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          client_id?: string | null
+          company_id?: string | null
+          contact_avatar_url?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string | null
+          deal_id?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          instance_id?: string | null
+          is_global?: boolean | null
+          last_message?: string | null
+          last_message_at?: string | null
+          lead_id?: string | null
+          metadata?: Json | null
+          negocio_id?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          tags?: string[] | null
+          unread_count?: number | null
+          updated_at?: string | null
+          whatsapp_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_attendance_messages: {
+        Row: {
+          content: string | null
+          conversation_id: string | null
+          created_at: string | null
+          crypto_metadata: Json | null
+          delivery_channel: string | null
+          delivery_is_delivered: boolean | null
+          delivery_is_read: boolean | null
+          delivery_status: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id: string | null
+          id: string | null
+          import_batch_id: string | null
+          import_page_number: number | null
+          import_page_total: number | null
+          import_source: string | null
+          instance_id: string | null
+          interaction_contact_info: Json | null
+          interaction_forward_count: number | null
+          interaction_is_forwarded: boolean | null
+          interaction_location: Json | null
+          interaction_mentions: Json | null
+          interaction_reactions: Json | null
+          interaction_reply_context: Json | null
+          interaction_reply_to: string | null
+          is_from_me: boolean | null
+          is_global: boolean | null
+          media_decrypted_url: string | null
+          media_duration: number | null
+          media_filename: string | null
+          media_has: boolean | null
+          media_height: number | null
+          media_is_decrypted: boolean | null
+          media_key: string | null
+          media_mimetype: string | null
+          media_size: number | null
+          media_thumbnail: string | null
+          media_type: string | null
+          media_url: string | null
+          media_width: number | null
+          message_type: string | null
+          metadata: Json | null
+          msg_attachments: Json | null
+          scope_set_id: string | null
+          sender_is_agent: boolean | null
+          sender_name: string | null
+          sender_type: string | null
+          status: string | null
+          ts_message: string | null
+          ts_read: string | null
+          wa_timestamp: number | null
+          whatsapp_message_id: string | null
+        }
+        Insert: {
+          content?: string | null
+          conversation_id?: string | null
+          created_at?: string | null
+          crypto_metadata?: Json | null
+          delivery_channel?: string | null
+          delivery_is_delivered?: boolean | null
+          delivery_is_read?: boolean | null
+          delivery_status?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          import_batch_id?: string | null
+          import_page_number?: number | null
+          import_page_total?: number | null
+          import_source?: string | null
+          instance_id?: string | null
+          interaction_contact_info?: Json | null
+          interaction_forward_count?: number | null
+          interaction_is_forwarded?: boolean | null
+          interaction_location?: Json | null
+          interaction_mentions?: Json | null
+          interaction_reactions?: Json | null
+          interaction_reply_context?: Json | null
+          interaction_reply_to?: string | null
+          is_from_me?: boolean | null
+          is_global?: boolean | null
+          media_decrypted_url?: string | null
+          media_duration?: number | null
+          media_filename?: string | null
+          media_has?: boolean | null
+          media_height?: number | null
+          media_is_decrypted?: boolean | null
+          media_key?: string | null
+          media_mimetype?: string | null
+          media_size?: number | null
+          media_thumbnail?: string | null
+          media_type?: string | null
+          media_url?: string | null
+          media_width?: number | null
+          message_type?: string | null
+          metadata?: Json | null
+          msg_attachments?: Json | null
+          scope_set_id?: string | null
+          sender_is_agent?: boolean | null
+          sender_name?: string | null
+          sender_type?: string | null
+          status?: string | null
+          ts_message?: string | null
+          ts_read?: string | null
+          wa_timestamp?: number | null
+          whatsapp_message_id?: string | null
+        }
+        Update: {
+          content?: string | null
+          conversation_id?: string | null
+          created_at?: string | null
+          crypto_metadata?: Json | null
+          delivery_channel?: string | null
+          delivery_is_delivered?: boolean | null
+          delivery_is_read?: boolean | null
+          delivery_status?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          import_batch_id?: string | null
+          import_page_number?: number | null
+          import_page_total?: number | null
+          import_source?: string | null
+          instance_id?: string | null
+          interaction_contact_info?: Json | null
+          interaction_forward_count?: number | null
+          interaction_is_forwarded?: boolean | null
+          interaction_location?: Json | null
+          interaction_mentions?: Json | null
+          interaction_reactions?: Json | null
+          interaction_reply_context?: Json | null
+          interaction_reply_to?: string | null
+          is_from_me?: boolean | null
+          is_global?: boolean | null
+          media_decrypted_url?: string | null
+          media_duration?: number | null
+          media_filename?: string | null
+          media_has?: boolean | null
+          media_height?: number | null
+          media_is_decrypted?: boolean | null
+          media_key?: string | null
+          media_mimetype?: string | null
+          media_size?: number | null
+          media_thumbnail?: string | null
+          media_type?: string | null
+          media_url?: string | null
+          media_width?: number | null
+          message_type?: string | null
+          metadata?: Json | null
+          msg_attachments?: Json | null
+          scope_set_id?: string | null
+          sender_is_agent?: boolean | null
+          sender_name?: string | null
+          sender_type?: string | null
+          status?: string | null
+          ts_message?: string | null
+          ts_read?: string | null
+          wa_timestamp?: number | null
+          whatsapp_message_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_attendance_whatsapp_contacts: {
+        Row: {
+          assigned_to: string | null
+          budget_range: string | null
+          client_id: string | null
+          company_id: string | null
+          conversation_id: string | null
+          created_at: string | null
+          created_by: string | null
+          deleted_at: string | null
+          document: string | null
+          email: string | null
+          entity_type: string | null
+          estimated_value: number | null
+          ev_created_at: string | null
+          ev_id: string | null
+          ev_instance_id: string | null
+          ev_is_group: boolean | null
+          ev_is_saved: boolean | null
+          ev_profile_pic_url: string | null
+          ev_push_name: string | null
+          ev_remote_jid: string | null
+          ev_type: string | null
+          ev_updated_at: string | null
+          hub_company_id: string | null
+          id: string | null
+          import_source: string | null
+          instance_id: string | null
+          interest: string | null
+          is_active: boolean | null
+          last_seen_at: string | null
+          metadata: Json | null
+          name: string | null
+          notes: string | null
+          phone: string | null
+          priority: string | null
+          source: string | null
+          status: string | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          budget_range?: string | null
+          client_id?: string | null
+          company_id?: string | null
+          conversation_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          deleted_at?: string | null
+          document?: never
+          email?: string | null
+          entity_type?: never
+          estimated_value?: number | null
+          ev_created_at?: string | null
+          ev_id?: string | null
+          ev_instance_id?: string | null
+          ev_is_group?: boolean | null
+          ev_is_saved?: boolean | null
+          ev_profile_pic_url?: string | null
+          ev_push_name?: string | null
+          ev_remote_jid?: string | null
+          ev_type?: string | null
+          ev_updated_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          import_source?: string | null
+          instance_id?: string | null
+          interest?: string | null
+          is_active?: boolean | null
+          last_seen_at?: string | null
+          metadata?: Json | null
+          name?: never
+          notes?: string | null
+          phone?: never
+          priority?: string | null
+          source?: string | null
+          status?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          budget_range?: string | null
+          client_id?: string | null
+          company_id?: string | null
+          conversation_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          deleted_at?: string | null
+          document?: never
+          email?: string | null
+          entity_type?: never
+          estimated_value?: number | null
+          ev_created_at?: string | null
+          ev_id?: string | null
+          ev_instance_id?: string | null
+          ev_is_group?: boolean | null
+          ev_is_saved?: boolean | null
+          ev_profile_pic_url?: string | null
+          ev_push_name?: string | null
+          ev_remote_jid?: string | null
+          ev_type?: string | null
+          ev_updated_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          import_source?: string | null
+          instance_id?: string | null
+          interest?: string | null
+          is_active?: boolean | null
+          last_seen_at?: string | null
+          metadata?: Json | null
+          name?: never
+          notes?: string | null
+          phone?: never
+          priority?: string | null
+          source?: string | null
+          status?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_attendance_whatsapp_instances: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id: string | null
+          id: string | null
+          import_source: string | null
+          instance_id: string | null
+          instance_key: string | null
+          instance_name: string | null
+          is_active: boolean | null
+          is_global: boolean | null
+          phone_number: string | null
+          qr_code: string | null
+          scope_set_id: string | null
+          setup_completed: boolean | null
+          status: string | null
+          updated_at: string | null
+          webhook_url: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          import_source?: string | null
+          instance_id?: string | null
+          instance_key?: string | null
+          instance_name?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          phone_number?: string | null
+          qr_code?: string | null
+          scope_set_id?: string | null
+          setup_completed?: boolean | null
+          status?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          hub_company_id?: string | null
+          id?: string | null
+          import_source?: string | null
+          instance_id?: string | null
+          instance_key?: string | null
+          instance_name?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          phone_number?: string | null
+          qr_code?: string | null
+          scope_set_id?: string | null
+          setup_completed?: boolean | null
+          status?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_customers: {
+        Row: {
+          address: string | null
+          block: string | null
+          city: string | null
+          company_id: string | null
+          complement: string | null
+          condominium: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          is_active: boolean | null
+          km: string | null
+          lot: string | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          phone_secondary: string | null
+          phone_secondary_type: string | null
+          phone_secondary_whatsapp: boolean | null
+          phone_type: string | null
+          phone_whatsapp: boolean | null
+          reference: string | null
+          state: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+          zip_code: string | null
+        }
+        Insert: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          complement?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          phone_secondary?: string | null
+          phone_secondary_type?: string | null
+          phone_secondary_whatsapp?: boolean | null
+          phone_type?: string | null
+          phone_whatsapp?: boolean | null
+          reference?: string | null
+          state?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          zip_code?: string | null
+        }
+        Update: {
+          address?: string | null
+          block?: string | null
+          city?: string | null
+          company_id?: string | null
+          complement?: string | null
+          condominium?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          phone_secondary?: string | null
+          phone_secondary_type?: string | null
+          phone_secondary_whatsapp?: boolean | null
+          phone_type?: string | null
+          phone_whatsapp?: boolean | null
+          reference?: string | null
+          state?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          zip_code?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_funnel_stages: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_active: boolean | null
+          is_global: boolean | null
+          name: string | null
+          position: number | null
+          scope_set_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string | null
+          position?: number | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          funnel_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          is_global?: boolean | null
+          name?: string | null
+          position?: number | null
+          scope_set_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_imported_leads: {
+        Row: {
+          assigned_at: string | null
+          assigned_to: string | null
+          campaign_id: string | null
+          cidade: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estado: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_global: boolean | null
+          motivo: string | null
+          nome: string | null
+          obs: string | null
+          produto: string | null
+          responsavel: string | null
+          scope_set_id: string | null
+          status: string | null
+          telefone: string | null
+          user_id: string | null
+        }
+        Insert: {
+          assigned_at?: string | null
+          assigned_to?: string | null
+          campaign_id?: string | null
+          cidade?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estado?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_global?: boolean | null
+          motivo?: string | null
+          nome?: string | null
+          obs?: string | null
+          produto?: string | null
+          responsavel?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          telefone?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          assigned_at?: string | null
+          assigned_to?: string | null
+          campaign_id?: string | null
+          cidade?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          estado?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_global?: boolean | null
+          motivo?: string | null
+          nome?: string | null
+          obs?: string | null
+          produto?: string | null
+          responsavel?: string | null
+          scope_set_id?: string | null
+          status?: string | null
+          telefone?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_leads: {
+        Row: {
+          company_name: string | null
+          created_at: string | null
+          email: string | null
+          hub_company_id: string | null
+          id: string | null
+          name: string | null
+          phone: string | null
+          source: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          company_name?: string | null
+          created_at?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          name?: string | null
+          phone?: string | null
+          source?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          company_name?: string | null
+          created_at?: string | null
+          email?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          name?: string | null
+          phone?: string | null
+          source?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_proposals: {
+        Row: {
+          amount_to_receive: number | null
+          card_fee_amount: number | null
+          company_id: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          delivery_forecast: string | null
+          discount_amount: number | null
+          document_number: string | null
+          due_date: string | null
+          financial_entry_id: string | null
+          gross_amount: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          net_amount: number | null
+          notes: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          pdf_url: string | null
+          quote_type: string | null
+          received_amount: number | null
+          sale_date: string | null
+          sale_type: string | null
+          salesperson_id: string | null
+          salesperson_name: string | null
+          status: string | null
+          total: number | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          delivery_forecast?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_to_receive?: number | null
+          card_fee_amount?: number | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          delivery_forecast?: string | null
+          discount_amount?: number | null
+          document_number?: string | null
+          due_date?: string | null
+          financial_entry_id?: string | null
+          gross_amount?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          net_amount?: number | null
+          notes?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          pdf_url?: string | null
+          quote_type?: string | null
+          received_amount?: number | null
+          sale_date?: string | null
+          sale_type?: string | null
+          salesperson_id?: string | null
+          salesperson_name?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_quote_items: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          product_id: string | null
+          product_name: string | null
+          product_sku: string | null
+          quantity: number | null
+          quote_id: string | null
+          total_price: number | null
+          unit_price: number | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          product_sku?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          product_sku?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          total_price?: number | null
+          unit_price?: number | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_tags: {
+        Row: {
+          category: string | null
+          color: string | null
+          created_at: string | null
+          effective_scope:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id: string | null
+          is_global: boolean | null
+          name: string | null
+          scope_set_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string | null
+          is_global?: boolean | null
+          name?: string | null
+          scope_set_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          effective_scope?:
+            | Database["public"]["Enums"]["hub_tenant_scope"]
+            | null
+          id?: string | null
+          is_global?: boolean | null
+          name?: string | null
+          scope_set_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_order_history: {
+        Row: {
+          action_description: string | null
+          action_details: Json | null
+          action_type: string | null
+          company_id: string | null
+          created_at: string | null
+          id: string | null
+          performed_by: string | null
+          performed_by_name: string | null
+          production_order_id: string | null
+        }
+        Insert: {
+          action_description?: string | null
+          action_details?: Json | null
+          action_type?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id?: string | null
+        }
+        Update: {
+          action_description?: string | null
+          action_details?: Json | null
+          action_type?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_orders: {
+        Row: {
+          assigned_operator: string | null
+          company_id: string | null
+          created_at: string | null
+          customer_id: string | null
+          dof_color_tag: string | null
+          dof_lote_id: string | null
+          dof_number: string | null
+          execution_process: string | null
+          expected_finish_date: string | null
+          finish_date: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          issue_notes: string | null
+          mod_customer_id: string | null
+          mod_quote_id: string | null
+          order_id: string | null
+          payment_terms: string | null
+          product_name: string | null
+          production_finished_at: string | null
+          production_paused_at: string | null
+          production_started_at: string | null
+          quality_notes: string | null
+          quantity: number | null
+          quote_id: string | null
+          start_date: string | null
+          status: string | null
+          total_pause_time_minutes: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_operator?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
+          execution_process?: string | null
+          expected_finish_date?: string | null
+          finish_date?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          issue_notes?: string | null
+          mod_customer_id?: string | null
+          mod_quote_id?: string | null
+          order_id?: string | null
+          payment_terms?: string | null
+          product_name?: string | null
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
+          quality_notes?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          total_pause_time_minutes?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_operator?: string | null
+          company_id?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
+          execution_process?: string | null
+          expected_finish_date?: string | null
+          finish_date?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          issue_notes?: string | null
+          mod_customer_id?: string | null
+          mod_quote_id?: string | null
+          order_id?: string | null
+          payment_terms?: string | null
+          product_name?: string | null
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
+          quality_notes?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          total_pause_time_minutes?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_pause_reasons: {
+        Row: {
+          company_id: string | null
+          created_at: string | null
+          id: string | null
+          is_default: boolean | null
+          reason_text: string | null
+          usage_count: number | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          reason_text?: string | null
+          usage_count?: number | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          reason_text?: string | null
+          usage_count?: number | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_quality_control: {
+        Row: {
+          company_id: string | null
+          created_at: string | null
+          customer_id: string | null
+          id: string | null
+          inspected_at: string | null
+          inspection_notes: string | null
+          inspector_id: string | null
+          issues_found: string | null
+          production_order_id: string | null
+          resolution_notes: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          id?: string | null
+          inspected_at?: string | null
+          inspection_notes?: string | null
+          inspector_id?: string | null
+          issues_found?: string | null
+          production_order_id?: string | null
+          resolution_notes?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          id?: string | null
+          inspected_at?: string | null
+          inspection_notes?: string | null
+          inspector_id?: string | null
+          issues_found?: string | null
+          production_order_id?: string | null
+          resolution_notes?: string | null
+          status?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -7306,6 +9118,15 @@ export type Database = {
       }
     }
     Functions: {
+      admin_get_user_accessible_companies: {
+        Args: { target_user_id: string }
+        Returns: {
+          code: string
+          id: string
+          is_default: boolean
+          trade_name: string
+        }[]
+      }
       can_manage_categories: { Args: never; Returns: boolean }
       can_manage_user_roles: { Args: never; Returns: boolean }
       can_view_profile: {
@@ -7518,6 +9339,17 @@ export type Database = {
           violation_date: string
         }[]
       }
+      get_company_users: {
+        Args: { p_company_id: string }
+        Returns: {
+          email: string
+          first_name: string
+          last_name: string
+          role: string
+          status: string
+          user_id: string
+        }[]
+      }
       get_current_user_company_code: { Args: never; Returns: string }
       get_current_user_company_id: { Args: never; Returns: string }
       get_current_user_id: { Args: never; Returns: string }
@@ -7535,6 +9367,32 @@ export type Database = {
           monthly_target_progress: number
           orders: number
           orders_change: number
+        }[]
+      }
+      get_hydrated_catalog_items: {
+        Args: {
+          p_company_id: string
+          p_limit?: number
+          p_name?: string
+          p_offset?: number
+          p_sku?: string
+        }
+        Returns: {
+          category_name: string
+          description: string
+          essence_name: string
+          has_stock: boolean
+          height: number
+          id: string
+          length: number
+          name: string
+          planing_surcharge_percent: number
+          sale_price: number
+          sku: string
+          stock_quantity: number
+          total_count: number
+          unit: string
+          width: number
         }[]
       }
       get_next_sequence_value: {
@@ -7555,6 +9413,15 @@ export type Database = {
           current_value: number
           padding: number
           prefix: string
+        }[]
+      }
+      get_user_accessible_companies: {
+        Args: never
+        Returns: {
+          code: string
+          id: string
+          is_default: boolean
+          trade_name: string
         }[]
       }
       get_user_company_info: {
