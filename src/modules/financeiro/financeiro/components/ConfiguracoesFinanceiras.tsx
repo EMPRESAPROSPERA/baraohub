@@ -844,7 +844,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                        <Badge variant={account.type === 'receita' ? 'default' : 'secondary'}>
                          {account.type === 'receita' ? '💰 Receita' : 
                           account.type === 'despesa' ? '💸 Despesa' : 
-                          account.type === 'ativo' ? '🏠 Ativo' : '💳 Passivo'}
+                          account.type === 'ativo' ? '🏠 Ativo' : 
+                          account.type === 'transferencia' ? '🔄 Transferência' : '💳 Passivo'}
                        </Badge>
                        <Button
                          size="sm"
