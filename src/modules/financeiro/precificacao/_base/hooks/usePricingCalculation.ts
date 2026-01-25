@@ -58,7 +58,7 @@ export const usePricingCalculation = (companyId: string) => {
     queryKey: ['cost_profiles', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_finance_cost_profiles')
+        .from(TABLES.COST_PROFILES)
         .select('*')
         .eq('hub_company_id', companyId);
       

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface SellerAssignment {
   id: string;
@@ -34,9 +35,11 @@ export const useSellerAssignments = () => {
   const { data: assignments, isLoading } = useQuery({
     queryKey: ['seller-assignments'],
     queryFn: async () => {
+
+
       const { data, error } = await supabase
         .schema('mod_attendance')
-        .from('seller_assignments')
+        .from(TABLES.SELLER_ASSIGNMENTS_TABLE)
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -49,7 +52,7 @@ export const useSellerAssignments = () => {
       const assignmentsWithProfiles = [];
       for (const assignment of data || []) {
         const { data: profile } = await supabase
-          .from('core_profiles')
+          .from(TABLES.PROFILES)
           .select('email, role')
           .eq('id', assignment.user_id)
           .single();
@@ -93,7 +96,7 @@ export const useSellerAssignments = () => {
     queryKey: ['seller-metrics'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('whatsapp_seller_metrics')
+        .from(TABLES.WHATSAPP_SELLER_METRICS)
         .select('*')
         .eq('metric_date', new Date().toISOString().split('T')[0])
         .order('created_at', { ascending: false });
@@ -112,7 +115,7 @@ export const useSellerAssignments = () => {
     queryKey: ['available-sellers'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
+        .from(TABLES.PROFILES)
         .select('id, first_name, last_name, email, role')
         .eq('status', 'approved')
         .in('role', ['vendedor', 'supervisor', 'admin', 'comercial', 'gerente_comercial', 'superadmin', 'admin_grupo']);
@@ -133,7 +136,7 @@ export const useSellerAssignments = () => {
       
       const { data, error } = await supabase
         .schema('mod_attendance')
-        .from('seller_assignments')
+        .from(TABLES.SELLER_ASSIGNMENTS_TABLE)
         .upsert(assignmentData, {
           onConflict: 'user_id,instance_name',
           ignoreDuplicates: false
@@ -170,7 +173,7 @@ export const useSellerAssignments = () => {
       
       const { error } = await supabase
         .schema('mod_attendance')
-        .from('seller_assignments')
+        .from(TABLES.SELLER_ASSIGNMENTS_TABLE)
         .delete()
         .eq('id', assignmentId);
 

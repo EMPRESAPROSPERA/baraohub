@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 import { debug } from '@/core/modules/debug-control';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
@@ -26,7 +27,7 @@ export const useUpdateUserProfile = () => {
       debug.permissions('✏️ Atualizando perfil do usuário:', { userId, updates });
       
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update({
           ...updates,
           updated_by: user?.id
@@ -43,7 +44,7 @@ export const useUpdateUserProfile = () => {
       // Registrar histórico
       const changedFields = Object.keys(updates);
       for (const field of changedFields) {
-        await supabase.from('user_profile_history').insert({
+        await supabase.from(TABLES.PROFILE_HISTORY).insert({
           user_id: userId,
           changed_by: user?.id,
           action: 'update_profile',
@@ -149,7 +150,7 @@ export const useDeleteAvatar = () => {
       
       // Atualizar perfil para remover avatar_url
       const { error: updateError } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update({ avatar_url: null })
         .eq('id', userId);
       

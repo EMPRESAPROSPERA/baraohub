@@ -1,6 +1,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 
@@ -25,7 +26,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Buscar os leads selecionados
       const { data: leads, error: leadsError } = await supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from(TABLES.IMPORTED_LEADS)
         .select('*')
         .in('id', leadIds)
         .eq('user_id', user.id);
@@ -56,8 +57,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Inserir negócios
       const { data: negocios, error: negociosError } = await supabase
-        .schema('mod_crm')
-        .from('deals')
+        .from(TABLES.DEALS)
         .insert(negociosToInsert)
         .select();
 
@@ -82,8 +82,7 @@ export const useConvertLeadsToNegocios = () => {
         // user_id removed as it doesn't exist in mod_crm.clientes
 
         const { data: companies, error: companiesError } = await supabase
-          .schema('mod_crm')
-          .from('clientes')
+          .from(TABLES.CLIENTES)
           .insert(clientsToCreate)
           .select();
 
@@ -96,8 +95,7 @@ export const useConvertLeadsToNegocios = () => {
           if (companies && negocios) {
             for (let i = 0; i < Math.min(companies.length, negocios.length); i++) {
               await supabase
-                .schema('mod_crm')
-                .from('deals')
+                .from(TABLES.DEALS)
                 .update({ company_id: companies[i].id })
                 .eq('id', negocios[i].id);
             }
@@ -107,7 +105,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Marcar leads como processados (opcional - poderia adicionar um campo status)
       await supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from(TABLES.IMPORTED_LEADS)
         .update({ status: 'convertido' })
         .in('id', leadIds);
 
@@ -150,7 +148,7 @@ export const useAutoConvertLeadsAfterImport = () => {
 
       // Buscar leads não convertidos (status diferente de 'convertido')
       const { data: unconvertedLeads, error } = await supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from(TABLES.IMPORTED_LEADS)
         .select('id')
         .eq('user_id', user.id)
         .neq('status', 'convertido')

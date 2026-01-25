@@ -17,6 +17,7 @@ import {
   type WebhookConfig as APIWebhookConfig, 
   type EvolutionSettings as APIEvolutionSettings
 } from '@/integrations/evolution';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 // Definindo tipos locais para evitar conflitos de TypeScript
 interface LocalEvolutionSettings {
@@ -122,8 +123,7 @@ export function EvolutionConfigCenter() {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .schema('mod_attendance')
-        .from('integrations')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('id, instance_name:integration_name, api_key:instance_key, is_active, status:connection_status')
         .eq('connection_status', 'connected');
 
@@ -289,8 +289,8 @@ export function EvolutionConfigCenter() {
 
       // Usar casting para evitar erro de TypeScript até o script SQL ser executado
       const { error } = await supabase
-        .schema('mod_attendance')
-        .from('integrations')
+       const { error } = await supabase
+        .from(TABLES.WHATSAPP_INSTANCES)
         .update({
           evolution_settings: settings,
           webhook_config: webhookConfig
@@ -310,8 +310,8 @@ export function EvolutionConfigCenter() {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .schema('mod_attendance')
-        .from('integrations')
+      const { data, error } = await supabase
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('*')
         .eq('id', selectedIntegration)
         .single();
@@ -453,7 +453,7 @@ export function EvolutionConfigCenter() {
               <Info className="h-4 w-4" />
               <AlertDescription>
                 <strong>ℹ️ Informação:</strong> As instâncias WhatsApp são gerenciadas na tabela{' '}
-                <code className="ml-1 px-2 py-1 bg-muted rounded">mod_comercial_atendimento_whatsapp_instances</code>.
+                <code className="ml-1 px-2 py-1 bg-muted rounded">{TABLES.WHATSAPP_INSTANCES}</code>.
                 <br />
                 <span className="text-sm text-muted-foreground mt-1 block">
                   A tabela já está configurada com todos os campos necessários no padrão do sistema.

@@ -483,7 +483,7 @@ async function processAndSaveContacts(
       const remoteJids = batch.map((c) => c.ev_remote_jid).filter(Boolean);
 
       const { data: existing } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_contacts')
+        .from(TABLES.WHATSAPP_CONTACTS)
         .select('ev_remote_jid, id, instance_id')
         .eq('instance_id', instanceId)
         .in('ev_remote_jid', remoteJids);
@@ -494,7 +494,7 @@ async function processAndSaveContacts(
 
       if (toInsert.length > 0) {
         const { data: inserted, error: insertError } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .from(TABLES.WHATSAPP_CONTACTS)
           .insert(toInsert)
           .select('id');
 
@@ -509,7 +509,7 @@ async function processAndSaveContacts(
       if (toUpdate.length > 0) {
         const updatePromises = toUpdate.map(async (contact) => {
           const { error: updateError } = await supabase
-            .from('mod_comercial_atendimento_whatsapp_contacts')
+            .from(TABLES.WHATSAPP_CONTACTS)
             .update({
               ev_push_name: contact.ev_push_name,
               ev_profile_pic_url: contact.ev_profile_pic_url,
@@ -914,7 +914,7 @@ async function processVisualTemplate(
             break;
           case 'database':
             // Para campos do banco, usar valores conhecidos ou variáveis
-            if (field.databaseTable === 'mod_comercial_atendimento_whatsapp_instances' && field.databaseColumn === 'instance_id') {
+            if (field.databaseTable === TABLES.WHATSAPP_INSTANCES && field.databaseColumn === 'instance_id') {
               value = evInstanceId;
             } else if (field.databaseTable === 'core_hub_companies' && field.databaseColumn === 'id') {
               value = internal.hub_company_id;
@@ -1504,7 +1504,7 @@ export async function triggerConversationImport(
 
   // 2) buscar instance (para ev_instance_name e ev_instance_id)
   const { data: instance } = await supabase
-    .from('mod_comercial_atendimento_whatsapp_instances')
+    .from(TABLES.WHATSAPP_INSTANCES)
     .select('instance_name, instance_id')
     .eq('id', instanceId)
     .single();
@@ -1607,7 +1607,7 @@ export async function sendMessageViaN8N(
 
   // Buscar detalhes da instância (nome e ID Evolution)
   const { data: instanceData, error: instanceError } = await supabase
-    .from('mod_comercial_atendimento_whatsapp_instances')
+    .from(TABLES.WHATSAPP_INSTANCES)
     .select('instance_name, instance_id')
     .eq('id', instanceId)
     .single();

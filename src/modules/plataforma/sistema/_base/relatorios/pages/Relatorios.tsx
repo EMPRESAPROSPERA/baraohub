@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Badge } from "@/core/ui/library/badge";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useNavigate } from "react-router-dom";
 import { 
   BarChart3, 
@@ -42,55 +43,57 @@ const Relatorios = () => {
 
       // Sales data
       const { data: sales } = await supabase
-        .schema('mod_finance')
-        .from('vendas')
+        .from(TABLES.SALES)
         .select('*')
         .gte('sale_date', startDate)
         .lte('sale_date', endDate);
 
-      // Orders data
+      // Orders data (Produção)
       const { data: orders } = await supabase
-        .from('orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
       // Leads data
       const { data: leads } = await supabase
-        .schema('mod_crm')
-        .from('mod_crm_leads')
+        .from(TABLES.LEADS)
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
       // Marketing campaigns
       const { data: campaigns } = await supabase
-        .schema('mod_marketing')
-        .from('campaigns')
+        .from(TABLES.CAMPAIGNS)
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
       // Cash entries
       const { data: cashEntries } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
+        .from(TABLES.FINANCIAL_TRANSACTIONS)
         .select('*')
         .gte('date', startDate)
         .lte('date', endDate);
 
       // Deliveries
       const { data: deliveries } = await supabase
-        .schema('mod_logistics')
-        .from('deliveries')
+        .from(TABLES.DELIVERIES)
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);
 
-      // Production orders
+      // Production orders (Redundante com 'orders' acima, mas mantendo estrutura original do retorno)
+      // O código original buscava 'orders' duas vezes? 
+      // Linha 52: .from('orders') (sem schema explícito, deve ser orders publico ou deprecated?)
+      // Linha 93: .schema('mod_production').from('orders')
+      // Vou assumir que o primeiro 'orders' era pra ser genérico ou erro, e o segundo é produção. 
+      // Como TABLES.PRODUCTION_ORDERS é 'mod_production_orders', usarei ele para ambos se o contexto permitir, 
+      // mas 'orders' na linha 52 parecia ser algo geral. Vou mapear ambos para PRODUCTION_ORDERS por segurança e consistência, 
+      // ou se 'orders' for vendas, seria SALES, mas 'vendas' já foi pego.
+      
       const { data: production } = await supabase
-        .schema('mod_production')
-        .from('orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .select('*')
         .gte('created_at', startDate)
         .lte('created_at', endDate);

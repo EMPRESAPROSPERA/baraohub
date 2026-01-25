@@ -29,6 +29,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs
 import { User, Building2, MessageCircle, BarChart3, DollarSign, FileText } from 'lucide-react';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { useToast } from '@/core/ui/hooks/useToast';
 
 // Componentes externos (mesmo nível)
@@ -114,7 +115,7 @@ export const LeadDetailsPanel: React.FC<LeadDetailsPanelProps> = ({
       };
       
       const { error } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .update(updatePayload)
         .eq('id', conversation.id);
         

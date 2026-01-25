@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { startOfMonth } from 'date-fns';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface SalesMetrics {
   averageMC: number;
@@ -15,7 +16,7 @@ export const useSalesMetrics = (companyId: string) => {
   // Sync em tempo real para orçamentos ganhos
   useRealtimeSync({
     schema: 'mod_crm',
-    table: 'quotes',
+    table: TABLES.QUOTES,
     queryKey: ['sales_metrics', companyId],
     filter: `hub_company_id=eq.${companyId}`,
     enabled: !!companyId
@@ -39,8 +40,8 @@ export const useSalesMetrics = (companyId: string) => {
       // Buscar orçamentos ganhos do mês atual
       const { data: wonQuotes, error } = await supabase
         .schema('mod_crm')
-        .from('quotes')
-        .select(`
+        .from(TABLES.QUOTES)
+          .select(`
           id,
           amount_total,
           quote_items (

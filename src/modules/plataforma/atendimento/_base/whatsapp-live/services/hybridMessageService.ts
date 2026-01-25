@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { debug } from '@/core/modules/debug-control';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { HybridCircuitBreakers } from './CircuitBreaker';
 import { NetworkUtils } from './NetworkUtils';
 import { MessageValidator } from './MessageValidator';
@@ -113,7 +114,7 @@ export class HybridMessageService {
     return await HybridCircuitBreakers.supabase.execute(
       async () => {
         const { data, error } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .select('*')
           .eq('instance_name', instanceName)
           .eq('is_active', true)
@@ -181,7 +182,7 @@ export class HybridMessageService {
       
       // Tentar buscar por whatsapp_id primeiro (formato mais comum: instance|jid)
       const { data: conversationByWhatsappId, error: errorWhatsappId } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id')
         .eq('whatsapp_id', conversationIdentifier)
         .maybeSingle();
@@ -196,7 +197,7 @@ export class HybridMessageService {
 
       // Tentar buscar por id (caso seja um id diferente)
       const { data: conversationById, error: errorById } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id')
         .eq('id', conversationIdentifier)
         .maybeSingle();
@@ -212,7 +213,7 @@ export class HybridMessageService {
       // Tentar buscar por contact_phone (caso seja um número de telefone)
       if (/^\d+$/.test(conversationIdentifier)) {
         const { data: conversationByPhone, error: errorByPhone } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .select('id')
           .eq('contact_phone', conversationIdentifier)
           .order('last_message_at', { ascending: false })
@@ -252,7 +253,7 @@ export class HybridMessageService {
 
     try {
       const { data: conversation, error } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('whatsapp_id')
         .eq('id', conversationId)
         .maybeSingle();
@@ -416,7 +417,7 @@ export class HybridMessageService {
         
         // Buscar limit + 1 para verificar se há mais mensagens
         const { data: messages, error } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations_messages')
+          .from(TABLES.CHAT_MESSAGES)
           .select('*')
           .eq('conversation_id', resolvedConversationId)
           .order('wa_timestamp', { ascending: false, nullsFirst: false })
@@ -426,7 +427,7 @@ export class HybridMessageService {
           // Verificar se há mais mensagens (se retornou mais que o limite)
           hasMoreFromSupabase = messages.length > limit;
           // Pegar apenas as primeiras 'limit' mensagens
-          supabaseMessages = messages.slice(0, limit).map((msg: unknown) => ({
+          supabaseMessages = messages.slice(0, limit).map((msg: any) => ({
             ...msg,
             wa_timestamp: msg.wa_timestamp,
             wa_message_id: msg.wa_message_id,
@@ -727,10 +728,8 @@ export class HybridMessageService {
       // Retornar apenas o limite solicitado (não o +1)
       const resultMessages = (messages || []).slice(0, limit);
 
-      return resultMessages.map((msg: unknown) => ({
+      return resultMessages.map((msg: any) => ({
         ...msg,
-        wa_timestamp: msg.wa_timestamp,
-        wa_message_id: msg.wa_message_id,
         sender_type: msg.sender_type as 'client' | 'agent',
         media_key: null,
         decrypted_url: null,
@@ -758,7 +757,7 @@ export class HybridMessageService {
   ): Promise<WhatsAppMessage[]> {
     try {
       const { data: messages, error } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations_messages')
+        .from(TABLES.CHAT_MESSAGES)
         .select('*')
         .eq('conversation_id', conversationId)
         .lt('timestamp', beforeTimestamp)

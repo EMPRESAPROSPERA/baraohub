@@ -9,6 +9,7 @@ import { putMany } from "../services/idb";
 import { compareIdentifiers, debugIdentifiers, generateLID, getBestIdentifier } from "../utils/identifierUtils";
 import { debug } from '@/core/modules/debug-control';
 import { staticClient as supabase } from '@/integrations/supabase/staticClient';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { 
   AUTO_SCROLL_DELAY, 
   AUTO_SYNC_INTERVAL, 
@@ -675,7 +676,7 @@ export function useLiveConversation(): UseLiveConversationReturn {
         try {
           // 🔧 CORREÇÃO: Buscar JID do banco quando só temos LID
           const { data: conversation } = await supabase
-            .from('mod_comercial_atendimento_chat_conversations')
+            .from(TABLES.CHAT_CONVERSATIONS)
             .select('whatsapp_id')
             .eq('id', primaryId)
             .maybeSingle();

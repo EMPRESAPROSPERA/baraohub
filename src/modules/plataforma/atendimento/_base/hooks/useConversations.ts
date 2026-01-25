@@ -4,6 +4,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { useEffect } from 'react';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -63,7 +64,7 @@ export function useConversations() {
       const limit = 50;
       
       let queryBuilder = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('*');
 
       console.log('🔍 [useConversations] Applying company filter (hub_company_id + legacy fallback)');
@@ -154,7 +155,7 @@ export function useConversations() {
     console.log(`📥 [useConversations] Carregando mais conversas: offset=${offset}, limit=${limit}, atual=${currentConversations.length}`);
 
     let queryBuilder = supabase
-      .from('mod_comercial_atendimento_chat_conversations')
+      .from(TABLES.CHAT_CONVERSATIONS)
       .select('*');
     queryBuilder = applyCompanyFilter(queryBuilder)
       .order('last_message_at', { ascending: false })
@@ -233,7 +234,7 @@ export function useConversations() {
 
     // Tentar carregar apenas 1 item na posição do offset para verificar se existe
     let queryBuilder = supabase
-      .from('mod_comercial_atendimento_chat_conversations')
+      .from(TABLES.CHAT_CONVERSATIONS)
       .select('id');
     queryBuilder = applyCompanyFilter(queryBuilder)
       .order('last_message_at', { ascending: false })
@@ -271,7 +272,7 @@ export function useConversations() {
 
   // useRealtimeSync para atualização automática
   useRealtimeSync({
-    table: 'mod_comercial_atendimento_chat_conversations',
+    table: TABLES.CHAT_CONVERSATIONS,
     queryKey: ['conversations-grouped', companyId, allInstances, connectedInstances],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!companyId || (!!companyData?.role && (companyData.role === 'superadmin' || companyData.role === 'admin'))

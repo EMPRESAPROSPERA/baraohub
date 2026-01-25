@@ -4,6 +4,7 @@ import { debug } from '@/core/modules/debug-control';
 import { HybridCircuitBreakers } from '../services/CircuitBreaker';
 import { HealthChecker } from '../services/HealthChecker';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface UseHybridMessagesReturn {
   messages: WhatsAppMessage[];
@@ -98,9 +99,9 @@ export function useHybridMessages(
         newOffset: offsetRef.current
       });
 
-    } catch (err: unknown) {
+    } catch (err: any) {
       debug.liveConversation('❌ Erro ao carregar mensagens híbridas', err);
-      setError(err.msg_content || 'Erro ao carregar mensagens');
+      setError(err.message || 'Erro ao carregar mensagens');
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -158,9 +159,9 @@ export function useHybridMessages(
         hasMore: olderMessages.length === limit
       });
 
-    } catch (err: unknown) {
+    } catch (err: any) {
       debug.liveConversation('❌ Erro ao carregar mensagens anteriores', err);
-      setError(err.msg_content || 'Erro ao carregar mensagens anteriores');
+      setError(err.message || 'Erro ao carregar mensagens anteriores');
     } finally {
       setLoadingOlder(false);
     }
@@ -203,9 +204,9 @@ export function useHybridMessages(
       debug.liveConversation('✅ Sincronização concluída', {
         syncedCount: syncedMessages.length
       });
-    } catch (err: unknown) {
+    } catch (err: any) {
       debug.liveConversation('❌ Erro na sincronização', err);
-      setError(err.msg_content || 'Erro na sincronização');
+      setError(err.message || 'Erro na sincronização');
     } finally {
       setLoading(false);
     }
@@ -224,9 +225,9 @@ export function useHybridMessages(
         messageId: message.id,
         conversationId: message.conversation_id
       });
-    } catch (err: unknown) {
+    } catch (err: any) {
       debug.liveConversation('❌ Erro ao adicionar mensagem', err);
-      setError(err.msg_content || 'Erro ao adicionar mensagem');
+      setError(err.message || 'Erro ao adicionar mensagem');
     }
   }, []);
 
@@ -246,7 +247,7 @@ export function useHybridMessages(
 
       // Sincronizar com Supabase
       const { error } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations_messages')
+        .from(TABLES.CHAT_MESSAGES)
         .update({
           is_read: true,
           read_at: new Date().toISOString(),
@@ -290,7 +291,7 @@ export function useHybridMessages(
       };
       
       setStats(messageStats);
-    } catch (err: unknown) {
+    } catch (err: any) {
       debug.liveConversation('❌ Erro ao carregar estatísticas', err);
     }
   }, [conversationId, instanceName, messages]);

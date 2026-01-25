@@ -10,6 +10,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { AccessLevelService } from '../services/accessLevelService';
 import { ModuleAccessService } from '../services/moduleAccessService';
@@ -50,7 +51,7 @@ export function useAllUsers() {
     queryKey: ['all-users'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('*')
         .order('created_at', { ascending: false });
       
@@ -73,7 +74,7 @@ export function usePendingUsers() {
     queryKey: ['pending-users'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('*')
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
@@ -105,12 +106,12 @@ export function useUserPermissions() {
 
       // Buscar perfil do usuário COM role completo via role_id
       const { data: profile, error } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select(`
           user_id,
           role,
           role_id,
-          role_data:core_user_roles!role_id (
+          role_data:${TABLES.USER_ROLES}!role_id (
             id,
             name,
             description,
@@ -319,7 +320,7 @@ export function useUpdateUserPermissions() {
       updateData.updated_by = user?.id;
 
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update(updateData)
         .eq('user_id', userId)
         .select()
@@ -328,7 +329,7 @@ export function useUpdateUserPermissions() {
       if (error) throw error;
 
       // Registrar no histórico
-      await supabase.from('user_profile_history').insert({
+      await supabase.from(TABLES.PROFILE_HISTORY).insert({
         user_id: userId,
         changed_by: user?.id,
         action: 'update_permissions',

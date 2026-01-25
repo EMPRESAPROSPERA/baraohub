@@ -33,6 +33,7 @@ import { ProductionPauseDialog } from "./ProductionPauseDialog";
 import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 
@@ -91,7 +92,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
     const { data: { user } } = await supabase.auth.getUser();
     
     const { error } = await supabase
-      .from('mod_production_orders')
+      .from(TABLES.PRODUCTION_ORDERS)
       .update({
         status: 'produzindo',
         production_started_at: new Date().toISOString()
@@ -120,7 +121,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
     
     // Registrar pausa
     const { error: pauseError } = await supabase
-      .from('mod_production_pauses')
+      .from(TABLES.PRODUCTION_PAUSES)
       .insert({
         production_order_id: order.id,
         company_id: order.company_id,
@@ -140,7 +141,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
     // Atualizar ordem de produção
     const { error } = await supabase
-      .from('mod_production_orders')
+      .from(TABLES.PRODUCTION_ORDERS)
       .update({
         production_paused_at: new Date().toISOString()
       })
@@ -167,7 +168,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
   const handleResumeProduction = async () => {
     // Buscar última pausa não finalizada
     const { data: lastPause } = await supabase
-      .from('mod_production_pauses')
+      .from(TABLES.PRODUCTION_PAUSES)
       .select('*')
       .eq('production_order_id', order.id)
       .is('resumed_at', null)
@@ -183,7 +184,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
       // Atualizar registro de pausa
       await supabase
-        .from('mod_production_pauses')
+        .from(TABLES.PRODUCTION_PAUSES)
         .update({
           resumed_at: resumedAt.toISOString(),
           duration_minutes: durationMinutes
@@ -192,7 +193,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
       // Atualizar tempo total de pausa na ordem
       const { error } = await supabase
-        .from('mod_production_orders')
+        .from(TABLES.PRODUCTION_ORDERS)
         .update({
           production_paused_at: null,
           total_pause_time_minutes: (order.total_pause_time_minutes || 0) + durationMinutes
@@ -219,7 +220,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
   const handleFinishProduction = async () => {
     const { error } = await supabase
-      .from('mod_production_orders')
+      .from(TABLES.PRODUCTION_ORDERS)
       .update({
         status: 'finalizado',
         production_finished_at: new Date().toISOString()
@@ -362,6 +363,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
         open={showPauseDialog}
         onOpenChange={setShowPauseDialog}
         onConfirm={handlePauseProduction}
+        companyId={order.company_id}
       />
 
       <Dialog open={showIssueDialog} onOpenChange={setShowIssueDialog}>

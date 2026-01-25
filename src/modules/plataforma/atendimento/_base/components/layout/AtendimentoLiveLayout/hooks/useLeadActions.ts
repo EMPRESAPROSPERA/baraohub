@@ -44,7 +44,7 @@ export const useLeadActions = (
       });
       
       const { data, error: convError } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .update({
           assigned_to: null,
           status: 'pending', // ✅ Status para conversa na fila (não atribuída)

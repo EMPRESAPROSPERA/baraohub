@@ -63,7 +63,7 @@ export const WhatsAppContactsList = () => {
     queryKey: ['whatsapp-instances-list'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('id, instance_name, is_active, status')
         .eq('is_active', true)
         .order('instance_name', { ascending: true });
@@ -94,7 +94,7 @@ export const WhatsAppContactsList = () => {
         if (!companyScope?.companyId) return [];
 
         let batchQuery = supabase
-          .from('mod_comercial_atendimento_whatsapp_contacts')
+          .from(TABLES.WHATSAPP_CONTACTS)
           .select('*')
           .eq('hub_company_id', companyScope.companyId)
           .order('last_seen_at', { ascending: false, nullsFirst: false })

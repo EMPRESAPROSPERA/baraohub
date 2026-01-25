@@ -5,6 +5,7 @@ import { ConversationSelection, LiveConversationState } from "../types/index";
 import { filterMessagesByJid, sortMessagesChronologically } from "../utils/index";
 import { debug } from '@/core/modules/debug-control';
 import { mediaCache } from "../utils/mediaCache";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export class LiveConversationService {
   private static lastFetchMsByKey: Map<string, number> = new Map();
@@ -176,8 +177,8 @@ export class LiveConversationService {
       const validMessageIds = new Set(metadata.messageIds || []);
       
       // Filtrar apenas mensagens que pertencem a esta instância
-      return messages.filter(msg => {
-        const msgId = (msg as unknown).msgId || (msg as unknown).id;
+      return messages.filter((msg: any) => {
+        const msgId = msg.msgId || msg.id;
         return !msgId || validMessageIds.has(msgId);
       });
     } catch (error) {
@@ -196,7 +197,7 @@ export class LiveConversationService {
       const metadata = existingMetadata ? JSON.parse(existingMetadata) : { messageIds: [] };
       
       // Adicionar IDs das novas mensagens
-      const newMessageIds = messages.map(msg => (msg as unknown).msgId || (msg as unknown).id).filter(Boolean);
+      const newMessageIds = messages.map((msg: any) => msg.msgId || msg.id).filter(Boolean);
       const allMessageIds = [...new Set([...metadata.messageIds, ...newMessageIds])];
       
       // Limitar a 10000 IDs para evitar crescimento excessivo
@@ -527,8 +528,8 @@ export class LiveConversationService {
       // Usar JID puro para buscar no IndexedDB (a separação por instância será implementada futuramente)
       const cached = await getByJidDesc(jid, 2000);
       const chronological = sortMessagesChronologically(cached as LiveMsg[]);
-      const older = chronological.filter(m => {
-        const ts = (m as unknown)?.waTs || (m as unknown)?.timestamp || 0;
+      const older = chronological.filter((m: any) => {
+        const ts = m.waTs || m.timestamp || 0;
         const ms = typeof ts === 'number' ? ts : new Date(ts || 0).getTime();
         return ms < beforeTimestampMs;
       });
@@ -621,7 +622,7 @@ export class LiveConversationService {
       try {
         const { supabase } = await import('@/integrations/supabase/client');
         const { data, error } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .select('last_message_at')
           .eq('wa_instance_name', instance)
           .eq('wa_remote_jid', jid)

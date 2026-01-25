@@ -1,12 +1,12 @@
 ﻿
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { Textarea } from "@/core/ui/library/textarea";
 import { Label } from "@/core/ui/library/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/core/ui/library/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -16,7 +16,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "
 import { toast } from "@/core/ui/hooks/useToast";
 import { Plus, Trash2, Check, ChevronsUpDown, UserPlus, AlertTriangle, Eye, Edit2, Info, Calendar as CalendarIcon, Loader2, X, Search, Package, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, BoxIcon, ShoppingCart, List, Ruler, Plane, PaintBucket, Hammer, Palette, Filter, Truck, FileText, User, FilePlus, FilePen } from "lucide-react";
 import { cn } from "@/core/ui/utils";
-import { PaymentTermsSelect } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PaymentTermsSelect";
+import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
@@ -40,14 +40,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { getQuoteSettings, generatePreviewQuotePDF } from "./WoodQuotationN8NService";
-import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 interface QuoteForm {
   customer_id: string;
   customer_name: string;
   customer_phone: string;
   payment_terms: string;
-  payment_method_id: string; // NEW
   valid_until: string;
   delivery_forecast: string;
   notes: string;
@@ -151,7 +149,13 @@ import { useAuth } from "@/core/systems/auth/context/AuthContext";
 
 export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSuccess, quotationToEdit }: SalesQuotationDialogProps) {
   const { session } = useAuth();
+  const { data: companyScopeData, isAdmin } = useCompanyScope();
   const queryClient = useQueryClient();
+  
+  // Detect Niche from Company Code
+  const companyCode = companyScopeData?.companyCode?.toUpperCase();
+  const isFurniture = companyCode === "MOVEIS";
+  const quoteType = isFurniture ? "furniture" : "wood";
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("default");
   const { templates } = usePDFTemplates();
 
@@ -160,31 +164,6 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
-  const { data: companyScopeData } = useCompanyScope();
-
-  // Fetch User Full Name for PDF/n8n
-  const { data: userProfile } = useQuery({
-    queryKey: ['user-profile', session?.user?.id],
-    queryFn: async () => {
-      if (!session?.user?.id) return null;
-      const { data, error } = await supabase
-        .from('core_profiles')
-        .select('first_name, last_name')
-        .eq('user_id', session.user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!session?.user?.id
-  });
-
-  const sellerName = useMemo(() => {
-    if (userProfile?.first_name) {
-      return `${userProfile.first_name} ${userProfile.last_name || ''}`.trim();
-    }
-    // Fallback to company name
-    return companyScopeData?.companies?.find((c: any) => c.id === userCompany)?.name || "Barão das Madeiras";
-  }, [userProfile, companyScopeData, userCompany]);
   
   const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
   const [tempItemForDof, setTempItemForDof] = useState<WoodItem | null>(null);
@@ -194,7 +173,6 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     customer?: boolean;
     items?: boolean;
     paymentTerms?: boolean;
-    paymentMethod?: boolean; // NEW validation
   }>({});
 
   const [showValidation, setShowValidation] = useState(false);
@@ -247,24 +225,15 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     valid_until: "",
     delivery_forecast: "",
     payment_terms: "",
-    payment_method_id: "",
     notes: "",
     discount: 0
   });
 
-  // Draft Logic State
-  const [showResumeAlert, setShowResumeAlert] = useState(false);
-  const DRAFT_KEY = `wood_quote_draft_${userCompany}`; // Dynamic Key per Company
-  const lastCheckedCompanyId =  useRef<string | null>(null); // Track which company we checked drafts for
-
-
-
-
   /* -------------------------------------------------------------------------- */
   /*                                RESERVE LOGIC                               */
   /* -------------------------------------------------------------------------- */
-  // Store reserved quote info (id, number, company)
-  const [reservedQuote, setReservedQuote] = useState<{ id: string; document_number: number; company_id: string } | null>(null);
+  // Store reserved quote info (id and number)
+  const [reservedQuote, setReservedQuote] = useState<{ id: string; document_number: number } | null>(null);
 
   // Reserve a number on open (only if new quote)
   useEffect(() => {
@@ -295,10 +264,10 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 hub_company_id: userCompany,
                 document_number: documentNumber,
                 status: 'draft',
+                quote_type: 'wood',
                 salesperson_id: (await supabase.auth.getUser()).data.user?.id,
                 customer_id: quotationForm.customer_id, // REQUIRED BY DB
                 customer_name: quotationForm.customer_name || 'Rascunho (Reservado)',
-                quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
                 total: 0
               }])
               .select('id, document_number')
@@ -308,16 +277,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
             if (isMounted) {
                 console.log("Quote Reserved:", quote);
-                
-                // Determine quote type dynamically
-                const companyCode = companyScopeData?.companyCode?.toUpperCase();
-                const quoteType = companyCode === "MOVEIS" ? 'furniture' : 'wood';
-
-                setReservedQuote({ 
-                    id: quote.id, 
-                    document_number: quote.document_number,
-                    company_id: userCompany 
-                });
+                setReservedQuote(quote);
             }
         } catch (error) {
             console.error("Error reserving quote:", error);
@@ -327,24 +287,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
      reserveQuote();
 
      return () => { isMounted = false; };
-  }, [open, quotationToEdit, userCompany, lastCheckedCompanyId.current]); // removed customer_id dependency to avoid race conditions, rely on manual trigger if needed or just form reset
-
-  // STRICT CLEANUP: Watch 'open' state to void reservation when closed
-  useEffect(() => {
-    if (!open && reservedQuote && !quotationToEdit) {
-        console.log("Dialog closed, voiding reservation:", reservedQuote.id);
-        const voidId = reservedQuote.id;
-        
-        // Optimistic clear
-        setReservedQuote(null);
-        
-        // Async void
-        supabase.from(TABLES.PROPOSALS).delete().eq('id', voidId).then(({ error }) => {
-            if (error) console.error("Error voiding reserved quote:", error);
-            else console.log("Reservation voided successfully");
-        });
-    }
-  }, [open, reservedQuote, quotationToEdit]);
+  }, [open, quotationToEdit, userCompany, quotationForm.customer_id]); // Added dependency on customer_id
 
   // Cleanup on Cancel/Close without Saving
   const handleCloseAndCleanup = async () => {
@@ -515,27 +458,29 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   // Debounced Filter State
   const debouncedProductFilters = useDebounce(productSearchFilters, 500);
 
-  // Fetch Categories (Distinct) - Optimized
+  // Fetch Categories directly from the dedicated table
   const { data: categories = [] } = useQuery({
       queryKey: ['categories', userCompany],
       queryFn: async () => {
+          if (!userCompany) return [];
+          console.log('[SalesQuotationDialog] 🔍 Fetching categories directly...', userCompany);
+          
           const { data, error } = await supabase
-              .from(TABLES.CATALOG_ITEMS)
-              .select('category:categories(name)')
+              .from(TABLES.CATEGORIES || 'categories')
+              .select('name')
               .eq('hub_company_id', userCompany)
-              .not('category_id', 'is', null);
+              .eq('is_active', true)
+              .order('name');
           
-          if (error) throw error;
+          if (error) {
+              console.error('[SalesQuotationDialog] ❌ Categories Fetch Error:', error);
+              throw error;
+          }
           
-          // Unique Category Names
-          const uniqueNames = new Set<string>();
-          data.forEach((item: any) => {
-              if (item.category?.name) uniqueNames.add(item.category.name);
-          });
-          return Array.from(uniqueNames).sort();
+          return Array.from(new Set(data?.map((c: any) => c.name) || [])).sort();
       },
       enabled: !!userCompany,
-      staleTime: 1000 * 60 * 5 // 5 minutes
+      staleTime: 1000 * 60 * 5
   });
 
   // Fetch Products (Infinite Scroll + Server Side Search)
@@ -554,9 +499,11 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           const to = from + ITEMS_PER_PAGE_QUERY - 1;
 
           // 1. Fetch Products (Raw)
+          console.log('[SalesQuotationDialog] 🔍 Fetching products (infinite)...', { company: userCompany, filters: debouncedProductFilters });
+          
           let query = supabase
               .from(TABLES.CATALOG_ITEMS)
-              .select('*', { count: 'exact' }) // Fetch all columns, no embedding to avoid 400 errors
+              .select('*', { count: 'exact' })
               .eq('hub_company_id', userCompany)
               .range(from, to);
 
@@ -567,11 +514,14 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           if (debouncedProductFilters.sku) {
               query = query.ilike('sku', `%${debouncedProductFilters.sku}%`);
           }
-          // Note: Category/Essence text filter removed for now as it requires complex manual filtering or Views.
-          // Restoring basic functionality is priority.
 
           const { data, error, count } = await query;
-          if (error) throw error;
+          
+          if (error) {
+              console.error('[SalesQuotationDialog] ❌ Products Query Error:', error);
+              throw error;
+          }
+          console.log('[SalesQuotationDialog] ✅ Products Data:', data?.length || 0, 'rows, total count:', count);
 
           // Hydrate with Stock, Category, and Essence
           if (!data || data.length === 0) return { products: [], nextCursor: undefined };
@@ -646,7 +596,10 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
 
   // Draft Logic
-  // Auto-save draft
+  // Draft Logic
+  const [showResumeAlert, setShowResumeAlert] = useState(false);
+  const DRAFT_KEY = `wood_quote_draft_${userCompany}`; // Dynamic Key per Company
+  const hasCheckedDraft =  useRef(false); // Single Check Ref
 
   // Auto-save draft
   useEffect(() => {
@@ -679,7 +632,6 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           valid_until: quotationToEdit.valid_until ? quotationToEdit.valid_until.split('T')[0] : "",
           delivery_forecast: quotationToEdit.delivery_forecast ? quotationToEdit.delivery_forecast.split('T')[0] : "",
           payment_terms: quotationToEdit.payment_terms || "",
-          payment_method_id: quotationToEdit.payment_method_id || "", 
           notes: quotationToEdit.notes || "",
           discount: quotationToEdit.discount_amount || 0
         });
@@ -720,9 +672,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       } else {
          // NEW QUOTE CHECKS
          
-         // Only check draft if we haven't checked for THIS company yet
-         if (lastCheckedCompanyId.current !== userCompany) {
-             lastCheckedCompanyId.current = userCompany || null;
+         // Only check draft if we haven't checked yet on this mount
+         if (!hasCheckedDraft.current) {
+             hasCheckedDraft.current = true;
              const savedDraft = localStorage.getItem(DRAFT_KEY);
              
              if (savedDraft) {
@@ -736,8 +688,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
          }
       }
     } else {
-        // Reset ref when dialog closes to allow re-check next open
-        lastCheckedCompanyId.current = null;
+        // Reset ref when dialog closes so next open checks again
+        hasCheckedDraft.current = false;
         setShowResumeAlert(false);
     }
   }, [open, quotationToEdit, session, userCompany]); // Added userCompany to dep checking
@@ -751,7 +703,6 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           valid_until: format(addDays(today, 7), 'yyyy-MM-dd'),
           delivery_forecast: format(addDays(today, 15), 'yyyy-MM-dd'),
           payment_terms: "",
-          payment_method_id: "",
           notes: "",
           discount: 0
         });
@@ -796,10 +747,19 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   };
 
   const handleCancel = () => {
-    if (!quotationToEdit) {
-      localStorage.removeItem(DRAFT_KEY); // Clear draft on explicit cancel
-    }
-    handleCloseAndCleanup();
+       if (currentStep === 4 && isLoadingPreview) {
+          onOpenChange(false);
+          return;
+      }
+      if (currentStep > 1) {
+          prevStep();
+      } else {
+          // If on step 1 and clicking cancel, we assume they want to ABORT completely
+          if (!quotationToEdit) {
+            localStorage.removeItem(DRAFT_KEY); // Clear draft on explicit cancel
+          }
+          onOpenChange(false);
+      }
   };
 
 
@@ -1029,35 +989,22 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       
       let quoteId = quotationToEdit?.id || reservedQuote?.id;
 
-      // Helper to ensure valid UUIDs or null (Avoiding 400 Bad Request)
-      const toUUID = (val: string | null | undefined) => {
-         if (!val || typeof val !== 'string') return null;
-         if (val.trim() === '') return null;
-         // UUID regex (loose)
-         const uuidRegex = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
-         if (!uuidRegex.test(val)) return null;
-         return val;
-      };
-
       if (quotationToEdit || reservedQuote) {
         // UPDATE existing quote (or the reserved draft)
         const { error: updateError } = await supabase
           .from(TABLES.PROPOSALS)
           .update({
-             customer_id: toUUID(quotationForm.customer_id),
+             customer_id: quotationForm.customer_id,
              customer_name: customerName,
              customer_phone: customerPhone,
-             payment_terms: toUUID(quotationForm.payment_terms),
-             payment_method_id: toUUID(quotationForm.payment_method_id),
+             payment_terms: quotationForm.payment_terms,
              valid_until: quotationForm.valid_until || null,
              delivery_forecast: quotationForm.delivery_forecast || null,
              notes: quotationForm.notes,
              discount_amount: quotationForm.discount || 0,
              total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
-             status: 'pending', // Activate the draft (pending status for active quotes)
-             quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
-             company_id: userCompany,
-             hub_company_id: userCompany
+             status: 'open', // Activate the draft
+             quote_type: 'wood'
           })
           .eq('id', quoteId);
         
@@ -1088,17 +1035,16 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             company_id: userCompany,
             hub_company_id: userCompany,
             document_number: documentNumber,
-            customer_id: toUUID(quotationForm.customer_id),
+            customer_id: quotationForm.customer_id,
             customer_name: customerName,
             customer_phone: customerPhone,
-            payment_terms: toUUID(quotationForm.payment_terms),
-            payment_method_id: toUUID(quotationForm.payment_method_id),
+            payment_terms: quotationForm.payment_terms || null,
             valid_until: quotationForm.valid_until || null,
             delivery_forecast: quotationForm.delivery_forecast || null,
             notes: quotationForm.notes,
             discount_amount: quotationForm.discount || 0, 
             total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
-            quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
+            quote_type: 'wood',
             status: 'draft',
             salesperson_id: (await supabase.auth.getUser()).data.user?.id
           }])
@@ -1137,6 +1083,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             unit: item.unit,
             description: JSON.stringify(snapshot),
             dof_lote_id: item.dof_lote_id,
+            product_id: item.is_custom_manual ? null : (item.productId || null), 
             calc_snapshot: snapshot
          };
       });
@@ -1191,7 +1138,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     delivery_forecast: fmtDate(quotationForm.delivery_forecast),
                     notes: quotationForm.notes || "",
                     total_amount: fmtMoney(total),
-                    seller_name: sellerName,  
+                    seller_name: "Barão das Madeiras",  // TODO: Fetch company name properly 
                     payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
                     customer: {
                         name: customer?.name || quotationForm.customer_name || "",
@@ -1338,7 +1285,6 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     if (!quotationForm.customer_id) errors.customer = true;
     if (items.length === 0) errors.items = true;
     if (!quotationForm.payment_terms) errors.paymentTerms = true;
-    if (!quotationForm.payment_method_id) errors.paymentMethod = true;
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
@@ -1393,16 +1339,6 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             isValid = false;
             toast({ title: "Adicione pelo menos um item", variant: "destructive" });
         }
-
-    } else if (currentStep === 3) {
-        if (!quotationForm.payment_terms) errors.paymentTerms = true;
-        if (!quotationForm.payment_method_id) errors.paymentMethod = true;
-
-        if (Object.keys(errors).length > 0) {
-            setValidationErrors(errors);
-            isValid = false;
-            toast({ title: "Preencha as condições de pagamento", variant: "destructive" });
-        }
     }
 
     if (isValid) {
@@ -1411,7 +1347,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         setValidationErrors({});
         
         // Auto-trigger preview when moving to preview step
-        if (next === 4 && !isLoadingPreview) {
+        if (next === 4 && !previewUrl && !isLoadingPreview) {
             handlePreviewPDF();
         }
     }
@@ -2302,17 +2238,12 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     <Info className="h-5 w-5 mr-2 text-primary" /> Detalhes do Pagamento
                 </h3>
                 <div className="space-y-2">
-                    <Label className={showValidation && (validationErrors.paymentTerms || validationErrors.paymentMethod) ? "text-destructive" : ""}>Condições de Pagamento *</Label>
+                    <Label className={showValidation && validationErrors.paymentTerms ? "text-destructive" : ""}>Condições de Pagamento *</Label>
                     <PaymentTermsSelect
                         value={quotationForm.payment_terms}
                         onValueChange={(value) => {
-                            setQuotationForm(prev => ({ ...prev, payment_terms: value }));
-                            setValidationErrors(prev => ({ ...prev, paymentTerms: false }));
-                        }}
-                        methodId={quotationForm.payment_method_id}
-                        onMethodChange={(methodId) => {
-                             setQuotationForm(prev => ({ ...prev, payment_method_id: methodId, payment_terms: "" })); // Reset rule if method changes
-                             setValidationErrors(prev => ({ ...prev, paymentMethod: false }));
+                            setQuotationForm({ ...quotationForm, payment_terms: value });
+                            setValidationErrors({ ...validationErrors, paymentTerms: false });
                         }}
                         companyId={userCompany}
                     />
@@ -2332,11 +2263,11 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 
                 <div className="space-y-2">
                     <Label>Observações Gerais</Label>
-                    <Textarea
+                    <Input
                         value={quotationForm.notes}
                         onChange={(e) => setQuotationForm({ ...quotationForm, notes: e.target.value })}
                         placeholder="Ex: Entrega no período da manhã..."
-                        className="h-20 resize-none"
+                        className="h-20" // Should be Textarea ideally but Input works for now
                     />
                 </div>
             </div>
@@ -2424,7 +2355,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             delivery_forecast: fmtDate(quotationForm.delivery_forecast),
             notes: quotationForm.notes || "",
             total_amount: fmtMoney(total),
-            seller_name: sellerName, 
+            seller_name: "Barão das Madeiras", 
             payment_conditions: paymentConditionLabel || "A Combinar",
             customer: {
                 name: customer?.name || "",

@@ -10,6 +10,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -174,7 +175,7 @@ const getBaseEnvelopeStructure = (): EnvelopeTemplate => ({
         { key: 'ev_server_url', valueType: 'variable', variableName: 'server_url', enabled: true },
         { key: 'ev_api_key_global', valueType: 'variable', variableName: 'api_key_global', enabled: true },
         { key: 'ev_instance_name', valueType: 'variable', variableName: 'instance_name', enabled: true },
-        { key: 'ev_instance_id', valueType: 'database', databaseTable: 'mod_attendance.instances', databaseColumn: 'instance_id', enabled: false },
+        { key: 'ev_instance_id', valueType: 'database', databaseTable: `mod_attendance.${TABLES.ATTENDANCE_INSTANCES}`, databaseColumn: 'instance_id', enabled: false },
       ],
     },
     {
@@ -183,8 +184,8 @@ const getBaseEnvelopeStructure = (): EnvelopeTemplate => ({
       enabled: true,
       description: 'Configurações do Supabase',
       fields: [
-        { key: 'sb_project_id', valueType: 'database', databaseTable: 'core_hub_companies', databaseColumn: 'id', enabled: true },
-        { key: 'sb_project_ref', valueType: 'database', databaseTable: 'core_hub_companies', databaseColumn: 'id', enabled: true },
+        { key: 'sb_project_id', valueType: 'database', databaseTable: TABLES.HUB_COMPANIES, databaseColumn: 'id', enabled: true },
+        { key: 'sb_project_ref', valueType: 'database', databaseTable: TABLES.HUB_COMPANIES, databaseColumn: 'id', enabled: true },
         { key: 'sb_url', valueType: 'fixed', fixedValue: '{{supabase_url}}', enabled: true },
         { key: 'sb_anon_key', valueType: 'fixed', fixedValue: '{{supabase_anon_key}}', enabled: true },
         { key: 'sb_service_role_key', valueType: 'fixed', fixedValue: '{{supabase_service_role_key}}', enabled: false },
@@ -265,7 +266,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
     queryKey: ['n8n-envelope-configs'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_n8n_webhook_payload_configs')
+        .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
         .select('*')
         .order('action_type', { ascending: true });
 
@@ -297,7 +298,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
     queryKey: ['n8n-variables'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_n8n_variables')
+        .from(TABLES.N8N_VARIABLES)
         .select('*')
         .eq('is_active', true)
         .order('display_name', { ascending: true });
@@ -374,7 +375,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
 
       if (config.id) {
         const { data, error } = await supabase
-          .from('core_n8n_webhook_payload_configs')
+          .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
           .update(payload)
           .eq('id', config.id)
           .select()
@@ -384,7 +385,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         if (error && error.message?.includes('envelope_template')) {
           delete payload.envelope_template;
           const { data: retryData, error: retryError } = await supabase
-            .from('core_n8n_webhook_payload_configs')
+            .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
             .update(payload)
             .eq('id', config.id)
             .select()
@@ -397,7 +398,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         return data;
       } else {
         const { data, error } = await supabase
-          .from('core_n8n_webhook_payload_configs')
+          .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
           .insert(payload)
           .select()
           .single();
@@ -406,7 +407,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         if (error && error.message?.includes('envelope_template')) {
           delete payload.envelope_template;
           const { data: retryData, error: retryError } = await supabase
-            .from('core_n8n_webhook_payload_configs')
+            .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
             .insert(payload)
             .select()
             .single();
@@ -559,7 +560,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
     if (!configToDelete) return;
     try {
       const { error } = await supabase
-        .from('core_n8n_webhook_payload_configs')
+        .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
         .delete()
         .eq('id', configToDelete);
       if (error) throw error;

@@ -558,7 +558,7 @@ export function useCreateDofLote(companyId: string) {
           console.log('[useCreateDofLote] 📤 Inserindo carga DOF:', cargaData);
           
           const { data: newCarga, error: cargaError } = await supabase
-            .from('mod_erp_stock_dof_cargas')
+            .from(TABLES.DOF_CARGAS_ERP)
             .insert(cargaData)
             .select()
             .single();
@@ -590,7 +590,7 @@ export function useCreateDofLote(companyId: string) {
           // 2.2. Agrupar por comprimento para mod_stock.comprimentos
           const { data: existingStock } = await supabase
             
-            .from('comprimentos')
+            .from(TABLES.COMPRIMENTOS_LEGACY)
             .select('quantity')
             .eq('product_id', piece.product_id)
             .eq('hub_company_id', companyId)
@@ -600,7 +600,7 @@ export function useCreateDofLote(companyId: string) {
           if (existingStock) {
             await supabase
               
-              .from('comprimentos')
+              .from(TABLES.COMPRIMENTOS_LEGACY)
               .update({ quantity: existingStock.quantity + piece.quantity })
               .eq('product_id', piece.product_id)
               .eq('hub_company_id', companyId)
@@ -608,7 +608,7 @@ export function useCreateDofLote(companyId: string) {
           } else {
             await supabase
               
-              .from('comprimentos')
+              .from(TABLES.COMPRIMENTOS_LEGACY)
               .insert({
                 product_id: piece.product_id,
                 hub_company_id: companyId,

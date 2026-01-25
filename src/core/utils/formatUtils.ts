@@ -140,6 +140,14 @@ export const removeFormatting = (value: string): string => {
   return value.replace(/\D/g, '');
 };
 
+export const formatQuantity = (qty: number, unit?: string): string => {
+  if (!unit) return qty.toLocaleString('pt-BR');
+  if (['m3', 'm2', 'm'].includes(unit.toLowerCase())) {
+    return qty.toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  }
+  return qty.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+};
+
 // Aplicar máscara baseada no tipo
 export const applyMask = (value: string, type: 'cpf' | 'cnpj' | 'phone' | 'cep' | 'rg' | 'date'): string => {
   switch (type) {

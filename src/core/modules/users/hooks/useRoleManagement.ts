@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 import { debug } from '@/core/modules/debug-control';
 
@@ -22,7 +23,7 @@ export const useAllRoles = () => {
       debug.permissions('🎭 Buscando todos os roles...');
       
       const { data, error } = await supabase
-        .from('core_user_roles')
+        .from(TABLES.USER_ROLES)
         .select('*')
         .order('name', { ascending: true });
       
@@ -45,7 +46,7 @@ export const useRoleById = (roleId?: string) => {
       if (!roleId) throw new Error('Role ID is required');
       
       const { data, error } = await supabase
-        .from('core_user_roles')
+        .from(TABLES.USER_ROLES)
         .select('*')
         .eq('id', roleId)
         .single();
@@ -65,7 +66,7 @@ export const useCreateRole = () => {
       debug.permissions('➕ Criando novo role:', role);
       
       const { data, error} = await supabase
-        .from('core_user_roles')
+        .from(TABLES.USER_ROLES)
         .insert(role)
         .select()
         .single();
@@ -97,7 +98,7 @@ export const useUpdateRole = () => {
       debug.permissions('✏️ Atualizando role:', { id, updates });
       
       const { data, error } = await supabase
-        .from('core_user_roles')
+        .from(TABLES.USER_ROLES)
         .update(updates)
         .eq('id', id)
         .select()
@@ -132,7 +133,7 @@ export const useDeleteRole = () => {
       
       // Verificar se há usuários usando este role
       const { data: users, error: checkError } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('id')
         .eq('role', roleId)
         .limit(1);
@@ -144,7 +145,7 @@ export const useDeleteRole = () => {
       }
       
       const { error } = await supabase
-        .from('core_user_roles')
+        .from(TABLES.USER_ROLES)
         .delete()
         .eq('id', roleId); // Só permite deletar roles não-sistema
       
@@ -175,7 +176,7 @@ export const useCloneRole = () => {
       
       // Buscar role original
       const { data: originalRole, error: fetchError } = await supabase
-        .from('custom_roles')
+        .from(TABLES.USER_ROLES)
         .select('*')
         .eq('id', roleId)
         .single();
@@ -184,7 +185,7 @@ export const useCloneRole = () => {
       
       // Criar novo role com mesmas permissões
       const { data, error} = await supabase
-        .from('core_user_roles')
+        .from(TABLES.USER_ROLES)
         .insert({
           name: newName,
           description: `Clonado de ${originalRole.name}`,

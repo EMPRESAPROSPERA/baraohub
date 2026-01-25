@@ -1,6 +1,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -28,7 +29,7 @@ export const useAuditLogs = (limit: number = 100) => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('core_audit_logs')
+        .from(TABLES.AUDIT_LOGS)
         .select('*')
         .eq('user_id', user.id)
         .order('timestamp', { ascending: false })
@@ -99,7 +100,7 @@ export const useAuditLogsByModule = (module: string) => {
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
-        .from('core_audit_logs')
+        .from(TABLES.AUDIT_LOGS)
         .select('*')
         .eq('user_id', user.id)
         .eq('module', module)

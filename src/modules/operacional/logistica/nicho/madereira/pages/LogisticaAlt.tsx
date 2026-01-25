@@ -28,7 +28,7 @@ const Logistica = () => {
       console.log('🚚 Buscando entregas para company:', companyId, companyData?.companyCode);
       
       const { data: deliveriesData, error } = await supabase
-        .from('mod_logistics_deliveries')
+        .from(TABLES.DELIVERIES)
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -58,7 +58,7 @@ const Logistica = () => {
           const match = delivery.notes?.match(/ID OP: ([a-f0-9-]+)/);
           if (match) {
             const { data: productionOrder } = await supabase
-              .from('mod_production_orders')
+              .from(TABLES.PRODUCTION_ORDERS)
               .select('*')
               .eq('id', match[1])
               .single();

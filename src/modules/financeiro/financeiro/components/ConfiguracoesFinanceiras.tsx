@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
-import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign, AlertTriangle, Link2, CheckSquare } from "lucide-react";
+import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign, AlertTriangle, Link2, CheckSquare, List } from "lucide-react";
 import { TABLES } from "@/core/utils/supabase-tables";
 import {
   AlertDialog,
@@ -47,10 +47,24 @@ interface ChartAccountForm {
   code: string;
   name: string;
   account_type: string;
-  category: string;
-  subcategory?: string;
+  category_id?: string;
+  subcategory_id?: string;
   description?: string;
   parent_id?: string;
+}
+
+interface ChartCategory {
+  id: string;
+  name: string;
+  account_type: string;
+  hub_company_id: string;
+}
+
+interface ChartSubcategory {
+  id: string;
+  category_id: string;
+  name: string;
+  hub_company_id: string;
 }
 
 interface CostCenterForm {
@@ -159,20 +173,23 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     defaultValues: { code: '', name: '', installments: 1, days_interval: 0, interest_rate: 0, display_name: '', description: '', observation: '' }
   });
 
+  // Local state for Category Standard Management
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatType, setNewCatType] = useState("receita");
+  const [newSubName, setNewSubName] = useState("");
+  const [selectedCatId, setSelectedCatId] = useState("");
+
   // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
   const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
     queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .select('*')
         .in('hub_company_id', targetIds)
         .order('code');
-      if (error) {
-        console.error('[ConfigFinanceiras] ❌ Erro plano de contas:', error);
-        throw error;
-      }
+      if (error) throw error;
       return data;
     },
     enabled: !!companyId
@@ -269,6 +286,37 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     enabled: !!companyId
   });
 
+  const { data: chartCategories = [] } = useQuery({
+    queryKey: ['chart-categories', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .schema('mod_finance')
+        .from('chart_categories')
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .order('name');
+      
+      if (error) throw error;
+      return data as ChartCategory[];
+    },
+    enabled: !!companyId
+  });
+
+  const { data: chartSubcategories = [] } = useQuery({
+    queryKey: ['chart-subcategories', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .schema('mod_finance')
+        .from('chart_subcategories')
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .order('name');
+      if (error) throw error;
+      return data as ChartSubcategory[];
+    },
+    enabled: !!companyId
+  });
+
   // Sync Matrix State when data loads
   useEffect(() => {
     if (paymentConfigs && !hasChanges && matrixState.size === 0 && paymentConfigs.length > 0) {
@@ -282,12 +330,44 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     }
   }, [paymentConfigs, hasChanges, matrixState.size]);
 
+  // Realtime Subscriptions
+  useEffect(() => {
+    const channel = supabase
+      .channel('finance-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'mod_finance', table: 'chart_of_accounts' },
+        () => queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] })
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'mod_finance', table: 'chart_categories' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
+          queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] }); 
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'mod_finance', table: 'chart_subcategories' },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
+          queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
 
   // Mutations
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -302,10 +382,72 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     }
   });
 
+  const createCategoryMutation = useMutation({
+    mutationFn: async (data: { name: string; account_type: string }) => {
+      const { error } = await supabase
+        .schema('mod_finance')
+        .from('chart_categories')
+        .insert([{ ...data, hub_company_id: companyId }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Categoria criada!" });
+      queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .schema('mod_finance')
+        .from('chart_categories')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Categoria removida" });
+      queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
+  const createSubcategoryMutation = useMutation({
+    mutationFn: async (data: { name: string; category_id: string }) => {
+      const { error } = await supabase
+        .schema('mod_finance')
+        .from('chart_subcategories')
+        .insert([{ ...data, hub_company_id: companyId }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Subcategoria criada!" });
+      queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
+  const deleteSubcategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .schema('mod_finance')
+        .from('chart_subcategories')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Subcategoria removida" });
+      queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
   const createCostCenterMutation = useMutation({
     mutationFn: async (data: CostCenterForm) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('cost_centers')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -323,7 +465,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createTargetMutation = useMutation({
     mutationFn: async (data: MonthlyTargetForm) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('monthly_targets')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -450,7 +592,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .update(data)
         .eq('id', id);
@@ -510,7 +652,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updateBankAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('bank_accounts')
         .update(data)
         .eq('id', id);
@@ -560,7 +702,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteAccountMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('chart_of_accounts')
         .delete()
         .eq('id', id);
@@ -578,7 +720,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteCostCenterMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('cost_centers')
         .delete()
         .eq('id', id);
@@ -596,7 +738,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deletePaymentMethodMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('payment_methods')
         .delete()
         .eq('id', id);
@@ -615,7 +757,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       // Primeiro, remover referências da conta nos lançamentos
       const { error: updateError } = await supabase
-
+        .schema('mod_finance')
         .from('transactions')
         .update({ bank_account_id: null })
         .eq('bank_account_id', id);
@@ -624,7 +766,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       
       // Depois excluir a conta
       const { error } = await supabase
-
+        .schema('mod_finance')
         .from('bank_accounts')
         .delete()
         .eq('id', id);
@@ -652,6 +794,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const handleEditItem = (item: any, type: string) => {
     setEditingItem({ ...item, type });
     setEditDialogOpen(true);
+
+    // Reset appropriate form to populate fields
+    if (type === 'account') resetAccount(item);
+    if (type === 'costCenter') resetCenter(item);
+    if (type === 'paymentMethod') resetPayment(item);
+    if (type === 'bankAccount') resetBank(item);
+    if (type === 'paymentRule') resetRule(item);
   };
 
   const handleSubmitEdit = (data: any) => {
@@ -757,6 +906,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                     <Link2 className="h-4 w-4 mr-2" />
                     Disponibilidade (Matriz)
                   </TabsTrigger>
+                  <TabsTrigger value="categorias-padrao" className="w-full justify-start px-3 py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary border border-transparent data-[state=active]:border-primary/20">
+                    <List className="h-4 w-4 mr-2" />
+                    Categorias Padronizadas
+                  </TabsTrigger>
                 </TabsList>
               </CardContent>
             </Card>
@@ -807,12 +960,30 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="category">Categoria *</Label>
-                      <Input {...registerAccount("category", { required: true })} placeholder="Ex: Vendas" />
+                      <Label htmlFor="category_id">Categoria Padronizada *</Label>
+                      <Select onValueChange={(value) => setAccountValue("category_id", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {chartCategories.map(cat => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
-                      <Label htmlFor="subcategory">Subcategoria</Label>
-                      <Input {...registerAccount("subcategory")} placeholder="Ex: Vendas Online" />
+                      <Label htmlFor="subcategory_id">Subcategoria</Label>
+                      <Select onValueChange={(value) => setAccountValue("subcategory_id", value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {chartSubcategories.map(sub => (
+                            <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                   <div>
@@ -849,9 +1020,18 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                         <Badge variant="outline">{account.code}</Badge>
                         <h4 className="font-semibold">{account.name}</h4>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {account.category} {account.subcategory && `- ${account.subcategory}`}
-                      </p>
+                      {(() => {
+                        const catIdx = chartCategories.findIndex(c => c.id === account.category_id);
+                        const subIdx = chartSubcategories.findIndex(s => s.id === account.subcategory_id);
+                        const catName = catIdx >= 0 ? chartCategories[catIdx].name : "Sem Categoria";
+                        const subName = subIdx >= 0 ? chartSubcategories[subIdx].name : "";
+                        
+                        return (
+                          <p className="text-sm text-muted-foreground">
+                            {catName} {subName && `- ${subName}`}
+                          </p>
+                        );
+                      })()}
                       {account.description && (
                         <p className="text-sm text-muted-foreground">{account.description}</p>
                       )}
@@ -1517,6 +1697,105 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="categorias-padrao" className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Gestão de Categorias */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-semibold">Nova Categoria</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label>Nome da Categoria</Label>
+                  <Input value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Ex: Operacional" />
+                </div>
+                <div>
+                  <Label>Tipo de Conta</Label>
+                  <Select value={newCatType} onValueChange={setNewCatType}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ativo">Ativo</SelectItem>
+                      <SelectItem value="passivo">Passivo</SelectItem>
+                      <SelectItem value="receita">Receita</SelectItem>
+                      <SelectItem value="despesa">Despesa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button className="w-full" onClick={() => {
+                  if (!newCatName) return toast({ title: "Informe o nome", variant: "destructive" });
+                  createCategoryMutation.mutate({ name: newCatName, account_type: newCatType });
+                  setNewCatName("");
+                }}>
+                  <Plus className="h-4 w-4 mr-2" /> Adicionar Categoria
+                </Button>
+                
+                <div className="pt-4 border-t space-y-2">
+                  <Label className="text-xs text-muted-foreground uppercase">Categorias Cadastradas</Label>
+                  {chartCategories.map(cat => (
+                    <div key={cat.id} className="flex items-center justify-between p-2 border rounded-md text-sm">
+                      <span>{cat.name} ({cat.account_type})</span>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteCategoryMutation.mutate(cat.id)}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Gestão de Subcategorias */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-semibold">Nova Subcategoria</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label>Categoria Pai</Label>
+                  <Select value={selectedCatId} onValueChange={setSelectedCatId}>
+                    <SelectTrigger><SelectValue placeholder="Selecione a categoria" /></SelectTrigger>
+                    <SelectContent>
+                      {chartCategories.map(cat => (
+                        <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Nome da Subcategoria</Label>
+                  <Input value={newSubName} onChange={(e) => setNewSubName(e.target.value)} placeholder="Ex: Vendas de Madeira" />
+                </div>
+                <Button className="w-full" onClick={() => {
+                  if (!newSubName || !selectedCatId) return toast({ title: "Preencha todos os campos", variant: "destructive" });
+                  createSubcategoryMutation.mutate({ name: newSubName, category_id: selectedCatId });
+                  setNewSubName("");
+                }}>
+                  <Plus className="h-4 w-4 mr-2" /> Adicionar Subcategoria
+                </Button>
+
+                <div className="pt-4 border-t space-y-2">
+                  <Label className="text-xs text-muted-foreground uppercase">Subcategorias Cadastradas</Label>
+                  <div className="max-h-[200px] overflow-y-auto space-y-1">
+                    {chartSubcategories.map(sub => {
+                      const cat = chartCategories.find(c => c.id === sub.category_id);
+                      return (
+                        <div key={sub.id} className="flex items-center justify-between p-2 border rounded-md text-xs">
+                          <div className="flex flex-col">
+                            <span className="font-medium">{sub.name}</span>
+                            <span className="text-[10px] text-muted-foreground">{cat?.name || "N/A"}</span>
+                          </div>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => deleteSubcategoryMutation.mutate(sub.id)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
         </div></div>
       </Tabs>
 
@@ -1570,20 +1849,36 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="category">Categoria *</Label>
-                  <Input 
-                    {...registerAccount("category", { required: true })} 
-                    defaultValue={editingItem.category}
-                    placeholder="Ex: Vendas" 
-                  />
+                  <Label htmlFor="category_id">Categoria Padronizada *</Label>
+                  <Select 
+                    onValueChange={(value) => setAccountValue("category_id", value)}
+                    defaultValue={editingItem.category_id}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {chartCategories.map(cat => (
+                        <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
-                  <Label htmlFor="subcategory">Subcategoria</Label>
-                  <Input 
-                    {...registerAccount("subcategory")} 
-                    defaultValue={editingItem.subcategory}
-                    placeholder="Ex: Vendas Online" 
-                  />
+                  <Label htmlFor="subcategory_id">Subcategoria</Label>
+                  <Select 
+                    onValueChange={(value) => setAccountValue("subcategory_id", value)}
+                    defaultValue={editingItem.subcategory_id}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {chartSubcategories.map(sub => (
+                        <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div>
@@ -1811,8 +2106,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                 <div>
                   <Label htmlFor="account_type">Tipo *</Label>
                   <Select 
+                    value={watchBank("account_type")}
                     onValueChange={(value) => setBankValue("account_type", value)}
-                    defaultValue={editingItem.account_type}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />

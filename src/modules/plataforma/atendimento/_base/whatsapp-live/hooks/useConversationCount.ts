@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface ConversationCountResult {
   success: boolean;
@@ -34,7 +35,7 @@ export function useConversationCount(instance: string, filters?: {
       try {
         // Construir query base com count exato (não precisa paginar para contar)
         let query = supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .select('*', { count: 'exact', head: true })
           .eq('wa_instance_name', instance);
 
@@ -64,7 +65,7 @@ export function useConversationCount(instance: string, filters?: {
         const { count, error } = await query;
 
         if (error) {
-          throw new Error(`Erro ao buscar contagem: ${error.message || error.msg_content}`);
+          throw new Error(`Erro ao buscar contagem: ${error.message}`);
         }
 
         if (!isMounted) return;
@@ -84,7 +85,7 @@ export function useConversationCount(instance: string, filters?: {
           setResult({
             success: false,
             count: 0,
-            error: error.msg_content || 'Erro ao calcular contagem'
+            error: (error as any).message || 'Erro ao calcular contagem'
           });
         }
       }

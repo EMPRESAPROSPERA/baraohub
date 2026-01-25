@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Separator } from "@/core/ui/library/separator";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { 
@@ -121,7 +122,7 @@ const Configuracoes = () => {
       }
       
       const { data: profile, error } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('*')
         .eq('user_id', user.user.id)
         .maybeSingle();
@@ -154,7 +155,7 @@ const Configuracoes = () => {
     queryKey: ['all-users', userProfile?.company_id, userProfile?.role],
     queryFn: async () => {
       let query = supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('*');
 
       // Se for admin do grupo (não superadmin), filtrar apenas usuários da mesma empresa
@@ -216,7 +217,7 @@ const Configuracoes = () => {
     mutationFn: async (data: UserSettings) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update({
           name: data.name,
           email: data.email
@@ -249,7 +250,7 @@ const Configuracoes = () => {
       console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
       
       const { error: roleError } = await supabase
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update({ role: mappedRole })
         .eq('user_id', userId);
 
@@ -262,7 +263,7 @@ const Configuracoes = () => {
 
       if (companyId) {
         const { data: existingAssoc } = await supabase
-          .from('core_user_companies')
+          .from(TABLES.USER_COMPANIES)
           .select('*')
           .eq('user_id', userId)
           .eq('company_id', companyId)
@@ -270,12 +271,12 @@ const Configuracoes = () => {
 
         if (!existingAssoc) {
           await supabase
-            .from('core_user_companies')
+            .from(TABLES.USER_COMPANIES)
             .update({ is_default: false })
             .eq('user_id', userId);
 
           const { error: companyError } = await supabase
-            .from('core_user_companies')
+            .from(TABLES.USER_COMPANIES)
             .insert({
               user_id: userId,
               company_id: companyId,
@@ -285,12 +286,12 @@ const Configuracoes = () => {
           if (companyError) throw companyError;
         } else {
           await supabase
-            .from('core_user_companies')
+            .from(TABLES.USER_COMPANIES)
             .update({ is_default: false })
             .eq('user_id', userId);
 
           const { error: companyError } = await supabase
-            .from('core_user_companies')
+            .from(TABLES.USER_COMPANIES)
             .update({ is_default: true })
             .eq('user_id', userId)
             .eq('company_id', companyId);
@@ -354,7 +355,7 @@ const Configuracoes = () => {
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
       const { error } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update({ status })
         .eq('user_id', userId);
 
@@ -411,7 +412,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { error: profileError } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
@@ -422,7 +423,7 @@ const Configuracoes = () => {
       if (profileError) throw profileError;
 
       const { error: companyError } = await supabase
-        .from('core_user_companies')
+        .from(TABLES.USER_COMPANIES)
         .insert({
           user_id: userId,
           company_id: companyId,
@@ -457,7 +458,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
@@ -508,13 +509,13 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
         .single();
 
       const { error } = await supabase
-        .from('marketing_ads_integrations')
+        .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .upsert([{
           company_id: profile?.hub_company_id,
           platform: 'meta',
@@ -544,13 +545,13 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
         .single();
 
       const { error } = await supabase
-        .from('marketing_ads_integrations')
+        .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .update({ is_active: false })
         .eq('hub_company_id', profile?.hub_company_id)
         .eq('platform', 'meta');
@@ -576,13 +577,13 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
         .single();
 
       const { error } = await supabase
-        .from('marketing_ads_integrations')
+        .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .upsert([{
           company_id: profile?.hub_company_id,
           platform: 'google',
@@ -613,13 +614,13 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from(TABLES.PROFILES)
         .select('hub_company_id')
         .eq('user_id', user.user?.id)
         .single();
 
       const { error } = await supabase
-        .from('marketing_ads_integrations')
+        .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .update({ is_active: false })
         .eq('hub_company_id', profile?.hub_company_id)
         .eq('platform', 'google');

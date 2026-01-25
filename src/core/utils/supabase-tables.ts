@@ -1,190 +1,211 @@
 /**
  * ============================================================================
- * Mapeamento de Nomes de Tabelas - Arquitetura Modular
+ * Mapeamento de Nomes de Tabelas - Arquitetura Modular (PADRÃO OURO)
  * ============================================================================
  * 
  * Este arquivo centraliza os nomes das tabelas modulares do sistema.
  * 
- * MOTIVO: Facilitarmigrção gradual do código antigo para nova arquitetura.
+ * ARQUITETURA "GOLD STANDARD":
+ * 1. TABLES: Apontam para VIEWS (`vw_*`) com `security_invoker=true`.
+ *    - Uso: CRUD Geral (Leitura/Escrita segura).
  * 
- * USO:
- * ```typescript
- * import { TABLES } from "@/core/utils/supabase-tables";
+ * 2. REALTIME_TABLES: Apontam para TABELAS FÍSICAS.
+ *    - Uso: Apenas para `supabase.channel()` e subscriptions.
  * 
- * // ✅ Correto (usa tabela modular)
- * const { data } = await supabase.from(TABLES.CLIENTES).select('*');
- * 
- * // ⚠️  Deprecated (usa view de compatibilidade)
- * const { data } = await supabase.from('customers').select('*');
- * ```
- * 
- * ESTRUTURA:
- * - mod_comercial_* → Módulo Comercial
- * - mod_financeiro_* → Módulo Financeiro
- * - mod_producao_* → Módulo Produção
- * - mod_logistica_* → Módulo Logística
- * 
- * Data: 2025-10-30
+ * Data: 2026-01-24
  * ============================================================================
  */
 
 export const TABLES = {
   // ============================================================================
-  // CORE & SISTEMA
+  // CORE & SISTEMA (Views)
   // ============================================================================
-  SETTINGS: 'core_settings',
-  UNITS: 'core_units',
-  PROFILES: 'core_profiles',
-  AUDIT_LOGS: 'core_audit_logs',
-  SYSTEM_MODULES: 'core_modules',
-  SYSTEM_PERMISSIONS: 'core_module_permissions',
+  CORE_SETTINGS: 'vw_core_settings',
+  CORE_UNITS: 'vw_core_units',
+  CORE_PROFILES: 'vw_core_profiles',
+  CORE_AUDIT_LOGS: 'core_audit_logs', // Manter direto por enquanto (logs)
+  CORE_MODULES: 'core_modules',
+  CORE_MODULE_PERMISSIONS: 'core_module_permissions',
+  CORE_USER_ROLES: 'vw_core_user_roles',
+  CORE_PROFILE_HISTORY: 'vw_user_profile_history',
+  CORE_COMPANIES: 'core_companies',
+  CORE_N8N_INTEGRATIONS: 'vw_core_company_n8n_integrations',
+  NOTIFICATIONS: 'core.notifications',
 
   // ============================================================================
-  // COMERCIAL & CRM
+  // COMERCIAL & CRM (Views)
   // ============================================================================
-  CLIENTES: 'mod_crm_customers',
-  LEADS: 'mod_crm_leads',
-  PROPOSALS: 'mod_crm_proposals',
-  ORCAMENTOS_PROPOSTAS: 'mod_crm_proposals', // Alias para compatibilidade com WoodQuotationModule
-  PROPOSAL_ITEMS: 'mod_crm_quote_items',
-  SALES: 'mod_finance_sales',
-  DEALS: 'mod_comercial_crm_deals',
-  COMPANIES: 'core_companies',
+  CRM_CUSTOMERS: 'vw_mod_crm_customers',
+  CRM_LEADS: 'vw_mod_crm_leads',
+  CRM_IMPORTED_LEADS: 'vw_mod_crm_imported_leads',
+  CRM_TAGS: 'vw_mod_crm_tags',
+  CRM_FUNNELS: 'vw_mod_crm_funnels',
+  CRM_FUNNEL_STAGES: 'vw_mod_crm_funnel_stages',
+  CRM_PROPOSALS: 'vw_mod_crm_proposals',
+  CRM_QUOTE_ITEMS: 'vw_mod_crm_quote_items',
+  CRM_DEALS: 'vw_mod_comercial_crm_deals',
+  
+  // Aliases Legados (Manter para compatibilidade durante refatoração)
+  CLIENTES: 'vw_mod_crm_customers',
+  LEADS: 'vw_mod_crm_leads',
+  IMPORTED_LEADS: 'vw_mod_crm_imported_leads',
+  TAGS: 'vw_mod_crm_tags',
+  FUNNEL_STAGES: 'vw_mod_crm_funnel_stages',
+  PROPOSALS: 'vw_mod_crm_proposals',
+  PROPOSAL_ITEMS: 'vw_mod_crm_quote_items',
+  DEALS: 'vw_mod_comercial_crm_deals',
+  
+  // Finance integration
+  FINANCE_SALES: 'vw_mod_finance_sales',
+  SALES: 'vw_mod_finance_sales', // Alias
 
   // ============================================================================
-  // PRODUÇÃO
+  // PRODUÇÃO (Views)
   // ============================================================================
-  PRODUCTION_ORDER_ITEMS: 'mod_production_order_items',
-  WORK_CENTERS: 'mod_production_work_centers',
+  PRODUCTION_ORDERS: 'vw_mod_production_orders',
+  PRODUCTION_ORDER_ITEMS: 'vw_mod_production_order_items',
+  PRODUCTION_PAUSE_REASONS: 'vw_mod_production_pause_reasons',
+  PRODUCTION_QUALITY_CONTROL: 'vw_mod_production_quality_control',
+  PRODUCTION_ORDER_HISTORY: 'vw_mod_production_order_history',
+  
+  // Master Data
+  PRODUCTION_WORK_CENTERS: 'mod_production_work_centers',
   PRODUCTION_MODELS: 'mod_production_models',
 
   // ============================================================================
-  // LOGÍSTICA
+  // LOGÍSTICA (Views)
   // ============================================================================
+  LOGISTICS_VEHICLES: 'mod_logistics_vehicles',
+  LOGISTICS_DRIVERS: 'mod_logistics_drivers',
+  LOGISTICS_DELIVERIES: 'mod_logistics_deliveries',
+  
+  // Aliases
   VEHICLES: 'mod_logistics_vehicles',
   DRIVERS: 'mod_logistics_drivers',
   DELIVERIES: 'mod_logistics_deliveries',
 
   // ============================================================================
+  // RECURSOS HUMANOS (RH) (Views)
   // ============================================================================
-  // ESTOQUE (MOD_STOCK)
-  // ============================================================================
-  // Legacy / Deprecated
-  // PRODUCTS: 'mod_estoque_produto', // DELETED
+  RH_EMPLOYEES: 'vw_mod_rh_funcionarios',
+  RH_TIME_TRACKING: 'vw_mod_rh_controle_ponto',
+  RH_CANDIDATES: 'mod_rh_candidatos',
+  RH_INTERVIEWS: 'mod_rh_entrevistas',
   
-  // New Architecture
-  CATALOG_ITEMS: 'catalog_items',
-  CATALOG_FISCAL: 'catalog_fiscal_data',
-  STOCK_BALANCES: 'stock_balances',
-  STOCK_MOVEMENTS: 'stock_movements',
-  CATEGORIES: 'categories',
-  
-  // To verify/Refactor:
-  MADEIRAS: 'wood_types',
-  WOOD_TYPES: 'wood_types',
-  SPECIES_CATALOG: 'species_catalog',
-  COMPRIMENTOS: 'standard_lengths',
-  STANDARD_LENGTHS: 'standard_lengths',
-
   // ============================================================================
-  // FINANCEIRO
+  // FINANCEIRO (Views)
   // ============================================================================
   FINANCIAL_TRANSACTIONS: 'transactions',
   ACCOUNTS_PAYABLE: 'mod_finance_accounts_payable',
   PAYMENT_CONDITIONS: 'payment_conditions',
-  ORCAMENTOS_CONDICOES_PAGAMENTO: 'payment_conditions',
-  FINANCEIRO_LANCAMENTOS_CAIXA: 'transactions',
-
-  // ============================================================================
-  // MÓDULO ATENDIMENTO (WhatsApp)
-  // ============================================================================
-  ATTENDANCE_CONTACTS: 'mod_comercial_contacts',
-  ATTENDANCE_MESSAGES: 'mod_attendance_messages',
+  FINANCE_MONTHLY_TARGETS: 'mod_finance_monthly_targets',
   
   // ============================================================================
-  // DOF / IBAMA
+  // AUTOMATION & ATTENDANCE (Views)
   // ============================================================================
-  DOF_LOTES: 'dof_lotes',
-  DOF_CARGAS: 'dof_cargas',
-  DOF_FILES: 'dof_files',
-  DOF_SAIDAS: 'dof_saidas',
-  CHAT_CONVERSATIONS: 'mod_comercial_atendimento_chat_conversations',
-  PDF_TEMPLATES: 'mod_comercial_pdf_templates',
+  ATTENDANCE_MESSAGES: 'vw_mod_attendance_messages',
+  ATTENDANCE_N8N_SETUPS: 'vw_n8n_setups',
+  N8N_WEBHOOK_PAYLOAD_CONFIGS: 'vw_core_n8n_webhook_payload_configs',
+  N8N_VARIABLES: 'core_n8n_variables',
+  
+  // Legacy / Direct Tables (To be migrated eventually)
+  ATTENDANCE_INSTANCES_INTERNAL: 'instances',
+  ATTENDANCE_CONTACTS_INTERNAL: 'contacts',
+  WHATSAPP_SELLER_METRICS: 'whatsapp_seller_metrics',
+  
+  // Gold Standard - WhatsApp & Attendance
+  WHATSAPP_INSTANCES: 'vw_mod_attendance_whatsapp_instances',
+  WHATSAPP_CONTACTS: 'vw_mod_attendance_whatsapp_contacts',
+  ATTENDANCE_CONTACTS: 'vw_mod_attendance_whatsapp_contacts',
+  CHAT_CONVERSATIONS: 'vw_mod_attendance_conversations',
+  CHAT_MESSAGES: 'vw_mod_attendance_messages',
+  
+  // ============================================================================
+  // MARKETING (Views)
+  // ============================================================================
+  CAMPAIGNS: 'vw_mod_marketing_campaigns',
+  
+  // ============================================================================
+  // COMPRAS & SUPRIMENTOS (Views)
+  // ============================================================================
+  SUPPLIERS: 'mod_procurement_suppliers',
+  PURCHASE_ORDERS: 'mod_procurement_purchase_orders',
+  
+  // ============================================================================
+  // GESTÃO ESTRATÉGICA (Views)
+  // ============================================================================
+  MEETINGS: 'mod_management_meetings',
+  ACTION_PLANS: 'mod_management_action_plans',
+  
+  // ============================================================================
+  // DEPRECATED KEYS (Compatibility Layer)
+  // ============================================================================
+  /** @deprecated Use CORE_SETTINGS */
+  SETTINGS: 'vw_core_settings',
+  /** @deprecated Use CORE_UNITS */
+  UNITS: 'vw_core_units',
+  /** @deprecated Use CORE_PROFILES */
+  PROFILES: 'vw_core_profiles',
+  /** @deprecated Use CORE_USER_ROLES */
+  USER_ROLES: 'vw_core_user_roles',
+  /** @deprecated Use CORE_PROFILE_HISTORY */
+  PROFILE_HISTORY: 'vw_user_profile_history',
+  /** @deprecated Use CORE_MODULES */
+  SYSTEM_MODULES: 'core_modules',
+  /** @deprecated Use CORE_MODULE_PERMISSIONS */
+  SYSTEM_PERMISSIONS: 'core_module_permissions',
+  
+  // Views Legadas (Manter)
+  CLIENTES_VIEW: 'clientes',
+  QUOTES_VIEW: 'vw_mod_crm_proposals',
+  CAMPAIGNS_VIEW: 'vw_mod_marketing_campaigns',
+  PAYMENT_METHODS: 'mod_finance_payment_methods',
+  
+  // Tabelas Legadas (Avoid using)
+  COMPANIES: 'core_companies',
+  HUB_COMPANIES: 'core_hub_companies',
 
   // ============================================================================
-  // RECURSOS HUMANOS (RH)
+  // LEGACY ALIASES (Required by Restored Components)
   // ============================================================================
-  RH_EMPLOYEES: 'mod_rh_funcionarios',
-  RH_CANDIDATES: 'mod_rh_candidatos',
-  RH_INTERVIEWS: 'mod_rh_entrevistas',
-  RH_TIME_TRACKING: 'mod_rh_controle_ponto',
-  RH_EMPLOYEE_HISTORY: 'mod_rh_historico_funcionario',
-
-  // ============================================================================
-  // PRODUÇÃO (PRODUCTION)
-  // ============================================================================
-  PRODUCTION_ORDERS: 'mod_production_orders',
-  PRODUCTION_ORDER_STEPS: 'mod_production_order_steps',
-  PRODUCTION_STEP_TEMPLATES: 'mod_production_step_templates',
-  PRODUCTION_PAUSES: 'mod_production_pauses',
-  PRODUCTION_PAUSE_REASONS: 'mod_production_pause_reasons',
-  PRODUCTION_QUALITY_CONTROL: 'mod_production_quality_control',
-  PRODUCTION_ORDER_HISTORY: 'mod_production_order_history',
+  MADEIRAS: 'madeiras',
+  CATALOG_ITEMS: 'catalog_items',
+  STOCK_BALANCES: 'stock_balances',
+  CATEGORIES: 'categories',
+  WOOD_TYPES: 'wood_types',
+  ORCAMENTOS_PROPOSTAS: 'vw_mod_crm_proposals',
+  ORCAMENTOS_ITENS: 'vw_mod_crm_quote_items',
 } as const;
 
 /**
- * Type helper para nomes de tabelas
+ * ============================================================================
+ * TABELAS FÍSICAS PARA REALTIME (Padrão Ouro)
+ * ============================================================================
+ * Use estas constantes APENAS para `supabase.channel()` e subscriptions.
+ * O Realtime do Supabase (WAL) escuta tabelas físicas, não views.
  */
+export const REALTIME_TABLES = {
+  // Chat & Messaging (Critical Realtime)
+  CHAT_MESSAGES: 'mod_attendance_messages',
+  CHAT_CONVERSATIONS: 'mod_comercial_atendimento_chat_conversations',
+  
+  // CRM Updates
+  CRM_LEADS: 'mod_crm_leads',
+  CRM_DEALS: 'mod_comercial_crm_deals',
+  
+  // Core Updates
+  CORE_PROFILES: 'core_profiles',
+  CORE_SETTINGS: 'core_settings',
+  
+  // Production
+  PRODUCTION_ORDERS: 'mod_production_orders',
+  
+  // WhatsApp / Attendance
+  WHATSAPP_INSTANCES: 'instances', // Physical table is mod_attendance.instances (re-mapping later)
+  WHATSAPP_CONTACTS: 'contacts',
+} as const;
+
 export type TableName = typeof TABLES[keyof typeof TABLES];
 
-/**
- * Verifica se uma tabela é deprecated
- */
-export function isDeprecatedTable(tableName: string): boolean {
-  const deprecatedTables = [
-    'customers',
-    'leads',
-    'sales',
-    'orders',
-    'order_items',
-    'settings',
-    'units',
-    'profiles',
-    'vehicles',
-    'payment_terms',
-    'cash_entries',
-    'modules',
-    'module_permissions',
-    'models',
-  ];
-  
-  return deprecatedTables.includes(tableName);
-}
-
-/**
- * Retorna nome da tabela modular correspondente
- */
-export function getModularTableName(deprecatedName: string): string | null {
-  const mapping: Record<string, string> = {
-    'customers': TABLES.CLIENTES,
-    'leads': TABLES.LEADS,
-    'sales': TABLES.SALES,
-    'orders': TABLES.PRODUCTION_ORDERS, // Prioridade para Produção
-    'order_items': TABLES.PRODUCTION_ORDER_ITEMS,
-    'settings': TABLES.SETTINGS,
-    'units': TABLES.UNITS,
-    'profiles': TABLES.PROFILES,
-    'vehicles': TABLES.VEHICLES,
-    'payment_conditions': TABLES.PAYMENT_CONDITIONS,
-    'transactions': TABLES.FINANCIAL_TRANSACTIONS,
-    'mod_financeiro_vendas': TABLES.SALES,
-    'mod_comercial_orcamentos_condicoes_pagamento': TABLES.PAYMENT_CONDITIONS,
-    'modules': TABLES.SYSTEM_MODULES,
-    'module_permissions': TABLES.SYSTEM_PERMISSIONS,
-    'models': TABLES.PRODUCTION_MODELS
-  };
-  
-  return mapping[deprecatedName] || null;
-}
 
 
