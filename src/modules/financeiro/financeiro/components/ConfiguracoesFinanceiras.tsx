@@ -46,10 +46,7 @@ interface ConfiguracoesFinanceirasProps {
 interface ChartAccountForm {
   code: string;
   name: string;
-  account_type: string;
-  category: string;
-  subcategory?: string;
-  description?: string;
+  type: string; // Coluna correta no banco é 'type', não 'account_type'
   parent_id?: string;
 }
 
@@ -787,8 +784,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                       <Input {...registerAccount("code", { required: true })} placeholder="1.1.01" />
                     </div>
                     <div>
-                      <Label htmlFor="account_type">Tipo *</Label>
-                      <Select onValueChange={(value) => setAccountValue("account_type", value)}>
+                      <Label htmlFor="type">Tipo *</Label>
+                      <Select onValueChange={(value) => setAccountValue("type", value)}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
@@ -804,20 +801,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                   <div>
                     <Label htmlFor="name">Nome *</Label>
                     <Input {...registerAccount("name", { required: true })} placeholder="Nome da conta" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="category">Categoria *</Label>
-                      <Input {...registerAccount("category", { required: true })} placeholder="Ex: Vendas" />
-                    </div>
-                    <div>
-                      <Label htmlFor="subcategory">Subcategoria</Label>
-                      <Input {...registerAccount("subcategory")} placeholder="Ex: Vendas Online" />
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="description">Descrição</Label>
-                    <Textarea {...registerAccount("description")} placeholder="Descrição da conta" />
                   </div>
                   <div className="flex justify-end gap-2">
                     <Button type="submit" disabled={createAccountMutation.isPending}>
@@ -857,10 +840,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                       )}
                     </div>
                      <div className="flex items-center gap-2">
-                       <Badge variant={account.account_type === 'receita' ? 'default' : 'secondary'}>
-                         {account.account_type === 'receita' ? '💰 Receita' : 
-                          account.account_type === 'despesa' ? '💸 Despesa' : 
-                          account.account_type === 'ativo' ? '🏠 Ativo' : '💳 Passivo'}
+                       <Badge variant={account.type === 'receita' ? 'default' : 'secondary'}>
+                         {account.type === 'receita' ? '💰 Receita' : 
+                          account.type === 'despesa' ? '💸 Despesa' : 
+                          account.type === 'ativo' ? '🏠 Ativo' : '💳 Passivo'}
                        </Badge>
                        <Button
                          size="sm"
