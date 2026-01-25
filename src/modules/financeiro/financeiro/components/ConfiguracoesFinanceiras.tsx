@@ -785,7 +785,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                     </div>
                     <div>
                       <Label htmlFor="type">Tipo *</Label>
-                      <Select onValueChange={(value) => setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa')}>
+                      <Select onValueChange={(value) => setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia')}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
@@ -794,6 +794,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                           <SelectItem value="passivo">Passivo</SelectItem>
                           <SelectItem value="receita">Receita</SelectItem>
                           <SelectItem value="despesa">Despesa</SelectItem>
+                          <SelectItem value="transferencia">Transferência entre Empresas</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
