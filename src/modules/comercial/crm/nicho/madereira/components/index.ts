@@ -2,7 +2,7 @@
  * Exportações de componentes do módulo CRM - Nicho Madereira
  */
 
-export { CustomerManager } from './CustomerManager';
+export { CustomerManager } from '@/modules/comercial/_base/components/CustomerManager';
 export { ProposalsManager } from './ProposalsManager';
 export { FurnitureInventoryModal } from './FurnitureInventoryModal';
 export { CRMKanban } from './kanban/CRMKanban';
