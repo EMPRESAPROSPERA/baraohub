@@ -722,18 +722,11 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
     try {
       const idsArray = Array.from(selectedIds);
       const { error } = await supabase
-        .from('quotes') // A view public.quotes é a view padronizada para escrita/leitura simplificada
+        .from(TABLES.PROPOSALS)
         .delete()
         .in('id', idsArray);
 
-      if (error) {
-        // Fallback para mod_crm.orcamentos se 'quotes' falhar
-        const { error: error2 } = await supabase
-          .from('orcamentos')
-          .delete()
-          .in('id', idsArray);
-        if (error2) throw error2;
-      }
+      if (error) throw error;
 
       toast({ title: `${selectedIds.size} orçamentos excluídos.` });
       setSelectedIds(new Set());
@@ -754,18 +747,11 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
     try {
       const idsArray = Array.from(selectedIds);
       const { error } = await supabase
-        .from('quotes')
+        .from(TABLES.PROPOSALS)
         .update({ status: newStatus })
         .in('id', idsArray);
 
-      if (error) {
-        // Fallback
-        const { error: error2 } = await supabase
-          .from('orcamentos')
-          .update({ status: newStatus })
-          .in('id', idsArray);
-        if (error2) throw error2;
-      }
+      if (error) throw error;
 
       toast({ title: `Status de ${selectedIds.size} orçamentos atualizado para ${newStatus}.` });
       setSelectedIds(new Set());
