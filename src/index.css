@@ -22,7 +22,7 @@
     box-shadow: none !important;
 }
 
-/* Pagination Visualization */
+/* Pagination visualization */
 .wood-document-pages-container {
     position: relative;
     background-image: linear-gradient(to bottom, transparent 29.6cm, #f1f5f9 29.6cm, #f1f5f9 29.7cm, transparent 29.7cm);
