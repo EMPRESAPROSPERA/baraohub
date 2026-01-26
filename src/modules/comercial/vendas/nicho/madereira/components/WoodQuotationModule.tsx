@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
+import { Checkbox } from "@/core/ui/library/checkbox";
 import { toast } from "@/core/ui/hooks/useToast";
 import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/core/ui/utils";
@@ -150,6 +151,25 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
   const [quoteToHardDelete, setQuoteToHardDelete] = useState<QuoteWithDetails | null>(null);
   const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(new Set(quotes.map((q: any) => q.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const toggleSelectId = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
   
   const [viewingQuote, setViewingQuote] = useState<QuoteWithDetails | null>(null);
   const [quotationToEdit, setQuotationToEdit] = useState<QuoteWithDetails | null>(null);
@@ -1602,44 +1622,70 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                   <table className="relative w-full table-auto border-collapse text-sm">
                     <TableHeader className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b shadow-sm">
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">ID</TableHead>
+                          <TableHead className="w-[48px] border-r border-border/40 sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10 px-4">
+                            <Checkbox 
+                              checked={quotes.length > 0 && selectedIds.size === quotes.length}
+                              onCheckedChange={toggleSelectAll}
+                            />
+                          </TableHead>
+                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Número</TableHead>
                         <TableHead className="font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Cliente</TableHead>
                         <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Telefone</TableHead>
-                        <TableHead className="w-[150px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Valor</TableHead>
-                        <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Status</TableHead>
-                        <TableHead className="w-[160px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10">Data</TableHead>
+                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Data</TableHead>
+                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Previsão</TableHead>
+                        <TableHead className="w-[80px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Itens</TableHead>
+                        <TableHead className="w-[120px] font-bold text-right border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Total</TableHead>
+                        <TableHead className="w-[150px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10 px-4">Status</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {quotes.map((quote: any) => {
                         const isInsufficient = checkInsufficientStock(quote);
                         const status = getStatusBadge(quote.status);
+                        const itemsCount = quote.quote_items?.length || quote.mod_comercial_orcamentos_itens?.length || 0;
+
                         return (
                           <TableRow 
                             key={quote.id}
                             className={cn(
                               "group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative",
-                              isInsufficient ? "text-red-600 font-medium" : ""
+                              isInsufficient ? "text-red-600 font-medium" : "",
+                              selectedIds.has(quote.id) && "bg-primary/5 hover:bg-primary/10"
                             )}
                           >
-                            <TableCell className="font-mono text-xs border-r border-border/40 py-2.5 px-3">
-                              {quote.id.slice(0, 8).toUpperCase()}
+                            <TableCell className="border-r border-border/40 py-2.5 px-4 w-[48px]">
+                              <Checkbox 
+                                checked={selectedIds.has(quote.id)}
+                                onCheckedChange={() => toggleSelectId(quote.id)}
+                              />
                             </TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-3">{quote.customer_name}</TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-3 text-xs italic">{quote.customer_phone}</TableCell>
-                            <TableCell className="font-bold text-primary border-r border-border/40 py-2.5 px-3">
-                              R$ {(quote.total || 0).toFixed(2)}
+                            <TableCell className="font-mono text-xs border-r border-border/40 py-2.5 px-3 font-medium">
+                              {quote.number || quote.id.slice(0, 8).toUpperCase()}
                             </TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-3 text-center">
-                              <div className="flex justify-center scale-90">
-                                <Badge variant={status.variant}>{status.label}</Badge>
-                              </div>
+                            <TableCell className="border-r border-border/40 py-2.5 px-3">
+                                <span className="font-medium">{quote.customer_name}</span>
                             </TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-3 pr-12 text-center text-xs sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
+                            <TableCell className="border-r border-border/40 py-2.5 px-3 text-xs text-muted-foreground text-center">
+                                {quote.customer_phone || '-'}
+                            </TableCell>
+                            <TableCell className="border-r border-border/40 text-center py-2.5 px-3 text-xs">
+                              {format(new Date(quote.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                            </TableCell>
+                            <TableCell className="border-r border-border/40 text-center py-2.5 px-3 text-xs text-muted-foreground"> 
+                                {quote.delivery_forecast ? format(new Date(quote.delivery_forecast), "dd/MM/yyyy", { locale: ptBR }) : '-'} 
+                            </TableCell>
+                            <TableCell className="text-center border-r border-border/40 py-2.5 px-3 text-xs">
+                                {itemsCount}
+                            </TableCell>
+                            <TableCell className="text-right font-bold text-primary border-r border-border/40 py-2.5 px-3">
+                              {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(quote.total || 0)}
+                            </TableCell>
+                            <TableCell className="border-r border-border/40 py-2.5 px-4 sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
                               <div className="relative flex items-center justify-center w-full h-full">
-                                <span>{new Date(quote.created_at).toLocaleDateString('pt-BR')}</span>
+                                <div className="flex justify-center scale-90">
+                                  <Badge variant={status.variant}>{status.label}</Badge>
+                                </div>
                                 
-                                {/* Integrated Actions Overlay */}
                                 {/* Integrated Actions Overlay */}
                                 <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
                                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 max-w-[280px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
@@ -1669,15 +1715,8 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                     >
                                       <Eye className="h-3.5 w-3.5" />
                                     </Button>
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-muted text-blue-600"
-                                      onClick={(e) => { e.stopPropagation(); handlePreviewQuote(quote.id); }}
-                                      title="Preview"
-                                    >
-                                      <FileText className="h-3.5 w-3.5" />
-                                    </Button>
+
+                                    {/* Action Buttons retained from previous edit but inside new structure */}
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -1717,19 +1756,21 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                     >
                                       <ThumbsDown className="h-3.5 w-3.5" />
                                     </Button>
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-blue-50 text-blue-600"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setQuotationToEdit(quote);
-                                        setIsDialogOpen(true);
-                                      }}
-                                      title="Editar"
-                                    >
-                                      <Edit2 className="h-3.5 w-3.5" />
-                                    </Button>
+                                    {quote.status === 'draft' && (
+                                      <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7 rounded-full hover:bg-blue-50 text-blue-600"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setQuotationToEdit(quote);
+                                          setIsDialogOpen(true);
+                                        }}
+                                        title="Editar"
+                                      >
+                                        <Edit2 className="h-3.5 w-3.5" />
+                                      </Button>
+                                    )}
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -2043,7 +2084,14 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         open={!!viewingQuote} 
         onOpenChange={() => setViewingQuote(null)}
         quotation={viewingQuote}
+        onOpenChange={() => setViewingQuote(null)}
+        quotation={viewingQuote}
         generatePDF={generateWoodQuotationPDF}
+        onEdit={() => {
+            setViewingQuote(null);
+            setQuotationToEdit(viewingQuote);
+            setIsDialogOpen(true);
+        }}
       />
 
       {/* Modal de Preview PDF para aprovar orçamento existente */}

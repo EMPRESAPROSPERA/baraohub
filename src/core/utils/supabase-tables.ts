@@ -57,7 +57,9 @@ export const TABLES = {
   TAGS: 'vw_mod_crm_tags',
   FUNNEL_STAGES: 'vw_mod_crm_funnel_stages',
   PROPOSALS: 'vw_mod_crm_proposals',
+  PROPOSALS_TABLE: 'mod_comercial_orcamentos_propostas', // ✅ Physical Table for Writes
   PROPOSAL_ITEMS: 'vw_mod_crm_quote_items',
+  PROPOSAL_ITEMS_TABLE: 'mod_comercial_orcamentos_itens', // ✅ Physical Table for Writes
   DEALS: 'vw_mod_comercial_crm_deals',
   PDF_TEMPLATES: 'vw_mod_comercial_pdf_templates',
   
@@ -238,11 +240,4 @@ export const REALTIME_TABLES = {
   PRODUCTION_ORDERS: 'mod_production_orders',
   
   // WhatsApp / Attendance
-  WHATSAPP_INSTANCES: 'instances', // Physical table is mod_attendance.instances (re-mapping later)
-  WHATSAPP_CONTACTS: 'contacts',
-} as const;
-
-export type TableName = typeof TABLES[keyof typeof TABLES];
-
-
-
+  WHATSAPP_INSTANCES: 'insta

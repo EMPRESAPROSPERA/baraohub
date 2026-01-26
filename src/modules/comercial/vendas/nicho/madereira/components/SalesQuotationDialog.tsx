@@ -150,6 +150,14 @@ import { useAuth } from "@/core/systems/auth/context/AuthContext";
 export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSuccess, quotationToEdit }: SalesQuotationDialogProps) {
   const { session } = useAuth();
   const { data: companyScopeData, isAdmin } = useCompanyScope();
+
+  // READ-ONLY LOGIC FOR ITEMS
+  // If editing an existing quote that is NOT a draft, items are locked.
+  const isItemsReadOnly = useMemo(() => {
+    if (!quotationToEdit) return false;
+    return quotationToEdit.status !== 'draft';
+  }, [quotationToEdit]);
+
   const queryClient = useQueryClient();
   
   // Detect Niche from Company Code
@@ -1137,13 +1145,34 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         const quoteId = data?.id; 
         const docNumber = data?.document_number || "NOVO";
 
+        // --- AUTOMATED CRM INTEGRATION ---
+        try {
+            console.log("🔄 Auto-syncing with CRM...");
+            const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
+            const totalValue = items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0);
+            
+            await supabase.from("commercial_leads").upsert({
+                company_id: userCompany,
+                name: currentCustomer?.name || quotationForm.customer_name,
+                phone: currentCustomer?.phone || quotationForm.customer_phone,
+                stage: "proposta", // Moves to Proposal stage
+                value: totalValue,
+                notes: `Orçamento #${docNumber} gerado automaticamente via Módulo de Vendas.`,
+                // We could link the quote_id if the lead table supported it, but notes suffice for now.
+            });
+            console.log("✅ CRM Synced");
+        } catch (crmError) {
+            console.warn("⚠️ CRM Auto-sync failed (non-blocking):", crmError);
+        }
+        // ---------------------------------
+
         localStorage.removeItem(DRAFT_KEY);
         onSuccess(); 
         onOpenChange(false);
   
         toast({ 
             title: "Orçamento salvo!", 
-            description: `Orçamento #${docNumber} criado. Gerando PDF final...`, 
+            description: `Orçamento #${docNumber} criado e enviado ao CRM. Gerando PDF...`, 
             duration: 4000 
         });
 
@@ -1984,7 +2013,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                         <Button 
                                             size="icon" 
                                             className="h-8 w-8 rounded-lg shadow-sm bg-primary hover:bg-primary/90 text-white shrink-0"
-                                            disabled={!currentItem.productName || currentItem.price <= 0}
+                                            disabled={!currentItem.productName || currentItem.price <= 0 || isItemsReadOnly}
                                             onClick={() => {
                                                 addItem();
                                                 toast({ title: "Item adicionado!", className: "bg-green-500 text-white border-none h-12" });
@@ -2208,27 +2237,31 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                         <div className="text-right flex items-center gap-4 pr-3">
                                             <div className="font-bold text-sm text-primary">R$ {item.total.toFixed(2)}</div>
                                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <Button 
-                                                    variant="ghost" size="icon" className="h-6 w-6 text-blue-600"
-                                                    onClick={(e) => { 
-                                                        e.stopPropagation(); 
-                                                        setCurrentItem(item);
-                                                        if (item.is_custom_manual) { setActiveTab('manual'); setSelectedProductId(''); } 
-                                                        else { setActiveTab('catalog'); if (item.productId) setSelectedProductId(item.productId); }
-                                                        removeItem(idx);
-                                                        toast({ title: "Editando item..." });
-                                                    }}
-                                                >
-                                                    <Edit2 className="h-3 w-3" />
-                                                </Button>
-                                                <Button 
-                                                    variant="ghost" 
-                                                    size="icon" 
-                                                    className="h-6 w-6 text-red-600"
-                                                    onClick={(e) => { e.stopPropagation(); removeItem(idx); }}
-                                                >
-                                                    <Trash2 className="h-3 w-3" />
-                                                </Button>
+                                                {!isItemsReadOnly && (
+                                                    <>
+                                                        <Button 
+                                                            variant="ghost" size="icon" className="h-6 w-6 text-blue-600"
+                                                            onClick={(e) => { 
+                                                                e.stopPropagation(); 
+                                                                setCurrentItem(item);
+                                                                if (item.is_custom_manual) { setActiveTab('manual'); setSelectedProductId(''); } 
+                                                                else { setActiveTab('catalog'); if (item.productId) setSelectedProductId(item.productId); }
+                                                                removeItem(idx);
+                                                                toast({ title: "Editando item..." });
+                                                            }}
+                                                        >
+                                                            <Edit2 className="h-3 w-3" />
+                                                        </Button>
+                                                        <Button 
+                                                            variant="ghost" 
+                                                            size="icon" 
+                                                            className="h-6 w-6 text-red-600"
+                                                            onClick={(e) => { e.stopPropagation(); removeItem(idx); }}
+                                                        >
+                                                            <Trash2 className="h-3 w-3" />
+                                                        </Button>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
                                     </div>

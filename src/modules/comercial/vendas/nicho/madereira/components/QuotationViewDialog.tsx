@@ -18,7 +18,7 @@ import {
 } from "@/core/ui/library/table";
 import { 
   FileText, Send, ExternalLink, X, Printer, Download, User, Package, Info, 
-  Phone, Wallet, Calendar, Mail, MapPin, Hash, ChevronDown, ChevronRight, Box
+  Phone, Wallet, Calendar, Mail, MapPin, Hash, ChevronDown, ChevronRight, Box, Edit2
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
@@ -58,6 +58,7 @@ interface QuotationViewDialogProps {
     company_cnpj?: string;
     pdf_url?: string;
   } | null;
+  onEdit?: () => void;
 }
 
 export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
@@ -65,6 +66,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   onOpenChange,
   generatePDF,
   quotation,
+  onEdit,
 }) => {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("geral");
@@ -175,6 +177,17 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1">
+                    {onEdit && (
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={onEdit}
+                            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
+                            title="Editar Orçamento"
+                        >
+                            <Edit2 className="h-4 w-4" />
+                        </Button>
+                    )}
                     <Button 
                         variant="ghost" 
                         size="sm" 

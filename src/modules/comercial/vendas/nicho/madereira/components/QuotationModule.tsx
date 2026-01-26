@@ -7,7 +7,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Badge } from "@/core/ui/library/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/core/ui/library/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { 
@@ -39,8 +39,27 @@ import {
   BarChart3,
   CheckSquare,
   Square,
-  Trash
+  Trash,
+  Info, // Added
+  ShieldAlert, // Added
+  AlertTriangle, // Added for potential use
+  X // Added
 } from 'lucide-react';
+import { 
+  Alert,
+  AlertTitle,
+  AlertDescription 
+} from "@/core/ui/library/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/core/ui/library/alert-dialog";
 import { 
   Checkbox 
 } from "@/core/ui/library/checkbox";
@@ -179,6 +198,15 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   // Estados para Seleção em Massa
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBulkActionLoading, setIsBulkActionLoading] = useState(false);
+
+  // New States for Sync Actions
+  const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
+  const [quoteToHardDelete, setQuoteToHardDelete] = useState<any>(null); // Using any safely here or QuoteWithDetails if available
+  
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  
+  // CRM & Approval confirmations could also use states if needed, relying on simple confirms for now or existing logic.
 
 
 
@@ -507,7 +535,149 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         variant: "destructive",
       });
     },
+
   });
+
+  // --- NEW MUTATIONS & FUNCTIONS FOR SYNC ---
+
+  // HARD DELETE - Exclusão profunda
+  const hardDeleteQuoteMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      console.log('[QuotationModule] ☢️ Iniciando Hard Delete para quote:', quoteId);
+
+      // 1. DELETE PDF FROM STORAGE
+      const { data: quoteData } = await supabase
+        .from(TABLES.PROPOSALS)
+        .select('pdf_url')
+        .eq('id', quoteId)
+        .single();
+
+      if (quoteData?.pdf_url) {
+          const url = quoteData.pdf_url;
+          const bucketName = 'quotations';
+          const pathParts = url.split(`/${bucketName}/`);
+          
+          if (pathParts.length > 1) {
+             const filePath = decodeURIComponent(pathParts[1]);
+             console.log('[QuotationModule] Deletando arquivo do storage:', filePath);
+             await supabase.storage.from(bucketName).remove([filePath]);
+          }
+      }
+
+      // 2. DELETE DEPENDENCIES (Manually ensuring cleanup)
+      // Production Orders
+      await supabase.from(TABLES.PRODUCTION_ORDERS).delete().eq('mod_quote_id', quoteId);
+      await supabase.from('mod_production_orders').delete().eq('mod_quote_id', quoteId);
+      await supabase.from('order_installments').delete().eq('mod_quote_id', quoteId);
+      
+      const financialRef = `ORÇ-${quoteId}`;
+      await supabase.from(TABLES.FINANCIAL_TRANSACTIONS).delete().eq('source_ref', financialRef);
+
+      // 3. DELETE ITEMS
+      const { error: itemsError } = await supabase
+        .from(TABLES.PROPOSAL_ITEMS)
+        .delete()
+        .eq("quote_id", quoteId);
+      if (itemsError) throw itemsError;
+
+      // 4. DELETE QUOTE
+      const { error } = await supabase
+        .from(TABLES.PROPOSALS)
+        .delete()
+        .eq("id", quoteId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      setShowHardDeleteConfirm(false);
+      setQuoteToHardDelete(null);
+      toast({
+        title: "HARD DELETE REALIZADO",
+        description: "Orçamento e todos os dados vinculados foram apagados permanentemente.",
+        variant: "destructive",
+      });
+    },
+    onError: (error: any) => {
+      console.error('Hard delete failed:', error);
+      toast({
+        title: "Erro no Hard Delete",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Enviar para CRM
+  const sendToCRMMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = quotations.find((q: any) => q.id === quoteId);
+      if (!quote) throw new Error("Orçamento não encontrado");
+
+      // Criar/atualizar lead no CRM
+      // Ensuring company_id is set.
+      if (!userCompany) throw new Error("Empresa não identificada");
+
+      const { error } = await supabase
+        .from("commercial_leads")
+        .upsert({
+          company_id: userCompany, // Assuming this table uses company_id (UUID)
+          name: quote.customer_name,
+          phone: quote.customer_phone,
+          stage: "proposta",
+          value: quote.total || quote.subtotal || 0, // Using total
+          notes: `Orçamento de Móveis #${quote.number} enviado para CRM`,
+        });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Enviado para CRM com sucesso!" });
+    },
+    onError: (error: any) => {
+       toast({ 
+        title: "Erro ao enviar para CRM", 
+        description: error.message,
+        variant: 'destructive'
+      });
+    }
+  });
+
+  const handlePreviewQuote = async (quoteId: string) => {
+    const quote = quotations.find((q: any) => q.id === quoteId);
+    if (!quote) return;
+
+    if (quote.pdf_url) {
+        setPreviewPdfUrl(quote.pdf_url);
+        setShowPreview(true);
+        return;
+    }
+
+    // Generate on the fly if no URL (same logic as handleGeneratePDF but 'open' action essentially)
+    // For simplicity, we can reuse handleGeneratePDF with 'open', BUT we want to show it in OUR modal if possible,
+    // OR just stick to opening in new tab if that's easier.
+    // Wood module uses an iframe in a dialog.
+    
+    // Let's try to get a blob/url to show in iframe.
+    // Reusing handleGeneratePDF to get the Blob url is tricky because it voids return or opens window.
+    // Let's modify handleGeneratePDF slightly or just use it as is? 
+    // The Wood module implementation has a dedicated generate logic inside preview... 
+    // Let's just use handleGeneratePDF(..., 'open') for now as it aligns with 'Eye' usually meaning "See details" 
+    // but here we want "See PDF".
+    
+    // If we want exact parity with Wood's "Preview" Modal:
+    // It generates the PDF blob and sets the URL to state.
+    
+    // Call generate PDF but intercept it? Not easy without refactoring handleGeneratePDF.
+    // For now, let's open in new tab for "Preview" which is robust, OR implementing the iframe logic duplicatively.
+    // Given the complexity of `handleGeneratePDF` (n8n vs local), let's invoke it with 'open'.
+    // ideally we would want to show it in the modal.
+    
+    // Let's just open in new tab for now to be safe and quick, matching the 'FileText' behavior of Wood which *checks* for URL first.
+    // Wait, Wood has `handlePreviewQuote` which explicitly sets `showPreviewForApproval` or `showPreview` dialog.
+    // I will implement a simplified version that tries to open the PDF.
+    
+    await handleGeneratePDF(quote, 'open');
+  };
 
   const handleSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
@@ -809,12 +979,14 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                       onCheckedChange={toggleSelectAll}
                     />
                   </TableHead>
-                  <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Número</TableHead>
+                  <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Número</TableHead>
                   <TableHead className="font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Cliente</TableHead>
-                  <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Data</TableHead>
-                  <TableHead className="w-[100px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Itens</TableHead>
-                  <TableHead className="w-[150px] font-bold text-right border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Total</TableHead>
-                  <TableHead className="w-[180px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10 px-4">Status</TableHead>
+                  <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Telefone</TableHead>
+                  <TableHead className="w-[100px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Data</TableHead>
+                  <TableHead className="w-[100px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Previsão</TableHead>
+                  <TableHead className="w-[80px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Itens</TableHead>
+                  <TableHead className="w-[120px] font-bold text-right border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Total</TableHead>
+                  <TableHead className="w-[150px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10 px-4">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -831,13 +1003,16 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                     </TableCell>
                     <TableCell className="font-mono font-medium border-r border-border/40 py-2.5 px-3">{quotation.number}</TableCell>
                     <TableCell className="border-r border-border/40 py-2.5 px-3">
-                      <div className="flex flex-col">
                         <span className="font-medium">{quotation.customer_name}</span>
-                        {quotation.customer_phone && <span className="text-xs text-muted-foreground italic">{quotation.customer_phone}</span>}
-                      </div>
+                    </TableCell>
+                    <TableCell className="border-r border-border/40 text-center py-2.5 px-3 text-xs text-muted-foreground">
+                        {quotation.customer_phone || '-'}
                     </TableCell>
                     <TableCell className="border-r border-border/40 text-center py-2.5 px-3 text-xs">
                       {format(new Date(quotation.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                    </TableCell>
+                    <TableCell className="border-r border-border/40 text-center py-2.5 px-3 text-xs text-muted-foreground">
+                      {quotation.delivery_forecast ? format(new Date(quotation.delivery_forecast), "dd/MM/yyyy", { locale: ptBR }) : '-'}
                     </TableCell>
                     <TableCell className="text-center border-r border-border/40 py-2.5 px-3 text-xs">{quotation.quote_items?.length || 0}</TableCell>
                     <TableCell className="text-right font-bold text-primary border-r border-border/40 py-2.5 px-3">
@@ -861,24 +1036,28 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                                 setSelectedQuotation(quotation);
                                 setViewDialogOpen(true);
                               }}
-                              title="Visualizar"
+                              title="Visualizar Dados"
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </Button>
                             
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-blue-600 rounded-full"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setQuotationToEdit(quotation);
-                                setFormDialogOpen(true);
-                              }}
-                              title="Editar"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </Button>
+
+
+                            {quotation.status === 'draft' && (
+                                <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="h-7 w-7 text-muted-foreground hover:text-blue-600 rounded-full"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setQuotationToEdit(quotation);
+                                    setFormDialogOpen(true);
+                                }}
+                                title="Editar"
+                                >
+                                <Edit2 className="h-3.5 w-3.5" />
+                                </Button>
+                            )}
 
                             <Button 
                               variant="ghost" 
@@ -886,11 +1065,22 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                               className="h-7 w-7 text-muted-foreground hover:text-green-600 rounded-full"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleGeneratePDF(quotation);
+                                handleGeneratePDF(quotation, 'download');
                               }}
-                              title="Gerar PDF"
+                              title="Baixar PDF"
                             >
-                              <FileText className="h-3.5 w-3.5" />
+                              <FileDown className="h-3.5 w-3.5" />
+                            </Button>
+                            
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 rounded-full hover:bg-muted text-foreground"
+                              onClick={(e) => { e.stopPropagation(); sendToCRMMutation.mutate(quotation.id); }}
+                              title="Enviar para CRM"
+                              disabled={quotation.status === "approved" || quotation.status === "rejected"}
+                            >
+                              <Send className="h-3.5 w-3.5" />
                             </Button>
 
                             <Button 
@@ -959,6 +1149,22 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
+                            
+                            {isAdmin && ( /* Using isAdmin as proxy for Superadmin/privileged role */
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-7 w-7 rounded-full hover:bg-red-900 hover:text-white text-red-700"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setQuoteToHardDelete(quotation);
+                                  setShowHardDeleteConfirm(true);
+                                }}
+                                title="HARD DELETE (Irreversível)"
+                              >
+                                <Eraser className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
                           </div>
 
                           <div className="flex justify-center items-center group-hover:opacity-0 transition-opacity bg-background/50 rounded-full p-1">
@@ -1159,28 +1365,22 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                       <Eye className="h-4 w-4" />
                     </Button>
 
-                    <Button 
-                      variant="ghost" 
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-blue-600"
-                      onClick={() => {
-                        setQuotationToEdit(quotation);
-                        setFormDialogOpen(true);
-                      }}
-                      title="Editar"
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </Button>
+                    {quotation.status === 'draft' && (
+                        <Button 
+                        variant="ghost" 
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-blue-600"
+                        onClick={() => {
+                            setQuotationToEdit(quotation);
+                            setFormDialogOpen(true);
+                        }}
+                        title="Editar"
+                        >
+                        <Edit2 className="h-4 w-4" />
+                        </Button>
+                    )}
 
-                    <Button 
-                      variant="ghost" 
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-green-600"
-                      onClick={() => handleGeneratePDF(quotation)}
-                      title="PDF"
-                    >
-                      <FileText className="h-4 w-4" />
-                    </Button>
+
 
                     {quotation.status === 'draft' || quotation.status === 'sent' ? (
                       <>
@@ -1297,6 +1497,73 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
         quotationToEdit={quotationToEdit}
         onSuccess={handleSuccess}
       />
+
+      {/* Modal de Preview do PDF */}
+      <Dialog open={showPreview} onOpenChange={setShowPreview}>
+        <DialogContent className="max-w-5xl max-h-[95vh] flex flex-col p-0">
+          <div className="p-6 pb-4">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Eye className="h-5 w-5" />
+                Preview do Orçamento
+              </DialogTitle>
+              <DialogDescription>
+                Visualize o documento atual gerado pelo sistema.
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+          
+          <div className="flex-1 overflow-auto border-x bg-muted min-h-0" style={{ maxHeight: 'calc(95vh - 200px)' }}>
+            {!previewPdfUrl ? (
+              <div className="flex flex-col items-center justify-center h-full gap-4 min-h-[400px]">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <p className="text-muted-foreground">Carregando preview...</p>
+              </div>
+            ) : (
+              <iframe
+                src={previewPdfUrl}
+                className="w-full h-full"
+                title="Preview do Orçamento"
+                style={{ minHeight: '600px' }}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={showHardDeleteConfirm} onOpenChange={setShowHardDeleteConfirm}>
+        <AlertDialogContent className="border-red-600 border-2">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-red-600 flex items-center gap-2">
+              <ShieldAlert className="h-6 w-6" />
+              CONFIRMAR HARD DELETE?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-foreground">
+              Esta ação é <span className="font-bold text-red-600">IRREVERSÍVEL</span>.
+              <br /><br />
+              Isso excluirá permanentemente:
+              <ul className="list-disc pl-5 mt-2 space-y-1">
+                <li>O Orçamento <strong>#{quoteToHardDelete?.number || quoteToHardDelete?.id?.slice(0, 8)}</strong></li>
+                <li>Todas as Ordens de Produção vinculadas</li>
+                <li>Todas as Transações Financeiras vinculadas</li>
+                <li>Todos os Itens do orçamento</li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setShowHardDeleteConfirm(false);
+              setQuoteToHardDelete(null);
+            }}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => quoteToHardDelete && hardDeleteQuoteMutation.mutate(quoteToHardDelete.id)}
+              className="bg-red-700 hover:bg-red-800 text-white"
+            >
+              SIM, DELETAR TUDO
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
