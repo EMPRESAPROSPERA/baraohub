@@ -6,6 +6,7 @@ import { Progress } from "@/core/ui/library/progress";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { FileText, TrendingUp, Users, Clock, Target, Award } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 export const HRReports = () => {
@@ -25,17 +26,17 @@ export const HRReports = () => {
 
       // ✅ CORRIGIDO: Todas as tabelas de RH usam company_id
       const { data: candidates } = await supabase
-        .from('mod_rh_candidatos')
+        .from(TABLES.RH_CANDIDATES)
         .select('*')
         .eq('company_id', companyId);
 
       const { data: interviews } = await supabase
-        .from('mod_rh_entrevistas')
+        .from(TABLES.RH_INTERVIEWS)
         .select('*')
         .eq('company_id', companyId);
 
       const { data: timeTracking } = await supabase
-        .from('mod_rh_controle_ponto')
+        .from(TABLES.RH_TIME_TRACKING)
         .select('*')
         .eq('company_id', companyId);
 

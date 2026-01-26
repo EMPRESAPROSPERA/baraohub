@@ -605,7 +605,7 @@ function replaceVariables(template: any, variables: Record<string, any>): any {
 async function getEnvelopeTemplate(actionType: string): Promise<any | null> {
   try {
     const { data: config, error } = await supabase
-      .from('core_n8n_webhook_payload_configs')
+      .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
       .select('envelope_template, payload_template, description, is_active')
       .eq('action_type', actionType)
       .eq('is_active', true)
@@ -653,7 +653,7 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
 
   try {
     let { data: evolutionConfig } = await supabase
-      .from('mod_comercial_atendimento_integracao_configs')
+      .from(TABLES.ATTENDANCE_INTEGRATIONS)
       .select('config_data')
       .eq('integration_type', 'evolution')
       .eq('hub_company_id', hubCompanyId)
@@ -662,7 +662,7 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
 
     if (!evolutionConfig) {
       const { data: globalConfig } = await supabase
-        .from('mod_comercial_atendimento_integracao_configs')
+        .from(TABLES.ATTENDANCE_INTEGRATIONS)
         .select('config_data')
         .eq('integration_type', 'evolution')
         .eq('is_active', true)
@@ -672,7 +672,7 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
 
     if (!evolutionConfig) {
       const { data: altConfig } = await supabase
-        .from('mod_comercial_atendimento_integracao_configs')
+        .from(TABLES.ATTENDANCE_INTEGRATIONS)
         .select('config_data')
         .eq('integration_type', 'evolution_api')
         .eq('hub_company_id', hubCompanyId)
@@ -683,7 +683,7 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
 
     if (!evolutionConfig) {
       const { data: settingsData } = await supabase
-        .from('vw_core_settings')
+        .from(TABLES.CORE_SETTINGS)
         .select('value')
         .eq('key', 'evolution_api_config')
         .maybeSingle();

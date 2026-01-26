@@ -7,6 +7,7 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Badge } from "@/core/ui/library/badge";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
@@ -105,7 +106,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       console.log('📝 Atualizando entrega:', delivery.id);
       
       const { data, error } = await supabase
-        .from('mod_logistics_deliveries')
+        .from(TABLES.LOGISTICS_DELIVERIES)
         .update({
           status: editStatus,
           scheduled_date: editScheduledDate || null,
@@ -148,7 +149,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
   const scheduleDeliveryMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase
-        .from('mod_logistics_deliveries')
+        .from(TABLES.LOGISTICS_DELIVERIES)
         .update({
           status: 'separacao',
           scheduled_date: scheduledDate,
@@ -182,7 +183,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       const trackingCode = `BR${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
       
       const { error } = await supabase
-        .from('mod_logistics_deliveries')
+        .from(TABLES.LOGISTICS_DELIVERIES)
         .update({
           status: 'carregado',
           tracking_code: trackingCode,
@@ -234,7 +235,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       }
 
       const { error } = await supabase
-        .from('mod_logistics_deliveries')
+        .from(TABLES.LOGISTICS_DELIVERIES)
         .update({
           status: 'delivered',
           delivery_date: new Date().toISOString().split('T')[0],

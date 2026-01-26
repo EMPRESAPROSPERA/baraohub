@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit, Trash2 } from "lucide-react";
@@ -68,7 +69,7 @@ const Fornecedores = () => {
       console.log('[Fornecedores] 🔍 Buscando fornecedores para empresa:', userCompany.companyId);
 
       const { data, error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .select('*')
         .eq('hub_company_id', userCompany.companyId)
         .order('name');
@@ -106,7 +107,7 @@ const Fornecedores = () => {
       }
 
       const { data, error } = await supabase
-        .from('mod_supply_pedidos_compra')
+        .from(TABLES.SUPPLY_PURCHASE_ORDERS)
         .select(`
           *,
           mod_supply_fornecedores:supplier_id (name)
@@ -132,7 +133,7 @@ const Fornecedores = () => {
       console.log('[Fornecedores] 📝 Criando fornecedor para empresa:', userCompany.companyId);
 
       const { data: newSupplier, error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .insert([{
           ...data,
           company_id: userCompany.companyId,
@@ -180,7 +181,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('mod_supply_pedidos_compra')
+        .from(TABLES.SUPPLY_PURCHASE_ORDERS)
         .update(updateData)
         .eq('id', id);
 
@@ -205,7 +206,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('mod_supply_pedidos_compra')
+        .from(TABLES.SUPPLY_PURCHASE_ORDERS)
         .update(updateData)
         .eq('id', id);
 
@@ -224,7 +225,7 @@ const Fornecedores = () => {
   const deleteSupplierMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .delete()
         .eq('id', id)
         .eq('hub_company_id', userCompany!.companyId!);

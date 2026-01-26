@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 /**
  * Hook para verificar se um número de DOF já existe
@@ -25,7 +26,7 @@ export function useCheckDofExists(
       // Usar a mesma lógica do useCreateDofLote - comparação exata sem trim na query
       // mas normalizar o input para evitar problemas com espaços
       const { data, error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .select('id, dof_number')
         .eq('hub_company_id', companyId)
         .eq('dof_number', trimmedDof)

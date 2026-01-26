@@ -156,6 +156,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   const companyCode = companyScopeData?.companyCode?.toUpperCase();
   const isFurniture = companyCode === "MOVEIS";
   const quoteType = isFurniture ? "furniture" : "wood";
+  
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("default");
   const { templates } = usePDFTemplates();
 
@@ -254,7 +255,10 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 p_entity_type: 'QUOTATION'
               });
             
-            if (seqError) throw seqError;
+            if (seqError) {
+              console.error('Erro ao gerar sequência:', seqError);
+              return;
+            }
 
             // 2. Create DRAFT reservation
             const { data: quote, error: quoteError } = await supabase
@@ -264,7 +268,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 hub_company_id: userCompany,
                 document_number: documentNumber,
                 status: 'draft',
-                quote_type: 'wood',
+                quote_type: quoteType, // FIX: Use dynamic quoteType here
                 salesperson_id: (await supabase.auth.getUser()).data.user?.id,
                 customer_id: quotationForm.customer_id, // REQUIRED BY DB
                 customer_name: quotationForm.customer_name || 'Rascunho (Reservado)',
@@ -287,11 +291,13 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
      reserveQuote();
 
      return () => { isMounted = false; };
-  }, [open, quotationToEdit, userCompany, quotationForm.customer_id]); // Added dependency on customer_id
+  }, [open, quotationToEdit, userCompany, quotationForm.customer_id, quoteType]); // Added dependency on customer_id and quoteType
 
   // Cleanup on Cancel/Close without Saving
-  const handleCloseAndCleanup = async () => {
-      // If we have a reserved quote and it wasn't used (we are closing), DELETE it (VOID strategy)
+  // FIX: Discard Draft Logic (Delete from DB if it was a new reservation)
+  const handleDiscardAndClose = async () => {
+      // If we have a reserved quote and it wasn't used, and we are cancelling/exiting:
+      // DELETE it (VOID strategy) to prevent ghost drafts.
       if (reservedQuote && !quotationToEdit) {
           try {
               console.log("Voiding reserved quote:", reservedQuote.id);
@@ -373,7 +379,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryKey: ['payment-methods'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
+        // .schema('mod_finance') // REMOVIDO: Views estão no schema public
         .from('vw_mod_finance_payment_methods')
         .select('*')
         .eq('is_active', true);
@@ -387,7 +393,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryFn: async () => {
       if (!userCompany) return [];
       const { data, error } = await supabase
-        .schema('mod_finance')
+        // .schema('mod_finance') // REMOVIDO: Views estão no schema public
         .from('vw_mod_finance_payment_rules')
         .select('*')
         .eq('hub_company_id', userCompany);
@@ -402,7 +408,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryFn: async () => {
         if (!userCompany) return [];
         const { data, error } = await supabase
-          .schema('mod_finance')
+          // .schema('mod_finance') // REMOVIDO: Views estão no schema public
           .from('vw_mod_finance_payment_configurations')
           .select('*')
           .eq('hub_company_id', userCompany)
@@ -553,18 +559,27 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           const categoryMap = new Map<string, string>(categoriesRes.data?.map((c: any) => [c.id, c.name] as [string, string]) || []);
           const woodMap = new Map<string, string>(woodsRes.data?.map((w: any) => [w.id, w.name] as [string, string]) || []);
 
-          const productsWithStock = data.map((item: any) => ({
-              ...item,
-              categoryName: categoryMap.get(item.category_id) || "Madeira",
-              // Try to resolve essence name from ID, fallback to material text, then legacy fields
-              essence: woodMap.get(item.madeira_id || item.wood_essence_id) || item.material || item.wood_essence || "", 
-              hasStock: (stockMap.get(item.id) || 0) > 0,
-              stockQuantity: stockMap.get(item.id) || 0,
-              // Fix Price Mapping (Undefined Error)
-              price: item.sale_price ?? item.price ?? 0,
-              // Map Unit (Force un if null/empty)
-              unit: (item.unit_of_measure?.trim() || item.unit?.trim() || 'un').toLowerCase()
-          }));
+          const productsWithStock = data.map((item: any) => {
+              // Priority: Realtime Stock Map (if queried) -> Direct Field (stock_quantity) -> 0
+              const realtimeStock = stockMap.get(item.id);
+              const directStock = item.stock_quantity;
+              
+              // Use direct stock if realtime is missing/undefined, assuming single-warehouse simple logic first
+              const effectiveStock = (realtimeStock !== undefined) ? realtimeStock : (directStock || 0);
+
+              return {
+                  ...item,
+                  categoryName: categoryMap.get(item.category_id) || "Madeira",
+                  // Try to resolve essence name from ID, fallback to material text, then legacy fields
+                  essence: woodMap.get(item.madeira_id || item.wood_essence_id) || item.material || item.wood_essence || "", 
+                  hasStock: effectiveStock > 0,
+                  stockQuantity: effectiveStock,
+                  // Fix Price Mapping (Undefined Error)
+                  price: item.sale_price ?? item.price ?? 0,
+                  // Map Unit (Force un if null/empty)
+                  unit: (item.unit_of_measure?.trim() || item.unit?.trim() || 'un').toLowerCase()
+              };
+          });
           
           // Sort locally for this page (optional, better to sort in DB)
            productsWithStock.sort((a: any, b: any) => {
@@ -747,19 +762,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   };
 
   const handleCancel = () => {
-       if (currentStep === 4 && isLoadingPreview) {
-          onOpenChange(false);
-          return;
-      }
-      if (currentStep > 1) {
-          prevStep();
-      } else {
-          // If on step 1 and clicking cancel, we assume they want to ABORT completely
-          if (!quotationToEdit) {
-            localStorage.removeItem(DRAFT_KEY); // Clear draft on explicit cancel
-          }
-          onOpenChange(false);
-      }
+       // User Request: Cancel = Cancelar e Sair "mesmo".
+       // Descartar tudo e fechar.
+       handleDiscardAndClose();
   };
 
 
@@ -976,7 +981,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   };
 
   const createQuoteMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (targetStatus: string = 'pending') => {
       if (!userCompany) throw new Error("Empresa não identificada");
       if (!items.length) throw new Error("Adicione itens");
       if (!quotationForm.customer_id) throw new Error("Selecione um cliente");
@@ -1003,8 +1008,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
              notes: quotationForm.notes,
              discount_amount: quotationForm.discount || 0,
              total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
-             status: 'open', // Activate the draft
-             quote_type: 'wood'
+             status: targetStatus, // Use dynamic status
+             quote_type: quoteType
           })
           .eq('id', quoteId);
         
@@ -1044,8 +1049,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             notes: quotationForm.notes,
             discount_amount: quotationForm.discount || 0, 
             total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
-            quote_type: 'wood',
-            status: 'draft',
+            quote_type: quoteType,
+            status: targetStatus,
             salesperson_id: (await supabase.auth.getUser()).data.user?.id
           }])
           .select()
@@ -1293,7 +1298,16 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       return;
     }
 
-    createQuoteMutation.mutate();
+    createQuoteMutation.mutate('pending');
+  };
+
+  // NEW: Save Draft Function
+  const handleSaveDraft = () => {
+      if (!quotationForm.customer_id) {
+          toast({ title: "Selecione um cliente para salvar rascunho", variant: "destructive" });
+          return;
+      }
+      createQuoteMutation.mutate('draft');
   };
   
   // Handlers for DOF
@@ -1361,51 +1375,36 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
 
 
-  // Render Steps - Improved Design
+  // Render Step Indicator - COMPACT VERSION for Header
   const renderStepIndicator = () => (
-    <div className="flex flex-col w-full max-w-xs mx-auto">
-        <div className="flex items-center justify-between mb-2">
-            {[1, 2, 3, 4].map((step) => {
-                const isActive = currentStep === step;
-                const isCompleted = currentStep > step;
-                return (
-                    <div key={step} className="flex flex-col items-center relative z-10">
+      <div className="flex items-center gap-2">
+           {/* Steps as small dots/text */}
+           <div className="flex items-center gap-1">
+                {[1, 2, 3, 4].map((step) => {
+                    const isActive = currentStep === step;
+                    const isCompleted = currentStep > step;
+                    return (
                         <div 
+                            key={step} 
                             className={cn(
-                                "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300",
-                                isActive 
-                                    ? "bg-primary text-primary-foreground scale-110 shadow-lg z-20" 
-                                    : isCompleted 
-                                        ? "bg-primary text-primary-foreground" 
-                                        : "bg-background text-muted-foreground border border-muted/50"
+                                "w-2 h-2 rounded-full transition-all duration-300",
+                                isActive ? "bg-primary w-4" : isCompleted ? "bg-primary/60" : "bg-muted-foreground/30"
                             )}
-                            onClick={() => step < currentStep && setCurrentStep(step)}
-                            role="button"
-                            tabIndex={0}
-                        >
-                            {isCompleted ? <Check className="w-4 h-4" /> : step}
-                        </div>
-                    </div>
-                );
-            })}
-             {/* Creating the connecting line behind the circles */}
-             <div className="absolute left-0 right-0 top-4 h-[2px] bg-muted -z-0 hidden" /> 
-        </div>
-        {/* Progress Bar Line */}
-        <div className="relative w-full h-1 bg-muted rounded-full overflow-hidden mt-1">
-             <div 
-                className="absolute top-0 left-0 h-full bg-primary transition-all duration-500 ease-in-out" 
-                style={{ width: `${((currentStep - 1) / (totalSteps)) * 100}%` }}
-             />
-        </div>
-        <div className="flex justify-between text-[10px] text-muted-foreground mt-1 px-1">
-            <span>Identificação</span>
-            <span className="ml-4">Itens</span>
-            <span className="ml-4">Fechamento</span>
-            <span>Revisão</span>
-        </div>
-    </div>
-  );  
+                            title={`Etapa ${step}`}
+                        />
+                    );
+                })}
+           </div>
+           {/* Text Label */}
+           <span className="text-xs font-medium text-muted-foreground ml-2">
+                Etapa {currentStep} de {totalSteps}: {
+                    currentStep === 1 ? 'Cliente' :
+                    currentStep === 2 ? 'Itens' :
+                    currentStep === 3 ? 'Pagamento' : 'Revisão'
+                }
+           </span>
+      </div>
+  );
 
   const renderStep1_Customer = () => (
     <div className="h-full">
@@ -2478,7 +2477,11 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full max-w-[95vw] lg:max-w-6xl h-[90vh] flex flex-col p-0 overflow-hidden gap-0 [&>button:last-child]:hidden">
+      {/* FIX: Prevent Closing on Outside Click */}
+      <DialogContent 
+        className="w-full max-w-[95vw] lg:max-w-6xl h-[90vh] flex flex-col p-0 overflow-hidden gap-0 [&>button:last-child]:hidden"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
         <DialogDescription className="sr-only">
           Formulário de criação e edição de orçamentos de madeira
         </DialogDescription>
@@ -2516,8 +2519,13 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                          {quotationToEdit ? <FilePen className="h-4 w-4 text-primary" /> : <FilePlus className="h-4 w-4 text-primary" />}
                      </div>
                      <div className="flex items-center gap-2">
-                        <DialogTitle className="text-lg font-bold text-foreground">
+                        <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-4">
                             {quotationToEdit ? "Editar Orçamento" : "Novo Orçamento"} 
+
+                            {/* COMPACT STEPS IN TITLE AREA */}
+                            <div className="hidden md:block opacity-80 scale-90 origin-left border-l pl-4 ml-2">
+                                {renderStepIndicator()}
+                            </div>
                         </DialogTitle>
                         
                          {/* Quote Number - Show if Editing OR Reserved */}
@@ -2533,9 +2541,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 <Button 
                     variant="ghost" 
                     size="sm" 
-                    onClick={handleCloseAndCleanup}
-                    className="h-8 w-8 p-0 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors -mr-2"
-                    title="Fechar"
+                    onClick={handleSaveDraft}
+                    className="h-8 w-8 p-0 rounded-full text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors -mr-2"
+                    title="Salvar Rascunho e Sair"
                 >
                     <X className="h-4 w-4" />
                 </Button>
@@ -2619,21 +2627,29 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         <div className="px-6 py-4 border-t bg-background dark:bg-muted/20 grid grid-cols-1 md:grid-cols-12 items-center gap-4 z-20">
             
             {/* LEFT: Cancel - Always Visible */}
-            <div className="md:col-span-3 flex justify-start order-2 md:order-1">
+            {/* CANCEL BUTTON - DESTROYS DRAFT IF NEW */}
+            <div className="md:col-span-3 flex justify-start order-2 md:order-1 items-center gap-2">
                  <Button 
                      variant="ghost"
                      onClick={handleCancel}
-                     className="px-4 font-medium !bg-red-600 hover:!bg-red-700 !text-white"
+                     className="px-4 font-medium text-red-600 hover:bg-red-50 hover:text-red-700"
                  >
                      Cancelar e Sair
                  </Button>
             </div>
 
-            {/* CENTER: Step Indicator */}
+            {/* CENTER: Step Indicator (REMOVED FROM HERE, MOVED TO HEADER) */}
             <div className="md:col-span-6 flex justify-center order-1 md:order-2 w-full">
-                 <div className="w-full max-w-md">
-                    {renderStepIndicator()}
-                 </div>
+                 {/* Optional: Add Save Draft Button Here */}
+                 <Button
+                    variant="outline"
+                    onClick={handleSaveDraft}
+                    className="border-primary/30 text-primary hover:bg-primary/5 gap-2"
+                    disabled={createQuoteMutation.isPending}
+                 >
+                    <FilePen className="w-3.5 h-3.5" />
+                    Salvar Rascunho
+                 </Button>
             </div>
 
             {/* RIGHT: Navigation */}

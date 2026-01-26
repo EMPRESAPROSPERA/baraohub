@@ -77,7 +77,8 @@ export function useWoodQuotes() {
         .select('*')
         .eq('quote_type', 'wood');
       
-      if (userRole !== 'superadmin' && userCompany) {
+      // Sempre filtrar por empresa se estiver no contexto de uma (mesmo superadmin)
+      if (userCompany) {
         query = query.eq('hub_company_id', userCompany);
       }
       

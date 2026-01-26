@@ -2,9 +2,9 @@ import React, { lazy, Suspense } from 'react';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Skeleton } from "@/core/ui/library/skeleton";
 
-// Lazy load niche-specific commercial layouts
+// Lazy load unified commercial layout
 const MadereiraComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/comercial/pages/Comercial.tsx"));
-const GeneralComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/comercial/pages/ComercialAlt.tsx")); // Temporariamente usando Alt como "General"
+// const GeneralComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/comercial/pages/ComercialAlt.tsx")); // Deprecated
 
 const PageLoader = () => (
   <div className="min-h-screen bg-background p-6 space-y-4">
@@ -35,15 +35,11 @@ export const CommercialModuleFacade: React.FC = () => {
   // Lógica de Roteamento por Nicho
   const businessType = companyData?.companyCode || 'GENERAL';
 
-  console.log(`[CommercialFacade] 🚀 Roteando para nicho: ${businessType}`);
+  console.log(`[CommercialFacade] 🚀 Roteando para nicho: ${businessType} usando Layout Unificado`);
 
   return (
     <Suspense fallback={<PageLoader />}>
-      {businessType === 'MADEIRAS' ? (
-        <MadereiraComercial />
-      ) : (
-        <GeneralComercial />
-      )}
+      <MadereiraComercial />
     </Suspense>
   );
 };

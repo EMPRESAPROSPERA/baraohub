@@ -15,7 +15,7 @@ export interface CompanyThemeSettings {
 
 export class ThemeRepository extends BaseRepository {
   private static RESOURCES = {
-    SETTINGS: TABLES.SETTINGS // 'core_settings'
+    SETTINGS: 'core_module_tenant_configs' // Moved from core.settings to tenant configs
   };
 
   /**
@@ -27,29 +27,29 @@ export class ThemeRepository extends BaseRepository {
     // Tenta buscar no banco
     const { data, error } = await this.client
         .from(ThemeRepository.RESOURCES.SETTINGS)
-        .select('value')
-        .eq('hub_company_id', companyId)
-        .eq('key', 'design_system')
-        .single();
+        .select('config')
+        .eq('company_id', companyId) // Using company_id as per schema
+        .eq('module_id', 'design_system')
+        .limit(1);
 
-    if (error || !data) {
+    if (error || !data || data.length === 0) {
         // Fallback/Mock se não configurado
         console.warn("[ThemeRepository] Usando tema padrão (configuração não encontrada).");
         return null;
     }
 
-    return data.value as CompanyThemeSettings;
+    return data[0].config as CompanyThemeSettings;
   }
 
   async saveThemeSettings(companyId: string, settings: CompanyThemeSettings): Promise<void> {
     const { error } = await this.client
         .from(ThemeRepository.RESOURCES.SETTINGS)
         .upsert({
-            hub_company_id: companyId,
-            key: 'design_system',
-            value: settings,
+            company_id: companyId,
+            module_id: 'design_system',
+            config: settings,
             updated_at: new Date().toISOString()
-        }, { onConflict: 'hub_company_id, key' });
+        }, { onConflict: 'company_id, module_id' });
 
     if (error) {
         throw error;

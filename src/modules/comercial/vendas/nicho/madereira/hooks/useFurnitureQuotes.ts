@@ -80,7 +80,8 @@ export function useFurnitureQuotes() {
         .select('*')
         .eq('quote_type', 'furniture');
 
-      if (!isAdmin && userCompany) {
+      // Sempre filtrar por empresa se estiver no contexto de uma
+      if (userCompany) {
         query.eq('hub_company_id', userCompany);
       }
 

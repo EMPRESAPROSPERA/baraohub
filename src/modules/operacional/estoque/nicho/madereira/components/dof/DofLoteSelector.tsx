@@ -13,6 +13,7 @@ import { Checkbox } from '@/core/ui/library';
 import { Search, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { COLOR_TAGS } from '../../types/dof.types';
 
@@ -96,7 +97,7 @@ export function DofLoteSelector({
             // Se DOF não está na lista FIFO, adicionar manualmente
             // Buscar dados do lote
             const { data: loteData } = await supabase
-              .from('mod_erp_stock_dof_lotes')
+              .from(TABLES.DOF_LOTES)
               .select('dof_number, color_tag')
               .eq('id', existingDofLoteId)
               .single();
@@ -104,7 +105,7 @@ export function DofLoteSelector({
             if (loteData) {
               // Buscar carga relacionada
               const { data: cargaData } = await supabase
-                .from('mod_erp_stock_dof_cargas')
+                .from(TABLES.DOF_CARGAS_ERP)
                 .select('id, remaining_quantity, entry_date')
                 .eq('dof_lote_id', existingDofLoteId)
                 .eq('product_id', productId)

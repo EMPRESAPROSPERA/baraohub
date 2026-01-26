@@ -5,6 +5,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 import { useCreateQuoteConversionMovement } from './useStockMovements';
 
@@ -37,7 +38,7 @@ export async function validateQuoteDofRequirements(
       // Buscar nome do produto para mensagem de erro
       const { data: product } = await supabase
         
-        .from('produtos')
+        .from(TABLES.CATALOG_ITEMS)
         .select('name')
         .eq('id', item.product_id)
         .single();
@@ -70,7 +71,7 @@ export function useProcessQuoteConversionWithDof() {
       // 1. Buscar itens do orçamento
       const { data: quoteItems, error: itemsError } = await supabase
         .schema('mod_crm')
-        .from('vw_mod_crm_quote_items')
+        .from(TABLES.CRM_QUOTE_ITEMS)
         .select(`
           *, 
           product_data:product_id (
@@ -98,7 +99,7 @@ export function useProcessQuoteConversionWithDof() {
 
         // Verificar saldo do lote
         const { data: lote, error: loteError } = await supabase
-          .from('mod_erp_stock_dof_lotes')
+          .from(TABLES.DOF_LOTES)
           .select('current_quantity, dof_number, color_tag')
           .eq('id', item.dof_lote_id)
           .eq('hub_company_id', companyId)
@@ -167,12 +168,12 @@ export function useProcessQuoteConversionWithDof() {
 export async function checkProductRequiresDof(productId: string): Promise<boolean> {
   const { data, error } = await supabase
     
-    .from('produtos')
+    .from(TABLES.CATALOG_ITEMS)
     .select(`
       id,
       dof_lote_id,
       madeira_id,
-      madeira:madeiras(
+      madeira:${TABLES.WOOD_TYPES}(
         id,
         tipo_origem
       )

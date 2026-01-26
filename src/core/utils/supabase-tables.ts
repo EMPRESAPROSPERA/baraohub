@@ -95,6 +95,7 @@ export const TABLES = {
   RH_TIME_TRACKING: 'vw_mod_rh_controle_ponto',
   RH_CANDIDATES: 'vw_mod_rh_candidatos',
   RH_INTERVIEWS: 'vw_mod_rh_entrevistas',
+  RH_EMPLOYEE_HISTORY: 'vw_mod_rh_historico_funcionario',
   
   // ============================================================================
   // FINANCEIRO (Views)
@@ -127,6 +128,7 @@ export const TABLES = {
   ATTENDANCE_CONTACTS: 'vw_mod_attendance_whatsapp_contacts',
   CHAT_CONVERSATIONS: 'vw_mod_attendance_conversations',
   CHAT_MESSAGES: 'vw_mod_attendance_messages',
+  CONVERSATION_LOGS: 'vw_mod_attendance_conversation_logs',
   
   // ============================================================================
   // MARKETING (Views)
@@ -138,7 +140,20 @@ export const TABLES = {
   // COMPRAS & SUPRIMENTOS (Views)
   // ============================================================================
   SUPPLIERS: 'vw_mod_supply_fornecedores',
+  SUPPLY_PURCHASE_ORDERS: 'vw_mod_supply_pedidos_compra',
+  SUPPLY_PURCHASE_ORDER_ITEMS: 'vw_mod_supply_pedidos_compra_itens',
   PURCHASE_ORDERS: 'vw_mod_supply_pedidos_compra',
+
+  // ============================================================================
+  // ESTOQUE & MADEIRA (Views)
+  // ============================================================================
+  STOCK_MOVEMENTS: 'vw_mod_stock_movimentacoes',
+  DOF_LOTES: 'vw_mod_erp_stock_dof_lotes',
+  DOF_CARGAS_ERP: 'vw_mod_erp_stock_dof_cargas',
+  DOF_FILES: 'vw_mod_erp_stock_dof_files',
+  COMPRIMENTOS_LEGACY: 'vw_mod_stock_comprimentos_legacy',
+  STANDARD_LENGTHS: 'vw_mod_stock_comprimentos_legacy', // Alias
+  SPECIES_CATALOG: 'vw_mod_stock_especies_catalogo',
   
   // ============================================================================
   // GESTÃO ESTRATÉGICA (Views)
@@ -189,8 +204,11 @@ export const TABLES = {
   ORCAMENTOS_ITENS: 'vw_mod_crm_quote_items',
   WOOD_GRADES: 'vw_mod_stock_grades', // Fixed via migration create_vw_mod_stock_grades
   
+  // Missing Aliases (Fixing Undefined Errors)
+  ORCAMENTOS_CONDICOES_PAGAMENTO: 'payment_conditions',
+  
   // N8N & Automation
-  WHATSAPP_N8N_SETUP: 'vw_mod_comercial_atendimento_whatsapp_n8n_setup', // Standardized view name
+  WHATSAPP_N8N_SETUP: 'vw_mod_attendance_n8n_setup', // Standardized view name
   CHAT_MESSAGES_VIEW: 'vw_mod_attendance_messages',
 } as const;
 

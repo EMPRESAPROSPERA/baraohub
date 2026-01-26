@@ -50,7 +50,7 @@ export const PurchaseOrderDetailsDialog = ({ order, isOpen, onClose }: PurchaseO
       if (!order?.id) return [];
       
       const { data, error } = await supabase
-        .from('mod_supply_pedidos_compra_itens')
+        .from(TABLES.SUPPLY_PURCHASE_ORDER_ITEMS)
         .select('*')
         .eq('purchase_order_id', order.id);
 

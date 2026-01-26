@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
 import type { DofLote, CreateDofLoteInput, DofLoteFilters } from '../types/dof.types';
@@ -32,11 +33,11 @@ export function useDofLotes(filters?: DofLoteFilters) {
       // A tabela correta de fornecedores é mod_supply_fornecedores (não suppliers)
       // Usar sintaxe do Supabase com nome explícito da FK quando necessário
       let query = supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .select(`
           *,
-          supplier:mod_supply_fornecedores!fk_dof_lotes_supplier(id, name),
-          especie:mod_estoque_especies_catalogo!fk_dof_lotes_species(id, popular_name, scientific_name)
+          supplier:${TABLES.SUPPLIERS}!fk_dof_lotes_supplier(id, name),
+          especie:${TABLES.SPECIES_CATALOG}!fk_dof_lotes_species(id, popular_name, scientific_name)
         `)
         // Using explicit join via string literal in 'select' requires the foreign table to be accessible.
         // For schema 'mod_stock', Supabase PostgREST usage might need 'mod_stock.especies_catalogo' OR just 'especies_catalogo' if I add .
@@ -114,7 +115,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
           
           // Fallback: buscar sem joins e fazer queries separadas
           const { data: simpleData, error: simpleError } = await supabase
-            .from('mod_erp_stock_dof_lotes')
+            .from(TABLES.DOF_LOTES)
             .select('*')
             .eq('hub_company_id', companyId)
             .order('entry_date', { ascending: false });
@@ -183,7 +184,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
         {
           event: '*', // INSERT, UPDATE, DELETE
           schema: 'public',
-          table: 'mod_erp_stock_dof_lotes',
+          table: 'mod_erp_stock_dof_lotes', // Realtime listens to physical table
           filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
@@ -249,11 +250,11 @@ export function useDofLote(id: string) {
       if (!companyId) throw new Error('Company ID não encontrado');
 
       const { data, error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .select(`
           *,
-          supplier:mod_supply_fornecedores!fk_dof_lotes_supplier(id, name),
-          especie:mod_estoque_especies_catalogo!fk_dof_lotes_species(id, popular_name, scientific_name)
+          supplier:${TABLES.SUPPLIERS}!fk_dof_lotes_supplier(id, name),
+          especie:${TABLES.SPECIES_CATALOG}!fk_dof_lotes_species(id, popular_name, scientific_name)
         `)
         .eq('id', id)
         .eq('hub_company_id', companyId)
@@ -290,7 +291,7 @@ export function useActiveDofLotesByProduct(productId?: string) {
       if (!productId) return [];
 
       const { data, error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('product_id', productId)
@@ -316,14 +317,14 @@ export function useCreateDofLote() {
 
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('vw_core_profiles')
+        .from(TABLES.CORE_PROFILES)
         .select('user_id')
         .eq('user_id', user?.user?.id)
         .maybeSingle();
 
       // 1. Criar o lote DOF
       const { data: lote, error: loteError } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .insert({
           hub_company_id: companyId,
           ...input,
@@ -340,7 +341,7 @@ export function useCreateDofLote() {
       if (input.product_id) {
         const { error: movementError } = await supabase
           
-          .from('movimentacoes')
+          .from(TABLES.STOCK_MOVEMENTS)
           .insert({
             hub_company_id: companyId,
             product_id: input.product_id,
@@ -380,7 +381,7 @@ export function useUpdateDofLote() {
   return useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<DofLote> }) => {
       const { data, error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .update(updates)
         .eq('id', id)
         .select()
@@ -407,7 +408,7 @@ export function useBlockDofLote() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { data, error } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .update({ status: 'bloqueado' })
         .eq('id', id)
         .select()

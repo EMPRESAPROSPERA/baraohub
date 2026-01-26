@@ -62,7 +62,7 @@ const Fornecedores = () => {
       }
 
       const { data, error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .select('*')
         .eq('hub_company_id', userCompany.companyId)
         .order('name');
@@ -94,7 +94,7 @@ const Fornecedores = () => {
       }
 
       const { data, error } = await supabase
-        .from('mod_supply_pedidos_compra')
+        .from(TABLES.SUPPLY_PURCHASE_ORDERS)
         .select(`
           *,
           mod_supply_fornecedores:supplier_id (name)
@@ -118,7 +118,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .insert([{
           ...data,
           hub_company_id: userCompany.companyId,
@@ -155,7 +155,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('mod_supply_pedidos_compra')
+        .from(TABLES.SUPPLY_PURCHASE_ORDERS)
         .update(updateData)
         .eq('id', id);
 
@@ -180,7 +180,7 @@ const Fornecedores = () => {
       }
 
       const { error } = await supabase
-        .from('mod_supply_pedidos_compra')
+        .from(TABLES.SUPPLY_PURCHASE_ORDERS)
         .update(updateData)
         .eq('id', id);
 
@@ -199,7 +199,7 @@ const Fornecedores = () => {
   const deleteSupplierMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .delete()
         .eq('id', id)
         .eq('hub_company_id', userCompany!.companyId!);

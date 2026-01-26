@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { 
   createSetupProcess,
   getSetupProcess,
@@ -103,7 +104,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     try {
       // Buscar configuração N8N da nova tabela core_automation_flows
       const { data: n8nConfig, error: configError } = await supabase
-        .from('core_automation_flows')
+        .from(TABLES.CORE_N8N_INTEGRATIONS)
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -210,7 +211,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           try {
             // Verificar se há setup associado
             const { data: setup } = await supabase
-              .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+              .from(TABLES.WHATSAPP_N8N_SETUP)
               .select('id')
               .eq('instance_id', orphan.id)
               .maybeSingle();
@@ -395,7 +396,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       console.log('[EvolutionN8nSetup] 💾 Criando setup sincronizado:', insertData);
 
       const { data: newSetup, error: createError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .from(TABLES.WHATSAPP_N8N_SETUP)
         .insert(insertData)
         .select(`*, instance:${TABLES.WHATSAPP_INSTANCES}!instance_id(id, instance_name, status, is_active)`) // Já carregar com join
         .single();
@@ -448,7 +449,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
         // - overall_status != 'completed' OU é NULL
         // - OU step_create_status != 'completed' (não iniciou ainda)
         const { data: allSetups, error: allSetupsError } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+          .from(TABLES.WHATSAPP_N8N_SETUP)
           .select(`
             *,
             instance:${TABLES.WHATSAPP_INSTANCES}!instance_id(
@@ -483,7 +484,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
             if (!setupToLoad) {
               // Se não encontrou setup incompleto, buscar qualquer setup dessa instância
               const { data: instanceSetup } = await supabase
-                .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+                .from(TABLES.WHATSAPP_N8N_SETUP)
                 .select(`
                   *,
                   instance:${TABLES.WHATSAPP_INSTANCES}!instance_id(
@@ -749,7 +750,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
     try {
       // Atualizar overall_status para 'completed'
       const { error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+        .from(TABLES.WHATSAPP_N8N_SETUP)
         .update({
           overall_status: 'completed',
           completed_at: new Date().toISOString(),

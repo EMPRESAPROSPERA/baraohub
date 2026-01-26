@@ -12,7 +12,7 @@ export function useDeleteDofLote(companyId: string) {
 
       // 1. Buscar todas as cargas do DOF antes de deletar
       const { data: cargas, error: cargasError } = await supabase
-        .from(TABLES.DOF_CARGAS)
+        .from(TABLES.DOF_CARGAS_ERP)
         .select(`
           id,
           product_id,

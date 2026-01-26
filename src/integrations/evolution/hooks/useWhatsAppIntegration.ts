@@ -104,7 +104,7 @@ export const useWhatsAppIntegration = () => {
       if (!activeIntegration) return null;
 
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_metrics')
+        .from('vw_mod_comercial_atendimento_whatsapp_metrics')
         .select('*')
         .eq('instance_id', activeIntegration.id) // ✅ Corrigido: usar instance_id ao invés de integration_id
         .maybeSingle();
@@ -309,7 +309,7 @@ export const useWhatsAppIntegration = () => {
       
       // Validação: garantir que a integração exista
       const { data: integration, error: checkError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from('vw_mod_comercial_atendimento_whatsapp_instances')
         .select('id, instance_name')
         .eq('id', integrationId)
         .single();

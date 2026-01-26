@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -32,7 +33,7 @@ export const useIniciarAtendimento = () => {
       if (data.clienteTelefone) {
         // Tentar encontrar conversa existente
         const { data: existingConversations } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .select('*')
           .eq('client_phone', data.clienteTelefone)
           .eq('user_id', user.id)
@@ -44,7 +45,7 @@ export const useIniciarAtendimento = () => {
           
           // Atualizar status da conversa existente
           await supabase
-            .from('mod_comercial_atendimento_chat_conversations')
+            .from(TABLES.CHAT_CONVERSATIONS)
             .update({
               status: 'assigned',
               assigned_to: user.id,
@@ -58,7 +59,7 @@ export const useIniciarAtendimento = () => {
       // Se não encontrou conversa existente, criar nova
       if (!conversation) {
         const { data: newConversation, error } = await supabase
-          .from('mod_comercial_atendimento_chat_conversations')
+          .from(TABLES.CHAT_CONVERSATIONS)
           .insert({
             user_id: user.id,
             assigned_to: user.id,
@@ -79,7 +80,7 @@ export const useIniciarAtendimento = () => {
 
         // Criar mensagem inicial explicativa
         await supabase
-          .from('mod_comercial_atendimento_chat_conversations_messages')
+          .from(TABLES.CHAT_MESSAGES)
           .insert({
             conversation_id: conversation.id,
             message: `Cliente transferido do pós-venda para atendimento. Motivo: ${data.motivo || 'Não especificado'}`,
@@ -92,7 +93,7 @@ export const useIniciarAtendimento = () => {
 
       // Log da transferência
       await supabase
-        .from('mod_comercial_atendimento_conversation_logs')
+        .from(TABLES.CONVERSATION_LOGS)
         .insert({
           conversation_id: conversation.id,
           user_id: user.id,
@@ -128,7 +129,7 @@ export const useRetornarPosVenda = () => {
 
       // Atualizar categoria da conversa para pós-venda (mantém no atendimento)
       const { error: conversationError } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .update({
           conversation_category: 'pos_venda',
           updated_at: new Date().toISOString()
@@ -139,7 +140,7 @@ export const useRetornarPosVenda = () => {
 
       // Registrar retorno ao pós-venda
       await supabase
-        .from('mod_comercial_atendimento_conversation_logs')
+        .from(TABLES.CONVERSATION_LOGS)
         .insert({
           conversation_id: data.conversationId,
           user_id: user.id,

@@ -112,7 +112,7 @@ export const PurchaseOrderForm = ({
       if (!finalOrderNumber) {
         // Buscar último número de pedido da empresa
         const { data: lastOrder } = await supabase
-          .from('mod_supply_pedidos_compra')
+          .from(TABLES.SUPPLY_PURCHASE_ORDERS)
           .select('order_number')
           .eq('hub_company_id', companyId) // ✅ CORREÇÃO: Usar hub_company_id para consistência
           .order('created_at', { ascending: false })
@@ -126,7 +126,7 @@ export const PurchaseOrderForm = ({
       } else {
         // Validar se número informado já existe
         const { data: existingOrder } = await supabase
-          .from('mod_supply_pedidos_compra')
+          .from(TABLES.SUPPLY_PURCHASE_ORDERS)
           .select('id')
           .eq('hub_company_id', companyId) // ✅ CORREÇÃO: Usar hub_company_id para consistência
           .eq('order_number', finalOrderNumber)
@@ -139,7 +139,7 @@ export const PurchaseOrderForm = ({
 
       // Criar pedido de compra
       const { data: purchaseOrder, error: orderError } = await supabase
-        .from('mod_supply_pedidos_compra')
+        .from(TABLES.SUPPLY_PURCHASE_ORDERS)
         .insert({
           company_id: companyId,
           hub_company_id: companyId, // CORREÇÃO: Adicionar hub_company_id para RLS
@@ -171,7 +171,7 @@ export const PurchaseOrderForm = ({
       console.log('[PurchaseOrderForm] 📦 Criando itens:', purchaseItems.length);
 
       const { error: itemsError } = await supabase
-        .from('mod_supply_pedidos_compra_itens') // ✅ Tabela correta
+        .from(TABLES.SUPPLY_PURCHASE_ORDER_ITEMS) // ✅ Tabela correta
         .insert(purchaseItems);
 
       if (itemsError) {

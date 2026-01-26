@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 export function useSuppliers(companyId?: string) {
   return useQuery({
@@ -8,7 +9,7 @@ export function useSuppliers(companyId?: string) {
       if (!companyId) return [];
       
       const { data, error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .select('id, name')
         .eq('hub_company_id', companyId)
         .eq('status', 'active')

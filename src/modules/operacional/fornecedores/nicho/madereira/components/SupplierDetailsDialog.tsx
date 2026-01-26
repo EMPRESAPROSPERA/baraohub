@@ -103,7 +103,7 @@ export const SupplierDetailsDialog = ({ supplier, isOpen, onClose }: SupplierDet
       if (!supplier?.id) return [];
       
       const { data, error } = await supabase
-        .from('supplier_products')
+        .from('vw_mod_supply_supplier_products')
         .select('*')
         .eq('supplier_id', supplier.id)
         .order('name');
@@ -120,7 +120,7 @@ export const SupplierDetailsDialog = ({ supplier, isOpen, onClose }: SupplierDet
       if (!supplier?.id) throw new Error('Supplier ID not found');
 
       const { error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .update(data)
         .eq('id', supplier.id);
 
@@ -149,7 +149,7 @@ export const SupplierDetailsDialog = ({ supplier, isOpen, onClose }: SupplierDet
       if (!supplier?.id) throw new Error('Supplier ID not found');
 
       const { error } = await supabase
-        .from('supplier_products')
+        .from('vw_mod_supply_supplier_products')
         .insert([{
           ...data,
           supplier_id: supplier.id

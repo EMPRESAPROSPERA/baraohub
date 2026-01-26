@@ -29,7 +29,7 @@ export const useCostProfiles = (companyId: string | null) => {
       if (!companyId) return [];
       
       const { data, error } = await supabase
-        .from('mod_finance_cost_profiles')
+        .from('vw_mod_finance_cost_profiles')
         .select('*, products:mod_estoque_produto(name, sku)')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -43,7 +43,7 @@ export const useCostProfiles = (companyId: string | null) => {
   const createCostProfile = useMutation({
     mutationFn: async (profile: Omit<CostProfile, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('mod_finance_cost_profiles')
+        .from('vw_mod_finance_cost_profiles')
         .insert([profile])
         .select()
         .single();
@@ -63,7 +63,7 @@ export const useCostProfiles = (companyId: string | null) => {
   const updateCostProfile = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<CostProfile> & { id: string }) => {
       const { data, error } = await supabase
-        .from('mod_finance_cost_profiles')
+        .from('vw_mod_finance_cost_profiles')
         .update(updates)
         .eq('id', id)
         .select()
@@ -84,7 +84,7 @@ export const useCostProfiles = (companyId: string | null) => {
   const deleteCostProfile = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_finance_cost_profiles')
+        .from('vw_mod_finance_cost_profiles')
         .delete()
         .eq('id', id);
       

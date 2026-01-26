@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 
 interface UploadFileParams {
@@ -45,7 +46,7 @@ export function useDofFileUpload() {
 
       // 3. Salvar registro no banco
       const { data, error } = await supabase
-        .from('mod_erp_stock_dof_files')
+        .from(TABLES.DOF_FILES)
         .upsert({
           dof_lote_id: dofLoteId,
           file_type: fileType,

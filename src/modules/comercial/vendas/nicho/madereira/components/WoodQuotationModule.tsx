@@ -2226,6 +2226,17 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <SalesQuotationDialog 
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        userCompany={userCompany || ''}
+        quotationToEdit={quotationToEdit}
+        onSuccess={() => {
+            setIsDialogOpen(false);
+            setQuotationToEdit(null);
+            refetchQuotes();
+        }}
+      />
     </div>
   );
 }

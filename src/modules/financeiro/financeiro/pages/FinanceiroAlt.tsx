@@ -201,7 +201,7 @@ const Financeiro = () => {
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
       const { data, error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         .order('name');

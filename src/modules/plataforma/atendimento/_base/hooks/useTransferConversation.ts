@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 import type { TransferConversationParams } from '../types';
 
@@ -24,7 +25,7 @@ export const useTransferConversation = () => {
       
       // 2. Atualizar conversa com nova atribuição e tags
       const { data, error } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .update({ 
           assigned_to: toUserId,
           status: 'assigned',
@@ -42,7 +43,7 @@ export const useTransferConversation = () => {
 
       // 3. Log da transferência
       await supabase
-        .from('mod_comercial_atendimento_conversation_logs')
+        .from(TABLES.CONVERSATION_LOGS)
         .insert({
           conversation_id: conversationId,
           action: 'transferred',

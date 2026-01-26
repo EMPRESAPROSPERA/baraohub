@@ -25,7 +25,7 @@ export function useAddStockPieces() {
 
       // 1. Buscar lote DOF para validação
       const { data: dofLote, error: loteError } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .select('current_quantity, unit, hub_company_id')
         .eq('id', input.dof_lote_id)
         .single();

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 import { useState } from 'react';
 
@@ -34,7 +35,7 @@ export const useEmployeeHistory = (employeeId: string, companyId: string) => {
     queryKey: ['employee-history', employeeId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_rh_historico_funcionario')
+        .from(TABLES.RH_EMPLOYEE_HISTORY)
         .select('*')
         .eq('employee_id', employeeId)
         .eq('company_id', companyId)
@@ -86,7 +87,7 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
   return useMutation({
     mutationFn: async (data: EmployeeHistoryFormData) => {
       const { error } = await supabase
-        .from('mod_rh_historico_funcionario')
+        .from(TABLES.RH_EMPLOYEE_HISTORY)
         .insert({
           employee_id: employeeId,
           company_id: companyId,
@@ -111,7 +112,7 @@ export const useUpdateEmployeeHistory = (employeeId: string) => {
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<EmployeeHistoryFormData> }) => {
       const { error } = await supabase
-        .from('mod_rh_historico_funcionario')
+        .from(TABLES.RH_EMPLOYEE_HISTORY)
         .update(data)
         .eq('id', id);
 
@@ -133,7 +134,7 @@ export const useDeleteEmployeeHistory = (employeeId: string) => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_rh_historico_funcionario')
+        .from(TABLES.RH_EMPLOYEE_HISTORY)
         .delete()
         .eq('id', id);
 

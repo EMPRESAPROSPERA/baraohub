@@ -17,7 +17,7 @@ export function useStockMovements(dofLoteId?: string) {
       // A relação com DOF é através de mod_erp_stock_dof_cargas (dof_carga_id)
       let query = supabase
         // .schema('mod_stock') - REMOVED
-        .from('vw_mod_stock_movements')
+        .from(TABLES.STOCK_MOVEMENTS)
         .select(`
           *,
           product:product_id(id, name, sku),
@@ -176,7 +176,7 @@ export function useCreateStockMovement() {
       // Tabela correta: mod_stock.movimentacoes
       const { data: movement, error: movementError } = await supabase
         .schema('mod_stock')
-        .from('movimentacoes')
+        .from(TABLES.STOCK_MOVEMENTS)
         .insert({
           hub_company_id: companyId,
           product_id: input.product_id,
@@ -193,7 +193,7 @@ export function useCreateStockMovement() {
 
       // 2. Atualizar saldo do lote
       const { data: lote, error: loteError } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .select('current_quantity')
         .eq('id', input.dof_lote_id)
         .single();
@@ -209,7 +209,7 @@ export function useCreateStockMovement() {
       }
 
       const { error: updateError } = await supabase
-        .from('mod_erp_stock_dof_lotes')
+        .from(TABLES.DOF_LOTES)
         .update({
           current_quantity: newQuantity,
           status: newQuantity <= 0 ? 'encerrado' : 'ativo',

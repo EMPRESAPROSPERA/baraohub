@@ -241,7 +241,7 @@ interface BankAccountForm {
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
       const { data, error } = await supabase
-        .from('mod_supply_fornecedores')
+        .from(TABLES.SUPPLIERS)
         .select('*')
         .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .order('name');

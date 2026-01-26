@@ -834,7 +834,7 @@ export function useCreateDofLote(companyId: string) {
           
           // Atualizar saldo diretamente (mais confiável que RPC)
           const { error: updateError } = await supabase
-            .from('mod_erp_stock_dof_lotes')
+            .from(TABLES.DOF_LOTES)
             .update({ 
               current_quantity: totalCargas,
               status: totalCargas > 0 ? 'ativo' : 'encerrado'
