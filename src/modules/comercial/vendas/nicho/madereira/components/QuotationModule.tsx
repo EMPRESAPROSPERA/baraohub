@@ -118,6 +118,8 @@ interface Quotation {
   customer_name: string;
   customer_phone: string;
   customer_email?: string;
+  customer_address?: string;
+  customer_document?: string;
   status: 'draft' | 'sent' | 'approved' | 'rejected' | 'won' | 'lost';
   items: FurnitureItem[];
   quote_items?: QuoteItem[];
@@ -129,6 +131,7 @@ interface Quotation {
   payment_terms: string;
   valid_until: string;
   created_at: string;
+  pdf_url?: string;
   created_by: string;
 }
 
@@ -293,7 +296,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       if (customerIds.length > 0) {
         const { data: customersData } = await supabase
           .from(TABLES.CLIENTES || 'vw_mod_crm_customers')
-          .select('id, name, phone, email')
+          .select('id, name, phone, email, address, document')
           .in('id', customerIds);
         
         if (customersData) {
@@ -333,6 +336,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           customer_name: customer?.name || quote.customer_name || 'Cliente não identificado',
           customer_phone: customer?.phone || quote.customer_phone || '',
           customer_email: customer?.email || quote.customer_email || '',
+          customer_address: customer?.address || quote.customer_address || '',
+          customer_document: customer?.document || quote.customer_document || '',
           payment_terms_description: paymentTermsMap.get(quote.payment_terms) || 'A combinar',
           subtotal: quote.total || 0,
           discount: 0
@@ -845,13 +850,12 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                         </div>
                         
                         {/* Integrated Actions Overlay */}
-                        {/* Integrated Actions Overlay */}
                         <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
-                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-lg shadow-sm scale-90 pointer-events-none group-hover:pointer-events-auto">
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 max-w-[320px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-foreground rounded-md"
+                              className="h-7 w-7 text-muted-foreground hover:text-foreground rounded-full"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedQuotation(quotation);
@@ -861,10 +865,11 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </Button>
+                            
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-blue-600 rounded-md"
+                              className="h-7 w-7 text-muted-foreground hover:text-blue-600 rounded-full"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setQuotationToEdit(quotation);
@@ -874,14 +879,76 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
-                             {/* ... other buttons stripped for brevity, adding just core ones + dots for now to match structure request. Actually I should include all because user wants functionality. 
-                                 Wait, the user said "corija agora" and "eu vou te orientando".
-                                 I will preserve all functionality but compact it.
-                             */}
-                             <Button 
+
+                            <Button 
                               variant="ghost" 
                               size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-red-600 rounded-md"
+                              className="h-7 w-7 text-muted-foreground hover:text-green-600 rounded-full"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleGeneratePDF(quotation);
+                              }}
+                              title="Gerar PDF"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                            </Button>
+
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-green-600 rounded-full"
+                              disabled={!quotation.quote_items || quotation.quote_items.length === 0 || quotation.status === 'won' || quotation.status === 'approved'}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                if (window.confirm(`Marcar como GANHO e gerar Ordem de Serviço?`)) {
+                                  await updateQuotationStatusMutation.mutateAsync({ 
+                                    quoteId: quotation.id, 
+                                    status: 'won' 
+                                  });
+                                  createProductionOrderMutation.mutate(quotation.id);
+                                }
+                              }}
+                              title="Marcar como Ganho"
+                            >
+                              <ThumbsUp className="h-3.5 w-3.5" />
+                            </Button>
+
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-red-500 rounded-full"
+                              disabled={quotation.status === 'won' || quotation.status === 'approved' || quotation.status === 'lost' || quotation.status === 'rejected'}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updateQuotationStatusMutation.mutate({ 
+                                  quoteId: quotation.id, 
+                                  status: 'lost' 
+                                });
+                              }}
+                              title="Marcar como Perdido"
+                            >
+                              <ThumbsDown className="h-3.5 w-3.5" />
+                            </Button>
+
+                            {quotation.status === 'won' && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="h-7 w-7 text-blue-600 hover:bg-blue-50 rounded-full"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  createProductionOrderMutation.mutate(quotation.id);
+                                }}
+                                title="Criar Ordem de Serviço"
+                              >
+                                <Wrench className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-red-600 rounded-full"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (window.confirm("Tem certeza que deseja excluir este orçamento?")) {
@@ -892,11 +959,11 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
-                           </div>
+                          </div>
 
-                           <div className="flex justify-center items-center group-hover:opacity-0 transition-opacity bg-background/50 rounded-full p-1">
-                              <MoreVertical className="h-4 w-4 text-muted-foreground" />
-                           </div>
+                          <div className="flex justify-center items-center group-hover:opacity-0 transition-opacity bg-background/50 rounded-full p-1">
+                            <MoreVertical className="h-4 w-4 text-muted-foreground" />
+                          </div>
                         </div>
                       </div>
                     </TableCell>

@@ -63,6 +63,17 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     id: ''
   });
 
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newCustomer, setNewCustomer] = useState<Partial<Customer>>({
+    name: '',
+    document: '',
+    phone: '',
+    email: '',
+    phone_type: 'mobile',
+    phone_whatsapp: true
+  });
+
+
   // Fetch Customers
   const { data: customers = [] } = useQuery({
     queryKey: ["customers", userCompany],
@@ -122,6 +133,37 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
     }
   });
+
+  const createCustomerMutation = useMutation({
+    mutationFn: async (customerData: Partial<Customer>) => {
+      const { data, error } = await supabase
+        .from(TABLES.CLIENTES)
+        .insert([{ ...customerData, hub_company_id: userCompany }])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (newCustomer) => {
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      onSelectCustomer(newCustomer.id);
+      setIsCreateModalOpen(false);
+      setNewCustomer({
+        name: '',
+        document: '',
+        phone: '',
+        email: '',
+        phone_type: 'mobile',
+        phone_whatsapp: true
+      });
+      toast({ title: "Cliente criado com sucesso!" });
+    },
+    onError: (error) => {
+      toast({ title: "Erro ao criar cliente", description: error.message, variant: "destructive" });
+    }
+  });
+
 
   const getAddressString = (c: Customer) => {
     const parts = [];
@@ -195,9 +237,96 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                     <p className="text-[10px] text-muted-foreground mt-1">Selecione o cliente para o orçamento.</p>
                 </div>
              </div>
-             <div className="bg-muted text-muted-foreground px-2 py-0.5 rounded-full text-[10px] font-medium border">
-                {filteredCustomers.length} clientes encontrados
-             </div>
+              <div className="flex items-center gap-2">
+                <div className="bg-muted text-muted-foreground px-2 py-0.5 rounded-full text-[10px] font-medium border">
+                    {filteredCustomers.length} clientes encontrados
+                </div>
+                <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+                    <DialogTrigger asChild>
+                        <Button 
+                            variant="default" 
+                            size="sm" 
+                            className="h-8 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-[11px] font-bold uppercase tracking-wider gap-2 shadow-sm"
+                        >
+                            <UserPlus className="h-3.5 w-3.5" />
+                            Novo Cliente
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[500px]">
+                        <DialogHeader>
+                            <DialogTitle>Cadastrar Novo Cliente</DialogTitle>
+                            <DialogDescription>
+                                Preencha as informações básicas para cadastrar o cliente no sistema.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="name" title="Nome do Cliente" className="text-right text-xs">Nome</Label>
+                                <Input
+                                    id="name"
+                                    className="col-span-3 h-8 text-xs"
+                                    value={newCustomer.name}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
+                                />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="document" title="CPF ou CNPJ (apenas números)" className="text-right text-xs">Documento</Label>
+                                <Input
+                                    id="document"
+                                    className="col-span-3 h-8 text-xs"
+                                    value={newCustomer.document}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, document: e.target.value.replace(/\D/g, '') })}
+                                    placeholder="CPF ou CNPJ"
+                                />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="phone" title="Telefone com DDD" className="text-right text-xs">Telefone</Label>
+                                <div className="col-span-3 flex gap-2">
+                                    <Input
+                                        id="phone"
+                                        className="flex-1 h-8 text-xs"
+                                        value={newCustomer.phone}
+                                        onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
+                                        placeholder="(00) 00000-0000"
+                                    />
+                                    <div className="flex items-center gap-2 px-2 border rounded-md h-8 bg-muted/30">
+                                        <MessageSquare className="h-3 w-3 text-muted-foreground" />
+                                        <Switch 
+                                            checked={newCustomer.phone_whatsapp}
+                                            onCheckedChange={(checked) => setNewCustomer({ ...newCustomer, phone_whatsapp: checked })}
+                                            className="scale-75"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="email" title="E-mail de contato" className="text-right text-xs">E-mail</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    className="col-span-3 h-8 text-xs"
+                                    value={newCustomer.email}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })}
+                                    placeholder="email@exemplo.com"
+                                />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button variant="ghost" size="sm" onClick={() => setIsCreateModalOpen(false)}>Cancelar</Button>
+                            <Button 
+                                variant="default" 
+                                size="sm" 
+                                className="bg-primary hover:bg-primary/90"
+                                onClick={() => createCustomerMutation.mutate(newCustomer)}
+                                disabled={createCustomerMutation.isPending || !newCustomer.name}
+                            >
+                                {createCustomerMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                                Salvar Cliente
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+              </div>
           </div>
 
           {/* Search Filters Row */}

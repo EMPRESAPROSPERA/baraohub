@@ -49,9 +49,9 @@ import { formatCPF, formatCNPJ, stringToDate, dateToString } from "@/core/utils/
 import { Calendar } from "@/core/ui/library/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Calendar as CalendarIcon } from "lucide-react";
 import logoBaraoMadeiras from "@/assets/barao-madeiras-logo.jpg";
 import { DEFAULT_WOOD_ORDER_TEMPLATE, DEFAULT_WOOD_QUOTE_TEMPLATE } from "./WoodDefaultTemplates";
+import { QuotationViewDialog } from "./QuotationViewDialog";
 
 // Helper to chunk items for pagination
 const chunkItems = (items: any[], itemsPerPage: number) => {
@@ -274,8 +274,12 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           clientes: quote.clientes || {
             name: quote.customer_name || 'Cliente (Recuperado)',
             phone: quote.customer_phone,
-            email: quote.customer_email
+            email: quote.customer_email,
+            address: quote.customer_address || '',
+            document: quote.customer_document || ''
           },
+          customer_address: quote.customer_address || '',
+          customer_document: quote.customer_document || '',
           total_price: quote.total || 0, // Normalizar campo de total para o modal
           payment_condition: quote.payment_terms?.description || quote.payment_terms?.name || quote.payment_terms || 'N/A', // Mapear nome da condição
           quote_items: itemsByQuoteId.get(quote.id) || [],
@@ -1410,13 +1414,26 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         };
       });
 
-      // Convert Logo
-      const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
+      // 1. Lazy Persistence / URL Check
+      if (quote.pdf_url) {
+        console.log('[WoodQuotationModule] 📄 PDF URL encontrada, abrindo...', quote.pdf_url);
+        window.open(quote.pdf_url, '_blank');
+        return;
+      }
 
-      // Preparar dados do orçamento para o template (Unificado)
+      toast({ title: "Preparando PDF...", description: "Consultando integrador n8n." });
+
+      // 2. Fetch Settings
+      const { getQuoteSettings, generateRemoteQuotePDF } = await import('./WoodQuotationN8NService');
+      const settings = await getQuoteSettings(userCompany || '');
+
+      // Prepare common data
+      const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
+      
       const quoteDataForTemplate = {
         logo_url: logoBase64,
         order_number: proposalNumber,
+        quote_number: proposalNumber,
         id: quote.id,
         customer: {
           name: quote.customer_name,
@@ -1430,13 +1447,48 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         },
         valid_until: quote.valid_until,
         payment_method: paymentTermsDescription,
+        payment_conditions: paymentTermsDescription,
         notes: quote.notes,
-        seller_name: companyName, // Use fetched name
-        created_at: format(new Date(quote.created_at), "dd/mm/yyyy HH:mm"),
+        seller_name: companyName,
+        created_at: format(new Date(quote.created_at), "dd/MM/yyyy HH:mm"),
         total_amount: (quote.total || quote.total_value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
         total_volume: totalVolume.toFixed(3),
         total_volume_formatted: `${totalVolume.toFixed(3)} m³`,
+        items: mappedItems
       };
+
+      if (settings.n8n_gen_list_actions || settings.n8n_gen_final_quote) {
+        console.log('[WoodQuotationModule] ☁️ Usando N8N para geração de PDF...');
+        
+        try {
+          const pdfBlob = await generateRemoteQuotePDF(quoteDataForTemplate, userCompany || '');
+          
+          // Upload and Save URL (Persist)
+          const date = new Date();
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const docNumber = proposalNumber;
+          const custId = quote.customer_id || 'unknown';
+          const filePath = `${userCompany}/${custId}/${year}/${month}/${docNumber}.pdf`;
+          
+          const { error: uploadError } = await supabase.storage
+              .from('quotations')
+              .upload(filePath, pdfBlob, { contentType: 'application/pdf', upsert: true });
+
+          if (!uploadError) {
+              const { data: { publicUrl } } = supabase.storage.from('quotations').getPublicUrl(filePath);
+              await supabase.from(TABLES.ORCAMENTOS_PROPOSTAS).update({ pdf_url: publicUrl }).eq('id', quote.id);
+          }
+
+          const url = URL.createObjectURL(pdfBlob);
+          window.open(url, '_blank');
+          return;
+        } catch (err) {
+          console.error('[WoodQuotationModule] Erro n8n, fallback para local:', err);
+        }
+      }
+
+      // === FALLBACK PARA GERAÇÃO LOCAL (EXISTENTE) ===
 
       // Select Template
       let templateToUse = DEFAULT_WOOD_QUOTE_TEMPLATE;
@@ -1987,102 +2039,12 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         </DialogContent>
       </Dialog>
 
-      {/* Modal de Visualização do Orçamento */}
-      <Dialog open={!!viewingQuote} onOpenChange={() => setViewingQuote(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center justify-between">
-              <span>Orçamento #{viewingQuote?.id?.slice(0, 8).toUpperCase()}</span>
-              <Button size="sm" variant="ghost" onClick={() => setViewingQuote(null)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </DialogTitle>
-          </DialogHeader>
-          
-          {viewingQuote && (
-            <div className="space-y-6">
-              {/* Informações do Cliente */}
-              <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
-                <div>
-                  <Label className="text-muted-foreground">Cliente</Label>
-                  <p className="font-medium">{viewingQuote.customer_name}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Data</Label>
-                  <p>{new Date(viewingQuote.created_at).toLocaleDateString('pt-BR')}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Telefone</Label>
-                  <p>{viewingQuote.customer_phone || '-'}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground">Status</Label>
-                  <Badge variant={getStatusBadge(viewingQuote.status).variant}>
-                    {getStatusBadge(viewingQuote.status).label}
-                  </Badge>
-                </div>
-              </div>
-
-              {/* Itens do Orçamento */}
-              <div>
-                <h3 className="font-semibold mb-3">Itens do Orçamento</h3>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Código</TableHead>
-                      <TableHead>Produto</TableHead>
-                      <TableHead className="text-right">Quantidade</TableHead>
-                      <TableHead className="text-right">Preço Unit.</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {viewingQuote.quote_items?.map((item: any, idx: number) => (
-                      <TableRow key={idx}>
-                        <TableCell className="font-mono text-xs">{item.product_code}</TableCell>
-                        <TableCell>{item.product_name}</TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
-                        <TableCell className="text-right">
-                          R$ {Number(item.unit_price).toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          R$ {Number(item.total_price).toFixed(2)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Total */}
-              <div className="flex justify-end">
-                <div className="bg-primary/10 p-4 rounded-lg">
-                  <Label className="text-muted-foreground">Valor Total</Label>
-                  <p className="text-2xl font-bold text-primary">
-                    R$ {Number(viewingQuote.total || viewingQuote.total_value || 0).toFixed(2)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Condições de Pagamento */}
-              {viewingQuote.payment_terms && (
-                <div className="p-4 bg-muted rounded-lg">
-                  <Label className="text-muted-foreground">Condições de Pagamento</Label>
-                  <p className="mt-1">{viewingQuote.payment_terms}</p>
-                </div>
-              )}
-
-              {/* Observações */}
-              {viewingQuote.notes && (
-                <div className="p-4 bg-muted rounded-lg">
-                  <Label className="text-muted-foreground">Observações</Label>
-                  <p className="mt-1">{viewingQuote.notes}</p>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <QuotationViewDialog 
+        open={!!viewingQuote} 
+        onOpenChange={() => setViewingQuote(null)}
+        quotation={viewingQuote}
+        generatePDF={generateWoodQuotationPDF}
+      />
 
       {/* Modal de Preview PDF para aprovar orçamento existente */}
       <Dialog open={showPreviewForApproval} onOpenChange={(open) => {
