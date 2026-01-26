@@ -397,7 +397,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
       const { error } = await supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS_TABLE)
         .update({ status })
         .eq('id', quoteId);
       
@@ -505,7 +505,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     mutationFn: async (quoteId: string) => {
       // Primeiro deleta os itens do orçamento
       const { error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS)
+        .from(TABLES.PROPOSAL_ITEMS_TABLE)
         .delete()
         .eq("quote_id", quoteId);
       
@@ -513,7 +513,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       // Depois deleta o orçamento
       const { error } = await supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS_TABLE)
         .delete()
         .eq("id", quoteId);
       
@@ -547,7 +547,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       // 1. DELETE PDF FROM STORAGE
       const { data: quoteData } = await supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS_TABLE)
         .select('pdf_url')
         .eq('id', quoteId)
         .single();
@@ -575,14 +575,14 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       // 3. DELETE ITEMS
       const { error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS)
+        .from(TABLES.PROPOSAL_ITEMS_TABLE)
         .delete()
         .eq("quote_id", quoteId);
       if (itemsError) throw itemsError;
 
       // 4. DELETE QUOTE
       const { error } = await supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS_TABLE)
         .delete()
         .eq("id", quoteId);
       
@@ -762,7 +762,7 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
 
              if (!uploadError) {
                  const { data: { publicUrl } } = supabase.storage.from('quotations').getPublicUrl(filePath);
-                 await supabase.from(TABLES.PROPOSALS).update({ pdf_url: publicUrl }).eq('id', quotation.id);
+                 await supabase.from(TABLES.PROPOSALS_TABLE).update({ pdf_url: publicUrl }).eq('id', quotation.id);
              }
 
         } else {

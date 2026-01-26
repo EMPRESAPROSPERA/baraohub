@@ -45,7 +45,6 @@ export const useFinancialIntegration = () => {
 
       // Link financial entry to quote
       const { error: updateError } = await supabase
-        .schema('mod_crm')
         .from(TABLES.QUOTES_VIEW)
         .update({ financial_entry_id: cashEntry.id })
         .eq('id', quoteId);

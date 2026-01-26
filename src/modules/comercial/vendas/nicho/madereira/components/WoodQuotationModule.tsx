@@ -1123,7 +1123,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     mutationFn: async (quoteId: string) => {
       // Primeiro deleta os itens do orçamento
       const { error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS)
+        .from(TABLES.PROPOSAL_ITEMS_TABLE)
         .delete()
         .eq("quote_id", quoteId);
       
@@ -1131,7 +1131,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       // Depois deleta o orçamento
       const { error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from(TABLES.PROPOSALS_TABLE)
         .delete()
         .eq("id", quoteId);
       
@@ -1160,7 +1160,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       // 1. DELETE PDF FROM STORAGE
       const { data: quoteData } = await supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS_TABLE)
         .select('pdf_url')
         .eq('id', quoteId)
         .single();
@@ -1194,14 +1194,14 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       // 5. Deletar Itens do Orçamento
       const { error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS)
+        .from(TABLES.PROPOSAL_ITEMS_TABLE)
         .delete()
         .eq("quote_id", quoteId);
       if (itemsError) throw itemsError;
 
       // 6. Deletar o Orçamento
       const { error } = await supabase
-        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .from(TABLES.PROPOSALS_TABLE)
         .delete()
         .eq("id", quoteId);
       
@@ -1275,10 +1275,10 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       await supabase.from(TABLES.FINANCIAL_TRANSACTIONS).delete().in('source_ref', financialRefs);
 
       // 3. Deletar Itens
-      await supabase.from(TABLES.PROPOSAL_ITEMS).delete().in('quote_id', ids);
+      await supabase.from(TABLES.PROPOSAL_ITEMS_TABLE).delete().in('quote_id', ids);
 
       // 4. Deletar Orçamentos
-      const { error } = await supabase.from(TABLES.ORCAMENTOS_PROPOSTAS).delete().in('id', ids);
+      const { error } = await supabase.from(TABLES.PROPOSALS_TABLE).delete().in('id', ids);
       
       if (error) throw error;
     },
