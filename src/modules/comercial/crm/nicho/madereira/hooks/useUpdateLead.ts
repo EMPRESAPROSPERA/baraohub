@@ -18,6 +18,8 @@ export interface UpdateLeadInput {
   estimated_close_date?: string | null;
   tags?: string[] | null;
   type?: string | null;
+  related_pj_id?: string;
+  attributes?: any[];
 }
 
 export const useUpdateLead = () => {
@@ -25,22 +27,49 @@ export const useUpdateLead = () => {
 
   return useMutation({
     mutationFn: async (input: UpdateLeadInput) => {
-      const { leadId, ...updates } = input;
+      const { leadId, attributes, ...rest } = input;
 
       console.log('[useUpdateLead] 🔄 Atualizando lead:', {
         leadId,
-        updates
+        rest
       });
 
       const { data, error } = await supabase
         .from('vw_mod_comercial_crm_deals')
         .update({
-          ...updates,
+          ...rest,
           updated_at: new Date().toISOString()
         })
         .eq('id', leadId)
         .select()
         .single();
+
+      if (error) {
+        console.error('[useUpdateLead] ❌ Erro ao atualizar lead:', error);
+        throw error;
+      }
+
+      // Se houver atributos dinâmicos, salvá-los
+      if (attributes && attributes.length > 0) {
+        // Primeiro remover os antigos para este contato (simplificado para MVP)
+        // Nota: Idealmente faríamos um upsert/delta
+        await supabase
+          .from('mod_crm.contact_attributes')
+          .delete()
+          .eq('contact_id', leadId);
+
+        const attributesToInsert = attributes.map(attr => ({
+          contact_id: leadId,
+          attr_type: attr.attr_type,
+          attr_label: attr.attr_label,
+          attr_value: attr.attr_value,
+          is_primary: attr.is_primary || false,
+        }));
+
+        await supabase
+          .from('mod_crm.contact_attributes')
+          .insert(attributesToInsert);
+      }
 
       if (error) {
         console.error('[useUpdateLead] ❌ Erro ao atualizar lead:', error);

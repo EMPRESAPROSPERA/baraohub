@@ -47,6 +47,7 @@ export const TABLES = {
   CRM_DEALS: 'vw_mod_comercial_crm_deals',
   CRM_PRIORITIES: 'vw_mod_crm_priorities',
   CRM_LEAD_SOURCES: 'vw_mod_crm_lead_sources',
+  CRM_CONTACT_ATTRIBUTES: 'mod_crm.contact_attributes',
   
   // Aliases Legados (Manter para compatibilidade durante refatoração)
   CLIENTES: 'vw_mod_crm_customers',

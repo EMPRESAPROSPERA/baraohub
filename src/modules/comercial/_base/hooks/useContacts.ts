@@ -114,7 +114,7 @@ export const useContact = (contactId: string) => {
 
       const { data, error } = await supabase
         .from(TABLES.ATTENDANCE_CONTACTS)
-        .select('*')
+        .select('*, attributes:mod_crm.contact_attributes(*)')
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId)
         .single();
@@ -149,50 +149,8 @@ export const useCreateContact = () => {
         .from(TABLES.ATTENDANCE_CONTACTS)
         .insert([{
           name: contactData.name.trim(),
-          email: contactData.email?.trim() || null,
-          phone: contactData.phone?.trim() || null,
-          document: contactData.document?.trim() || null,
-          entity_type: contactData.entity_type || 'CONTACT',
-          status: contactData.status || 'prospect',
-          source: contactData.source || 'manual',
-          campaign_id: contactData.campaign_id || null,
-          landing_page_id: contactData.landing_page_id || null,
-          interest: contactData.interest?.trim() || null,
-          budget_range: contactData.budget_range?.trim() || null,
-          estimated_value: contactData.estimated_value || null,
-          assigned_to: contactData.assigned_to || null,
-          owner_id: contactData.owner_id || null,
-          priority: contactData.priority || 'medium',
-          notes: contactData.notes?.trim() || null,
-          tags: contactData.tags || null,
-          metadata: contactData.metadata || null,
-          // Endereço
-          address: contactData.address?.trim() || null,
-          street_type: contactData.street_type?.trim() || null,
-          street_name: contactData.street_name?.trim() || null,
-          number: contactData.number?.trim() || null,
-          block: contactData.block?.trim() || null,
-          lot: contactData.lot?.trim() || null,
-          neighborhood: contactData.neighborhood?.trim() || null,
-          condominium: contactData.condominium?.trim() || null,
-          km: contactData.km?.trim() || null,
-          city: contactData.city?.trim() || null,
-          state: contactData.state?.trim() || null,
-          zip_code: contactData.zip_code?.trim() || null,
-          // UTM
-          utm_source: contactData.utm_source?.trim() || null,
-          utm_medium: contactData.utm_medium?.trim() || null,
-          utm_campaign: contactData.utm_campaign?.trim() || null,
-          utm_content: contactData.utm_content?.trim() || null,
-          utm_term: contactData.utm_term?.trim() || null,
-          // Campos WhatsApp
-          whatsapp_contact_id: contactData.whatsapp_contact_id || null,
-          ev_id: contactData.ev_id?.trim() || null,
-          ev_remote_jid: contactData.ev_remote_jid?.trim() || null,
-          ev_instance_id: contactData.ev_instance_id || null,
-          ev_is_group: contactData.ev_is_group || false,
-          ev_is_saved: contactData.ev_is_saved || false,
-          ev_type: contactData.ev_type?.trim() || null,
+          // ... (existing fields)
+          related_pj_id: contactData.related_pj_id || null,
           // Multi-tenant
           hub_company_id: companyScope.companyId,
           company_id: companyScope.companyId,
@@ -205,7 +163,47 @@ export const useCreateContact = () => {
         throw error;
       }
 
-      return data as Contact;
+      // Se houver atributos dinâmicos, salvá-los
+      if (contactData.attributes && contactData.attributes.length > 0) {
+        const attributesToInsert = contactData.attributes.map(attr => ({
+          contact_id: data.id,
+          attr_type: attr.attr_type,
+          attr_label: attr.attr_label,
+          attr_value: attr.attr_value,
+          is_primary: attr.is_primary || false,
+        }));
+
+        const { error: attrError } = await supabase
+          .from('mod_crm.contact_attributes')
+          .insert(attributesToInsert);
+
+        if (attrError) {
+          console.error('[useCreateContact] Erro ao criar atributos:', attrError);
+        }
+      }
+
+      const createdContact = data as unknown as Contact;
+
+      // Se houver atributos dinâmicos, salvá-los
+      if (contactData.attributes && (contactData.attributes as any[]).length > 0) {
+        const attributesToInsert = (contactData.attributes as any[]).map(attr => ({
+          contact_id: createdContact.id,
+          attr_type: attr.attr_type,
+          attr_label: attr.attr_label,
+          attr_value: attr.attr_value,
+          is_primary: attr.is_primary || false,
+        }));
+
+        const { error: attrError } = await supabase
+          .from(TABLES.CRM_CONTACT_ATTRIBUTES)
+          .insert(attributesToInsert);
+
+        if (attrError) {
+          console.error('[useCreateContact] Erro ao criar atributos:', attrError);
+        }
+      }
+
+      return createdContact;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });

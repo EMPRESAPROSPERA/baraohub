@@ -67,7 +67,10 @@ export const useCreateContactFromWhatsApp = () => {
           },
           ...additionalData?.metadata,
         },
-        // Dados adicionais opcionais
+        // Dados adicionais opcionais (Enterprise Gold)
+        entity_type: additionalData?.entity_type || (whatsappContact.ev_is_group ? 'PJ' : 'PF'),
+        related_pj_id: additionalData?.related_pj_id,
+        attributes: additionalData?.attributes,
         ...additionalData,
       };
 
@@ -90,6 +93,7 @@ export const useCreateContactFromWhatsApp = () => {
         ev_is_group: whatsappContact.ev_is_group || false,
         ev_is_saved: whatsappContact.ev_is_saved || false,
         ev_type: whatsappContact.ev_type || null,
+        // Metadados adicionais
         metadata: {
           whatsapp: {
             profile_pic_url: whatsappContact.ev_profile_pic_url,
@@ -98,6 +102,10 @@ export const useCreateContactFromWhatsApp = () => {
           },
           ...additionalData?.metadata,
         },
+        // Dados adicionais opcionais (Enterprise Gold)
+        entity_type: additionalData?.entity_type || (whatsappContact.ev_is_group ? 'PJ' : 'PF'),
+        related_pj_id: additionalData?.related_pj_id,
+        attributes: additionalData?.attributes,
         ...additionalData,
       };
 

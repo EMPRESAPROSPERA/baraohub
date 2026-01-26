@@ -24,7 +24,10 @@ import {
 } from '@/core/ui/library/select';
 import { KanbanItem } from '@/core/modules/kanban/types';
 import { useUpdateLead } from '../../hooks/useUpdateLead';
-import { Loader2, DollarSign, User, Calendar, Tag } from 'lucide-react';
+import { Loader2, DollarSign, User, Calendar, Tag, Building2, Share2 } from 'lucide-react';
+import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
+import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
+import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
 
 interface EditLeadModalProps {
   lead: KanbanItem | null;
@@ -50,6 +53,9 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
     email: '',
     estimated_close_date: '',
     tags: '',
+    related_pj_id: null as string | null,
+    attributes: [] as Partial<ContactAttribute>[],
+    entity_type: 'PF' as any,
   });
 
   // Preencher formulário quando lead mudar
@@ -65,6 +71,9 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
         email: (lead as any).email || '',
         estimated_close_date: (lead as any).estimated_close_date || '',
         tags: (lead as any).tags ? (lead as any).tags.join(', ') : '',
+        related_pj_id: (lead as any).related_pj_id || null,
+        attributes: (lead as any).attributes || [],
+        entity_type: (lead as any).entity_type || 'PF',
       });
     }
   }, [lead]);
@@ -97,6 +106,8 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
         client_data: clientData,
         estimated_close_date: formData.estimated_close_date || null,
         tags,
+        related_pj_id: formData.related_pj_id || undefined,
+        attributes: formData.attributes as any,
       });
 
       onOpenChange(false);
@@ -187,8 +198,40 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                   rows={3}
                 />
               </div>
+
+            {/* Tipo de Entidade (PF/PJ) */}
+            <div className="space-y-2">
+              <Label htmlFor="entity_type">Tipo de Entidade</Label>
+              <Select
+                value={formData.entity_type}
+                onValueChange={(value) => handleChange('entity_type', value)}
+              >
+                <SelectTrigger id="entity_type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="CONTACT">Contato Comum</SelectItem>
+                  <SelectItem value="PF">Pessoa Física (PF)</SelectItem>
+                  <SelectItem value="PJ">Pessoa Jurídica (PJ)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
+
+          {/* Correlação de Entidades - Enterprise Gold */}
+          {formData.entity_type === 'PF' && (
+            <div className="bg-purple-50/50 p-4 rounded-xl border border-purple-100 space-y-4">
+              <h3 className="text-sm font-semibold flex items-center gap-2 text-purple-700">
+                <Building2 className="h-4 w-4" />
+                Vínculo Corporativo
+              </h3>
+              <EntityRelationSelector
+                selectedPjId={formData.related_pj_id}
+                onSelect={(id) => handleChange('related_pj_id', id)}
+              />
+            </div>
+          )}
+        </div>
 
           {/* Informações de Contato */}
           <div className="space-y-4">
@@ -225,6 +268,14 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
                   placeholder="email@exemplo.com"
                 />
               </div>
+            </div>
+
+            {/* Atributos Dinâmicos - Enterprise Gold */}
+            <div className="mt-4 bg-slate-50/50 p-4 rounded-xl border border-slate-100">
+              <DynamicAttributeManager
+                attributes={formData.attributes}
+                onChange={(attr) => handleChange('attributes', attr)}
+              />
             </div>
           </div>
 

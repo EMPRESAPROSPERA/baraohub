@@ -17,8 +17,13 @@ import { Label } from '@/core/ui/library/label';
 import { Textarea } from '@/core/ui/library/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { useCreateContactFromWhatsApp } from '@/modules/comercial/_base/hooks';
-import { Loader2, UserPlus } from 'lucide-react';
-import type { ContactStatus } from '@/modules/comercial/_base/hooks';
+import { useWhatsAppIntelligence } from '@/modules/comercial/_base/hooks/useWhatsAppIntelligence';
+import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
+import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
+import { Loader2, UserPlus, Sparkles, Building2, Check, ExternalLink, Info } from 'lucide-react';
+import type { ContactStatus, ContactAttribute, EntityType } from '@/modules/comercial/_base/types/Contact';
+import { Badge } from '@/core/ui/library/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/core/ui/library/alert';
 
 interface WhatsAppContact {
   id: string;
@@ -53,7 +58,13 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
     notes: '',
     interest: '',
     budget_range: '',
+    entity_type: 'PF' as EntityType,
+    related_pj_id: null as string | null,
+    attributes: [] as Partial<ContactAttribute>[],
   });
+
+  const { detectedType, suggestions, isLoadingSuggestions } = useWhatsAppIntelligence(formData.name, formData.phone);
+  const [showIntelligence, setShowIntelligence] = useState(true);
 
   const createContact = useCreateContactFromWhatsApp();
 
@@ -72,9 +83,19 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
         notes: '',
         interest: '',
         budget_range: '',
+        entity_type: whatsappContact.ev_is_group ? 'PJ' : 'PF', // Default fallback
+        related_pj_id: null,
+        attributes: [],
       });
     }
   }, [whatsappContact, open]);
+
+  // Aplicar detecção automática se disponível
+  useEffect(() => {
+    if (detectedType && !formData.related_pj_id) {
+       setFormData(prev => ({ ...prev, entity_type: detectedType }));
+    }
+  }, [detectedType]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,6 +112,9 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
       notes: formData.notes || undefined,
       interest: formData.interest || undefined,
       budget_range: formData.budget_range || undefined,
+      entity_type: formData.entity_type,
+      related_pj_id: formData.related_pj_id || undefined,
+      attributes: formData.attributes as any,
     }, {
       onSuccess: () => {
         handleClose();
@@ -133,6 +157,81 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
               required
             />
           </div>
+
+          {/* Inteligência Enterprise Gold */}
+          {showIntelligence && (
+            <div className="bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-xl border border-blue-100 space-y-3 animate-in fade-in slide-in-from-top-2 duration-500">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-blue-600 animate-pulse" />
+                  <span className="text-xs font-bold text-blue-800 uppercase tracking-wider">Enterprise Intelligence</span>
+                </div>
+                <Badge variant={formData.entity_type === 'PJ' ? 'secondary' : 'default'} className="bg-white/50 border-blue-200 text-blue-900">
+                  {formData.entity_type === 'PJ' ? 'Classificado como Empresa PJ' : 'Classificado como Pessoa Física'}
+                </Badge>
+              </div>
+
+              {suggestions && suggestions.length > 0 && formData.entity_type === 'PF' && (
+                <div className="space-y-2">
+                  <p className="text-[11px] font-semibold text-blue-700 flex items-center gap-1">
+                    <Building2 className="h-3 w-3" />
+                    VINCULAR A UMA EMPRESA EXISTENTE?
+                  </p>
+                  <div className="grid gap-2">
+                    {suggestions.slice(0, 2).map((suggestion: any) => (
+                      <button
+                        key={suggestion.id}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, related_pj_id: suggestion.id })}
+                        className={`flex items-center justify-between p-2 rounded-lg border transition-all text-left ${
+                          formData.related_pj_id === suggestion.id 
+                            ? 'bg-blue-600 border-blue-600 text-white' 
+                            : 'bg-white border-blue-100 hover:border-blue-400 text-slate-700'
+                        }`}
+                      >
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs font-bold truncate">{suggestion.name}</span>
+                          <span className="text-[10px] opacity-80">{suggestion.match_reason}</span>
+                        </div>
+                        {formData.related_pj_id === suggestion.id ? (
+                          <Check className="h-4 w-4 shrink-0" />
+                        ) : (
+                          <div className="h-5 w-5 rounded-full border border-blue-200 flex items-center justify-center text-[10px] font-bold">
+                            Link
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="entity_type">Tipo de Entidade</Label>
+            <Select
+              value={formData.entity_type}
+              onValueChange={(value) => setFormData({ ...formData, entity_type: value as any })}
+            >
+              <SelectTrigger id="entity_type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PF">Pessoa Física (PF)</SelectItem>
+                <SelectItem value="PJ">Pessoa Jurídica (PJ)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {formData.entity_type === 'PF' && (
+             <div className="bg-slate-50/50 p-3 rounded-lg border border-slate-100">
+                <EntityRelationSelector 
+                  selectedPjId={formData.related_pj_id}
+                  onSelect={(id) => setFormData({ ...formData, related_pj_id: id })}
+                />
+             </div>
+          )}
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -210,7 +309,15 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="Observações adicionais sobre o contato..."
-              rows={3}
+              rows={2}
+            />
+          </div>
+
+          {/* Atributos Dinâmicos - Enterprise Gold */}
+          <div className="p-4 rounded-xl border border-slate-100 bg-slate-50/30">
+            <DynamicAttributeManager 
+              attributes={formData.attributes}
+              onChange={(attr) => setFormData({ ...formData, attributes: attr })}
             />
           </div>
 

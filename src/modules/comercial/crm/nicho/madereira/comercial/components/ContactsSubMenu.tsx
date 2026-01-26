@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Contact, UserCog, UserPlus } from 'lucide-react';
 import WhatsAppContactsList from '@/modules/plataforma/atendimento/_base/components/WhatsAppContactsList';
 import LeadsList from '@/modules/plataforma/atendimento/_base/components/LeadsList';
-import CustomerManager from '@/modules/comercial/crm/nicho/madereira/components/CustomerManager';
+import CustomerManager from '@/modules/comercial/_base/components/CustomerManager';
 
 type ContactSubType = 'contacts' | 'leads' | 'customers';
 

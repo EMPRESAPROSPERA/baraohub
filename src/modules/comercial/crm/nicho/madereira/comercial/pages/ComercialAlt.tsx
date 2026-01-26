@@ -17,7 +17,7 @@ import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/c
 import QuotationModule from '@/modules/comercial/vendas/nicho/madereira/components/QuotationModule';
 import { WoodQuotationModule } from '@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationModule';
 import BulkSendInterface from '@/modules/comercial/disparo/_base/components/BulkSendInterface';
-import CustomerManager from '@/modules/comercial/crm/nicho/madereira/components/CustomerManager';
+import CustomerManager from '@/modules/comercial/_base/components/CustomerManager';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';

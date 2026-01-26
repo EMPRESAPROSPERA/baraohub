@@ -14,6 +14,19 @@ export type ContactStatus =
   | 'inactive';     // Inativo
 
 export type EntityType = 'PF' | 'PJ' | 'CONTACT';
+export type AttributeType = 'phone' | 'email' | 'social' | 'address_extra' | 'custom';
+
+export interface ContactAttribute {
+  id: string;
+  contact_id: string;
+  attr_type: AttributeType;
+  attr_label: string;
+  attr_value: string;
+  is_primary: boolean;
+  metadata?: Record<string, any> | null;
+  created_at?: string;
+  updated_at?: string;
+}
 
 export type Priority = 'low' | 'medium' | 'high';
 
@@ -53,6 +66,10 @@ export interface Contact {
   
   // Status e Classificação
   status: ContactStatus;
+  
+  // Relações (Enterprise Gold)
+  related_pj_id: string | null;
+  attributes?: ContactAttribute[];
   
   // Origem e Rastreamento
   source: ContactSource | null;
@@ -129,6 +146,9 @@ export interface CreateContactData {
   notes?: string;
   tags?: string[];
   metadata?: Record<string, any>;
+  attributes?: Partial<ContactAttribute>[];
+  // Enterprise Gold
+  related_pj_id?: string;
   // Endereço
   address?: string;
   street_type?: string;

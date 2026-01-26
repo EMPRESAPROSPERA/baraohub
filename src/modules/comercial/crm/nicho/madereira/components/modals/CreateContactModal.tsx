@@ -22,9 +22,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/core/ui/library/select';
-import { useCreateContact, type ContactStatus } from '@/modules/comercial/_base/hooks';
+import { useCreateContact, type ContactStatus, type ContactAttribute } from '@/modules/comercial/_base/hooks';
 import { useCRMPriorities } from '@/modules/comercial/_base/hooks/useCRMDomain';
-import { Loader2, User, DollarSign } from 'lucide-react';
+import { Loader2, User, DollarSign, Building2, Share2 } from 'lucide-react';
+import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
+import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
 
 interface CreateContactModalProps {
   columnId: string;
@@ -47,11 +49,14 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
     email: '',
     phone: '',
     status: columnId as ContactStatus,
+    entity_type: 'CONTACT' as any,
     priority: '',
     interest: '',
     budget_range: '',
     estimated_value: '',
     notes: '',
+    related_pj_id: null as string | null,
+    attributes: [] as Partial<ContactAttribute>[],
   });
 
   // Resetar formulário quando o modal abrir/fechar ou coluna mudar
@@ -62,11 +67,14 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
         email: '',
         phone: '',
         status: columnId as ContactStatus,
+        entity_type: 'CONTACT' as any,
         priority: priorities?.[0]?.code || 'medium',
         interest: '',
         budget_range: '',
         estimated_value: '',
         notes: '',
+        related_pj_id: null,
+        attributes: [],
       });
     }
   }, [open, columnId, priorities]);
@@ -83,12 +91,15 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
         name: formData.name.trim(),
         email: formData.email?.trim() || undefined,
         phone: formData.phone?.trim() || undefined,
+        entity_type: formData.entity_type,
         status: formData.status,
         priority: formData.priority as any,
         interest: formData.interest?.trim() || undefined,
         budget_range: formData.budget_range?.trim() || undefined,
         estimated_value: formData.estimated_value ? Number(formData.estimated_value) : undefined,
         notes: formData.notes?.trim() || undefined,
+        related_pj_id: formData.related_pj_id || undefined,
+        attributes: formData.attributes as any,
         source: 'manual',
       });
 
@@ -153,8 +164,40 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
                   className="bg-muted"
                 />
               </div>
+
+              {/* Tipo de Entidade (PF/PJ) */}
+              <div className="space-y-2">
+                <Label htmlFor="entity_type">Tipo de Entidade</Label>
+                <Select
+                  value={formData.entity_type}
+                  onValueChange={(value) => handleChange('entity_type', value)}
+                >
+                  <SelectTrigger id="entity_type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="CONTACT">Contato Comum</SelectItem>
+                    <SelectItem value="PF">Pessoa Física (PF)</SelectItem>
+                    <SelectItem value="PJ">Pessoa Jurídica (PJ)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
+
+          {/* Correlação de Entidades - Enterprise Gold */}
+          {formData.entity_type === 'PF' && (
+            <div className="bg-purple-50/50 p-4 rounded-xl border border-purple-100 space-y-4">
+              <h3 className="text-sm font-semibold flex items-center gap-2 text-purple-700">
+                <Building2 className="h-4 w-4" />
+                Vínculo Corporativo
+              </h3>
+              <EntityRelationSelector
+                selectedPjId={formData.related_pj_id}
+                onSelect={(id) => handleChange('related_pj_id', id)}
+              />
+            </div>
+          )}
 
           {/* Informações de Contato */}
           <div className="space-y-4">
