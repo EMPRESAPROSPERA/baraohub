@@ -32,8 +32,7 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
 
       // Fetch transactions with embedded relations (public view has JSON relations)
       const { data: transactions, error } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .select('*')
         .in('hub_company_id', targetIds)
         .gte('date', monthStart.toISOString())

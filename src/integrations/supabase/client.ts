@@ -30,7 +30,7 @@ export type { SupabaseClient } from '@supabase/supabase-js';
 export async function testSupabaseConnection() {
   try {
     const { error } = await supabase
-      .from('core_profiles')
+      .from('vw_core_profiles')
       .select('count')
       .limit(1);
     

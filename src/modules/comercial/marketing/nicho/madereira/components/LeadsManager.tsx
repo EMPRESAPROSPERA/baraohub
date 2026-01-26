@@ -59,7 +59,7 @@ const LeadsManager = () => {
     queryFn: async () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -82,7 +82,7 @@ const LeadsManager = () => {
     mutationFn: async (data: LeadForm) => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();

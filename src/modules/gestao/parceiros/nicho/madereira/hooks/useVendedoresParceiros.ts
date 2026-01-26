@@ -22,7 +22,7 @@ export const useVendedoresParceiros = () => {
       console.log('🔍 Buscando vendedores e parceiros ativos...');
 
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('id, first_name, last_name, email, role')
         .in('role', ['vendedor', 'parceiro'])
         .eq('status', 'approved')

@@ -92,7 +92,7 @@ export class RolePermissionService {
       console.log('[RolePermissionService] Buscando role do usuário:', userId);
 
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select(`
           role_id,
           role:core_user_roles!role_id (

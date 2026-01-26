@@ -23,14 +23,15 @@ export const TABLES = {
   CORE_SETTINGS: 'vw_core_settings',
   CORE_UNITS: 'vw_core_units',
   CORE_PROFILES: 'vw_core_profiles',
-  CORE_AUDIT_LOGS: 'core_audit_logs', // Manter direto por enquanto (logs)
-  CORE_MODULES: 'core_modules',
-  CORE_MODULE_PERMISSIONS: 'core_module_permissions',
+  ACCESS_LEVELS: 'vw_core_access_levels',
+  CORE_AUDIT_LOGS: 'vw_core_audit_logs', // Manter direto por enquanto (logs)
+  CORE_MODULES: 'vw_core_modules',
+  CORE_MODULE_PERMISSIONS: 'vw_core_module_permissions',
   CORE_USER_ROLES: 'vw_core_user_roles',
   CORE_PROFILE_HISTORY: 'vw_user_profile_history',
-  CORE_COMPANIES: 'core_companies',
+  CORE_COMPANIES: 'vw_core_companies',
   CORE_N8N_INTEGRATIONS: 'vw_core_company_n8n_integrations',
-  NOTIFICATIONS: 'core.notifications',
+  NOTIFICATIONS: 'vw_core_notifications',
 
   // ============================================================================
   // COMERCIAL & CRM (Views)
@@ -75,9 +76,9 @@ export const TABLES = {
   // ============================================================================
   // LOGÍSTICA (Views)
   // ============================================================================
-  LOGISTICS_VEHICLES: 'mod_logistics_vehicles',
+  LOGISTICS_VEHICLES: 'vw_mod_logistics_vehicles',
   LOGISTICS_DRIVERS: 'mod_logistics_drivers',
-  LOGISTICS_DELIVERIES: 'mod_logistics_deliveries',
+  LOGISTICS_DELIVERIES: 'vw_mod_logistics_deliveries',
   
   // Aliases
   VEHICLES: 'mod_logistics_vehicles',
@@ -89,16 +90,18 @@ export const TABLES = {
   // ============================================================================
   RH_EMPLOYEES: 'vw_mod_rh_funcionarios',
   RH_TIME_TRACKING: 'vw_mod_rh_controle_ponto',
-  RH_CANDIDATES: 'mod_rh_candidatos',
-  RH_INTERVIEWS: 'mod_rh_entrevistas',
+  RH_CANDIDATES: 'vw_mod_rh_candidatos',
+  RH_INTERVIEWS: 'vw_mod_rh_entrevistas',
   
   // ============================================================================
   // FINANCEIRO (Views)
   // ============================================================================
-  FINANCIAL_TRANSACTIONS: 'transactions',
+  FINANCIAL_TRANSACTIONS: 'vw_mod_finance_transactions',
   ACCOUNTS_PAYABLE: 'mod_finance_accounts_payable',
   PAYMENT_CONDITIONS: 'payment_conditions',
-  FINANCE_MONTHLY_TARGETS: 'mod_finance_monthly_targets',
+  FINANCE_MONTHLY_TARGETS: 'vw_mod_finance_monthly_targets',
+  BANK_ACCOUNTS: 'vw_mod_finance_bank_accounts',
+  QUOTES: 'vw_mod_crm_quotes',
   
   // ============================================================================
   // AUTOMATION & ATTENDANCE (Views)
@@ -128,14 +131,17 @@ export const TABLES = {
   // ============================================================================
   // COMPRAS & SUPRIMENTOS (Views)
   // ============================================================================
-  SUPPLIERS: 'mod_procurement_suppliers',
-  PURCHASE_ORDERS: 'mod_procurement_purchase_orders',
+  SUPPLIERS: 'vw_mod_supply_fornecedores',
+  PURCHASE_ORDERS: 'vw_mod_supply_pedidos_compra',
   
   // ============================================================================
   // GESTÃO ESTRATÉGICA (Views)
   // ============================================================================
-  MEETINGS: 'mod_management_meetings',
-  ACTION_PLANS: 'mod_management_action_plans',
+  MEETINGS: 'vw_mod_management_meetings',
+  ACTION_PLANS: 'vw_mod_management_action_plans',
+  
+  // Attendance (Internal)
+  SELLER_ASSIGNMENTS_TABLE: 'vw_mod_comercial_atendimento_whatsapp_seller_assignments', // Public view found in DB scan
   
   // ============================================================================
   // DEPRECATED KEYS (Compatibility Layer)
@@ -156,25 +162,30 @@ export const TABLES = {
   SYSTEM_PERMISSIONS: 'core_module_permissions',
   
   // Views Legadas (Manter)
-  CLIENTES_VIEW: 'clientes',
+  CLIENTES_VIEW: 'vw_mod_crm_customers',
   QUOTES_VIEW: 'vw_mod_crm_proposals',
   CAMPAIGNS_VIEW: 'vw_mod_marketing_campaigns',
-  PAYMENT_METHODS: 'mod_finance_payment_methods',
+  PAYMENT_METHODS: 'vw_mod_finance_payment_methods',
   
   // Tabelas Legadas (Avoid using)
-  COMPANIES: 'core_companies',
-  HUB_COMPANIES: 'core_hub_companies',
+  COMPANIES: 'vw_core_companies',
+  HUB_COMPANIES: 'vw_core_hub_companies',
 
   // ============================================================================
   // LEGACY ALIASES (Required by Restored Components)
   // ============================================================================
-  MADEIRAS: 'madeiras',
-  CATALOG_ITEMS: 'catalog_items',
-  STOCK_BALANCES: 'stock_balances',
-  CATEGORIES: 'categories',
-  WOOD_TYPES: 'wood_types',
+  MADEIRAS: 'vw_mod_stock_wood_types',
+  CATALOG_ITEMS: 'vw_mod_stock_catalog_items',
+  STOCK_BALANCES: 'vw_mod_stock_balances',
+  CATEGORIES: 'vw_mod_stock_categories',
+  WOOD_TYPES: 'vw_mod_stock_wood_types',
   ORCAMENTOS_PROPOSTAS: 'vw_mod_crm_proposals',
   ORCAMENTOS_ITENS: 'vw_mod_crm_quote_items',
+  WOOD_GRADES: 'vw_mod_stock_grades', // Fixed via migration create_vw_mod_stock_grades
+  
+  // N8N & Automation
+  WHATSAPP_N8N_SETUP: 'vw_mod_comercial_atendimento_whatsapp_n8n_setup', // Standardized view name
+  CHAT_MESSAGES_VIEW: 'vw_mod_attendance_messages',
 } as const;
 
 /**

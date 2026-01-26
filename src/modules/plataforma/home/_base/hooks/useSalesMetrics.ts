@@ -63,7 +63,7 @@ export const useSalesMetrics = (companyId: string) => {
         // Se não houver orçamentos ganhos no mês, tentar buscar do financeiro (aceita 'receita'/'in' e 'efetivado'/'pago')
         const { data: cashEntries } = await supabase
           .schema('mod_finance')
-          .from('transactions')
+          .from('vw_mod_finance_transactions')
           .select('amount')
           .eq('hub_company_id', companyId)
           .in('type', ['receita', 'in'])

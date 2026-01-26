@@ -186,7 +186,7 @@ export function UnifiedEvolutionConfig() {
       setLoading(true);
       
       const { data, error } = await supabase
-        .from('core_settings')
+        .from('vw_core_settings')
         .select('*')
         .eq('key', 'evolution_api_config')
         .single();
@@ -258,7 +258,7 @@ export function UnifiedEvolutionConfig() {
       }
 
       const { error } = await supabase
-        .from('core_settings')
+        .from('vw_core_settings')
         .upsert({
           key: 'evolution_api_config',
           value: {

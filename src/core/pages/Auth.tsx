@@ -90,7 +90,7 @@ const Auth = () => {
         
         // Antes de redirecionar para /home, validar se o perfil está aprovado
         const { data: profile } = await supabase
-          .from('core_profiles')
+          .from('vw_core_profiles')
           .select('status, role')
           .eq('user_id', session.user.id)
           .maybeSingle();
@@ -138,7 +138,7 @@ const Auth = () => {
 
       // Verificação de aprovação otimizada - usa .single() que é mais rápido
       const { data: profile, error: profileError } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('status, role')
         .eq('user_id', data.user?.id)
         .single();
@@ -301,7 +301,7 @@ const Auth = () => {
     try {
       // Buscar empresa no NOVO modelo (core_companies)
       const { data: companyData, error: companyError } = await supabase
-        .from('core_companies')
+        .from('vw_core_companies')
         .select('id')
         .eq('code', selectedCompany)
         .eq('status', 'active')

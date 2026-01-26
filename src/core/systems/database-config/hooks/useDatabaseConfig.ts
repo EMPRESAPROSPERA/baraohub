@@ -36,7 +36,7 @@ export function useDatabaseConfig(
     queryKey: ['database-config', configKey],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_settings')
+        .from('vw_core_settings')
         .select('value')
         .eq('key', configKey)
         .maybeSingle();
@@ -59,7 +59,7 @@ export function useDatabaseConfig(
   const saveMutation = useMutation({
     mutationFn: async () => {
       const { error } = await supabase
-        .from('core_settings')
+        .from('vw_core_settings')
         .upsert({
           key: configKey,
           category: 'database',

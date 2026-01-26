@@ -20,7 +20,7 @@ export const useUpdateLeadStage = () => {
       console.log('[useUpdateLeadStage] 🔄 Atualizando stage do lead:', { leadId, stage });
 
       const { data, error } = await supabase
-        .from('mod_comercial_crm_deals')
+        .from('vw_mod_comercial_crm_deals')
         .update({ 
           stage,
           updated_at: new Date().toISOString()

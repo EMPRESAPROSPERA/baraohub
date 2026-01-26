@@ -48,7 +48,7 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
 
       // Buscar o ID do perfil vinculado ao usuário autenticado para satisfazer a FK
       const { data: profile } = await supabase
-        .from('profiles')
+        .from('vw_core_profiles')
         .select('id')
         .eq('user_id', user.id)
         .single();

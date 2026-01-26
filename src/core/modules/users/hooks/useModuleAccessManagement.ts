@@ -368,7 +368,7 @@ export function usePreviewModuleAccess(rule: UpdateModuleRuleData | null) {
 
       // Buscar todos os usuários
       const { data: allUsers, error: usersError } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('user_id, email, access_level');
 
       if (usersError) throw usersError;

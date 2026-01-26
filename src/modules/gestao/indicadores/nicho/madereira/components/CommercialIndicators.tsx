@@ -99,7 +99,7 @@ const CommercialIndicators: React.FC = () => {
       // Buscar leads
       const { data: leads } = await supabase
         .schema('mod_crm')
-        .from('clientes')
+        .from('vw_mod_crm_customers')
         .select('id, source, stage, value, created_at')
         .eq('hub_company_id', companyId)
         .gte('created_at', startDate.toISOString())

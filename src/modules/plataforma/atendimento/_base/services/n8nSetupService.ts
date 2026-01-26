@@ -44,6 +44,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { getAllSupabaseCredentials } from '@/core/systems/database/helpers/getSupabaseCredentials';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 /* =============================================================================
  * Tipos do Setup (seu domínio)
@@ -280,7 +281,7 @@ export async function createSetupProcess(
   };
 
   const { data, error } = await supabase
-    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+    .from(TABLES.WHATSAPP_N8N_SETUP)
     .insert(insertData)
     .select('id')
     .single();
@@ -306,7 +307,7 @@ export async function createSetupProcess(
  */
 export async function getSetupProcess(setupId: string) {
   const { data, error } = await supabase
-    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+    .from(TABLES.WHATSAPP_N8N_SETUP)
     .select('*')
     .eq('id', setupId)
     .single();
@@ -352,7 +353,7 @@ export async function updateStepStatus(
   }
 
   const { error: updateError } = await supabase
-    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+    .from(TABLES.WHATSAPP_N8N_SETUP)
     .update(updateData)
     .eq('id', setupId);
 
@@ -394,7 +395,7 @@ export async function updateOverallStatus(setupId: string) {
   else overallStatus = 'not_started';
 
   await supabase
-    .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+    .from(TABLES.WHATSAPP_N8N_SETUP)
     .update({
       overall_status: overallStatus,
       completed_at: overallStatus === 'completed' ? nowIso() : null,
@@ -540,7 +541,7 @@ async function processAndSaveContacts(
     const totalProcessed = added + updated;
 
     const { error: updateError } = await supabase
-      .from('mod_comercial_atendimento_whatsapp_n8n_setup')
+      .from(TABLES.WHATSAPP_N8N_SETUP)
       .update({
         step_contacts_total: contacts.length,
         step_contacts_imported: totalProcessed,
@@ -682,7 +683,7 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
 
     if (!evolutionConfig) {
       const { data: settingsData } = await supabase
-        .from('core_settings')
+        .from('vw_core_settings')
         .select('value')
         .eq('key', 'evolution_api_config')
         .maybeSingle();

@@ -80,7 +80,7 @@ export const WhatsAppContactsList = () => {
 
   // Buscar contatos WhatsApp (via VIEW que respeita escopo da instância)
   const { data: contacts, isLoading, error } = useQuery({
-    queryKey: ['whatsapp-contacts-with-scope', selectedInstanceId],
+    queryKey: ['whatsapp-contacts-with-scope', selectedInstanceId, companyScope?.companyId],
     queryFn: async () => {
       console.log('[WhatsAppContactsList] 🔍 Buscando contatos WhatsApp via VIEW', { instanceId: selectedInstanceId });
 

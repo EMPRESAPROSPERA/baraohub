@@ -28,7 +28,7 @@ export const useAvailableFunnels = () => {
     queryKey: ['available-funnels', companyId],
     queryFn: async () => {
       let query = supabase
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .select('*')
         .eq('is_active', true);
 

@@ -35,7 +35,7 @@ export const TransferConversationModal: React.FC<TransferConversationModalProps>
     queryKey: ['current-user', currentAssignedUserId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('id, first_name, last_name, role')
         .eq('id', currentAssignedUserId)
         .single();
@@ -64,7 +64,7 @@ export const TransferConversationModal: React.FC<TransferConversationModalProps>
       
       // Primeiro, vamos ver todos os usuários sem filtros
       const { data: allUsers } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('id, first_name, last_name, role, status, is_active')
         .order('first_name', { ascending: true });
       
@@ -78,7 +78,7 @@ export const TransferConversationModal: React.FC<TransferConversationModalProps>
       
       // Agora vamos ver os filtros aplicados
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('id, first_name, last_name, role, status, is_active')
         .in('role', ['vendedor', 'admin', 'supervisor'])
         .eq('status', 'approved')

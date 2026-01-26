@@ -77,7 +77,7 @@ export function EditCompanyModal({ company, isOpen, onClose, onSuccess }: EditCo
     
     try {
       const { error } = await supabase
-        .from('core_hub_companies')
+        .from('vw_core_hub_companies')
         .update({
           trade_name: tradeName.trim(),
           legal_name: legalName.trim(),

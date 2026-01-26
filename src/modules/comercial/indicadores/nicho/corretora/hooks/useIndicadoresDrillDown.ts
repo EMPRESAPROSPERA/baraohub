@@ -303,7 +303,7 @@ async function fetchConversasData(
   // Buscar nomes dos vendedores em query separada
   const assignedIds = data?.map(item => item.assigned_to).filter(Boolean) || [];
   const { data: profiles } = assignedIds.length > 0 
-    ? await supabase.from('profiles').select('id, first_name, last_name').in('id', assignedIds)
+    ? await supabase.from('vw_core_profiles').select('id, first_name, last_name').in('id', assignedIds)
     : { data: [] };
 
   // Transformar dados
@@ -384,15 +384,15 @@ async function fetchLeadsData(
   const ownerIds = [...new Set(data?.map(d => d.owner_id).filter(Boolean) || [])];
 
   const { data: funnels } = funnelIds.length > 0
-    ? await supabase.from('funnels').select('id, name').in('id', funnelIds)
+    ? await supabase.from('vw_mod_crm_funnels').select('id, name').in('id', funnelIds)
     : { data: [] };
 
   const { data: stages } = funnelIds.length > 0
-    ? await supabase.from('funnel_stages').select('id, name, funnel_id').in('funnel_id', funnelIds)
+    ? await supabase.from('vw_mod_crm_funnel_stages').select('id, name, funnel_id').in('funnel_id', funnelIds)
     : { data: [] };
 
   const { data: profiles } = ownerIds.length > 0
-    ? await supabase.from('profiles').select('id, first_name, last_name').in('id', ownerIds)
+    ? await supabase.from('vw_core_profiles').select('id, first_name, last_name').in('id', ownerIds)
     : { data: [] };
 
   const items = data?.map(item => ({

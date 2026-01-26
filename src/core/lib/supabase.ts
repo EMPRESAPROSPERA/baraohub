@@ -50,7 +50,7 @@ export async function testSupabaseConnection(): Promise<{
 }> {
   try {
     const { error } = await supabase
-      .from('core_profiles')
+      .from('vw_core_profiles')
       .select('count')
       .limit(1);
     

@@ -22,6 +22,7 @@ export const useDashboardNotifications = (userId: string | null) => {
   // Sync em tempo real para notificações
   useRealtimeSync({
     table: 'notifications',
+    schema: 'core',
     queryKey: ['dashboard-notifications', userId],
     filter: userId ? `user_id=eq.${userId}` : undefined,
     enabled: !!userId
@@ -33,7 +34,7 @@ export const useDashboardNotifications = (userId: string | null) => {
       if (!userId) return [];
 
       const { data, error } = await supabase
-        .from('notifications')
+        .from('vw_core_notifications')
         .select('*')
         .eq('user_id', userId)
         .eq('is_read', false)
@@ -132,7 +133,7 @@ export const useUserProfile = () => {
       if (!user) return null;
 
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('*')
         .eq('user_id', user.id)
         .single();

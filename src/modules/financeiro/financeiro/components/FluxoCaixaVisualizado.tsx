@@ -32,7 +32,7 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
 
       // Buscar saldo inicial (saldo das contas bancárias)
       const { data: bankAccounts } = await supabase
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .select('current_balance')
         .in('company_id', targetIds) // bank_accounts usa company_id nas views públicas compatíveis
         .eq('is_active', true);
@@ -41,9 +41,8 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
 
       // Buscar todas as entradas do mês
       const { data: entries, error: entriesError } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
-        .select('*, chart_of_accounts!fk_mod_fin_trans_chart_account(*), cost_centers!fk_mod_fin_trans_cost_center(*), payment_methods!fk_transactions_payment_methods(*), bank_accounts!fk_mod_fin_lanc_bank_account(*)')
+        .from('vw_mod_finance_transactions')
+        .select('*, chart_of_accounts!fk_mod_fin_trans_chart_account(*), cost_centers!fk_mod_fin_trans_cost_center(*), payment_methods!fk_transactions_payment_methods(*), bank_accounts!fk_mod_fin_lanc_bank_account(*)') // Public View
         .in('hub_company_id', targetIds)
         .gte('date', monthStart.toISOString())
         .lte('date', monthEnd.toISOString())

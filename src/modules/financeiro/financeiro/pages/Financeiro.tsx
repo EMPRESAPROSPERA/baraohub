@@ -134,7 +134,7 @@ interface BankAccountForm {
       
       // 📌 NOTA: chart_of_accounts usa company_id (tabela de configuração, não multi-tenant ainda)
       const { data, error } = await supabase
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         //.eq('is_active', true)
@@ -160,7 +160,7 @@ interface BankAccountForm {
       
       // 📌 NOTA: cost_centers usa company_id (tabela de configuração)
       const { data, error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         //.eq('is_active', true)
@@ -186,8 +186,7 @@ interface BankAccountForm {
       
       // ? NOTA: payment_methods usa company_id (tabela de configurao)
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods')
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -213,7 +212,7 @@ interface BankAccountForm {
       
       // 📌 NOTA: bank_accounts usa company_id (tabela de configuração)
       const { data, error } = await supabase
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .select('*')
         .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -257,7 +256,7 @@ interface BankAccountForm {
       if (!effectiveCompanyId) return [];
       
       const { data: currentCompany } = await supabase
-        .from('core_companies')
+        .from('vw_core_companies')
         .select('org_group_id')
         .eq('id', effectiveCompanyId)
         .maybeSingle();
@@ -265,7 +264,7 @@ interface BankAccountForm {
       if (!currentCompany?.org_group_id) return [effectiveCompanyId];
       
       const { data: sisters } = await supabase
-        .from('core_companies')
+        .from('vw_core_companies')
         .select('id')
         .eq('org_group_id', currentCompany.org_group_id)
         .eq('status', 'active');
@@ -291,8 +290,7 @@ interface BankAccountForm {
       // Diagnóstico: Verificar se há dados na tabela antiga (deprecated)
       try {
         const { data: oldData, count: oldCount } = await supabase
-          .schema('mod_finance')
-          .from('transactions')
+          .from('vw_mod_finance_transactions')
           .select('*', { count: 'exact', head: true })
           .eq('company_id', effectiveCompanyId);
         
@@ -304,8 +302,7 @@ interface BankAccountForm {
 
       // Query principal com todas as relações
       const { data, error, count } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .select('*, chart_of_accounts!fk_mod_fin_trans_chart_account(*), cost_centers!fk_mod_fin_trans_cost_center(*), payment_methods!fk_transactions_payment_methods(*), bank_accounts!fk_mod_fin_lanc_bank_account(*)', { count: 'exact' })
         .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .order('date', { ascending: false });
@@ -474,7 +471,7 @@ interface BankAccountForm {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .insert(entries);
 
       if (error) throw error;
@@ -514,7 +511,7 @@ interface BankAccountForm {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .insert([{
           ...data,
           company_id: effectiveCompanyId,
@@ -549,7 +546,7 @@ interface BankAccountForm {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .update({
           ...validData,
           type: validData.type === 'in' ? 'receita' : 'despesa',
@@ -582,7 +579,7 @@ interface BankAccountForm {
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .delete()
         .eq('id', id);
 
@@ -610,7 +607,7 @@ interface BankAccountForm {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .update({
           status: 'pago',
           payment_date: getTodayDate()
@@ -775,7 +772,7 @@ interface BankAccountForm {
       
       const { error } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .delete()
         .eq('hub_company_id', effectiveCompanyId);
 

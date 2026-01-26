@@ -92,7 +92,7 @@ export const supabaseSettingConfig: SettingConfig = {
     try {
       // Testar database
       try {
-        const { error } = await supabase.from('core_settings').select('id').limit(1);
+        const { error } = await supabase.from('vw_core_settings').select('id').limit(1);
         results.database = !error;
       } catch {}
 

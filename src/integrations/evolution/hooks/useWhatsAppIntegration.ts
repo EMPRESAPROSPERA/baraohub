@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { debug } from '@/core/modules/debug-control';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { useToast } from "@/core/ui/hooks/useToast";
 
 /**
@@ -59,47 +60,36 @@ export const useWhatsAppIntegration = () => {
     queryFn: async () => {
       debug.api('Buscando integrações WhatsApp...');
       
-      // First try whatsapp_instances
+      // Use the standardized VIEW from TABLES
       const { data: instancesData, error: instancesError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .select('id, instance_name, instance_key, webhook_url, is_active, status, hub_company_id, is_global, scope_set_id, effective_scope, created_at, updated_at, created_by, phone_number, qr_code, import_source, setup_completed');
       
-      if (!instancesError && instancesData) {
-        debug.api('✅ Encontradas integrações em whatsapp_instances:', instancesData.length);
-        // Mapear instance_key para api_key e adicionar api_url padrão
-        return instancesData.map(instance => ({
-          ...instance,
-          api_key: (instance as any).instance_key || '', // Mapear instance_key para api_key
-          api_url: 'https://api.chatprospero.com.br', // URL padrão da Evolution API (pode ser configurável depois)
-          is_connected: (instance as any).status === 'connected' || (instance as any).status === 'open',
-          connection_status: (instance as any).status || 'disconnected',
-          last_connection_check: (instance as any).updated_at || null,
-          auto_reply: false,
-          auto_reply_message: '',
-          business_hours_enabled: false,
-          business_hours_start: '09:00',
-          business_hours_end: '18:00',
-          user_id: (instance as any).created_by || '',
-          // ✅ Preservar campos novos: import_source e setup_completed
-          import_source: (instance as any).import_source || null,
-          setup_completed: (instance as any).setup_completed ?? false,
-        })) as WhatsAppIntegration[];
-      }
-      
-      // Fallback to whatsapp_integrations
-      debug.api('🔄 Fallback para whatsapp_integrations...');
-      const { data: integrationsData, error: integrationsError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_integrations')
-        .select('*');
-      
-      if (integrationsError) {
-        console.error('⚠️ Tabelas WhatsApp não encontradas - módulo não instalado?', integrationsError.message);
-        // Retornar array vazio ao invés de throw para não quebrar a UI
+      if (instancesError) {
+        console.error('❌ Erro ao buscar integrações:', instancesError);
         return [];
       }
-      
-      console.log('✅ Encontradas integrações em whatsapp_integrations:', integrationsData?.length || 0);
-      return integrationsData as WhatsAppIntegration[];
+
+      debug.api('✅ Encontradas integrações:', instancesData?.length || 0);
+
+      // Mapear dados para o formato interno
+      return (instancesData || []).map(instance => ({
+        ...instance,
+        // Garantir compatibilidade de campos
+        api_key: (instance as any).instance_key || '', 
+        api_url: 'https://api.chatprospero.com.br',
+        is_connected: (instance as any).status === 'connected' || (instance as any).status === 'open',
+        connection_status: (instance as any).status || 'disconnected',
+        last_connection_check: (instance as any).updated_at || null,
+        auto_reply: false,
+        auto_reply_message: '',
+        business_hours_enabled: false,
+        business_hours_start: '09:00',
+        business_hours_end: '18:00',
+        user_id: (instance as any).created_by || '',
+        import_source: (instance as any).import_source || null,
+        setup_completed: (instance as any).setup_completed ?? false,
+      })) as WhatsAppIntegration[];
     },
   });
 
@@ -153,7 +143,7 @@ export const useWhatsAppIntegration = () => {
       if (isUpdate) {
         console.log('🔄 Atualizando integração existente:', dataWithConnection.id);
         const { data, error } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .update(dataWithConnection)
           .eq('id', dataWithConnection.id)
           .select()
@@ -167,9 +157,9 @@ export const useWhatsAppIntegration = () => {
         const { id, ...dataForInsert } = dataWithConnection;
         
         const { data, error } = await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .insert({
-            user_id: user.id,
+            created_by: user.id, // user_id in schema is created_by
             ...dataForInsert
           })
           .select()
@@ -280,11 +270,11 @@ export const useWhatsAppIntegration = () => {
         
         // Atualiza os dados no banco com base na resposta da API
         await supabase
-          .from('mod_comercial_atendimento_whatsapp_instances')
+          .from(TABLES.WHATSAPP_INSTANCES)
           .update({
-            is_connected: result.instance?.state === 'open',
-            connection_status: result.instance?.state || 'disconnected',
-            last_connection_check: new Date().toISOString()
+            // is_connected: result.instance?.state === 'open', // View might not be updatable for all fields?
+            status: result.instance?.state || 'disconnected', // View maps status -> status
+            // last_connection_check: new Date().toISOString() // View maps updated_at -> updated_at
           })
           .eq('id', activeIntegration.id);
 
@@ -332,7 +322,7 @@ export const useWhatsAppIntegration = () => {
 
       // Exclusão da integração principal (assume cascade no Supabase)
       const { error: deleteError } = await supabase
-        .from('mod_comercial_atendimento_whatsapp_instances')
+        .from(TABLES.WHATSAPP_INSTANCES)
         .delete()
         .eq('id', integrationId);
       

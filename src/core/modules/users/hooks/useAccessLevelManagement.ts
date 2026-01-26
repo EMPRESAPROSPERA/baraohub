@@ -84,7 +84,7 @@ export function useAccessLevelsWithStats() {
 
       // Buscar contagem de usuários por nível
       const { data: userCounts, error: countsError } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('access_level')
         .not('access_level', 'is', null);
 
@@ -207,7 +207,7 @@ export function useDeleteAccessLevel() {
     mutationFn: async (id: number) => {
       // Verificar se há usuários com este nível
       const { data: users, error: checkError } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('user_id')
         .eq('access_level', id)
         .limit(1);

@@ -46,7 +46,7 @@ export class SupabaseCredentialsService {
       if (!user) return false;
 
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('role')
         .eq('user_id', user.id)
         .maybeSingle();
@@ -550,7 +550,7 @@ export class SupabaseCredentialsService {
 
       // Testar database
       try {
-        const { error } = await testClient.from('core_settings').select('id').limit(1);
+        const { error } = await testClient.from('vw_core_settings').select('id').limit(1);
         results.database = !error;
       } catch (e) {
         console.warn('[SupabaseCredentialsService] Teste database falhou:', e);

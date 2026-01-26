@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -26,7 +27,7 @@ export const GradesManager = () => {
     queryKey: ["grades"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("grades")
+        .from(TABLES.WOOD_GRADES)
         .select("*")
         .eq('hub_company_id', COMPANY_IDS.MADEIRAS)
         .order("name");
@@ -38,7 +39,7 @@ export const GradesManager = () => {
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const { error } = await supabase
-        .from("grades")
+        .from(TABLES.WOOD_GRADES)
         .insert([{ ...data, company_id: COMPANY_IDS.MADEIRAS }]);
       if (error) throw error;
     },
@@ -53,7 +54,7 @@ export const GradesManager = () => {
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
       const { error } = await supabase
-        .from("grades")
+        .from(TABLES.WOOD_GRADES)
         .update(data)
         .eq("id", id);
       if (error) throw error;
@@ -68,7 +69,7 @@ export const GradesManager = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("grades").delete().eq("id", id);
+      const { error } = await supabase.from(TABLES.WOOD_GRADES).delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {

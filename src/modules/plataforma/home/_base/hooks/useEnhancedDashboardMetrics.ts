@@ -44,7 +44,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
   // Sincronização em tempo real para o Dashboard
   useRealtimeSync({
     schema: 'mod_finance',
-    table: TABLES.FINANCIAL_TRANSACTIONS,
+    table: 'transactions',
     queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!user && !!companyId
@@ -52,14 +52,15 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
   useRealtimeSync({
     schema: 'mod_crm',
-    table: TABLES.QUOTES_VIEW,
+    table: 'orcamentos',
     queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!user && !!companyId
   });
 
   useRealtimeSync({
-    table: TABLES.CRM_FUNNELS,
+    schema: 'mod_crm',
+    table: 'funnels',
     queryKey: ['enhanced-dashboard-metrics', user?.id, companyId],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!user && !!companyId
@@ -79,7 +80,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar transações financeiras (TABELA REAL: cash_entries)
       let transactionsQuery = supabase
-        .schema('mod_finance')
+        // .schema('mod_finance') - REMOVED: View moved to public
         .from(TABLES.FINANCIAL_TRANSACTIONS)
         .select('id, amount, type, date, hub_company_id');
       
@@ -98,9 +99,9 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar vendas/orçamentos (TABELA REAL: quotes)
       let quotesQuery = supabase
-        .schema('mod_crm')
+        // .schema('mod_crm') - REMOVED: View moved to public
         .from(TABLES.QUOTES_VIEW) // Was mod_comercial_orcamentos_propostas (likely alias or view)
-        .select('id, amount_total, status, created_at, hub_company_id, sale_date'); // total -> amount_total
+        .select('id, amount_total:total, status, created_at, hub_company_id, sale_date');
       
       if (companyId) {
         quotesQuery = quotesQuery.eq('hub_company_id', companyId);
@@ -140,7 +141,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
 
       // Buscar campanhas de marketing (query simplificada)
       let campaignsQuery = supabase
-        .schema('mod_marketing')
+        // .schema('mod_marketing') - REMOVED: View moved to public
         .from(TABLES.CAMPAIGNS_VIEW)
         .select('id, budget, spent, conversions, hub_company_id')
         .eq('user_id', user.id);
@@ -155,23 +156,7 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
         console.warn('Erro ao buscar campanhas:', campaignsError);
       }
 
-      // Buscar leads das campanhas separadamente para evitar joins complexos
-      const { data: campaignLeads } = await supabase
-        .schema('mod_crm')
-        .from(TABLES.LEADS) // Was mod_marketing_leads
-        .select('source') // campaign_id might be missing in new schema? Checking DDL.
-        // DDL: create table leads (id, name, email, phone, status, source, user_id, hub_company_id, ...)
-        // DDL did NOT include campaign_id.
-        // I need to add campaign_id to mod_crm.leads if I want to support this logic.
-        // For now, I will use 'source' or skip this query if it breaks.
-        // Actually, let's use 'source' as a proxy or just remove the specific campaign filter for now, 
-        // as campaign_id was in source table but not migrated explicitly in my INSERT... oh wait.
-        // My INSERT was: SELECT id, name, email, phone, status, source, assigned_to, hub_company_id
-        // I missed campaign_id in the migration.
-        // I should ADD campaign_id to mod_crm.leads first to be safe, OR just comment out this part if unused.
-        // "campaignLeads" variable is UNUSED in the calculation below?
-        // Let's check usage.
-        .in('source', campaigns?.map(c => c.id) || []); 
+      // Query de leads removida (não utilizada e causava erro 406) 
       
       // Checking usage:
       // const totalLeads = allCampaigns.reduce(...) -> uses campaign.conversions.

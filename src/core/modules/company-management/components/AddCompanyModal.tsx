@@ -65,7 +65,7 @@ export function AddCompanyModal({ orgGroupId, isOpen, onClose, onSuccess }: AddC
     
     try {
       const { error } = await supabase
-        .from('core_hub_companies')
+        .from('vw_core_hub_companies')
         .insert({
           org_group_id: orgGroupId,
           trade_name: tradeName.trim(),

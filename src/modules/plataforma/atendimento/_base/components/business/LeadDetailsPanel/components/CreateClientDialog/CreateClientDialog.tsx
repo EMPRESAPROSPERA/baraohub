@@ -105,7 +105,7 @@ export const CreateClientDialog: React.FC<CreateClientDialogProps> = ({
 
       // Se for PJ e tem dados da empresa, criar empresa também
       if (pjFlag && companyForm.name.trim()) {
-        await supabase.schema('mod_crm').from('clientes').insert({
+        await supabase.schema('mod_crm').from('vw_mod_crm_customers').insert({
           name: companyForm.name.trim(),
           document: companyForm.document?.trim() || null,
           phone: companyForm.phone?.trim() || null,

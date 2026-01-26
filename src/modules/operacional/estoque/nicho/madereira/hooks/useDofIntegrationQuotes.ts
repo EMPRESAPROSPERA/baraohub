@@ -70,7 +70,7 @@ export function useProcessQuoteConversionWithDof() {
       // 1. Buscar itens do orçamento
       const { data: quoteItems, error: itemsError } = await supabase
         .schema('mod_crm')
-        .from('quote_items')
+        .from('vw_mod_crm_quote_items')
         .select(`
           *, 
           product_data:product_id (

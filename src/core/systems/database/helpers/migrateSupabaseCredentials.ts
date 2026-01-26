@@ -35,7 +35,7 @@ export async function migrateSupabaseCredentialsFromSettings(): Promise<{
 
     // Buscar de core_settings
     const { data: settingsData, error: settingsError } = await supabase
-      .from('core_settings')
+      .from('vw_core_settings')
       .select('value')
       .eq('category', 'supabase')
       .eq('key', 'supabase_config')
@@ -132,7 +132,7 @@ export async function checkMigrationNeeded(): Promise<{
 
     // Verificar tabela antiga
     const { data: settingsData } = await supabase
-      .from('core_settings')
+      .from('vw_core_settings')
       .select('value')
       .eq('category', 'supabase')
       .eq('key', 'supabase_config')

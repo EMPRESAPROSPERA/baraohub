@@ -127,7 +127,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
     queryKey: ['interviewers-eval'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('user_id, first_name, last_name, email, role')
         .in('role', ['gerente_rh', 'gerente_geral', 'admin_grupo', 'superadmin']);
 

@@ -87,7 +87,7 @@ export const SupplierDetailsDialog = ({ supplier, isOpen, onClose }: SupplierDet
       if (!user.user?.id) return null;
       
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('*')
         .eq('user_id', user.user.id)
         .single();

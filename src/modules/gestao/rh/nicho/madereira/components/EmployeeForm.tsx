@@ -97,12 +97,12 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
           // Check both old and new profile tables
           const [profileCheck, coreProfileCheck] = await Promise.all([
             supabase
-              .from('profiles')
+              .from('vw_core_profiles')
               .select('user_id, company_id, name')
               .eq('email', data.email)
               .maybeSingle(),
             supabase
-              .from('core_profiles')
+              .from('vw_core_profiles')
               .select('user_id')
               .eq('email', data.email)
               .maybeSingle()

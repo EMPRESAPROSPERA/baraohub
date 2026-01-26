@@ -95,7 +95,7 @@ export const useSecurityAuditSummary = () => {
       try {
         // Buscar resumo dos logs de auditoria
         const { data: logs, error } = await supabase
-          .from('core_audit_logs')
+          .from('vw_core_audit_logs')
           .select('action, module')
           .eq('user_id', user.id)
           .gte('timestamp', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())

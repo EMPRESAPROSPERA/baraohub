@@ -558,7 +558,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       let companyName = 'Barão das Madeiras';
 
       if (userCompany) {
-        const { data: dbCompany } = await supabase.from('core_hub_companies').select('cnpj, name').eq('id', userCompany).single();
+        const { data: dbCompany } = await supabase.from('vw_core_hub_companies').select('cnpj, name').eq('id', userCompany).single();
          if (dbCompany) {
           if (dbCompany.cnpj) companyCnpj = dbCompany.cnpj;
           if (dbCompany.name) companyName = dbCompany.name;
@@ -1287,7 +1287,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       if (userCompany) {
         const { data: dbCompany } = await supabase
-          .from('core_hub_companies')
+          .from('vw_core_hub_companies')
           .select('cnpj, name')
           .eq('id', userCompany)
           .single();

@@ -316,7 +316,7 @@ export function useCreateDofLote() {
 
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('user_id')
         .eq('user_id', user?.user?.id)
         .maybeSingle();

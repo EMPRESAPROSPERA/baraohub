@@ -18,7 +18,7 @@ export const useContactSearch = (filters: ContactFilters) => {
       }
 
       let query = supabase
-        .from('mod_comercial_contacts')
+        .from('vw_mod_comercial_contacts')
         .select('*')
         .eq('hub_company_id', companyScope.companyId)
         .eq('is_active', true);
@@ -111,7 +111,7 @@ export const useContactStats = () => {
       }
 
       const { data, error } = await supabase
-        .from('mod_comercial_contacts')
+        .from('vw_mod_comercial_contacts')
         .select('status')
         .eq('hub_company_id', companyScope.companyId)
         .eq('is_active', true);

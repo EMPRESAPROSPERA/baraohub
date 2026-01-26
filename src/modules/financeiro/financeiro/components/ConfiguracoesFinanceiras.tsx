@@ -37,50 +37,7 @@ interface ConfiguracoesFinanceirasProps {
   sisterCompanyIds?: string[];
 }
 // Interfaces ... (ChartAccountForm, CostCenterForm, etc. - Keep unchanged or use ...rest if possible, but replace needs full block usually)
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { Button } from "@/core/ui/library/button";
-import { Input } from "@/core/ui/library/input";
-import { Label } from "@/core/ui/library/label";
-import { Textarea } from "@/core/ui/library/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { Badge } from "@/core/ui/library/badge";
-import { Checkbox } from "@/core/ui/library/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { useForm } from "react-hook-form";
-import { useToast } from "@/core/ui/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
 
-import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign, AlertTriangle, Link2, CheckSquare, List } from "lucide-react";
-import { TABLES } from "@/core/utils/supabase-tables";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/core/ui/library/alert-dialog";
-import { useHasRole } from "@/modules/financeiro/financeiro/lib/users/useUserRole";
-
-interface ConfiguracoesFinanceirasProps {
-  companyId: string;
-  companyName?: string;
-  sisterCompanyIds?: string[];
-}
-// Interfaces ... (ChartAccountForm, CostCenterForm, etc. - Keep unchanged or use ...rest if possible, but replace needs full block usually)
-// To avoid strict repetition, I will focus on the Props and Component Start query logic.
-// I will start replacing from "interface ConfiguracoesFinanceirasProps" down to "const { data: bankAccounts = [] } = useQuery({ ... })".
-
-// Actually, replace_file_content works best on contiguous blocks.
-// I'll replace the Props definition and the component function start up to the queries.
 
 interface ChartAccountForm {
   code: string;
@@ -170,11 +127,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const [matrixState, setMatrixState] = useState<Set<string>>(new Set());
   const [hasChanges, setHasChanges] = useState(false);
 
-  // 🔒 Forçando filtro apenas pela empresa atual para evitar confusão no UI
-  // O usuário relatou ver dados misturados (Barao das Madeiras + Moveis), então vamos isolar o escopo.
+  // 🔒 Isolamento vs Compartilhamento
+  // Para configurações estruturais (Categorias, Subcategorias), queremos ver o Grupo todo (Shared).
+  // Para dados operacionais (Contas Bancárias), queremos ver apenas a empresa atual.
   const targetIds = companyId ? [companyId] : [];
-  // const targetIds = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId];
+  const sharedScopeIds = sisterCompanyIds && sisterCompanyIds.length > 0 
+    ? Array.from(new Set([...sisterCompanyIds, companyId])) 
+    : [companyId];
 
+  console.log('🔍 [Configuracoes] Debug Scope:', {
+    companyId,
+    sisterCompanyIds,
+    targetIds,
+    sharedScopeIds
+  });
 
 
   // Forms
@@ -191,13 +157,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   
   // Cache de nomes de empresas para exibição
   const { data: companiesMap = {} } = useQuery({
-    queryKey: ['companies-map', targetIds],
+    queryKey: ['companies-map', sharedScopeIds],
     queryFn: async () => {
       const { data } = await supabase
         .schema('core')
-        .from('core_companies')
+        .from('vw_core_companies')
         .select('id, legal_name, trade_name')
-        .in('id', targetIds);
+        .in('id', sharedScopeIds);
       
       const map: Record<string, { legal_name: string; trade_name: string }> = {};
       data?.forEach(c => {
@@ -205,7 +171,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       });
       return map;
     },
-    enabled: targetIds.length > 0
+    enabled: sharedScopeIds.length > 0
   });
 
   const { register: registerRule, handleSubmit: handleSubmitRule, reset: resetRule } = useForm<PaymentRuleForm>({
@@ -223,10 +189,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts') // View/Table in public (or properly exposed)
         .select('*')
-        .in('hub_company_id', targetIds)
+        .in('hub_company_id', sharedScopeIds) // Shared scope for Accounts too? Usually Plan of Accounts is shared.
         .order('code');
       if (error) throw error;
       return data;
@@ -238,10 +203,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['cost-centers', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .select('*')
-        .in('hub_company_id', targetIds)
+        .in('hub_company_id', sharedScopeIds) // Cost Centers might be shared
         .order('code');
       if (error) throw error;
       return data;
@@ -254,9 +218,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryFn: async () => {
       const { data, error } = await supabase
 
-        .from('monthly_targets')
+        .from('vw_mod_finance_monthly_targets')
         .select('*')
-        .in('hub_company_id', targetIds)
+        .in('hub_company_id', targetIds) // Targets are usually specific to company
         .order('year', { ascending: false })
         .order('month');
       if (error) throw error;
@@ -269,10 +233,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-methods', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods') // Uses public VIEW
         .select('*')
-        .in('hub_company_id', targetIds)
+        .in('hub_company_id', sharedScopeIds) // Payment Methods are usually standardized/shared
         .order('name');
       if (error) throw error;
       return data;
@@ -285,9 +248,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryFn: async () => {
       const { data, error } = await supabase
 
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .select('*')
-        .in('company_id', targetIds)
+        .in('company_id', targetIds) // Bank Accounts are STRICTLY specific
         .order('bank_name');
       if (error) throw error;
       return data;
@@ -299,10 +262,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-rules', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('payment_rules')
+        .from('vw_mod_finance_payment_rules') // Uses public VIEW
         .select('*')
-        .in('hub_company_id', targetIds)
+        .in('hub_company_id', sharedScopeIds) // Rules shared
         .order('installments')
         .order('days_interval');
       if (error) throw error;
@@ -315,10 +277,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-configs', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('payment_configurations')
+        .from('vw_mod_finance_payment_configurations') // Uses public VIEW
         .select('*')
-        .in('hub_company_id', targetIds);
+        .in('hub_company_id', targetIds); // Matrix config specific? Or shared? Let's keep specific config per company for now.
       if (error) throw error;
       return data;
     },
@@ -326,13 +287,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: chartCategories = [] } = useQuery({
-    queryKey: ['chart-categories', companyId],
+    queryKey: ['chart-categories', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('chart_categories')
+        .from('vw_mod_finance_chart_categories') // Uses public VIEW
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', sharedScopeIds) // Categories are SHARED
         .order('name');
       
       if (error) throw error;
@@ -342,13 +302,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: chartSubcategories = [] } = useQuery({
-    queryKey: ['chart-subcategories', companyId],
+    queryKey: ['chart-subcategories', companyId, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('chart_subcategories')
+        .from('vw_mod_finance_chart_subcategories') // Uses public VIEW
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', sharedScopeIds) // Subcategories are SHARED
         .order('name');
       if (error) throw error;
       return data as ChartSubcategory[];
@@ -407,7 +366,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: ChartAccountForm) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
@@ -425,7 +384,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: { name: string; account_type: string }) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('chart_categories')
+        .from('vw_mod_finance_chart_categories')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
@@ -440,7 +399,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('chart_categories')
+        .from('vw_mod_finance_chart_categories')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -456,7 +415,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: { name: string; category_id: string }) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('chart_subcategories')
+        .from('vw_mod_finance_chart_subcategories')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
@@ -471,7 +430,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('chart_subcategories')
+        .from('vw_mod_finance_chart_subcategories')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -487,7 +446,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: CostCenterForm) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
@@ -505,7 +464,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: MonthlyTargetForm) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('monthly_targets')
+        .from('vw_mod_finance_monthly_targets')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
@@ -518,7 +477,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Erro ao criar meta", description: error.message, variant: "destructive" });
     }
   });
-        .from('payment_methods')
+  const createPaymentMethodMutation = useMutation({
+    mutationFn: async (data: PaymentMethodForm) => {
+      const { error } = await supabase
+        .schema('mod_finance')
+        .from('vw_mod_finance_payment_methods')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
@@ -536,7 +499,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: BankAccountForm) => {
       const { error } = await supabase
 
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .insert([{ ...data, company_id: companyId, current_balance: data.initial_balance || 0 }]);
       if (error) throw error;
     },
@@ -554,7 +517,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: PaymentRuleForm) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('payment_rules')
+        .from('vw_mod_finance_payment_rules')
         .insert([{ 
           ...data,
           name: data.name, // Manual name
@@ -596,7 +559,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       // Upsert all
       const { error } = await supabase
         .schema('mod_finance')
-        .from('payment_configurations')
+        .from('vw_mod_finance_payment_configurations')
         .upsert(updates, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id' });
         
       if (error) throw error;
@@ -612,7 +575,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.schema('mod_finance').from('payment_rules').delete().eq('id', id);
+      const { error } = await supabase.schema('mod_finance').from('vw_mod_finance_payment_rules').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -627,7 +590,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .update(data)
         .eq('id', id);
       if (error) throw error;
@@ -647,7 +610,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async ({ id, data }: { id: string; data: CostCenterForm }) => {
       const { error } = await supabase
 
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .update(data)
         .eq('id', id);
       if (error) throw error;
@@ -667,7 +630,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods')
         .update(data)
         .eq('id', id);
       if (error) throw error;
@@ -687,7 +650,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .update(data)
         .eq('id', id);
       if (error) throw error;
@@ -710,7 +673,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       // Let's rely on display_name mainly.
       const { error } = await supabase
         .schema('mod_finance')
-        .from('payment_rules')
+        .from('vw_mod_finance_payment_rules')
         .update({
           ...data,
           display_name: data.display_name,
@@ -737,7 +700,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -755,7 +718,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -773,7 +736,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -792,7 +755,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       // Primeiro, remover referências da conta nos lançamentos
       const { error: updateError } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .update({ bank_account_id: null })
         .eq('bank_account_id', id);
       
@@ -801,7 +764,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       // Depois excluir a conta
       const { error } = await supabase
         .schema('mod_finance')
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .delete()
         .eq('id', id);
       
@@ -993,8 +956,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                     <Label htmlFor="name">Nome *</Label>
                     <Input {...registerAccount("name", { required: true })} placeholder="Nome da conta" />
                   </div>
-<<<<<<< HEAD
-=======
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="category_id">Categoria Padronizada *</Label>
@@ -1027,7 +988,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                     <Label htmlFor="description">Descrição</Label>
                     <Textarea {...registerAccount("description")} placeholder="Descrição da conta" />
                   </div>
->>>>>>> backup-auditoria-local
                   <div className="flex justify-end gap-2">
                     <Button type="submit" disabled={createAccountMutation.isPending}>
                       {createAccountMutation.isPending ? "Salvando..." : "Salvar"}
@@ -1040,6 +1000,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
           <div className="grid gap-3">
             {/* render */}
+            {(() => {
+              if (chartOfAccounts?.length > 0) {
+                 console.log('🔍 Debug Plano Contas:', {
+                    conta0: chartOfAccounts[0],
+                    categorias: chartCategories,
+                    match: chartCategories.find(c => c.id === chartOfAccounts[0].category_id)
+                 });
+              }
+              return null;
+            })()}
             {(!chartOfAccounts || chartOfAccounts.length === 0) && (
               <Card>
                 <CardContent className="pt-6 text-center">
@@ -1849,7 +1819,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                      editingItem?.type === 'bankAccount' ? 'Conta Bancária' : 'Item'}
             </DialogTitle>
           </DialogHeader>
-<<<<<<< HEAD
           {editingItem?.type === 'account' && (
             <form onSubmit={handleSubmitAccount(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -1876,54 +1845,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                       <SelectItem value="receita">Receita</SelectItem>
                       <SelectItem value="despesa">Despesa</SelectItem>
                       <SelectItem value="transferencia">Transferência entre Empresas</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="name">Nome *</Label>
-                <Input 
-                  {...registerAccount("name", { required: true })} 
-                  defaultValue={editingItem.name}
-                  placeholder="Nome da conta" 
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={updateAccountMutation.isPending}>
-                  {updateAccountMutation.isPending ? "Salvando..." : "Salvar"}
-                </Button>
-              </div>
-            </form>
-          )}
-=======
-          {editingItem?.type === 'account' && (
-            <form onSubmit={handleSubmitAccount(handleSubmitEdit)} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="code">Código *</Label>
-                  <Input 
-                    {...registerAccount("code", { required: true })} 
-                    defaultValue={editingItem.code}
-                    placeholder="1.1.01" 
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="account_type">Tipo *</Label>
-                  <Select 
-                    onValueChange={(value) => setAccountValue("account_type", value)}
-                    defaultValue={editingItem.account_type}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ativo">Ativo</SelectItem>
-                      <SelectItem value="passivo">Passivo</SelectItem>
-                      <SelectItem value="receita">Receita</SelectItem>
-                      <SelectItem value="despesa">Despesa</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1988,7 +1909,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
               </div>
             </form>
           )}
->>>>>>> backup-auditoria-local
           
           {editingItem?.type === 'costCenter' && (
             <form onSubmit={handleSubmitCenter(handleSubmitEdit)} className="space-y-4">

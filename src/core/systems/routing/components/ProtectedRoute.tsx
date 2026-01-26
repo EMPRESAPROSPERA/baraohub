@@ -34,7 +34,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
       try {
         // Verificar perfil do usuário
         const { data: profile, error } = await supabase
-          .from('core_profiles')
+          .from('vw_core_profiles')
           .select('status, role')
           .eq('user_id', user.id)
           .single();

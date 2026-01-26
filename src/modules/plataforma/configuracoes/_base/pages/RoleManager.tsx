@@ -41,7 +41,7 @@ export default function RoleManager() {
     queryKey: ['core_user_roles'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_user_roles')
+        .from('vw_core_user_roles')
         .select('*')
         .order('access_level', { ascending: true });
       if (error) throw error;
@@ -54,7 +54,7 @@ export default function RoleManager() {
   const updateRoleMutation = useMutation({
     mutationFn: async ({ id, permissions }: { id: string, permissions: any }) => {
       const { error } = await supabase
-        .from('core_user_roles')
+        .from('vw_core_user_roles')
         .update({ permissions })
         .eq('id', id);
       if (error) throw error;

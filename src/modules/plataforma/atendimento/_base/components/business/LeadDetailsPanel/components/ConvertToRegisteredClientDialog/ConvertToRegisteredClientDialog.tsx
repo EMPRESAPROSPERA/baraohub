@@ -74,7 +74,7 @@ export const ConvertToRegisteredClientDialog: React.FC<ConvertToRegisteredClient
 
       // 1. Criar cliente cadastrado
       const { data: newClient, error: createError } = await supabase
-        .from('clientes')
+        .from('vw_mod_crm_customers')
         .insert({
           name: formData.name,
           email: formData.email || null,

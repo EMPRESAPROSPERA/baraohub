@@ -17,7 +17,7 @@ export const useCostCenters = () => {
     queryKey: ['cost-centers'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .select('*')
         .order('name', { ascending: true })
         .range(0, 999); // Suportar até 1.000 centros de custo
@@ -40,7 +40,7 @@ export const useCreateCostCenter = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .insert([{ ...costCenter, created_by: user.id }])
         .select()
         .single();
@@ -74,7 +74,7 @@ export const useUpdateCostCenter = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<CostCenter> & { id: string }) => {
       const { data, error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .update(updates)
         .eq('id', id)
         .select()
@@ -108,7 +108,7 @@ export const useDeleteCostCenter = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .delete()
         .eq('id', id);
 

@@ -37,7 +37,7 @@ export async function getAllSupabaseCredentials(): Promise<SupabaseCredentialsFo
   // 2. Fallback: Buscar de core_settings (compatibilidade)
   try {
     const { data: customData } = await supabase
-      .from('core_settings')
+      .from('vw_core_settings')
       .select('value')
       .eq('category', 'supabase')
       .eq('key', 'supabase_config')

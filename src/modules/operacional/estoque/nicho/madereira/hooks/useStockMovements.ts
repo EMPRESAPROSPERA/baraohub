@@ -16,8 +16,8 @@ export function useStockMovements(dofLoteId?: string) {
       // Tabela correta: mod_stock.movimentacoes
       // A relação com DOF é através de mod_erp_stock_dof_cargas (dof_carga_id)
       let query = supabase
-        .schema('mod_stock')
-        .from('movimentacoes')
+        // .schema('mod_stock') - REMOVED
+        .from('vw_mod_stock_movements')
         .select(`
           *,
           product:product_id(id, name, sku),
@@ -167,7 +167,7 @@ export function useCreateStockMovement() {
 
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('user_id')
         .eq('user_id', user?.user?.id)
         .maybeSingle();

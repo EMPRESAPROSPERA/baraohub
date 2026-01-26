@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { format } from 'date-fns';
 import { MessageDTO, ConversationDTO } from "@/integrations/supabase/database-plus";
 
@@ -170,7 +171,7 @@ async function fetchMensagensData(
 ) {
   // Query para buscar mensagens da tabela chat_conversations_messages
   let query = supabase
-    .from('mod_comercial_atendimento_chat_conversations_messages')
+    .from(TABLES.CHAT_MESSAGES)
     .select(`
       id,
       message,
@@ -231,7 +232,7 @@ async function fetchConversasData(
   pageSize: number
 ) {
   let query = supabase
-    .from('mod_comercial_atendimento_chat_conversations')
+    .from(TABLES.CHAT_CONVERSATIONS)
     .select(`
       id,
       client_name,
@@ -275,7 +276,7 @@ async function fetchConversasData(
   // Buscar nomes dos vendedores em query separada para evitar ambiguidade
   const assignedIds = data?.map(item => item.assigned_to).filter(Boolean) || [];
   const { data: profiles } = assignedIds.length > 0 
-    ? await supabase.from('core_profiles').select('id, first_name, last_name').in('id', assignedIds)
+    ? await supabase.from('vw_core_profiles').select('id, first_name, last_name').in('id', assignedIds)
     : { data: [] };
 
   // Transformar dados

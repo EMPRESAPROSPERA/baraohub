@@ -61,7 +61,7 @@ const CompanyUserManager = () => {
     queryFn: async () => {
       let query = supabase
         .schema('core')
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select(`
           *,
           companies:company_id (id, name, code)
@@ -92,7 +92,7 @@ const CompanyUserManager = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .schema('core')
-        .from('core_companies')
+        .from('vw_core_companies')
         .select('*')
         .order('name');
       if (error) throw error;
@@ -105,7 +105,7 @@ const CompanyUserManager = () => {
     mutationFn: async ({ userId, updates }: { userId: string; updates: any }) => {
       const { error } = await supabase
         .schema('core')
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .update(updates)
         .eq('user_id', userId);
 

@@ -40,7 +40,7 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName, sisterCompanyId
     queryKey: ['planning-cash-entries', companyId, selectedYear, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .select('*')
         .in('hub_company_id', targetIds)
         .gte('date', `${selectedYear}-01-01`)
@@ -57,7 +57,7 @@ export const PlanejamentoFinanceiro = ({ companyId, companyName, sisterCompanyId
     queryKey: ['planning-targets', companyId, selectedYear, sisterCompanyIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('monthly_targets') // Usa nova view pública
+        .from('vw_mod_finance_monthly_targets') // Usa nova view pública
         .select('*')
         .in('hub_company_id', targetIds)
         .eq('year', parseInt(selectedYear))

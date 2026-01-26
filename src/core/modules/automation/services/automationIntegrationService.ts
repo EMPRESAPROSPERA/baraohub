@@ -176,7 +176,7 @@ export class AutomationIntegrationService {
     } else {
       await supabase
         .schema('core')
-        .from('company_n8n_integrations')
+        .from('vw_core_company_n8n_integrations')
         .update({ is_active: false });
 
       const { data, error } = await supabase

@@ -70,7 +70,7 @@ export async function initializeDynamicClient(): Promise<void> {
     
     // 2. Fallback: Buscar de core_settings (compatibilidade com sistema antigo)
     const { data, error } = await staticClient
-      .from('core_settings')
+      .from('vw_core_settings')
       .select('value')
       .eq('category', 'supabase')
       .eq('key', 'supabase_config')

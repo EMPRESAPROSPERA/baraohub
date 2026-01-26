@@ -57,7 +57,7 @@ export const useConvertLeadsToNegocios = () => {
       // Inserir negócios
       const { data: negocios, error: negociosError } = await supabase
         .schema('mod_crm')
-        .from('deals')
+        .from('vw_mod_crm_deals')
         .insert(negociosToInsert)
         .select();
 
@@ -83,7 +83,7 @@ export const useConvertLeadsToNegocios = () => {
 
         const { data: companies, error: companiesError } = await supabase
           .schema('mod_crm')
-          .from('clientes')
+          .from('vw_mod_crm_customers')
           .insert(clientsToCreate)
           .select();
 
@@ -97,7 +97,7 @@ export const useConvertLeadsToNegocios = () => {
             for (let i = 0; i < Math.min(companies.length, negocios.length); i++) {
               await supabase
                 .schema('mod_crm')
-                .from('deals')
+                .from('vw_mod_crm_deals')
                 .update({ company_id: companies[i].id })
                 .eq('id', negocios[i].id);
             }

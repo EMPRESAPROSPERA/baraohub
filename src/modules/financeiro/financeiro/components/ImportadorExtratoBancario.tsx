@@ -72,8 +72,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);
@@ -88,8 +87,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     queryKey: ['chart-accounts', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);
@@ -104,8 +102,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     queryKey: ['cost-centers', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .schema('mod_finance')
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);
@@ -333,7 +330,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           // Inserir lançamento
           const { error } = await supabase
             .schema('mod_finance')
-            .from('transactions') // ✅ CORRIGIDO: Tabela modular
+            .from('vw_mod_finance_transactions') // ✅ CORRIGIDO: Tabela modular
             .insert({
               hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
               company_id: companyId,

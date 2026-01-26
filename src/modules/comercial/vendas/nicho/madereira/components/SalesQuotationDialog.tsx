@@ -374,7 +374,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryFn: async () => {
       const { data, error } = await supabase
         .schema('mod_finance')
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods')
         .select('*')
         .eq('is_active', true);
       if (error) throw error;
@@ -388,7 +388,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       if (!userCompany) return [];
       const { data, error } = await supabase
         .schema('mod_finance')
-        .from('payment_rules')
+        .from('vw_mod_finance_payment_rules')
         .select('*')
         .eq('hub_company_id', userCompany);
       if (error) throw error;
@@ -403,7 +403,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         if (!userCompany) return [];
         const { data, error } = await supabase
           .schema('mod_finance')
-          .from('payment_configurations')
+          .from('vw_mod_finance_payment_configurations')
           .select('*')
           .eq('hub_company_id', userCompany)
           .eq('is_active', true);

@@ -28,7 +28,7 @@ export const useEnviarPropostaParaVendas = () => {
       // 1. Buscar funil "Vendas ADM" ou criar se não existir
       let { data: funnel, error: funnelError } = await supabase
         .schema('mod_crm')
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .select('*')
         .eq('name', 'Vendas ADM')
         .eq('user_id', user.id)
@@ -39,7 +39,7 @@ export const useEnviarPropostaParaVendas = () => {
         
         const { data: newFunnel, error: createFunnelError } = await supabase
           .schema('mod_crm')
-          .from('funnels')
+          .from('vw_mod_crm_funnels')
           .insert({
             name: 'Vendas ADM',
             description: 'Funil de vendas administrativo para propostas de parceiros',
@@ -64,7 +64,7 @@ export const useEnviarPropostaParaVendas = () => {
         for (const stage of defaultStages) {
           await supabase
             .schema('mod_crm')
-            .from('funnel_stages')
+            .from('vw_mod_crm_funnel_stages')
             .insert({
               funnel_id: funnel.id,
               name: stage.name,
@@ -78,7 +78,7 @@ export const useEnviarPropostaParaVendas = () => {
       // 2. Buscar primeiro estágio do funil
       const { data: stages, error: stagesError } = await supabase
         .schema('mod_crm')
-        .from('funnel_stages')
+        .from('vw_mod_crm_funnel_stages')
         .select('*')
         .eq('funnel_id', funnel.id)
         .eq('is_active', true)
@@ -92,7 +92,7 @@ export const useEnviarPropostaParaVendas = () => {
       // 3. Buscar ou criar Cliente (antigo companies)
       let { data: company, error: companyError } = await supabase
         .schema('mod_crm')
-        .from('clientes')
+        .from('vw_mod_crm_customers')
         .select('*')
         .eq('name', data.clienteNome)
         // .eq('user_id', user.id) // Removed as not in mod_crm.clientes
@@ -101,7 +101,7 @@ export const useEnviarPropostaParaVendas = () => {
       if (!company) {
         const { data: newCompany, error: createCompanyError } = await supabase
           .schema('mod_crm')
-          .from('clientes')
+          .from('vw_mod_crm_customers')
           .insert({
             name: data.clienteNome,
             email: data.clienteEmail || null,
@@ -148,7 +148,7 @@ export const useEnviarPropostaParaVendas = () => {
 
       const { data: negocio, error: negocioError } = await supabase
         .schema('mod_crm')
-        .from('deals')
+        .from('vw_mod_crm_deals')
         .insert(negocioData)
         .select()
         .single();

@@ -59,7 +59,7 @@ export const ImpersonationControls = () => {
       // Simple search query - assuming core_profiles or similar is readable by admin
       // Using a direct query because we are admin
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select(`
            user_id, 
            full_name, 

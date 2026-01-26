@@ -60,7 +60,7 @@ export const useCustomers = () => {
   // Sync em tempo real para clientes
   useRealtimeSync({
     schema: 'mod_crm',
-    table: 'clientes',
+    table: 'customers', // Fixed: table is customers, not clientes
     queryKey: ['customers', companyScope?.companyId],
     filter: companyScope?.companyId ? `hub_company_id=eq.${companyScope.companyId}` : undefined,
     enabled: !!companyScope?.companyId
@@ -80,8 +80,8 @@ export const useCustomers = () => {
       // Como a política RLS usa current_setting que pode não estar definido,
       // fazemos o filtro explícito para garantir que funcione
       const { data, error } = await supabase
-        .schema('mod_crm')
-        .from('clientes')
+        // .schema('mod_crm') - REMOVED: View is in public
+        .from('vw_mod_crm_customers')
         .select('*')
         .eq('hub_company_id', companyScope.companyId) // ✅ Filtro explícito por empresa
         .eq('is_active', true)

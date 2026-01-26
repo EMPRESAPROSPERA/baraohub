@@ -25,7 +25,7 @@ interface SyncLeadToCRMData {
 const getDefaultFunnel = async (companyId: string): Promise<string> => {
   // Tentar buscar qualquer funnel da empresa
   const { data: anyFunnel, error: anyError } = await supabase
-    .from('mod_comercial_crm_funnels')
+    .from('vw_mod_comercial_crm_funnels')
     .select('id')
     .eq('hub_company_id', companyId)
     .limit(1)
@@ -37,7 +37,7 @@ const getDefaultFunnel = async (companyId: string): Promise<string> => {
 
   // Se não existir nenhum funnel, criar um padrão
   const { data: newFunnel, error: createError } = await supabase
-    .from('mod_comercial_crm_funnels')
+    .from('vw_mod_comercial_crm_funnels')
     .insert({
       name: 'Funil Padrão',
       description: 'Funil padrão criado automaticamente',
@@ -119,7 +119,7 @@ export const useSyncLeadToCRM = () => {
 
       // Criar deal no CRM
       const { data: deal, error } = await supabase
-        .from('mod_comercial_crm_deals')
+        .from('vw_mod_comercial_crm_deals')
         .insert({
           title: leadData.name,
           description: leadData.notes || null,

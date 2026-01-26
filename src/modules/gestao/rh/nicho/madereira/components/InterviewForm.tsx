@@ -58,7 +58,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       if (!companyId) return [];
       
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('id, first_name, last_name, role, email')
         .in('role', ['admin', 'manager', 'superadmin']);
       

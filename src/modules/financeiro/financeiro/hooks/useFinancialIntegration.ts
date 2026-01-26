@@ -25,8 +25,7 @@ export const useFinancialIntegration = () => {
     }) => {
       // Create revenue entry
       const { data: cashEntry, error } = await supabase
-        .schema('mod_finance')
-        .from(TABLES.FINANCIAL_TRANSACTIONS)
+        .from(TABLES.FINANCIAL_TRANSACTIONS) // Public View
         .insert([{
           hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
           company_id: companyId, // ✅ Mantido para compatibilidade
@@ -88,7 +87,6 @@ export const useFinancialIntegration = () => {
       supplierId?: string;
     }) => {
       const { data: cashEntry, error } = await supabase
-        .schema('mod_finance')
         .from(TABLES.FINANCIAL_TRANSACTIONS)
         .insert([{
           hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS

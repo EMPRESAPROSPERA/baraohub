@@ -23,7 +23,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
     queryFn: async () => {
       const { data, error } = await supabase
         .schema('mod_finance')
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods')
         .select('*')
         .eq('is_active', true)
         .order('name');
@@ -40,7 +40,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
       if (!companyId) return [];
       const { data, error } = await supabase
         .schema('mod_finance')
-        .from('payment_rules')
+        .from('vw_mod_finance_payment_rules')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('name');
@@ -58,7 +58,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
       if (!companyId) return [];
       const { data, error } = await supabase
         .schema('mod_finance')
-        .from('payment_configurations')
+        .from('vw_mod_finance_payment_configurations')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);

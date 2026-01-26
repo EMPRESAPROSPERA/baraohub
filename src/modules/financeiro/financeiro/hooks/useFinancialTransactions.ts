@@ -34,7 +34,7 @@ export const useFinancialTransactions = (startDate?: string, endDate?: string) =
     queryKey: ['financial-transactions', startDate, endDate],
     queryFn: async () => {
       let query = supabase
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .select(`
           *,
           financial_categories:chart_of_accounts (id, name, type),
@@ -69,7 +69,7 @@ export const useCreateFinancialTransaction = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .insert([{ ...transaction, user_id: user.id }])
         .select()
         .single();
@@ -102,7 +102,7 @@ export const useUpdateFinancialTransaction = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<FinancialTransaction> & { id: string }) => {
       const { data, error } = await supabase
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .update(updates)
         .eq('id', id)
         .select()
@@ -132,7 +132,7 @@ export const useDeleteFinancialTransaction = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .delete()
         .eq('id', id);
 

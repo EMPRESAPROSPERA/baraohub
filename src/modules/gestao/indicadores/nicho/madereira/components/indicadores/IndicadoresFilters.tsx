@@ -26,7 +26,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
     queryKey: ['users-for-indicators'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('id, first_name, last_name, role')
         .in('role', ['vendedor', 'admin', 'supervisor'])
         .eq('is_active', true)

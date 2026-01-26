@@ -71,7 +71,7 @@ export const useRecentChanges = (limit: number = 50) => {
         const userIds = [...new Set([...data.map(h => h.user_id), ...data.map(h => h.changed_by)].filter(Boolean))];
         
         const { data: profiles } = await supabase
-          .from('core_profiles')
+          .from('vw_core_profiles')
           .select('id, first_name, last_name, email')
           .in('id', userIds);
         

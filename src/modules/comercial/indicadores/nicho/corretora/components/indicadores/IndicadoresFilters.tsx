@@ -37,7 +37,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
       if (!currentCompanyId) return [];
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from('vw_core_profiles')
         .select('id, first_name, last_name, role')
         .in('role', ['vendedor', 'admin', 'supervisor'])
         .eq('is_active', true)

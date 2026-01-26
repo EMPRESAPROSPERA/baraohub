@@ -47,7 +47,7 @@ async function getLevelsFromDB(): Promise<any[]> {
 
   try {
     const { data, error } = await supabase
-      .from('core_access_levels')
+      .from('vw_core_access_levels')
       .select('*')
       .order('id', { ascending: true });
 

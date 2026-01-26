@@ -29,7 +29,7 @@ export const useCostCenters = () => {
       if (!companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('name', { ascending: true });
@@ -53,7 +53,7 @@ export const useCreateCostCenter = () => {
       if (!user || !companyId) throw new Error('Usuário ou empresa não identificado');
 
       const { data, error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .insert([{ 
           ...costCenter, 
           user_id: user.id,

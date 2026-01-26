@@ -88,6 +88,20 @@ export const useCompanyScope = () => {
     };
     
     initSync();
+
+    // Listen for cross-component updates
+    const handleCompanyChange = (e: CustomEvent<{ companyId: string }>) => {
+      console.log('[useCompanyScope] 🔄 Received external company switch:', e.detail.companyId);
+      setOverrideCompanyId(e.detail.companyId);
+      const code = localStorage.getItem("currentCompanyCode");
+      if (code) setOverrideCompanyCode(code);
+    };
+
+    window.addEventListener('companyChanged', handleCompanyChange as EventListener);
+    
+    return () => {
+      window.removeEventListener('companyChanged', handleCompanyChange as EventListener);
+    };
   }, []);
 
   // 1. QUERY REAL USER (Security Source of Truth)
@@ -98,7 +112,7 @@ export const useCompanyScope = () => {
       if (!user.user) throw new Error("No authenticated user");
 
       const { data: profile } = await supabase
-        .from("core_profiles")
+        .from(TABLES.PROFILES) // ✅ Updated to use View
         .select("role")
         .eq("user_id", user.user.id)
         .maybeSingle();
@@ -160,7 +174,7 @@ export const useCompanyScope = () => {
       if (!userId) throw new Error("No user");
 
       const { data: profile } = await supabase
-        .from("core_profiles")
+        .from(TABLES.PROFILES) // ✅ Updated to View
         .select("user_id, role, status")
         .eq("user_id", userId)
         .maybeSingle();
@@ -168,8 +182,10 @@ export const useCompanyScope = () => {
       // Buscar empresas normais
       const { data: myCompanies } = await supabase.rpc("get_user_accessible_companies");
       
-      const { data: defaultId } = await supabase.rpc('get_current_user_company_id');
-      const { data: defaultCode } = await supabase.rpc('get_current_user_company_code');
+      // ✅ OTIMIZAÇÃO: Usar o flag is_default retornado pela RPC ao invés de chamadas extras
+      const defaultCompany = (myCompanies || []).find((c: any) => c.is_default);
+      const defaultId = defaultCompany?.id || null;
+      const defaultCode = defaultCompany?.code || null;
 
       return {
         userId: userId,

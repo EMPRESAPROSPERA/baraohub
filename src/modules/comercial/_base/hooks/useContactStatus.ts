@@ -39,7 +39,7 @@ export const useUpdateContactStatus = () => {
       }
 
       const { data, error } = await supabase
-        .from('mod_comercial_contacts')
+        .from('vw_mod_comercial_contacts')
         .update(updateData)
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId)
@@ -97,7 +97,7 @@ export const useBulkUpdateContactStatus = () => {
       }
 
       const { data, error } = await supabase
-        .from('mod_comercial_contacts')
+        .from('vw_mod_comercial_contacts')
         .update(updateData)
         .in('id', contactIds)
         .eq('hub_company_id', companyScope.companyId)

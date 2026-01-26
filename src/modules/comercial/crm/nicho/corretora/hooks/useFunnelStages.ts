@@ -25,7 +25,7 @@ export const useFunnelStages = (funnelId: string) => {
       if (!funnelId) return [];
       
       const { data, error } = await supabase
-        .from('funnel_stages')
+        .from('vw_mod_crm_funnel_stages')
         .select('*')
         .eq('funnel_id', funnelId)
         .order('position');
@@ -44,7 +44,7 @@ export const useCreateFunnelStage = () => {
   return useMutation({
     mutationFn: async (stage: Omit<FunnelStage, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('funnel_stages')
+        .from('vw_mod_crm_funnel_stages')
         .insert(stage)
         .select()
         .single();
@@ -76,7 +76,7 @@ export const useUpdateFunnelStage = () => {
   return useMutation({
     mutationFn: async ({ id, funnel_id, ...updates }: Partial<FunnelStage> & { id: string; funnel_id: string }) => {
       const { data, error } = await supabase
-        .from('funnel_stages')
+        .from('vw_mod_crm_funnel_stages')
         .update(updates)
         .eq('id', id)
         .select()
@@ -109,7 +109,7 @@ export const useDeleteFunnelStage = () => {
   return useMutation({
     mutationFn: async ({ id, funnel_id }: { id: string; funnel_id: string }) => {
       const { error } = await supabase
-        .from('funnel_stages')
+        .from('vw_mod_crm_funnel_stages')
         .delete()
         .eq('id', id);
 
@@ -140,7 +140,7 @@ export const useReorderFunnelStages = () => {
     mutationFn: async ({ funnel_id, stageOrders }: { funnel_id: string; stageOrders: Record<string, number> }) => {
       const promises = Object.entries(stageOrders).map(([id, position]) =>
         supabase
-          .from('funnel_stages')
+          .from('vw_mod_crm_funnel_stages')
           .update({ position })
           .eq('id', id)
       );

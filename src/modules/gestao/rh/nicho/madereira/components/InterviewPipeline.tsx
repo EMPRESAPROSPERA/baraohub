@@ -119,7 +119,7 @@ export const InterviewPipeline = () => {
 
       // ✅ core_profiles é global, só filtrar por role
       const { data, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('user_id, first_name, last_name, email')
         .neq('role', 'colaborador');
 

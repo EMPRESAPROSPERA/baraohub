@@ -77,7 +77,7 @@ export const integracoesSettingsConfig: SettingsPageConfig[] = [
           if (!user) return false;
           
           const { data: profile } = await supabase
-            .from('core_profiles')
+            .from('vw_core_profiles')
             .select('company_id')
             .eq('user_id', user.id)
             .maybeSingle();

@@ -147,7 +147,7 @@ const CompanyManagementPage: React.FC = () => {
     
     try {
       const { error } = await supabase
-        .from('core_hub_companies')
+        .from('vw_core_hub_companies')
         .delete()
         .eq('id', deleteDialog.id);
 

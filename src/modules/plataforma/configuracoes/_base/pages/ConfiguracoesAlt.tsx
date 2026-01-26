@@ -104,7 +104,7 @@ const Configuracoes = () => {
       
       const { data: profile, error } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .select(`
           *,
           companies:company_id (id, name, code)
@@ -144,7 +144,7 @@ const Configuracoes = () => {
     queryFn: async () => {
       let query = supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .select(`
           *,
           companies:company_id (id, name, code)
@@ -199,7 +199,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .update({
           name: data.name,
           email: data.email
@@ -234,7 +234,7 @@ const Configuracoes = () => {
       
       const { error } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .update(updateData)
         .eq('user_id', userId);
 
@@ -293,7 +293,7 @@ const Configuracoes = () => {
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
       const { error } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .update({ status })
         .eq('user_id', userId);
 
@@ -358,7 +358,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
@@ -395,7 +395,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
@@ -462,7 +462,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -498,7 +498,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -530,7 +530,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();
@@ -567,7 +567,7 @@ const Configuracoes = () => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .select('company_id')
         .eq('user_id', user.user?.id)
         .single();

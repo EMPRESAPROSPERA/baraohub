@@ -52,7 +52,7 @@ export const useMarketingCampaigns = (filters?: CampaignFilters) => {
     queryKey: ['marketing-campaigns', filters],
     queryFn: async () => {
       let query = supabase
-        .from('mod_marketing_campaigns')
+        .from('vw_mod_marketing_campaigns') // View
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -84,7 +84,7 @@ export const useCampaignInsights = (campaignId?: string, dateRange?: { start: st
     queryKey: ['campaign-insights', campaignId, dateRange],
     queryFn: async () => {
       let query = supabase
-        .from('mod_marketing_ad_metrics')
+        .from('vw_mod_marketing_ad_metrics') // View
         .select('*')
         .order('date', { ascending: false });
 
@@ -141,7 +141,8 @@ export const useCreateMarketingCampaign = () => {
 
       // Mapear campos do formulário para a estrutura real da tabela
       const { data, error } = await supabase
-        .from('mod_marketing_campaigns')
+        .schema('mod_marketing') // Explicit schema for WRITE
+        .from('campaigns')
         .insert([{ 
           company_id: companyId,
           hub_company_id: companyId, // ✅ Adicionar hub_company_id (padrão multi-tenant)

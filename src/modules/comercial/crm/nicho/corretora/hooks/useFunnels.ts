@@ -29,7 +29,7 @@ export const useFunnels = () => {
     queryKey: ['funnels', companyId],
     queryFn: async () => {
       let query = supabase
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .select('*');
 
       // Filtrar por empresa se disponível
@@ -60,7 +60,7 @@ export const useCreateFunnel = () => {
       };
 
       const { data, error } = await supabase
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .insert(funnelData)
         .select()
         .single();
@@ -93,7 +93,7 @@ export const useUpdateFunnel = () => {
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<Funnel> & { id: string }) => {
       const { data, error } = await supabase
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .update(updates)
         .eq('id', id)
         .select()
@@ -127,7 +127,7 @@ export const useDeleteFunnel = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .delete()
         .eq('id', id);
 
@@ -158,7 +158,7 @@ export const useFunnelWithStages = (funnelId: string) => {
       if (!funnelId) return null;
 
       const { data: funnel, error: funnelError } = await supabase
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .select('*')
         .eq('id', funnelId)
         .single();
@@ -166,7 +166,7 @@ export const useFunnelWithStages = (funnelId: string) => {
       if (funnelError) throw funnelError;
 
       const { data: stages, error: stagesError } = await supabase
-        .from('funnel_stages')
+        .from('vw_mod_crm_funnel_stages')
         .select('*')
         .eq('funnel_id', funnelId)
         .order('position');

@@ -11,7 +11,7 @@ export const useUserCompany = () => {
       }
 
       const { data: profile, error } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .select('user_id, role, status')
         .eq('user_id', user.user.id)
         .maybeSingle();

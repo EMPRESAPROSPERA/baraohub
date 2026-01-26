@@ -417,7 +417,7 @@ export function useCreateDofLote(companyId: string) {
         let profile = null;
         if (user?.user?.id) {
           const { data: profileData, error: profileError } = await supabase
-            .from('core_profiles')
+            .from('vw_core_profiles')
             .select('user_id')
             .eq('user_id', user.user.id)
             .maybeSingle();

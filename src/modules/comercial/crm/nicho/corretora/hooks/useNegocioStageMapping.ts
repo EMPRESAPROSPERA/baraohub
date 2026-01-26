@@ -48,7 +48,7 @@ export const useNegocioStageMapping = (funnelId: string) => {
 
       // Buscar estágios do funil
       const { data: stages, error: stagesError } = await supabase
-        .from('funnel_stages')
+        .from('vw_mod_crm_funnel_stages')
         .select('id, name')
         .eq('funnel_id', funnelId)
         .order('position');

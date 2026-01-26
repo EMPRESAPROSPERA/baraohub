@@ -51,7 +51,7 @@ export const DREProjetada = ({ sisterCompanyIds }: DREProjetadaProps) => {
 
       const { data: receitas } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .select('amount, date')
         .in('hub_company_id', targetIds)
         .in('type', ['in', 'receita'])
@@ -60,7 +60,7 @@ export const DREProjetada = ({ sisterCompanyIds }: DREProjetadaProps) => {
 
       const { data: despesas } = await supabase
         .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions')
         .select('amount, date')
         .in('hub_company_id', targetIds)
         .in('type', ['out', 'despesa'])

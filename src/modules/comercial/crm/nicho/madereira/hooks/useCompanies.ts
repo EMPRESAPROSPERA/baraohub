@@ -30,8 +30,8 @@ export const useCompanies = () => {
       }
 
       const { data, error } = await supabase
-        .schema('mod_crm')
-        .from('clientes')
+        // .schema('mod_crm') - REMOVED
+        .from('vw_mod_crm_customers')
         .select('*')
         .eq('customer_type', 'business') // Assuming we only want companies here?
         // .eq('hub_company_id', companyScope.companyId) // hub_company_id might not exist in mod_crm.clientes yet? Removing for safety or replacing?

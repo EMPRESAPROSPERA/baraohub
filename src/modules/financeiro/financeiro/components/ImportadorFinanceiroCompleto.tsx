@@ -214,7 +214,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
     try {
       // Buscar plano de contas - ✅ CORRIGIDO: usa hub_company_id
       const { data: accounts } = await supabase
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .select('*')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);
@@ -234,7 +234,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
       // Buscar conta padrão do centro de custo - ✅ CORRIGIDO: usa hub_company_id
       const { data: costCenters } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .select('id')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -244,7 +244,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
       // Buscar forma de pagamento padrão - ✅ CORRIGIDO: usa hub_company_id
       const { data: paymentMethods } = await supabase
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods')
         .select('id')
         .eq('hub_company_id', companyId)
         .limit(1);
@@ -326,7 +326,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
 
           // Inserir lançamento com type padronizado para "despesa"
           const { error } = await supabase
-        .from('transactions') // ✅ CORRIGIDO: Tabela modular
+        .from('vw_mod_finance_transactions') // ✅ CORRIGIDO: Tabela modular
             .insert({
               hub_company_id: companyId, // ✅ CORRIGIDO: Campo obrigatório para RLS
               company_id: companyId,

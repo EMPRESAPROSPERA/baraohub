@@ -113,7 +113,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     
     // Carregar contas bancárias - ✅ CORRIGIDO: usa company_id
     const { data: banks } = await supabase
-      .from('bank_accounts')
+      .from('vw_mod_finance_bank_accounts')
       .select('*')
       .eq('company_id', companyId)
       .eq('is_active', true);
@@ -121,7 +121,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
 
     // Carregar plano de contas - ✅ CORRIGIDO: usa company_id
     const { data: accounts } = await supabase
-      .from('chart_of_accounts')
+      .from('vw_mod_finance_chart_of_accounts')
       .select('*')
       .eq('company_id', companyId)
       .eq('is_active', true);
@@ -129,7 +129,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
 
     // Carregar formas de pagamento - ✅ CORRIGIDO: usa company_id
     const { data: methods } = await supabase
-      .from('payment_methods')
+      .from('vw_mod_finance_payment_methods')
       .select('*')
       .eq('company_id', companyId)
       .eq('is_active', true);

@@ -46,8 +46,7 @@ export const useFinancialMetrics = (
       // Since this is a refactor, best to rely on passed companyId.
       
       let transactionsQuery = supabase
-        .schema('mod_finance')
-        .from('transactions')
+        .from('vw_mod_finance_transactions') // Public View/Table
         .select(`
           *,
           chart_of_accounts (name, type)
@@ -71,8 +70,8 @@ export const useFinancialMetrics = (
 
       // Buscar negócios ganhos no período (mod_crm.quotes)
       let quotesQuery = supabase
-        .schema('mod_crm')
-        .from('quotes')
+        // .schema('mod_crm') - REMOVED
+        .from('vw_mod_crm_quotes')
         .select('id, amount_total, sale_date, status')
         .eq('status', 'won') // Or applicable won status
         .gte('sale_date', format(start, 'yyyy-MM-dd'))

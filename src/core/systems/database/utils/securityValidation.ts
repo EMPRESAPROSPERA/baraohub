@@ -158,7 +158,7 @@ export async function validateSuperAdmins(): Promise<{
 }> {
   try {
     const { count } = await supabase
-      .from('core_profiles')
+      .from('vw_core_profiles')
       .select('*', { count: 'exact', head: true })
       .eq('role', 'superadmin');
 

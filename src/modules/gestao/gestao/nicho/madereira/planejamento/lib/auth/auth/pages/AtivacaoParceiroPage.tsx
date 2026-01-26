@@ -127,7 +127,7 @@ export const AtivacaoParceiro: React.FC = () => {
 
       // 3. Atualizar o perfil com role correto
       const { error: profileError } = await supabase
-        .from('core_profiles')
+        .from('vw_core_profiles')
         .update({
           role: 'parceiro' as any,
           status: 'approved',

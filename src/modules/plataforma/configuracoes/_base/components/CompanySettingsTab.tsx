@@ -27,7 +27,7 @@ export const CompanySettingsTab = () => {
       
       const { data, error } = await supabase
         .schema('core')
-        .from('profiles')
+        .from('vw_core_profiles')
         .select(`
           *,
           companies:company_id (name, code)

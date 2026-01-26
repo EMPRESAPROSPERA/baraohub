@@ -19,7 +19,7 @@ export const useFinancialCategories = (type?: 'receita' | 'despesa') => {
     queryKey: ['financial-categories', type],
     queryFn: async () => {
       let query = supabase
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .select('*')
         .order('name', { ascending: true })
         .range(0, 999); // Suportar até 1.000 categorias
@@ -44,7 +44,7 @@ export const useCreateFinancialCategory = () => {
   return useMutation({
     mutationFn: async (category: Omit<FinancialCategory, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .insert([category])
         .select()
         .single();

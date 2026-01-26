@@ -94,7 +94,7 @@ const Financeiro = () => {
       
       // ? NOTA: chart_of_accounts usa company_id (tabela de configura��o, n�o multi-tenant ainda)
       const { data, error } = await supabase
-        .from('chart_of_accounts')
+        .from('vw_mod_finance_chart_of_accounts')
         .select('*')
         .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -121,7 +121,7 @@ const Financeiro = () => {
       
       // ? NOTA: cost_centers usa company_id (tabela de configura��o)
       const { data, error } = await supabase
-        .from('cost_centers')
+        .from('vw_mod_finance_cost_centers')
         .select('*')
         .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -148,7 +148,7 @@ const Financeiro = () => {
       
       // ? NOTA: payment_methods usa company_id (tabela de configura��o)
       const { data, error } = await supabase
-        .from('payment_methods')
+        .from('vw_mod_finance_payment_methods')
         .select('*')
         .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -176,7 +176,7 @@ const Financeiro = () => {
       // ? NOTA: bank_accounts usa company_id (tabela de configura��o)
       const { data, error } = await supabase
         .schema('mod_finance')
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .select('*')
         .eq('company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -425,7 +425,7 @@ const Financeiro = () => {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('bank_accounts')
+        .from('vw_mod_finance_bank_accounts')
         .insert([{
           ...data,
           company_id: effectiveCompanyId,

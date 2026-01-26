@@ -44,7 +44,7 @@ class EvolutionAPIService {
   private async loadConfigFromDatabase() {
     try {
       const { data } = await supabase
-        .from('core_settings')
+        .from('vw_core_settings')
         .select('key, value')
         .eq('key', 'evolution_api_config')
         .maybeSingle();

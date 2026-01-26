@@ -20,7 +20,7 @@ export function useDefaultTemplates() {
             if (!companyData?.companyId) return {};
 
             const { data, error } = await supabase
-                .from('core_settings')
+                .from('vw_core_settings')
                 .select('value')
                 .eq('key', SETTINGS_KEY)
                 .maybeSingle();
@@ -40,7 +40,7 @@ export function useDefaultTemplates() {
 
             // Fetch current settings first
             const { data: existing } = await supabase
-                .from('core_settings')
+                .from('vw_core_settings')
                 .select('value')
                 .eq('key', SETTINGS_KEY)
                 .maybeSingle();
@@ -57,7 +57,7 @@ export function useDefaultTemplates() {
             allDefaults[companyData.companyId] = companyDefaults;
 
             const { error } = await supabase
-                .from('core_settings')
+                .from('vw_core_settings')
                 .upsert({
                     key: SETTINGS_KEY,
                     value: allDefaults,

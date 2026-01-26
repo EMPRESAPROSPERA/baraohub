@@ -25,7 +25,7 @@ const supabaseConfig: DatabaseConfig = {
   testConnection: async (credentials) => {
     try {
       // Testar conexão com Supabase
-      const { error } = await supabase.from('core_profiles').select('count').limit(1);
+      const { error } = await supabase.from('vw_core_profiles').select('count').limit(1);
       
       if (error && error.code !== 'PGRST116') { // PGRST116 = sem resultados (ok)
         throw error;

@@ -33,7 +33,7 @@ export const useUpdateLead = () => {
       });
 
       const { data, error } = await supabase
-        .from('mod_comercial_crm_deals')
+        .from('vw_mod_comercial_crm_deals')
         .update({
           ...updates,
           updated_at: new Date().toISOString()

@@ -46,7 +46,7 @@ export const useDashboardMetrics = () => {
 
       // Buscar funis
       const { data: funnels, error: funnelsError } = await supabase
-        .from('funnels')
+        .from('vw_mod_crm_funnels')
         .select('id, is_active')
         .eq('hub_company_id', companyId);
 
