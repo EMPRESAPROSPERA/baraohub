@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/core/ui/library/select';
 import { useCreateContact, type ContactStatus } from '@/modules/comercial/_base/hooks';
+import { useCRMPriorities } from '@/modules/comercial/_base/hooks/useCRMDomain';
 import { Loader2, User, DollarSign } from 'lucide-react';
 
 interface CreateContactModalProps {
@@ -39,13 +40,14 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
   onOpenChange,
 }) => {
   const createContact = useCreateContact();
+  const { data: priorities, isLoading: isLoadingPriorities } = useCRMPriorities();
   
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
     status: columnId as ContactStatus,
-    priority: 'medium' as 'low' | 'medium' | 'high',
+    priority: '',
     interest: '',
     budget_range: '',
     estimated_value: '',
@@ -60,14 +62,14 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
         email: '',
         phone: '',
         status: columnId as ContactStatus,
-        priority: 'medium',
+        priority: priorities?.[0]?.code || 'medium',
         interest: '',
         budget_range: '',
         estimated_value: '',
         notes: '',
       });
     }
-  }, [open, columnId]);
+  }, [open, columnId, priorities]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +84,7 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
         email: formData.email?.trim() || undefined,
         phone: formData.phone?.trim() || undefined,
         status: formData.status,
-        priority: formData.priority,
+        priority: formData.priority as any,
         interest: formData.interest?.trim() || undefined,
         budget_range: formData.budget_range?.trim() || undefined,
         estimated_value: formData.estimated_value ? Number(formData.estimated_value) : undefined,
@@ -223,19 +225,22 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
                 <Label htmlFor="priority">
                   Prioridade
                 </Label>
-                <Select
-                  value={formData.priority}
-                  onValueChange={(value) => handleChange('priority', value)}
-                >
-                  <SelectTrigger id="priority">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Baixa</SelectItem>
-                    <SelectItem value="medium">Média</SelectItem>
-                    <SelectItem value="high">Alta</SelectItem>
-                  </SelectContent>
-                </Select>
+                  <Select
+                    value={formData.priority}
+                    onValueChange={(value) => handleChange('priority', value)}
+                    disabled={isLoadingPriorities}
+                  >
+                    <SelectTrigger id="priority">
+                      <SelectValue placeholder={isLoadingPriorities ? "Carregando..." : "Selecione"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {priorities?.map((p) => (
+                        <SelectItem key={p.id} value={p.code}>
+                          {p.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
               </div>
 
               {/* Interesse */}

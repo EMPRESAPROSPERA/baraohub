@@ -45,6 +45,8 @@ export const TABLES = {
   CRM_PROPOSALS: 'vw_mod_crm_proposals',
   CRM_QUOTE_ITEMS: 'vw_mod_crm_quote_items',
   CRM_DEALS: 'vw_mod_comercial_crm_deals',
+  CRM_PRIORITIES: 'vw_mod_crm_priorities',
+  CRM_LEAD_SOURCES: 'vw_mod_crm_lead_sources',
   
   // Aliases Legados (Manter para compatibilidade durante refatoração)
   CLIENTES: 'vw_mod_crm_customers',
@@ -102,6 +104,8 @@ export const TABLES = {
   FINANCE_MONTHLY_TARGETS: 'vw_mod_finance_monthly_targets',
   BANK_ACCOUNTS: 'vw_mod_finance_bank_accounts',
   QUOTES: 'vw_mod_crm_quotes',
+  FINANCE_ACCOUNT_TYPES: 'vw_mod_finance_account_types',
+  FINANCE_TRANSACTION_STATUSES: 'vw_mod_finance_transaction_statuses',
   
   // ============================================================================
   // AUTOMATION & ATTENDANCE (Views)
@@ -127,6 +131,7 @@ export const TABLES = {
   // MARKETING (Views)
   // ============================================================================
   CAMPAIGNS: 'vw_mod_marketing_campaigns',
+  MARKETING_CHANNELS: 'vw_mod_marketing_channels',
   
   // ============================================================================
   // COMPRAS & SUPRIMENTOS (Views)

@@ -41,6 +41,7 @@ import { DREProjetada } from "@/modules/financeiro/financeiro/components/DREProj
 import { FluxoCaixaVisualizado } from "@/modules/financeiro/financeiro/components/FluxoCaixaVisualizado";
 import { ImportadorFinanceiroCompleto } from "@/modules/financeiro/financeiro/components/ImportadorFinanceiroCompleto";
 import { useHasRole } from "@/modules/financeiro/financeiro/lib/users/useUserRole";
+import { useFinanceAccountTypes, useFinanceTransactionStatuses } from "@/modules/financeiro/financeiro/hooks/useFinanceDomain";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -52,7 +53,7 @@ interface CashEntryForm {
   description?: string;
   date: string;
   payment_date?: string;
-  status: "pendente" | "pago" | "cancelado";
+  status: string;
   document_number?: string;
   customer_supplier_id?: string;
   installments?: number;
@@ -62,7 +63,7 @@ interface CashEntryForm {
 interface BankAccountForm {
   bank_name: string;
   account_number: string;
-  account_type: "corrente" | "poupanca" | "investimento";
+  account_type: string;
   initial_balance: number;
   bank_code?: string;
   agency?: string;
@@ -113,6 +114,10 @@ interface BankAccountForm {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [keepValues, setKeepValues] = useState(false);
+  
+  // Hooks de Domínio (Enterprise)
+  const { data: dynamicAccountTypes, isLoading: isLoadingAccountTypes } = useFinanceAccountTypes();
+  const { data: dynamicStatuses, isLoading: isLoadingStatuses } = useFinanceTransactionStatuses();
   
   // States para filtros
   const [searchQuery, setSearchQuery] = useState("");
@@ -1037,14 +1042,16 @@ interface BankAccountForm {
                 <div className="grid grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="status">Status *</Label>
-                    <Select onValueChange={(value) => setValue("status", value as "pendente" | "pago" | "cancelado")} value={watch("status")}>
+                    <Select onValueChange={(value) => setValue("status", value as any)} value={watch("status")}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
+                        <SelectValue placeholder={isLoadingStatuses ? "Carregando..." : "Selecione"} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="pendente">⏳ Pendente</SelectItem>
-                        <SelectItem value="pago">✓ Pago</SelectItem>
-                        <SelectItem value="cancelado">✗ Cancelado</SelectItem>
+                        {dynamicStatuses?.map((s) => (
+                          <SelectItem key={s.id} value={s.code}>
+                            {s.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1145,9 +1152,11 @@ interface BankAccountForm {
                             <SelectValue placeholder="Selecione" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="corrente">Conta Corrente</SelectItem>
-                            <SelectItem value="poupanca">Poupança</SelectItem>
-                            <SelectItem value="investimento">Investimento</SelectItem>
+                            {dynamicAccountTypes?.map((t) => (
+                              <SelectItem key={t.id} value={t.code}>
+                                {t.label}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       )}
@@ -1355,14 +1364,16 @@ interface BankAccountForm {
                     <SelectTrigger className="w-[140px] bg-background">
                       <div className="flex items-center gap-2">
                         <Filter className="h-3.5 w-3.5 text-muted-foreground" />
-                        <SelectValue placeholder="Status" />
+                        <SelectValue placeholder={isLoadingStatuses ? "Carregando..." : "Status"} />
                       </div>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todos Status</SelectItem>
-                      <SelectItem value="pago">✓ Pago</SelectItem>
-                      <SelectItem value="pendente">⏳ Pendente</SelectItem>
-                      <SelectItem value="cancelado">✗ Cancelado</SelectItem>
+                      {dynamicStatuses?.map((s) => (
+                        <SelectItem key={s.id} value={s.code}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
 

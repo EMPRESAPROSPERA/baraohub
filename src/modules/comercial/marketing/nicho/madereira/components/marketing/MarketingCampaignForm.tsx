@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { useCreateMarketingCampaign } from '../../hooks/useMarketingCampaignsOptimized';
 import { useCostCenters } from '@/modules/financeiro/financeiro/hooks/useCostCenters';
+import { useMarketingChannels } from '../../hooks/useMarketingDomain';
 
 interface MarketingCampaignFormProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const MarketingCampaignForm: React.FC<MarketingCampaignFormProps> = ({ is
 
   const createCampaign = useCreateMarketingCampaign();
   const { data: costCenters } = useCostCenters();
+  const { data: channels, isLoading: isLoadingChannels } = useMarketingChannels();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +35,7 @@ export const MarketingCampaignForm: React.FC<MarketingCampaignFormProps> = ({ is
     try {
       await createCampaign.mutateAsync({
         name: formData.name,
-        channel: formData.channel as 'meta' | 'google' | 'organico',
+        channel: formData.channel as any,
         investment: parseFloat(formData.investment) || 0,
         lead_goal: parseInt(formData.lead_goal) || 0,
         start_date: formData.start_date || undefined,
@@ -82,15 +84,21 @@ export const MarketingCampaignForm: React.FC<MarketingCampaignFormProps> = ({ is
 
           <div className="space-y-2">
             <Label htmlFor="channel">Canal</Label>
-            <Select value={formData.channel || 'none'} onValueChange={(value) => handleInputChange('channel', value === 'none' ? '' : value)}>
+            <Select 
+              value={formData.channel || 'none'} 
+              onValueChange={(value) => handleInputChange('channel', value === 'none' ? '' : value)}
+              disabled={isLoadingChannels}
+            >
               <SelectTrigger>
-                <SelectValue placeholder="Selecione o canal" />
+                <SelectValue placeholder={isLoadingChannels ? "Carregando canais..." : "Selecione o canal"} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none" disabled>Selecione o canal</SelectItem>
-                <SelectItem value="meta">Meta (Facebook/Instagram)</SelectItem>
-                <SelectItem value="google">Google Ads</SelectItem>
-                <SelectItem value="organico">Orgânico</SelectItem>
+                {channels?.map((c) => (
+                  <SelectItem key={c.id} value={c.code}>
+                    {c.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
