@@ -230,6 +230,20 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     discount: 0
   });
 
+  // NEW: Reset Wizards and Queries on Company Switch
+  useEffect(() => {
+    if (userCompany) {
+      console.log('[SalesQuotationDialog] 🏢 Context switch detected! Company:', userCompany);
+      queryClient.invalidateQueries({ queryKey: ['products', userCompany] });
+      queryClient.invalidateQueries({ queryKey: ['customers', userCompany] });
+      // Reset Wizard
+      if (!quotationToEdit) {
+        setCurrentStep(1);
+        setItems([]);
+      }
+    }
+  }, [userCompany, queryClient, quotationToEdit]);
+
   /* -------------------------------------------------------------------------- */
   /*                                RESERVE LOGIC                               */
   /* -------------------------------------------------------------------------- */
@@ -505,7 +519,12 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           const to = from + ITEMS_PER_PAGE_QUERY - 1;
 
           // 1. Fetch Products (Raw)
-          console.log('[SalesQuotationDialog] 🔍 Fetching products (infinite)...', { company: userCompany, filters: debouncedProductFilters });
+          console.log('[SalesQuotationDialog] 🔍 Fetching products (infinite)...', { 
+            company: userCompany, 
+            filters: debouncedProductFilters,
+            tableCatalog: TABLES.CATALOG_ITEMS,
+            tableProposal: TABLES.PROPOSALS 
+          });
           
           let query = supabase
               .from(TABLES.CATALOG_ITEMS)
@@ -537,23 +556,35 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           // Try 'madeira_id' (new schema) or 'wood_essence_id' (legacy/potential)
           const woodIds = [...new Set(data.map(p => p.madeira_id || p.wood_essence_id).filter(Boolean))];
 
+          // DEBUG: Verify Tables and IDs
+          console.log('[SalesQuotationDialog] 📦 Hydrating Products...', { 
+            tableStock: TABLES.STOCK_BALANCES, 
+            count: data.length,
+            ids: productIds.slice(0, 5) 
+          });
+
           const [stocksRes, categoriesRes, woodsRes] = await Promise.all([
              supabase
-                .from(TABLES.STOCK_BALANCES)
+                .from(TABLES.STOCK_BALANCES || 'vw_mod_stock_balances')
                 .select('product_id, quantity')
+                .eq('hub_company_id', userCompany)
                 .in('product_id', productIds),
              categoryIds.length > 0 
-                ? supabase.from(TABLES.CATEGORIES || 'categories').select('id, name').in('id', categoryIds)
+                ? supabase.from(TABLES.CATEGORIES || 'mod_stock_categories').select('id, name').in('id', categoryIds)
                 : Promise.resolve({ data: [] }),
              woodIds.length > 0
-                ? supabase.from(TABLES.WOOD_TYPES || 'wood_types').select('id, name').in('id', woodIds)
+                ? supabase.from(TABLES.WOOD_TYPES || 'mod_stock_wood_types').select('id, name').in('id', woodIds)
                 : Promise.resolve({ data: [] })
           ]);
+
+          if (stocksRes.error) console.error('[SalesQuotationDialog] ❌ Stock Fetch Error:', stocksRes.error);
+          console.log('[SalesQuotationDialog] 🔢 Stock Rows found:', stocksRes.data?.length || 0);
 
           const stockMap = new Map<string, number>();
           stocksRes.data?.forEach((s: any) => {
               const current = stockMap.get(s.product_id) || 0;
-              stockMap.set(s.product_id, current + s.quantity);
+              const qty = typeof s.quantity === 'string' ? parseFloat(s.quantity) : (s.quantity || 0);
+              stockMap.set(s.product_id, current + qty);
           });
           
           const categoryMap = new Map<string, string>(categoriesRes.data?.map((c: any) => [c.id, c.name] as [string, string]) || []);
@@ -569,13 +600,13 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
               return {
                   ...item,
-                  categoryName: categoryMap.get(item.category_id) || "Madeira",
+                  categoryName: categoryMap.get(item.category_id) || item.category_name || "Madeira",
                   // Try to resolve essence name from ID, fallback to material text, then legacy fields
-                  essence: woodMap.get(item.madeira_id || item.wood_essence_id) || item.material || item.wood_essence || "", 
+                  essence: woodMap.get(item.madeira_id || item.wood_essence_id) || item.material || item.wood_essence || item.essence || "", 
                   hasStock: effectiveStock > 0,
                   stockQuantity: effectiveStock,
-                  // Fix Price Mapping (Undefined Error)
-                  price: item.sale_price ?? item.price ?? 0,
+                  // Fix Price Mapping (Undefined Error) - Try all potential field names
+                  price: item.sale_price ?? item.price ?? item.price_unit ?? 0,
                   // Map Unit (Force un if null/empty)
                   unit: (item.unit_of_measure?.trim() || item.unit?.trim() || 'un').toLowerCase()
               };

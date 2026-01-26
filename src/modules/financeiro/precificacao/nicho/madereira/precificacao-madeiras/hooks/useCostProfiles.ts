@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 
 export interface CostProfile {
@@ -29,8 +30,8 @@ export const useCostProfiles = (companyId: string | null) => {
       if (!companyId) return [];
       
       const { data, error } = await supabase
-        .from('vw_mod_finance_cost_profiles')
-        .select('*, products:mod_estoque_produto(name, sku)')
+        .from('vw_mod_finance_cost_profiles') // Call generic view directly
+        .select('*, products:vw_mod_stock_catalog_items(name, sku)')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
       

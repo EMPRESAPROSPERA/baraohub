@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 interface PricingCalculationInput {
   productId?: string;
@@ -57,7 +58,7 @@ export const usePricingCalculation = (companyId: string) => {
     queryKey: ['cost_profiles', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_finance_cost_profiles')
+        .from('vw_mod_finance_cost_profiles')
         .select('*')
         .eq('hub_company_id', companyId);
       
@@ -70,8 +71,7 @@ export const usePricingCalculation = (companyId: string) => {
   const calculatePrice = async (input: PricingCalculationInput): Promise<PricingResult> => {
     // Buscar produto
     let query = supabase
-      
-      .from('produtos')
+      .from(TABLES.CATALOG_ITEMS || 'vw_mod_stock_catalog_items')
       .select('*')
       .eq('hub_company_id', companyId);
 

@@ -223,7 +223,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       // Query simplificada e direta
       const query = supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS || 'vw_mod_crm_proposals')
         .select('*')
         .eq('quote_type', 'furniture'); // Apenas móveis
 
@@ -255,7 +255,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       // Buscar itens separadamente para evitar ambiguidade de relações
       const quoteIds = quotes.map(q => q.id);
       const { data: items, error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS)
+        .from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items')
         .select('*')
         .in('quote_id', quoteIds);
 
@@ -282,7 +282,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       let customersMap = new Map<string, any>();
       if (customerIds.length > 0) {
         const { data: customersData } = await supabase
-          .from(TABLES.CLIENTES)
+          .from(TABLES.CLIENTES || 'vw_mod_crm_customers')
           .select('id, name, phone, email')
           .in('id', customerIds);
         

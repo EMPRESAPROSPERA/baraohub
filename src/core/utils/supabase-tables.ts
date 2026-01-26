@@ -31,6 +31,7 @@ export const TABLES = {
   CORE_PROFILE_HISTORY: 'vw_user_profile_history',
   CORE_COMPANIES: 'vw_core_companies',
   CORE_N8N_INTEGRATIONS: 'vw_core_company_n8n_integrations',
+  CORE_MODULE_TENANT_CONFIGS: 'vw_core_module_tenant_configs',
   NOTIFICATIONS: 'vw_core_notifications',
 
   // ============================================================================
@@ -58,6 +59,7 @@ export const TABLES = {
   PROPOSALS: 'vw_mod_crm_proposals',
   PROPOSAL_ITEMS: 'vw_mod_crm_quote_items',
   DEALS: 'vw_mod_comercial_crm_deals',
+  PDF_TEMPLATES: 'vw_mod_comercial_pdf_templates',
   
   // Finance integration
   FINANCE_SALES: 'vw_mod_finance_sales',
@@ -168,7 +170,7 @@ export const TABLES = {
   // DEPRECATED KEYS (Compatibility Layer)
   // ============================================================================
   /** @deprecated Use CORE_SETTINGS */
-  SETTINGS: 'vw_core_settings',
+  SETTINGS: 'vw_core_module_tenant_configs',
   /** @deprecated Use CORE_UNITS */
   UNITS: 'vw_core_units',
   /** @deprecated Use CORE_PROFILES */

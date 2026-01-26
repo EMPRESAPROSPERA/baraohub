@@ -41,7 +41,7 @@ export function useWoodQuotes() {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.PROPOSALS,
+          table: TABLES.PROPOSALS || 'vw_mod_crm_proposals',
           filter: `quote_type=eq.wood`
         },
         () => {
@@ -53,7 +53,7 @@ export function useWoodQuotes() {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.PROPOSAL_ITEMS
+          table: TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items'
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ["quotes", userCompany, userRole] });
@@ -73,7 +73,7 @@ export function useWoodQuotes() {
       console.log('[useWoodQuotes] 🔍 Buscando TODOS os orçamentos de MADEIRAS');
       
       let query = supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS || 'vw_mod_crm_proposals')
         .select('*')
         .eq('quote_type', 'wood');
       
@@ -92,7 +92,7 @@ export function useWoodQuotes() {
       if (data && data.length > 0) {
         const quoteIds = data.map((q: any) => q.id);
         const { data: itemsData } = await supabase
-          .from(TABLES.PROPOSAL_ITEMS)
+          .from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items')
           .select('*')
           .in('quote_id', quoteIds);
         

@@ -337,7 +337,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             if (seqError) throw seqError;
 
             const { data: quote, error: quoteError } = await supabase
-              .from(TABLES.PROPOSALS)
+              .from(TABLES.PROPOSALS || 'vw_mod_crm_proposals')
               .insert([{
                 company_id: userCompany,
                 hub_company_id: userCompany,
@@ -373,7 +373,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
         }
         const voidId = reservedQuote.id;
         setReservedQuote(null);
-        supabase.from(TABLES.PROPOSALS).delete().eq('id', voidId);
+        supabase.from(TABLES.PROPOSALS || 'vw_mod_crm_proposals').delete().eq('id', voidId);
     }
   }, [open, reservedQuote, quotationToEdit]);
 
@@ -393,7 +393,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             return uuidRegex.test(val) ? val : null;
         };
 
-        await supabase.from(TABLES.PROPOSALS).update({
+        await supabase.from(TABLES.PROPOSALS || 'vw_mod_crm_proposals').update({
             customer_id: toUUID(quotationForm.customer_id),
             customer_name: quotationForm.customer_name,
             customer_phone: quotationForm.customer_phone,
@@ -408,7 +408,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
         }).eq('id', quoteId);
 
-        await supabase.from(TABLES.PROPOSAL_ITEMS).delete().eq('quote_id', quoteId);
+        await supabase.from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items').delete().eq('quote_id', quoteId);
         if (items.length > 0) {
             const itemsData = items.map(item => ({
                 quote_id: quoteId,
@@ -430,7 +430,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
                     description_manual: item.description_manual
                 })
             }));
-            await supabase.from(TABLES.PROPOSAL_ITEMS).insert(itemsData);
+            await supabase.from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items').insert(itemsData);
         }
 
         draftWasSavedRef.current = true;

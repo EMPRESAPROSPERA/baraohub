@@ -15,7 +15,7 @@ export interface CompanyThemeSettings {
 
 export class ThemeRepository extends BaseRepository {
   private static RESOURCES = {
-    SETTINGS: 'core_module_tenant_configs' // Moved from core.settings to tenant configs
+    SETTINGS: TABLES.CORE_MODULE_TENANT_CONFIGS
   };
 
   /**

@@ -32,7 +32,7 @@ export function usePDFTemplates() {
         queryFn: async () => {
              if (!companyData?.companyId) return [];
              const { data, error } = await supabase
-                .from(TABLES.PDF_TEMPLATES)
+                .from(TABLES.PDF_TEMPLATES || 'vw_mod_comercial_pdf_templates')
                 .select('*')
                 .eq('hub_company_id', companyData.companyId)
                 .order('created_at', { ascending: false });

@@ -45,7 +45,7 @@ export function useFurnitureQuotes() {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.PROPOSALS,
+          table: TABLES.PROPOSALS || 'vw_mod_crm_proposals',
           filter: `quote_type=eq.furniture`
         },
         () => {
@@ -57,7 +57,7 @@ export function useFurnitureQuotes() {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.PROPOSAL_ITEMS
+          table: TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items'
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
@@ -76,7 +76,7 @@ export function useFurnitureQuotes() {
       console.log('[useFurnitureQuotes] 🔍 Buscando orçamentos de MÓVEIS');
 
       const query = supabase
-        .from(TABLES.PROPOSALS)
+        .from(TABLES.PROPOSALS || 'vw_mod_crm_proposals')
         .select('*')
         .eq('quote_type', 'furniture');
 
@@ -97,7 +97,7 @@ export function useFurnitureQuotes() {
       // Buscar itens
       const quoteIds = quotes.map(q => q.id);
       const { data: items } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS)
+        .from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items')
         .select('*')
         .in('quote_id', quoteIds);
 
