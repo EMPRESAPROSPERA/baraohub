@@ -489,6 +489,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Forma de pagamento criada com sucesso!" });
       resetPayment();
       queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+      queryClient.invalidateQueries({ queryKey: ['payment-methods', companyId] });
     },
     onError: (error: any) => {
       toast({ title: "Erro ao criar forma de pagamento", description: error.message, variant: "destructive" });
