@@ -305,10 +305,10 @@ interface BankAccountForm {
 
 
 
-      // Query principal com todas as relações
+      // Query principal sem JOINs (views não suportam hints de FK)
       const { data, error, count } = await supabase
         .from('vw_mod_finance_transactions')
-        .select('*, chart_of_accounts!fk_mod_fin_trans_chart_account(*), cost_centers!fk_mod_fin_trans_cost_center(*), payment_methods!fk_transactions_payment_methods(*), bank_accounts!fk_mod_fin_lanc_bank_account(*)', { count: 'exact' })
+        .select('*', { count: 'exact' })
         .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
         .order('date', { ascending: false });
       
