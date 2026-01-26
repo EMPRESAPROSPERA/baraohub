@@ -36,8 +36,14 @@ import {
   List,
   Target,
   Settings,
-  BarChart3
+  BarChart3,
+  CheckSquare,
+  Square,
+  Trash
 } from 'lucide-react';
+import { 
+  Checkbox 
+} from "@/core/ui/library/checkbox";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -166,6 +172,10 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const { calculatePrice } = usePricingCalculation(companyData?.companyId || '');
 
   const isVendedor = userRole === 'gerente_comercial' || userRole === 'colaborador';
+  
+  // Estados para Seleção em Massa
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkActionLoading, setIsBulkActionLoading] = useState(false);
 
 
 
@@ -686,6 +696,91 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
     }
   };
 
+  // Funções de Seleção
+  const toggleSelectAll = () => {
+    if (selectedIds.size === quotations.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(quotations.map((q: any) => q.id)));
+    }
+  };
+
+  const toggleSelectId = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Tem certeza que deseja excluir ${selectedIds.size} orçamentos?`)) return;
+    
+    setIsBulkActionLoading(true);
+    try {
+      const idsArray = Array.from(selectedIds);
+      const { error } = await supabase
+        .from('quotes') // A view public.quotes é a view padronizada para escrita/leitura simplificada
+        .delete()
+        .in('id', idsArray);
+
+      if (error) {
+        // Fallback para mod_crm.orcamentos se 'quotes' falhar
+        const { error: error2 } = await supabase
+          .from('orcamentos')
+          .delete()
+          .in('id', idsArray);
+        if (error2) throw error2;
+      }
+
+      toast({ title: `${selectedIds.size} orçamentos excluídos.` });
+      setSelectedIds(new Set());
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+    } catch (error: any) {
+      toast({ 
+        title: "Erro na exclusão em massa", 
+        description: error.message, 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsBulkActionLoading(false);
+    }
+  };
+
+  const handleBulkStatusUpdate = async (newStatus: string) => {
+    setIsBulkActionLoading(true);
+    try {
+      const idsArray = Array.from(selectedIds);
+      const { error } = await supabase
+        .from('quotes')
+        .update({ status: newStatus })
+        .in('id', idsArray);
+
+      if (error) {
+        // Fallback
+        const { error: error2 } = await supabase
+          .from('orcamentos')
+          .update({ status: newStatus })
+          .in('id', idsArray);
+        if (error2) throw error2;
+      }
+
+      toast({ title: `Status de ${selectedIds.size} orçamentos atualizado para ${newStatus}.` });
+      setSelectedIds(new Set());
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+    } catch (error: any) {
+      toast({ 
+        title: "Erro ao atualizar status", 
+        description: error.message, 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsBulkActionLoading(false);
+    }
+  };
+
   return (
     <div className="h-full flex flex-col">
       {/* Header removido - gerenciado pelo módulo pai */}
@@ -717,17 +812,32 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
               <table className="relative w-full table-auto border-collapse text-sm">
                 <TableHeader className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b shadow-sm">
                 <TableRow>
+                  <TableHead className="w-[48px] border-r border-border/40 sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10 px-4">
+                    <Checkbox 
+                      checked={quotations.length > 0 && selectedIds.size === quotations.length}
+                      onCheckedChange={toggleSelectAll}
+                    />
+                  </TableHead>
                   <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Número</TableHead>
                   <TableHead className="font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Cliente</TableHead>
                   <TableHead className="w-[120px] font-bold border-r border-border/40 text-center text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Data</TableHead>
                   <TableHead className="w-[100px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Itens</TableHead>
                   <TableHead className="w-[150px] font-bold text-right border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Total</TableHead>
-                  <TableHead className="w-[180px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10">Status</TableHead>
+                  <TableHead className="w-[180px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10 px-4">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {quotations.map((quotation: any) => (
-                  <TableRow key={quotation.id} className="group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative">
+                  <TableRow key={quotation.id} className={cn(
+                    "group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative",
+                    selectedIds.has(quotation.id) && "bg-primary/5 hover:bg-primary/10"
+                  )}>
+                    <TableCell className="border-r border-border/40 py-2.5 px-4 w-[48px]">
+                      <Checkbox 
+                        checked={selectedIds.has(quotation.id)}
+                        onCheckedChange={() => toggleSelectId(quotation.id)}
+                      />
+                    </TableCell>
                     <TableCell className="font-mono font-medium border-r border-border/40 py-2.5 px-3">{quotation.number}</TableCell>
                     <TableCell className="border-r border-border/40 py-2.5 px-3">
                       <div className="flex flex-col">
@@ -742,7 +852,7 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                     <TableCell className="text-right font-bold text-primary border-r border-border/40 py-2.5 px-3">
                       {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(quotation.total || 0)}
                     </TableCell>
-                    <TableCell className="text-center border-r border-border/40 py-2.5 px-3 pr-12 sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
+                    <TableCell className="text-center border-r border-border/40 py-2.5 px-4 sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
                       <div className="relative flex items-center justify-center w-full h-full">
                         <div className="flex justify-center scale-90">
                           {getStatusBadge(quotation.status)}
@@ -751,11 +861,11 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                         {/* Integrated Actions Overlay */}
                         {/* Integrated Actions Overlay */}
                         <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
-                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 pointer-events-none group-hover:pointer-events-auto">
+                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-lg shadow-sm scale-90 pointer-events-none group-hover:pointer-events-auto">
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-foreground rounded-full"
+                              className="h-7 w-7 text-muted-foreground hover:text-foreground rounded-md"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedQuotation(quotation);
@@ -768,7 +878,7 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-blue-600 rounded-full"
+                              className="h-7 w-7 text-muted-foreground hover:text-blue-600 rounded-md"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setQuotationToEdit(quotation);
@@ -785,7 +895,7 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                              <Button 
                               variant="ghost" 
                               size="icon"
-                              className="h-7 w-7 text-muted-foreground hover:text-red-600 rounded-full"
+                              className="h-7 w-7 text-muted-foreground hover:text-red-600 rounded-md"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 if (window.confirm("Tem certeza que deseja excluir este orçamento?")) {
@@ -809,6 +919,63 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
               </TableBody>
               </table>
             </ScrollArea>
+
+            {/* Barra de Ações em Massa */}
+            {selectedIds.size > 0 && (
+              <div className="absolute bottom-16 left-1/2 -translate-x-1/2 bg-background/95 backdrop-blur-md border border-primary/20 shadow-[-1px_10px_30px_-5px_rgba(0,0,0,0.3)] rounded-xl px-6 py-4 flex items-center gap-8 z-50 animate-in slide-in-from-bottom-10 fade-in duration-500 ring-4 ring-primary/5">
+                <div className="flex flex-col border-r pr-8 border-border/60">
+                  <div className="flex items-center gap-2">
+                    <div className="h-5 w-5 rounded-md bg-primary flex items-center justify-center">
+                      <Check className="h-3 w-3 text-primary-foreground" />
+                    </div>
+                    <span className="text-sm font-black text-foreground tracking-tight">{selectedIds.size} selecionados</span>
+                  </div>
+                  <button 
+                    onClick={() => setSelectedIds(new Set())}
+                    className="text-[10px] text-primary hover:text-primary/70 font-bold uppercase tracking-widest mt-1 text-left transition-colors"
+                  >
+                    Desmarcar todos
+                  </button>
+                </div>
+                
+                <div className="flex items-center gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Alterar Status</span>
+                    <Select onValueChange={handleBulkStatusUpdate} disabled={isBulkActionLoading}>
+                      <SelectTrigger className="h-10 px-4 text-xs w-[160px] bg-muted/30 border-none shadow-inner font-medium">
+                        <SelectValue placeholder="Selecionar..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft" className="text-xs">Rascunho</SelectItem>
+                        <SelectItem value="sent" className="text-xs">Enviado</SelectItem>
+                        <SelectItem value="approved" className="text-xs">Aprovado</SelectItem>
+                        <SelectItem value="rejected" className="text-xs">Rejeitado</SelectItem>
+                        <SelectItem value="won" className="text-xs">Ganho</SelectItem>
+                        <SelectItem value="lost" className="text-xs">Perdido</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Ações</span>
+                    <Button 
+                      variant="destructive" 
+                      size="sm" 
+                      className="h-10 px-5 gap-2 shadow-lg shadow-red-500/20 font-bold hover:scale-105 transition-transform"
+                      onClick={handleBulkDelete}
+                      disabled={isBulkActionLoading}
+                    >
+                      {isBulkActionLoading ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      ) : (
+                        <Trash className="h-4 w-4" />
+                      )}
+                      Excluir Seleção
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
 
           {/* Integrated Pagination Footer */}
           <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg">
@@ -848,7 +1015,10 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
             {quotations.map((quotation: any) => (
               <Card 
                 key={quotation.id} 
-                className="group hover:shadow-lg transition-all duration-300 border-l-4 overflow-hidden flex flex-col"
+                className={cn(
+                  "group hover:shadow-lg transition-all duration-300 border-l-4 overflow-hidden flex flex-col relative rounded-lg",
+                  selectedIds.has(quotation.id) && "ring-2 ring-primary bg-primary/5"
+                )}
                 style={{ 
                   borderLeftColor: 
                     quotation.status === 'won' || quotation.status === 'approved' ? '#22c55e' : 
@@ -857,7 +1027,23 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                     '#a8a29e'
                 }}
               >
-                <CardHeader className="pb-2 bg-muted/20">
+                <div className="absolute top-2 left-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Checkbox 
+                    checked={selectedIds.has(quotation.id)}
+                    onCheckedChange={() => toggleSelectId(quotation.id)}
+                    className="bg-background shadow-md border-primary/20"
+                  />
+                </div>
+                {selectedIds.has(quotation.id) && (
+                   <div className="absolute top-2 left-2 z-10">
+                    <Checkbox 
+                      checked={true}
+                      onCheckedChange={() => toggleSelectId(quotation.id)}
+                      className="bg-background shadow-md"
+                    />
+                  </div>
+                )}
+                <CardHeader className="pb-2 bg-muted/20 pl-10">
                   <div className="flex justify-between items-start">
                     <div>
                       <CardTitle className="text-lg font-bold flex items-center gap-2">
