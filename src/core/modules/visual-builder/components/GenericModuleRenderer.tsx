@@ -4,6 +4,7 @@ import { useBuilderStore } from '../store/useBuilderStore';
 import { resolveStyle, resolveDesignStyles } from '../utils/style-utils';
 import { useDataBinding } from '../hooks/useDataBinding';
 import { LazyLoader } from './modules/LazyLoader';
+import { sanitizeHTML } from '../../../utils/sanitize';
 
 // Lazy Load Modules for Performance
 const ImageModuleRenderer = React.lazy(() => import('./modules/ImageModuleRenderer').then(m => ({ default: m.ImageModuleRenderer })));
@@ -132,7 +133,7 @@ export const GenericModuleRenderer: React.FC<GenericModuleRendererProps> = ({ no
         >
           {/* Content Renderer with Inline Edit Support */}
           <div 
-             dangerouslySetInnerHTML={{ __html: content }}
+             dangerouslySetInnerHTML={{ __html: sanitizeHTML(content) }}
              contentEditable={isActive}
              suppressContentEditableWarning={true}
              onBlur={(e) => handleContentBlur(e, settings.text ? 'text' : 'content')}

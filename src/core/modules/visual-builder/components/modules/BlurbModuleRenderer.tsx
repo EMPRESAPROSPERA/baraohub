@@ -3,6 +3,7 @@ import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
 import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
 import { Image, Star, Shield, Layout, Zap, Heart, Database, Code, Globe } from 'lucide-react';
+import { sanitizeHTML } from '../../../utils/sanitize';
 
 interface BlurbModuleRendererProps {
   node: BuilderNode;
@@ -108,7 +109,7 @@ export const BlurbModuleRenderer: React.FC<BlurbModuleRendererProps> = ({ node, 
                contentEditable={isActive}
                suppressContentEditableWarning={true}
                onBlur={(e) => handleContentBlur(e, 'content')}
-               dangerouslySetInnerHTML={{ __html: settings.content }}
+               dangerouslySetInnerHTML={{ __html: sanitizeHTML(settings.content) }}
                style={{ 
                    color: resolve(settings.body_text_color) || '#666',
                    fontFamily: resolve(settings.body_font) !== 'Default' ? resolve(settings.body_font) : undefined,
