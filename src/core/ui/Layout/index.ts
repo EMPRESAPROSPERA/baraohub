@@ -15,4 +15,4 @@ export type { ModularLayoutProps } from './ModularLayout';
 export type { ModuleTabbedLayoutProps } from './ModuleTabbedLayout';
 export type { ModuleListToolbarProps } from './ModuleListToolbar';
 export type { ModuleListContentProps } from './ModuleListContent';
-// Empty state props are inferred or can be exported if needed
+// Empty state props are inferred or can be exported if Needed
