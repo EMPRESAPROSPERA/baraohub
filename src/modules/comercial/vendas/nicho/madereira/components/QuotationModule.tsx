@@ -384,7 +384,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           ...quote,
           number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
           quote_items: itemsByQuoteId.get(quote.id) || [],
-          customer_name: customer?.name || quote.customer_name || 'Cliente não identificado',
+          customer_name: customer?.name || quote.customer_name || 'Cliente (Recuperado)',
           customer_phone: customer?.phone || quote.customer_phone || '',
           customer_email: customer?.email || quote.customer_email || '',
           customer_address: customer?.address || quote.customer_address || '',
@@ -793,6 +793,18 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
         const { getQuoteSettings, generateRemoteQuotePDF } = await import('./WoodQuotationN8NService');
         const settings = await getQuoteSettings(userCompany || '');
 
+        const { data: dbCompany, error: companyError } = await supabase
+            .from('vw_core_hub_companies')
+            .select('cnpj, name, trade_name, legal_name, metadata')
+            .eq('id', userCompany)
+            .single();
+        
+        if (companyError || !dbCompany) {
+            throw new Error("Não foi possível carregar as informações da empresa. Verifique as configurações.");
+        }
+
+        const currentCompanyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || "Empresa";
+
         let pdfBlob: Blob;
 
         // 3. Decide Generator
@@ -808,7 +820,7 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                   delivery_forecast: (quotation as any).delivery_forecast ? new Date((quotation as any).delivery_forecast).toLocaleDateString('pt-BR') : '',
                   notes: quotation.notes || (quotation as any).observations || "",
                   total_amount: quotation.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
-                  seller_name: companies?.find(c => c.id === companyData?.companyId)?.name || 'Vendedor',
+                  seller_name: currentCompanyName,
                   payment_conditions: (quotation as any).payment_terms_description || quotation.payment_terms || "",
                   customer: {
                       name: quotation.customer_name,
@@ -891,7 +903,14 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
               valid_until: (quotation as any).valid_until,
               payment_method: (quotation as any).payment_terms_description || quotation.payment_terms,
               notes: quotation.notes || (quotation as any).observations,
-              seller_name: companies?.find(c => c.id === companyData?.companyId)?.name || 'Vendedor',
+              seller_name: currentCompanyName,
+              company: {
+                name: currentCompanyName,
+                cnpj: dbCompany.cnpj || '',
+                phone: (dbCompany.metadata as any)?.phone || '',
+                email: (dbCompany.metadata as any)?.email || '',
+                website: (dbCompany.metadata as any)?.website || '',
+              },
               created_at: quotation.created_at,
               total_amount: quotation.total || 0,
               items: (quotation.quote_items || []).map(item => ({

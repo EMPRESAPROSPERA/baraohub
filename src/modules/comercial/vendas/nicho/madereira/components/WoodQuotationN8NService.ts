@@ -10,52 +10,54 @@ export interface QuoteSettings {
     n8n_gen_final_quote: boolean;
     n8n_gen_list_actions: boolean;
     enable_custom_items: boolean;
+    include_items_in_payload: boolean;
+    include_customer_in_payload: boolean;
+    include_quote_details_in_payload: boolean;
+    payload_fields_config: Record<string, boolean | { enabled: boolean; alias?: string }>;
 }
 
 /**
  * Fetches the full N8N settings for the company.
  */
 export const getQuoteSettings = async (hubCompanyId?: string): Promise<QuoteSettings> => {
-    // Default fallback
-    const defaults: QuoteSettings = {
-        n8n_gen_draft_preview: true,
-        n8n_gen_final_quote: true,
-        n8n_gen_list_actions: true,
-        enable_custom_items: false
-    };
+    if (!hubCompanyId) {
+        console.error('[WoodQuotationN8NService] ❌ Tentativa de buscar configurações sem hubCompanyId!');
+        throw new Error("Empresa não identificada para carregar configurações.");
+    }
 
     try {
-        let finalHubCompanyId = hubCompanyId;
-
-        if (!finalHubCompanyId) {
-            const { data: { user } } = await supabase.auth.getUser();
-            finalHubCompanyId = user?.user_metadata?.hub_company_id;
+        const { data, error } = await supabase
+            .from('mod_comercial_vendas_quotation_settings')
+            .select('*')
+            .eq('hub_company_id', hubCompanyId)
+            .single();
+        
+        if (error) {
+            console.error('[WoodQuotationN8NService] ❌ Erro ao buscar configurações no banco:', error);
+            throw new Error(`Configurações não encontradas para a empresa ID: ${hubCompanyId}`);
         }
 
-        if (finalHubCompanyId) {
-             const { data } = await supabase
-                .from('mod_comercial_vendas_quotation_settings')
-                .select('*')
-                .eq('hub_company_id', finalHubCompanyId)
-                .single();
-             
-             if (data) {
-                 console.log('[WoodQuotationN8NService] 🛠️ Settings loaded for:', finalHubCompanyId, data);
-                 return {
-                     webhookUrl: data.n8n_webhook_url,
-                     n8n_gen_draft_preview: data.n8n_gen_draft_preview ?? true,
-                     n8n_gen_final_quote: data.n8n_gen_final_quote ?? true, // Default to N8N for consistency if null
-                     n8n_gen_list_actions: data.n8n_gen_list_actions ?? true,
-                     enable_custom_items: data.enable_custom_items ?? false
-                 };
-             } else {
-                 console.warn('[WoodQuotationN8NService] ⚠️ No settings found for:', finalHubCompanyId);
-             }
+        if (data) {
+            console.log('[WoodQuotationN8NService] 🛠️ Settings loaded for:', hubCompanyId, data);
+            return {
+                webhookUrl: data.n8n_webhook_url,
+                n8n_gen_draft_preview: data.n8n_gen_draft_preview ?? true,
+                n8n_gen_final_quote: data.n8n_gen_final_quote ?? true, 
+                n8n_gen_list_actions: data.n8n_gen_list_actions ?? true,
+                enable_custom_items: data.enable_custom_items ?? false,
+                include_items_in_payload: data.include_items_in_payload ?? true,
+                include_customer_in_payload: data.include_customer_in_payload ?? true,
+                include_quote_details_in_payload: data.include_quote_details_in_payload ?? true,
+                payload_fields_config: data.payload_fields_config || {}
+            };
         }
-    } catch (e) {
-        console.warn('[WoodQuotationN8NService] Erro ao buscar configurações.', e);
+    } catch (e: any) {
+        console.error('[WoodQuotationN8NService] Erro crítico ao buscar configurações.', e);
+        throw e;
     }
-    return defaults;
+    
+    // Se chegou aqui sem data e sem erro de query, algo está muito errado
+    throw new Error("Falha ao resolver configurações de vendas.");
 };
 
 /**
@@ -72,13 +74,124 @@ const getWebhookUrl = async (hubCompanyId?: string): Promise<string> => {
 };
 
 /**
+ * Filters and renames the payload before sending to N8N based on company settings.
+ * Supports granular selection and aliasing via payload_fields_config.
+ */
+const filterPayload = (payload: any, settings: QuoteSettings): any => {
+    const hasGranularConfig = Object.keys(settings.payload_fields_config).length > 0;
+    
+    // Fallback simple if no granular config
+    if (!hasGranularConfig) {
+        const filtered = { ...payload };
+        if (!settings.include_items_in_payload) { delete filtered.items; delete filtered.quote_items; }
+        if (!settings.include_customer_in_payload) { delete filtered.customer; delete filtered.customer_name; delete filtered.customer_phone; delete filtered.customer_email; delete filtered.customer_document; delete filtered.customer_address; }
+        if (!settings.include_quote_details_in_payload) { delete filtered.total_amount; delete filtered.total; delete filtered.notes; delete filtered.observations; delete filtered.payment_conditions; delete filtered.payment_terms; delete filtered.payment_method; delete filtered.valid_until; delete filtered.created_at; delete filtered.delivery_forecast; delete filtered.order_number; delete filtered.quote_number; }
+        return filtered;
+    }
+
+    const config = settings.payload_fields_config;
+    const result = JSON.parse(JSON.stringify(payload)); 
+
+    const applyFieldLogic = (obj: any, sourceKey: string, configKey: string) => {
+        if (!obj || !(sourceKey in obj)) return;
+
+        const fieldConfig = config[configKey];
+        const isEnabled = typeof fieldConfig === 'object' ? fieldConfig.enabled !== false : fieldConfig !== false;
+        const alias = typeof fieldConfig === 'object' ? fieldConfig.alias : undefined;
+
+        if (!isEnabled) {
+            delete obj[sourceKey];
+        } else if (alias && alias !== sourceKey) {
+            obj[alias] = obj[sourceKey];
+            delete obj[sourceKey];
+        }
+    };
+
+    // 1. Root Level Fields
+    const rootFields = ['quote_number', 'order_number', 'created_at', 'valid_until', 'delivery_forecast', 'total_amount', 'total', 'notes', 'observations', 'seller_name', 'payment_conditions', 'payment_terms', 'payment_method', 'logo_url', 'template_id'];
+    rootFields.forEach(field => applyFieldLogic(result, field, field));
+
+    // 2. Customer Nested Object
+    if (result.customer) {
+        const custConfig = config['customer'];
+        const isCustEnabled = typeof custConfig === 'object' ? custConfig.enabled !== false : custConfig !== false;
+        const custAlias = typeof custConfig === 'object' ? custConfig.alias : undefined;
+
+        if (!isCustEnabled) {
+            delete result.customer;
+        } else {
+            const custFields = ['name', 'document', 'phone', 'email', 'address', 'city', 'neighborhood', 'zip_code'];
+            custFields.forEach(cf => applyFieldLogic(result.customer, cf, `customer.${cf}`));
+            
+            if (custAlias && custAlias !== 'customer') {
+                 result[custAlias] = result.customer;
+                 delete result.customer;
+            }
+        }
+    }
+
+    // 3. Items Nested Array
+    const itemsKey = result.items ? 'items' : (result.quote_items ? 'quote_items' : null);
+    if (itemsKey && result[itemsKey]) {
+        const itemsConfig = config['items'];
+        const areItemsEnabled = typeof itemsConfig === 'object' ? itemsConfig.enabled !== false : itemsConfig !== false;
+        const itemsAlias = typeof itemsConfig === 'object' ? itemsConfig.alias : undefined;
+
+        if (!areItemsEnabled) {
+            delete result[itemsKey];
+        } else {
+            const itemFields = ['product_name', 'quantity', 'unit_price', 'price', 'total_price', 'unit', 'description', 'dof', 'dof_number'];
+            result[itemsKey] = result[itemsKey].map((item: any) => {
+                const newItem = { ...item };
+                itemFields.forEach(ifield => applyFieldLogic(newItem, ifield, `items.${ifield}`));
+                return newItem;
+            });
+
+            if (itemsAlias && itemsAlias !== itemsKey) {
+                result[itemsAlias] = result[itemsKey];
+                delete result[itemsKey];
+            }
+        }
+    }
+
+    // 4. Company Nested Object
+    if (result.company) {
+        const compConfig = config['company'];
+        const isCompEnabled = typeof compConfig === 'object' ? compConfig.enabled !== false : compConfig !== false;
+        const compAlias = typeof compConfig === 'object' ? compConfig.alias : undefined;
+
+        if (!isCompEnabled) {
+            delete result.company;
+        } else {
+            const compFields = ['name', 'cnpj', 'phone', 'email', 'website'];
+            compFields.forEach(cf => applyFieldLogic(result.company, cf, `company.${cf}`));
+
+            if (compAlias && compAlias !== 'company') {
+                result[compAlias] = result.company;
+                delete result.company;
+            }
+        }
+    }
+
+    return result;
+};
+
+/**
  * Sends a request to n8n to generate the Quote PDF and returns the blob.
  * DIRECT CALL (No Proxy) - Requires n8n to handle CORS (Access-Control-Allow-Origin).
  */
 export const generateRemoteQuotePDF = async (payload: any, hubCompanyId?: string): Promise<Blob> => {
     console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PDF FINAL via N8N (Direct)...', { quoteNumber: payload.quote_number });
 
-    const webhookUrl = await getWebhookUrl(hubCompanyId);
+    const settings = await getQuoteSettings(hubCompanyId);
+    const webhookUrl = settings.webhookUrl;
+    
+    if (!webhookUrl) {
+        throw new Error("Webhook N8N não configurado nas configurações da empresa.");
+    }
+
+    // Apply Filters
+    const filteredPayload = filterPayload(payload, settings);
 
     try {
         const response = await fetch(webhookUrl, {
@@ -88,8 +201,8 @@ export const generateRemoteQuotePDF = async (payload: any, hubCompanyId?: string
                 'Accept': 'application/pdf, application/json' // Explicitly accept PDF
             },
             body: JSON.stringify({
-                ...payload,
-                webhookUrl: undefined, // specific cleanup if needed, but safe to send
+                ...filteredPayload,
+                webhookUrl: undefined, 
                 method: undefined
             })
         });
@@ -100,16 +213,7 @@ export const generateRemoteQuotePDF = async (payload: any, hubCompanyId?: string
             throw new Error(`Erro no N8N (${response.status}): ${errorText}`);
         }
 
-        // Return blob directly from response
-        const blob = await response.blob();
-        
-        if (blob.size < 100 && blob.type.includes('application/json')) {
-             // Suspiciously small, might be a JSON error despite 200 OK?
-             // Unlikely for n8n binary response but good sanity check if debugging
-             console.warn('[WoodQuotationN8NService] ⚠️ Blob pequeno ou JSON recebido ao invés de PDF.');
-        }
-
-        return blob;
+        return await response.blob();
 
     } catch (error) {
         console.error('[WoodQuotationN8NService] ❌ Falha na geração remota (Direct):', error);
@@ -124,11 +228,16 @@ export const generateRemoteQuotePDF = async (payload: any, hubCompanyId?: string
 export const generatePreviewQuotePDF = async (quoteData: any, hubCompanyId?: string): Promise<Blob> => {
     console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PREVIEW PDF via N8N (Direct)...', { customer: quoteData.customer?.name });
 
-    const webhookUrl = await getWebhookUrl(hubCompanyId);
+    const settings = await getQuoteSettings(hubCompanyId);
+    const webhookUrl = settings.webhookUrl;
+
+    if (!webhookUrl) {
+        throw new Error("Webhook N8N não configurado nas configurações da empresa.");
+    }
     
-    // Ensure is_preview is true
-    const payload = {
-        ...quoteData,
+    // Apply Filters and ensure is_preview is true
+    const filteredPayload = {
+        ...filterPayload(quoteData, settings),
         is_preview: true
     };
 
@@ -139,7 +248,7 @@ export const generatePreviewQuotePDF = async (quoteData: any, hubCompanyId?: str
                 'Content-Type': 'application/json',
                 'Accept': 'application/pdf, application/json'
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(filteredPayload)
         });
 
         if (!response.ok) {

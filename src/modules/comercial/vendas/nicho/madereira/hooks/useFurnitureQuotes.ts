@@ -131,7 +131,7 @@ export function useFurnitureQuotes() {
           ...quote,
           number: `ORC-${new Date(quote.created_at).getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
           quote_items: itemsByQuoteId.get(quote.id) || [],
-          customer_name: customer?.name || quote.customer_name || 'Cliente não identificado',
+          customer_name: customer?.name || quote.customer_name || 'Cliente (Recuperado)',
           customer_phone: customer?.phone || quote.customer_phone || '',
           customer_email: customer?.email || quote.customer_email || '',
           subtotal: quote.total || 0,

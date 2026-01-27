@@ -104,9 +104,18 @@ export function useWoodQuotes() {
           itemsByQuoteId.get(item.quote_id).push(item);
         });
         
+        // Fetch customers to map names if missing
+        const customerIds = [...new Set(data.map((q: any) => q.customer_id).filter(Boolean))];
+        const { data: customersData } = await supabase
+          .from(TABLES.CLIENTES || 'vw_mod_crm_customers')
+          .select('id, name')
+          .in('id', customerIds);
+        
+        const customerMap = new Map(customersData?.map(c => [c.id, c.name]) || []);
+
         const dataWithItems = (data || []).map((quote: any) => ({
           ...quote,
-          customer_name: quote.customer_name || 'Cliente (Recuperado)',
+          customer_name: quote.customer_name || customerMap.get(quote.customer_id) || 'Cliente (Recuperado)',
           total_price: quote.total || 0,
           payment_condition: quote.payment_terms?.description || quote.payment_terms?.name || quote.payment_terms || 'N/A', // Simplified for display
           quote_items: itemsByQuoteId.get(quote.id) || [],

@@ -317,17 +317,20 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         });
         
         // Adicionar itens aos orçamentos
-        return data.map((quote: any) => ({
-          ...quote,
-          clientes: quote.clientes || {
-            name: quote.customer_name || 'Cliente (Recuperado)',
-            phone: quote.customer_phone,
-            email: quote.customer_email,
-            address: quote.customer_address || '',
-            document: quote.customer_document || ''
-          },
-          customer_address: quote.customer_address || '',
-          customer_document: quote.customer_document || '',
+        return data.map((quote: any) => {
+          const customer = customers.find(c => c.id === quote.customer_id);
+          
+          return {
+            ...quote,
+            clientes: quote.clientes || {
+              name: customer?.name || quote.customer_name || 'Cliente (Recuperado)',
+              phone: customer?.phone || quote.customer_phone,
+              email: customer?.email || quote.customer_email,
+              address: quote.customer_address || '',
+              document: customer?.document || quote.customer_document || ''
+            },
+            customer_address: quote.customer_address || '',
+            customer_document: quote.customer_document || '',
           total_price: quote.total || 0,
           payment_condition: quote.payment_terms?.description || quote.payment_terms?.name || quote.payment_terms || 'A combinar',
           quote_items: itemsByQuoteId.get(quote.id) || [],
@@ -337,7 +340,8 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           })),
           has_production_order: quotesWithProdOrders.has(quote.id),
           has_stock_movement: quotesWithStock.has(quote.id)
-        }));
+          };
+        });
       }
       
       return [];
@@ -612,15 +616,37 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     try {
       // 1. Fetch auxiliary data
       // Buscar CNPJ e Nome da empresa
-      let companyCnpj = '00.661.616/0001-03';
-      let companyName = 'Barão das Madeiras';
+      let companyName = '';
+      let companyTagline = '';
+      let companyPhone = '';
+      let companyWebsite = '';
+      let companyEmail = '';
 
       if (userCompany) {
-        const { data: dbCompany } = await supabase.from('vw_core_hub_companies').select('cnpj, name').eq('id', userCompany).single();
+        const { data: dbCompany } = await supabase
+            .from('vw_core_hub_companies')
+            .select('cnpj, name, trade_name, legal_name, metadata')
+            .eq('id', userCompany)
+            .single();
+
          if (dbCompany) {
-          if (dbCompany.cnpj) companyCnpj = dbCompany.cnpj;
-          if (dbCompany.name) companyName = dbCompany.name;
+          companyCnpj = dbCompany.cnpj || '';
+          companyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || '';
+          
+          const meta = (dbCompany.metadata as any) || {};
+          companyTagline = meta.tagline || '';
+          companyPhone = meta.phone || '';
+          companyWebsite = meta.website || '';
+          companyEmail = meta.email || '';
+
+          if (!companyName) {
+              throw new Error("Nome da empresa não configurado no sistema.");
+          }
+        } else {
+            throw new Error("Informações da empresa não encontradas para gerar o PDF.");
         }
+      } else {
+          throw new Error("ID da empresa não disponível no contexto de vendas.");
       }
 
       let customerDocument = '';
@@ -657,6 +683,27 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       
       const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
       
+      const pdfData: any = {
+          number: quote.order_number || quote.id.slice(0, 8),
+          created_at: quote.created_at,
+          valid_until: quote.valid_until,
+          customer_name: quote.customer_name || quote.customer?.name,
+          customer_phone: quote.customer_phone || quote.customer?.phone,
+          customer_email: (quote.customer as any)?.email,
+          customer_address: customerAddress,
+          customer_document: formattedDocument,
+          company_cnpj: companyCnpj,
+          company_name: companyName,
+          company_tagline: companyTagline,
+          company_phone: companyPhone,
+          company_website: companyWebsite,
+          company_email: companyEmail,
+          quote_items: [], // Will populate below
+          total: quote.total_price || quote.total || 0,
+          payment_terms: paymentTermsDescription,
+          observations: quote.notes
+      };
+      
       const mappedItems = (quote.quote_items || []).map((item: any, index: number) => ({
           index: index + 1,
           product_code: item.product_code || '-',
@@ -685,16 +732,18 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       }));
 
       const fullData = {
+          ...pdfData,
           logo_url: logoBase64,
-          order_number: quote.order_number || quote.id.slice(0, 8),
-          quote_number: quote.order_number || quote.id.slice(0, 8),
           created_at: format(new Date(quote.created_at), "dd/mm/yyyy HH:mm"),
+          valid_until: quote.valid_until ? format(new Date(quote.valid_until), "dd/MM/yyyy") : '',
+          delivery_forecast: quote.delivery_forecast ? format(new Date(quote.delivery_forecast), "dd/MM/yyyy") : '',
           customer: {
-              name: quote.customer_name || quote.customer?.name,
-              phone: quote.customer_phone || quote.customer?.phone,
+              ...pdfData.customer,
+              name: pdfData.customer_name,
+              phone: pdfData.customer_phone,
               document: formattedDocument,
               address: customerAddress,
-              contact_name: quote.customer_name,
+              contact_name: pdfData.customer_name,
               zip_code: customerFullData.zip_code || '',
               neighborhood: customerFullData.neighborhood || '',
               city: customerFullData.city || '',
@@ -707,13 +756,8 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
               condominium: customerFullData.condominium || '',
               km: customerFullData.km || '',
           },
-
-          seller_name: companyName, // Or fetch specific seller
           payment_method: paymentTermsDescription,
           payment_conditions: paymentTermsDescription,
-          valid_until: quote.valid_until ? format(new Date(quote.valid_until), "dd/MM/yyyy") : '',
-          delivery_forecast: quote.delivery_forecast ? format(new Date(quote.delivery_forecast), "dd/MM/yyyy") : '',
-          notes: quote.notes,
           total_amount: (quote.total_price || quote.total || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
       };
 
@@ -1456,19 +1500,23 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       const isOrder = quote.status === 'approved' || quote.status === 'won';
       
       // Buscar CNPJ e Nome da empresa
-      let companyCnpj = '00.661.616/0001-03'; // CNPJ fixo da Barão das Madeiras
-      let companyName = 'Barão das Madeiras';
+      let companyCnpj = '';
+      let companyName = '';
 
       if (userCompany) {
         const { data: dbCompany } = await supabase
           .from('vw_core_hub_companies')
-          .select('cnpj, name')
+          .select('cnpj, name, trade_name')
           .eq('id', userCompany)
           .single();
         if (dbCompany) {
-          if (dbCompany.cnpj) companyCnpj = dbCompany.cnpj;
-          if (dbCompany.name) companyName = dbCompany.name;
+          companyCnpj = dbCompany.cnpj || '';
+          companyName = dbCompany.trade_name || dbCompany.name || '';
+        } else {
+            throw new Error("Configuração da empresa não encontrada para exportar o PDF.");
         }
+      } else {
+          throw new Error("ID da empresa não disponível no contexto.");
       }
 
       // Buscar dados completos do cliente

@@ -1022,6 +1022,22 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   const createQuoteMutation = useMutation({
     mutationFn: async (targetStatus: string = 'pending') => {
       if (!userCompany) throw new Error("Empresa não identificada");
+      
+      const { data: dbCompany, error: companyError } = await supabase
+          .from('vw_core_hub_companies')
+          .select('cnpj, trade_name, metadata')
+          .eq('id', userCompany)
+          .maybeSingle();
+      
+      if (companyError) {
+          console.error("❌ Erro ao buscar empresa:", companyError);
+          throw new Error("Erro ao buscar dados da empresa: " + companyError.message);
+      }
+      
+      if (!dbCompany) {
+           throw new Error("Não foi possível carregar as informações da empresa. Verifique as configurações.");
+      }
+
       if (!items.length) throw new Error("Adicione itens");
       if (!quotationForm.customer_id) throw new Error("Selecione um cliente");
 
@@ -1147,6 +1163,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
         // --- AUTOMATED CRM INTEGRATION ---
         try {
+            if (!companyScopeData?.companyId) {
+                throw new Error("ID da empresa não disponível no contexto.");
+            }
             console.log("🔄 Auto-syncing with CRM...");
             const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
             const totalValue = items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0);
@@ -1195,27 +1214,33 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     return parts.filter(Boolean).join(' ');
                 };
 
+
+                const currentCompanyName = dbCompany.trade_name || "Empresa Desconhecida";
+
                 const finalPayload = {
                     order_number: docNumber.toString(),
-                    quote_number: docNumber.toString(), // Use REAL number
+                    quote_number: docNumber.toString(), 
                     created_at: new Date().toLocaleDateString('pt-BR'),
                     valid_until: fmtDate(quotationForm.valid_until),
                     delivery_forecast: fmtDate(quotationForm.delivery_forecast),
                     notes: quotationForm.notes || "",
                     total_amount: fmtMoney(total),
-                    seller_name: "Barão das Madeiras",  // TODO: Fetch company name properly 
+                    discount_amount: fmtMoney(quotationForm.discount || 0),
+                    total: fmtMoney(total - (quotationForm.discount || 0)),
+                    seller_name: currentCompanyName, 
                     payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
                     customer: {
-                        name: customer?.name || quotationForm.customer_name || "",
-                        phone: customer?.phone || quotationForm.customer_phone || "",
-                        document: customer?.document || "",
-                        address: customer ? `${customer.street_name || ''}, ${customer.number || ''} - ${customer.neighborhood || ''}` : "",
-                        city: customer?.city || "",
-                        street_name: customer?.street_name || "",
-                        number: customer?.number || "",
-                        neighborhood: customer?.neighborhood || "",
-                        zip_code: (customer as any)?.cep || (customer as any)?.zip_code || "",
-                        contact_name: customer?.name || ""
+                        name: currentCustomer?.name || quotationForm.customer_name || "",
+                        phone: currentCustomer?.phone || quotationForm.customer_phone || "",
+                        document: currentCustomer?.document || "",
+                        email: currentCustomer?.email || "",
+                        address: currentCustomer ? `${currentCustomer.street_name || ''}, ${currentCustomer.number || ''} - ${currentCustomer.neighborhood || ''}` : "",
+                        street_name: currentCustomer?.street_name || "",
+                        number: currentCustomer?.number || "",
+                        neighborhood: currentCustomer?.neighborhood || "",
+                        city: currentCustomer?.city || "",
+                        zip_code: currentCustomer?.cep || currentCustomer?.zip_code || "",
+                        contact_name: currentCustomer?.name || ""
                     },
                     items: items.map((item, idx) => ({
                         index: idx + 1,
@@ -1223,13 +1248,22 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         product_name: item.productName,
                         category_name: item.categoryName || "",
                         quantity: item.quantity,
-                        price: fmtMoney(item.price),
+                        unit_price: fmtMoney(item.price),
                         total_price: fmtMoney(item.total),
                         unit: item.unit,
-                        volume_m3: "0.000",
-
-                        dof: item.dof_lote?.dof_number || ""
+                        volume_m3: (item as any).volume_m3 || "0.000",
+                        description: item.description_manual || getProductDescription(item),
+                        dof_number: item.dof_lote?.dof_number || "",
+                        furniture_dimensions: item.furniture_dimensions || "",
+                        furniture_finish: item.furniture_finish || ""
                     })),
+                    company: {
+                        name: dbCompany.trade_name || "",
+                        cnpj: dbCompany.cnpj || "",
+                        phone: (dbCompany.metadata as any)?.phone || "",
+                        website: (dbCompany.metadata as any)?.website || "",
+                        email: (dbCompany.metadata as any)?.email || ""
+                    },
                     template_id: "default",
                     logo_url: "" 
                 };
@@ -1260,7 +1294,12 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         customer_email: (customer as any)?.email,
                         customer_address: customer ? `${customer.street_name || ''}, ${customer.number || ''}` : undefined,
                         customer_document: customer?.document,
-                        company_cnpj: "00.661.616/0001-03", // Fallback or fetch from company
+                        company_cnpj: dbCompany.cnpj || "",
+                        company_name: dbCompany.trade_name || dbCompany.name || "",
+                        company_tagline: (dbCompany.metadata as any)?.tagline || "",
+                        company_phone: (dbCompany.metadata as any)?.phone || "",
+                        company_website: (dbCompany.metadata as any)?.website || "",
+                        company_email: (dbCompany.metadata as any)?.email || "",
                         total: total,
                         payment_terms: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '',
                         observations: quotationForm.notes,
@@ -1320,19 +1359,19 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     }
                 }
                 
-                downloadBlob(pdfBlob, `Orcamento_${docNumber}.pdf`);
+                // downloadBlob(pdfBlob, `Orcamento_${docNumber}.pdf`);
                 
                 toast({ 
                     title: "PDF Gerado!", 
-                    description: "O download deve iniciar automaticamente.",
+                    description: "O PDF foi gerado e salvo com sucesso.",
                     variant: "default"
                 });
 
             } catch (error: any) {
-                console.error("Erro ao gerar PDF final:", error);
+                console.error("❌ Erro ao gerar PDF final:", error);
                 toast({ 
                     title: "Erro no PDF", 
-                    description: "Orçamento salvo, mas falha ao gerar o arquivo final.", 
+                    description: `Orçamento salvo, mas falha ao gerar o arquivo final: ${error.message || 'Erro desconhecido'}. Verifique as configurações N8N.`, 
                     variant: "destructive" 
                 });
             }
@@ -2365,12 +2404,21 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
 
-  // Clean up preview URL on unmount
+  // Clean up preview URL on unmount or when dialog closes/opens
   useEffect(() => {
+     if (!open) {
+         setPreviewUrl(null);
+         setIsLoadingPreview(false);
+     }
      return () => {
          if (previewUrl) window.URL.revokeObjectURL(previewUrl);
      }
-  }, [previewUrl]);
+  }, [previewUrl, open]);
+
+  // Force reset when editing changes
+  useEffect(() => {
+     setPreviewUrl(null);
+  }, [quotationToEdit, reservedQuote]);
 
   const handlePreviewPDF = async () => {
     // Immediate feedback: Switch to step 4 and show loader
@@ -2382,6 +2430,27 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         const customer = customers.find(c => c.id === quotationForm.customer_id);
         const total = items.reduce((acc, item) => acc + item.total, 0);
         
+        if (!userCompany) {
+            console.error("❌ empresa não identificada no contexto (userCompany vazio).");
+            throw new Error("Empresa não identificada. Recarregue a página.");
+        }
+
+        const { data: dbCompany, error: companyError } = await supabase
+            .from('vw_core_hub_companies')
+            .select('cnpj, trade_name, metadata')
+            .eq('id', userCompany)
+            .maybeSingle();
+        
+        if (companyError) {
+             console.error("❌ Erro ao buscar empresa:", companyError);
+             throw new Error("Erro ao buscar dados da empresa: " + companyError.message);
+        }
+
+        if (!dbCompany) {
+             console.error("❌ Empresa não encontrada (ID válido mas sem registro).");
+             throw new Error("Registro da empresa não encontrado.");
+        }
+
         // Helper to format currency
         const fmtMoney = (val: number) => val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         // Helper to format date DD/MM/YYYY
@@ -2410,6 +2479,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             }
         }
 
+        const currentCompanyName = dbCompany.trade_name || "";
+
         const previewPayload = {
             order_number: quotationToEdit?.document_number?.toString() || reservedQuote?.document_number?.toString() || "RASCUNHO",
             quote_number: quotationToEdit?.document_number?.toString() || reservedQuote?.document_number?.toString() || "RASCUNHO",
@@ -2418,18 +2489,21 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             delivery_forecast: fmtDate(quotationForm.delivery_forecast),
             notes: quotationForm.notes || "",
             total_amount: fmtMoney(total),
-            seller_name: "Barão das Madeiras", 
+            discount_amount: fmtMoney(quotationForm.discount || 0),
+            total: fmtMoney(total - (quotationForm.discount || 0)),
+            seller_name: currentCompanyName, 
             payment_conditions: paymentConditionLabel || "A Combinar",
             customer: {
-                name: customer?.name || "",
-                phone: customer?.phone || "",
+                name: customer?.name || quotationForm.customer_name || "",
+                phone: customer?.phone || quotationForm.customer_phone || "",
                 document: customer?.document || "",
+                email: customer?.email || "",
                 address: `${customer?.street_name || ''}, ${customer?.number || ''} - ${customer?.neighborhood || ''}`,
-                city: customer?.city || "",
                 street_name: customer?.street_name || "",
                 number: customer?.number || "",
                 neighborhood: customer?.neighborhood || "",
-                zip_code: (customer as any)?.cep || (customer as any)?.zip_code || "",
+                city: customer?.city || "",
+                zip_code: customer?.cep || customer?.zip_code || "",
                 contact_name: customer?.name || ""
             },
             items: items.map((item, idx) => ({
@@ -2438,13 +2512,22 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 product_name: item.productName,
                 category_name: item.categoryName || "",
                 quantity: item.quantity,
-                price: fmtMoney(item.price),
-                total_price: fmtMoney(item.price * item.quantity), // FIX: Calculate based on price * qty to be sure
+                unit_price: fmtMoney(item.price),
+                total_price: fmtMoney(item.total),
                 unit: item.unit,
-                volume_m3: "0.000",
+                volume_m3: (item as any).volume_m3 || "0.000",
                 description: item.description_manual || `${item.essence || ''} ${item.caliber || ''} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim(),
-                dof: item.dof_lote?.dof_number || "" 
+                dof_number: item.dof_lote?.dof_number || "",
+                furniture_dimensions: item.furniture_dimensions || "",
+                furniture_finish: item.furniture_finish || ""
             })),
+            company: {
+                name: dbCompany.trade_name || "",
+                cnpj: dbCompany.cnpj || "",
+                phone: (dbCompany.metadata as any)?.phone || "",
+                website: (dbCompany.metadata as any)?.website || "",
+                email: (dbCompany.metadata as any)?.email || ""
+            },
             template_id: "default",
             logo_url: "" 
         };
@@ -2471,6 +2554,12 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 customer_name: customer?.name || quotationForm.customer_name || "",
                 customer_phone: customer?.phone,
                 customer_document: customer?.document,
+                company_cnpj: dbCompany.cnpj || "",
+                company_name: dbCompany.trade_name || "",
+                company_tagline: (dbCompany.metadata as any)?.tagline || "",
+                company_phone: (dbCompany.metadata as any)?.phone || "",
+                company_website: (dbCompany.metadata as any)?.website || "",
+                company_email: (dbCompany.metadata as any)?.email || "",
                 total: total,
                 payment_terms: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '',
                 observations: quotationForm.notes,

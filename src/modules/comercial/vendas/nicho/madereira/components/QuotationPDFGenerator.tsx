@@ -20,6 +20,11 @@ interface QuotationPDFData {
   customer_address?: string;
   customer_document?: string;
   company_cnpj?: string;
+  company_name?: string;
+  company_tagline?: string;
+  company_website?: string;
+  company_phone?: string;
+  company_email?: string;
   quote_items: QuoteItem[];
   total: number;
   payment_terms?: string;
@@ -88,11 +93,17 @@ export const generateQuotationPDF = async (
       page.drawText(text, { x: pageWidth - 80, y: topY(y), size: 9, font: fontToUse, color: darkGray });
   }
 
-  drawRightText('Barão dos Móveis Rústicos', currentY + 17, fontBold);
-  const companyCnpj = quotation.company_cnpj || '18.960.884/0001-91';
-  drawRightText(`CNPJ: ${companyCnpj}`, currentY + 22);
-  drawRightText('Telefone: (15)3232.9014', currentY + 27);
-  drawRightText('E-mail: contato.baraodosmoveis@gmail.com', currentY + 32);
+  const companyName = quotation.company_name || 'Empresa não Identificada';
+  drawRightText(companyName, currentY + 17, fontBold);
+  if (quotation.company_cnpj) {
+      drawRightText(`CNPJ: ${quotation.company_cnpj}`, currentY + 22);
+  }
+  if (quotation.company_phone) {
+      drawRightText(`Telefone: ${quotation.company_phone}`, currentY + 27);
+  }
+  if (quotation.company_email) {
+      drawRightText(`E-mail: ${quotation.company_email}`, currentY + 32);
+  }
 
   currentY = 65;
 
@@ -251,7 +262,9 @@ export const generateQuotationPDF = async (
   const footerY = 25;
   page.drawLine({ start: { x: marginPt, y: footerY }, end: { x: pageWidth - marginPt, y: footerY }, thickness: 0.5, color: primaryBlue });
   drawCenteredText('Este orçamento tem validade conforme data especificada. Valores sujeitos a alteração sem aviso prévio.', pageWidth/2, pageHeight - footerY + 8, 8, fontItalic, rgb(0.4,0.4,0.4));
-  drawCenteredText('Barão dos Móveis - Móveis Rústicos de Qualidade', pageWidth/2, pageHeight - footerY + 13, 8, fontItalic, rgb(0.4,0.4,0.4));
+  if (quotation.company_name) {
+      drawCenteredText(quotation.company_name, pageWidth/2, pageHeight - footerY + 13, 8, fontItalic, rgb(0.4,0.4,0.4));
+  }
 
   const pdfBytes = await pdfDoc.save();
 

@@ -96,7 +96,9 @@ const Auth = () => {
           .maybeSingle();
 
         if (profile && (profile.role === 'superadmin' || profile.status === 'approved')) {
-          console.log('✅ [Auth] Perfil aprovado, redirecionando para /home');
+          console.log('✅ [Auth] Perfil aprovado, sincronizando empresa e redirecionando...');
+          // Sincronizar para processar qualquer selected_company nova
+          await syncUserCompany();
           navigate('/home');
           return;
         } else {

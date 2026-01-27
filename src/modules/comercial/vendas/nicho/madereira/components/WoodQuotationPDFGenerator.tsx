@@ -24,6 +24,11 @@ interface WoodQuotationPDFData {
   customer_address?: string;
   customer_document?: string;
   company_cnpj?: string;
+  company_name?: string;
+  company_tagline?: string;
+  company_website?: string;
+  company_phone?: string;
+  company_email?: string;
   quote_items: WoodQuoteItem[];
   total: number;
   payment_terms?: string;
@@ -73,11 +78,18 @@ export const generateWoodQuotationPDF = async (
   }
 
   // Company Info
-  page.drawText('BARÃO DAS MADEIRAS', { x: 70, y: topY(currentY + 12), size: 18, font: fontBold, color: primaryGreen });
+  const companyName = quotation.company_name || 'Empresa não Identificada';
+  page.drawText(companyName.toUpperCase(), { x: 70, y: topY(currentY + 12), size: 18, font: fontBold, color: primaryGreen });
   
-  page.drawText('Madeiras de Qualidade para sua Obra', { x: 70, y: topY(currentY + 19), size: 9, font: font, color: darkGray });
-  page.drawText('www.baraodasmadeiras.com.br', { x: 70, y: topY(currentY + 24), size: 9, font: font, color: darkGray });
-  page.drawText('Telefone: (15) 99856-4609', { x: 70, y: topY(currentY + 29), size: 9, font: font, color: darkGray });
+  if (quotation.company_tagline) {
+      page.drawText(quotation.company_tagline, { x: 70, y: topY(currentY + 19), size: 9, font: font, color: darkGray });
+  }
+  if (quotation.company_website) {
+      page.drawText(quotation.company_website, { x: 70, y: topY(currentY + 24), size: 9, font: font, color: darkGray });
+  }
+  if (quotation.company_phone) {
+      page.drawText(`Telefone: ${quotation.company_phone}`, { x: 70, y: topY(currentY + 29), size: 9, font: font, color: darkGray });
+  }
   if (quotation.company_cnpj) {
       page.drawText(`CNPJ: ${quotation.company_cnpj}`, { x: 70, y: topY(currentY + 34), size: 9, font: font, color: darkGray });
   }
@@ -328,8 +340,10 @@ export const generateWoodQuotationPDF = async (
   // Footer
   const footerY = 25;
   page.drawLine({ start: { x: marginPt, y: footerY }, end: { x: pageWidth - marginPt, y: footerY }, thickness: 0.8, color: primaryGreen });
-  drawCenteredText('Barão das Madeiras', pageWidth / 2, pageHeight - footerY + 8, 9, fontBold, primaryGreen);
-  drawCenteredText('Madeiras de Qualidade para Construção e Marcenaria', pageWidth / 2, pageHeight - footerY + 13, 8, font, darkGray);
+  drawCenteredText(quotation.company_name || '', pageWidth / 2, pageHeight - footerY + 8, 9, fontBold, primaryGreen);
+  if (quotation.company_tagline) {
+      drawCenteredText(quotation.company_tagline, pageWidth / 2, pageHeight - footerY + 13, 8, font, darkGray);
+  }
 
   const pdfBytes = await pdfDoc.save();
 
