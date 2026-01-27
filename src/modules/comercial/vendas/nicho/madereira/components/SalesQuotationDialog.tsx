@@ -1160,6 +1160,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       onSuccess: async (data: any) => { 
         const quoteId = data?.id; 
         const docNumber = data?.document_number || "NOVO";
+        const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
 
         // --- AUTOMATED CRM INTEGRATION ---
         try {
@@ -1167,18 +1168,23 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 throw new Error("ID da empresa não disponível no contexto.");
             }
             console.log("🔄 Auto-syncing with CRM...");
-            const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
             const totalValue = items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0);
             
-            await supabase.from("commercial_leads").upsert({
+            const dealData = {
+                hub_company_id: userCompany,
                 company_id: userCompany,
-                name: currentCustomer?.name || quotationForm.customer_name,
-                phone: currentCustomer?.phone || quotationForm.customer_phone,
-                stage: "proposta", // Moves to Proposal stage
+                title: currentCustomer?.name || quotationForm.customer_name,
+                description: `Orçamento #${docNumber} gerado automaticamente via Módulo de Vendas. \nNota: ${quotationForm.notes || ''}`,
+                stage: "proposta", // TODO: Verify if this needs to be a Stage ID
                 value: totalValue,
-                notes: `Orçamento #${docNumber} gerado automaticamente via Módulo de Vendas.`,
-                // We could link the quote_id if the lead table supported it, but notes suffice for now.
-            });
+                client_data: {
+                    name: currentCustomer?.name || quotationForm.customer_name,
+                    phone: currentCustomer?.phone || quotationForm.customer_phone,
+                    email: currentCustomer?.email || quotationForm.customer_email
+                }
+            };
+
+            await supabase.from(TABLES.CRM_DEALS).upsert(dealData);
             console.log("✅ CRM Synced");
         } catch (crmError) {
             console.warn("⚠️ CRM Auto-sync failed (non-blocking):", crmError);
@@ -1197,7 +1203,6 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
         if (quoteId) {
             try {
-                const customer = customers.find(c => c.id === quotationForm.customer_id);
                 // Helper to format currency
                 const fmtMoney = (val: number) => (val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 const fmtDate = (dateStr?: string) => dateStr ? new Date(dateStr).toLocaleDateString('pt-BR') : "";
