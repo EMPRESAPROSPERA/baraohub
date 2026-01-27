@@ -17,6 +17,8 @@ import { stockRepository } from "../repositories/StockRepository";
 import { ProductProcessingType, PRODUCT_PROCESSING_TYPES } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 import { useMadeirasParaDof } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof";
 
+import { WoodStockByLengthTable } from "./WoodStockByLengthTable";
+
 interface CatalogFormProps {
   isOpen: boolean;
   onClose: () => void;
@@ -482,7 +484,25 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
 
             </Tabs>
 
-          <div className="flex justify-end gap-2 pt-4">
+            {editingProduct?.id && (
+               <Tabs defaultValue="estoque" className="mt-6 border-t pt-6" >
+                   <div className="flex items-center gap-2 mb-4">
+                       <h4 className="text-sm font-semibold">Gestão de Estoque Físico</h4>
+                       <Badge variant="outline" className="text-[10px] h-5">Nível 4</Badge>
+                   </div>
+                   <TabsList className="grid w-full grid-cols-1 mb-4">
+                        <TabsTrigger value="estoque">Estoque por Comprimento</TabsTrigger>
+                   </TabsList>
+                   <TabsContent value="estoque">
+                        <WoodStockByLengthTable 
+                            productId={editingProduct.id}
+                            companyId={currentCompanyId || ""}
+                        />
+                   </TabsContent>
+               </Tabs>
+            )}
+
+          <div className="flex justify-end gap-2 pt-4 border-t mt-4">
             <Button variant="outline" type="button" onClick={onClose}>Cancelar</Button>
             <Button type="submit" className="bg-gradient-brand text-primary-foreground border-0 hover:opacity-90">Salvar Item</Button>
           </div>

@@ -57,7 +57,7 @@ interface CatalogItem {
 
 interface CatalogListProps {
   products: CatalogItem[];
-  viewMode: 'grid' | 'list';
+  viewMode: 'grid' | 'list' | 'kanban';
   onEdit: (product: CatalogItem) => void;
   onDelete: (id: string) => void;
   onAddToQuote?: (product: CatalogItem) => void;
@@ -485,23 +485,23 @@ export function CatalogList({
         </div>
         
         {/* Modern Table Container - Squared top for unification */}
-        <div className="flex-1 min-h-0 flex flex-col border border-border/40 border-t-0 rounded-b-lg overflow-hidden bg-background">
+        <div className="flex-1 min-h-0 flex flex-col border border-border/50 border-t-0 rounded-b-lg overflow-hidden bg-background shadow-sm">
             <ScrollArea 
                 className="flex-1" 
                 scrollbarClassName="z-50"
-                scrollbarStyle={{ top: '40px', bottom: 0, height: 'auto' }}
+                scrollbarStyle={{ top: '36px', bottom: 0, height: 'auto' }}
             >
                 <TooltipProvider>
                     <table className="w-full caption-bottom text-sm border-collapse table-auto">
-                        <TableHeader className="sticky top-0 z-20 bg-background/95 dark:bg-background/90 backdrop-blur-sm shadow-sm border-b border-border/40">
-                            <TableRow className="hover:bg-transparent border-b">
+                        <TableHeader className="sticky top-0 z-20 bg-muted/60 backdrop-blur-md shadow-sm border-b border-border/50">
+                            <TableRow className="hover:bg-transparent border-b border-border/50">
                                 {columns.filter(c => c.visible && c.id !== 'actions').map((col, index) => (
                                     <TableHead 
                                         key={col.id} 
                                         className={cn(
-                                            "border-r border-border/40 text-center h-10 font-bold text-[10px] uppercase tracking-wider text-muted-foreground transition-all", 
+                                            "border-r border-border/50 text-center h-9 font-semibold text-[10px] uppercase tracking-wider text-muted-foreground/90 transition-all select-none", 
                                             index === columns.filter(c => c.visible && c.id !== 'actions').length - 1 && "border-r-0",
-                                            onSort && col.id !== 'actions' ? "cursor-pointer hover:text-foreground select-none hover:bg-muted/10" : ""
+                                            onSort && col.id !== 'actions' ? "cursor-pointer hover:text-foreground hover:bg-muted/50" : ""
                                         )}
                                         style={getColumnWidth(col)}
                                         onClick={() => {
@@ -514,20 +514,20 @@ export function CatalogList({
                                     </TableHead>
                                 ))}
                                 {/* Floating Actions Header Placeholder */}
-                                <TableHead className="sticky right-0 w-[40px] p-0 bg-background/95 backdrop-blur-sm z-30 shadow-[-10px_0_20px_-10px_rgba(0,0,0,0.1)] border-l border-border/40"></TableHead>
+                                <TableHead className="sticky right-0 w-[40px] p-0 bg-muted/80 backdrop-blur-md z-30 shadow-[-4px_0_12px_-4px_rgba(0,0,0,0.1)] border-l border-border/50"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                         {products.map((product) => (
                             <TableRow 
                                 key={product.id} 
-                                className="group cursor-pointer hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b border-border/40 last:border-0"
+                                className="group cursor-default hover:bg-muted/40 transition-colors border-b border-border/50 last:border-0"
                             >
                                 {columns.filter(c => c.visible && c.id !== 'actions').map((col, index) => (
                                      <TableCell 
                                         key={col.id}
                                         className={cn(
-                                            "border-r border-border/40 py-2.5 px-2",
+                                            "border-r border-border/50 py-1.5 px-2 align-middle",
                                             index === columns.filter(c => c.visible && c.id !== 'actions').length - 1 && "border-r-0"
                                         )}
                                         style={getColumnWidth(col)}
@@ -536,8 +536,8 @@ export function CatalogList({
                                      </TableCell>
                                 ))}
                                 {/* Floating Hover Actions */}
-                                <TableCell className="sticky right-0 w-[40px] p-0 border-l border-border/40 bg-gradient-to-l from-background via-background/90 to-transparent z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                    <div className="flex items-center justify-center h-full w-full">
+                                <TableCell className="sticky right-0 w-[40px] p-0 border-l border-border/50 bg-gradient-to-l from-background/95 via-background/95 to-transparent z-20">
+                                    <div className="flex items-center justify-center h-full w-full opacity-0 group-hover:opacity-100 transition-all duration-200">
                                          {renderCell('actions', product)}
                                     </div>
                                 </TableCell>
@@ -550,23 +550,23 @@ export function CatalogList({
 
             {/* 3. Integrated Pagination Footer */}
             {pageSize > 0 && totalCount > 0 && onPageChange && (
-              <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-4 border-t bg-background transition-colors">
+              <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-2 px-4 border-t border-border/50 bg-muted/20 transition-colors">
                 <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                  <span className="opacity-60">Mostrando</span> <span className="text-foreground">{((page - 1) * pageSize) + 1}</span> <span className="opacity-60">a</span> <span className="text-foreground">{Math.min(page * pageSize, totalCount)}</span> <span className="opacity-60">de</span> <span className="text-foreground font-bold">{totalCount}</span> <span className="opacity-60 text-xs uppercase ml-1">produtos</span>
+                  <span className="opacity-60">Exibindo</span> <span className="text-foreground">{((page - 1) * pageSize) + 1}</span> <span className="opacity-60">a</span> <span className="text-foreground">{Math.min(page * pageSize, totalCount)}</span> <span className="opacity-60">de</span> <span className="text-foreground font-bold">{totalCount}</span> <span className="opacity-60 text-xs uppercase ml-1">itens</span>
                 </span>
 
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="icon"
                     onClick={() => onPageChange(Math.max(1, page - 1))}
                     disabled={page === 1}
-                    className="h-7 w-7 p-0 border-border/40"
+                    className="h-6 w-6 p-0 border-border/50 hover:bg-muted/50"
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <ChevronLeft className="h-3 w-3" />
                   </Button>
 
-                  <div className="flex items-center px-3 h-7">
+                  <div className="flex items-center px-3 h-6 bg-muted/30 rounded-md border border-border/30">
                     <span className="text-[10px] font-bold uppercase tracking-tight">
                       Página <span className="text-primary">{page}</span> <span className="text-muted-foreground/60 mx-1">/</span> {Math.ceil(totalCount / pageSize)}
                     </span>
@@ -574,12 +574,12 @@ export function CatalogList({
 
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="icon"
                     onClick={() => onPageChange(Math.min(Math.ceil(totalCount / pageSize), page + 1))}
                     disabled={page >= Math.ceil(totalCount / pageSize)}
-                    className="h-7 w-7 p-0 border-border/40"
+                    className="h-6 w-6 p-0 border-border/50 hover:bg-muted/50"
                   >
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3 w-3" />
                   </Button>
                 </div>
               </div>
