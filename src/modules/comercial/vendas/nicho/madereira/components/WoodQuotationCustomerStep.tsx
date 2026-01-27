@@ -37,10 +37,7 @@ interface Customer {
   km?: string;
   reference?: string;
   phone_secondary?: string;
-  phone_type?: string;
-  phone_whatsapp?: boolean;
-  phone_secondary_type?: string;
-  phone_secondary_whatsapp?: boolean;
+  phone_secondary?: string;
 }
 
 interface WoodQuotationCustomerStepProps {
@@ -69,8 +66,8 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     document: '',
     phone: '',
     email: '',
-    phone_type: 'mobile',
-    phone_whatsapp: true
+    phone: '',
+    email: ''
   });
 
 
@@ -138,7 +135,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     mutationFn: async (customerData: Partial<Customer>) => {
       const { data, error } = await supabase
         .from(TABLES.CLIENTES)
-        .insert([{ ...customerData, hub_company_id: userCompany }])
+        .insert([{ ...customerData, hub_company_id: userCompany, company_id: userCompany }])
         .select()
         .single();
 
@@ -154,8 +151,8 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         document: '',
         phone: '',
         email: '',
-        phone_type: 'mobile',
-        phone_whatsapp: true
+        phone: '',
+        email: '',
       });
       toast({ title: "Cliente criado com sucesso!" });
     },
@@ -212,11 +209,9 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         condominium: editingCustomer.condominium,
         km: editingCustomer.km,
         reference: editingCustomer.reference,
-        phone_secondary: editingCustomer.phone_secondary,
-        phone_type: editingCustomer.phone_type,
-        phone_whatsapp: editingCustomer.phone_whatsapp,
-        phone_secondary_type: editingCustomer.phone_secondary_type,
-        phone_secondary_whatsapp: editingCustomer.phone_secondary_whatsapp
+        km: editingCustomer.km,
+        reference: editingCustomer.reference,
+        phone_secondary: editingCustomer.phone_secondary
     });
   };
 
@@ -281,22 +276,14 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="phone" title="Telefone com DDD" className="text-right text-xs">Telefone</Label>
-                                <div className="col-span-3 flex gap-2">
+                                <div className="col-span-3">
                                     <Input
                                         id="phone"
-                                        className="flex-1 h-8 text-xs"
+                                        className="w-full h-8 text-xs"
                                         value={newCustomer.phone}
                                         onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
                                         placeholder="(00) 00000-0000"
                                     />
-                                    <div className="flex items-center gap-2 px-2 border rounded-md h-8 bg-muted/30">
-                                        <MessageSquare className="h-3 w-3 text-muted-foreground" />
-                                        <Switch 
-                                            checked={newCustomer.phone_whatsapp}
-                                            onCheckedChange={(checked) => setNewCustomer({ ...newCustomer, phone_whatsapp: checked })}
-                                            className="scale-75"
-                                        />
-                                    </div>
                                 </div>
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
@@ -518,115 +505,47 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                <div className="space-y-1">
                                                    <label className="text-[10px] text-muted-foreground block mb-0.5 uppercase tracking-wider">Telefone Principal</label>
                                                    {isEditing ? (
-                                                       <div className="flex gap-2">
-                                                           <Select 
-                                                               value={editingCustomer?.phone_type || 'mobile'} 
-                                                               onValueChange={(v) => setEditingCustomer(prev => prev ? {...prev, phone_type: v} : null)}
-                                                           >
-                                                                <SelectTrigger className="w-[82px] h-8 text-xs border-2 !border-transparent focus:!border-blue-600 dark:focus:!border-blue-600 data-[state=open]:!border-blue-600 dark:data-[state=open]:!border-blue-600 !text-blue-600 dark:!text-white data-[state=open]:dark:!text-blue-600 dark:!bg-slate-900/50 focus:ring-0 transition-all px-2 font-semibold">
-                                                                    <SelectValue />
-                                                                </SelectTrigger>
-                                                                <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
-                                                                    <SelectItem value="mobile" className="!text-slate-800 dark:!text-slate-200 focus:!from-blue-600 focus:!to-blue-700 focus:!text-white focus:shadow-none transition-none outline-none ring-0">Celular</SelectItem>
-                                                                    <SelectItem value="landline" className="!text-slate-800 dark:!text-slate-200 focus:!from-blue-600 focus:!to-blue-700 focus:!text-white focus:shadow-none transition-none outline-none ring-0">Fixo</SelectItem>
-                                                                </SelectContent>
-                                                           </Select>
-                                                            <Input 
-                                                               className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-border/20 rounded-md bg-black/5 dark:!bg-slate-900/40 transition-all flex-1 min-w-[140px]"
-                                                               value={editingCustomer?.phone || ''}
-                                                               onChange={(e) => {
-                                                                   const val = e.target.value.replace(/\D/g, '').substring(0, 11);
-                                                                   let formatted = val;
-                                                                   if (val.length > 2) formatted = `(${val.substring(0, 2)}) ${val.substring(2)}`;
-                                                                   if (val.length > 7) formatted = `(${val.substring(0, 2)}) ${val.substring(2, 7)}-${val.substring(7)}`;
-                                                                   setEditingCustomer(prev => prev ? {...prev, phone: formatted} : null);
-                                                               }}
-                                                               placeholder="(00) 00000-0000"
-                                                           />
-                                                           <div className="flex items-center gap-1 px-1 bg-muted/20 dark:!bg-slate-900/30 rounded-md border-2 border-border/20">
-                                                               {editingCustomer?.phone_type === 'mobile' && (
-                                                                   <>
-                                                                       <MessageSquare className={cn("h-3 w-3", editingCustomer?.phone_whatsapp ? "text-blue-600" : "text-muted-foreground/30")} />
-                                                                       <Switch 
-                                                                           checked={editingCustomer?.phone_whatsapp} 
-                                                                           onCheckedChange={(v) => setEditingCustomer(prev => prev ? {...prev, phone_whatsapp: v} : null)}
-                                                                           className="scale-75 data-[state=checked]:!from-blue-600 data-[state=checked]:!to-blue-700"
-                                                                       />
-                                                                   </>
-                                                               )}
-                                                           </div>
-                                                       </div>
-                                                   ) : (
+                                                       <Input 
+                                                            className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-border/20 rounded-md bg-black/5 dark:!bg-slate-900/40 transition-all w-full"
+                                                            value={editingCustomer?.phone || ''}
+                                                            onChange={(e) => {
+                                                                const val = e.target.value.replace(/\D/g, '').substring(0, 11);
+                                                                let formatted = val;
+                                                                if (val.length > 2) formatted = `(${val.substring(0, 2)}) ${val.substring(2)}`;
+                                                                if (val.length > 7) formatted = `(${val.substring(0, 2)}) ${val.substring(2, 7)}-${val.substring(7)}`;
+                                                                setEditingCustomer(prev => prev ? {...prev, phone: formatted} : null);
+                                                            }}
+                                                            placeholder="(00) 00000-0000"
+                                                        />
+                                                    ) : (
                                                        <div className="flex items-center gap-2">
                                                            <div className="text-xs font-semibold">{selectedCustomer?.phone || "—"}</div>
-                                                           {selectedCustomer?.phone_type === 'mobile' && selectedCustomer?.phone_whatsapp && (
-                                                               <div className="flex items-center gap-1 px-1.5 py-0.5 bg-green-500/10 text-green-600 rounded text-[9px] font-bold uppercase">
-                                                                   <MessageSquare className="h-3 w-3" /> Whats
-                                                               </div>
-                                                           )}
-                                                           {selectedCustomer?.phone_type === 'landline' && (
-                                                               <div className="text-[9px] text-muted-foreground px-1.5 py-0.5 bg-muted rounded font-bold uppercase">Fixo</div>
-                                                           )}
                                                        </div>
-                                                   )}
-                                               </div>
+                                                    )}
+                                                </div>
 
                                                {/* Secondary Phone */}
                                                <div className="space-y-1">
                                                    <label className="text-[10px] text-muted-foreground block mb-0.5 uppercase tracking-wider">Telefone Secundário</label>
                                                    {isEditing ? (
-                                                       <div className="flex gap-2">
-                                                           <Select 
-                                                               value={editingCustomer?.phone_secondary_type || 'mobile'} 
-                                                               onValueChange={(v) => setEditingCustomer(prev => prev ? {...prev, phone_secondary_type: v} : null)}
-                                                           >
-                                                                <SelectTrigger className="w-[82px] h-8 text-xs border-2 !border-transparent focus:!border-blue-600 dark:focus:!border-blue-600 data-[state=open]:!border-blue-600 dark:data-[state=open]:!border-blue-600 !text-blue-600 dark:!text-white data-[state=open]:dark:!text-blue-600 dark:!bg-slate-900/50 focus:ring-0 transition-all px-2 font-semibold">
-                                                                    <SelectValue />
-                                                                </SelectTrigger>
-                                                                <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
-                                                                    <SelectItem value="mobile" className="!text-slate-800 dark:!text-slate-200 focus:!from-blue-600 focus:!to-blue-700 focus:!text-white focus:shadow-none transition-none outline-none ring-0">Celular</SelectItem>
-                                                                    <SelectItem value="landline" className="!text-slate-800 dark:!text-slate-200 focus:!from-blue-600 focus:!to-blue-700 focus:!text-white focus:shadow-none transition-none outline-none ring-0">Fixo</SelectItem>
-                                                                </SelectContent>
-                                                            </Select>
-                                                            <Input 
-                                                                className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-border/20 rounded-md bg-black/5 dark:!bg-slate-900/40 transition-all flex-1 min-w-[140px]"
-                                                                value={editingCustomer?.phone_secondary || ''}
-                                                                onChange={(e) => {
-                                                                    const val = e.target.value.replace(/\D/g, '').substring(0, 11);
-                                                                    let formatted = val;
-                                                                    if (val.length > 2) formatted = `(${val.substring(0, 2)}) ${val.substring(2)}`;
-                                                                    if (val.length > 7) formatted = `(${val.substring(0, 2)}) ${val.substring(2, 7)}-${val.substring(7)}`;
-                                                                    setEditingCustomer(prev => prev ? {...prev, phone_secondary: formatted} : null);
-                                                                }}
-                                                                placeholder="(00) 00000-0000"
-                                                            />
-                                                            <div className="flex items-center gap-1 px-1 bg-muted/20 dark:!bg-slate-900/30 rounded-md border-2 border-border/20">
-                                                               {editingCustomer?.phone_secondary_type === 'mobile' && (
-                                                                   <>
-                                                                       <MessageSquare className={cn("h-3 w-3", editingCustomer?.phone_secondary_whatsapp ? "text-blue-600" : "text-muted-foreground/30")} />
-                                                                       <Switch 
-                                                                           checked={editingCustomer?.phone_secondary_whatsapp} 
-                                                                           onCheckedChange={(v) => setEditingCustomer(prev => prev ? {...prev, phone_secondary_whatsapp: v} : null)}
-                                                                           className="scale-75 data-[state=checked]:!from-blue-600 data-[state=checked]:!to-blue-700"
-                                                                       />
-                                                                   </>
-                                                               )}
-                                                           </div>
-                                                       </div>
-                                                   ) : (
+                                                       <Input 
+                                                            className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-border/20 rounded-md bg-black/5 dark:!bg-slate-900/40 transition-all w-full"
+                                                            value={editingCustomer?.phone_secondary || ''}
+                                                            onChange={(e) => {
+                                                                const val = e.target.value.replace(/\D/g, '').substring(0, 11);
+                                                                let formatted = val;
+                                                                if (val.length > 2) formatted = `(${val.substring(0, 2)}) ${val.substring(2)}`;
+                                                                if (val.length > 7) formatted = `(${val.substring(0, 2)}) ${val.substring(2, 7)}-${val.substring(7)}`;
+                                                                setEditingCustomer(prev => prev ? {...prev, phone_secondary: formatted} : null);
+                                                            }}
+                                                            placeholder="(00) 00000-0000"
+                                                        />
+                                                    ) : (
                                                        <div className="flex items-center gap-2">
                                                            <div className="text-xs font-semibold">{selectedCustomer?.phone_secondary || "—"}</div>
-                                                           {selectedCustomer?.phone_secondary_type === 'mobile' && selectedCustomer?.phone_secondary_whatsapp && (
-                                                               <div className="flex items-center gap-1 px-1.5 py-0.5 bg-green-500/10 text-green-600 rounded text-[9px] font-bold uppercase">
-                                                                   <MessageSquare className="h-3 w-3" /> Whats
-                                                               </div>
-                                                           )}
-                                                            {selectedCustomer?.phone_secondary_type === 'landline' && (
-                                                               <div className="text-[9px] text-muted-foreground px-1.5 py-0.5 bg-muted rounded font-bold uppercase">Fixo</div>
-                                                           )}
                                                        </div>
-                                                   )}
-                                               </div>
+                                                    )}
+                                                </div>
                                            </div>
 
                                            {/* Email Side */}

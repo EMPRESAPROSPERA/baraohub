@@ -1215,7 +1215,19 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 };
 
 
-                const currentCompanyName = dbCompany.trade_name || "Empresa Desconhecida";
+                // Fetch Company Data
+                const { data: dbCompany, error: companyError } = await supabase
+                    .from('vw_core_hub_companies')
+                    .select('cnpj, trade_name')
+                    .eq('id', userCompany)
+                    .maybeSingle();
+
+                if (companyError || !dbCompany) {
+                    console.error("❌ Erro ao buscar empresa para PDF:", companyError);
+                     // Fallback if fetch fails, though unlikely if userCompany is valid
+                }
+
+                const currentCompanyName = dbCompany?.trade_name || "Empresa Desconhecida";
 
                 const finalPayload = {
                     order_number: docNumber.toString(),
