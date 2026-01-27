@@ -1177,13 +1177,13 @@ const EstoqueContent = () => {
               else if (val === 'saida') navigate('/estoque/saida');
               else if (val === 'movimentacoes') navigate('/estoque/movimentacoes');
           }} className="space-y-4">
-            <TabsList>
+            <TabsList className="bg-muted/20 p-1 w-full justify-start gap-2">
               {isMadereira && (
-                <TabsTrigger value="dof">DOF</TabsTrigger>
+                <TabsTrigger value="dof" className="px-4">DOF</TabsTrigger>
               )}
-              <TabsTrigger value="entrada">Entrada</TabsTrigger>
-              <TabsTrigger value="saida">Saída</TabsTrigger>
-              <TabsTrigger value="movimentacoes">Movimentações</TabsTrigger>
+              <TabsTrigger value="entrada" className="px-4">Entrada</TabsTrigger>
+              <TabsTrigger value="saida" className="px-4">Saída</TabsTrigger>
+              <TabsTrigger value="movimentacoes" className="px-4">Movimentações</TabsTrigger>
             </TabsList>
 
             {isMadereira && (
