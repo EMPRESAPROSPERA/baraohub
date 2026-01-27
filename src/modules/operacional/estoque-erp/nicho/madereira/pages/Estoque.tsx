@@ -455,7 +455,7 @@ const EstoqueContent = () => {
         'postgres_changes',
         {
           event: '*',
-          schema: 'mod_stock',
+          schema: 'public',
           table: TABLES.CATALOG_ITEMS,
           filter: `hub_company_id=eq.${effectiveCompanyId}`
         },

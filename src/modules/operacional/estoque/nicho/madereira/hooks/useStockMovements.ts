@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
+import { TABLES } from '@/core/utils/supabase-tables';
 import type { StockMovement, CreateStockMovementInput } from '../types/dof.types';
 
 export function useStockMovements(dofLoteId?: string) {
@@ -175,7 +176,6 @@ export function useCreateStockMovement() {
       // 1. Criar movimento
       // Tabela correta: mod_stock.movimentacoes
       const { data: movement, error: movementError } = await supabase
-        .schema('mod_stock')
         .from(TABLES.STOCK_MOVEMENTS)
         .insert({
           hub_company_id: companyId,

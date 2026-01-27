@@ -14,12 +14,18 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popov
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { toast } from "@/core/ui/hooks/useToast";
-import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp, ThumbsDown, Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp,
+  ThumbsDown,
+  Wrench,
+  Package,
+  Coins,
+  Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
+import { deductStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -135,6 +141,10 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
+
+  const { templates, isLoading: templatesLoading } = usePDFTemplates();
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("default");
+  const [isCreating, setIsCreating] = useState(false);
   
   
 
@@ -271,8 +281,26 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       // Se conseguiu buscar, agora buscar itens separadamente
       if (data && data.length > 0) {
-        const quoteIds = data.map((q: any) => q.id);
-        const { data: itemsData, error: itemsError } = await supabase
+        const quoteIds = data.map(q => q.id);
+
+      // Buscar IDs de orçamentos que já possuem ordens de produção
+      const { data: existingProdOrders } = await supabase
+        .from('mod_production.orders')
+        .select('mod_quote_id')
+        .in('mod_quote_id', quoteIds);
+
+      const quotesWithProdOrders = new Set(existingProdOrders?.map(o => o.mod_quote_id) || []);
+
+      // Buscar IDs de orçamentos que já possuem movimentos de estoque
+      const { data: existingStockMovements } = await supabase
+        .from(TABLES.STOCK_MOVEMENTS)
+        .select('reference_id')
+        .in('reference_id', quoteIds);
+
+      const quotesWithStock = new Set(existingStockMovements?.map(m => m.reference_id) || []);
+
+      // Buscar itens
+      const { data: itemsData, error: itemsError } = await supabase
           .from(TABLES.PROPOSAL_ITEMS)
           .select('*')
           .in('quote_id', quoteIds);
@@ -289,7 +317,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         });
         
         // Adicionar itens aos orçamentos
-        const dataWithItems = (data || []).map((quote: any) => ({
+        return data.map((quote: any) => ({
           ...quote,
           clientes: quote.clientes || {
             name: quote.customer_name || 'Cliente (Recuperado)',
@@ -300,27 +328,18 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           },
           customer_address: quote.customer_address || '',
           customer_document: quote.customer_document || '',
-          total_price: quote.total || 0, // Normalizar campo de total para o modal
-          payment_condition: quote.payment_terms?.description || quote.payment_terms?.name || quote.payment_terms || 'N/A', // Mapear nome da condição
+          total_price: quote.total || 0,
+          payment_condition: quote.payment_terms?.description || quote.payment_terms?.name || quote.payment_terms || 'A combinar',
           quote_items: itemsByQuoteId.get(quote.id) || [],
           mod_comercial_orcamentos_itens: (itemsByQuoteId.get(quote.id) || []).map((item: any) => ({
             ...item,
-            total_price: item.total_price || (item.quantity * item.unit_price) || 0 // Garantir total_price no item
-          }))
+            total_price: item.total_price || (item.quantity * item.unit_price) || 0
+          })),
+          has_production_order: quotesWithProdOrders.has(quote.id),
+          has_stock_movement: quotesWithStock.has(quote.id)
         }));
-        
-        console.log('[WoodQuotationModule] ✅ Orçamentos encontrados por status:');
-        const byStatus = dataWithItems.reduce((acc: any, q: any) => {
-          acc[q.status] = (acc[q.status] || 0) + 1;
-          return acc;
-        }, {});
-        console.log('[WoodQuotationModule] 📊 Distribuição:', byStatus);
-        
-        return dataWithItems;
       }
       
-      // Se não encontrou nada, retornar array vazio
-      console.log('[WoodQuotationModule] ⚠️ Nenhum orçamento encontrado');
       return [];
     },
     enabled: !externalQuotes && ((!!userCompany || isAdmin === true) && companyData !== undefined),
@@ -452,6 +471,21 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         pages: pages
     };
   };
+
+  const cancelPreview = () => {
+    setShowPreview(false);
+    setPreviewPdfUrl(null);
+  };
+
+  const handleConfirmCreate = () => {
+    toast({ 
+      title: "Recurso em transição", 
+      description: "A criação de orçamentos agora é feita via SalesQuotationDialog.",
+      variant: "destructive"
+    });
+  };
+
+  const createQuoteMutation = { isPending: false }; // Placeholder for dead JSX
 
 
 
@@ -1281,24 +1315,140 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       const { error } = await supabase.from(TABLES.PROPOSALS_TABLE).delete().in('id', ids);
       
       if (error) throw error;
+      
+      return ids.length;
     },
-    onSuccess: () => {
+    onSuccess: (count) => {
       queryClient.invalidateQueries({ queryKey: ["quotes"] });
       setShowDeleteAllConfirm(false);
+      toast({ 
+        title: "LIMPEZA COMPLETA", 
+        description: `${count} orçamentos e dependências removidos.`,
+        variant: "destructive"
+      });
+    },
+  });
+
+  const createProductionOrderMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = quotes.find(q => q.id === quoteId);
+      if (!quote || !userCompany) {
+        throw new Error('Orçamento não encontrado ou empresa não identificada');
+      }
+
+      const productionItems = (quote.quote_items || []).map((item: any) => ({
+        company_id: userCompany,
+        hub_company_id: userCompany,
+        mod_quote_id: quoteId,
+        mod_customer_id: quote.customer_id || null,
+        product_name: item.product_name,
+        quantity: item.quantity,
+        status: "aguardando",
+        execution_process: item.observations || "Produzir conforme especificações do produto",
+        dof_lote_id: item.dof_lote_id || null,
+        dof_number: item.dof_number || null,
+        dof_color_tag: item.dof_color_tag || null,
+      }));
+
+      if (productionItems.length === 0) throw new Error("Orçamento sem itens");
+
+      const { data, error } = await supabase
+        .from(TABLES.PRODUCTION_ORDERS)
+        .insert(productionItems)
+        .select();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["production-orders", userCompany] });
       toast({
-        title: "LIMPEZA COMPLETA REALIZADA",
-        description: "Todos os orçamentos de madeira e dados relacionados foram excluídos.",
-        variant: "destructive",
+        title: "Ordens de produção criadas!",
+        description: `${data?.length} ordens criadas com sucesso.`
       });
     },
     onError: (error: any) => {
-       console.error('Delete ALL failed:', error);
       toast({
-        title: "Erro no Delete All",
+        title: "Erro ao criar produção",
         description: error.message,
-        variant: "destructive",
+        variant: "destructive"
       });
+    }
+  });
+
+  // --- MANUAL SYNC MUTATIONS ---
+
+  const manualFinanceSyncMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = (quotes || []).find((q: any) => q.id === quoteId);
+      if (!quote || !userCompany) throw new Error("Dados incompletos");
+
+      // No WoodQuotationModule, o hook de integração financeira às vezes é interno ou via useFinancialIntegration
+      // Vamos usar a lógica de criação de transação financeira
+      const { error: transError } = await supabase
+        .from(TABLES.FINANCIAL_TRANSACTIONS)
+        .insert([{
+          hub_company_id: userCompany,
+          company_id: userCompany,
+          type: 'receita',
+          account: 'Vendas (Madeira)',
+          amount: quote.total_value || 0,
+          description: `Receita do orçamento aprovado - ${quote.customer_name}`,
+          date: new Date().toISOString().split('T')[0],
+          status: 'efetivado',
+          source_ref: `ORÇ-${quote.id}`,
+          customer_supplier_id: quote.customer_id
+        }]);
+
+      if (transError) throw transError;
+
+      // Atualizar o orçamento com finance_id se necessário (opcional se a view já resolve)
+      return quoteId;
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      toast({ title: "Financeiro sincronizado com sucesso!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro na sincronização financeira", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const manualStockSyncMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = (quotes || []).find((q: any) => q.id === quoteId);
+      if (!quote || !quote.quote_items || quote.quote_items.length === 0) {
+        throw new Error("Orçamento sem itens para baixar estoque");
+      }
+
+      const movements = quote.quote_items
+        .filter((item: any) => item.product_id)
+        .map((item: any) => ({
+          product_id: item.product_id,
+          hub_company_id: userCompany,
+          movement_type: 'saida',
+          quantity: item.quantity,
+          reason: `Baixa manual - Orçamento #${quote.id} ganho`,
+          order_reference: `ORÇ-${quoteId}`,
+          created_at: new Date().toISOString()
+        }));
+
+      if (movements.length === 0) throw new Error("Nenhum item vinculado a produto físico encontrado");
+
+      const { error } = await supabase
+        .from(TABLES.STOCK_MOVEMENTS)
+        .insert(movements);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      toast({ title: "Estoque baixado com sucesso!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro na baixa de estoque", description: error.message, variant: "destructive" });
+    }
   });
 
   const handleExportPDF = async (quote: any) => {
@@ -1736,6 +1886,62 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                     >
                                       <Send className="h-3.5 w-3.5" />
                                     </Button>
+
+                                    {/* Botões de Sincronização Manual (Apenas se falhar o automático) */}
+                                    {(quote.status === 'won' || quote.status === 'approved') && (
+                                      <div className="flex items-center border-l ml-1 pl-1 border-muted/30">
+                                        {!quote.has_production_order && (
+                                          <Button
+                                            size="icon"
+                                            variant="ghost"
+                                            className="h-7 w-7 rounded-full hover:bg-orange-50 text-orange-600"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              if (confirm("Criar Ordem de Produção manualmente?")) {
+                                                createProductionOrderMutation.mutate(quote.id);
+                                              }
+                                            }}
+                                            title="Sincronizar Produção Manual"
+                                          >
+                                            <Wrench className="h-3.5 w-3.5" />
+                                          </Button>
+                                        )}
+
+                                        {!quote.financial_entry_id && (
+                                          <Button
+                                            size="icon"
+                                            variant="ghost"
+                                            className="h-7 w-7 rounded-full hover:bg-emerald-50 text-emerald-600"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              if (confirm("Sincronizar Financeiro manualmente?")) {
+                                                manualFinanceSyncMutation.mutate(quote.id);
+                                              }
+                                            }}
+                                            title="Sincronizar Financeiro Manual"
+                                          >
+                                            <Coins className="h-3.5 w-3.5" />
+                                          </Button>
+                                        )}
+
+                                        {!quote.has_stock_movement && (
+                                          <Button
+                                            size="icon"
+                                            variant="ghost"
+                                            className="h-7 w-7 rounded-full hover:bg-purple-50 text-purple-600"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              if (confirm("Baixar estoque manualmente?")) {
+                                                manualStockSyncMutation.mutate(quote.id);
+                                              }
+                                            }}
+                                            title="Baixar Estoque Manual"
+                                          >
+                                            <Package className="h-3.5 w-3.5" />
+                                          </Button>
+                                        )}
+                                      </div>
+                                    )}
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -2236,17 +2442,6 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <SalesQuotationDialog 
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        userCompany={userCompany || ''}
-        quotationToEdit={quotationToEdit}
-        onSuccess={() => {
-            setIsDialogOpen(false);
-            setQuotationToEdit(null);
-            refetchQuotes();
-        }}
-      />
     </div>
   );
 }

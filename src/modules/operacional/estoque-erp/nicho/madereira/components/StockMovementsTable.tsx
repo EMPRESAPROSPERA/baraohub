@@ -139,12 +139,8 @@ export const StockMovementsTable = ({
       // Query básica primeiro - garantir que as movimentações apareçam
       // Join com DOF será adicionado depois se necessário
         let query = supabase
-          
           .from(TABLES.STOCK_MOVEMENTS)
-          .select(`
-            *,
-            product:product_id(id, name, sku, unit_of_measure)
-          `)
+          .select('*', { count: 'exact' })
           .eq('hub_company_id', companyId)
           .order('created_at', { ascending: false });
 
@@ -245,7 +241,18 @@ export const StockMovementsTable = ({
         });
       }
 
-      return { items: data || [], count: count || 0 };
+      // Map flattened view columns back to product object for component compatibility
+      const mappedData = (data || []).map((m: any) => ({
+        ...m,
+        product: m.product || (m.product_name ? {
+          id: m.product_id,
+          name: m.product_name,
+          sku: m.product_sku,
+          unit_of_measure: m.product_unit
+        } : null)
+      }));
+
+      return { items: mappedData, count: count || 0 };
     },
     enabled: !!companyId,
   });

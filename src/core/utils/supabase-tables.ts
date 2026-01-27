@@ -151,7 +151,9 @@ export const TABLES = {
   // ============================================================================
   // ESTOQUE & MADEIRA (Views)
   // ============================================================================
-  STOCK_MOVEMENTS: 'vw_mod_stock_movimentacoes',
+  STOCK_MOVEMENTS: 'vw_mod_stock_movements',
+  CATALOG_FISCAL: 'vw_mod_stock_catalog_fiscal_data',
+  CATALOG_ITEMS_PHYSICAL: 'mod_stock.catalog_items',
   DOF_LOTES: 'vw_mod_erp_stock_dof_lotes',
   DOF_CARGAS_ERP: 'vw_mod_erp_stock_dof_cargas',
   DOF_FILES: 'vw_mod_erp_stock_dof_files',
@@ -214,6 +216,9 @@ export const TABLES = {
   // N8N & Automation
   WHATSAPP_N8N_SETUP: 'vw_mod_attendance_n8n_setup', // Standardized view name
   CHAT_MESSAGES_VIEW: 'vw_mod_attendance_messages',
+  
+  // Production & Finance (Standardized Views)
+  PAYMENT_TERMS: 'vw_mod_finance_payment_terms',
 } as const;
 
 /**

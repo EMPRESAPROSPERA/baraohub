@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Badge } from '@/core/ui/library/badge';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 export interface StockPieceDistribution {
   product_id: string;
@@ -52,8 +53,7 @@ export function StockDistributionSection({
 
       // Buscar produtos diretamente por madeira_id - SIMPLES E DIRETO!
       const { data, error } = await supabase
-        .schema('mod_stock')
-        .from('produtos')
+        .from(TABLES.CATALOG_ITEMS)
         .select(`
           id, 
           name, 

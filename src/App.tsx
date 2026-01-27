@@ -311,9 +311,7 @@ const App = () => {
 
                     <Route path={ROUTES.PRODUCAO} element={
                       <ProtectedRoute>
-                        <ModularLayout>
                           <Producao />
-                        </ModularLayout>
                       </ProtectedRoute>
                     } />
                     <Route path={ROUTES.FORNECEDORES} element={

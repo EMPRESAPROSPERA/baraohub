@@ -27,6 +27,7 @@ import {
   ThumbsUp,
   ThumbsDown,
   Wrench,
+  Coins,
   ChevronLeft,
   ChevronRight,
   MoreVertical,
@@ -293,8 +294,30 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       console.warn('[QuotationModule] ✅ Orçamentos encontrados:', quotes.length);
 
-      // Buscar itens separadamente para evitar ambiguidade de relações
       const quoteIds = quotes.map(q => q.id);
+
+      // Buscar IDs de orçamentos que já possuem ordens de produção
+      const { data: existingProdOrders } = await supabase
+        .from(TABLES.PRODUCTION_ORDERS)
+        .select('mod_quote_id')
+        .in('mod_quote_id', quoteIds);
+
+      const quotesWithProdOrders = new Set(existingProdOrders?.map(o => o.mod_quote_id) || []);
+
+      // Buscar IDs de orçamentos que já possuem movimentos de estoque
+      const { data: existingStockMovements } = await supabase
+        .from(TABLES.STOCK_MOVEMENTS)
+        .select('order_reference')
+        .in('order_reference', quoteIds);
+
+      const quotesWithStock = new Set(existingStockMovements?.map(m => m.order_reference) || []);
+
+      console.warn('[QuotationModule] 🔍 Sincronização detectada:', {
+        producao: quotesWithProdOrders.size,
+        estoque: quotesWithStock.size
+      });
+
+      // Buscar itens separadamente para evitar ambiguidade de relações
       const { data: items, error: itemsError } = await supabase
         .from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items')
         .select('*')
@@ -343,7 +366,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       
       if (paymentTermsIds.length > 0) {
         const { data: paymentTermsData } = await supabase
-          .from('payment_terms')
+          .from(TABLES.PAYMENT_TERMS)
           .select('id, name, description')
           .in('id', paymentTermsIds);
         
@@ -368,7 +391,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           customer_document: customer?.document || quote.customer_document || '',
           payment_terms_description: paymentTermsMap.get(quote.payment_terms) || 'A combinar',
           subtotal: quote.total || 0,
-          discount: 0
+          discount: 0,
+          has_production_order: quotesWithProdOrders.has(quote.id),
+          has_stock_movement: quotesWithStock.has(quote.id)
         };
       });
 
@@ -606,6 +631,67 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         variant: "destructive",
       });
     },
+  });
+
+  // --- MANUAL SYNC MUTATIONS ---
+
+  const manualFinanceSyncMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = quotations.find((q: any) => q.id === quoteId);
+      if (!quote || !companyData?.companyId) throw new Error("Dados incompletos");
+
+      return await approveQuoteWithFinancialIntegration.mutateAsync({
+        quoteId,
+        amount: quote.total || 0,
+        customerName: quote.customer_name || 'Cliente',
+        companyId: companyData.companyId,
+        customerId: quote.customer_id,
+        quoteItems: quote.quote_items
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      toast({ title: "Financeiro sincronizado com sucesso!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro na sincronização financeira", description: error.message, variant: "destructive" });
+    }
+  });
+
+  const manualStockSyncMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      const quote = quotations.find((q: any) => q.id === quoteId);
+      if (!quote || !quote.quote_items || quote.quote_items.length === 0) {
+        throw new Error("Orçamento sem itens para baixar estoque");
+      }
+
+      const movements = quote.quote_items
+        .filter((item: any) => item.product_id)
+        .map((item: any) => ({
+          product_id: item.product_id,
+          hub_company_id: companyData?.companyId,
+          movement_type: 'saida',
+          quantity: item.quantity,
+          reason: `Baixa manual - Orçamento #${quote.number || quoteId}`,
+          order_reference: `ORÇ-${quoteId}`,
+          created_at: new Date().toISOString()
+        }));
+
+      if (movements.length === 0) throw new Error("Nenhum item vinculado a produto físico encontrado");
+
+      const { error } = await supabase
+        .from(TABLES.STOCK_MOVEMENTS)
+        .insert(movements);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      toast({ title: "Estoque baixado com sucesso!" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erro na baixa de estoque", description: error.message, variant: "destructive" });
+    }
   });
 
   // Enviar para CRM
@@ -1120,19 +1206,60 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
                               <ThumbsDown className="h-3.5 w-3.5" />
                             </Button>
 
-                            {quotation.status === 'won' && (
-                              <Button 
-                                variant="ghost" 
-                                size="icon"
-                                className="h-7 w-7 text-blue-600 hover:bg-blue-50 rounded-full"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  createProductionOrderMutation.mutate(quotation.id);
-                                }}
-                                title="Criar Ordem de Serviço"
-                              >
-                                <Wrench className="h-3.5 w-3.5" />
-                              </Button>
+                            {/* Ações de Sincronização Manual (Apenas se falhar o automático) */}
+                            {(quotation.status === 'won' || quotation.status === 'approved') && (
+                              <div className="flex gap-1 border-l pl-1 ml-1 border-muted">
+                                {!quotation.has_production_order && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    className="h-7 w-7 text-orange-600 hover:bg-orange-50 rounded-full"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (confirm(`Deseja criar a Ordem de Produção manualmente para o orçamento ${quotation.number}?`)) {
+                                        createProductionOrderMutation.mutate(quotation.id);
+                                      }
+                                    }}
+                                    title="Sincronizar Produção Manual"
+                                  >
+                                    <Wrench className="h-3.5 w-3.5" />
+                                  </Button>
+                                )}
+
+                                {!quotation.financial_entry_id && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    className="h-7 w-7 text-emerald-600 hover:bg-emerald-50 rounded-full"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (confirm(`Deseja sincronizar o Financeiro manualmente para o orçamento ${quotation.number}?`)) {
+                                        manualFinanceSyncMutation.mutate(quotation.id);
+                                      }
+                                    }}
+                                    title="Sincronizar Financeiro Manual"
+                                  >
+                                    <Coins className="h-3.5 w-3.5" />
+                                  </Button>
+                                )}
+
+                                {!quotation.has_stock_movement && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    className="h-7 w-7 text-purple-600 hover:bg-purple-50 rounded-full"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (confirm(`Deseja baixar o estoque manualmente para o orçamento ${quotation.number}?`)) {
+                                        manualStockSyncMutation.mutate(quotation.id);
+                                      }
+                                    }}
+                                    title="Baixar Estoque Manual"
+                                  >
+                                    <Package className="h-3.5 w-3.5" />
+                                  </Button>
+                                )}
+                              </div>
                             )}
 
                             <Button 

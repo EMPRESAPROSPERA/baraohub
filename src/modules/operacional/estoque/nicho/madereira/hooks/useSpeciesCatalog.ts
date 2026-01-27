@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 export interface SpeciesCatalog {
   id: string;
@@ -18,8 +19,7 @@ export function useSpeciesCatalog(companyId?: string) {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .schema('mod_stock')
-        .from('especies_catalogo')
+        .from(TABLES.SPECIES_CATALOG)
         .select('*')
         .or(`is_global.eq.true,hub_company_id.eq.${companyId}`)
         .order('popular_name');
