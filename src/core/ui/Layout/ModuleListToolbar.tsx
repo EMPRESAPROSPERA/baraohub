@@ -1,10 +1,10 @@
-
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { Search, Filter, List, LayoutGrid } from "lucide-react";
+import { Search, Filter, List, LayoutGrid, ChevronDown } from "lucide-react";
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { cn } from "@/core/ui/utils";
+import { Badge } from "@/core/ui/library/badge";
 
 export interface ModuleListToolbarProps {
   /**
@@ -83,8 +83,12 @@ export function ModuleListToolbar({
   className
 }: ModuleListToolbarProps) {
   return (
-    <div className={cn("py-2 px-4 bg-background flex flex-col xl:flex-row gap-3 justify-between items-start xl:items-center border-b border-border/40 min-h-[48px]", className)}>
-        <div className="flex items-center gap-2 pl-2 text-sm font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent [&_svg]:text-primary">
+    <div className={cn(
+      "py-2 px-4 bg-muted/5 flex flex-col xl:flex-row gap-3 justify-between items-start xl:items-center border-b border-border/40 min-h-[48px]", 
+      className
+    )}>
+        {/* Title Section */}
+        <div className="flex items-center gap-2 pl-2 text-sm font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent tracking-tight mp-text-gradient [&_svg]:text-primary">
              {title}
         </div>
         
@@ -99,10 +103,9 @@ export function ModuleListToolbar({
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full xl:w-auto justify-end">
             
             {/* Search */}
-            {/* Search */}
             {onSearchChange && (
-            <div className="relative flex-1 min-w-[200px] sm:max-w-[250px] w-full">
-                <Search className="absolute left-3 top-2.5 h-3 w-3 text-muted-foreground/70" />
+            <div className="relative flex-1 min-w-[200px] sm:max-w-[250px] w-full group">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50 transition-colors group-focus-within:text-primary z-10" />
                 <Input 
                     placeholder={searchPlaceholder}
                     className="pl-8 h-8 bg-background border-border/40 focus-visible:bg-background transition-all text-xs" 
@@ -127,21 +130,24 @@ export function ModuleListToolbar({
             {/* Filter Button */}
             {onFilterToggle && (
                 <Button
-                variant={isFiltersOpen ? "secondary" : "ghost"}
-                size="icon"
-                onClick={onFilterToggle}
-                className="h-8 w-8 border-transparent rounded-full hover:bg-muted/50"
-                title="Filtros"
-                >
-                <div className="relative">
-                    <Filter className="h-3.5 w-3.5" />
-                    {hasActiveFilters && (
-                        <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/80 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
-                        </span>
+                    variant={isFiltersOpen ? "secondary" : (hasActiveFilters ? "outline" : "ghost")}
+                    size="sm"
+                    onClick={onFilterToggle}
+                    className={cn(
+                      "h-8 gap-2 rounded-full border-border/40 transition-all",
+                      hasActiveFilters && "border-primary/50 bg-primary/5 text-primary hover:bg-primary/10",
+                      isFiltersOpen && "bg-muted shadow-inner"
                     )}
-                </div>
+                    title="Filtros"
+                >
+                    <Filter className="h-3.5 w-3.5" />
+                    <span className="text-xs font-semibold hidden sm:inline">Filtros</span>
+                    {hasActiveFilters && (
+                        <Badge variant="default" className="h-4 px-1 text-[9px] min-w-[16px] flex items-center justify-center bg-primary text-primary-foreground border-0">
+                            !
+                        </Badge>
+                    )}
+                    <ChevronDown className={cn("h-3.5 w-3.5 opacity-50 transition-transform duration-200", isFiltersOpen && "rotate-180")} />
                 </Button>
             )}
 
@@ -152,6 +158,11 @@ export function ModuleListToolbar({
                   {settings}
                </>
             )}
+
+            {/* Actions for Desktop (only if they are hidden in the mobile actions slot) */}
+            <div className="hidden xl:flex items-center gap-2">
+                {actions}
+            </div>
         </div>
     </div>
   );

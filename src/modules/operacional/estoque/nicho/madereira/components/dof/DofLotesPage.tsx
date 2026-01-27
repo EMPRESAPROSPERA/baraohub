@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Card } from '@/core/ui/library/card';
-import { Input } from '@/core/ui/library/input';
 import { Button } from '@/core/ui/library/button';
+import { Input } from '@/core/ui/library/input';
 import {
   Select,
   SelectContent,
@@ -17,11 +16,15 @@ import {
   DropdownMenuTrigger,
 } from '@/core/ui/library/dropdown-menu';
 import { Search, Filter, Download, Plus, TreePine, MoreVertical, List, LayoutGrid, ChevronLeft, ChevronRight, AlertTriangle, RefreshCw } from 'lucide-react';
+import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Collapsible, CollapsibleContent } from '@/core/ui/library/collapsible';
 import { Label } from '@/core/ui/library/label';
+import { Card } from '@/core/ui/library/card';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
+import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
 import { DofLotesTable } from './DofLotesTable';
 import { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
 import { useDofLotes } from '../../hooks/useDofLotes';
@@ -67,30 +70,6 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
       toast.error('Erro ao recalcular saldos: ' + error.message);
     },
   });
-
-  // Debug: logar dados recebidos
-  if (lotes.length > 0) {
-    console.log('[DofLotesPage] ✅ Lotes recebidos:', {
-      count: lotes.length,
-      firstLote: {
-        id: lotes[0].id,
-        dof_number: lotes[0].dof_number,
-        color_tag: lotes[0].color_tag
-      }
-    });
-  } else if (!isLoading) {
-    console.warn('[DofLotesPage] ⚠️ Nenhum lote encontrado:', {
-      companyId,
-      companyScope,
-      filters,
-      error: error ? {
-        message: error.message,
-        code: (error as any)?.code,
-        details: (error as any)?.details,
-        hint: (error as any)?.hint
-      } : null
-    });
-  }
 
   const handleFilterChange = (key: keyof DofLoteFilters, value: string) => {
     setFilters(prev => ({
@@ -140,181 +119,50 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
   const filteredLotes = pageSize === -1 ? lotes : lotes.slice(startIndex, endIndex);
 
   return (
-    <>
-      <Card className="p-4 bg-gradient-to-br from-background to-muted/20 border-2">
-      <div className="flex flex-col gap-3">
-        {/* Título e descrição */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div 
-              className="p-2 rounded-lg text-primary-foreground shadow-md shadow-primary/20"
-              style={{
-                background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))'
-              }}
-            >
-              <TreePine className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold tracking-tight">
-                Lotes DOF
-              </h2>
-              <p className="text-muted-foreground text-xs">
-                Controle completo de estoque de madeira com rastreabilidade por lote
-              </p>
-            </div>
-          </div>
-          
-          {/* Botões de ação */}
-          <div className="flex items-center gap-2">
-            <Button 
-              onClick={onOpenDofDialog}
-              size="sm"
-              className="h-7 px-2.5 gap-1.5 text-xs shadow-sm hover:shadow-md transition-shadow"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Novo DOF
-            </Button>
+    <div className="flex flex-col flex-1 min-h-0 bg-background/50">
+      <ModuleDataToolbar
+        title="Lotes DOF"
+        icon={TreePine}
+        search={
+          <Input 
+            placeholder="Buscar por nº DOF, espécie..." 
+            value={filters.search || ''}
+            onChange={(e) => handleFilterChange('search', e.target.value)}
+            className="pl-8 h-8 bg-background border-border/40 focus-visible:bg-background transition-all text-xs"
+          />
+        }
+        onFilterClick={() => setIsFiltersOpen(!isFiltersOpen)}
+        isFiltersOpen={isFiltersOpen}
+        activeFiltersCount={
+            [
+                filters.search ? 1 : 0,
+                filters.color_tag ? 1 : 0,
+                filters.status ? 1 : 0
+            ].reduce((a, b: number) => a + b, 0)
+        }
+        viewModeToggle={
+          <SegmentedControl
+            value={viewMode}
+            onChange={(val) => setViewMode(val as 'list' | 'grid')}
+            options={[
+              { value: 'list', icon: List, title: 'Visualização em Lista' },
+              { value: 'grid', icon: LayoutGrid, title: 'Visualização em Grade' },
+            ]}
+          />
+        }
+        className="border-b"
+      />
 
-            {/* Separador visual */}
-            <div className="h-6 w-px bg-border" />
-
-            {/* Botão de filtros */}
-            <Button
-              variant={isFiltersOpen ? "default" : "outline"}
-              size="sm"
-              onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-              className="h-7 w-7 p-0 relative"
-              title="Filtros"
-            >
-              <Filter className="h-3.5 w-3.5" />
-              {hasActiveFilters && (
-                <Badge variant="secondary" className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] font-semibold">
-                  {[
-                    filters.search ? 1 : 0,
-                    filters.color_tag ? 1 : 0,
-                    filters.status ? 1 : 0
-                  ].reduce((a, b) => a + b, 0)}
-                </Badge>
-              )}
-            </Button>
-
-            {/* Botão com 3 pontinhos */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 w-7 p-0"
-                  title="Mais opções"
-                >
-                  <MoreVertical className="h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={handleExport} className="cursor-pointer">
-                  <Download className="h-4 w-4 mr-2" />
-                  Exportar CSV
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-
-        {/* Barra de ferramentas */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-3 border-t">
-          {/* Todos os controles alinhados à direita */}
-          <div className="flex items-center gap-2 flex-wrap justify-end">
-            {/* Toggle de visualização */}
-            <div className="flex items-center gap-0.5 p-0.5 bg-muted/50 rounded-md border">
-              <Button
-                variant={viewMode === "list" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setViewMode('list')}
-                className="h-7 px-2.5"
-                title="Visualização em Lista"
-              >
-                <List className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant={viewMode === "grid" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setViewMode('grid')}
-                className="h-7 px-2.5"
-                title="Visualização em Grid"
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-
-            {/* Botão de recalcular saldos */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => recalculateMutation.mutate()}
-              disabled={recalculateMutation.isPending}
-              className="h-7"
-              title="Recalcular todos os saldos DOF"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${recalculateMutation.isPending ? 'animate-spin' : ''}`} />
-              Recalcular Saldos
-            </Button>
-
-            {/* Separador visual */}
-            <div className="h-6 w-px bg-border" />
-
-            {/* Seletor de itens por página */}
-            <div className="flex items-center gap-2">
-              <label htmlFor="page-size-dof" className="text-xs text-muted-foreground whitespace-nowrap hidden sm:block">
-                Por página:
-              </label>
-              <Select
-                value={pageSize === -1 ? 'all' : pageSize.toString()}
-                onValueChange={(value) => {
-                  const newPageSize = value === 'all' ? -1 : parseInt(value);
-                  setPageSize(newPageSize);
-                  setPage(1); // Reset para primeira página ao mudar o tamanho
-                }}
-              >
-                <SelectTrigger id="page-size-dof" className="h-7 w-16 text-xs font-medium">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="20">20</SelectItem>
-                  <SelectItem value="50">50</SelectItem>
-                  <SelectItem value="100">100</SelectItem>
-                  <SelectItem value="all">Todos</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {/* Filtros - Collapsible */}
-        <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-          <CollapsibleContent className="pt-3 border-t space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen} className="border-b bg-background/50">
+        <CollapsibleContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 bg-muted/10">
               <div className="space-y-2">
-                <Label htmlFor="search-dof">Buscar</Label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="search-dof"
-                    placeholder="Buscar por nº DOF, espécie..."
-                    value={filters.search || ''}
-                    onChange={(e) => handleFilterChange('search', e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="color-dof">Cor</Label>
+                <Label htmlFor="color-dof" className="text-xs font-medium">Cor</Label>
                 <Select
                   value={filters.color_tag || 'all'}
                   onValueChange={(value) => handleFilterChange('color_tag', value === 'all' ? '' : value)}
                 >
-                  <SelectTrigger id="color-dof">
+                  <SelectTrigger id="color-dof" className="h-8 text-xs bg-background">
                     <SelectValue placeholder="Todas as cores" />
                   </SelectTrigger>
                   <SelectContent>
@@ -335,12 +183,12 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="status-dof">Status</Label>
+                <Label htmlFor="status-dof" className="text-xs font-medium">Status</Label>
                 <Select
                   value={filters.status || 'all'}
                   onValueChange={(value) => handleFilterChange('status', value === 'all' ? '' : value)}
                 >
-                  <SelectTrigger id="status-dof">
+                  <SelectTrigger id="status-dof" className="h-8 text-xs bg-background">
                     <SelectValue placeholder="Todos os status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -354,74 +202,43 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
                 </Select>
               </div>
             </div>
-          </CollapsibleContent>
-        </Collapsible>
-      </div>
-    </Card>
+        </CollapsibleContent>
+      </Collapsible>
 
-    {/* Tabela em Card separado */}
-    {isLoading ? (
-      <div className="text-center py-12">
-        <TreePine className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
-        <p className="text-muted-foreground">Carregando lotes DOF...</p>
-      </div>
-    ) : error ? (
-      <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
-        <div className="text-center py-12">
-          <AlertTriangle className="w-16 h-16 mx-auto text-destructive mb-4" />
-          <h3 className="text-lg font-semibold mb-2 text-destructive">Erro ao carregar lotes DOF</h3>
-          <p className="text-muted-foreground mb-2">
-            {error instanceof Error ? error.message : 'Erro desconhecido'}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Verifique o console do navegador para mais detalhes
-          </p>
-        </div>
-      </Card>
-    ) : (
-      <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
-        <div className="overflow-x-auto">
-          <DofLotesTable
-            lotes={filteredLotes}
-            onViewDetails={handleViewDetails}
-            onEdit={handleViewDetails}
-          />
-        </div>
-        
-        {/* Paginação */}
-        {pageSize > 0 && (
-          <div className="flex items-center justify-end border-t py-3 px-4">
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page === 1 || isLoading || totalPages === 0}
-                className="h-7 w-7 p-0"
-                title="Página anterior"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <div className="flex items-center gap-2 px-3">
-                <span className="text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">{page}</span> de {totalPages || 1}
-                </span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage(p => Math.min(totalPages || 1, p + 1))}
-                disabled={page >= (totalPages || 1) || isLoading || totalPages === 0}
-                className="h-7 w-7 p-0"
-                title="Próxima página"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
+      {/* Conteúdo da Tabela */}
+      <div className="flex-1 min-h-0 relative">
+        <ScrollArea className="h-full">
+            {isLoading ? (
+            <div className="text-center py-12">
+                <TreePine className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
+                <p className="text-muted-foreground">Carregando lotes DOF...</p>
             </div>
-          </div>
-        )}
-      </Card>
-    )}
+            ) : error ? (
+            <Card className="m-4 border-destructive/20 bg-destructive/5 shadow-none">
+                <div className="text-center py-12">
+                <AlertTriangle className="w-16 h-16 mx-auto text-destructive mb-4" />
+                <h3 className="text-lg font-semibold mb-2 text-destructive">Erro ao carregar lotes DOF</h3>
+                <p className="text-muted-foreground mb-2">
+                    {error instanceof Error ? error.message : 'Erro desconhecido'}
+                </p>
+                </div>
+            </Card>
+            ) : (
+                <DofLotesTable
+                    lotes={filteredLotes}
+                    onViewDetails={handleViewDetails}
+                    onEdit={handleViewDetails}
+                    isLoading={isLoading}
+                    page={page}
+                    pageSize={pageSize}
+                    totalCount={totalItems}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                />
+            )}
+        </ScrollArea>
+      </div>
+
 
       {/* Dialog de Detalhes */}
       {selectedLote && (
@@ -431,6 +248,6 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
           onOpenChange={setShowDetails}
         />
       )}
-    </>
+    </div>
   );
 }

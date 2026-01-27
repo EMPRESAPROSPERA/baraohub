@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
-import { Card } from "@/core/ui/library/card";
+import { Collapsible, CollapsibleContent } from "@/core/ui/library/collapsible";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import {
   Select,
   SelectContent,
@@ -14,22 +13,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/core/ui/library/dropdown-menu";
-import { ArrowDown, Plus, ChevronUp, MoreVertical, List, LayoutGrid, Filter } from 'lucide-react';
+import { ArrowDown, Plus, ChevronUp, LayoutGrid, List } from 'lucide-react';
+import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { StockExitForm } from './StockExitForm';
 import { StockMovementsTable } from './StockMovementsTable';
+import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
 
 interface StockExitPageProps {
   companyId: string;
+  isFormOpen?: boolean;
+  onFormOpenChange?: (open: boolean) => void;
 }
 
-export const StockExitPage = ({ companyId }: StockExitPageProps) => {
-  const [isFormOpen, setIsFormOpen] = useState(false);
+export const StockExitPage = ({ 
+  companyId,
+  isFormOpen: externalIsFormOpen,
+  onFormOpenChange
+}: StockExitPageProps) => {
+  const [internalIsFormOpen, setInternalIsFormOpen] = useState(false);
+  const isFormOpen = externalIsFormOpen ?? internalIsFormOpen;
+  const setIsFormOpen = onFormOpenChange ?? setInternalIsFormOpen;
+
   const [refreshKey, setRefreshKey] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [pageSize, setPageSize] = useState(50);
@@ -45,9 +49,8 @@ export const StockExitPage = ({ companyId }: StockExitPageProps) => {
     queryKey: ['products-for-movements-filter', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        
         .from(TABLES.CATALOG_ITEMS)
-        .select('id, name, sku')
+        .select('*')
         .eq('hub_company_id', companyId)
         .order('name');
 
@@ -73,161 +76,42 @@ export const StockExitPage = ({ companyId }: StockExitPageProps) => {
   };
 
   return (
-    <>
-      <Card className="p-4 bg-gradient-to-br from-background to-muted/20 border-2">
-        <div className="flex flex-col gap-3">
-          {/* Título e descrição */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <div 
-                className="p-2 rounded-lg text-primary-foreground shadow-md shadow-primary/20"
-                style={{
-                  background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))'
-                }}
-              >
-                <ArrowDown className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold tracking-tight">
-                  Saídas de Estoque
-                </h2>
-                <p className="text-muted-foreground text-xs">
-                  Registre saídas de produtos do estoque e visualize o histórico
-                </p>
-              </div>
-            </div>
-            
-            {/* Botões de ação */}
-            <div className="flex items-center gap-2">
-              <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen}>
-                <CollapsibleTrigger asChild>
-                  <Button 
-                    size="sm"
-                    variant={isFormOpen ? "default" : "outline"}
-                    className="h-7 px-2.5 gap-1.5 text-xs shadow-sm hover:shadow-md transition-shadow"
-                  >
-                    {isFormOpen ? (
-                      <>
-                        <ChevronUp className="h-3.5 w-3.5" />
-                        Fechar
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-3.5 w-3.5" />
-                        Nova Saída
-                      </>
-                    )}
-                  </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="mt-4">
-                  <div className="pt-4 border-t">
-                    <StockExitForm
-                      companyId={companyId}
-                      onSuccess={handleSuccess}
-                    />
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
+    <div className="flex flex-col flex-1 min-h-0 bg-background/50">
+      <ModuleDataToolbar
+        title="Saídas de Estoque"
+        icon={ArrowDown}
+        search={
+          <Input 
+            placeholder="Buscar por referência..." 
+            value={referenceFilter}
+            onChange={(e) => setReferenceFilter(e.target.value)}
+            className="pl-8 h-8 bg-background border-border/40 focus-visible:bg-background transition-all text-xs"
+          />
+        }
+        onFilterClick={() => setIsFiltersOpen(!isFiltersOpen)}
+        isFiltersOpen={isFiltersOpen}
+        activeFiltersCount={hasActiveFilters ? 1 : 0}
+        viewModeToggle={
+          <SegmentedControl
+            value={viewMode}
+            onChange={(val) => setViewMode(val as 'list' | 'grid')}
+            options={[
+              { value: 'list', icon: List, title: 'Visualização em Lista' },
+              { value: 'grid', icon: LayoutGrid, title: 'Visualização em Grade' },
+            ]}
+          />
+        }
+        className="border-b"
+      />
 
-              {/* Separador visual */}
-              <div className="h-6 w-px bg-border" />
-
-              {/* Botão de filtros */}
-              <Button
-                variant={isFiltersOpen ? "default" : "outline"}
-                size="sm"
-                onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-                className="h-7 w-7 p-0"
-                title="Filtros"
-              >
-                <Filter className="h-3.5 w-3.5" />
-              </Button>
-
-              {/* Botão com 3 pontinhos */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-7 w-7 p-0"
-                    title="Mais opções"
-                  >
-                    <MoreVertical className="h-3.5 w-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem className="cursor-pointer">
-                    Opções em breve
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-
-          {/* Barra de ferramentas */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3 pt-3 border-t">
-            {/* Todos os controles alinhados à direita */}
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              {/* Toggle de visualização */}
-              <div className="flex items-center gap-0.5 p-0.5 bg-muted/50 rounded-md border">
-                <Button
-                  variant={viewMode === "list" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode('list')}
-                  className="h-7 px-2.5"
-                  title="Visualização em Lista"
-                >
-                  <List className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant={viewMode === "grid" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode('grid')}
-                  className="h-7 px-2.5"
-                  title="Visualização em Grid"
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-
-              {/* Separador visual */}
-              <div className="h-6 w-px bg-border" />
-
-              {/* Seletor de itens por página */}
-              <div className="flex items-center gap-2">
-                <label htmlFor="page-size-exit" className="text-xs text-muted-foreground whitespace-nowrap hidden sm:block">
-                  Por página:
-                </label>
-                <Select
-                  value={pageSize === -1 ? 'all' : pageSize.toString()}
-                  onValueChange={(value) => {
-                    const newPageSize = value === 'all' ? -1 : parseInt(value);
-                    setPageSize(newPageSize);
-                  }}
-                >
-                  <SelectTrigger id="page-size-exit" className="h-7 w-16 text-xs font-medium">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="20">20</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                    <SelectItem value="all">Todos</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-
-          {/* Filtros - Collapsible */}
-          <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-            <CollapsibleContent className="pt-3 border-t space-y-3">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+       {/* Filtros embutidos no layout (abaixo do toolbar) */}
+       <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen} className="border-b bg-background/50">
+          <CollapsibleContent>
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 bg-muted/10">
                 <div className="space-y-2">
-                  <Label htmlFor="product-filter-exit">Produto</Label>
+                  <Label htmlFor="product-filter-exit" className="text-xs font-medium">Produto</Label>
                   <Select value={productFilter} onValueChange={setProductFilter}>
-                    <SelectTrigger id="product-filter-exit">
+                    <SelectTrigger id="product-filter-exit" className="h-8 text-xs bg-background">
                       <SelectValue placeholder="Todos os produtos" />
                     </SelectTrigger>
                     <SelectContent>
@@ -242,9 +126,9 @@ export const StockExitPage = ({ companyId }: StockExitPageProps) => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="type-filter-exit">Tipo</Label>
+                  <Label htmlFor="type-filter-exit" className="text-xs font-medium">Tipo</Label>
                   <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger id="type-filter-exit">
+                    <SelectTrigger id="type-filter-exit" className="h-8 text-xs bg-background">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -259,69 +143,69 @@ export const StockExitPage = ({ companyId }: StockExitPageProps) => {
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-2">
-                    <Label htmlFor="date-from-exit">Data Inicial</Label>
+                    <Label htmlFor="date-from-exit" className="text-xs font-medium">Data Inicial</Label>
                     <Input
                       id="date-from-exit"
                       type="date"
                       value={dateFrom}
                       onChange={(e) => setDateFrom(e.target.value)}
+                      className="h-8 text-xs bg-background"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="date-to-exit">Data Final</Label>
+                    <Label htmlFor="date-to-exit" className="text-xs font-medium">Data Final</Label>
                     <Input
                       id="date-to-exit"
                       type="date"
                       value={dateTo}
                       onChange={(e) => setDateTo(e.target.value)}
+                      className="h-8 text-xs bg-background"
                     />
                   </div>
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="reference-filter-exit">Referência</Label>
-                <Input
-                  id="reference-filter-exit"
-                  placeholder="Ex: NF-001, PED-123"
-                  value={referenceFilter}
-                  onChange={(e) => setReferenceFilter(e.target.value)}
-                />
-              </div>
+                {hasActiveFilters && (
+                  <div className="md:col-span-3 flex justify-end pt-2">
+                      <Button variant="outline" size="sm" onClick={clearFilters} className="h-7 text-xs">
+                        Limpar Filtros
+                      </Button>
+                  </div>
+                )}
+             </div>
+          </CollapsibleContent>
+       </Collapsible>
 
-              {hasActiveFilters && (
-                <Button variant="outline" size="sm" onClick={clearFilters} className="w-full">
-                  Limpar Filtros
-                </Button>
-              )}
-            </CollapsibleContent>
-          </Collapsible>
-        </div>
-      </Card>
+      {/* Formulário de Nova Saída (abaixo da toolbar) */}
+      <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="border-b bg-muted/20">
+        <CollapsibleContent>
+          <div className="p-4">
+            <StockExitForm
+              companyId={companyId}
+              onSuccess={handleSuccess}
+            />
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
 
-      {/* Tabela em Card separado */}
-      <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
-        <div className="overflow-x-auto">
-          <StockMovementsTable 
-            companyId={companyId} 
-            defaultTypeFilter="saida"
-            pageSize={pageSize}
-            onPageSizeChange={setPageSize}
-            productFilter={productFilter}
-            onProductFilterChange={setProductFilter}
-            typeFilter={typeFilter}
-            onTypeFilterChange={setTypeFilter}
-            dateFrom={dateFrom}
-            onDateFromChange={setDateFrom}
-            dateTo={dateTo}
-            onDateToChange={setDateTo}
-            referenceFilter={referenceFilter}
-            onReferenceFilterChange={setReferenceFilter}
-            key={refreshKey}
-          />
-        </div>
-      </Card>
-    </>
+      <StockMovementsTable 
+        companyId={companyId} 
+        defaultTypeFilter="saida"
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
+        
+        // Filtros (controlados pelo pai)
+        productFilter={productFilter}
+        onProductFilterChange={setProductFilter}
+        typeFilter={typeFilter}
+        onTypeFilterChange={setTypeFilter}
+        dateFrom={dateFrom}
+        onDateFromChange={setDateFrom}
+        dateTo={dateTo}
+        onDateToChange={setDateTo}
+        referenceFilter={referenceFilter}
+        onReferenceFilterChange={setReferenceFilter}
+        key={refreshKey}
+      />
+    </div>
   );
 };
-

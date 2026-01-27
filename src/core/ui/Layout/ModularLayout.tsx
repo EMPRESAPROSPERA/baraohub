@@ -151,11 +151,11 @@ export function ModularLayout({
 
           {/* Main Content - Scrollável */}
           <main 
-            className={`flex-1 overflow-y-auto overflow-x-hidden min-h-0 ${!companyScope?.companyId ? 'theme-neutral' : ''} ${contentClassName || ''}`}
+            className={`flex-1 flex flex-col overflow-y-auto overflow-x-hidden min-h-0 ${!companyScope?.companyId ? 'theme-neutral' : ''} ${contentClassName || ''}`}
             role="main"
             aria-label="Conteúdo principal"
           >
-            <div className="animate-fade-in">
+            <div className="animate-fade-in flex-1 flex flex-col min-h-0">
               {children}
             </div>
           </main>

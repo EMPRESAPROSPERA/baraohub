@@ -21,6 +21,7 @@ import {
 } from "@/core/ui/library/dropdown-menu";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { CatalogSettings, ColumnConfig, DEFAULT_COLUMNS } from "./CatalogSettings";
+import { ModuleDataTable, ModuleTableColumn } from "@/core/ui/Layout/module-ui/ModuleDataTable";
 import { PRODUCT_PROCESSING_TYPE_LABELS, type ProductProcessingType } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 
 interface CatalogItem {
@@ -73,6 +74,7 @@ interface CatalogListProps {
   totalCount?: number;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+  isLoading?: boolean;
 }
 
 export function CatalogList({
@@ -89,7 +91,8 @@ export function CatalogList({
   page = 1,
   totalCount = 0,
   pageSize = 50,
-  onPageChange
+  onPageChange,
+  isLoading,
 }: CatalogListProps) {
   const [internalColumns, setInternalColumns] = useState<ColumnConfig[]>(() => {
     if (typeof window !== 'undefined') {
@@ -475,116 +478,77 @@ export function CatalogList({
     );
   }
 
+  // Transform columns for ModuleDataTable
+  const tableColumns: ModuleTableColumn[] = columns.map(col => {
+      let displayLabel: React.ReactNode = col.label;
+      let helpText = "";
+      
+      // Abbreviation/Help Text Logic
+      switch (col.id) {
+          case 'sku': helpText = "Stock Keeping Unit - Identificador único"; break;
+          case 'supplier_code': displayLabel = "Ref. Forn."; helpText = "Código referência do fornecedor"; break;
+          case 'ncm': helpText = "Nomenclatura Comum do Mercosul"; break;
+          case 'unit_of_measure': displayLabel = "Unid."; break;
+          case 'costPrice': displayLabel = "Custo"; break;
+          case 'sellPrice': displayLabel = "Venda"; break;
+          case 'current_quantity': displayLabel = "Estoque"; break;
+          case 'width': displayLabel = "Larg."; break;
+          case 'height': displayLabel = "Alt."; break;
+          case 'length': displayLabel = "Comp."; break;
+          case 'processing_type': displayLabel = "Processamento"; break;
+          case 'planing_surcharge_percent': displayLabel = "Emparelhado"; helpText = "Acréscimo para emparelhamento (%)"; break;
+      }
+
+      // Wrap in Tooltip if needed
+      if (helpText) {
+          displayLabel = (
+            <Tooltip delayDuration={300}>
+                <TooltipTrigger asChild>
+                    <span className="cursor-help decoration-dotted underline decoration-muted-foreground/30 underline-offset-2">{displayLabel}</span>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                    {helpText}
+                </TooltipContent>
+            </Tooltip>
+          );
+      }
+
+      const isActions = col.id === 'actions';
+
+      return {
+          id: col.id,
+          label: displayLabel,
+          visible: col.visible,
+          width: col.width,
+          align: ['costPrice', 'sellPrice', 'name'].includes(col.id) ? 'left' : (isActions ? 'center' : 'center'),
+          headerClassName: isActions ? "sticky right-0 w-[40px] p-0 bg-muted/80 backdrop-blur-md z-30 shadow-[-4px_0_12px_-4px_rgba(0,0,0,0.1)] border-l border-border/50" : undefined,
+          cellClassName: isActions ? "sticky right-0 w-[40px] p-0 border-l border-border/50 bg-gradient-to-l from-background/95 via-background/95 to-transparent z-20" : undefined,
+      };
+  });
+
   // List View
   return (
-    <div className="flex flex-col h-full min-h-0">
-        <div className="flex justify-end flex-shrink-0">
-            {!onSaveColumns && (
+    <div className="flex flex-col w-full flex-1 min-h-0 bg-background">
+        {!onSaveColumns && (
+             <div className="flex justify-end mb-2 px-2">
                  <CatalogSettings columns={columns} onSave={handleSaveColumns} defaultColumns={DEFAULT_COLUMNS} />
-            )}
-        </div>
+             </div>
+        )}
         
-        {/* Modern Table Container - Squared top for unification */}
-        <div className="flex-1 min-h-0 flex flex-col border border-border/50 border-t-0 rounded-b-lg overflow-hidden bg-background shadow-sm">
-            <ScrollArea 
-                className="flex-1" 
-                scrollbarClassName="z-50"
-                scrollbarStyle={{ top: '36px', bottom: 0, height: 'auto' }}
-            >
-                <TooltipProvider>
-                    <table className="w-full caption-bottom text-sm border-collapse table-auto">
-                        <TableHeader className="sticky top-0 z-20 bg-muted/60 backdrop-blur-md shadow-sm border-b border-border/50">
-                            <TableRow className="hover:bg-transparent border-b border-border/50">
-                                {columns.filter(c => c.visible && c.id !== 'actions').map((col, index) => (
-                                    <TableHead 
-                                        key={col.id} 
-                                        className={cn(
-                                            "border-r border-border/50 text-center h-9 font-semibold text-[10px] uppercase tracking-wider text-muted-foreground/90 transition-all select-none", 
-                                            index === columns.filter(c => c.visible && c.id !== 'actions').length - 1 && "border-r-0",
-                                            onSort && col.id !== 'actions' ? "cursor-pointer hover:text-foreground hover:bg-muted/50" : ""
-                                        )}
-                                        style={getColumnWidth(col)}
-                                        onClick={() => {
-                                            if (onSort && col.id !== 'actions') {
-                                                onSort(col.id);
-                                            }
-                                        }}
-                                    >
-                                        {renderHeader(col)}
-                                    </TableHead>
-                                ))}
-                                {/* Floating Actions Header Placeholder */}
-                                <TableHead className="sticky right-0 w-[40px] p-0 bg-muted/80 backdrop-blur-md z-30 shadow-[-4px_0_12px_-4px_rgba(0,0,0,0.1)] border-l border-border/50"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {products.map((product) => (
-                            <TableRow 
-                                key={product.id} 
-                                className="group cursor-default hover:bg-muted/40 transition-colors border-b border-border/50 last:border-0"
-                            >
-                                {columns.filter(c => c.visible && c.id !== 'actions').map((col, index) => (
-                                     <TableCell 
-                                        key={col.id}
-                                        className={cn(
-                                            "border-r border-border/50 py-1.5 px-2 align-middle",
-                                            index === columns.filter(c => c.visible && c.id !== 'actions').length - 1 && "border-r-0"
-                                        )}
-                                        style={getColumnWidth(col)}
-                                     >
-                                         {renderCell(col.id, product)}
-                                     </TableCell>
-                                ))}
-                                {/* Floating Hover Actions */}
-                                <TableCell className="sticky right-0 w-[40px] p-0 border-l border-border/50 bg-gradient-to-l from-background/95 via-background/95 to-transparent z-20">
-                                    <div className="flex items-center justify-center h-full w-full opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                         {renderCell('actions', product)}
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                        </TableBody>
-                    </table>
-                </TooltipProvider>
-            </ScrollArea>
-
-            {/* 3. Integrated Pagination Footer */}
-            {pageSize > 0 && totalCount > 0 && onPageChange && (
-              <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-2 px-4 border-t border-border/50 bg-muted/20 transition-colors">
-                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                  <span className="opacity-60">Exibindo</span> <span className="text-foreground">{((page - 1) * pageSize) + 1}</span> <span className="opacity-60">a</span> <span className="text-foreground">{Math.min(page * pageSize, totalCount)}</span> <span className="opacity-60">de</span> <span className="text-foreground font-bold">{totalCount}</span> <span className="opacity-60 text-xs uppercase ml-1">itens</span>
-                </span>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => onPageChange(Math.max(1, page - 1))}
-                    disabled={page === 1}
-                    className="h-6 w-6 p-0 border-border/50 hover:bg-muted/50"
-                  >
-                    <ChevronLeft className="h-3 w-3" />
-                  </Button>
-
-                  <div className="flex items-center px-3 h-6 bg-muted/30 rounded-md border border-border/30">
-                    <span className="text-[10px] font-bold uppercase tracking-tight">
-                      Página <span className="text-primary">{page}</span> <span className="text-muted-foreground/60 mx-1">/</span> {Math.ceil(totalCount / pageSize)}
-                    </span>
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => onPageChange(Math.min(Math.ceil(totalCount / pageSize), page + 1))}
-                    disabled={page >= Math.ceil(totalCount / pageSize)}
-                    className="h-6 w-6 p-0 border-border/50 hover:bg-muted/50"
-                  >
-                    <ChevronRight className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            )}
-        </div>
+        <ModuleDataTable
+            className="flex-1 min-h-0"
+            data={products}
+            columns={tableColumns}
+            renderCell={(colId, item) => renderCell(colId, item as CatalogItem)}
+            onSort={onSort}
+            sortColumn={sortColumn}
+            sortDirection={sortDirection}
+            page={page}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            onPageChange={onPageChange}
+            isLoading={isLoading}
+        />
     </div>
   );
 }

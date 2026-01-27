@@ -14,6 +14,16 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
+import { 
+  ModuleContainer, 
+  ModuleHeader, 
+  ModuleTabList, 
+  ModuleTabTrigger, 
+  ModuleSecondaryHeader, 
+  ModuleSecondaryTabTrigger, 
+  ModuleDataToolbar, 
+  ModuleTableContainer 
+} from "@/core/ui/Layout/module-ui";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
 
@@ -27,7 +37,7 @@ import { useCatalogItems } from "@/modules/operacional/estoque-erp/nicho/maderei
 import { StockImportExport } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockImportExport";
 import { StockEntryPage } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockEntryPage";
 import { StockExitPage } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockExitPage";
-import { StockMovementsTable } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockMovementsTable";
+import { StockMovementsPage } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockMovementsPage";
 import { WoodStockByLengthTable } from "@/modules/operacional/estoque-erp/nicho/madereira/components/WoodStockByLengthTable";
 import { MadeirasManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/MadeirasManager";
 import { CategoryManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CategoryManager";
@@ -164,6 +174,8 @@ const EstoqueContent = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(50); // 10, 20, 50, 100 ou -1 (todos)
   const [dofDialogOpen, setDofDialogOpen] = useState(false);
+  const [isEntryFormOpen, setIsEntryFormOpen] = useState(false);
+  const [isExitFormOpen, setIsExitFormOpen] = useState(false);
   const [isInventoryVisible, setIsInventoryVisible] = useState(true);
   
   // Filtros Locais (para aplicação manual)
@@ -565,213 +577,120 @@ const EstoqueContent = () => {
   });
 
   return (
-      <ModularLayout>
-        <div className="h-[calc(100vh-7rem)] bg-background mx-4 mb-4 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border">
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        <Tabs value={currentMainTab} onValueChange={(val) => {
-          if (val === 'dashboard') navigate('/estoque/dashboard');
-          else if (val === 'catalogo') navigate('/estoque/catalogo/produtos');
-          else if (val === 'estoque') navigate('/estoque/dof');
-          else if (val === 'inventario') navigate('/estoque/inventario');
-          else setCurrentMainTab(val);
-        }} className="flex flex-col h-full">
-          
-          {/* Header Section - Sticky & Standardized */}
-          <div className="flex-shrink-0 px-4 pt-3 pb-0 border-b border-border bg-muted/40 backdrop-blur-sm relative min-h-[60px] flex items-end justify-center z-10">
-            
-            {/* Left: Back Button & Title (Absolute) */}
-            <div className="absolute left-4 top-1/2 -translate-y-[calc(50%-1px)] flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full h-8 w-8 hover:bg-muted/50"
-                onClick={() => navigate('/home')}
-                title="Voltar"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              
-              <div className="h-8 w-px bg-border/50 hidden md:block" />
-              
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-primary/10 rounded-lg">
-                  <TreePine className="h-5 w-5 text-primary" />
-                </div>
-                <div className="flex flex-col">
-                  <h1 className="text-sm font-semibold text-foreground leading-none">Estoque & Produtos</h1>
-                  <span className="text-xs text-muted-foreground mt-0.5">Gestão de Madeiras</span>
-                </div>
-              </div>
-            </div>
+    <ModularLayout>
+      <ModuleContainer>
+        <Tabs
+          value={currentMainTab}
+          onValueChange={(val) => {
+            if (val === 'dashboard') navigate('/estoque/dashboard');
+            else if (val === 'catalogo') navigate('/estoque/catalogo/produtos');
+            else if (val === 'estoque') navigate('/estoque/dof');
+            else if (val === 'inventario') navigate('/estoque/inventario');
+            else setCurrentMainTab(val);
+          }}
+          className="flex flex-col h-full"
+        >
+          <ModuleHeader
+            title="Estoque & Produtos"
+            subtitle="Gestão de Madeiras"
+            icon={TreePine}
+            backLink="/home"
+          >
+            <ModuleTabList>
+              <ModuleTabTrigger value="dashboard" icon={LayoutDashboard}>
+                Dashboard
+              </ModuleTabTrigger>
+              <ModuleTabTrigger value="catalogo" icon={BookOpen}>
+                Catálogo
+              </ModuleTabTrigger>
+              <ModuleTabTrigger value="estoque" icon={Boxes}>
+                Estoque
+              </ModuleTabTrigger>
+              <ModuleTabTrigger value="inventario" icon={ClipboardList}>
+                Inventário
+              </ModuleTabTrigger>
+            </ModuleTabList>
+          </ModuleHeader>
 
-            {/* Center: Tabs List */}
-            <TabsList className="bg-transparent h-auto p-0 gap-4 hidden md:flex">
-                <TabsTrigger value="dashboard" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative flex items-center gap-2">
-                   <LayoutDashboard className="h-4 w-4" /> Dashboard
-                </TabsTrigger>
-                <TabsTrigger value="catalogo" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative flex items-center gap-2">
-                   <BookOpen className="h-4 w-4" /> Catálogo
-                </TabsTrigger>
-                <TabsTrigger value="estoque" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative flex items-center gap-2">
-                   <Boxes className="h-4 w-4" /> Estoque
-                </TabsTrigger>
-                <TabsTrigger value="inventario" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none relative flex items-center gap-2">
-                   <ClipboardList className="h-4 w-4" /> Inventário
-                </TabsTrigger>
-            </TabsList>
-          </div>
-          
-          {/* Mobile Tabs (Visible only on small screens) */}
-           <div className="md:hidden px-4 py-2 border-b border-border/40 bg-background overflow-x-auto">
-             <TabsList className="bg-transparent p-0 gap-2 w-full justify-start">
-                <TabsTrigger value="dashboard" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-2 bg-transparent">Dashboard</TabsTrigger>
-                <TabsTrigger value="catalogo" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-2 bg-transparent">Catálogo</TabsTrigger>
-                <TabsTrigger value="estoque" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-2 bg-transparent">Estoque</TabsTrigger>
-                <TabsTrigger value="inventario" className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-2 bg-transparent">Inventário</TabsTrigger>
-             </TabsList>
-           </div>
+          {/* Mobile Tabs */}
+          <ModuleTabList mobile>
+            <ModuleTabTrigger value="dashboard">Dashboard</ModuleTabTrigger>
+            <ModuleTabTrigger value="catalogo">Catálogo</ModuleTabTrigger>
+            <ModuleTabTrigger value="estoque">Estoque</ModuleTabTrigger>
+            <ModuleTabTrigger value="inventario">Inventário</ModuleTabTrigger>
+          </ModuleTabList>
 
           <TabsContent value="dashboard" className="flex-1 space-y-4 data-[state=inactive]:hidden mt-0 h-full">
-            <StockDashboard 
-                isLoading={isLoading}
-                totalProducts={dashboardStats?.totalProducts || 0}
-                productsCount={dashboardStats?.totalProducts || 0}
-                totalCostValue={dashboardStats?.totalCost || 0}
-                totalSellValue={dashboardStats?.totalSell || 0}
-                criticalProductsCount={dashboardStats?.criticalProducts || 0}
-                movementsCount={0}
-                showEssenceDashboard={showEssenceDashboard}
-                cubicMeterData={cubicMeterData}
-                formatCurrency={formatCurrency}
+            <StockDashboard
+              isLoading={isLoading}
+              totalProducts={dashboardStats?.totalProducts || 0}
+              productsCount={dashboardStats?.totalProducts || 0}
+              totalCostValue={dashboardStats?.totalCost || 0}
+              totalSellValue={dashboardStats?.totalSell || 0}
+              criticalProductsCount={dashboardStats?.criticalProducts || 0}
+              movementsCount={0}
+              showEssenceDashboard={showEssenceDashboard}
+              cubicMeterData={cubicMeterData}
+              formatCurrency={formatCurrency}
             />
           </TabsContent>
 
-          <TabsContent value="catalogo" className="flex-1 flex flex-col data-[state=inactive]:hidden mt-0 h-full p-0">
-            <Tabs value={currentCatalogoTab} onValueChange={(val) => {
-              if (val === 'produtos') navigate('/estoque/catalogo/produtos');
-              else if (val === 'categorias') navigate('/estoque/catalogo/categorias');
-              else if (val === 'tags') navigate('/estoque/catalogo/tags');
-            }} className="flex flex-col h-full w-full">
+          <TabsContent value="catalogo" className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden mt-0 p-0">
+            <Tabs
+              value={currentCatalogoTab}
+              onValueChange={(val) => {
+                if (val === 'produtos') navigate('/estoque/catalogo/produtos');
+                else if (val === 'categorias') navigate('/estoque/catalogo/categorias');
+                else if (val === 'tags') navigate('/estoque/catalogo/tags');
+              }}
+              className="flex flex-col h-full w-full"
+            >
+              <ModuleSecondaryHeader
+                action={
+                  <Button
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setIsProductFormOpen(true);
+                    }}
+                    className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide bg-gradient-to-r from-primary to-primary-gradient text-white"
+                  >
+                    Cadastrar Produto
+                  </Button>
+                }
+              >
+                <ModuleSecondaryTabTrigger value="produtos">Produtos</ModuleSecondaryTabTrigger>
+                <ModuleSecondaryTabTrigger value="categorias">Categorias</ModuleSecondaryTabTrigger>
+                <ModuleSecondaryTabTrigger value="tags">Tags</ModuleSecondaryTabTrigger>
+              </ModuleSecondaryHeader>
 
-           {/* Header Compartilhado Moderno - Compact */}
-           <Card className="border-0 shadow-none bg-muted/10 overflow-hidden shrink-0 mb-0 rounded-none border-t-0">
-             <CardHeader className="px-4 pt-3 pb-0 border-b border-border/30 bg-transparent relative">
-               <div className="flex flex-col md:flex-row items-end justify-center w-full min-h-[44px]">
-                                  <TabsList className="bg-transparent h-auto p-0 gap-4 w-full md:w-auto flex justify-start">
-                      <TabsTrigger 
-                          value="produtos" 
-                          className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
-                      >
-                          Produtos
-                      </TabsTrigger>
-                      <TabsTrigger 
-                          value="categorias" 
-                          className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
-                      >
-                          Categorias
-                      </TabsTrigger>
-                      <TabsTrigger 
-                          value="tags" 
-                          className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
-                      >
-                          Tags
-                      </TabsTrigger>
-                  </TabsList>
-
-                  {/* Right Corner Button in Sub-menu */}
-                  <div className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2">
-                      <Button 
-                        onClick={() => {
-                          setEditingProduct(null);
-                          setIsProductFormOpen(true);
-                        }}
-                        className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide"
-                      >
-                        Cadastrar Produto
-                      </Button>
-                  </div>
-                </div>
-             </CardHeader>
-           </Card>
-
-             {/* Barra de Controle (Visível apenas em Produtos) */}
-             {currentCatalogoTab === 'produtos' && (
-                <div className="py-2 px-4 bg-background flex flex-col xl:flex-row gap-3 justify-between items-start xl:items-center border-b border-border/40 min-h-[48px]">
-                    <div className="flex items-center gap-2 pl-2">
-                         <CardTitle className="text-sm font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent flex items-center gap-2">
-                             <Package className="h-4 w-4 text-primary" />
-                             Catálogo de Produtos
-                         </CardTitle>
-                    </div>
-                    
-                    {/* Mobile Only: Cadastrar Novo Produto */}
-                    <div className="w-full xl:w-auto md:hidden mb-2">
-                        <Button 
-                          onClick={() => {
-                            setEditingProduct(null);
-                            setIsProductFormOpen(true);
-                          }}
-                          className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold w-full text-xs uppercase tracking-tight bg-gradient-brand text-primary-foreground dark:text-primary-foreground"
-                        >
-                          Cadastrar Produto
-                        </Button>
-                    </div>
-
-                    {/* RIGHTSIDE: Elementos da direita para esquerda conforme solicitado */}
-                    {/* Ordem Visual L->R: Search -> View -> Filter -> Sep -> Cols -> 3-Dots */}
-                    <div className="flex flex-col sm:flex-row items-center gap-2 w-full xl:w-auto justify-end">
-                        
-                        {/* 6. Buscar (Último na lista da direita para esquerda, logo o primeiro da esquerda neste grupo) */}
-                        <div className="relative flex-1 min-w-[200px] sm:max-w-[250px] w-full">
-                            <Search className="absolute left-3 top-2.5 h-3 w-3 text-muted-foreground/70" />
-                            <Input 
-                                placeholder="Buscar..." 
-                                className="pl-8 h-8 bg-background border-border/40 focus-visible:bg-background transition-all text-xs" 
-                                value={search}
-                                onChange={(e) => {
-                                  setSearch(e.target.value);
-                                  setPage(1);
-                                }}
-                            />
-                        </div>
-
-                        {/* 5. Seletor de Lista e Card */}
-                        <SegmentedControl
-                            value={viewMode}
-                            onChange={(val) => setViewMode(val as 'list' | 'grid')}
-                            options={[
-                                { value: 'list', icon: List, title: 'Visualização em Lista' },
-                                { value: 'grid', icon: LayoutGrid, title: 'Visualização em Grade' }
-                            ]}
-                        />
-
-                        {/* 4. Filtro com Seta e Badge */}
-                        <Button
-                          variant={isFiltersOpen ? "secondary" : (activeFiltersCount > 0 ? "outline" : "ghost")}
-                          size="sm"
-                          onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-                          className={cn(
-                            "h-8 gap-2 rounded-full border-border/40 transition-all",
-                            activeFiltersCount > 0 && "border-primary/50 bg-primary/5 text-primary hover:bg-primary/10"
-                          )}
-                          title="Filtros Avançados"
-                        >
-                          <Filter className="h-3.5 w-3.5" />
-                          <span className="text-xs font-semibold hidden sm:inline">Filtros</span>
-                          {activeFiltersCount > 0 && (
-                             <Badge variant="default" className="h-4 px-1 text-[9px] min-w-[16px] flex items-center justify-center bg-primary text-primary-foreground border-0">
-                                {activeFiltersCount}
-                             </Badge>
-                          )}
-                          <ChevronDown className={cn("h-3.5 w-3.5 opacity-50 transition-transform duration-200", isFiltersOpen && "rotate-180")} />
-                        </Button>
-
-                        {/* 3. A linha vertical */}
-                        <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
-
-                        {/* 2. Só o ícone de colunas */}
-                        {/* 1. Botão de 3 pontos (Actions/Import) no canto direito */}
-                        {effectiveCompanyId && (
+              {currentCatalogoTab === 'produtos' && (
+                <ModuleDataToolbar
+                  title="Catálogo de Produtos"
+                  icon={Package}
+                  search={
+                    <Input
+                      placeholder="Buscar..."
+                      className="pl-8 h-8 bg-background border-border/40 focus-visible:bg-background transition-all text-xs"
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(1);
+                      }}
+                    />
+                  }
+                  viewModeToggle={
+                    <SegmentedControl
+                      value={viewMode}
+                      onChange={(val) => setViewMode(val as 'list' | 'grid')}
+                      options={[
+                        { value: 'list', icon: List, title: 'Visualização em Lista' },
+                        { value: 'grid', icon: LayoutGrid, title: 'Visualização em Grade' },
+                      ]}
+                    />
+                  }
+                  activeFiltersCount={activeFiltersCount}
+                  settings={
+                      effectiveCompanyId && (
                            <>
                                <StockImportExport 
                                  companyId={effectiveCompanyId}
@@ -790,14 +709,13 @@ const EstoqueContent = () => {
                                     trigger={null}
                                 />
                            </>
-                        )}
+                      )
+                  }
+                />
+              )}
 
-                    </div>
-                </div>
-             )}
-             
-             {/* Barra de Filtros Ativos */}
-             {activeFilterItems.length > 0 && (
+              {/* Active Filters Bar */}
+              {activeFilterItems.length > 0 && (
                 <div className="px-6 py-2 bg-muted/10 border-b border-border/40 flex flex-wrap gap-2 items-center animate-in fade-in slide-in-from-top-1">
                     <div className="flex items-center gap-1.5 text-muted-foreground mr-2 border-r border-border/40 pr-3 h-4">
                         <Filter className="h-3 w-3" />
@@ -1076,19 +994,12 @@ const EstoqueContent = () => {
                 </CollapsibleContent>
              </Collapsible>
 
-
-
-            <TabsContent value="produtos" className="flex flex-col h-full min-h-0 space-y-0 p-0 transition-colors mt-0">
-              {/* Removed Old Toolbar and Filters - Now integrated above */}
+            <TabsContent value="produtos" className="flex flex-col flex-1 min-h-0 space-y-0 p-0 transition-colors mt-0">
 
 
 
-          {isLoading ? (
-            <div className="text-center py-12 flex-1">
-              <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
-              <p className="text-muted-foreground">Carregando produtos...</p>
-            </div>
-            ) : products.length === 0 ? (
+
+          {products.length === 0 && !isLoading ? (
               <div className="text-center py-12 flex-1">
                 <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
                 <h3 className="text-lg font-semibold mb-2">Nenhum produto cadastrado</h3>
@@ -1111,8 +1022,13 @@ const EstoqueContent = () => {
                   columns={catalogColumns}
                   onSaveColumns={handleSaveColumns}
                   onSort={handleSort}
+                  page={page}
+                  pageSize={pageSize}
+                  totalCount={productsResult.count || 0}
+                  onPageChange={setPage}
                   sortColumn={sortColumn}
                   sortDirection={sortDirection}
+                  isLoading={isLoading}
                   onEdit={handleEditProduct}
                   onDelete={(id) => {
                     console.log("Delete not implemented", id);
@@ -1127,11 +1043,7 @@ const EstoqueContent = () => {
                     }));
                     navigate('/comercial');
                   }}
-                  // New Pagination Props
-                  page={page}
-                  totalCount={productsResult.count}
-                  pageSize={pageSize}
-                  onPageChange={(newPage) => setPage(newPage)}
+
                 />
               )}
         </TabsContent>
@@ -1177,38 +1089,75 @@ const EstoqueContent = () => {
               else if (val === 'saida') navigate('/estoque/saida');
               else if (val === 'movimentacoes') navigate('/estoque/movimentacoes');
           }} className="space-y-4">
-            <TabsList className="bg-muted/20 p-1 w-full justify-start gap-2">
-              {isMadereira && (
-                <TabsTrigger value="dof" className="px-4">DOF</TabsTrigger>
-              )}
-              <TabsTrigger value="entrada" className="px-4">Entrada</TabsTrigger>
-              <TabsTrigger value="saida" className="px-4">Saída</TabsTrigger>
-              <TabsTrigger value="movimentacoes" className="px-4">Movimentações</TabsTrigger>
-            </TabsList>
+            <ModuleSecondaryHeader
+              action={
+                currentStockTab === 'dof' ? (
+                  <Button 
+                    onClick={() => setDofDialogOpen(true)}
+                    size="sm"
+                    className="h-8 gap-1.5 shadow-sm font-bold text-xs uppercase tracking-tight bg-gradient-brand text-primary-foreground"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Novo DOF
+                  </Button>
+                ) : currentStockTab === 'entrada' ? (
+                  <Button 
+                    onClick={() => setIsEntryFormOpen(!isEntryFormOpen)}
+                    size="sm"
+                    variant={isEntryFormOpen ? "secondary" : "default"}
+                    className="h-8 gap-1.5 shadow-sm font-bold text-xs uppercase tracking-tight bg-gradient-brand text-primary-foreground data-[variant=secondary]:bg-secondary"
+                  >
+                    {isEntryFormOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    {isEntryFormOpen ? "Fechar" : "Nova Entrada"}
+                  </Button>
+                ) : currentStockTab === 'saida' ? (
+                  <Button 
+                    onClick={() => setIsExitFormOpen(!isExitFormOpen)}
+                    size="sm"
+                    variant={isExitFormOpen ? "secondary" : "default"}
+                    className="h-8 gap-1.5 shadow-sm font-bold text-xs uppercase tracking-tight bg-gradient-brand text-primary-foreground data-[variant=secondary]:bg-secondary"
+                  >
+                    {isExitFormOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    {isExitFormOpen ? "Fechar" : "Nova Saída"}
+                  </Button>
+                ) : null
+              }
+            >
+              <ModuleSecondaryTabTrigger value="dof">DOF</ModuleSecondaryTabTrigger>
+              <ModuleSecondaryTabTrigger value="entrada">Entrada</ModuleSecondaryTabTrigger>
+              <ModuleSecondaryTabTrigger value="saida">Saída</ModuleSecondaryTabTrigger>
+              <ModuleSecondaryTabTrigger value="movimentacoes">Movimentações</ModuleSecondaryTabTrigger>
+            </ModuleSecondaryHeader>
 
-            {isMadereira && (
-              <TabsContent value="dof" className="space-y-4">
+            <TabsContent value="dof" className="flex-1 min-h-0 flex flex-col mt-0 data-[state=inactive]:hidden">
                 {effectiveCompanyId && (
                   <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
                 )}
-              </TabsContent>
-            )}
+            </TabsContent>
 
-            <TabsContent value="entrada" className="space-y-4">
+            <TabsContent value="entrada" className="flex-1 min-h-0 flex flex-col mt-0 data-[state=inactive]:hidden">
               {effectiveCompanyId && (
-                <StockEntryPage companyId={effectiveCompanyId} />
+                <StockEntryPage 
+                    companyId={effectiveCompanyId} 
+                    isFormOpen={isEntryFormOpen}
+                    onFormOpenChange={setIsEntryFormOpen}
+                />
               )}
             </TabsContent>
 
-            <TabsContent value="saida" className="space-y-4">
+            <TabsContent value="saida" className="flex-1 min-h-0 flex flex-col mt-0 data-[state=inactive]:hidden">
               {effectiveCompanyId && (
-                <StockExitPage companyId={effectiveCompanyId} />
+                <StockExitPage 
+                    companyId={effectiveCompanyId} 
+                    isFormOpen={isExitFormOpen}
+                    onFormOpenChange={setIsExitFormOpen}
+                />
               )}
             </TabsContent>
 
-            <TabsContent value="movimentacoes" className="space-y-4">
+            <TabsContent value="movimentacoes" className="flex-1 min-h-0 flex flex-col mt-0 data-[state=inactive]:hidden">
               {effectiveCompanyId && (
-                <StockMovementsTable companyId={effectiveCompanyId} />
+                <StockMovementsPage companyId={effectiveCompanyId} />
               )}
             </TabsContent>
           </Tabs>
@@ -1236,8 +1185,7 @@ const EstoqueContent = () => {
           </TabsContent>
         )}
       </Tabs>
-        </div>
-      </div>
+      </ModuleContainer>
 
       <CatalogForm
         isOpen={isProductFormOpen || !!editingProduct}
