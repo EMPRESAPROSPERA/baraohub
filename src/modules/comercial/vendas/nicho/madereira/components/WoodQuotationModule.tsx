@@ -19,7 +19,7 @@ import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle,
   Wrench,
   Package,
   Coins,
-  Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight } from "lucide-react";
+  Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight, Trash } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
@@ -162,6 +162,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
   const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkActionLoading, setIsBulkActionLoading] = useState(false);
 
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -179,6 +180,76 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       newSelected.add(id);
     }
     setSelectedIds(newSelected);
+  };
+  
+  const handleBulkStatusUpdate = async (newStatus: string) => {
+    if (selectedIds.size === 0) return;
+    
+    setIsBulkActionLoading(true);
+    try {
+      const ids = Array.from(selectedIds);
+      const { error } = await supabase
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .update({ status: newStatus })
+        .in('id', ids);
+
+      if (error) throw error;
+
+      toast({
+        title: "Status atualizado!",
+        description: `${ids.length} orçamentos foram atualizados para "${newStatus}".`,
+      });
+      
+      setSelectedIds(new Set());
+      refetchQuotes();
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+    } catch (error: any) {
+      console.error("Erro ao atualizar status em massa:", error);
+      toast({
+        title: "Erro ao atualizar",
+        description: "Não foi possível atualizar os orçamentos selecionados.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsBulkActionLoading(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    
+    if (!window.confirm(`Tem certeza que deseja excluir ${selectedIds.size} orçamentos permanentemente?`)) {
+        return;
+    }
+
+    setIsBulkActionLoading(true);
+    try {
+      const ids = Array.from(selectedIds);
+      const { error } = await supabase
+        .from(TABLES.ORCAMENTOS_PROPOSTAS)
+        .delete()
+        .in('id', ids);
+
+      if (error) throw error;
+
+      toast({
+        title: "Excluídos com sucesso!",
+        description: `${ids.length} orçamentos foram removidos.`,
+      });
+      
+      setSelectedIds(new Set());
+      refetchQuotes();
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+    } catch (error: any) {
+      console.error("Erro ao excluir em massa:", error);
+      toast({
+        title: "Erro ao excluir",
+        description: "Não foi possível excluir os orçamentos selecionados.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsBulkActionLoading(false);
+    }
   };
   
   const [viewingQuote, setViewingQuote] = useState<QuoteWithDetails | null>(null);
@@ -285,19 +356,22 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       // Buscar IDs de orçamentos que já possuem ordens de produção
       const { data: existingProdOrders } = await supabase
-        .from('mod_production.orders')
+        .from(TABLES.PRODUCTION_ORDERS || 'vw_mod_production_orders')
         .select('mod_quote_id')
         .in('mod_quote_id', quoteIds);
 
-      const quotesWithProdOrders = new Set(existingProdOrders?.map(o => o.mod_quote_id) || []);
+      const quotesWithProdOrders = new Set(existingProdOrders?.map((o: any) => o.mod_quote_id) || []);
 
       // Buscar IDs de orçamentos que já possuem movimentos de estoque
+      // NOTE: Using a simpler query or checking filter validity. 
+      // If reference_id is TEXT/UUID, the IN filter is correct. 
+      // Ensuring we select specific column to optimize.
       const { data: existingStockMovements } = await supabase
-        .from(TABLES.STOCK_MOVEMENTS)
-        .select('reference_id')
-        .in('reference_id', quoteIds);
+        .from(TABLES.STOCK_MOVEMENTS || 'vw_mod_stock_movements')
+        .select('quote_id')
+        .in('quote_id', quoteIds); // Changed from reference_id to quote_id based on dof.types.ts
 
-      const quotesWithStock = new Set(existingStockMovements?.map(m => m.reference_id) || []);
+      const quotesWithStock = new Set(existingStockMovements?.map((m: any) => m.quote_id) || []);
 
       // Buscar itens
       const { data: itemsData, error: itemsError } = await supabase
@@ -1886,7 +1960,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                 
                                 {/* Integrated Actions Overlay */}
                                 <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
-                                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 max-w-[280px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
+                                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 max-w-[320px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -1914,7 +1988,22 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                       <Eye className="h-3.5 w-3.5" />
                                     </Button>
 
-                                    {/* Action Buttons retained from previous edit but inside new structure */}
+                                    {quote.status === 'draft' && (
+                                      <Button
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7 rounded-full hover:bg-blue-50 text-blue-600"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setQuotationToEdit(quote);
+                                          setIsDialogOpen(true);
+                                        }}
+                                        title="Editar"
+                                      >
+                                        <Edit2 className="h-3.5 w-3.5" />
+                                      </Button>
+                                    )}
+
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -1924,6 +2013,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                     >
                                       <FileDown className="h-3.5 w-3.5" />
                                     </Button>
+
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -1933,6 +2023,28 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                       disabled={quote.status === "approved" || quote.status === "rejected"}
                                     >
                                       <Send className="h-3.5 w-3.5" />
+                                    </Button>
+
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-green-50 text-green-600"
+                                      onClick={(e) => { e.stopPropagation(); handleOpenApprovalConfirm(quote); }}
+                                      title="Ganho"
+                                      disabled={quote.status === "approved" || quote.status === "rejected"}
+                                    >
+                                      <ThumbsUp className="h-3.5 w-3.5" />
+                                    </Button>
+
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 rounded-full hover:bg-red-50 text-red-600"
+                                      onClick={(e) => { e.stopPropagation(); updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "rejected" }); }}
+                                      title="Perdido"
+                                      disabled={quote.status === "approved" || quote.status === "rejected"}
+                                    >
+                                      <ThumbsDown className="h-3.5 w-3.5" />
                                     </Button>
 
                                     {/* Botões de Sincronização Manual (Apenas se falhar o automático) */}
@@ -1990,41 +2102,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                         )}
                                       </div>
                                     )}
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-green-50 text-green-600"
-                                      onClick={(e) => { e.stopPropagation(); handleOpenApprovalConfirm(quote); }}
-                                      title="Ganho"
-                                      disabled={quote.status === "approved" || quote.status === "rejected"}
-                                    >
-                                      <ThumbsUp className="h-3.5 w-3.5" />
-                                    </Button>
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-red-50 text-red-600"
-                                      onClick={(e) => { e.stopPropagation(); updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "rejected" }); }}
-                                      title="Perdido"
-                                      disabled={quote.status === "approved" || quote.status === "rejected"}
-                                    >
-                                      <ThumbsDown className="h-3.5 w-3.5" />
-                                    </Button>
-                                    {quote.status === 'draft' && (
-                                      <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="h-7 w-7 rounded-full hover:bg-blue-50 text-blue-600"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setQuotationToEdit(quote);
-                                          setIsDialogOpen(true);
-                                        }}
-                                        title="Editar"
-                                      >
-                                        <Edit2 className="h-3.5 w-3.5" />
-                                      </Button>
-                                    )}
+
                                     <Button
                                       size="icon"
                                       variant="ghost"
@@ -2039,6 +2117,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
+                                    
                                     {userRole === 'superadmin' && (
                                       <Button
                                         size="icon"
@@ -2068,6 +2147,63 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                     </TableBody>
                   </table>
                 </ScrollArea>
+
+            {/* Barra de Ações em Massa */}
+            {selectedIds.size > 0 && (
+              <div className="absolute bottom-16 left-1/2 -translate-x-1/2 bg-background/95 backdrop-blur-md border border-primary/20 shadow-[-1px_10px_30px_-5px_rgba(0,0,0,0.3)] rounded-xl px-6 py-4 flex items-center gap-8 z-50 animate-in slide-in-from-bottom-10 fade-in duration-500 ring-4 ring-primary/5">
+                <div className="flex flex-col border-r pr-8 border-border/60">
+                  <div className="flex items-center gap-2">
+                    <div className="h-5 w-5 rounded-md bg-primary flex items-center justify-center">
+                      <Check className="h-3 w-3 text-primary-foreground" />
+                    </div>
+                    <span className="text-sm font-black text-foreground tracking-tight">{selectedIds.size} selecionados</span>
+                  </div>
+                  <button 
+                    onClick={() => setSelectedIds(new Set())}
+                    className="text-[10px] text-primary hover:text-primary/70 font-bold uppercase tracking-widest mt-1 text-left transition-colors"
+                  >
+                    Desmarcar todos
+                  </button>
+                </div>
+                
+                <div className="flex items-center gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Alterar Status</span>
+                    <Select onValueChange={handleBulkStatusUpdate} disabled={isBulkActionLoading}>
+                      <SelectTrigger className="h-10 px-4 text-xs w-[160px] bg-muted/30 border-none shadow-inner font-medium">
+                        <SelectValue placeholder="Selecionar..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft" className="text-xs">Rascunho</SelectItem>
+                        <SelectItem value="sent" className="text-xs">Enviado</SelectItem>
+                        <SelectItem value="approved" className="text-xs">Aprovado</SelectItem>
+                        <SelectItem value="rejected" className="text-xs">Rejeitado</SelectItem>
+                        <SelectItem value="won" className="text-xs">Ganho</SelectItem>
+                        <SelectItem value="lost" className="text-xs">Perdido</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Ações</span>
+                    <Button 
+                      variant="destructive" 
+                      size="sm" 
+                      className="h-10 px-5 gap-2 shadow-lg shadow-red-500/20 font-bold hover:scale-105 transition-transform"
+                      onClick={handleBulkDelete}
+                      disabled={isBulkActionLoading}
+                    >
+                      {isBulkActionLoading ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      ) : (
+                        <Trash className="h-4 w-4" />
+                      )}
+                      Excluir Seleção
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
 
                 <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg">
                   <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">

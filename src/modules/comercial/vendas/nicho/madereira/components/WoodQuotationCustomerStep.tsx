@@ -113,6 +113,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const updateCustomerMutation = useMutation({
     mutationFn: async (updatedData: Partial<Customer>) => {
       if (!selectedCustomerId) throw new Error("No customer selected");
+      if (!userCompany) throw new Error("Empresa não identificada. Recarregue a página.");
       
       const { error } = await supabase
         .from(TABLES.CLIENTES)
@@ -133,6 +134,8 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: Partial<Customer>) => {
+      if (!userCompany) throw new Error("Empresa não identificada. Recarregue a página.");
+
       const { data, error } = await supabase
         .from(TABLES.CLIENTES)
         .insert([{ ...customerData, hub_company_id: userCompany, company_id: userCompany }])
@@ -151,8 +154,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         document: '',
         phone: '',
         email: '',
-        phone: '',
-        email: '',
+        phone_secondary: ''
       });
       toast({ title: "Cliente criado com sucesso!" });
     },
