@@ -1,15 +1,11 @@
-import { useState, useMemo } from "react";
+
 import { Card } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
-import { Badge } from "@/core/ui/library/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { Package, DollarSign, TrendingDown, AlertTriangle, BarChart3, ChevronsUpDown } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { EssenceDetailsSheet } from "./EssenceDetailsSheet";
-
-import { useSidebar } from "@/core/ui/library/sidebar";
 
 interface StockDashboardProps {
+  isSidebarOpen: boolean;
   isLoading: boolean;
   totalProducts: number;
   productsCount: number;
@@ -20,11 +16,10 @@ interface StockDashboardProps {
   showEssenceDashboard: boolean;
   cubicMeterData: any[];
   formatCurrency: (value: number) => string;
-  products: any[];
-  onEditProduct: (product: any) => void;
 }
 
 export function StockDashboard({
+  isSidebarOpen,
   isLoading,
   totalProducts,
   productsCount,
@@ -34,27 +29,8 @@ export function StockDashboard({
   movementsCount,
   showEssenceDashboard,
   cubicMeterData,
-  formatCurrency,
-  products = [],
-  onEditProduct
+  formatCurrency
 }: StockDashboardProps) {
-  const { open: isSidebarOpen } = useSidebar();
-  const [selectedEssenceId, setSelectedEssenceId] = useState<string | null>(null);
-
-  const selectedEssenceData = useMemo(() => {
-    if (!selectedEssenceId) return null;
-    const essence = cubicMeterData.find(e => e.id === selectedEssenceId);
-    if (!essence) return null;
-    
-    // Filter products for this essence
-    const essenceProducts = products.filter(p => p.madeira_id === selectedEssenceId);
-    
-    return {
-      ...essence,
-      products: essenceProducts
-    };
-  }, [selectedEssenceId, cubicMeterData, products]);
-
 
   return (
     <div className="space-y-4">
@@ -141,79 +117,60 @@ export function StockDashboard({
           </div>
         </div>
 
-        {/* Seção de Metros Cúbicos por Essência - TABELA */}
+        {/* Seção de Metros Cúbicos por Essência */}
         {showEssenceDashboard && (
-          <div className="mt-8 pt-6 border-t border-border/50">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Package className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                 <h3 className="text-lg font-bold text-foreground tracking-tight">Estoque por Essência</h3>
-                 <p className="text-sm text-muted-foreground">Visão consolidada por tipo de madeira</p>
-              </div>
+          <div className="mt-4 pt-4 border-t border-border/50">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
+              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-2 flex items-center gap-1.5">
+                <Package className="h-3.5 w-3.5" />
+                Metros Cúbicos por Essência
+              </span>
+              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-border to-transparent"></div>
             </div>
-
-            {cubicMeterData.length === 0 ? (
-              <div className="text-center py-12 bg-muted/20 rounded-xl border border-dashed border-border/60">
-                <Package className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-20" />
-                <p className="text-sm text-muted-foreground font-medium">Nenhuma essência cadastrada</p>
-              </div>
-            ) : (
-                <div className="border border-border/40 rounded-lg overflow-hidden bg-background">
-                    <Table>
-                        <TableHeader className="bg-background/95 backdrop-blur-sm sticky top-0 z-10">
-                            <TableRow className="hover:bg-transparent border-b border-border/40">
-                                <TableHead className="w-[300px] font-bold text-[10px] uppercase tracking-wider text-muted-foreground h-10">Essência</TableHead>
-                                <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground h-10">Nome Científico</TableHead>
-                                <TableHead className="text-center font-bold text-[10px] uppercase tracking-wider text-muted-foreground h-10">Total Peças</TableHead>
-                                <TableHead className="text-right font-bold text-[10px] uppercase tracking-wider text-muted-foreground h-10 pr-6">Volume Total (m³)</TableHead>
-                                <TableHead className="w-[100px] text-center font-bold text-[10px] uppercase tracking-wider text-muted-foreground h-10 sticky right-0 bg-background z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)]">Ações</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {cubicMeterData.map((item) => (
-                                <TableRow 
-                                    key={item.id}
-                                    className="group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 cursor-pointer"
-                                    onClick={() => setSelectedEssenceId(item.id)}
-                                >
-                                    <TableCell className="font-medium">
-                                        {item.essence}
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground italic text-xs">
-                                        {item.scientificName || '-'}
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                       <Badge variant="secondary" className="font-mono text-[10px]">
-                                         {item.totalPieces} un
-                                       </Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right pr-6">
-                                        <div className="flex items-baseline justify-end gap-1">
-                                            <span className="font-bold text-foreground">{item.totalCubicMeters.toFixed(3)}</span>
-                                            <span className="text-xs text-muted-foreground">m³</span>
-                                        </div>
-                                    </TableCell>
-                                     <TableCell className="text-center sticky right-0 bg-background group-hover:bg-muted/30 transition-colors z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l border-border/40 p-2">
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            className="h-8 w-8 p-0 rounded-full hover:bg-primary/10 hover:text-primary transition-colors"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setSelectedEssenceId(item.id);
-                                            }}
-                                        >
-                                            <BarChart3 className="h-4 w-4" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            )}
+            <Collapsible>
+              <CollapsibleTrigger asChild>
+                <Button variant="outline" size="sm" className="w-full mb-3 text-xs">
+                  <ChevronsUpDown className="h-3.5 w-3.5 mr-2" />
+                  {cubicMeterData.length === 0 ? 'Ver Essências Cadastradas' : `Ver ${cubicMeterData.length} Essências`}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                {cubicMeterData.length === 0 ? (
+                  <div className="text-center py-4">
+                    <p className="text-xs text-muted-foreground">
+                      Nenhuma essência cadastrada para DOF
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {cubicMeterData.map((item) => (
+                      <div key={item.id} className="flex justify-between items-center border-b pb-2 last:border-0">
+                        <div>
+                          <p className="text-sm font-medium">{item.essence}</p>
+                          {item.scientificName && (
+                            <p className="text-xs text-muted-foreground italic">
+                              {item.scientificName}
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            {item.totalPieces} peças
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className={`text-sm font-bold ${item.totalCubicMeters === 0 ? 'text-muted-foreground' : ''}`}>
+                            {item.totalCubicMeters.toFixed(4)} m³
+                          </p>
+                          {item.totalCubicMeters === 0 && (
+                            <p className="text-xs text-orange-600">Sem estoque</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CollapsibleContent>
+            </Collapsible>
           </div>
         )}
       </Card>

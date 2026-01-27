@@ -57,7 +57,7 @@ interface CatalogItem {
 
 interface CatalogListProps {
   products: CatalogItem[];
-  viewMode: 'grid' | 'list' | 'kanban';
+  viewMode: 'grid' | 'list';
   onEdit: (product: CatalogItem) => void;
   onDelete: (id: string) => void;
   onAddToQuote?: (product: CatalogItem) => void;
