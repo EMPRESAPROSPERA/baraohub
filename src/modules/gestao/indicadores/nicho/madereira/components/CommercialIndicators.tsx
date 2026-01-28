@@ -18,7 +18,7 @@ import { TABLES } from '@/core/utils/supabase-tables';
 
 // Tipos mínimos para os dados usados neste componente
 interface Conversation { id: string; status: string; created_at: string; }
-interface Message { id: string; created_at: string; direction: string; conversation_id: string; }
+interface Message { id: string; created_at: string; is_from_me: boolean; conversation_id: string; }
 interface Lead { id: string; source?: string | null; stage: string; value?: number | null; created_at: string; }
 import { useMultipleFilters } from '@/core/hooks/useOptimizedFilter';
 
@@ -96,7 +96,7 @@ const CommercialIndicators: React.FC = () => {
       if (conversations && conversations.length > 0) {
         const { data } = await supabase
           .from(TABLES.CHAT_MESSAGES)
-          .select('id, created_at, direction, conversation_id')
+          .select('id, created_at, is_from_me, conversation_id')
           .in('conversation_id', conversations.map(c => c.id));
           
         messages = (data || []) as Message[];
@@ -117,11 +117,11 @@ const CommercialIndicators: React.FC = () => {
       const leadsData = (leads || []) as Lead[];
 
       const filteredMessages = useMultipleFilters(messagesData, {
-        inbound: (m) => m.direction === 'inbound'
+        inbound: (m) => m.is_from_me === false
       });
       
       const filteredConversations = useMultipleFilters(conversationsData, {
-        open: (c) => c.status === 'open'
+        open: (c) => ['open', 'pending', 'assigned'].includes(c.status)
       });
       
       const filteredLeads = useMultipleFilters(leadsData, {
