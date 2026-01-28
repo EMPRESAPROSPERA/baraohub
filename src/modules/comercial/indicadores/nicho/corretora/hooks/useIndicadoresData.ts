@@ -1,11 +1,12 @@
 /**
  * Hook para buscar e processar dados dos indicadores
- * Adaptado para usar hub_company_id
+ * Adaptado para usar hub_company_id e views corretas
  */
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { logWithTimestamp } from '../utils/objectUtils';
 
 export interface IndicadoresFilters {
@@ -75,7 +76,7 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
   const currentCompanyId = companyScopeData?.companyId;
 
   return useQuery({
-    queryKey: ['indicadores-data', currentCompanyId, filters],
+    queryKey: ['indicadores-data', currentCompanyId, filters.period, filters.dateFrom?.toISOString(), filters.dateTo?.toISOString(), filters.owners],
     queryFn: async () => {
       if (!currentCompanyId) throw new Error('Company not identified');
       
@@ -83,56 +84,32 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
       
       const { dateFrom, dateTo, owners } = filters;
       
-      // Query para mensagens recebidas
-      let messagesQuery = supabase
-        .from('chat_messages')
-        .select('id, created_at, is_from_me, conversation_id')
+      // =====================================================================
+      // 1. MENSAGENS RECEBIDAS
+      // Consulta direta por hub_company_id + range de data + is_from_me=false
+      // IMPORTANTE: Não usar .in(conversation_id, [...]) - estoura limite de URL
+      // =====================================================================
+      const { data: messages, error: messagesError } = await supabase
+        .from(TABLES.CHAT_MESSAGES) // vw_mod_attendance_messages
+        .select('id, created_at, is_from_me')
+        .eq('hub_company_id', currentCompanyId)
         .gte('created_at', dateFrom.toISOString())
         .lte('created_at', dateTo.toISOString())
         .eq('is_from_me', false);
-      
-      // Filtrar por hub_company_id através da conversa
-      if (owners.length > 0) {
-        // Buscar conversas dos owners primeiro
-        const { data: conversations } = await supabase
-          .from('chat_conversations')
-          .select('id')
-          .eq('hub_company_id', currentCompanyId)
-          .in('assigned_to', owners);
-        
-        if (conversations && conversations.length > 0) {
-          messagesQuery = messagesQuery.in('conversation_id', conversations.map(c => c.id));
-        } else {
-          // Se não houver conversas, retornar vazio
-          messagesQuery = messagesQuery.eq('conversation_id', '00000000-0000-0000-0000-000000000000');
-        }
-      } else {
-        // Buscar todas as conversas da empresa
-        const { data: conversations } = await supabase
-          .from('chat_conversations')
-          .select('id')
-          .eq('hub_company_id', currentCompanyId);
-        
-        if (conversations && conversations.length > 0) {
-          messagesQuery = messagesQuery.in('conversation_id', conversations.map(c => c.id));
-        } else {
-          messagesQuery = messagesQuery.eq('conversation_id', '00000000-0000-0000-0000-000000000000');
-        }
-      }
-      
-      const { data: messages, error: messagesError } = await messagesQuery;
       
       if (messagesError) {
         logWithTimestamp('useIndicadoresData', 'Erro ao buscar mensagens', messagesError);
       }
       
-      // Query para conversas
+      // =====================================================================
+      // 2. CONVERSAS ATIVAS (filtrar por last_message_at = atividade no período)
+      // =====================================================================
       let conversationsQuery = supabase
-        .from('chat_conversations')
-        .select('id, conv_status, created_at')
+        .from(TABLES.CHAT_CONVERSATIONS) // vw_mod_attendance_conversations
+        .select('id, status, created_at, last_message_at, assigned_to')
         .eq('hub_company_id', currentCompanyId)
-        .gte('created_at', dateFrom.toISOString())
-        .lte('created_at', dateTo.toISOString());
+        .gte('last_message_at', dateFrom.toISOString())
+        .lte('last_message_at', dateTo.toISOString());
       
       if (owners.length > 0) {
         conversationsQuery = conversationsQuery.in('assigned_to', owners);
@@ -144,10 +121,12 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
         logWithTimestamp('useIndicadoresData', 'Erro ao buscar conversas', conversationsError);
       }
       
-      // Query para negócios
+      // =====================================================================
+      // 3. DEALS (CRM) - Leads/Negócios
+      // =====================================================================
       let dealsQuery = supabase
-        .from('negocios')
-        .select('id, value, stage, created_at, updated_at')
+        .from(TABLES.CRM_DEALS) // vw_mod_comercial_crm_deals
+        .select('id, value, stage, created_at, updated_at, owner_id')
         .eq('hub_company_id', currentCompanyId)
         .gte('created_at', dateFrom.toISOString())
         .lte('created_at', dateTo.toISOString());
@@ -162,10 +141,12 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
         logWithTimestamp('useIndicadoresData', 'Erro ao buscar negócios', dealsError);
       }
       
-      // Query para tarefas (se a tabela existir)
+      // =====================================================================
+      // 4. TAREFAS (CRM)
+      // =====================================================================
       let tasksQuery = supabase
-        .from('tasks')
-        .select('id, status, type, created_at')
+        .from(TABLES.CRM_TASKS) // vw_mod_comercial_crm_tasks
+        .select('id, status, task_type, created_at, assigned_to')
         .eq('hub_company_id', currentCompanyId)
         .gte('created_at', dateFrom.toISOString())
         .lte('created_at', dateTo.toISOString());
@@ -180,43 +161,51 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
         logWithTimestamp('useIndicadoresData', 'Erro ao buscar tarefas', tasksError);
       }
       
-      // Processar dados
+      // =====================================================================
+      // PROCESSAR DADOS
+      // =====================================================================
       const mensagensRecebidas = messages?.length || 0;
-      const conversasAtuais = conversations?.filter(c => c.conv_status === 'assigned' || c.conv_status === 'ativa' || c.conv_status === 'atribuida')?.length || 0;
-      const chatsSemResposta = conversations?.filter(c => c.conv_status === 'pending' || c.conv_status === 'aguardando' || c.conv_status === 'aberta')?.length || 0;
       
+      // Status de conversas: open, pending, assigned, closed
+      const conversasAtuais = conversations?.filter(c => 
+        ['open', 'pending', 'assigned', 'ativa', 'atribuida'].includes(c.status || '')
+      )?.length || 0;
+      
+      const chatsSemResposta = conversations?.filter(c => 
+        ['pending', 'aguardando', 'aberta'].includes(c.status || '')
+      )?.length || 0;
+      
+      // Deals por stage
       const leadsGanhos = deals?.filter(d => d.stage === 'won' || d.stage === 'ganho')?.length || 0;
-      const leadsAtivos = deals?.filter(d => d.stage !== 'won' && d.stage !== 'lost' && d.stage !== 'perdido')?.length || 0;
+      const leadsAtivos = deals?.filter(d => !['won', 'lost', 'ganho', 'perdido'].includes(d.stage || ''))?.length || 0;
       const leadsPerdidos = deals?.filter(d => d.stage === 'lost' || d.stage === 'perdido')?.length || 0;
       
+      // Tarefas
       const totalTarefas = tasks?.length || 0;
-      const tarefasAcompanhar = tasks?.filter(t => t.status === 'pending' || t.status === 'pendente')?.length || 0;
-      const tarefasRetomar = tasks?.filter(t => t.status === 'in_progress' || t.status === 'em_andamento')?.length || 0;
+      const tarefasAcompanhar = tasks?.filter(t => 
+        ['pending', 'pendente', 'todo'].includes(t.status || '')
+      )?.length || 0;
+      const tarefasRetomar = tasks?.filter(t => 
+        ['in_progress', 'em_andamento', 'doing'].includes(t.status || '')
+      )?.length || 0;
       
+      // Valores monetários
       const leadsGanhosValue = deals
         ?.filter(d => d.stage === 'won' || d.stage === 'ganho')
         ?.reduce((sum, d) => sum + (d.value || 0), 0) || 0;
       
       const leadsAtivosValue = deals
-        ?.filter(d => d.stage !== 'won' && d.stage !== 'lost' && d.stage !== 'perdido')
+        ?.filter(d => !['won', 'lost', 'ganho', 'perdido'].includes(d.stage || ''))
         ?.reduce((sum, d) => sum + (d.value || 0), 0) || 0;
       
       const leadsPerdidosValue = deals
         ?.filter(d => d.stage === 'lost' || d.stage === 'perdido')
         ?.reduce((sum, d) => sum + (d.value || 0), 0) || 0;
       
-      // Calcular tendências (comparar com período anterior)
-      // Por enquanto, valores fixos - pode ser melhorado depois
-      const previousPeriodStart = new Date(dateFrom);
-      previousPeriodStart.setDate(previousPeriodStart.getDate() - (dateTo.getTime() - dateFrom.getTime()) / (1000 * 60 * 60 * 24));
-      const previousPeriodEnd = new Date(dateFrom);
-      
-      // TODO: Buscar dados do período anterior para calcular tendências reais
-      
       const result: IndicadoresData = {
         mensagensRecebidas: {
           total: mensagensRecebidas,
-          trend: 0, // Calcular tendência em relação ao período anterior
+          trend: 0,
           channels: [
             { channel: 'WhatsApp', count: mensagensRecebidas, percentage: 100 }
           ]
@@ -230,16 +219,16 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
           trend: 0
         },
         fontesLead: [
-          { name: 'WhatsApp', value: mensagensRecebidas, percentage: 80 },
+          { name: 'WhatsApp', value: mensagensRecebidas, percentage: mensagensRecebidas > 0 ? 80 : 0 },
           { name: 'Site', value: Math.floor(mensagensRecebidas * 0.15), percentage: 15 },
           { name: 'Outros', value: Math.floor(mensagensRecebidas * 0.05), percentage: 5 }
         ],
         tempoResposta: {
-          average: 300, // 5 minutos em segundos
-          trend: -10 // -10% (melhoria)
+          average: 300,
+          trend: -10
         },
         maiorEspera: {
-          seconds: 3600 // 1 hora
+          seconds: 3600
         },
         leadsGanhos: {
           amount: leadsGanhosValue,
@@ -257,29 +246,36 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
           retomar: tarefasRetomar
         },
         propostasEnviadas: {
-          amount: 0, // Implementar quando houver tabela de propostas
+          amount: 0,
           count: 0,
           trend: 0
         },
         leadsPerdidos: {
           amount: leadsPerdidosValue,
           count: leadsPerdidos,
-          trend: -5 // Negativo é ruim aqui
+          trend: -5
         },
         leadsSemTarefas: {
           amount: 0,
           count: Math.max(0, leadsAtivos - totalTarefas),
           trend: 0
         },
-        timeSeries: [] // Implementar série temporal
+        timeSeries: []
       };
       
-      logWithTimestamp('useIndicadoresData', 'Dados processados com sucesso');
+      logWithTimestamp('useIndicadoresData', 'Dados processados com sucesso', {
+        mensagens: mensagensRecebidas,
+        conversas: conversasAtuais,
+        semResposta: chatsSemResposta,
+        leadsGanhos,
+        leadsAtivos
+      });
+      
       return result;
     },
     enabled: !!currentCompanyId,
     retry: 2,
     retryDelay: 1000,
-    staleTime: 30000, // 30 segundos
+    staleTime: 30000,
   });
 };
