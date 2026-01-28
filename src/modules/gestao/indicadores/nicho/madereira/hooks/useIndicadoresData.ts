@@ -72,7 +72,7 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
   const companyId = companyScope?.companyId;
 
   return useQuery({
-    queryKey: ['indicadores-data', filters, companyId],
+    queryKey: ['indicadores-data', filters.period, filters.dateFrom?.toISOString(), filters.dateTo?.toISOString(), filters.owners, companyId],
     queryFn: async () => {
       if (!companyId) {
         logWithTimestamp('[useIndicadoresData] Sem companyId, retornando dados vazios');
