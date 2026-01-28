@@ -432,16 +432,19 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   /* -------------------------------------------------------------------------- */
   // We need these to map the UUID to a Label for the PDF
   const { data: paymentMethods = [] } = useQuery({
-    queryKey: ['payment-methods'],
+    queryKey: ['payment-methods', userCompany],
     queryFn: async () => {
+      if (!userCompany) return [];
       const { data, error } = await supabase
         // .schema('mod_finance') // REMOVIDO: Views estão no schema public
         .from('vw_mod_finance_payment_methods')
         .select('*')
+        .eq('hub_company_id', userCompany)
         .eq('is_active', true);
       if (error) throw error;
       return data || [];
-    }
+    },
+    enabled: !!userCompany
   });
 
   const { data: paymentRules = [] } = useQuery({

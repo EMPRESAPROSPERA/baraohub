@@ -17,20 +17,23 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
   const [internalMethodId, setInternalMethodId] = useState<string>("");
   const selectedMethodId = methodId !== undefined ? methodId : internalMethodId;
 
-  // 1. Fetch all active payment methods
+  // 1. Fetch all active payment methods for this company
   const { data: paymentMethods, isLoading: isLoadingMethods } = useQuery({
-    queryKey: ['payment-methods'],
+    queryKey: ['payment-methods', companyId],
     queryFn: async () => {
+      if (!companyId) return [];
       const { data, error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_methods')
         .select('*')
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
         .order('name');
       
       if (error) throw error;
       return data || [];
-    }
+    },
+    enabled: !!companyId
   });
 
   // 2. Fetch all payment rules (Conditions) for this company
@@ -39,7 +42,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
     queryFn: async () => {
       if (!companyId) return [];
       const { data, error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_rules')
         .select('*')
         .eq('hub_company_id', companyId)
@@ -57,7 +60,7 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
     queryFn: async () => {
       if (!companyId) return [];
       const { data, error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_configurations')
         .select('*')
         .eq('hub_company_id', companyId)

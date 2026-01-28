@@ -365,7 +365,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_chart_of_accounts')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -383,7 +383,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; account_type: string }) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_chart_categories')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -398,7 +398,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_chart_categories')
         .delete()
         .eq('id', id);
@@ -414,7 +414,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_chart_subcategories')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -429,7 +429,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_chart_subcategories')
         .delete()
         .eq('id', id);
@@ -445,7 +445,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createCostCenterMutation = useMutation({
     mutationFn: async (data: CostCenterForm) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_cost_centers')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -463,7 +463,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createTargetMutation = useMutation({
     mutationFn: async (data: MonthlyTargetForm) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_monthly_targets')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -480,7 +480,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createPaymentMethodMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_methods')
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
@@ -517,7 +517,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createPaymentRuleMutation = useMutation({
     mutationFn: async (data: PaymentRuleForm) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_rules')
         .insert([{ 
           ...data,
@@ -559,7 +559,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       // Split into chunks if too big? For now 10x10=100 is fine.
       // Upsert all
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_configurations')
         .upsert(updates, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id' });
         
@@ -576,7 +576,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.schema('mod_finance').from('vw_mod_finance_payment_rules').delete().eq('id', id);
+      const { error } = await supabase.from('vw_mod_finance_payment_rules').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -590,7 +590,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_chart_of_accounts')
         .update(data)
         .eq('id', id);
@@ -630,7 +630,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updatePaymentMethodMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_methods')
         .update(data)
         .eq('id', id);
@@ -650,7 +650,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const updateBankAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_bank_accounts')
         .update(data)
         .eq('id', id);
@@ -673,7 +673,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       // Logic for name generation if needed, but usually edit allows manual override or keep
       // Let's rely on display_name mainly.
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_rules')
         .update({
           ...data,
@@ -700,7 +700,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteAccountMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_chart_of_accounts')
         .delete()
         .eq('id', id);
@@ -718,7 +718,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteCostCenterMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_cost_centers')
         .delete()
         .eq('id', id);
@@ -736,7 +736,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deletePaymentMethodMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_payment_methods')
         .delete()
         .eq('id', id);
@@ -755,7 +755,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (id: string) => {
       // Primeiro, remover referências da conta nos lançamentos
       const { error: updateError } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_transactions')
         .update({ bank_account_id: null })
         .eq('bank_account_id', id);
@@ -764,7 +764,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       
       // Depois excluir a conta
       const { error } = await supabase
-        .schema('mod_finance')
+        
         .from('vw_mod_finance_bank_accounts')
         .delete()
         .eq('id', id);
