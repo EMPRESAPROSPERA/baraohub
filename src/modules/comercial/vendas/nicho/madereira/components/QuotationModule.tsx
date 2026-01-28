@@ -479,6 +479,19 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         throw new Error('Orçamento não encontrado');
       }
 
+      // Evitar duplicidade: se já existir OS para este orçamento (MÓVEIS usa quote_id), não recriar
+      const { data: existingOrders, error: checkError } = await supabase
+        .schema('mod_production')
+        .from('orders')
+        .select('id')
+        .eq('quote_id', quoteId)
+        .limit(1);
+
+      if (checkError) throw checkError;
+      if (existingOrders && existingOrders.length > 0) {
+        return 0;
+      }
+
       // VALIDAÇÃO DEFENSIVA: Verificar se o orçamento tem itens
       if (!quote.quote_items || quote.quote_items.length === 0) {
         throw new Error('Este orçamento não possui itens. Adicione produtos antes de criar a ordem de serviço.');
@@ -490,7 +503,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       const productionItems = quote.quote_items.map((item: QuoteItem) => ({
         company_id: companyData.companyId,
         hub_company_id: companyData.companyId, // Manter compatibilidade
-        quote_id: quoteId, // ✅ MÓVEIS: FK aponta para mod_crm.quotes_legacy (coluna quote_id)
+        quote_id: quoteId, // ✅ MÓVEIS: FK via quote_id -> mod_comercial.orcamentos_propostas
         mod_quote_id: null, // ✅ Evita FK legacy (mod_crm.orcamentos)
         mod_customer_id: quote.customer_id, // ✅ CORRIGIDO: Usar campo correto (FK para mod_comercial_clientes)
         customer_id: null, // ✅ Limpar campo antigo (FK para customers_deprecated)
@@ -504,7 +517,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       console.warn('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
 
       const { error } = await supabase
-        .from(TABLES.PRODUCTION_ORDERS)
+        .schema('mod_production')
+        .from('orders')
         .insert(productionItems);
 
       if (error) throw error;
@@ -516,7 +530,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       queryClient.invalidateQueries({ queryKey: ['production-orders'] });
       toast({
         title: "Ordem de Serviço Criada!",
-        description: `${itemCount} ${itemCount === 1 ? 'ordem de serviço foi criada' : 'ordens de serviço foram criadas'} com sucesso.`,
+        description: itemCount === 0
+          ? 'A Ordem de Serviço já existia para este orçamento.'
+          : `${itemCount} ${itemCount === 1 ? 'ordem de serviço foi criada' : 'ordens de serviço foram criadas'} com sucesso.`,
       });
     },
     onError: (error: unknown) => {
@@ -528,23 +544,28 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     },
   });
 
+  // Exclusão (MÓVEIS): remover dependências de produção via quote_id, depois deletar o orçamento
+  const deleteQuoteWithDependencies = async (quoteId: string) => {
+    // 1) Remover OS (e históricos/steps já estão com ON DELETE CASCADE)
+    const { error: prodErr } = await supabase
+      .schema('mod_production')
+      .from('orders')
+      .delete()
+      .or(`quote_id.eq.${quoteId},mod_quote_id.eq.${quoteId}`);
+    if (prodErr) throw prodErr;
+
+    // 2) Deletar orçamento (itens caem via FK ON DELETE CASCADE em mod_comercial.orcamentos_itens)
+    const { error: quoteErr } = await supabase
+      .schema('mod_comercial')
+      .from('orcamentos_propostas')
+      .delete()
+      .eq('id', quoteId);
+    if (quoteErr) throw quoteErr;
+  };
+
   const deleteQuotationMutation = useMutation({
     mutationFn: async (quoteId: string) => {
-      // Primeiro deleta os itens do orçamento
-      const { error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS_TABLE)
-        .delete()
-        .eq("quote_id", quoteId);
-      
-      if (itemsError) throw itemsError;
-
-      // Depois deleta o orçamento
-      const { error } = await supabase
-        .from(TABLES.PROPOSALS_TABLE)
-        .delete()
-        .eq("id", quoteId);
-      
-      if (error) throw error;
+      await deleteQuoteWithDependencies(quoteId);
     },
     onSuccess: () => {
       // ✅ CORRIGIDO: Usar queryKey consistente
@@ -591,29 +612,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           }
       }
 
-      // 2. DELETE DEPENDENCIES (Manually ensuring cleanup)
-      // Production Orders
-      await supabase.from(TABLES.PRODUCTION_ORDERS).delete().eq('mod_quote_id', quoteId);
-      await supabase.from('mod_production_orders').delete().eq('mod_quote_id', quoteId);
-      await supabase.from('order_installments').delete().eq('mod_quote_id', quoteId);
-      
-      const financialRef = `ORÇ-${quoteId}`;
-      await supabase.from(TABLES.FINANCIAL_TRANSACTIONS).delete().eq('source_ref', financialRef);
-
-      // 3. DELETE ITEMS
-      const { error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS_TABLE)
-        .delete()
-        .eq("quote_id", quoteId);
-      if (itemsError) throw itemsError;
-
-      // 4. DELETE QUOTE
-      const { error } = await supabase
-        .from(TABLES.PROPOSALS_TABLE)
-        .delete()
-        .eq("id", quoteId);
-      
-      if (error) throw error;
+      // 2. DELETE DEPENDENCIES + QUOTE (centralizado)
+      await deleteQuoteWithDependencies(quoteId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
@@ -1003,12 +1003,10 @@ const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'pri
     setIsBulkActionLoading(true);
     try {
       const idsArray = Array.from(selectedIds);
-      const { error } = await supabase
-        .from(TABLES.PROPOSALS)
-        .delete()
-        .in('id', idsArray);
 
-      if (error) throw error;
+      for (const id of idsArray) {
+        await deleteQuoteWithDependencies(id);
+      }
 
       toast({ title: `${selectedIds.size} orçamentos excluídos.` });
       setSelectedIds(new Set());
