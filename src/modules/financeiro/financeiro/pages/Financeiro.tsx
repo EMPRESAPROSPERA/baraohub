@@ -42,6 +42,7 @@ import { FluxoCaixaVisualizado } from "@/modules/financeiro/financeiro/component
 import { ImportadorFinanceiroCompleto } from "@/modules/financeiro/financeiro/components/ImportadorFinanceiroCompleto";
 import { useHasRole } from "@/modules/financeiro/financeiro/lib/users/useUserRole";
 import { useFinanceAccountTypes, useFinanceTransactionStatuses } from "@/modules/financeiro/financeiro/hooks/useFinanceDomain";
+import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
 
 interface CashEntryForm {
   type: "in" | "out";
@@ -49,6 +50,7 @@ interface CashEntryForm {
   cost_center_id: string;
   bank_account_id?: string;
   payment_method_id: string;
+  payment_rule_id: string;
   amount: number;
   description?: string;
   date: string;
@@ -228,6 +230,28 @@ interface BankAccountForm {
         throw error;
       }
       
+      return data;
+    },
+    enabled: !!effectiveCompanyId,
+    staleTime: 0,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true
+  });
+
+  const { data: paymentRules = [] } = useQuery({
+    queryKey: ['payment-rules', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+      const { data, error } = await supabase
+        .from('vw_mod_finance_payment_rules')
+        .select('*')
+        .eq('hub_company_id', effectiveCompanyId)
+        .eq('is_active', true)
+        .order('name');
+      if (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar regras de pagamento:', error);
+        throw error;
+      }
       return data;
     },
     enabled: !!effectiveCompanyId,
@@ -437,8 +461,11 @@ interface BankAccountForm {
     mutationFn: async (data: CashEntryForm) => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
-      const installments = data.installments || 1;
-      const intervalDays = data.installment_interval_days || 30;
+      // Buscar a regra para saber o parcelamento
+      const rule = paymentRules.find(r => r.id === data.payment_rule_id);
+      
+      const installments = rule?.installments || 1;
+      const intervalDays = rule?.days_interval || 30;
       const totalAmount = data.amount;
       const installmentAmount = totalAmount / installments;
       
@@ -495,8 +522,8 @@ interface BankAccountForm {
       if (!keepValues) {
         reset({
           date: getTodayDate(),
-          installments: 1,
-          installment_interval_days: 30
+          payment_method_id: "",
+          payment_rule_id: ""
         });
       }
 
@@ -974,22 +1001,23 @@ interface BankAccountForm {
                   </div>
                 </div>
 
+                <div className="space-y-4">
+                  <Controller
+                    name="payment_rule_id"
+                    control={control}
+                    render={({ field }) => (
+                      <PaymentTermsSelect
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        methodId={watch("payment_method_id")}
+                        onMethodChange={(id) => setValue("payment_method_id", id)}
+                        companyId={effectiveCompanyId || undefined}
+                      />
+                    )}
+                  />
+                </div>
+
                 <div className="grid grid-cols-4 gap-4">
-                  <div>
-                    <Label htmlFor="payment_method_id">Forma de Pagamento *</Label>
-                    <Select onValueChange={(value) => setValue("payment_method_id", value)} value={watch("payment_method_id")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {paymentMethods.map((method) => (
-                          <SelectItem key={method.id} value={method.id}>
-                            {method.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
                   <div>
                     <Label htmlFor="bank_account_id">Conta Bancária</Label>
                     <Select onValueChange={(value) => setValue("bank_account_id", value)} value={watch("bank_account_id")}>
@@ -1037,9 +1065,6 @@ interface BankAccountForm {
                       placeholder="0,00" 
                     />
                   </div>
-                </div>
-
-                <div className="grid grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="status">Status *</Label>
                     <Select onValueChange={(value) => setValue("status", value as any)} value={watch("status")}>
@@ -1055,27 +1080,12 @@ interface BankAccountForm {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-4">
+                  <div className="col-span-4">
                     <Label htmlFor="document_number">Nº Documento</Label>
                     <Input {...register("document_number")} placeholder="NF, boleto, etc." />
-                  </div>
-                  <div>
-                    <Label htmlFor="installments">Parcelas</Label>
-                    <Input 
-                      {...register("installments", { valueAsNumber: true, min: 1 })} 
-                      type="number" 
-                      min="1"
-                      placeholder="1" 
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="installment_interval_days">Intervalo (dias)</Label>
-                    <Input 
-                      {...register("installment_interval_days", { valueAsNumber: true, min: 1 })} 
-                      type="number" 
-                      min="1"
-                      placeholder="30" 
-                    />
                   </div>
                 </div>
 

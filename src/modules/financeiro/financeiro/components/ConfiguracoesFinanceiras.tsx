@@ -576,6 +576,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => {
+      // 1. Deletar configurações vinculadas na matriz primeiro (Garantia de FK)
+      await supabase
+        .from('vw_mod_finance_payment_configurations')
+        .delete()
+        .eq('payment_rule_id', id);
+
+      // 2. Deletar a regra propriamente dita
       const { error } = await supabase.from('vw_mod_finance_payment_rules').delete().eq('id', id);
       if (error) throw error;
     },
