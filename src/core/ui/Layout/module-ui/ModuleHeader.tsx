@@ -38,7 +38,7 @@ export function ModuleHeader({
 
   return (
     <div className={cn(
-      "flex-shrink-0 px-4 pt-3 pb-0 border-b border-border bg-muted/40 backdrop-blur-sm relative min-h-[60px] flex items-end justify-center z-10",
+      "flex-shrink-0 px-4 pt-3 pb-0 border-b border-border bg-muted/20 backdrop-blur-md relative min-h-[60px] flex items-end justify-center z-10",
       className
     )}>
       {/* Left: Back Button & Title (Absolute) */}
@@ -62,7 +62,7 @@ export function ModuleHeader({
             </div>
           )}
           <div className="flex flex-col">
-            <h1 className="text-sm font-semibold text-foreground leading-none">{title}</h1>
+            <h1 className="text-sm font-bold mp-text-gradient leading-none">{title}</h1>
             {subtitle && (
               <span className="text-xs text-muted-foreground mt-0.5">{subtitle}</span>
             )}

@@ -28,6 +28,7 @@ export const TABLES = {
   CORE_MODULES: 'vw_core_modules',
   CORE_MODULE_PERMISSIONS: 'vw_core_module_permissions',
   CORE_USER_ROLES: 'vw_core_user_roles',
+  CORE_USER_COMPANIES: 'vw_core_user_companies',
   CORE_PROFILE_HISTORY: 'vw_user_profile_history',
   CORE_COMPANIES: 'vw_core_companies',
   CORE_N8N_INTEGRATIONS: 'vw_core_company_n8n_integrations',

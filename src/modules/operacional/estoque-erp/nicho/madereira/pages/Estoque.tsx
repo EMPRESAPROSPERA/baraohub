@@ -42,6 +42,7 @@ import { WoodStockByLengthTable } from "@/modules/operacional/estoque-erp/nicho/
 import { MadeirasManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/MadeirasManager";
 import { CategoryManager } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CategoryManager";
 import { stockRepository } from "@/modules/operacional/estoque-erp/nicho/madereira/repositories/StockRepository";
+import { StockSettingsTab } from "@/modules/operacional/estoque-erp/nicho/madereira/components/StockSettingsTab";
 
 import { DofLotesPage } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesPage";
 import { CreateDofLoteDialogRefactored } from "@/modules/operacional/estoque/nicho/madereira/components/dof/CreateDofLoteDialogRefactored";
@@ -70,7 +71,7 @@ const EstoqueContent = () => {
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [selectedImage, setSelectedImage] = useState<{url: string, name: string} | null>(null);
   
-  const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
+  const { data: companyData, isAdmin, isRealSuperAdmin, companies, setCompanyId } = useCompanyScope();
   // const { open: isSidebarOpen } = useSidebar();
   
   // Rebuild Verification Comment
@@ -107,6 +108,10 @@ const EstoqueContent = () => {
       console.log('[Estoque] Setting tab to catalogo > tags');
       setCurrentMainTab('catalogo');
       setCurrentCatalogoTab('tags');
+    } else if (path.includes('/catalogo/configuracoes')) {
+      console.log('[Estoque] Setting tab to catalogo > configuracoes');
+      setCurrentMainTab('catalogo');
+      setCurrentCatalogoTab('configuracoes');
     } else if (path.includes('/catalogo/produtos')) {
       console.log('[Estoque] Setting tab to catalogo > produtos');
       setCurrentMainTab('catalogo');
@@ -143,7 +148,66 @@ const EstoqueContent = () => {
 
   // Usar companyCode diretamente do hook useCompanyScope
   const isMadereira = companyData.companyCode === COMPANY_CODES.MADEIRAS;
-  const [isColumnSettingsOpen, setIsColumnSettingsOpen] = useState(false);
+  // Column Config State (declared here to avoid TDZ issues)
+  const [catalogColumns, setCatalogColumns] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
+
+  // Load Saved Column Settings
+  useEffect(() => {
+    async function loadSettings() {
+      if (!companyData.companyId) return;
+
+      try {
+        const { data, error } = await supabase
+          .from('mod_stock_field_settings')
+          .select('settings')
+          .eq('hub_company_id', companyData.companyId)
+          .single();
+
+        if (data?.settings?.columns) {
+           const savedCols = data.settings.columns as ColumnConfig[];
+           const mergedColumns = DEFAULT_COLUMNS.map(defCol => {
+               const saved = savedCols.find(s => s.id === defCol.id);
+               if (saved) {
+                   return { ...defCol, visible: saved.visible, width: saved.width || defCol.width };
+               }
+               return defCol;
+           });
+           setCatalogColumns(mergedColumns);
+        }
+      } catch (err) {
+        console.error("Error loading column settings:", err);
+      }
+    }
+
+    loadSettings();
+    
+    // Listen for updates from Settings Tab
+    const handleUpdate = () => loadSettings();
+    window.addEventListener('stock-settings-updated', handleUpdate);
+    return () => window.removeEventListener('stock-settings-updated', handleUpdate);
+  }, [companyData.companyId]);
+
+  const handleSaveColumns = async (newCols: ColumnConfig[]) => {
+      setCatalogColumns(newCols);
+
+      if (!companyData.companyId) return;
+
+      try {
+        const payload = {
+            columns: newCols.map(c => ({ id: c.id, visible: c.visible, width: c.width }))
+        };
+
+        await supabase
+            .from('mod_stock_field_settings')
+            .upsert({ 
+                hub_company_id: companyData.companyId,
+                settings: payload 
+            }, { onConflict: 'hub_company_id' });
+            
+      } catch (err) {
+          console.error("Error saving columns:", err);
+      }
+  };
   
   // Debug log para verificar empresa
   useEffect(() => {
@@ -302,6 +366,9 @@ const EstoqueContent = () => {
     onlyDof: onlyDofMadeiras,
     tags: tagFilter
   });
+  
+  // Debug render availability
+  console.log('[Estoque] Render check. Products available:', productsResult?.items?.length);
 
 
   // Buscar madeiras que devem aparecer no DOF (mostrar_no_dof = true)
@@ -347,24 +414,9 @@ const EstoqueContent = () => {
   
   // Função para ordenar produtos
   // Column Config State
-  const [catalogColumns, setCatalogColumns] = useState<ColumnConfig[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('catalog-columns-config-v2');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error("Failed to parse columns config", e);
-        }
-      }
-    }
-    return DEFAULT_COLUMNS;
-  });
+  // Função para ordenar produtos
+  // Column Config State logic handled above.
 
-  const handleSaveColumns = (newCols: ColumnConfig[]) => {
-    setCatalogColumns(newCols);
-    localStorage.setItem('catalog-columns-config-v2', JSON.stringify(newCols));
-  };
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -517,7 +569,7 @@ const EstoqueContent = () => {
     // Calcular volumes para produtos com estoque
     products.forEach(product => {
       // Ignorar produtos sem essência ou com estoque zero
-      if (product.currentStock <= 0) return;
+      if ((product.current_quantity || 0) <= 0) return;
 
       // Usar APENAS madeira_id (FK para tabela mod_estoque_produto_madeira)
       // Todos os produtos devem ter madeira_id após a migração
@@ -533,14 +585,14 @@ const EstoqueContent = () => {
       
       const volume = calculateWoodVolume({
         unitOfMeasure: product.unit_of_measure,
-        woodCaliber: product.woodCaliber,
-        woodLength: product.wood_length,
-        quantity: product.currentStock
+        woodCaliber: product.caliber || product.woodCaliber, // Support both just in case
+        woodLength: product.length || product.wood_length,
+        quantity: product.current_quantity
       });
 
       if (volume > 0) {
         groupedByEssence[essenceId].totalCubicMeters += volume;
-        groupedByEssence[essenceId].totalPieces += Math.floor(product.currentStock);
+        groupedByEssence[essenceId].totalPieces += Math.floor(product.current_quantity);
       }
     });
     
@@ -585,10 +637,9 @@ const EstoqueContent = () => {
             if (val === 'dashboard') navigate('/estoque/dashboard');
             else if (val === 'catalogo') navigate('/estoque/catalogo/produtos');
             else if (val === 'estoque') navigate('/estoque/dof');
-            else if (val === 'inventario') navigate('/estoque/inventario');
             else setCurrentMainTab(val);
           }}
-          className="flex flex-col h-full"
+          className="flex flex-col flex-1 min-h-0 w-full"
         >
           <ModuleHeader
             title="Estoque & Produtos"
@@ -613,11 +664,12 @@ const EstoqueContent = () => {
           </ModuleHeader>
 
           {/* Mobile Tabs */}
-          <ModuleTabList mobile>
+            <ModuleTabList mobile>
             <ModuleTabTrigger value="dashboard">Dashboard</ModuleTabTrigger>
             <ModuleTabTrigger value="catalogo">Catálogo</ModuleTabTrigger>
             <ModuleTabTrigger value="estoque">Estoque</ModuleTabTrigger>
             <ModuleTabTrigger value="inventario">Inventário</ModuleTabTrigger>
+            {/* <ModuleTabTrigger value="configuracoes">Configurações</ModuleTabTrigger> REMOVED */}
           </ModuleTabList>
 
           <TabsContent value="dashboard" className="flex-1 space-y-4 data-[state=inactive]:hidden mt-0 h-full">
@@ -635,13 +687,16 @@ const EstoqueContent = () => {
             />
           </TabsContent>
 
-          <TabsContent value="catalogo" className="flex-1 min-h-0 flex flex-col data-[state=inactive]:hidden mt-0 p-0">
+          {/* <TabsContent value="configuracoes" ... REMOVED */}
+
+          <TabsContent value="catalogo" className="flex-1 min-h-0 flex flex-col mt-0 p-0 data-[state=inactive]:hidden">
             <Tabs
               value={currentCatalogoTab}
               onValueChange={(val) => {
                 if (val === 'produtos') navigate('/estoque/catalogo/produtos');
                 else if (val === 'categorias') navigate('/estoque/catalogo/categorias');
                 else if (val === 'tags') navigate('/estoque/catalogo/tags');
+                else if (val === 'configuracoes') navigate('/estoque/catalogo/configuracoes');
               }}
               className="flex flex-col h-full w-full"
             >
@@ -661,6 +716,7 @@ const EstoqueContent = () => {
                 <ModuleSecondaryTabTrigger value="produtos">Produtos</ModuleSecondaryTabTrigger>
                 <ModuleSecondaryTabTrigger value="categorias">Categorias</ModuleSecondaryTabTrigger>
                 <ModuleSecondaryTabTrigger value="tags">Tags</ModuleSecondaryTabTrigger>
+                {isRealSuperAdmin && <ModuleSecondaryTabTrigger value="configuracoes">Configurações</ModuleSecondaryTabTrigger>}
               </ModuleSecondaryHeader>
 
               {currentCatalogoTab === 'produtos' && (
@@ -689,29 +745,31 @@ const EstoqueContent = () => {
                     />
                   }
                   activeFiltersCount={activeFiltersCount}
+                  isFiltersOpen={isFiltersOpen}
+                  onFilterClick={() => setIsFiltersOpen(!isFiltersOpen)}
                   settings={
-                      effectiveCompanyId && (
-                           <>
-                               <StockImportExport 
-                                 companyId={effectiveCompanyId}
-                                 companyCode={companyData.companyCode}
-                                 products={products}
-                                 onConfigureColumns={() => setIsColumnSettingsOpen(true)}
-                                 hasActiveChanges={JSON.stringify(catalogColumns) !== JSON.stringify(DEFAULT_COLUMNS)}
-                               />
-                               
-                               <CatalogSettings 
-                                    columns={catalogColumns} 
-                                    onSave={handleSaveColumns} 
-                                    defaultColumns={DEFAULT_COLUMNS}
-                                    open={isColumnSettingsOpen}
-                                    onOpenChange={setIsColumnSettingsOpen}
-                                    trigger={null}
-                                />
-                           </>
-                      )
-                  }
-                />
+                          effectiveCompanyId && (
+                               <div className="flex items-center gap-2">
+                                   <StockImportExport 
+                                     companyId={effectiveCompanyId}
+                                     companyCode={companyData.companyCode}
+                                     products={productsResult.items || []}
+                                   />
+                                   {isRealSuperAdmin && (
+                                       <CatalogSettings 
+                                           columns={catalogColumns} 
+                                           onSave={handleSaveColumns} 
+                                           defaultColumns={DEFAULT_COLUMNS} 
+                                           trigger={
+                                             <Button variant="outline" size="icon" className="h-8 w-8 ml-1" title="Configurar Colunas">
+                                               <Settings2 className="h-4 w-4" />
+                                             </Button>
+                                           }
+                                       />
+                                   )}
+                               </div>
+                          )
+                      }              />
               )}
 
               {/* Active Filters Bar */}
@@ -994,7 +1052,7 @@ const EstoqueContent = () => {
                 </CollapsibleContent>
              </Collapsible>
 
-            <TabsContent value="produtos" className="flex flex-col flex-1 min-h-0 space-y-0 p-0 transition-colors mt-0">
+            <TabsContent value="produtos" className="flex flex-col h-[calc(100vh-18rem)] mt-0 p-0 data-[state=inactive]:hidden">
 
 
 
@@ -1016,8 +1074,9 @@ const EstoqueContent = () => {
                 </Button>
               </div>
             ) : (
+              <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
                 <CatalogList
-                  products={productsResult.items}
+                  products={products}
                   viewMode={viewMode}
                   columns={catalogColumns}
                   onSaveColumns={handleSaveColumns}
@@ -1026,26 +1085,24 @@ const EstoqueContent = () => {
                   pageSize={pageSize}
                   totalCount={productsResult.count || 0}
                   onPageChange={setPage}
-                  sortColumn={sortColumn}
-                  sortDirection={sortDirection}
                   isLoading={isLoading}
                   onEdit={handleEditProduct}
-                  onDelete={(id) => {
-                    console.log("Delete not implemented", id);
-                  }}
+                  onDelete={(id) => console.log("Delete not implemented", id)}
                   onAddToQuote={(product) => {
                     localStorage.setItem('pendingQuotationProduct', JSON.stringify({
                       id: product.id,
                       name: product.name,
-                      price: product.sellPrice, // ensure this field exists in CatalogItem or mapping
+                      price: product.sellPrice, 
                       stock_quantity: product.current_quantity,
                       sku: product.sku
                     }));
-                    navigate('/comercial');
+                    navigate('/comercial/cotacoes/novo'); 
                   }}
-
+                  sortColumn={sortColumn}
+                  sortDirection={sortDirection}
                 />
-              )}
+              </div>
+            )}
         </TabsContent>
 
 
@@ -1078,6 +1135,12 @@ const EstoqueContent = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {isRealSuperAdmin && (
+          <TabsContent value="configuracoes" className="h-full flex flex-col m-0 p-0 shadow-none border-none">
+            <StockSettingsTab />
+          </TabsContent>
+        )}
           </Tabs>
         </TabsContent>
 

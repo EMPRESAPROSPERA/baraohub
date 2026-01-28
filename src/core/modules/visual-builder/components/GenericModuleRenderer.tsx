@@ -5,6 +5,7 @@ import { resolveStyle, resolveDesignStyles } from '../utils/style-utils';
 import { useDataBinding } from '../hooks/useDataBinding';
 import { LazyLoader } from './modules/LazyLoader';
 import { sanitizeHTML } from '../../../utils/sanitize';
+import { cn } from "@/core/ui/utils";
 
 // Lazy Load Modules for Performance
 const ImageModuleRenderer = React.lazy(() => import('./modules/ImageModuleRenderer').then(m => ({ default: m.ImageModuleRenderer })));
@@ -121,13 +122,16 @@ export const GenericModuleRenderer: React.FC<GenericModuleRendererProps> = ({ no
     
       return (
         <TextComponent 
-          className={`w-full relative transition-all duration-300 ${isActive ? 'ring-2 ring-blue-500/50' : ''}`}
+          className={cn(
+            "w-full relative transition-all duration-500",
+            isActive ? "ring-0 shadow-[0_0_20px_rgba(164,140,240,0.3)] !border-primary/50 backdrop-blur-[2px] z-10 scale-[1.002]" : "ring-0"
+          )}
           style={{
              color: resolve(settings.textColor) || '#000000',
              backgroundColor: resolve(settings.backgroundColor),
              borderRadius: resolve(settings.borderRadius) ? `${resolve(settings.borderRadius)}px` : undefined,
              minHeight: '20px',
-             outline: isActive ? '1px dashed #3182ce' : undefined,
+             outline: isActive ? '1px dashed hsl(var(--primary) / 0.5)' : undefined,
              ...designStyles
           }}
         >

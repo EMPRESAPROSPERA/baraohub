@@ -461,8 +461,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         
         .from(TABLES.CATALOG_ITEMS)
         .select("*")
-        .eq('hub_company_id', userCompany)
-        .gt("stock_quantity", 0);
+        .eq('hub_company_id', userCompany);
       if (error) throw error;
       return data;
     },

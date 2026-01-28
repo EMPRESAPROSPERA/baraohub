@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 
 // Tipos mínimos para os dados usados neste componente
 interface Conversation { id: string; status: string; created_at: string; }
@@ -84,23 +85,28 @@ const CommercialIndicators: React.FC = () => {
 
       // Buscar conversas ativas
       const { data: conversations } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id, status, created_at')
         .eq('hub_company_id', companyId)
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
 
       // Buscar mensagens
-      const { data: messages } = await supabase
-        .from('mod_comercial_atendimento_chat_conversations_messages')
-        .select('id, created_at, direction, conversation_id')
-        .in('conversation_id', conversations?.map(c => c.id) || []);
+      let messages: Message[] = [];
+      if (conversations && conversations.length > 0) {
+        const { data } = await supabase
+          .from(TABLES.CHAT_MESSAGES)
+          .select('id, created_at, direction, conversation_id')
+          .in('conversation_id', conversations.map(c => c.id));
+          
+        messages = (data || []) as Message[];
+      }
 
       // Buscar leads
+      // Buscar leads (Deals/Negócios)
       const { data: leads } = await supabase
-        .schema('mod_crm')
-        .from('vw_mod_crm_customers')
-        .select('id, source, stage, value, created_at')
+        .from(TABLES.CRM_DEALS)
+        .select('id, source:legacy_source, stage, value, created_at')
         .eq('hub_company_id', companyId)
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());

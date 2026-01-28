@@ -18,6 +18,8 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 export interface ColumnConfig {
   id: string;
   label: string;
+  alias?: string;
+  required?: boolean;
   visible: boolean;
   width: string;
 }

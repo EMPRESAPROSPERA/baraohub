@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
@@ -16,6 +17,7 @@ import { X, Plus } from "lucide-react";
 import { stockRepository } from "../repositories/StockRepository";
 import { ProductProcessingType, PRODUCT_PROCESSING_TYPES } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 import { useMadeirasParaDof } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof";
+import { ColumnConfig } from "./CatalogSettings";
 
 interface CatalogFormProps {
   isOpen: boolean;
@@ -30,35 +32,56 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
   const queryClient = useQueryClient();
   const { data: companyData } = useCompanyScope();
 
+  // Fetch field configurations
+  const { data: fieldSettings } = useQuery({
+    queryKey: ['stock-field-settings', currentCompanyId],
+    queryFn: async () => {
+        if(!currentCompanyId) return null;
+        const { data } = await supabase
+            .from('mod_stock_field_settings')
+            .select('settings')
+            .eq('hub_company_id', currentCompanyId)
+            .single();
+        return data?.settings?.columns as ColumnConfig[] || null;
+    },
+    enabled: !!currentCompanyId && isOpen
+  });
+
+  const getFieldConfig = (id: string) => {
+      const config = fieldSettings?.find(c => c.id === id);
+      return config || { visible: true, label: '', alias: '', required: false };
+  };
+
+  const renderLabel = (id: string, defaultLabel: string) => {
+      const config = getFieldConfig(id);
+      const labelText = config.alias || defaultLabel;
+      return (
+          <Label className="flex items-center gap-1">
+              {labelText}
+              {config.required && <span className="text-destructive font-bold">*</span>}
+          </Label>
+      );
+  };
+
   const { data: madeiras = [] } = useMadeirasParaDof();
   const [formData, setFormData] = useState({
     name: "",
     sku: "",
     categoryId: "",
     description: "",
-
-    // Prices
     sale_price: "",
     cost_price: "",
-    
-    // General
     material: "",
     madeira_id: "",
     processing_type: "" as ProductProcessingType | "",
     unit_of_measure: "un",
-    
-    // Dimensions (Numeric)
     height: "",
     width: "",
     length: "",
-    
-    // Commercial / Logistics
     net_weight: "",
     gross_weight: "",
     ncm: "",
     supplier_code: "",
-    
-    // Legacy mapping (kept for now if needed, but UI focuses on new fields)
     is_active: true,
     planing_surcharge_percent: "",
     qr_code: ""
@@ -77,7 +100,6 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     return `${prefix}-${timestamp}-${random}`;
   };
 
-  // Fetch all categories to build the cascade
   const { data: allCategories = [] } = useQuery({
     queryKey: ['all-categories-form', currentCompanyId],
     queryFn: async () => {
@@ -97,7 +119,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
 
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && currentTag.trim()) {
-        e.preventDefault(); // Prevent form submission
+        e.preventDefault();
         if (!tags.includes(currentTag.trim())) {
             setTags([...tags, currentTag.trim()]);
         }
@@ -116,7 +138,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
         sku: editingProduct.sku || "",
         categoryId: editingProduct.category_id || "",
         description: editingProduct.description || "",
-        sale_price: editingProduct.sellPrice?.toString() || "", // Note: hook maps to sellPrice
+        sale_price: editingProduct.sellPrice?.toString() || "",
         cost_price: editingProduct.costPrice?.toString() || "",
         material: editingProduct.material || "",
         madeira_id: editingProduct.madeira_id || "",
@@ -127,7 +149,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
         length: editingProduct.length?.toString() || "",
         net_weight: editingProduct.net_weight?.toString() || "",
         gross_weight: editingProduct.gross_weight?.toString() || "",
-        ncm: editingProduct.ncm || "", // Note: This might need a separate fetch if joined or in extension
+        ncm: editingProduct.ncm || "",
         supplier_code: editingProduct.supplier_code || "",
         is_active: editingProduct.is_active ?? true,
         planing_surcharge_percent: editingProduct.planing_surcharge_percent?.toString() || "",
@@ -150,7 +172,6 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     }
   }, [isOpen, editingProduct]);
 
-  // Effect to find macro/sub when editing
   useEffect(() => {
     if (editingProduct && allCategories.length > 0) {
         if (editingProduct.tags && Array.isArray(editingProduct.tags)) {
@@ -173,7 +194,6 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     }
   }, [editingProduct, allCategories]);
 
-  // ... inside component
   const upsertMutation = useMutation({
     mutationFn: async (data: any) => {
       if (!currentCompanyId) throw new Error("Empresa não definida");
@@ -181,7 +201,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
       const prepareData = {
           ...data,
           planing_surcharge_percent: data.planing_surcharge_percent ? parseFloat(data.planing_surcharge_percent) : 0,
-          qr_code: data.sku, // Force sync QR Code with SKU on save
+          qr_code: data.sku,
           tags,
           category_id: subCategory || macroCategory || null,
           madeira_id: (data.madeira_id === "none" || !data.madeira_id) ? null : data.madeira_id
@@ -189,8 +209,6 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
 
       return await stockRepository.upsertProduct(currentCompanyId, prepareData, editingProduct?.id);
     },
-
-
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
       toast({ title: "Sucesso", description: "Produto salvo com sucesso." });
@@ -224,168 +242,188 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
 
                 <TabsContent value="geral" className="space-y-4">
                     <div className="space-y-4">
-                        {/* IDENTIFICAÇÃO */}
                         <div className="grid grid-cols-12 gap-4">
                             <div className="col-span-8">
-                                <Label>Nome do Item *</Label>
+                                {renderLabel('name', 'Nome do Item *')}
                                 <Input 
                                     value={formData.name} 
                                     onChange={e => setFormData({...formData, name: e.target.value})} 
-                                    required 
+                                    required={getFieldConfig('name').required || true} 
                                 />
                             </div>
-                             <div className="col-span-4">
-                                <Label>SKU</Label>
-                                <Input 
-                                    value={formData.sku} 
-                                    onChange={e => setFormData({...formData, sku: e.target.value, qr_code: e.target.value})} 
-                                />
-                            </div>
+                            {getFieldConfig('sku').visible !== false && (
+                                <div className="col-span-4">
+                                    {renderLabel('sku', 'SKU')}
+                                    <Input 
+                                        value={formData.sku} 
+                                        onChange={e => setFormData({...formData, sku: e.target.value, qr_code: e.target.value})} 
+                                        required={getFieldConfig('sku').required}
+                                    />
+                                </div>
+                            )}
                         </div>
 
-                        {/* CATEGORIZAÇÃO E UNIDADE */}
                         <div className="grid grid-cols-3 gap-4">
-                             <div>
-                                 <Label>Macro Categoria</Label>
-                                 <Select 
-                                    value={macroCategory} 
-                                    onValueChange={v => { setMacroCategory(v); setSubCategory(""); }}
-                                 >
-                                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                                    <SelectContent>
-                                        {macroCategories.map((c: any) => (
-                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                 <Label>Sub Categoria</Label>
-                                 <Select 
-                                    value={subCategory} 
-                                    onValueChange={v => setSubCategory(v)}
-                                    disabled={!macroCategory || subCategories.length === 0}
-                                 >
-                                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                                    <SelectContent>
-                                        {subCategories.map((c: any) => (
-                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <Label>Unidade</Label>
-                                 <Select 
-                                    value={formData.unit_of_measure} 
-                                    onValueChange={v => setFormData({...formData, unit_of_measure: v})}
-                                 >
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="un">Unidade (un)</SelectItem>
-                                        <SelectItem value="m">Metro (m)</SelectItem>
-                                        <SelectItem value="m2">M²</SelectItem>
-                                        <SelectItem value="m3">M³</SelectItem>
-                                        <SelectItem value="kg">Quilo (kg)</SelectItem>
-                                        <SelectItem value="l">Litro (l)</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                             {getFieldConfig('category').visible !== false && (
+                                <>
+                                    <div>
+                                        {renderLabel('category', 'Macro Categoria')}
+                                        <Select 
+                                            value={macroCategory} 
+                                            onValueChange={v => { setMacroCategory(v); setSubCategory(""); }}
+                                            required={getFieldConfig('category').required}
+                                        >
+                                            <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                            <SelectContent>
+                                                {macroCategories.map((c: any) => (
+                                                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div>
+                                        <Label>Sub Categoria</Label>
+                                        <Select 
+                                            value={subCategory} 
+                                            onValueChange={v => setSubCategory(v)}
+                                            disabled={!macroCategory || subCategories.length === 0}
+                                        >
+                                            <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                                            <SelectContent>
+                                                {subCategories.map((c: any) => (
+                                                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </>
+                             )}
+                            {getFieldConfig('unit_of_measure').visible !== false && (
+                                <div>
+                                    {renderLabel('unit_of_measure', 'Unidade')}
+                                    <Select 
+                                        value={formData.unit_of_measure} 
+                                        onValueChange={v => setFormData({...formData, unit_of_measure: v})}
+                                        required={getFieldConfig('unit_of_measure').required}
+                                    >
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="un">Unidade (un)</SelectItem>
+                                            <SelectItem value="m">Metro (m)</SelectItem>
+                                            <SelectItem value="m2">M²</SelectItem>
+                                            <SelectItem value="m3">M³</SelectItem>
+                                            <SelectItem value="kg">Quilo (kg)</SelectItem>
+                                            <SelectItem value="l">Litro (l)</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
                         </div>
 
-                        {/* CARACTERÍSTICAS FÍSICAS */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <Label>Espécie de Madeira (Se aplicável)</Label>
-                                <Select 
-                                    value={formData.madeira_id} 
-                                    onValueChange={v => {
-                                        const selected = madeiras.find(m => m.id === v);
-                                        setFormData({
-                                            ...formData, 
-                                            madeira_id: v,
-                                            material: selected?.nome_popular || formData.material
-                                        });
-                                    }}
-                                 >
-                                    <SelectTrigger><SelectValue placeholder="Selecione a espécie..." /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">Nenhuma / Outro</SelectItem>
-                                        {madeiras.filter(m => m.id).map((m) => (
-                                            <SelectItem key={m.id} value={m.id}>{m.nome_popular}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-[10px] text-muted-foreground mt-1 italic">
-                                    Vincular a uma espécie permite o controle de DOF e metros cúbicos.
-                                </p>
-                            </div>
-                            <div>
-                                <Label>Nome do Material (Customizado)</Label>
-                                <Input 
-                                    value={formData.material} 
-                                    onChange={e => setFormData({...formData, material: e.target.value})} 
-                                    placeholder="Ex: Pinus, MDF..."
-                                />
-                            </div>
+                            {getFieldConfig('material').visible !== false && (
+                                <>
+                                    <div>
+                                        {renderLabel('material', 'Espécie de Madeira')}
+                                        <Select 
+                                            value={formData.madeira_id} 
+                                            onValueChange={v => {
+                                                const selected = madeiras.find(m => m.id === v);
+                                                setFormData({
+                                                    ...formData, 
+                                                    madeira_id: v,
+                                                    material: selected?.nome_popular || formData.material
+                                                });
+                                            }}
+                                            required={getFieldConfig('material').required}
+                                        >
+                                            <SelectTrigger><SelectValue placeholder="Selecione a espécie..." /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">Nenhuma / Outro</SelectItem>
+                                                {madeiras.filter(m => m.id).map((m) => (
+                                                    <SelectItem key={m.id} value={m.id}>{m.nome_popular}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div>
+                                        <Label>Nome do Material (Customizado)</Label>
+                                        <Input 
+                                            value={formData.material} 
+                                            onChange={e => setFormData({...formData, material: e.target.value})} 
+                                            placeholder="Ex: Pinus, MDF..."
+                                        />
+                                    </div>
+                                </>
+                            )}
                         </div>
 
-                        <div className="grid grid-cols-1 gap-4">
-                            <div>
-                                <Label>Tipo de Processamento</Label>
-                                <Select 
-                                    value={formData.processing_type} 
-                                    onValueChange={v => setFormData({...formData, processing_type: v as ProductProcessingType})}
-                                 >
-                                    <SelectTrigger><SelectValue placeholder="Selecione o processamento..." /></SelectTrigger>
-                                    <SelectContent>
-                                        {PRODUCT_PROCESSING_TYPES.map((t) => (
-                                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                        {getFieldConfig('processing_type').visible !== false && (
+                            <div className="grid grid-cols-1 gap-4">
+                                <div>
+                                    {renderLabel('processing_type', 'Tipo de Processamento')}
+                                    <Select 
+                                        value={formData.processing_type} 
+                                        onValueChange={v => setFormData({...formData, processing_type: v as ProductProcessingType})}
+                                        required={getFieldConfig('processing_type').required}
+                                    >
+                                        <SelectTrigger><SelectValue placeholder="Selecione o processamento..." /></SelectTrigger>
+                                        <SelectContent>
+                                            {PRODUCT_PROCESSING_TYPES.map((t) => (
+                                                <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
-                         {/* PRECIFICAÇÃO */}
                          <div className="grid grid-cols-3 gap-4 p-4 border rounded-lg bg-muted/20">
-                            <div>
-                                 <Label>Preço de Venda (R$)</Label>
-                                 <Input 
-                                     type="number" 
-                                     step="0.01"
-                                     value={formData.sale_price} 
-                                     onChange={e => setFormData({...formData, sale_price: e.target.value})} 
-                                     className="font-medium"
-                                 />
-                            </div>
-                             <div>
-                                 <Label>Custo (R$)</Label>
-                                 <Input 
-                                     type="number" 
-                                     step="0.01"
-                                     value={formData.cost_price} 
-                                     onChange={e => setFormData({...formData, cost_price: e.target.value})} 
-                                 />
-                            </div>
-                             <div>
-                                 <Label>Acréscimo Emparelhado (%)</Label>
-                                 <div className="relative">
+                            {getFieldConfig('sellPrice').visible !== false && (
+                                <div>
+                                     {renderLabel('sellPrice', 'Preço de Venda (R$)')}
                                      <Input 
                                          type="number" 
                                          step="0.01"
-                                         min="0"
-                                         value={formData.planing_surcharge_percent} 
-                                         onChange={e => setFormData({...formData, planing_surcharge_percent: e.target.value})} 
-                                         placeholder="0"
-                                         className="pr-8"
+                                         value={formData.sale_price} 
+                                         onChange={e => setFormData({...formData, sale_price: e.target.value})} 
+                                         className="font-medium"
+                                         required={getFieldConfig('sellPrice').required}
                                      />
-                                     <span className="absolute right-3 top-2.5 text-xs text-muted-foreground">%</span>
-                                 </div>
-                            </div>
+                                </div>
+                            )}
+                            {getFieldConfig('costPrice').visible !== false && (
+                                <div>
+                                     {renderLabel('costPrice', 'Custo (R$)')}
+                                     <Input 
+                                         type="number" 
+                                         step="0.01"
+                                         value={formData.cost_price} 
+                                         onChange={e => setFormData({...formData, cost_price: e.target.value})} 
+                                         required={getFieldConfig('costPrice').required}
+                                     />
+                                </div>
+                            )}
+                            {getFieldConfig('planing_surcharge_percent').visible !== false && (
+                                <div>
+                                     {renderLabel('planing_surcharge_percent', 'Acréscimo Emparelhado (%)')}
+                                     <div className="relative">
+                                         <Input 
+                                             type="number" 
+                                             step="0.01"
+                                             min="0"
+                                             value={formData.planing_surcharge_percent} 
+                                             onChange={e => setFormData({...formData, planing_surcharge_percent: e.target.value})} 
+                                             placeholder="0"
+                                             className="pr-8"
+                                             required={getFieldConfig('planing_surcharge_percent').required}
+                                         />
+                                         <span className="absolute right-3 top-2.5 text-xs text-muted-foreground">%</span>
+                                     </div>
+                                </div>
+                            )}
                         </div>
 
-                        {/* TAGS E DESCRIÇÃO */}
                         <div className="space-y-4">
                             <div>
                                  <Label>Tags</Label>
@@ -420,27 +458,36 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                 
                 <TabsContent value="dimensoes" className="space-y-4">
                      <div className="grid grid-cols-3 gap-4">
-                        <div>
-                            <Label>Altura/Espessura (cm)</Label>
-                            <Input type="number" step="0.01"
-                                value={formData.height} 
-                                onChange={e => setFormData({...formData, height: e.target.value})} 
-                            />
-                        </div>
-                        <div>
-                            <Label>Largura (cm)</Label>
-                            <Input type="number" step="0.01"
-                                value={formData.width} 
-                                onChange={e => setFormData({...formData, width: e.target.value})} 
-                            />
-                        </div>
-                        <div>
-                            <Label>Comprimento (cm)</Label>
-                            <Input type="number" step="0.01"
-                                value={formData.length} 
-                                onChange={e => setFormData({...formData, length: e.target.value})} 
-                            />
-                        </div>
+                        {getFieldConfig('height').visible !== false && (
+                            <div>
+                                {renderLabel('height', 'Altura/Espessura (cm)')}
+                                <Input type="number" step="0.01"
+                                    value={formData.height} 
+                                    onChange={e => setFormData({...formData, height: e.target.value})} 
+                                    required={getFieldConfig('height').required}
+                                />
+                            </div>
+                        )}
+                        {getFieldConfig('width').visible !== false && (
+                            <div>
+                                {renderLabel('width', 'Largura (cm)')}
+                                <Input type="number" step="0.01"
+                                    value={formData.width} 
+                                    onChange={e => setFormData({...formData, width: e.target.value})} 
+                                    required={getFieldConfig('width').required}
+                                />
+                            </div>
+                        )}
+                        {getFieldConfig('length').visible !== false && (
+                            <div>
+                                {renderLabel('length', 'Comprimento (cm)')}
+                                <Input type="number" step="0.01"
+                                    value={formData.length} 
+                                    onChange={e => setFormData({...formData, length: e.target.value})} 
+                                    required={getFieldConfig('length').required}
+                                />
+                            </div>
+                        )}
                      </div>
                      <div className="grid grid-cols-2 gap-4 border-t pt-4">
                         <div>
@@ -462,24 +509,29 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                 
                 <TabsContent value="fiscal" className="space-y-4">
                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <Label>NCM</Label>
-                            <Input 
-                                value={formData.ncm} 
-                                onChange={e => setFormData({...formData, ncm: e.target.value})} 
-                                placeholder="0000.00.00"
-                            />
-                        </div>
-                        <div>
-                            <Label>Código Fornecedor</Label>
-                            <Input 
-                                value={formData.supplier_code} 
-                                onChange={e => setFormData({...formData, supplier_code: e.target.value})} 
-                            />
-                        </div>
+                        {getFieldConfig('ncm').visible !== false && (
+                            <div>
+                                {renderLabel('ncm', 'NCM')}
+                                <Input 
+                                    value={formData.ncm} 
+                                    onChange={e => setFormData({...formData, ncm: e.target.value})} 
+                                    placeholder="0000.00.00"
+                                    required={getFieldConfig('ncm').required}
+                                />
+                            </div>
+                        )}
+                        {getFieldConfig('supplier_code').visible !== false && (
+                            <div>
+                                {renderLabel('supplier_code', 'Código Fornecedor')}
+                                <Input 
+                                    value={formData.supplier_code} 
+                                    onChange={e => setFormData({...formData, supplier_code: e.target.value})} 
+                                    required={getFieldConfig('supplier_code').required}
+                                />
+                            </div>
+                        )}
                      </div>
                 </TabsContent>
-
             </Tabs>
 
           <div className="flex justify-end gap-2 pt-4">

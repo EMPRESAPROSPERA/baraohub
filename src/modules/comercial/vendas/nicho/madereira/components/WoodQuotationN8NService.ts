@@ -140,7 +140,9 @@ const filterPayload = (payload: any, settings: QuoteSettings): any => {
         if (!areItemsEnabled) {
             delete result[itemsKey];
         } else {
-            const itemFields = ['product_name', 'quantity', 'unit_price', 'price', 'total_price', 'unit', 'description', 'dof', 'dof_number'];
+            const itemFields = ['product_name', 'quantity', 'unit_price', 'price', 'total_price', 'unit', 'description', 'dof', 'dof_number', 
+                'essence', 'caliber', 'category_name', 'sku', 'product_code', 'product_id', 'requested_length', 'selected_length', 'furniture_dimensions', 'furniture_finish',
+                'width', 'height', 'length'];
             result[itemsKey] = result[itemsKey].map((item: any) => {
                 const newItem = { ...item };
                 itemFields.forEach(ifield => applyFieldLogic(newItem, ifield, `items.${ifield}`));

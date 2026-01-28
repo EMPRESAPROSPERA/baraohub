@@ -5,6 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Card, CardContent } from "@/core/ui/library/card";
 import { Pencil, Trash2, Plus, HelpCircle, MoreVertical, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/core/ui/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import {
   Tooltip,
   TooltipContent,
@@ -94,29 +96,80 @@ export function CatalogList({
   onPageChange,
   isLoading,
 }: CatalogListProps) {
-  const [internalColumns, setInternalColumns] = useState<ColumnConfig[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('catalog-columns-config-v2');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error("Failed to parse columns config", e);
-        }
-      }
-    }
-    return DEFAULT_COLUMNS;
-  });
+  // Fetch company ID
+  const { data: companyData, isRealSuperAdmin } = useCompanyScope();
 
+  // Internal state for columns, initialized with default
+  const [internalColumns, setInternalColumns] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
+
+  // Computed columns to use
   const columns = propColumns || internalColumns;
 
-  const handleSaveColumns = (newCols: ColumnConfig[]) => {
-    if (onSaveColumns) {
-       onSaveColumns(newCols);
-    } else {
-       setInternalColumns(newCols);
-       localStorage.setItem('catalog-columns-config-v2', JSON.stringify(newCols));
+  // Load settings from DB on mount
+  useEffect(() => {
+    async function loadSettings() {
+      if (!companyData.companyId) return;
+
+      try {
+        const { data, error } = await supabase
+          .from('mod_stock_field_settings')
+          .select('settings')
+          .eq('hub_company_id', companyData.companyId)
+          .single();
+
+        if (data?.settings?.columns) {
+           // Merge saved visibility with default columns
+           const savedCols = data.settings.columns as ColumnConfig[];
+           const mergedColumns = DEFAULT_COLUMNS.map(defCol => {
+               const saved = savedCols.find(s => s.id === defCol.id);
+               if (saved) {
+                   return { ...defCol, visible: saved.visible, width: saved.width || defCol.width };
+               }
+               return defCol;
+           });
+           setInternalColumns(mergedColumns);
+        }
+      } catch (err) {
+        console.error("Error loading column settings:", err);
+      }
     }
+
+    loadSettings();
+
+    // Listen for updates from Settings Tab
+    const handleUpdate = () => loadSettings();
+    window.addEventListener('stock-settings-updated', handleUpdate);
+    return () => window.removeEventListener('stock-settings-updated', handleUpdate);
+  }, [companyData.companyId]);
+
+  const handleSaveColumns = async (newCols: ColumnConfig[]) => {
+      // If external handler provided, use it (though we are moving away from this)
+      if (onSaveColumns) {
+         onSaveColumns(newCols);
+         return;
+      }
+
+      // Optimistic update
+      setInternalColumns(newCols);
+
+      if (!companyData.companyId) return;
+
+      // Save to DB
+      try {
+        const payload = {
+            columns: newCols.map(c => ({ id: c.id, visible: c.visible, width: c.width }))
+        };
+
+        await supabase
+            .from('mod_stock_field_settings')
+            .upsert({ 
+                hub_company_id: companyData.companyId,
+                settings: payload 
+            }, { onConflict: 'hub_company_id' });
+            
+      } catch (err) {
+          console.error("Error saving columns:", err);
+      }
   };
 
   const formatCurrency = (value?: number) => {
@@ -373,11 +426,11 @@ export function CatalogList({
                       </div>
                    </div>
 
-                   {/* Trigger Icon */}
-                   <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full p-0 text-muted-foreground group-hover/actions:text-foreground transition-colors">
-                     <span className="sr-only">Ações</span>
-                     <MoreVertical className="h-4 w-4" />
-                   </Button>
+                    {/* Trigger Icon */}
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full p-0 text-muted-foreground group-hover/actions:text-primary hover:bg-primary/10 transition-all duration-300">
+                      <span className="sr-only">Ações</span>
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
                 </div>
              );
         default:
@@ -393,7 +446,7 @@ export function CatalogList({
           const dimensions = formatDimensions(product);
           
           return (
-            <Card key={product.id} className="relative group hover:shadow-lg transition-all">
+            <Card key={product.id} className="relative group mp-glass-card-hover-safe border-none shadow-md overflow-hidden transition-all duration-500">
               <CardContent className="p-4">
                 <div className="space-y-2">
                   <div className="flex items-start justify-between">
@@ -528,8 +581,8 @@ export function CatalogList({
 
   // List View
   return (
-    <div className="flex flex-col w-full flex-1 min-h-0 bg-background">
-        {!onSaveColumns && (
+    <div className="flex flex-col w-full flex-1 min-h-0 bg-transparent">
+        {isRealSuperAdmin && !onSaveColumns && (
              <div className="flex justify-end mb-2 px-2">
                  <CatalogSettings columns={columns} onSave={handleSaveColumns} defaultColumns={DEFAULT_COLUMNS} />
              </div>

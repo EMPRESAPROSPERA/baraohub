@@ -226,6 +226,31 @@ const App = () => {
                           <Estoque />
                       </ProtectedRoute>
                     } />
+                    <Route path="/estoque/catalogo" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/catalogo/produtos" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/catalogo/categorias" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/estoque/catalogo/tags" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
+                     <Route path="/estoque/catalogo/configuracoes" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
                     {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
                     <Route path="/dashboard" element={<Navigate to="/home" replace />} />
                     <Route path={ROUTES.HOME_PAGE} element={

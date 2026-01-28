@@ -1,6 +1,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { logWithTimestamp } from '../utils/objectUtils';
 
 export interface IndicadoresFilters {
@@ -69,7 +70,7 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
   return useQuery({
     queryKey: ['indicadores-data', filters],
     queryFn: async () => {
-      logWithTimestamp('useIndicadoresData', 'Buscando dados dos indicadores', filters);
+      logWithTimestamp('[useIndicadoresData] Buscando dados dos indicadores', filters);
       
       const { dateFrom, dateTo, owners } = filters;
       
@@ -88,12 +89,12 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
       const { data: messages, error: messagesError } = await messagesQuery;
       
       if (messagesError) {
-        logWithTimestamp('useIndicadoresData', 'Erro ao buscar mensagens', messagesError);
+        logWithTimestamp('[useIndicadoresData] Erro ao buscar mensagens', messagesError);
       }
       
       // Query para conversas
       let conversationsQuery = supabase
-        .from('mod_comercial_atendimento_chat_conversations')
+        .from(TABLES.CHAT_CONVERSATIONS)
         .select('id, conv_status, created_at')
         .gte('created_at', dateFrom.toISOString())
         .lte('created_at', dateTo.toISOString());
@@ -105,12 +106,12 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
       const { data: conversations, error: conversationsError } = await conversationsQuery;
       
       if (conversationsError) {
-        logWithTimestamp('useIndicadoresData', 'Erro ao buscar conversas', conversationsError);
+        logWithTimestamp('[useIndicadoresData] Erro ao buscar conversas', conversationsError);
       }
       
       // Query para negócios
       let dealsQuery = supabase
-        .from('mod_comercial_crm_negocios')
+        .from(TABLES.CRM_DEALS)
         .select('id, value, stage, created_at, updated_at')
         .gte('created_at', dateFrom.toISOString())
         .lte('created_at', dateTo.toISOString());
@@ -122,7 +123,7 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
       const { data: deals, error: dealsError } = await dealsQuery;
       
       if (dealsError) {
-        logWithTimestamp('useIndicadoresData', 'Erro ao buscar negócios', dealsError);
+        logWithTimestamp('[useIndicadoresData] Erro ao buscar negócios', dealsError);
       }
       
       // Query para tarefas
@@ -139,7 +140,7 @@ export const useIndicadoresData = (filters: IndicadoresFilters) => {
       const { data: tasks, error: tasksError } = await tasksQuery;
       
       if (tasksError) {
-        logWithTimestamp('useIndicadoresData', 'Erro ao buscar tarefas', tasksError);
+        logWithTimestamp('[useIndicadoresData] Erro ao buscar tarefas', tasksError);
       }
       
       // Processar dados

@@ -39,6 +39,7 @@ import { ptBR } from "date-fns/locale";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
+import { DEFAULT_COLUMNS, ColumnConfig } from "@/modules/operacional/estoque-erp/nicho/madereira/components/CatalogSettings";
 import { getQuoteSettings, generatePreviewQuotePDF } from "./WoodQuotationN8NService";
 
 interface QuoteForm {
@@ -185,7 +186,40 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   }>({});
 
   const [showValidation, setShowValidation] = useState(false);
-  const [activeTab, setActiveTab] = useState("catalog"); // catalog, manual, cart
+  const [activeTab, setActiveTab] = useState("catalog");
+  const [fieldsConfig, setFieldsConfig] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
+
+  // Load field settings
+  useEffect(() => {
+    async function loadSettings() {
+      if (!userCompany) return;
+
+      try {
+        const { data } = await supabase
+          .from('mod_stock_field_settings')
+          .select('settings')
+          .eq('hub_company_id', userCompany)
+          .single();
+
+        if (data?.settings?.columns) {
+           const savedCols = data.settings.columns as ColumnConfig[];
+           const mergedColumns = DEFAULT_COLUMNS.map(defCol => {
+               const saved = savedCols.find(s => s.id === defCol.id);
+               return saved ? { ...defCol, visible: saved.visible } : defCol;
+           });
+           setFieldsConfig(mergedColumns);
+        }
+      } catch (err) {
+        console.error("Error loading field settings:", err);
+      }
+    }
+    loadSettings();
+  }, [userCompany]);
+
+  const getFieldVisible = (fieldId: string) => {
+      const field = fieldsConfig.find(c => c.id === fieldId);
+      return field ? field.visible : true;
+  }; // catalog, manual, cart
   const [isProductDetailsOpen, setIsProductDetailsOpen] = useState(true);
   
   // Fetch Quotation Settings
@@ -581,7 +615,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 ? supabase.from(TABLES.CATEGORIES || 'mod_stock_categories').select('id, name').in('id', categoryIds)
                 : Promise.resolve({ data: [] }),
              woodIds.length > 0
-                ? supabase.from(TABLES.WOOD_TYPES || 'mod_stock_wood_types').select('id, name').in('id', woodIds)
+                ? supabase.from(TABLES.WOOD_TYPES || 'mod_stock_wood_types').select('id, name:nome_popular').in('id', woodIds)
                 : Promise.resolve({ data: [] })
           ]);
 
@@ -907,6 +941,10 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         description_manual: product.description || '',
         furniture_dimensions: '',
         furniture_finish: '',
+
+        width: product.width,
+        height: product.height,
+        length: product.length,
         
         code: product.sku
     });
@@ -1223,7 +1261,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 // Fetch Company Data
                 const { data: dbCompany, error: companyError } = await supabase
                     .from('vw_core_hub_companies')
-                    .select('cnpj, trade_name')
+                    .select('cnpj, trade_name, metadata')
                     .eq('id', userCompany)
                     .maybeSingle();
 
@@ -1272,14 +1310,18 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         description: item.description_manual || getProductDescription(item),
                         dof_number: item.dof_lote?.dof_number || "",
                         furniture_dimensions: item.furniture_dimensions || "",
-                        furniture_finish: item.furniture_finish || ""
+                        furniture_finish: item.furniture_finish || "",
+                        // Dimensions
+                        width: item.width,
+                        height: item.height,
+                        length: item.length
                     })),
                     company: {
-                        name: dbCompany.trade_name || "",
-                        cnpj: dbCompany.cnpj || "",
-                        phone: (dbCompany.metadata as any)?.phone || "",
-                        website: (dbCompany.metadata as any)?.website || "",
-                        email: (dbCompany.metadata as any)?.email || ""
+                        name: dbCompany?.trade_name || "",
+                        cnpj: dbCompany?.cnpj || "",
+                        phone: (dbCompany?.metadata as any)?.phone || "",
+                        website: (dbCompany?.metadata as any)?.website || "",
+                        email: (dbCompany?.metadata as any)?.email || ""
                     },
                     template_id: "default",
                     logo_url: "" 
@@ -1306,17 +1348,17 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         number: docNumber,
                         created_at: new Date().toISOString(),
                         valid_until: quotationForm.valid_until,
-                        customer_name: customer?.name || quotationForm.customer_name || "",
-                        customer_phone: customer?.phone || quotationForm.customer_phone,
-                        customer_email: (customer as any)?.email,
-                        customer_address: customer ? `${customer.street_name || ''}, ${customer.number || ''}` : undefined,
-                        customer_document: customer?.document,
-                        company_cnpj: dbCompany.cnpj || "",
-                        company_name: dbCompany.trade_name || dbCompany.name || "",
-                        company_tagline: (dbCompany.metadata as any)?.tagline || "",
-                        company_phone: (dbCompany.metadata as any)?.phone || "",
-                        company_website: (dbCompany.metadata as any)?.website || "",
-                        company_email: (dbCompany.metadata as any)?.email || "",
+                        customer_name: currentCustomer?.name || quotationForm.customer_name || "",
+                        customer_phone: currentCustomer?.phone || quotationForm.customer_phone,
+                        customer_email: currentCustomer?.email,
+                        customer_address: currentCustomer ? `${currentCustomer.street_name || ''}, ${currentCustomer.number || ''}` : undefined,
+                        customer_document: currentCustomer?.document,
+                        company_cnpj: dbCompany?.cnpj || "",
+                        company_name: dbCompany?.trade_name || (dbCompany as any)?.name || "",
+                        company_tagline: (dbCompany?.metadata as any)?.tagline || "",
+                        company_phone: (dbCompany?.metadata as any)?.phone || "",
+                        company_website: (dbCompany?.metadata as any)?.website || "",
+                        company_email: (dbCompany?.metadata as any)?.email || "",
                         total: total,
                         payment_terms: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '',
                         observations: quotationForm.notes,
@@ -1706,12 +1748,12 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                          >
                                             {isSelected && <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />}
                                             
-                                            <div className="flex-1 min-w-0 p-2 flex flex-col justify-center pl-3">
+                                             <div className="flex-1 min-w-0 p-2 flex flex-col justify-center pl-3">
                                                 <div className="flex items-center justify-between gap-2 mb-1">
                                                     <span className={cn("font-bold text-xs truncate leading-none text-foreground", isSelected && "text-primary", isAdded && "text-green-700 dark:text-green-400")}>
                                                         {product.name}
                                                     </span>
-                                                    {product.type && (
+                                                    {getFieldVisible('category') && product.type && (
                                                         <span className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground bg-muted dark:bg-muted/50 px-1.5 py-0.5 rounded-[2px] border border-border/50 flex-shrink-0">
                                                             {product.type}
                                                         </span>
@@ -1719,28 +1761,37 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                 </div>
 
                                                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                                                    {product.stockQuantity > 0 ? (
-                                                        <span className="text-green-600 font-medium font-mono flex items-center justify-between min-w-[100px]">
-                                                            <BoxIcon className="h-3 w-3 flex-shrink-0" /> 
-                                                            <span className="flex items-center">
-                                                                    {formatQuantity(product.stockQuantity || 0, product.unit)} 
-                                                                <span className="ml-1 text-[9px] uppercase">{product.unit || 'un'}</span>
+                                                    {getFieldVisible('current_quantity') && (
+                                                        <>
+                                                        {product.stockQuantity > 0 ? (
+                                                            <span className="text-green-600 font-medium font-mono flex items-center justify-between min-w-[80px]">
+                                                                <BoxIcon className="h-3 w-3 flex-shrink-0" /> 
+                                                                <span className="flex items-center">
+                                                                        {formatQuantity(product.stockQuantity || 0, product.unit)} 
+                                                                    {getFieldVisible('unit_of_measure') && <span className="ml-1 text-[9px] uppercase">{product.unit || 'un'}</span>}
+                                                                </span>
                                                             </span>
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-red-500 font-medium font-mono text-[9px] min-w-[100px] text-right flex items-center justify-end gap-1">
-                                                            <BoxIcon className="h-3 w-3 opacity-50" /> Sem Estoque
-                                                        </span>
+                                                        ) : (
+                                                            <span className="text-red-500 font-medium font-mono text-[9px] min-w-[80px] text-right flex items-center justify-end gap-1">
+                                                                <BoxIcon className="h-3 w-3 opacity-50" /> Sem Estoque
+                                                            </span>
+                                                        )}
+                                                        <span className="w-px h-3 bg-border"></span>
+                                                        </>
                                                     )}
-                                                    <span className="w-px h-3 bg-border"></span>
-                                                    <span className="font-mono opacity-80">{product.sku || '-'}</span>
+                                                    
+                                                    {getFieldVisible('sku') && (
+                                                        <span className="font-mono opacity-80">{product.sku || '-'}</span>
+                                                    )}
                                                 </div>
                                             </div>
 
                                             <div className="flex flex-col justify-center items-end px-3 bg-muted/10 border-l border-dashed border-border/60 min-w-[100px]">
-                                                <div className="text-xs font-bold text-primary whitespace-nowrap font-mono text-right w-full">
-                                                    R$ {(product.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                </div>
+                                                {getFieldVisible('sellPrice') && (
+                                                    <div className="text-xs font-bold text-primary whitespace-nowrap font-mono text-right w-full">
+                                                        R$ {(product.price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    </div>
+                                                )}
                                                 {isAdded && (
                                                      <Badge variant="secondary" className="mt-1 h-4 px-1 text-[9px] bg-green-100 text-green-700 pointer-events-none">
                                                          Item Add
@@ -2536,7 +2587,20 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 description: item.description_manual || `${item.essence || ''} ${item.caliber || ''} ${item.requestedLength ? item.requestedLength + 'm' : ''}`.trim(),
                 dof_number: item.dof_lote?.dof_number || "",
                 furniture_dimensions: item.furniture_dimensions || "",
-                furniture_finish: item.furniture_finish || ""
+                furniture_finish: item.furniture_finish || "",
+                // New Raw Fields
+                essence: item.essence,
+                caliber: item.caliber,
+                sku: item.code,
+                category_id: (item as any).category_id,
+                product_id: item.productId,
+                requested_length: item.requestedLength,
+                selected_length: item.selectedLength,
+
+                // Dimensions
+                width: item.width,
+                height: item.height,
+                length: item.length
             })),
             company: {
                 name: dbCompany.trade_name || "",

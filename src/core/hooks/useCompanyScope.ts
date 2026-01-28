@@ -131,12 +131,18 @@ export const useCompanyScope = () => {
     return level <= AccessLevel.LEVEL_1;
   }, [realUserQuery.data]);
 
+  const isRealSuperAdmin = useMemo(() => {
+    if (!realUserQuery.data?.role) return false;
+    const level = ROLE_TO_LEVEL[realUserQuery.data.role.toLowerCase()] ?? 99;
+    return level === AccessLevel.LEVEL_0;
+  }, [realUserQuery.data]);
+
   // 2. QUERY CONTEXT DATA (Real OR Impersonated)
   const contextQuery = useQuery({
     queryKey: ["context-profile", impersonatedUserId, realUserQuery.data?.id],
     queryFn: async () => {
       // Se tem userId simulado E somos admin, buscar dados do alvo
-      if (impersonatedUserId && isRealAdmin) {
+      if (impersonatedUserId && isRealSuperAdmin) {
         console.log('[useCompanyScope] 🎭 Loading Impersonated Profile:', impersonatedUserId);
         
         // Buscar perfil do alvo
@@ -148,19 +154,34 @@ export const useCompanyScope = () => {
           
         if (error) throw error;
         
-        // Buscar empresas do alvo (usando RPC Admin)
-        const { data: targetCompanies, error: companiesError } = await supabase
-          .rpc('admin_get_user_accessible_companies', { target_user_id: impersonatedUserId });
+        // Buscar empresas do alvo (usando query direta ao invés de RPC)
+        const { data: userCompanies, error: rolesError } = await supabase
+          .from(TABLES.CORE_USER_COMPANIES)
+          .select('company_id')
+          .eq('user_id', impersonatedUserId);
 
-        if (companiesError) throw companiesError;
+        if (rolesError) throw rolesError;
+
+        let targetCompanies: any[] = [];
+        const companyIds = userCompanies?.map(r => r.company_id) || [];
+
+        if (companyIds.length > 0) {
+           const { data: companies, error: compError } = await supabase
+             .from(TABLES.CORE_COMPANIES)
+             .select('id, trade_name, fantasy_name, code')
+             .in('id', companyIds);
+             
+           if (compError) throw compError;
+           targetCompanies = companies || [];
+        }
 
         return {
           userId: targetProfile.user_id,
           role: targetProfile.role,
           status: targetProfile.status,
-          companies: (targetCompanies || []).map((c: any) => ({
+          companies: targetCompanies.map((c: any) => ({
             id: c.id,
-            name: c.trade_name || 'Sem nome',
+            name: c.trade_name || c.fantasy_name || 'Sem nome', // Fallback robusto
             code: c.code
           })),
           defaultCompanyId: targetCompanies?.[0]?.id || null, // Fallback safe
@@ -209,7 +230,7 @@ export const useCompanyScope = () => {
   // 3. RESOLVER EFFECTIVE ID E ROLE
   const effectiveRole = useMemo(() => {
     // Se override de role manual (Modo Cargo)
-    if (impersonatedRole && isRealAdmin && !impersonatedUserId) {
+    if (impersonatedRole && isRealSuperAdmin && !impersonatedUserId) {
       return impersonatedRole;
     }
     // Se modo usuário, vem do contextQuery
@@ -268,7 +289,7 @@ export const useCompanyScope = () => {
 
   // FUNCTIONS to control Impersonation
   const setImpersonation = useCallback((type: 'role' | 'user' | 'clear', value?: string) => {
-    if (!isRealAdmin) return;
+    if (!isRealSuperAdmin) return;
 
     if (type === 'clear') {
       localStorage.removeItem("impersonatedRole");
@@ -296,7 +317,7 @@ export const useCompanyScope = () => {
     // Force refresh
     queryClient.invalidateQueries({ queryKey: ["context-profile"] });
     setTimeout(() => window.location.reload(), 100); // Reload to ensure clean slate for hooks
-  }, [isRealAdmin, queryClient]);
+  }, [isRealSuperAdmin, queryClient]);
 
   const isAdminEffective = useMemo(() => {
     // O "isAdmin" retornado pro app deve refletir o role EFETIVO (simulado)
@@ -340,6 +361,7 @@ export const useCompanyScope = () => {
     isCompanyScopeReady: !contextQuery.isLoading && !!effectiveRole,
     isAdmin: isAdminEffective,
     isRealAdmin, // Expose for UI controls
+    isRealSuperAdmin,
     companies: companiesList,
     setCompanyId,
     setImpersonation // Expose control

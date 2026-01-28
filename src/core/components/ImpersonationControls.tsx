@@ -2,21 +2,20 @@ import { useState, useEffect } from "react";
 import { 
   Users, 
   Eye, 
-  X, 
-  Search, 
   ShieldAlert, 
   UserCog,
-  ChevronUp,
-  ChevronDown
+  User,
+  Search,
+  CheckCircle2,
+  X
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
+import { Badge } from "@/core/ui/library/badge";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/core/ui/library/card";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/core/ui/library/popover";
 import {
   Tabs,
   TabsContent,
@@ -24,53 +23,70 @@ import {
   TabsTrigger,
 } from "@/core/ui/library/tabs";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/core/ui/library/select";
-import { Input } from "@/core/ui/library/input";
-import { Badge } from "@/core/ui/library/badge";
+  Command,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandSeparator,
+  CommandShortcut,
+} from "@/core/ui/library/command";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { AccessLevel, ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
+import { ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
 import { supabase } from "@/core/lib/supabase";
+import { cn } from "@/core/ui/utils";
 
 export const ImpersonationControls = () => {
-  const { isRealAdmin, setImpersonation, data } = useCompanyScope();
-  
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("role");
-  const [searchTerm, setSearchTerm] = useState("");
+  const { isRealSuperAdmin, setImpersonation, data } = useCompanyScope();
+  const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("user");
   const [userResults, setUserResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<string>("");
 
-  // Only render for real admins
-  if (!isRealAdmin) return null;
+  // Toggle with keyboard shortcut
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "j" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", down);
+    return () => document.removeEventListener("keydown", down);
+  }, []);
+
+  // Fetch users when dialog opens and tab is user
+  useEffect(() => {
+    if (open && activeTab === 'user') {
+      handleSearchUsers("");
+    }
+  }, [open, activeTab, data.companyId]);
+
+  if (!isRealSuperAdmin) return null;
 
   const isImpersonating = data.isImpersonating;
+  const roles = Object.keys(ROLE_TO_LEVEL);
 
-  const handleSearchUsers = async () => {
-    if (!searchTerm || searchTerm.length < 3) return;
-    
+  const handleSearchUsers = async (term: string) => {
     setIsSearching(true);
     try {
-      // Simple search query - assuming core_profiles or similar is readable by admin
-      // Using a direct query because we are admin
-      const { data, error } = await supabase
+      let query = supabase
         .from('vw_core_profiles')
-        .select(`
-           user_id, 
-           full_name, 
-           email, 
-           role
-        `)
-        .or(`email.ilike.%${searchTerm}%,full_name.ilike.%${searchTerm}%`)
-        .limit(5);
+        .select('user_id, first_name, last_name, email, role, company_id')
+        .limit(10);
 
+      if (term && term.length >= 2) {
+         query = query.or(`email.ilike.%${term}%,first_name.ilike.%${term}%,last_name.ilike.%${term}%`);
+      }
+
+      if (data.companyId) {
+        query = query.eq('company_id', data.companyId);
+      }
+
+      const { data: results, error } = await query;
       if (error) throw error;
-      setUserResults(data || []);
+      setUserResults(results || []);
     } catch (err) {
       console.error("Search failed", err);
     } finally {
@@ -78,175 +94,144 @@ export const ImpersonationControls = () => {
     }
   };
 
-  const roles = Object.keys(ROLE_TO_LEVEL);
-
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none">
-      <div className="pointer-events-auto">
-        {/* Active Indicator (Always visible if impersonating) */}
-        {isImpersonating && !isOpen && (
-          <div className="bg-red-600 text-white px-6 py-2 rounded-t-xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom-5">
-            <Eye className="w-5 h-5 animate-pulse" />
-            <div className="flex flex-col">
-               <span className="text-xs font-bold uppercase tracking-wider opacity-80">Modo Simulação Ativo</span>
-               <span className="text-sm font-medium">
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2">
+        {/* Active State Indicator */}
+        {isImpersonating && (
+          <div className="pointer-events-auto bg-destructive/90 text-destructive-foreground backdrop-blur-md px-4 py-2 rounded-full shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-5 border border-white/20 mb-2">
+            <Eye className="w-4 h-4 animate-pulse" />
+            <div className="flex flex-col text-xs">
+               <span className="font-bold uppercase tracking-widest opacity-90">Simulando</span>
+               <span className="font-medium max-w-[150px] truncate">
                   {data.role} 
-                  {data.userId !== 'real-id' && localStorage.getItem('impersonatedUserId') ? ` (ID: ...${data.userId.substring(0,5)})` : ''}
+                  {data.userId !== 'real-id' && localStorage.getItem('impersonatedUserId') ? ` • Usuário` : ''}
                </span>
             </div>
+            <div className="h-4 w-px bg-white/20 mx-1" />
             <Button 
-                variant="secondary" 
-                size="sm" 
-                className="ml-2 h-8 bg-white/20 hover:bg-white/30 text-white border-0"
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6 rounded-full hover:bg-white/20 text-white"
                 onClick={() => setImpersonation('clear')}
             >
-                Sair
-            </Button>
-            <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-white hover:bg-white/20"
-                onClick={() => setIsOpen(true)}
-            >
-                <ChevronUp className="w-4 h-4" />
+                <X className="w-3 h-3" />
             </Button>
           </div>
         )}
 
-        {/* Toggle Button (Visible if admin and not open, and not impersonating) */}
-        {!isImpersonating && !isOpen && (
-           <Button 
-             variant="outline" 
-             size="sm"
-             className="mb-0 rounded-b-none border-b-0 shadow-lg bg-background/80 backdrop-blur"
-             onClick={() => setIsOpen(true)}
-           >
-             <UserCog className="w-4 h-4 mr-2 text-primary" />
-             Simular Acesso
-           </Button>
-        )}
+        {/* Popover Interface */}
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <div className="pointer-events-auto flex items-center gap-1 p-1 bg-background/80 backdrop-blur-xl border border-border/50 shadow-2xl rounded-full transition-all hover:scale-105 active:scale-95 group cursor-pointer">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full px-4 h-9 gap-2 font-medium text-muted-foreground hover:text-foreground hover:bg-white/10"
+                >
+                  <UserCog className="w-4 h-4" />
+                  <span>Impersonar</span>
+                  <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px] tracking-widest font-mono text-muted-foreground bg-muted/50">
+                     ⌘J
+                  </Badge>
+                </Button>
+            </div>
+          </PopoverTrigger>
+          <PopoverContent side="top" className="w-[450px] p-0 overflow-hidden bg-background/80 backdrop-blur-xl border-border/50 shadow-2xl" align="center" sideOffset={12}>
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                  <div className="p-2 border-b border-white/10 bg-muted/20">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="user">Por Usuário</TabsTrigger>
+                        <TabsTrigger value="role">Por Cargo</TabsTrigger>
+                    </TabsList>
+                  </div>
 
-        {/* Main Control Panel */}
-        {isOpen && (
-            <Card className="w-[500px] mb-0 border-b-0 rounded-b-none shadow-[0_-5px_20px_-5px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom-10">
-                <CardHeader className="pb-3 pt-4 bg-muted/30">
-                    <div className="flex items-center justify-between">
-                        <CardTitle className="text-base flex items-center gap-2">
-                            <ShieldAlert className="w-5 h-5 text-orange-500" />
-                            Controle de Impersonação
-                        </CardTitle>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setIsOpen(false)}>
-                            <ChevronDown className="w-4 h-4" />
-                        </Button>
-                    </div>
-                    <CardDescription className="text-xs">
-                        Visualize o sistema como outro usuário para validar permissões.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-4">
-                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 mb-4">
-                            <TabsTrigger value="role">Por Cargo (Role)</TabsTrigger>
-                            <TabsTrigger value="user">Por Usuário</TabsTrigger>
-                        </TabsList>
-                        
-                        {/* ROLE TAB */}
-                        <TabsContent value="role" className="space-y-4">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Selecionar Cargo</label>
-                                <Select value={selectedRole} onValueChange={setSelectedRole}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Escolha um cargo..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {roles.map(role => (
-                                            <SelectItem key={role} value={role}>
-                                                {role.toUpperCase()}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <Button 
-                                className="w-full" 
-                                disabled={!selectedRole}
-                                onClick={() => {
-                                    setImpersonation('role', selectedRole);
-                                    setIsOpen(false);
+                  <TabsContent value="user" className="mt-0">
+                      <Command className="bg-transparent">
+                        <CommandInput 
+                            placeholder="Buscar usuário por nome ou email..." 
+                            onValueChange={(val) => handleSearchUsers(val)}
+                        />
+                        <CommandList className="max-h-[300px]">
+                          <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
+                          
+                          <CommandGroup heading="Usuários Encontrados">
+                            {userResults.map((user) => (
+                              <CommandItem
+                                key={user.user_id}
+                                value={user.first_name ? `${user.first_name} ${user.last_name || ''} ${user.email}` : user.email}
+                                onSelect={() => {
+                                  setImpersonation("user", user.user_id);
+                                  setOpen(false);
                                 }}
-                            >
-                                <Eye className="w-4 h-4 mr-2" />
-                                Visualizar como {selectedRole}
-                            </Button>
-                        </TabsContent>
+                              >
+                                <div className="flex items-center gap-3 w-full">
+                                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-xs">
+                                        {user.first_name ? user.first_name[0] : <User className="w-4 h-4" />}
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="font-medium text-sm">
+                                            {user.first_name ? `${user.first_name} ${user.last_name || ''}` : 'Sem Nome'}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">{user.email}</span>
+                                    </div>
+                                </div>
+                                <Badge variant="outline" className="ml-auto text-[10px] h-5 opacity-70">
+                                    {user.role}
+                                </Badge>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                  </TabsContent>
 
-                        {/* USER TAB */}
-                        <TabsContent value="user" className="space-y-4">
-                            <div className="flex gap-2">
-                                <Input 
-                                    placeholder="Buscar por email ou nome..." 
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && handleSearchUsers()}
-                                />
-                                <Button 
-                                    variant="secondary" 
-                                    onClick={handleSearchUsers}
-                                    disabled={isSearching}
+                  <TabsContent value="role" className="mt-0">
+                      <Command className="bg-transparent">
+                        <CommandInput placeholder="Filtrar cargos..." />
+                        <CommandList className="max-h-[300px]">
+                            <CommandEmpty>Nenhum cargo encontrado.</CommandEmpty>
+                            <CommandGroup heading="Cargos Disponíveis">
+                                {roles.map((role) => (
+                                <CommandItem
+                                    key={role}
+                                    value={role}
+                                    onSelect={() => {
+                                    setImpersonation("role", role);
+                                    setOpen(false);
+                                    }}
                                 >
-                                    <Search className="w-4 h-4" />
-                                </Button>
-                            </div>
-
-                            <div className="h-[150px] overflow-y-auto border rounded-md p-2 space-y-1 bg-muted/10">
-                                {userResults.map(u => (
-                                    <div 
-                                        key={u.user_id} 
-                                        className="p-2 hover:bg-muted rounded cursor-pointer flex items-center justify-between group"
-                                        onClick={() => {
-                                            if (confirm(`Simular acesso de ${u.full_name || u.email}?`)) {
-                                                setImpersonation('user', u.user_id);
-                                                setIsOpen(false);
-                                            }
-                                        }}
-                                    >
-                                        <div className="flex flex-col">
-                                            <span className="text-sm font-medium">{u.full_name || 'Sem nome'}</span>
-                                            <span className="text-xs text-muted-foreground">{u.email}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Badge variant="outline" className="text-[10px] h-5">{u.role}</Badge>
-                                            <Button size="icon" variant="ghost" className="h-6 w-6 opacity-0 group-hover:opacity-100">
-                                                <Eye className="w-4 h-4 text-primary" />
-                                            </Button>
-                                        </div>
-                                    </div>
+                                    <ShieldAlert className={cn("mr-2 h-4 w-4", role === 'master' ? 'text-purple-500' : 'text-blue-500')} />
+                                    <span className="capitalize">{role}</span>
+                                    {data.role === role && !data.userId && (
+                                        <CheckCircle2 className="ml-auto h-4 w-4 text-green-500" />
+                                    )}
+                                </CommandItem>
                                 ))}
-                                {userResults.length === 0 && !isSearching && (
-                                    <div className="text-center text-xs text-muted-foreground py-8">
-                                        Digite algo para buscar usuários...
-                                    </div>
-                                )}
-                            </div>
-                        </TabsContent>
-                    </Tabs>
-                    
-                    {isImpersonating && (
-                        <div className="mt-4 pt-4 border-t">
-                            <Button 
-                                variant="destructive" 
-                                className="w-full"
-                                onClick={() => setImpersonation('clear')}
-                            >
-                                <X className="w-4 h-4 mr-2" />
-                                Sair do Modo Simulação
-                            </Button>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        )}
+                            </CommandGroup>
+                        </CommandList>
+                      </Command>
+                  </TabsContent>
+              </Tabs>
+              
+              {/* Footer Actions */}
+              {isImpersonating && (
+                 <div className="p-2 border-t border-white/10 bg-muted/20">
+                     <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => {
+                            setImpersonation('clear');
+                            setOpen(false);
+                        }}
+                     >
+                        <X className="w-4 h-4 mr-2" />
+                        Sair do Modo Simulação
+                     </Button>
+                 </div>
+              )}
+          </PopoverContent>
+        </Popover>
       </div>
-    </div>
   );
-}
+};
