@@ -296,13 +296,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       const quoteIds = quotes.map(q => q.id);
 
-      // Buscar IDs de orçamentos que já possuem ordens de produção
+      // Buscar IDs de orçamentos que já possuem ordens de produção (MÓVEIS usa FK via `quote_id`)
       const { data: existingProdOrders } = await supabase
         .from(TABLES.PRODUCTION_ORDERS)
-        .select('mod_quote_id')
-        .in('mod_quote_id', quoteIds);
+        .select('quote_id')
+        .in('quote_id', quoteIds);
 
-      const quotesWithProdOrders = new Set(existingProdOrders?.map(o => o.mod_quote_id) || []);
+      const quotesWithProdOrders = new Set(existingProdOrders?.map(o => o.quote_id) || []);
 
       // Buscar IDs de orçamentos que já possuem movimentos de estoque
       const { data: existingStockMovements } = await supabase
@@ -448,11 +448,12 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     onSuccess: (_, variables) => {
       // ✅ CORRIGIDO: Usar queryKey consistente (userCompany = companyData?.companyId)
       queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
-      // Toast específico para status 'won' com orientação clara
+      // Ao marcar como ganho, criar OS automaticamente
       if (variables.status === 'won') {
+        createProductionOrderMutation.mutate(variables.quoteId);
         toast({
           title: "✅ Orçamento marcado como GANHO!",
-          description: "Clique no botão 🔧 para enviar à produção.",
+          description: "Gerando Ordem de Serviço automaticamente...",
           duration: 6000,
         });
       } else {
@@ -489,7 +490,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       const productionItems = quote.quote_items.map((item: QuoteItem) => ({
         company_id: companyData.companyId,
         hub_company_id: companyData.companyId, // Manter compatibilidade
-        mod_quote_id: quoteId, // ✅ CORREÇÃO: Usar mod_quote_id para consistência com WoodQuotationModule
+        quote_id: quoteId, // ✅ MÓVEIS: FK aponta para mod_crm.quotes_legacy (coluna quote_id)
+        mod_quote_id: null, // ✅ Evita FK legacy (mod_crm.orcamentos)
         mod_customer_id: quote.customer_id, // ✅ CORRIGIDO: Usar campo correto (FK para mod_comercial_clientes)
         customer_id: null, // ✅ Limpar campo antigo (FK para customers_deprecated)
         product_name: item.product_name,
