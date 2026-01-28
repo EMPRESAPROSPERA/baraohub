@@ -6,7 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger, DialogDescription } from "@/core/ui/library/dialog";
-import { Check, ChevronsUpDown, User, Search, Edit2, MapPin, Phone, Mail, Save, UserPlus, Loader2, Settings2 } from "lucide-react";
+import { Check, ChevronsUpDown, User, Search, Edit2, MapPin, Phone, Mail, Save, UserPlus, Loader2, Settings2, Building2 } from "lucide-react";
+import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
+import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
+import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
 import { cn } from "@/core/ui/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -61,7 +64,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   });
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [newCustomer, setNewCustomer] = useState<Partial<Customer>>({
+  const [newCustomer, setNewCustomer] = useState<Partial<Customer> & { related_pj_id?: string | null; attributes?: Partial<ContactAttribute>[] }>({
     name: '',
     document: '',
     phone: '',
@@ -79,7 +82,9 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     lot: '',
     condominium: '',
     km: '',
-    reference: ''
+    reference: '',
+    related_pj_id: null,
+    attributes: []
   });
 
 
@@ -525,7 +530,29 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                            </div>
+
+                            {/* Vínculo Corporativo - Enterprise Gold */}
+                            {newCustomer.entity_type === 'PF' && (
+                                <div className="bg-purple-50/50 p-4 rounded-xl border border-purple-100 space-y-4">
+                                    <h3 className="text-sm font-semibold flex items-center gap-2 text-purple-700">
+                                        <Building2 className="h-4 w-4" />
+                                        Vínculo Corporativo
+                                    </h3>
+                                    <EntityRelationSelector
+                                        selectedPjId={newCustomer.related_pj_id || null}
+                                        onSelect={(id) => setNewCustomer({ ...newCustomer, related_pj_id: id })}
+                                    />
+                                </div>
+                            )}
+
+                            {/* Atributos Adicionais - Enterprise Gold */}
+                            <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
+                                <DynamicAttributeManager
+                                    attributes={newCustomer.attributes || []}
+                                    onChange={(attr) => setNewCustomer({ ...newCustomer, attributes: attr as any })}
+                                />
+                            </div>
 
                         <DialogFooter>
                             <Button
