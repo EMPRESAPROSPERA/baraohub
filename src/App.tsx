@@ -226,6 +226,11 @@ const App = () => {
                           <Estoque />
                       </ProtectedRoute>
                     } />
+                    <Route path="/estoque/madeiras" element={
+                      <ProtectedRoute>
+                          <Estoque />
+                      </ProtectedRoute>
+                    } />
                     <Route path="/estoque/catalogo" element={
                       <ProtectedRoute>
                           <Estoque />

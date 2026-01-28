@@ -36,8 +36,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
         .from(TABLES.DOF_LOTES)
         .select(`
           *,
-          supplier:${TABLES.SUPPLIERS}!fk_dof_lotes_supplier(id, name),
-          especie:${TABLES.SPECIES_CATALOG}!fk_dof_lotes_species(id, popular_name, scientific_name)
+          supplier:${TABLES.SUPPLIERS}(id, name)
         `)
         // Using explicit join via string literal in 'select' requires the foreign table to be accessible.
         // For schema 'mod_stock', Supabase PostgREST usage might need 'mod_stock.especies_catalogo' OR just 'especies_catalogo' if I add .
@@ -147,11 +146,11 @@ export function useDofLotes(filters?: DofLoteFilters) {
         } : null
       });
 
-      // Mapear os dados para incluir wood_species do join
+      // Mapear os dados para garantir consistência (já vêm do view)
       let mappedData = (data || []).map((lote: any) => ({
         ...lote,
-        wood_species: lote.especie?.popular_name || null,
-        scientific_name: lote.especie?.scientific_name || lote.scientific_name || null,
+        wood_species: lote.wood_species || null,
+        scientific_name: lote.scientific_name || null,
         // Garantir que supplier está no formato correto
         supplier: lote.supplier ? {
           id: lote.supplier.id,
@@ -253,8 +252,7 @@ export function useDofLote(id: string) {
         .from(TABLES.DOF_LOTES)
         .select(`
           *,
-          supplier:${TABLES.SUPPLIERS}!fk_dof_lotes_supplier(id, name),
-          especie:${TABLES.SPECIES_CATALOG}!fk_dof_lotes_species(id, popular_name, scientific_name)
+          supplier:${TABLES.SUPPLIERS}(id, name)
         `)
         .eq('id', id)
         .eq('hub_company_id', companyId)
@@ -262,11 +260,11 @@ export function useDofLote(id: string) {
 
       if (error) throw error;
 
-      // Mapear os dados para incluir wood_species do join
+      // Mapear os dados para garantir consistência
       const mappedData = {
         ...data,
-        wood_species: (data as any).especie?.popular_name || null,
-        scientific_name: (data as any).especie?.scientific_name || (data as any).scientific_name || null,
+        wood_species: (data as any).wood_species || null,
+        scientific_name: (data as any).scientific_name || null,
         // Garantir que supplier está no formato correto
         supplier: (data as any).supplier ? {
           id: (data as any).supplier.id,

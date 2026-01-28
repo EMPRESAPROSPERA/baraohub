@@ -156,12 +156,12 @@ export const TABLES = {
   STOCK_MOVEMENTS: 'vw_mod_stock_movements',
   CATALOG_FISCAL: 'vw_mod_stock_catalog_fiscal_data',
   CATALOG_ITEMS_PHYSICAL: 'mod_stock.catalog_items',
-  DOF_LOTES: 'vw_mod_erp_stock_dof_lotes',
-  DOF_CARGAS_ERP: 'vw_mod_erp_stock_dof_cargas',
-  DOF_FILES: 'vw_mod_erp_stock_dof_files',
+  DOF_LOTES: 'vw_mod_stock_dof_lotes',
+  DOF_CARGAS_ERP: 'vw_mod_stock_dof_cargas',
+  DOF_FILES: 'vw_mod_stock_dof_files',
   COMPRIMENTOS_LEGACY: 'vw_mod_stock_comprimentos_legacy',
   STANDARD_LENGTHS: 'vw_mod_stock_comprimentos_legacy', // Alias
-  SPECIES_CATALOG: 'vw_mod_stock_especies_catalogo',
+  SPECIES_CATALOG: 'vw_mod_stock_species_catalog',
   
   // ============================================================================
   // GESTÃO ESTRATÉGICA (Views)

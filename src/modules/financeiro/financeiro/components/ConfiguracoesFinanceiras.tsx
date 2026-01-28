@@ -106,6 +106,26 @@ interface PaymentRuleForm {
   observation?: string;
 }
 
+interface CardBrand {
+  id: string;
+  name: string;
+  is_active: boolean;
+  hub_company_id: string;
+}
+
+interface CardBrandForm {
+  name: string;
+  is_active?: boolean;
+}
+
+interface MatrixCellConfig {
+  is_active: boolean;
+  interest_rate: number;
+  anticipation_rate: number;
+  interest_allocation: 'internal' | 'customer';
+  card_brand_id?: string;
+}
+
 export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompanyIds }: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -123,8 +143,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   
   // Matrix Local State
-  // Stores IDs of active method-rule pairs like "methodId|ruleId"
-  const [matrixState, setMatrixState] = useState<Set<string>>(new Set());
+  // Stores "methodId|ruleId|brandId" -> Config
+  const [matrixState, setMatrixState] = useState<Map<string, MatrixCellConfig>>(new Map());
   const [hasChanges, setHasChanges] = useState(false);
 
   // 🔒 Isolamento vs Compartilhamento
@@ -177,6 +197,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { register: registerRule, handleSubmit: handleSubmitRule, reset: resetRule } = useForm<PaymentRuleForm>({
     defaultValues: { code: '', name: '', installments: 1, days_interval: 0, interest_rate: 0, display_name: '', description: '', observation: '' }
   });
+
+  const { register: registerBrand, handleSubmit: handleSubmitBrand, reset: resetBrand } = useForm<CardBrandForm>();
 
   // Local state for Category Standard Management
   const [newCatName, setNewCatName] = useState("");
@@ -286,6 +308,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     enabled: !!companyId
   });
 
+  const { data: cardBrands = [] } = useQuery({
+    queryKey: ['card-brands', companyId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('vw_mod_finance_card_brands' as any)
+        .select('*')
+        .in('hub_company_id', targetIds)
+        .order('name');
+      if (error) return []; // Fallback if table doesn't exist yet
+      return data as CardBrand[];
+    },
+    enabled: !!companyId
+  });
+
   const { data: chartCategories = [] } = useQuery({
     queryKey: ['chart-categories', companyId, sisterCompanyIds],
     queryFn: async () => {
@@ -318,11 +354,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // Sync Matrix State when data loads
   useEffect(() => {
     if (paymentConfigs && !hasChanges && matrixState.size === 0 && paymentConfigs.length > 0) {
-      const active = new Set<string>();
+      const active = new Map<string, MatrixCellConfig>();
       paymentConfigs.forEach((c: any) => {
-        if (c.is_active) {
-          active.add(`${c.payment_method_id}|${c.payment_rule_id}`);
-        }
+        const key = `${c.payment_method_id}|${c.payment_rule_id}|${c.card_brand_id || 'none'}`;
+        active.set(key, {
+          is_active: c.is_active,
+          interest_rate: c.interest_rate || 0,
+          anticipation_rate: c.anticipation_rate || 0,
+          interest_allocation: c.interest_allocation || 'internal',
+          card_brand_id: c.card_brand_id
+        });
       });
       setMatrixState(active);
     }
@@ -542,33 +583,74 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
+  const createCardBrandMutation = useMutation({
+    mutationFn: async (data: CardBrandForm) => {
+      const { error } = await supabase
+        .from('vw_mod_finance_card_brands' as any)
+        .insert([{ ...data, hub_company_id: companyId }]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Bandeira criada!" });
+      resetBrand();
+      queryClient.invalidateQueries({ queryKey: ['card-brands'] });
+    },
+    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+  });
+
   const saveMatrixMutation = useMutation({
     mutationFn: async () => {
       const updates: any[] = [];
       const now = new Date().toISOString();
       
-      // Iterate all combinations
+      // Iterate all combinations: Method x Rule x Brand
       paymentMethods.forEach((method: any) => {
         paymentRules.forEach((rule: any) => {
-           const key = `${method.id}|${rule.id}`;
-           const isActive = matrixState.has(key);
-           
-           updates.push({
-             hub_company_id: companyId,
-             payment_method_id: method.id,
-             payment_rule_id: rule.id,
-             is_active: isActive,
-             created_at: now // Upsert needs this? Or trigger handles it. Just in case.
+           // For non-card methods, we use 'none' as brandId in state
+           // If it's a card method, we might want to iterate brands
+           const brandsToIterate = method.name.toLowerCase().includes('cartão') 
+             ? (cardBrands.length > 0 ? cardBrands : [{ id: null }])
+             : [{ id: null }];
+
+           brandsToIterate.forEach((brand: any) => {
+              const brandId = brand.id;
+              const key = `${method.id}|${rule.id}|${brandId || 'none'}`;
+              const config = matrixState.get(key);
+              
+              if (config && config.is_active) {
+                updates.push({
+                  hub_company_id: companyId,
+                  payment_method_id: method.id,
+                  payment_rule_id: rule.id,
+                  card_brand_id: brandId,
+                  is_active: true,
+                  interest_rate: config.interest_rate || 0,
+                  anticipation_rate: config.anticipation_rate || 0,
+                  interest_allocation: config.interest_allocation || 'internal',
+                  created_at: now
+                });
+              } else {
+                // If it was active before, we might need to deactivate it
+                // To simplify, we'll upsert all possible combinations or use a more surgical approach
+                // But for now, let's just push active ones and maybe handle deactivation if necessary
+                // Actually, the conflict handled is (hub_company_id, payment_method_id, payment_rule_id, card_brand_id)
+                // If we want to deactivate, we MUST push is_active: false
+                updates.push({
+                  hub_company_id: companyId,
+                  payment_method_id: method.id,
+                  payment_rule_id: rule.id,
+                  card_brand_id: brandId,
+                  is_active: false,
+                  created_at: now
+                });
+              }
            });
         });
       });
 
-      // Split into chunks if too big? For now 10x10=100 is fine.
-      // Upsert all
       const { error } = await supabase
-        
         .from('vw_mod_finance_payment_configurations')
-        .upsert(updates, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id' });
+        .upsert(updates, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id, card_brand_id' });
         
       if (error) throw error;
     },
@@ -914,6 +996,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                     <CheckSquare className="h-4 w-4 mr-2" />
                     Condições de Pagamento
                   </TabsTrigger>
+                  <TabsTrigger value="bandeiras" className="w-full justify-start px-3 py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary border border-transparent data-[state=active]:border-primary/20">
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    Bandeiras de Cartão
+                  </TabsTrigger>
                   <TabsTrigger value="disponibilidade" className="w-full justify-start px-3 py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary border border-transparent data-[state=active]:border-primary/20">
                     <Link2 className="h-4 w-4 mr-2" />
                     Disponibilidade (Matriz)
@@ -929,6 +1015,63 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
           {/* Área de Conteúdo */}
           <div className="md:col-span-3">
+
+        <TabsContent value="bandeiras" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-semibold">Bandeiras de Cartão</h3>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nova Bandeira
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Nova Bandeira</DialogTitle>
+                  <DialogDescription>Cadastre uma bandeira de cartão (Visa, Master, etc)</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmitBrand((data) => createCardBrandMutation.mutate(data))} className="space-y-4">
+                  <div>
+                    <Label htmlFor="name">Nome da Bandeira *</Label>
+                    <Input {...registerBrand("name", { required: true })} placeholder="Ex: Visa" />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button type="submit" disabled={createCardBrandMutation.isPending}>
+                      {createCardBrandMutation.isPending ? "Salvando..." : "Salvar"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {cardBrands.length === 0 ? (
+              <Card className="md:col-span-2 lg:col-span-3">
+                <CardContent className="py-10 text-center text-muted-foreground">
+                  Nenhuma bandeira cadastrada.
+                </CardContent>
+              </Card>
+            ) : (
+              cardBrands.map((brand) => (
+                <Card key={brand.id}>
+                  <CardContent className="pt-6 flex justify-between items-center">
+                     <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                           <CreditCard className="h-5 w-5 text-primary" />
+                        </div>
+                        <span className="font-semibold">{brand.name}</span>
+                     </div>
+                     <Badge variant={brand.is_active ? "default" : "secondary"}>
+                        {brand.is_active ? "Ativa" : "Inativa"}
+                     </Badge>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
+        </TabsContent>
 
         <TabsContent value="plano-contas" className="space-y-4">
           <div className="flex justify-between items-center">
@@ -1640,110 +1783,205 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
           </div>
         </TabsContent>
 
-        <TabsContent value="disponibilidade">
+        <TabsContent value="disponibilidade" className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                 <Link2 className="h-5 w-5" />
-                 Matriz de Disponibilidade
-              </CardTitle>
-              <CardDescription>
-                Define quais Condições de Pagamento estão disponíveis para cada Forma de Pagamento.
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <Link2 className="h-5 w-5" />
+                  Matriz de Disponibilidade Avançada
+                </CardTitle>
+                <CardDescription>
+                  Configure taxas de operadora, antecipação e alocação de juros por forma e regra.
+                </CardDescription>
+              </div>
+              {hasChanges && (
+                 <Badge variant="outline" className="text-amber-600 border-amber-600 animate-pulse">
+                    Alterações não salvas
+                 </Badge>
+              )}
             </CardHeader>
             <CardContent>
               {paymentMethods.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 space-y-4 text-center">
                    <CreditCard className="h-10 w-10 text-muted-foreground/50" />
                    <p className="text-muted-foreground">Você precisa cadastrar <strong>Formas de Pagamento</strong> primeiro.</p>
-                   <Button variant="outline" onClick={() => setSelectedTab("formas-pagamento")}>Cadastrar Formas</Button>
-                </div>
-              ) : paymentRules.length === 0 ? (
-                 <div className="flex flex-col items-center justify-center py-10 space-y-4 text-center">
-                   <CheckSquare className="h-10 w-10 text-muted-foreground/50" />
-                   <p className="text-muted-foreground">Você precisa cadastrar <strong>Condições de Pagamento</strong> primeiro.</p>
-                   <Button variant="outline" onClick={() => setSelectedTab("condicoes-pagamento")}>Cadastrar Condições</Button>
                 </div>
               ) : (
-                <div className="space-y-4">
-                    <div className="overflow-x-auto border rounded-lg">
-                      <Table>
-                        <TableHeader className="bg-muted">
-                          <TableRow>
-                            <TableHead className="w-[200px] font-bold">Forma de Pagamento</TableHead>
-                            {paymentRules.map((rule: any) => (
-                              <TableHead key={rule.id} className="text-center min-w-[100px] font-bold">{rule.display_name || rule.name}</TableHead>
-                            ))}
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {paymentMethods.map((method: any) => (
-                            <TableRow key={method.id} className="hover:bg-muted/5">
-                              <TableCell className="font-medium flex items-center gap-2">
-                                {method.name}
+                <div className="space-y-6">
+                  <div className="overflow-x-auto border rounded-lg">
+                    <Table>
+                      <TableHeader className="bg-muted">
+                        <TableRow>
+                          <TableHead className="w-[280px] font-bold">Forma / Bandeira</TableHead>
+                          {paymentRules.map((rule: any) => (
+                            <TableHead key={rule.id} className="text-center min-w-[120px] font-bold">
+                              {rule.display_name || rule.name}
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paymentMethods.flatMap((method: any) => {
+                          const isCard = method.name.toLowerCase().includes('cartão');
+                          const brands = isCard ? (cardBrands.length > 0 ? cardBrands : [{ id: null, name: 'Genérica' }]) : [{ id: null, name: null }];
+                          
+                          return brands.map((brand: any) => (
+                            <TableRow key={`${method.id}-${brand.id}`} className="hover:bg-muted/5 group">
+                              <TableCell className="font-medium">
+                                <div className="flex items-center gap-2">
+                                  {isCard && <CreditCard className="h-3 w-3 text-muted-foreground" />}
+                                  {method.name}
+                                  {brand.name && (
+                                    <Badge variant="secondary" className="text-[10px] py-0 h-4">
+                                      {brand.name}
+                                    </Badge>
+                                  )}
+                                </div>
                               </TableCell>
                               {paymentRules.map((rule: any) => {
-                                const key = `${method.id}|${rule.id}`;
-                                const isChecked = matrixState.has(key);
+                                const key = `${method.id}|${rule.id}|${brand.id || 'none'}`;
+                                const config = matrixState.get(key);
+                                const isActive = config?.is_active || false;
                                 
                                 return (
-                                  <TableCell key={rule.id} className="text-center p-0">
-                                    <div className="flex justify-center items-center h-12 w-full hover:bg-muted/10 cursor-pointer"
-                                          onClick={() => {
-                                            const newSet = new Set(matrixState);
-                                            if (newSet.has(key)) {
-                                              newSet.delete(key);
-                                            } else {
-                                              newSet.add(key);
-                                            }
-                                            setMatrixState(newSet);
-                                            setHasChanges(true);
-                                          }}
-                                    >
-                                      <Checkbox 
-                                        checked={isChecked}
-                                        className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                      />
-                                    </div>
+                                  <TableCell key={rule.id} className="p-1 border-l">
+                                    <Dialog>
+                                      <DialogTrigger asChild>
+                                        <div className={`
+                                          flex flex-col items-center justify-center min-h-[60px] rounded cursor-pointer transition-all
+                                          ${isActive ? 'bg-primary/5 hover:bg-primary/10 border border-primary/20' : 'hover:bg-muted/30 border border-transparent'}
+                                        `}>
+                                          <Checkbox 
+                                            checked={isActive}
+                                            onCheckedChange={(checked) => {
+                                              const newState = new Map(matrixState);
+                                              const old = newState.get(key) || { 
+                                                is_active: false, 
+                                                interest_rate: 0, 
+                                                anticipation_rate: 0, 
+                                                interest_allocation: 'internal' 
+                                              };
+                                              newState.set(key, { ...old, is_active: !!checked });
+                                              setMatrixState(newState);
+                                              setHasChanges(true);
+                                            }}
+                                            onClick={(e) => e.stopPropagation()}
+                                            className="mb-1"
+                                          />
+                                          {isActive && (
+                                            <div className="flex flex-col text-[10px] text-primary space-y-0.5">
+                                              <span className="font-bold">%{config?.interest_rate || 0} ({config?.interest_allocation === 'customer' ? 'CLI' : 'INT'})</span>
+                                              {config?.anticipation_rate ? (
+                                                <span className="text-muted-foreground">Ant: %{config.anticipation_rate}</span>
+                                              ) : null}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </DialogTrigger>
+                                      <DialogContent className="sm:max-w-[425px]">
+                                        <DialogHeader>
+                                          <DialogTitle>Configurar Taxas</DialogTitle>
+                                          <DialogDescription>
+                                            {method.name} {brand.name ? `/ ${brand.name}` : ''} - {rule.display_name || rule.name}
+                                          </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="grid gap-4 py-4">
+                                          <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                              <Label>Taxa Operadora (%)</Label>
+                                              <Input 
+                                                type="number" 
+                                                step="0.01" 
+                                                value={config?.interest_rate || 0}
+                                                onChange={(e) => {
+                                                  const newState = new Map(matrixState);
+                                                  const current = newState.get(key) || { is_active: true, interest_rate: 0, anticipation_rate: 0, interest_allocation: 'internal' };
+                                                  newState.set(key, { ...current, interest_rate: parseFloat(e.target.value) || 0 });
+                                                  setMatrixState(newState);
+                                                  setHasChanges(true);
+                                                }}
+                                              />
+                                            </div>
+                                            <div className="space-y-2">
+                                              <Label>Antecipação (%)</Label>
+                                              <Input 
+                                                type="number" 
+                                                step="0.01" 
+                                                  value={config?.anticipation_rate || 0}
+                                                  onChange={(e) => {
+                                                    const newState = new Map(matrixState);
+                                                    const current = newState.get(key) || { is_active: true, interest_rate: 0, anticipation_rate: 0, interest_allocation: 'internal' };
+                                                    newState.set(key, { ...current, anticipation_rate: parseFloat(e.target.value) || 0 });
+                                                    setMatrixState(newState);
+                                                    setHasChanges(true);
+                                                  }}
+                                              />
+                                            </div>
+                                          </div>
+                                          <div className="space-y-2">
+                                            <Label>Quem Paga?</Label>
+                                            <Select 
+                                              value={config?.interest_allocation || 'internal'}
+                                              onValueChange={(v: any) => {
+                                                const newState = new Map(matrixState);
+                                                const current = newState.get(key) || { is_active: true, interest_rate: 0, anticipation_rate: 0, interest_allocation: 'internal' };
+                                                newState.set(key, { ...current, interest_allocation: v });
+                                                setMatrixState(newState);
+                                                setHasChanges(true);
+                                              }}
+                                            >
+                                              <SelectTrigger>
+                                                <SelectValue />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                <SelectItem value="internal">Empresa (Internalizado)</SelectItem>
+                                                <SelectItem value="customer">Cliente (Acréscimo no Valor)</SelectItem>
+                                              </SelectContent>
+                                            </Select>
+                                          </div>
+                                        </div>
+                                      </DialogContent>
+                                    </Dialog>
                                   </TableCell>
                                 );
                               })}
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
+                          ));
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
 
-                    <div className="flex justify-end gap-2 bg-muted/20 p-4 rounded-lg border">
-                       {hasChanges && (
-                         <div className="flex items-center text-amber-600 text-sm mr-auto animate-pulse">
-                           <AlertTriangle className="h-4 w-4 mr-2" />
-                           Há alterações não salvas
-                         </div>
-                       )}
-                       <Button 
-                         variant="outline" 
-                         onClick={() => {
-                           // Reset to server state
-                           const active = new Set<string>();
-                           paymentConfigs.forEach((c: any) => {
-                             if (c.is_active) active.add(`${c.payment_method_id}|${c.payment_rule_id}`);
-                           });
-                           setMatrixState(active);
-                           setHasChanges(false);
-                         }}
-                         disabled={!hasChanges || saveMatrixMutation.isPending}
-                       >
-                         Cancelar
-                       </Button>
-                       <Button 
-                         onClick={() => saveMatrixMutation.mutate()} 
-                         disabled={!hasChanges || saveMatrixMutation.isPending}
-                         className={hasChanges ? "animate-in zoom-in-50 duration-300" : ""}
-                       >
-                         {saveMatrixMutation.isPending ? "Salvando..." : "Salvar Alterações"}
-                       </Button>
-                    </div>
+                  <div className="flex justify-end gap-2 bg-muted/20 p-4 rounded-lg border">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => {
+                        const active = new Map<string, MatrixCellConfig>();
+                        paymentConfigs.forEach((c: any) => {
+                          const k = `${c.payment_method_id}|${c.payment_rule_id}|${c.card_brand_id || 'none'}`;
+                          active.set(k, {
+                            is_active: c.is_active,
+                            interest_rate: c.interest_rate || 0,
+                            anticipation_rate: c.anticipation_rate || 0,
+                            interest_allocation: c.interest_allocation || 'internal',
+                            card_brand_id: c.card_brand_id
+                          });
+                        });
+                        setMatrixState(active);
+                        setHasChanges(false);
+                      }}
+                      disabled={!hasChanges || saveMatrixMutation.isPending}
+                    >
+                      Desfazer
+                    </Button>
+                    <Button 
+                      onClick={() => saveMatrixMutation.mutate()} 
+                      disabled={!hasChanges || saveMatrixMutation.isPending}
+                    >
+                      {saveMatrixMutation.isPending ? "Salvando..." : "Salvar Configurações"}
+                    </Button>
+                  </div>
                 </div>
               )}
             </CardContent>

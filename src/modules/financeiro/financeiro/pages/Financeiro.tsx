@@ -51,6 +51,7 @@ interface CashEntryForm {
   bank_account_id?: string;
   payment_method_id: string;
   payment_rule_id: string;
+  card_brand_id?: string;
   amount: number;
   description?: string;
   date: string;
@@ -258,6 +259,36 @@ interface BankAccountForm {
     refetchOnWindowFocus: true
   });
 
+  const { data: cardBrands = [] } = useQuery({
+    queryKey: ['card-brands', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+      const { data, error } = await supabase
+        .from('vw_mod_finance_card_brands' as any)
+        .select('*')
+        .eq('hub_company_id', effectiveCompanyId)
+        .eq('is_active', true)
+        .order('name');
+      if (error) return [];
+      return data;
+    },
+    enabled: !!effectiveCompanyId
+  });
+
+  const { data: paymentConfigs = [] } = useQuery({
+    queryKey: ['payment-configs', effectiveCompanyId],
+    queryFn: async () => {
+      if (!effectiveCompanyId) return [];
+      const { data, error } = await supabase
+        .from('vw_mod_finance_payment_configurations')
+        .select('*')
+        .eq('hub_company_id', effectiveCompanyId);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!effectiveCompanyId
+  });
+
   const { data: suppliers = [] } = useQuery({
     queryKey: ['suppliers', effectiveCompanyId],
     queryFn: async () => {
@@ -459,22 +490,40 @@ interface BankAccountForm {
     mutationFn: async (data: CashEntryForm) => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
-      // Buscar a regra para saber o parcelamento
+      // 1. Buscar a regra para saber o parcelamento
       const rule = paymentRules.find(r => r.id === data.payment_rule_id);
-      
       const installments = rule?.installments || 1;
       const intervalDays = rule?.days_interval || 30;
-      const totalAmount = data.amount;
+
+      // 2. Buscar a configuração da matriz para taxas
+      const config = paymentConfigs.find((c: any) => 
+        c.payment_method_id === data.payment_method_id && 
+        c.payment_rule_id === data.payment_rule_id &&
+        (c.card_brand_id === data.card_brand_id || (!c.card_brand_id && !data.card_brand_id))
+      );
+
+      const interestRate = config?.interest_rate || 0;
+      const anticipationRate = config?.anticipation_rate || 0;
+      const allocation = config?.interest_allocation || 'internal';
+
+      // 3. Aplicar juros se for alocado ao cliente
+      let totalAmount = data.amount;
+      if (allocation === 'customer' && interestRate > 0) {
+        totalAmount = totalAmount * (1 + interestRate / 100);
+      }
+
       const installmentAmount = totalAmount / installments;
       
+      // 4. Calcular valor líquido e taxas para projeção
+      const operatorFeeAmount = (data.amount * interestRate) / 100;
+      const anticipationFeeAmount = (data.amount * anticipationRate) / 100;
+      const netAmountPerInstallment = (data.amount / installments) - (operatorFeeAmount / installments) - (anticipationFeeAmount / installments);
+
       const entries = [];
       
-      // Criar os lançamentos parcelados
+      // 5. Criar os lançamentos parcelados
       for (let i = 0; i < installments; i++) {
-        const entryDate = new Date(data.date);
         const paymentDate = data.payment_date ? new Date(data.payment_date) : new Date(data.date);
-        
-        // Adicionar intervalo de dias para cada parcela
         paymentDate.setDate(paymentDate.getDate() + (i * intervalDays));
         
         const description = installments > 1 
@@ -482,12 +531,16 @@ interface BankAccountForm {
           : data.description || 'Sem descrição';
         
         entries.push({
-          type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
+          type: data.type === 'in' ? 'receita' : 'despesa',
           chart_account_id: data.chart_account_id,
           cost_center_id: data.cost_center_id,
           bank_account_id: data.bank_account_id,
           payment_method_id: data.payment_method_id,
+          card_brand_id: data.card_brand_id, // New field
           amount: installmentAmount,
+          operator_fee_rate: interestRate, // New field
+          anticipation_fee_rate: anticipationRate, // New field
+          net_amount: netAmountPerInstallment, // New field
           description,
           account: description,
           date: data.date,
@@ -725,6 +778,7 @@ interface BankAccountForm {
     setValue("status", entry.status);
     setValue("document_number", entry.document_number);
     setValue("customer_supplier_id", entry.customer_supplier_id);
+    setValue("card_brand_id", entry.card_brand_id);
     
     setEditDialogOpen(true);
   };
@@ -1008,11 +1062,45 @@ interface BankAccountForm {
                         value={field.value}
                         onValueChange={field.onChange}
                         methodId={watch("payment_method_id")}
-                        onMethodChange={(id) => setValue("payment_method_id", id)}
+                        onMethodChange={(id) => {
+                          setValue("payment_method_id", id);
+                          const method = paymentMethods.find(m => m.id === id);
+                          if (!method?.name.toLowerCase().includes('cartão')) {
+                            setValue("card_brand_id", undefined);
+                          }
+                        }}
                         companyId={effectiveCompanyId || undefined}
                       />
                     )}
                   />
+
+                  {/* Seleção de Bandeira (Condicional) */}
+                  {paymentMethods.find(m => m.id === watch("payment_method_id"))?.name.toLowerCase().includes('cartão') && (
+                    <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+                      <Label htmlFor="card_brand_id">Bandeira do Cartão *</Label>
+                      <Select 
+                        onValueChange={(value) => setValue("card_brand_id", value)} 
+                        value={watch("card_brand_id")}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione a bandeira" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {cardBrands.map((brand: any) => (
+                            <SelectItem key={brand.id} value={brand.id}>
+                              {brand.name}
+                            </SelectItem>
+                          ))}
+                          {cardBrands.length === 0 && (
+                            <SelectItem value="none" disabled>Nenhuma bandeira cadastrada</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        As taxas e juros serão aplicados com base na bandeira selecionada.
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-4 gap-4">

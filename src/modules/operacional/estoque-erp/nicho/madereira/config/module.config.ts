@@ -82,6 +82,12 @@ export const estoqueModuleConfig: ModuleConfig = {
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true
+    },
+    {
+      path: '/estoque/madeiras',
+      component: EstoquePage,
+      requiresAuth: true,
+      useLayout: true
     }
   ],
 

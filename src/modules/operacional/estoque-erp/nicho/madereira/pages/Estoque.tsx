@@ -83,6 +83,7 @@ const EstoqueContent = () => {
   const [currentMainTab, setCurrentMainTab] = useState(() => {
     if (location.pathname.includes('/dashboard')) return 'dashboard';
     if (location.pathname.includes('/inventario')) return 'inventario';
+    if (location.pathname.includes('/madeiras')) return 'madeiras';
     if (location.pathname.includes('/dof') || location.pathname.includes('/entrada') || location.pathname.includes('/saida')) return 'estoque';
     return 'catalogo';
   });
@@ -139,6 +140,8 @@ const EstoqueContent = () => {
     // Outros
     } else if (path.includes('/inventario')) {
       setCurrentMainTab('inventario');
+    } else if (path.includes('/madeiras')) {
+      setCurrentMainTab('madeiras');
     } else if (path.includes('/estoque') && path === '/estoque') {
        // Default main route -> Redirects to catalogo usually, or treats as catalogo
        setCurrentMainTab('catalogo');
@@ -637,6 +640,8 @@ const EstoqueContent = () => {
             if (val === 'dashboard') navigate('/estoque/dashboard');
             else if (val === 'catalogo') navigate('/estoque/catalogo/produtos');
             else if (val === 'estoque') navigate('/estoque/dof');
+            else if (val === 'madeiras') navigate('/estoque/madeiras');
+            else if (val === 'inventario') navigate('/estoque/inventario');
             else setCurrentMainTab(val);
           }}
           className="flex flex-col flex-1 min-h-0 w-full"
@@ -660,6 +665,11 @@ const EstoqueContent = () => {
               <ModuleTabTrigger value="inventario" icon={ClipboardList}>
                 Inventário
               </ModuleTabTrigger>
+              {isMadereira && (
+                <ModuleTabTrigger value="madeiras" icon={TreePine}>
+                  Madeiras
+                </ModuleTabTrigger>
+              )}
             </ModuleTabList>
           </ModuleHeader>
 
@@ -669,10 +679,11 @@ const EstoqueContent = () => {
             <ModuleTabTrigger value="catalogo">Catálogo</ModuleTabTrigger>
             <ModuleTabTrigger value="estoque">Estoque</ModuleTabTrigger>
             <ModuleTabTrigger value="inventario">Inventário</ModuleTabTrigger>
+            {isMadereira && <ModuleTabTrigger value="madeiras">Madeiras</ModuleTabTrigger>}
             {/* <ModuleTabTrigger value="configuracoes">Configurações</ModuleTabTrigger> REMOVED */}
           </ModuleTabList>
 
-          <TabsContent value="dashboard" className="flex-1 space-y-4 data-[state=inactive]:hidden mt-0 h-full">
+          <TabsContent value="dashboard" className="flex-1 space-y-4 data-[state=inactive]:hidden mt-0 h-[calc(100vh-16rem)] overflow-y-auto pr-2">
             <StockDashboard
               isLoading={isLoading}
               totalProducts={dashboardStats?.totalProducts || 0}
@@ -1052,7 +1063,7 @@ const EstoqueContent = () => {
                 </CollapsibleContent>
              </Collapsible>
 
-            <TabsContent value="produtos" className="flex flex-col h-[calc(100vh-18rem)] mt-0 p-0 data-[state=inactive]:hidden">
+             <TabsContent value="produtos" className="flex flex-col h-[calc(100vh-16rem)] mt-0 p-0 overflow-hidden data-[state=inactive]:hidden">
 
 
 
@@ -1144,7 +1155,7 @@ const EstoqueContent = () => {
           </Tabs>
         </TabsContent>
 
-        <TabsContent value="estoque" className="space-y-4">
+        <TabsContent value="estoque" className="space-y-4 mt-0 h-[calc(100vh-16rem)] flex flex-col overflow-hidden">
           <Tabs value={currentStockTab} onValueChange={(val) => {
               // Sub-navigation for Estoque
               if (val === 'dof') navigate('/estoque/dof');
@@ -1226,7 +1237,7 @@ const EstoqueContent = () => {
           </Tabs>
         </TabsContent>
 
-        <TabsContent value="inventario" className="space-y-4">
+        <TabsContent value="inventario" className="space-y-4 mt-0 h-[calc(100vh-16rem)] overflow-y-auto pr-2">
           <Card>
             <CardHeader>
               <CardTitle>Inventário</CardTitle>
@@ -1243,7 +1254,7 @@ const EstoqueContent = () => {
         </TabsContent>
 
         {isMadereira && (
-          <TabsContent value="madeiras" className="space-y-4">
+          <TabsContent value="madeiras" className="space-y-4 mt-0 h-[calc(100vh-16rem)] flex flex-col overflow-hidden">
             <MadeirasManager />
           </TabsContent>
         )}

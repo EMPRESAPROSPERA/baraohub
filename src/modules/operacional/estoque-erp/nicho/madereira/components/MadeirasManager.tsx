@@ -16,6 +16,7 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
 import { useDebounce } from '@/core/hooks/useDebounce';
+import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 interface Madeira {
   id: string;
@@ -564,6 +565,7 @@ export const MadeirasManager = () => {
   const exoticaCount = madeiras.filter(m => m.tipo_origem === 'exotica').length;
 
   return (
+    <ScrollArea className="flex-1 h-full pr-4">
       <div className="space-y-6">
         <div className="flex justify-between items-start gap-4">
           <div className="flex-1">
@@ -943,7 +945,7 @@ export const MadeirasManager = () => {
           )}
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </ScrollArea>
   );
 };
-
