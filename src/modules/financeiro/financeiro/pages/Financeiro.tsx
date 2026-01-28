@@ -119,6 +119,21 @@ interface BankAccountForm {
   // Hooks de Domínio (Enterprise)
   const { data: dynamicAccountTypes, isLoading: isLoadingAccountTypes } = useFinanceAccountTypes();
   const { data: dynamicStatuses, isLoading: isLoadingStatuses } = useFinanceTransactionStatuses();
+
+  // bank_accounts.account_type possui CHECK constraint no banco
+  // Valores aceitos: corrente | poupanca | investimento
+  const allowedBankAccountTypes = new Set(['corrente', 'poupanca', 'investimento']);
+  const bankAccountTypeOptions = (dynamicAccountTypes ?? []).filter((t: any) =>
+    allowedBankAccountTypes.has(t.code)
+  );
+  const bankAccountTypeOptionsResolved =
+    bankAccountTypeOptions.length > 0
+      ? bankAccountTypeOptions
+      : [
+          { id: 'corrente', code: 'corrente', label: 'Conta Corrente' },
+          { id: 'poupanca', code: 'poupanca', label: 'Poupança' },
+          { id: 'investimento', code: 'investimento', label: 'Investimento' },
+        ];
   
   // States para filtros
   const [searchQuery, setSearchQuery] = useState("");
@@ -1261,7 +1276,7 @@ interface BankAccountForm {
                             <SelectValue placeholder="Selecione" />
                           </SelectTrigger>
                           <SelectContent>
-                            {dynamicAccountTypes?.map((t) => (
+                            {bankAccountTypeOptionsResolved.map((t: any) => (
                               <SelectItem key={t.id} value={t.code}>
                                 {t.label}
                               </SelectItem>
