@@ -554,7 +554,7 @@ interface BankAccountForm {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('vw_mod_finance_transactions')
+        .from('transactions')
         .insert(entries);
 
       if (error) throw error;
@@ -629,7 +629,7 @@ interface BankAccountForm {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('vw_mod_finance_transactions')
+        .from('transactions')
         .update({
           ...validData,
           type: validData.type === 'in' ? 'receita' : 'despesa',
@@ -691,7 +691,7 @@ interface BankAccountForm {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('vw_mod_finance_transactions')
+        .from('transactions')
         .update({
           status: 'pago',
           payment_date: getTodayDate()
