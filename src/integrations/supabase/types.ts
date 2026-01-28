@@ -14,48 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      mod_comercial_vendas_quotation_settings: {
-        Row: {
-          created_at: string | null
-          default_delivery_days: number | null
-          default_validity_days: number | null
-          enable_custom_items: boolean | null
-          hub_company_id: string
-          id: string
-          n8n_gen_draft_preview: boolean | null
-          n8n_gen_final_quote: boolean | null
-          n8n_gen_list_actions: boolean | null
-          n8n_webhook_url: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          default_delivery_days?: number | null
-          default_validity_days?: number | null
-          enable_custom_items?: boolean | null
-          hub_company_id: string
-          id?: string
-          n8n_gen_draft_preview?: boolean | null
-          n8n_gen_final_quote?: boolean | null
-          n8n_gen_list_actions?: boolean | null
-          n8n_webhook_url?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          default_delivery_days?: number | null
-          default_validity_days?: number | null
-          enable_custom_items?: boolean | null
-          hub_company_id?: string
-          id?: string
-          n8n_gen_draft_preview?: boolean | null
-          n8n_gen_final_quote?: boolean | null
-          n8n_gen_list_actions?: boolean | null
-          n8n_webhook_url?: string | null
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
       mod_erp_stock_dof_cargas: {
         Row: {
           created_at: string | null
@@ -530,8 +488,101 @@ export type Database = {
         }
         Relationships: []
       }
+      mod_stock_field_settings: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string
+          id: string
+          settings: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id: string
+          id?: string
+          settings?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string
+          id?: string
+          settings?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_stock_field_settings_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: true
+            referencedRelation: "vw_core_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_stock_field_settings_hub_company_id_fkey"
+            columns: ["hub_company_id"]
+            isOneToOne: true
+            referencedRelation: "vw_core_hub_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
+      mod_comercial_vendas_quotation_settings: {
+        Row: {
+          created_at: string | null
+          default_delivery_days: number | null
+          default_validity_days: number | null
+          enable_custom_items: boolean | null
+          hub_company_id: string | null
+          id: string | null
+          include_customer_in_payload: boolean | null
+          include_items_in_payload: boolean | null
+          include_quote_details_in_payload: boolean | null
+          n8n_gen_draft_preview: boolean | null
+          n8n_gen_final_quote: boolean | null
+          n8n_gen_list_actions: boolean | null
+          n8n_webhook_url: string | null
+          payload_fields_config: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          default_delivery_days?: number | null
+          default_validity_days?: number | null
+          enable_custom_items?: boolean | null
+          hub_company_id?: string | null
+          id?: string | null
+          include_customer_in_payload?: boolean | null
+          include_items_in_payload?: boolean | null
+          include_quote_details_in_payload?: boolean | null
+          n8n_gen_draft_preview?: boolean | null
+          n8n_gen_final_quote?: boolean | null
+          n8n_gen_list_actions?: boolean | null
+          n8n_webhook_url?: string | null
+          payload_fields_config?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          default_delivery_days?: number | null
+          default_validity_days?: number | null
+          enable_custom_items?: boolean | null
+          hub_company_id?: string | null
+          id?: string | null
+          include_customer_in_payload?: boolean | null
+          include_items_in_payload?: boolean | null
+          include_quote_details_in_payload?: boolean | null
+          n8n_gen_draft_preview?: boolean | null
+          n8n_gen_final_quote?: boolean | null
+          n8n_gen_list_actions?: boolean | null
+          n8n_webhook_url?: string | null
+          payload_fields_config?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       vw_core_access_levels: {
         Row: {
           created_at: string | null
@@ -5787,74 +5838,6 @@ export type Database = {
           updated_at: string | null
           valid_until: string | null
         }
-        Insert: {
-          amount_to_receive?: number | null
-          card_fee_amount?: number | null
-          company_id?: string | null
-          created_at?: string | null
-          customer_email?: string | null
-          customer_id?: string | null
-          customer_name?: string | null
-          customer_phone?: string | null
-          delivery_forecast?: string | null
-          discount_amount?: number | null
-          document_number?: string | null
-          due_date?: string | null
-          financial_entry_id?: string | null
-          gross_amount?: number | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string | null
-          net_amount?: number | null
-          notes?: string | null
-          payment_method_id?: string | null
-          payment_terms?: string | null
-          pdf_url?: string | null
-          quote_type?: string | null
-          received_amount?: number | null
-          sale_date?: string | null
-          sale_type?: string | null
-          salesperson_id?: string | null
-          salesperson_name?: string | null
-          status?: string | null
-          total?: number | null
-          updated_at?: string | null
-          valid_until?: string | null
-        }
-        Update: {
-          amount_to_receive?: number | null
-          card_fee_amount?: number | null
-          company_id?: string | null
-          created_at?: string | null
-          customer_email?: string | null
-          customer_id?: string | null
-          customer_name?: string | null
-          customer_phone?: string | null
-          delivery_forecast?: string | null
-          discount_amount?: number | null
-          document_number?: string | null
-          due_date?: string | null
-          financial_entry_id?: string | null
-          gross_amount?: number | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string | null
-          net_amount?: number | null
-          notes?: string | null
-          payment_method_id?: string | null
-          payment_terms?: string | null
-          pdf_url?: string | null
-          quote_type?: string | null
-          received_amount?: number | null
-          sale_date?: string | null
-          sale_type?: string | null
-          salesperson_id?: string | null
-          salesperson_name?: string | null
-          status?: string | null
-          total?: number | null
-          updated_at?: string | null
-          valid_until?: string | null
-        }
         Relationships: []
       }
       vw_mod_crm_quote_items: {
@@ -5872,36 +5855,6 @@ export type Database = {
           total_price: number | null
           unit: string | null
           unit_price: number | null
-        }
-        Insert: {
-          calc_snapshot?: Json | null
-          created_at?: string | null
-          description?: string | null
-          dof_lote_id?: string | null
-          id?: string | null
-          product_code?: string | null
-          product_id?: string | null
-          product_name?: string | null
-          quantity?: number | null
-          quote_id?: string | null
-          total_price?: number | null
-          unit?: string | null
-          unit_price?: number | null
-        }
-        Update: {
-          calc_snapshot?: Json | null
-          created_at?: string | null
-          description?: string | null
-          dof_lote_id?: string | null
-          id?: string | null
-          product_code?: string | null
-          product_id?: string | null
-          product_name?: string | null
-          quantity?: number | null
-          quote_id?: string | null
-          total_price?: number | null
-          unit?: string | null
-          unit_price?: number | null
         }
         Relationships: []
       }
@@ -6504,6 +6457,39 @@ export type Database = {
           is_active?: boolean | null
           name?: string | null
           observation?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_finance_payment_terms: {
+        Row: {
+          company_id: string | null
+          created_at: string | null
+          description: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_active: boolean | null
+          name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          company_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -7788,25 +7774,25 @@ export type Database = {
           dof_required: boolean | null
           dof_type: string | null
           ibama_code: string | null
-          id: string | null
           ncm: string | null
           origin_code: number | null
+          product_id: string | null
         }
         Insert: {
           dof_required?: boolean | null
           dof_type?: string | null
           ibama_code?: string | null
-          id?: string | null
           ncm?: string | null
           origin_code?: number | null
+          product_id?: string | null
         }
         Update: {
           dof_required?: boolean | null
           dof_type?: string | null
           ibama_code?: string | null
-          id?: string | null
           ncm?: string | null
           origin_code?: number | null
+          product_id?: string | null
         }
         Relationships: []
       }
@@ -7827,7 +7813,9 @@ export type Database = {
           legacy_dims: string | null
           legacy_specs: string | null
           length: number | null
+          madeira_id: string | null
           material: string | null
+          min_stock: number | null
           name: string | null
           net_weight: number | null
           planing_surcharge_percent: number | null
@@ -7857,7 +7845,9 @@ export type Database = {
           legacy_dims?: string | null
           legacy_specs?: string | null
           length?: number | null
+          madeira_id?: string | null
           material?: string | null
+          min_stock?: number | null
           name?: string | null
           net_weight?: number | null
           planing_surcharge_percent?: number | null
@@ -7887,7 +7877,9 @@ export type Database = {
           legacy_dims?: string | null
           legacy_specs?: string | null
           length?: number | null
+          madeira_id?: string | null
           material?: string | null
+          min_stock?: number | null
           name?: string | null
           net_weight?: number | null
           planing_surcharge_percent?: number | null
@@ -8179,6 +8171,9 @@ export type Database = {
           order_reference: string | null
           predicted_quantity: number | null
           product_id: string | null
+          product_name: string | null
+          product_sku: string | null
+          product_unit: string | null
           quantity: number | null
           realized_quantity: number | null
           reason: string | null
@@ -8187,46 +8182,6 @@ export type Database = {
           unit_price: number | null
           user_id: string | null
           variance: number | null
-        }
-        Insert: {
-          cost_center?: string | null
-          created_at?: string | null
-          dof_carga_id?: string | null
-          hub_company_id?: string | null
-          id?: string | null
-          location?: string | null
-          movement_type?: string | null
-          order_reference?: string | null
-          predicted_quantity?: number | null
-          product_id?: string | null
-          quantity?: number | null
-          realized_quantity?: number | null
-          reason?: string | null
-          scanned_at?: string | null
-          total_amount?: number | null
-          unit_price?: number | null
-          user_id?: string | null
-          variance?: number | null
-        }
-        Update: {
-          cost_center?: string | null
-          created_at?: string | null
-          dof_carga_id?: string | null
-          hub_company_id?: string | null
-          id?: string | null
-          location?: string | null
-          movement_type?: string | null
-          order_reference?: string | null
-          predicted_quantity?: number | null
-          product_id?: string | null
-          quantity?: number | null
-          realized_quantity?: number | null
-          reason?: string | null
-          scanned_at?: string | null
-          total_amount?: number | null
-          unit_price?: number | null
-          user_id?: string | null
-          variance?: number | null
         }
         Relationships: []
       }
