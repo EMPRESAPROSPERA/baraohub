@@ -1,0 +1,201 @@
+﻿
+> vite_react_shadcn_ts@0.0.0 build
+> vite build
+
+[36mvite v5.4.19 [32mbuilding for production...[36m[39m
+transforming...
+node.exe : [baseline-browser-mapping] The data in this 
+module is over two months old.  To ensure accurate Baseline 
+data, please update: `npm i baseline-browser-mapping@latest 
+-D`
+No C:\Program Files\nodejs\npm.ps1:29 caractere:3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([baseline-brow 
+   s...ping@latest -D`:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[1m[33m[plugin:vite:esbuild][39m[22m [33m[plugin 
+vite:esbuild] src/modules/comercial/vendas/nicho/madereira/c
+omponents/WoodQuotationModule.tsx: [33mDuplicate 
+"onOpenChange" attribute in JSX element[33m
+2474|          onOpenChange={() => setViewingQuote(null)}
+2475|          quotation={viewingQuote}
+2476|          onOpenChange={() => setViewingQuote(null)}
+   |          ^
+2477|          quotation={viewingQuote}
+2478|          generatePDF={generateWoodQuotationPDF}
+[39m
+[1m[33m[plugin:vite:esbuild][39m[22m [33m[plugin 
+vite:esbuild] src/modules/comercial/vendas/nicho/madereira/c
+omponents/WoodQuotationModule.tsx: [33mDuplicate 
+"quotation" attribute in JSX element[33m
+2475|          quotation={viewingQuote}
+2476|          onOpenChange={() => setViewingQuote(null)}
+2477|          quotation={viewingQuote}
+   |          ^
+2478|          generatePDF={generateWoodQuotationPDF}
+2479|          onEdit={() => {
+[39m
+[1m[33m[plugin:vite:esbuild][39m[22m [33m[plugin 
+vite:esbuild] src/core/modules/visual-builder/divi/includes/
+builder-5/visual-builder/packages/support/src/shortcode-conv
+erter.ts: [33mDuplicate key "type" in object literal[33m
+120|      // If we use 'section', it might render 
+recursively.
+121|      // Let's coerce to any to bypass strict checks if 
+'root' is not in ElementType yet.
+122|      type: 'root' as any, 
+   |      ^
+123|      attrs: {},
+124|      parentId: null,
+[39m
+[1m[33m[plugin:vite:esbuild][39m[22m [33m[plugin 
+vite:esbuild] src/modules/comercial/vendas/nicho/madereira/c
+omponents/WoodQuotationCustomerStep.tsx: [33mDuplicate key 
+"phone" in object literal[33m
+67 |      phone: '',
+68 |      email: '',
+69 |      phone: '',
+   |      ^
+70 |      email: ''
+71 |    });
+[39m
+[1m[33m[plugin:vite:esbuild][39m[22m [33m[plugin 
+vite:esbuild] src/modules/comercial/vendas/nicho/madereira/c
+omponents/WoodQuotationCustomerStep.tsx: [33mDuplicate key 
+"email" in object literal[33m
+68 |      email: '',
+69 |      phone: '',
+70 |      email: ''
+   |      ^
+71 |    });
+72 |  
+[39m
+[1m[33m[plugin:vite:esbuild][39m[22m [33m[plugin 
+vite:esbuild] src/modules/comercial/vendas/nicho/madereira/c
+omponents/WoodQuotationCustomerStep.tsx: [33mDuplicate key 
+"km" in object literal[33m
+212|          km: editingCustomer.km,
+213|          reference: editingCustomer.reference,
+214|          km: editingCustomer.km,
+   |          ^
+215|          reference: editingCustomer.reference,
+216|          phone_secondary: 
+editingCustomer.phone_secondary
+[39m
+[1m[33m[plugin:vite:esbuild][39m[22m [33m[plugin 
+vite:esbuild] src/modules/comercial/vendas/nicho/madereira/c
+omponents/WoodQuotationCustomerStep.tsx: [33mDuplicate key 
+"reference" in object literal[33m
+213|          reference: editingCustomer.reference,
+214|          km: editingCustomer.km,
+215|          reference: editingCustomer.reference,
+   |          ^
+216|          phone_secondary: 
+editingCustomer.phone_secondary
+217|      });
+[39m
+
+../fonts/modules/all/modules.eot referenced in 
+../fonts/modules/all/modules.eot didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../fonts/modules/all/modules.eot?#iefix referenced in 
+../fonts/modules/all/modules.eot? didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../fonts/builder.eot referenced in ../fonts/builder.eot 
+didn't resolve at build time, it will remain unchanged to 
+be resolved at runtime
+
+../fonts/builder.eot?#iefix referenced in 
+../fonts/builder.eot? didn't resolve at build time, it will 
+remain unchanged to be resolved at runtime
+
+../fonts/epanel/code-snippet.woff referenced in 
+../fonts/epanel/code-snippet.woff didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+d39c6a09bc2fccf78774.eot referenced in 
+d39c6a09bc2fccf78774.eot didn't resolve at build time, it 
+will remain unchanged to be resolved at runtime
+
+d39c6a09bc2fccf78774.eot??#iefix referenced in 
+d39c6a09bc2fccf78774.eot?? didn't resolve at build time, it 
+will remain unchanged to be resolved at runtime
+
+../../../core/admin/images/ajax-loader.gif referenced in 
+../../../core/admin/images/ajax-loader.gif didn't resolve 
+at build time, it will remain unchanged to be resolved at 
+runtime
+
+../images/jquery.minicolors.png referenced in 
+../images/jquery.minicolors.png didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../images/right-click-options-carrot.png referenced in 
+../images/right-click-options-carrot.png didn't resolve at 
+build time, it will remain unchanged to be resolved at 
+runtime
+
+../images/cursor-select-subject.png referenced in 
+../images/cursor-select-subject.png didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../images/cursor-select-goal.png referenced in 
+../images/cursor-select-goal.png didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../images/cursor-select-winner.png referenced in 
+../images/cursor-select-winner.png didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+includes/builder/styles/images/preloader.gif referenced in 
+includes/builder/styles/images/preloader.gif didn't resolve 
+at build time, it will remain unchanged to be resolved at 
+runtime
+
+../fonts/modules/all/modules.woff referenced in 
+../fonts/modules/all/modules.woff didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../fonts/builder.woff referenced in ../fonts/builder.woff 
+didn't resolve at build time, it will remain unchanged to 
+be resolved at runtime
+
+../fonts/epanel/code-snippet.ttf referenced in 
+../fonts/epanel/code-snippet.ttf didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+7a8aa2c04aac3868c30f.woff referenced in 
+7a8aa2c04aac3868c30f.woff didn't resolve at build time, it 
+will remain unchanged to be resolved at runtime
+
+../fonts/modules/all/modules.ttf referenced in 
+../fonts/modules/all/modules.ttf didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../fonts/builder.ttf referenced in ../fonts/builder.ttf 
+didn't resolve at build time, it will remain unchanged to 
+be resolved at runtime
+
+../fonts/epanel/code-snippet.svg referenced in 
+../fonts/epanel/code-snippet.svg didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+aca1a7d3c43e783286fa.ttf referenced in 
+aca1a7d3c43e783286fa.ttf didn't resolve at build time, it 
+will remain unchanged to be resolved at runtime
+
+../fonts/modules/all/modules.svg#et-modules referenced in 
+../fonts/modules/all/modules.svg didn't resolve at build 
+time, it will remain unchanged to be resolved at runtime
+
+../fonts/builder.svg#et-builder referenced in 
+../fonts/builder.svg didn't resolve at build time, it will 
+remain unchanged to be resolved at runtime
+
+03bed58bc4376e8bf1a7.svg#et-builder referenced in 
+03bed58bc4376e8bf1a7.svg didn't resolve at build time, it 
+will remain unchanged to be resolved at runtime

@@ -112,13 +112,6 @@ export const parseShortcode = (shortcode: string): { rootId: string, elements: R
   const rootId = 'root';
   elements[rootId] = {
     id: rootId,
-    type: 'section', // Fallback type, normally root holds everything. But types expect specific strings.
-    // Ideally root is a container. Let's assume 'section' or custom 'root' if allowed.
-    // The previous code had `type: 'root'` but `ElementType` union might not allow it.
-    // Let's use 'section' which is standard container or cast.
-    // User code used 'root'. If existing logic supports it great.
-    // If we use 'section', it might render recursively.
-    // Let's coerce to any to bypass strict checks if 'root' is not in ElementType yet.
     type: 'root' as any, 
     attrs: {},
     parentId: null,

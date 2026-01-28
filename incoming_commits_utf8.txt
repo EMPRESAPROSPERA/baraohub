@@ -1,0 +1,30 @@
+﻿83dd5c35 Import TABLES in lead hook
+672f5a16 Changes
+0c304929 Atualizar indicadores MOVEIS
+3b38b813 Changes
+bb61a0e3 Updated plan file
+57507de6 Audited Comercial Bar├úo moveis
+2435a4aa Changes
+23aef75d Add corporate link and attributes to WoodQuotation
+ba6410e9 Changes
+4afa7960 Sync PF/PJ in WoodQuotation form
+e9a7d6d9 Changes
+6a92dbcf Atualizou WoodQuotationCustomerStep para design do Contatos/Clientes
+29e3dd6e Changes
+d99f2768 Sync Customer forms fields
+7df54dc4 Changes
+9256be22 Fix contact filters for CRM view
+4fdef4d8 Changes
+9dc93044 Expand address fields in WoodQuotationCustomerStep
+27d9d3fe Changes
+48f03114 Sync customers table in contacts
+988d590e Changes
+da9a382e Reverted to commit db7cc0ffb06d756e87ee0fad8b6db94f34b03adf
+b4222c9b Troca janela de preview PDF
+63f8a10d Changes
+4ecec0c1 Reverted to commit db7cc0ffb06d756e87ee0fad8b6db94f34b03adf
+8a6c3da2 Trocar PDF preview para object
+9c19a6a9 Changes
+db7cc0ff Add RLS policy for audit_logs
+c20032e9 Changes
+33185979 Updated plan file

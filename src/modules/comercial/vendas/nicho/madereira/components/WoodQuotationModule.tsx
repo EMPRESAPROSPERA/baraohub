@@ -2473,8 +2473,6 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         open={!!viewingQuote} 
         onOpenChange={() => setViewingQuote(null)}
         quotation={viewingQuote}
-        onOpenChange={() => setViewingQuote(null)}
-        quotation={viewingQuote}
         generatePDF={generateWoodQuotationPDF}
         onEdit={() => {
             setViewingQuote(null);

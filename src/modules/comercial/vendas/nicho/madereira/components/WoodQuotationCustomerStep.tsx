@@ -65,8 +65,6 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     name: '',
     document: '',
     phone: '',
-    email: '',
-    phone: '',
     email: ''
   });
 
@@ -209,8 +207,6 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         block: editingCustomer.block,
         lot: editingCustomer.lot,
         condominium: editingCustomer.condominium,
-        km: editingCustomer.km,
-        reference: editingCustomer.reference,
         km: editingCustomer.km,
         reference: editingCustomer.reference,
         phone_secondary: editingCustomer.phone_secondary
