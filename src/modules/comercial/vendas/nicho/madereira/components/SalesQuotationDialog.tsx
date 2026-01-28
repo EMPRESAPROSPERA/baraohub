@@ -2690,8 +2690,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                       </div>
                   </div>
               ) : previewUrl ? (
-                  <iframe 
-                      src={previewUrl} 
+                  <embed 
+                      src={previewUrl + '#toolbar=1&navpanes=0'}
+                      type="application/pdf"
                       className="w-full h-full border rounded-lg shadow-inner bg-white"
                       title="PDF Preview"
                   />
