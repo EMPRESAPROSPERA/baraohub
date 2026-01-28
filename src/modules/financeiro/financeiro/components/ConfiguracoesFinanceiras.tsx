@@ -516,13 +516,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createPaymentRuleMutation = useMutation({
     mutationFn: async (data: PaymentRuleForm) => {
+      // Cálculo robusto do próximo código: Max(code) + 1
+      const numericCodes = paymentRules
+        .map((r: any) => parseInt(r.code || "0", 10))
+        .filter((n: number) => !isNaN(n));
+      
+      const maxCode = numericCodes.length > 0 ? Math.max(...numericCodes) : 0;
+      const nextCode = String(maxCode + 1).padStart(3, '0');
+
       const { error } = await supabase
-        
         .from('vw_mod_finance_payment_rules')
         .insert([{ 
           ...data,
-          name: data.name, // Manual name
-          code: String(paymentRules.length + 1).padStart(3, '0'),
+          name: data.name,
+          code: data.code || nextCode,
           hub_company_id: companyId 
         }]);
       if (error) throw error;
@@ -1994,8 +2001,6 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                      {...registerRule("code")} 
                      defaultValue={editingItem.code}
                      placeholder="001" 
-                     readOnly
-                     className="bg-muted"
                    />
                 </div>
                 <div>

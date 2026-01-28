@@ -97,11 +97,9 @@ interface BankAccountForm {
     return `${year}-${month}-${day}`;
   };
   
-  const { register, handleSubmit, reset, watch, setValue } = useForm<CashEntryForm>({
+  const { register, handleSubmit, reset, watch, setValue, control } = useForm<CashEntryForm>({
     defaultValues: {
       date: getTodayDate(),
-      installments: 1,
-      installment_interval_days: 30
     }
   });
   const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, control: controlBank } = useForm<BankAccountForm>({
