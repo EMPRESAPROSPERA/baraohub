@@ -7,7 +7,7 @@ import { Eye, EyeOff, Shield, CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
-import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
+import baraoHubLogo from "@/assets/logo-barao-hub.png";
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
@@ -111,9 +111,9 @@ const ResetPassword = () => {
           <div className="flex justify-center">
             <div className="relative">
               <img 
-                src={grupoBaraoLogo} 
-                alt="Grupo Barão"
-                className="w-20 h-20 object-contain logo-glow animate-pulse-glow"
+                src={baraoHubLogo} 
+                alt="Barão Hub"
+                className="w-24 h-24 object-contain logo-glow animate-pulse-glow"
               />
               <div className="absolute -inset-4 bg-primary/20 rounded-full blur-xl -z-10" />
             </div>

@@ -18,7 +18,7 @@ import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
-import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
+import baraoHubLogo from '@/assets/logo-barao-hub.png';
 
 interface LayoutProps {
   children: ReactNode;
@@ -85,9 +85,9 @@ const Layout = ({ children }: LayoutProps) => {
                   />
                 )}
                 <img 
-                  src={grupoBaraoLogo} 
-                  alt="Grupo Barão" 
-                  className="w-8 h-8 logo-glow" 
+                  src={baraoHubLogo} 
+                  alt="Barão Hub" 
+                  className="w-10 h-10 object-contain" 
                 />
                 <h1 className="text-xl font-bold text-gradient-primary">Barão Hub</h1>
               </div>

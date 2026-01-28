@@ -16,7 +16,7 @@ import { CompanySelector } from './CompanySelector';
 import { NotificationBadge } from './NotificationBadge';
 import { useSidebarPreference } from '@/core/hooks/useSidebarPreference';
 import { useRouteScope } from '@/core/hooks/useRouteScope';
-import grupoBaraoLogo from '@/assets/grupo-barao-logo.png';
+import baraoHubLogo from '@/assets/logo-barao-hub.png';
 
 interface LayoutHeaderProps {
   userEmail?: string;
@@ -94,9 +94,9 @@ export function LayoutHeader({
             
             <Link to="/dashboard" className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity cursor-pointer group">
               <img 
-                src={grupoBaraoLogo} 
-                alt="Grupo Barão" 
-                  className="w-7 h-7 md:w-10 md:h-10 logo-glow rounded-lg flex-shrink-0 group-hover:scale-105 transition-transform" 
+                src={baraoHubLogo} 
+                alt="Barão Hub" 
+                className="w-8 h-8 md:w-12 md:h-12 object-contain flex-shrink-0 group-hover:scale-105 transition-transform" 
               />
               <h1 className={`text-base md:text-2xl font-bold truncate max-w-[140px] sm:max-w-[200px] lg:max-w-none ${
                 isGlobal
