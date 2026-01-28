@@ -1,84 +1,62 @@
 
-# Correção Pontual: Card Indicadores - Período e Detalhes sem Função
+# Correção: Erro ao Atualizar Funcionários no Barão dos Móveis
 
-## Diagnóstico
+## Problema Identificado
 
-O problema identificado é que os **botões de seleção de período** (hoje, ontem, semana, mês, todos) no card de Indicadores não estão funcionando corretamente. A análise técnica revelou:
+O erro **"Could not find the table 'public.mod_rh_funcionarios' in the schema cache"** ocorre porque o código está tentando acessar uma tabela que não existe.
 
 ### Causa Raiz
 
-O arquivo `src/modules/gestao/indicadores/nicho/madereira/pages/Indicadores.tsx` (linha 70) está usando `loading` como propriedade de desestruturação do hook `useIndicadoresData`, mas o React Query v5 retorna `isLoading`, não `loading`.
+| O que o código faz | O que deveria fazer |
+|---|---|
+| `.from('mod_rh_funcionarios')` | `.schema('mod_rh').from('employees')` |
 
-**Código atual com erro:**
-```typescript
-const { 
-  data, 
-  loading,  // ❌ ERRO: 'loading' não existe, retorna undefined
-  error, 
-  refetch 
-} = useIndicadoresData(filters);
-```
-
-**Impacto:**
-- A variável `loading` é sempre `undefined`
-- A verificação `loading && !data` (linha 185) nunca é verdadeira
-- O estado de carregamento (skeleton) não aparece
-- A UI pode não reagir corretamente às mudanças de filtro
-
-### Dados Confirmados
-
-Verifiquei que **existem dados no banco** para a empresa MOVEIS:
-- **951 conversas** (até 03/01/2026)
-- **923 mensagens** (até 07/01/2026)
-- **13 propostas** (R$ 68.529,99)
-
-Os dados existem, mas a última data é 07/01/2026. Como a data atual é 28/01/2026, os filtros "hoje", "ontem" e "semana" retornam zero (comportamento correto).
-
-No entanto, ao clicar em "Mês" ou "Todos", os dados deveriam aparecer - e o problema é que a reatividade da UI está comprometida.
+A estrutura correta do banco:
+- **View (leitura):** `public.vw_mod_rh_funcionarios`
+- **Tabela base (escrita):** `mod_rh.employees`
 
 ---
 
-## Correção Necessária
+## Correção Pontual
 
-### Arquivo: `src/modules/gestao/indicadores/nicho/madereira/pages/Indicadores.tsx`
+**Arquivo:** `src/modules/gestao/rh/nicho/madereira/components/EmployeeForm.tsx`
 
-**Linha 68-73 - Desestruturação do hook:**
+### Alteração 1 - UPDATE (linha 69-72)
 
 ```typescript
-// ❌ ANTES (errado)
-const { 
-  data, 
-  loading, 
-  error, 
-  refetch 
-} = useIndicadoresData(filters);
+// DE:
+const { error } = await supabase
+  .from('mod_rh_funcionarios')
+  .update(updateData)
+  .eq('id', employee.id);
 
-// ✅ DEPOIS (correto)
-const { 
-  data, 
-  isLoading,  // React Query v5 usa isLoading
-  error, 
-  refetch 
-} = useIndicadoresData(filters);
+// PARA:
+const { error } = await supabase
+  .schema('mod_rh')
+  .from('employees')
+  .update(updateData)
+  .eq('id', employee.id);
 ```
 
-**Linha 185 - Condição do skeleton:**
+### Alteração 2 - UPSERT/INSERT (linha 157-158)
 
 ```typescript
-// ❌ ANTES
-{loading && !data ? (
+// DE:
+const { error: upsertError } = await supabase
+  .from('mod_rh_funcionarios')
+  .upsert([...]);
 
-// ✅ DEPOIS  
-{isLoading && !data ? (
+// PARA:
+const { error: upsertError } = await supabase
+  .schema('mod_rh')
+  .from('employees')
+  .upsert([...]);
 ```
 
 ---
 
 ## Resumo
 
-| Item | Valor |
-|------|-------|
-| **Arquivo afetado** | `src/modules/gestao/indicadores/nicho/madereira/pages/Indicadores.tsx` |
-| **Linhas a alterar** | 70 e 185 |
-| **Tipo de correção** | Renomear `loading` para `isLoading` |
-| **Impacto** | Restaura reatividade da UI ao mudar filtros |
+- **Nenhuma alteração de UI**
+- **Nenhuma alteração de lógica**
+- Apenas correção do caminho da tabela para operações de escrita
