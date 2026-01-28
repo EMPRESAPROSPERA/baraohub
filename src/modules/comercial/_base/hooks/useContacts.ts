@@ -20,10 +20,9 @@ export const useContacts = (filters?: ContactFilters) => {
       }
 
       let query = supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .select('*')
-        .eq('hub_company_id', companyScope.companyId)
-        .eq('is_active', true);
+        .eq('hub_company_id', companyScope.companyId);
 
       // Aplicar filtros
       if (filters) {
@@ -113,8 +112,8 @@ export const useContact = (contactId: string) => {
       }
 
       const { data, error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
-        .select('*, attributes:mod_crm.contact_attributes(*)')
+        .from(TABLES.CRM_CUSTOMERS)
+        .select('*')
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId)
         .single();
@@ -146,12 +145,14 @@ export const useCreateContact = () => {
       }
 
       const { data, error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .insert([{
           name: contactData.name.trim(),
-          // ... (existing fields)
-          related_pj_id: contactData.related_pj_id || null,
-          // Multi-tenant
+          document: contactData.document || null,
+          phone: contactData.phone || null,
+          email: contactData.email || null,
+          address: contactData.address || null,
+          entity_type: contactData.entity_type || 'PF',
           hub_company_id: companyScope.companyId,
           company_id: companyScope.companyId,
         }])
@@ -249,7 +250,7 @@ export const useUpdateContact = () => {
       });
 
       const { data, error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .update(cleanData)
         .eq('id', id)
         .eq('hub_company_id', companyScope.companyId)
@@ -294,7 +295,7 @@ export const useDeleteContact = () => {
 
       // Soft delete (marcar como inativo)
       const { error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .update({ is_active: false })
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId);
