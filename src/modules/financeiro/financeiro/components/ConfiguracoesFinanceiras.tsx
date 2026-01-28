@@ -230,12 +230,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: paymentMethods = [] } = useQuery({
-    queryKey: ['payment-methods', companyId, sisterCompanyIds],
+    queryKey: ['payment-methods', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('vw_mod_finance_payment_methods') // Uses public VIEW
         .select('*')
-        .in('hub_company_id', sharedScopeIds) // Payment Methods are usually standardized/shared
+        .in('hub_company_id', targetIds) // Gold Standard: Strict isolation
         .order('name');
       if (error) throw error;
       return data;
@@ -259,12 +259,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: paymentRules = [] } = useQuery({
-    queryKey: ['payment-rules', companyId, sisterCompanyIds],
+    queryKey: ['payment-rules', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('vw_mod_finance_payment_rules') // Uses public VIEW
         .select('*')
-        .in('hub_company_id', sharedScopeIds) // Rules shared
+        .in('hub_company_id', targetIds) // Gold Standard: Strict isolation
         .order('installments')
         .order('days_interval');
       if (error) throw error;
@@ -274,12 +274,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: paymentConfigs = [] } = useQuery({
-    queryKey: ['payment-configs', companyId, sisterCompanyIds],
+    queryKey: ['payment-configs', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('vw_mod_finance_payment_configurations') // Uses public VIEW
         .select('*')
-        .in('hub_company_id', targetIds); // Matrix config specific? Or shared? Let's keep specific config per company for now.
+        .in('hub_company_id', targetIds); // Gold Standard: Strict isolation
       if (error) throw error;
       return data;
     },
@@ -1208,7 +1208,31 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                             <TableCell className="font-medium">
                               <Badge variant="outline">{method.code || '-'}</Badge>
                             </TableCell>
-                            <TableCell className="font-medium">{method.name}</TableCell>
+                            <TableCell className="font-medium py-4">
+                              <div className="flex flex-col gap-1.5">
+                                <span className="text-base">{method.name}</span>
+                                <div className="flex flex-wrap gap-1">
+                                  {paymentConfigs
+                                    .filter((c: any) => c.payment_method_id === method.id && c.is_active)
+                                    .map((c: any) => {
+                                      const rule = paymentRules.find((r: any) => r.id === c.payment_rule_id);
+                                      if (!rule) return null;
+                                      return (
+                                        <Badge 
+                                          key={rule.id} 
+                                          variant="secondary" 
+                                          className="text-[10px] h-5 bg-primary/5 hover:bg-primary/10 text-primary border-primary/20"
+                                        >
+                                          {rule.display_name || rule.name}
+                                        </Badge>
+                                      );
+                                    })}
+                                  {paymentConfigs.filter((c: any) => c.payment_method_id === method.id && c.is_active).length === 0 && (
+                                    <span className="text-[10px] text-muted-foreground italic">Nenhuma condição vinculada</span>
+                                  )}
+                                </div>
+                              </div>
+                            </TableCell>
                             <TableCell className="text-muted-foreground text-sm">
                               {method.description || '-'}
                             </TableCell>
@@ -1541,6 +1565,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                               <TableHead className="min-w-[200px]">Descrição</TableHead>
                               <TableHead className="min-w-[200px]">Observação</TableHead>
                               <TableHead className="min-w-[150px]">Empresa</TableHead>
+                              <TableHead className="min-w-[100px]">Criado em</TableHead>
                               <TableHead className="w-[80px] sticky right-0 bg-background shadow-sm z-10"></TableHead>
                             </TableRow>
                           </TableHeader>
@@ -1577,6 +1602,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                                 </TableCell>
                                 <TableCell className="align-top text-sm">
                                   {companiesMap[rule.hub_company_id]?.trade_name || companiesMap[rule.hub_company_id]?.legal_name || '-'}
+                                </TableCell>
+                                <TableCell className="align-top text-xs text-muted-foreground">
+                                  {rule.created_at ? new Date(rule.created_at).toLocaleDateString('pt-BR') : '-'}
                                 </TableCell>
                                 <TableCell className="sticky right-0 bg-background shadow-sm z-10 border-l">
                                   <div className="flex items-center gap-1 justify-center">
