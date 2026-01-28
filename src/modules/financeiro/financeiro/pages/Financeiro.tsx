@@ -536,11 +536,7 @@ interface BankAccountForm {
           cost_center_id: data.cost_center_id,
           bank_account_id: data.bank_account_id,
           payment_method_id: data.payment_method_id,
-          card_brand_id: data.card_brand_id, // New field
           amount: installmentAmount,
-          operator_fee_rate: interestRate, // New field
-          anticipation_fee_rate: anticipationRate, // New field
-          net_amount: netAmountPerInstallment, // New field
           description,
           account: description,
           date: data.date,
@@ -594,10 +590,12 @@ interface BankAccountForm {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
       const { error } = await supabase
-        .from('vw_mod_finance_bank_accounts')
+        .schema('mod_finance')
+        .from('bank_accounts')
         .insert([{
           ...data,
           company_id: effectiveCompanyId,
+          hub_company_id: effectiveCompanyId,
           current_balance: data.initial_balance
         }]);
 
@@ -627,14 +625,28 @@ interface BankAccountForm {
       // Extrair apenas campos válidos da tabela (remover campos de controle do formulário)
       const { installments, installment_interval_days, ...validData } = data;
 
+      // Montar payload APENAS com colunas reais de mod_finance.transactions
+      const updatePayload = {
+        hub_company_id: effectiveCompanyId,
+        date: validData.date,
+        payment_date: validData.payment_date,
+        type: validData.type === 'in' ? 'receita' : 'despesa',
+        amount: validData.amount,
+        description: validData.description,
+        account: validData.description || 'Sem descrição',
+        chart_account_id: validData.chart_account_id,
+        cost_center_id: validData.cost_center_id,
+        bank_account_id: validData.bank_account_id,
+        payment_method_id: validData.payment_method_id,
+        status: validData.status,
+        document_number: validData.document_number,
+        customer_supplier_id: validData.customer_supplier_id,
+      };
+
       const { error } = await supabase
         .schema('mod_finance')
         .from('transactions')
-        .update({
-          ...validData,
-          type: validData.type === 'in' ? 'receita' : 'despesa',
-          account: validData.description || 'Sem descrição'
-        })
+        .update(updatePayload)
         .eq('id', id);
 
       if (error) throw error;
