@@ -68,9 +68,21 @@ export const useCreateFinancialTransaction = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
+      // Mapear campos para a tabela base mod_finance.transactions
+      const payload = {
+        hub_company_id: (transaction as any).hub_company_id,
+        date: transaction.date,
+        type: transaction.type === 'entrada' ? 'receita' : 'despesa',
+        amount: transaction.amount,
+        description: transaction.description,
+        chart_account_id: transaction.category_id,
+        cost_center_id: transaction.cost_center_id,
+        status: 'pago',
+      };
+
       const { data, error } = await supabase
-        .from('vw_mod_finance_transactions')
-        .insert([{ ...transaction, user_id: user.id }])
+        .from('mod_finance.transactions')
+        .insert([payload])
         .select()
         .single();
 
