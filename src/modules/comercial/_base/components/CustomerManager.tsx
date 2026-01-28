@@ -53,7 +53,19 @@ export const CustomerManager = () => {
     document: '',
     phone: '',
     email: '',
-    address: '',
+    street_type: '',
+    street_name: '',
+    number: '',
+    complement: '',
+    neighborhood: '',
+    city: '',
+    state: '',
+    zip_code: '',
+    block: '',
+    lot: '',
+    condominium: '',
+    km: '',
+    reference: '',
     related_pj_id: null as string | null,
     attributes: [] as Partial<ContactAttribute>[],
   });
@@ -144,7 +156,18 @@ export const CustomerManager = () => {
         document: newCustomer.document?.trim() || undefined,
         phone: newCustomer.phone?.trim() || undefined,
         email: newCustomer.email?.trim() || undefined,
-        address: newCustomer.address?.trim() || undefined,
+        street_type: newCustomer.street_type?.trim() || undefined,
+        street_name: newCustomer.street_name?.trim() || undefined,
+        number: newCustomer.number?.trim() || undefined,
+        complement: newCustomer.complement?.trim() || undefined,
+        neighborhood: newCustomer.neighborhood?.trim() || undefined,
+        city: newCustomer.city?.trim() || undefined,
+        state: newCustomer.state?.trim() || undefined,
+        zip_code: newCustomer.zip_code?.trim() || undefined,
+        block: newCustomer.block?.trim() || undefined,
+        lot: newCustomer.lot?.trim() || undefined,
+        condominium: newCustomer.condominium?.trim() || undefined,
+        km: newCustomer.km?.trim() || undefined,
         status: 'customer',
         source: 'manual',
         related_pj_id: newCustomer.related_pj_id || undefined,
@@ -158,7 +181,19 @@ export const CustomerManager = () => {
         document: '',
         phone: '',
         email: '',
-        address: '',
+        street_type: '',
+        street_name: '',
+        number: '',
+        complement: '',
+        neighborhood: '',
+        city: '',
+        state: '',
+        zip_code: '',
+        block: '',
+        lot: '',
+        condominium: '',
+        km: '',
+        reference: '',
         related_pj_id: null,
         attributes: [],
       });
@@ -168,7 +203,6 @@ export const CustomerManager = () => {
     }
   };
 
-  // Fechar modal de criação
   const handleCloseCreateDialog = () => {
     setIsCreateDialogOpen(false);
     setNewCustomer({
@@ -177,7 +211,19 @@ export const CustomerManager = () => {
       document: '',
       phone: '',
       email: '',
-      address: '',
+      street_type: '',
+      street_name: '',
+      number: '',
+      complement: '',
+      neighborhood: '',
+      city: '',
+      state: '',
+      zip_code: '',
+      block: '',
+      lot: '',
+      condominium: '',
+      km: '',
+      reference: '',
       related_pj_id: null,
       attributes: [],
     });
@@ -608,15 +654,177 @@ export const CustomerManager = () => {
               />
             </div>
 
-            {/* Endereço */}
-            <div className="space-y-2">
-              <Label htmlFor="new_address">Endereço</Label>
-              <Input
-                id="new_address"
-                value={newCustomer.address}
-                onChange={(e) => setNewCustomer({ ...newCustomer, address: e.target.value })}
-                placeholder="Rua, número, bairro, cidade - UF"
-              />
+            {/* Seção de Endereço */}
+            <div className="pt-4 border-t mt-4">
+              <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
+                <MapPin className="h-4 w-4" />
+                Endereço
+              </h3>
+              
+              <div className="grid grid-cols-2 gap-4">
+                {/* Tipo de Logradouro */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_street_type">Tipo</Label>
+                  <Select
+                    value={newCustomer.street_type || ''}
+                    onValueChange={(value) => setNewCustomer({ ...newCustomer, street_type: value })}
+                  >
+                    <SelectTrigger id="new_street_type">
+                      <SelectValue placeholder="Selecione..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Rua">Rua</SelectItem>
+                      <SelectItem value="Avenida">Avenida</SelectItem>
+                      <SelectItem value="Alameda">Alameda</SelectItem>
+                      <SelectItem value="Travessa">Travessa</SelectItem>
+                      <SelectItem value="Rodovia">Rodovia</SelectItem>
+                      <SelectItem value="Estrada">Estrada</SelectItem>
+                      <SelectItem value="Chácara">Chácara</SelectItem>
+                      <SelectItem value="Fazenda">Fazenda</SelectItem>
+                      <SelectItem value="Outro">Outro</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                {/* Nome do Logradouro */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_street_name">Logradouro</Label>
+                  <Input
+                    id="new_street_name"
+                    value={newCustomer.street_name || ''}
+                    onChange={(e) => setNewCustomer({ ...newCustomer, street_name: e.target.value })}
+                    placeholder="Nome da rua/avenida"
+                  />
+                </div>
+                
+                {/* Número */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_number">Número</Label>
+                  <Input
+                    id="new_number"
+                    value={newCustomer.number || ''}
+                    onChange={(e) => setNewCustomer({ ...newCustomer, number: e.target.value })}
+                    placeholder="Nº"
+                  />
+                </div>
+                
+                {/* Complemento */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_complement">Complemento</Label>
+                  <Input
+                    id="new_complement"
+                    value={newCustomer.complement || ''}
+                    onChange={(e) => setNewCustomer({ ...newCustomer, complement: e.target.value })}
+                    placeholder="Apto, Sala, etc."
+                  />
+                </div>
+                
+                {/* Bairro */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_neighborhood">Bairro</Label>
+                  <Input
+                    id="new_neighborhood"
+                    value={newCustomer.neighborhood || ''}
+                    onChange={(e) => setNewCustomer({ ...newCustomer, neighborhood: e.target.value })}
+                    placeholder="Bairro"
+                  />
+                </div>
+                
+                {/* Cidade */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_city">Cidade</Label>
+                  <Input
+                    id="new_city"
+                    value={newCustomer.city || ''}
+                    onChange={(e) => setNewCustomer({ ...newCustomer, city: e.target.value })}
+                    placeholder="Cidade"
+                  />
+                </div>
+                
+                {/* Estado */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_state">Estado</Label>
+                  <Input
+                    id="new_state"
+                    value={newCustomer.state || ''}
+                    onChange={(e) => setNewCustomer({ ...newCustomer, state: e.target.value })}
+                    placeholder="UF"
+                    maxLength={2}
+                  />
+                </div>
+                
+                {/* CEP */}
+                <div className="space-y-2">
+                  <Label htmlFor="new_zip_code">CEP</Label>
+                  <Input
+                    id="new_zip_code"
+                    value={newCustomer.zip_code || ''}
+                    onChange={(e) => setNewCustomer({ ...newCustomer, zip_code: e.target.value })}
+                    placeholder="00000-000"
+                  />
+                </div>
+              </div>
+              
+              {/* Campos adicionais para contexto Madereira */}
+              <div className="mt-4 pt-4 border-t">
+                <p className="text-xs font-medium text-muted-foreground mb-3">Campos adicionais</p>
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Quadra */}
+                  <div className="space-y-2">
+                    <Label htmlFor="new_block">Quadra</Label>
+                    <Input
+                      id="new_block"
+                      value={newCustomer.block || ''}
+                      onChange={(e) => setNewCustomer({ ...newCustomer, block: e.target.value })}
+                      placeholder="Quadra"
+                    />
+                  </div>
+                  
+                  {/* Lote */}
+                  <div className="space-y-2">
+                    <Label htmlFor="new_lot">Lote</Label>
+                    <Input
+                      id="new_lot"
+                      value={newCustomer.lot || ''}
+                      onChange={(e) => setNewCustomer({ ...newCustomer, lot: e.target.value })}
+                      placeholder="Lote"
+                    />
+                  </div>
+                  
+                  {/* Condomínio */}
+                  <div className="space-y-2">
+                    <Label htmlFor="new_condominium">Condomínio</Label>
+                    <Input
+                      id="new_condominium"
+                      value={newCustomer.condominium || ''}
+                      onChange={(e) => setNewCustomer({ ...newCustomer, condominium: e.target.value })}
+                      placeholder="Nome do condomínio"
+                    />
+                  </div>
+                  
+                  {/* km */}
+                  <div className="space-y-2">
+                    <Label htmlFor="new_km">Km</Label>
+                    <Input
+                      id="new_km"
+                      value={newCustomer.km || ''}
+                      onChange={(e) => setNewCustomer({ ...newCustomer, km: e.target.value })}
+                      placeholder="km"
+                    />
+                  </div>
+                  
+                  {/* Referência */}
+                  <div className="space-y-2 col-span-2">
+                    <Label htmlFor="new_reference">Ponto de Referência</Label>
+                    <Input
+                      id="new_reference"
+                      value={newCustomer.reference || ''}
+                      onChange={(e) => setNewCustomer({ ...newCustomer, reference: e.target.value })}
+                      placeholder="Próximo a..."
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Correlação de Entidades - Enterprise Gold */}
