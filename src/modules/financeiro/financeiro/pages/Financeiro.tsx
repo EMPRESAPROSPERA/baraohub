@@ -607,9 +607,10 @@ interface BankAccountForm {
 
   const deleteCashEntryMutation = useMutation({
     mutationFn: async (id: string) => {
+      // Usar tabela base para DELETE, não a view
       const { error } = await supabase
         .schema('mod_finance')
-        .from('vw_mod_finance_transactions')
+        .from('transactions')
         .delete()
         .eq('id', id);
 
