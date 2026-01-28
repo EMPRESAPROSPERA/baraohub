@@ -272,223 +272,261 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                             Novo Cliente
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-[500px]">
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
-                            <DialogTitle>Cadastrar Novo Cliente</DialogTitle>
+                            <DialogTitle className="flex items-center gap-2">
+                                <UserPlus className="h-5 w-5" />
+                                Adicionar Novo Cliente
+                            </DialogTitle>
                             <DialogDescription>
-                                Preencha as informações básicas para cadastrar o cliente no sistema.
+                                Preencha os dados para cadastrar um novo cliente
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="name" title="Nome do Cliente" className="text-right text-xs">Nome</Label>
+
+                        <div className="space-y-4 py-4">
+                            {/* Nome */}
+                            <div className="space-y-2">
+                                <Label htmlFor="new_name">Nome Completo *</Label>
                                 <Input
-                                    id="name"
-                                    className="col-span-3 h-8 text-xs"
-                                    value={newCustomer.name}
+                                    id="new_name"
+                                    value={newCustomer.name || ''}
                                     onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
+                                    placeholder="Nome completo"
+                                    required
                                 />
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="document" title="CPF ou CNPJ (apenas números)" className="text-right text-xs">Documento</Label>
+
+                            {/* Documento */}
+                            <div className="space-y-2">
+                                <Label htmlFor="new_document">CPF/CNPJ</Label>
                                 <Input
-                                    id="document"
-                                    className="col-span-3 h-8 text-xs"
-                                    value={newCustomer.document}
+                                    id="new_document"
+                                    value={newCustomer.document || ''}
                                     onChange={(e) => setNewCustomer({ ...newCustomer, document: e.target.value.replace(/\D/g, '') })}
-                                    placeholder="CPF ou CNPJ"
+                                    placeholder="000.000.000-00 ou 00.000.000/0000-00"
                                 />
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="phone" title="Telefone com DDD" className="text-right text-xs">Telefone</Label>
-                                <div className="col-span-3">
-                                    <Input
-                                        id="phone"
-                                        className="w-full h-8 text-xs"
-                                        value={newCustomer.phone}
-                                        onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
-                                        placeholder="(00) 00000-0000"
-                                    />
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="email" title="E-mail de contato" className="text-right text-xs">E-mail</Label>
+
+                            {/* Telefone */}
+                            <div className="space-y-2">
+                                <Label htmlFor="new_phone">Telefone</Label>
                                 <Input
-                                    id="email"
+                                    id="new_phone"
+                                    value={newCustomer.phone || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
+                                    placeholder="(00) 00000-0000"
+                                />
+                            </div>
+
+                            {/* Email */}
+                            <div className="space-y-2">
+                                <Label htmlFor="new_email">Email</Label>
+                                <Input
+                                    id="new_email"
                                     type="email"
-                                    className="col-span-3 h-8 text-xs"
-                                    value={newCustomer.email}
+                                    value={newCustomer.email || ''}
                                     onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })}
                                     placeholder="email@exemplo.com"
                                 />
                             </div>
-                            
+
                             {/* Seção de Endereço */}
-                            <div className="col-span-4 pt-2 border-t mt-2">
-                                <p className="text-xs font-semibold text-muted-foreground mb-3 flex items-center gap-1">
-                                    <MapPin className="h-3 w-3" /> Endereço
-                                </p>
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="street_type" title="Tipo de Logradouro" className="text-right text-xs">Tipo</Label>
-                                <Select
-                                    value={newCustomer.street_type || ''}
-                                    onValueChange={(value) => setNewCustomer({ ...newCustomer, street_type: value })}
-                                >
-                                    <SelectTrigger className="col-span-3 h-8 text-xs">
-                                        <SelectValue placeholder="Selecione..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Rua">Rua</SelectItem>
-                                        <SelectItem value="Avenida">Avenida</SelectItem>
-                                        <SelectItem value="Alameda">Alameda</SelectItem>
-                                        <SelectItem value="Travessa">Travessa</SelectItem>
-                                        <SelectItem value="Rodovia">Rodovia</SelectItem>
-                                        <SelectItem value="Estrada">Estrada</SelectItem>
-                                        <SelectItem value="Chácara">Chácara</SelectItem>
-                                        <SelectItem value="Fazenda">Fazenda</SelectItem>
-                                        <SelectItem value="Outro">Outro</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="street_name" title="Nome do Logradouro" className="text-right text-xs">Logradouro</Label>
-                                <Input
-                                    id="street_name"
-                                    className="col-span-3 h-8 text-xs"
-                                    value={newCustomer.street_name || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, street_name: e.target.value })}
-                                    placeholder="Nome da rua/avenida"
-                                />
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="number" title="Número" className="text-right text-xs">Número</Label>
-                                <Input
-                                    id="number"
-                                    className="col-span-1 h-8 text-xs"
-                                    value={newCustomer.number || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, number: e.target.value })}
-                                    placeholder="Nº"
-                                />
-                                <Label htmlFor="complement" title="Complemento" className="text-right text-xs">Compl.</Label>
-                                <Input
-                                    id="complement"
-                                    className="col-span-1 h-8 text-xs"
-                                    value={newCustomer.complement || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, complement: e.target.value })}
-                                    placeholder="Apto, Sala..."
-                                />
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="neighborhood" title="Bairro" className="text-right text-xs">Bairro</Label>
-                                <Input
-                                    id="neighborhood"
-                                    className="col-span-3 h-8 text-xs"
-                                    value={newCustomer.neighborhood || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, neighborhood: e.target.value })}
-                                    placeholder="Bairro"
-                                />
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="city" title="Cidade" className="text-right text-xs">Cidade</Label>
-                                <Input
-                                    id="city"
-                                    className="col-span-2 h-8 text-xs"
-                                    value={newCustomer.city || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, city: e.target.value })}
-                                    placeholder="Cidade"
-                                />
-                                <Input
-                                    id="state"
-                                    className="col-span-1 h-8 text-xs"
-                                    value={newCustomer.state || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, state: e.target.value.toUpperCase().slice(0, 2) })}
-                                    placeholder="UF"
-                                    maxLength={2}
-                                />
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="zip_code" title="CEP" className="text-right text-xs">CEP</Label>
-                                <Input
-                                    id="zip_code"
-                                    className="col-span-3 h-8 text-xs"
-                                    value={newCustomer.zip_code || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, zip_code: e.target.value.replace(/\D/g, '').slice(0, 8) })}
-                                    placeholder="00000-000"
-                                />
-                            </div>
-                            
-                            {/* Campos específicos Madereira */}
-                            <div className="col-span-4 pt-2 border-t mt-2">
-                                <p className="text-xs font-semibold text-muted-foreground mb-3">Detalhes Adicionais (Opcional)</p>
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="block" title="Quadra" className="text-right text-xs">Quadra</Label>
-                                <Input
-                                    id="block"
-                                    className="col-span-1 h-8 text-xs"
-                                    value={newCustomer.block || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, block: e.target.value })}
-                                    placeholder="Qd"
-                                />
-                                <Label htmlFor="lot" title="Lote" className="text-right text-xs">Lote</Label>
-                                <Input
-                                    id="lot"
-                                    className="col-span-1 h-8 text-xs"
-                                    value={newCustomer.lot || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, lot: e.target.value })}
-                                    placeholder="Lt"
-                                />
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="condominium" title="Condomínio" className="text-right text-xs">Condomínio</Label>
-                                <Input
-                                    id="condominium"
-                                    className="col-span-3 h-8 text-xs"
-                                    value={newCustomer.condominium || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, condominium: e.target.value })}
-                                    placeholder="Nome do condomínio"
-                                />
-                            </div>
-                            
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="km" title="Km (Rodovia)" className="text-right text-xs">Km</Label>
-                                <Input
-                                    id="km"
-                                    className="col-span-1 h-8 text-xs"
-                                    value={newCustomer.km || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, km: e.target.value })}
-                                    placeholder="Km"
-                                />
-                                <Label htmlFor="reference" title="Referência" className="text-right text-xs">Referência</Label>
-                                <Input
-                                    id="reference"
-                                    className="col-span-1 h-8 text-xs"
-                                    value={newCustomer.reference || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, reference: e.target.value })}
-                                    placeholder="Ponto de ref."
-                                />
+                            <div className="pt-4 border-t mt-4">
+                                <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
+                                    <MapPin className="h-4 w-4" />
+                                    Endereço
+                                </h3>
+                                
+                                <div className="grid grid-cols-2 gap-4">
+                                    {/* Tipo de Logradouro */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_street_type">Tipo</Label>
+                                        <Select
+                                            value={newCustomer.street_type || ''}
+                                            onValueChange={(value) => setNewCustomer({ ...newCustomer, street_type: value })}
+                                        >
+                                            <SelectTrigger id="new_street_type">
+                                                <SelectValue placeholder="Selecione..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Rua">Rua</SelectItem>
+                                                <SelectItem value="Avenida">Avenida</SelectItem>
+                                                <SelectItem value="Alameda">Alameda</SelectItem>
+                                                <SelectItem value="Travessa">Travessa</SelectItem>
+                                                <SelectItem value="Rodovia">Rodovia</SelectItem>
+                                                <SelectItem value="Estrada">Estrada</SelectItem>
+                                                <SelectItem value="Chácara">Chácara</SelectItem>
+                                                <SelectItem value="Fazenda">Fazenda</SelectItem>
+                                                <SelectItem value="Outro">Outro</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    
+                                    {/* Nome do Logradouro */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_street_name">Logradouro</Label>
+                                        <Input
+                                            id="new_street_name"
+                                            value={newCustomer.street_name || ''}
+                                            onChange={(e) => setNewCustomer({ ...newCustomer, street_name: e.target.value })}
+                                            placeholder="Nome da rua/avenida"
+                                        />
+                                    </div>
+                                    
+                                    {/* Número */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_number">Número</Label>
+                                        <Input
+                                            id="new_number"
+                                            value={newCustomer.number || ''}
+                                            onChange={(e) => setNewCustomer({ ...newCustomer, number: e.target.value })}
+                                            placeholder="Nº"
+                                        />
+                                    </div>
+                                    
+                                    {/* Complemento */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_complement">Complemento</Label>
+                                        <Input
+                                            id="new_complement"
+                                            value={newCustomer.complement || ''}
+                                            onChange={(e) => setNewCustomer({ ...newCustomer, complement: e.target.value })}
+                                            placeholder="Apto, Sala, etc."
+                                        />
+                                    </div>
+                                    
+                                    {/* Bairro */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_neighborhood">Bairro</Label>
+                                        <Input
+                                            id="new_neighborhood"
+                                            value={newCustomer.neighborhood || ''}
+                                            onChange={(e) => setNewCustomer({ ...newCustomer, neighborhood: e.target.value })}
+                                            placeholder="Bairro"
+                                        />
+                                    </div>
+                                    
+                                    {/* Cidade */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_city">Cidade</Label>
+                                        <Input
+                                            id="new_city"
+                                            value={newCustomer.city || ''}
+                                            onChange={(e) => setNewCustomer({ ...newCustomer, city: e.target.value })}
+                                            placeholder="Cidade"
+                                        />
+                                    </div>
+                                    
+                                    {/* Estado */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_state">Estado</Label>
+                                        <Input
+                                            id="new_state"
+                                            value={newCustomer.state || ''}
+                                            onChange={(e) => setNewCustomer({ ...newCustomer, state: e.target.value.toUpperCase().slice(0, 2) })}
+                                            placeholder="UF"
+                                            maxLength={2}
+                                        />
+                                    </div>
+                                    
+                                    {/* CEP */}
+                                    <div className="space-y-2">
+                                        <Label htmlFor="new_zip_code">CEP</Label>
+                                        <Input
+                                            id="new_zip_code"
+                                            value={newCustomer.zip_code || ''}
+                                            onChange={(e) => setNewCustomer({ ...newCustomer, zip_code: e.target.value.replace(/\D/g, '').slice(0, 8) })}
+                                            placeholder="00000-000"
+                                        />
+                                    </div>
+                                </div>
+                                
+                                {/* Campos adicionais para contexto Madereira */}
+                                <div className="mt-4 pt-4 border-t">
+                                    <p className="text-xs font-medium text-muted-foreground mb-3">Campos adicionais</p>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        {/* Quadra */}
+                                        <div className="space-y-2">
+                                            <Label htmlFor="new_block">Quadra</Label>
+                                            <Input
+                                                id="new_block"
+                                                value={newCustomer.block || ''}
+                                                onChange={(e) => setNewCustomer({ ...newCustomer, block: e.target.value })}
+                                                placeholder="Quadra"
+                                            />
+                                        </div>
+                                        
+                                        {/* Lote */}
+                                        <div className="space-y-2">
+                                            <Label htmlFor="new_lot">Lote</Label>
+                                            <Input
+                                                id="new_lot"
+                                                value={newCustomer.lot || ''}
+                                                onChange={(e) => setNewCustomer({ ...newCustomer, lot: e.target.value })}
+                                                placeholder="Lote"
+                                            />
+                                        </div>
+                                        
+                                        {/* Condomínio */}
+                                        <div className="space-y-2">
+                                            <Label htmlFor="new_condominium">Condomínio</Label>
+                                            <Input
+                                                id="new_condominium"
+                                                value={newCustomer.condominium || ''}
+                                                onChange={(e) => setNewCustomer({ ...newCustomer, condominium: e.target.value })}
+                                                placeholder="Nome do condomínio"
+                                            />
+                                        </div>
+                                        
+                                        {/* km */}
+                                        <div className="space-y-2">
+                                            <Label htmlFor="new_km">Km</Label>
+                                            <Input
+                                                id="new_km"
+                                                value={newCustomer.km || ''}
+                                                onChange={(e) => setNewCustomer({ ...newCustomer, km: e.target.value })}
+                                                placeholder="km"
+                                            />
+                                        </div>
+                                        
+                                        {/* Referência */}
+                                        <div className="space-y-2 col-span-2">
+                                            <Label htmlFor="new_reference">Ponto de Referência</Label>
+                                            <Input
+                                                id="new_reference"
+                                                value={newCustomer.reference || ''}
+                                                onChange={(e) => setNewCustomer({ ...newCustomer, reference: e.target.value })}
+                                                placeholder="Próximo a..."
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
+
                         <DialogFooter>
-                            <Button variant="ghost" size="sm" onClick={() => setIsCreateModalOpen(false)}>Cancelar</Button>
-                            <Button 
-                                variant="default" 
-                                size="sm" 
-                                className="bg-primary hover:bg-primary/90"
+                            <Button
+                                variant="outline"
+                                onClick={() => setIsCreateModalOpen(false)}
+                                disabled={createCustomerMutation.isPending}
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
                                 onClick={() => createCustomerMutation.mutate(newCustomer)}
                                 disabled={createCustomerMutation.isPending || !newCustomer.name}
                             >
-                                {createCustomerMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                                Salvar Cliente
+                                {createCustomerMutation.isPending ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                        Criando...
+                                    </>
+                                ) : (
+                                    <>
+                                        <UserPlus className="h-4 w-4 mr-2" />
+                                        Criar Cliente
+                                    </>
+                                )}
                             </Button>
                         </DialogFooter>
                     </DialogContent>
