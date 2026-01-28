@@ -154,6 +154,7 @@ export interface CreateContactData {
   street_type?: string;
   street_name?: string;
   number?: string;
+  complement?: string;
   block?: string;
   lot?: string;
   neighborhood?: string;
@@ -162,6 +163,7 @@ export interface CreateContactData {
   city?: string;
   state?: string;
   zip_code?: string;
+  reference?: string;
   // UTM
   utm_source?: string;
   utm_medium?: string;

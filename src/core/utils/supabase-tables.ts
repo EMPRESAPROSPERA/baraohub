@@ -47,6 +47,7 @@ export const TABLES = {
   CRM_PROPOSALS: 'vw_mod_crm_proposals',
   CRM_QUOTE_ITEMS: 'vw_mod_crm_quote_items',
   CRM_DEALS: 'vw_mod_comercial_crm_deals',
+  CRM_TASKS: 'vw_mod_comercial_crm_tasks',
   CRM_PRIORITIES: 'vw_mod_crm_priorities',
   CRM_LEAD_SOURCES: 'vw_mod_crm_lead_sources',
   CRM_CONTACT_ATTRIBUTES: 'mod_crm.contact_attributes',

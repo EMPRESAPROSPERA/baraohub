@@ -20,57 +20,12 @@ export const useContacts = (filters?: ContactFilters) => {
       }
 
       let query = supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .select('*')
-        .eq('hub_company_id', companyScope.companyId)
-        .eq('is_active', true);
+        .eq('hub_company_id', companyScope.companyId);
 
-      // Aplicar filtros
+      // Aplicar filtros (apenas campos que existem na view vw_mod_crm_customers)
       if (filters) {
-        if (filters.status) {
-          if (Array.isArray(filters.status)) {
-            query = query.in('status', filters.status);
-          } else {
-            query = query.eq('status', filters.status);
-          }
-        }
-
-        if (filters.source) {
-          if (Array.isArray(filters.source)) {
-            query = query.in('source', filters.source);
-          } else {
-            query = query.eq('source', filters.source);
-          }
-        }
-
-        if (filters.assigned_to) {
-          query = query.eq('assigned_to', filters.assigned_to);
-        }
-
-        if (filters.priority) {
-          if (Array.isArray(filters.priority)) {
-            query = query.in('priority', filters.priority);
-          } else {
-            query = query.eq('priority', filters.priority);
-          }
-        }
-
-        if (filters.entity_type) {
-          if (Array.isArray(filters.entity_type)) {
-            query = query.in('entity_type', filters.entity_type);
-          } else {
-            query = query.eq('entity_type', filters.entity_type);
-          }
-        }
-
-        if (filters.hub_unit_id) {
-          query = query.eq('hub_unit_id', filters.hub_unit_id);
-        }
-
-        if (filters.tags && filters.tags.length > 0) {
-          query = query.contains('tags', filters.tags);
-        }
-
         if (filters.created_from) {
           query = query.gte('created_at', filters.created_from);
         }
@@ -79,7 +34,7 @@ export const useContacts = (filters?: ContactFilters) => {
           query = query.lte('created_at', filters.created_to);
         }
 
-        // Busca textual
+        // Busca textual - apenas campos que existem na view
         if (filters.search) {
           const searchTerm = filters.search.toLowerCase();
           query = query.or(`name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%,document.ilike.%${searchTerm}%`);
@@ -113,8 +68,8 @@ export const useContact = (contactId: string) => {
       }
 
       const { data, error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
-        .select('*, attributes:mod_crm.contact_attributes(*)')
+        .from(TABLES.CRM_CUSTOMERS)
+        .select('*')
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId)
         .single();
@@ -146,12 +101,20 @@ export const useCreateContact = () => {
       }
 
       const { data, error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .insert([{
           name: contactData.name.trim(),
-          // ... (existing fields)
-          related_pj_id: contactData.related_pj_id || null,
-          // Multi-tenant
+          document: contactData.document || null,
+          phone: contactData.phone || null,
+          email: contactData.email || null,
+          customer_type: contactData.entity_type || 'PF',
+          street_type: contactData.street_type || null,
+          street_name: contactData.street_name || null,
+          number: contactData.number || null,
+          neighborhood: contactData.neighborhood || null,
+          city: contactData.city || null,
+          state: contactData.state || null,
+          zip_code: contactData.zip_code || null,
           hub_company_id: companyScope.companyId,
           company_id: companyScope.companyId,
         }])
@@ -249,7 +212,7 @@ export const useUpdateContact = () => {
       });
 
       const { data, error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .update(cleanData)
         .eq('id', id)
         .eq('hub_company_id', companyScope.companyId)
@@ -294,7 +257,7 @@ export const useDeleteContact = () => {
 
       // Soft delete (marcar como inativo)
       const { error } = await supabase
-        .from(TABLES.ATTENDANCE_CONTACTS)
+        .from(TABLES.CRM_CUSTOMERS)
         .update({ is_active: false })
         .eq('id', contactId)
         .eq('hub_company_id', companyScope.companyId);

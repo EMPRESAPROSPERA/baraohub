@@ -3,6 +3,7 @@
  */
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { findConversation } from '../utils/conversationMatchers';
 

@@ -67,7 +67,7 @@ export default function Indicadores() {
 
   const { 
     data, 
-    loading, 
+    isLoading, 
     error, 
     refetch 
   } = useIndicadoresData(filters);
@@ -111,7 +111,7 @@ export default function Indicadores() {
     }
   };
 
-  // Ações do header
+  // AÃ§Ãµes do header
   const headerActions = (
     <div className="flex items-center gap-2">
       {/* Auto-refresh com visual melhorado */}
@@ -134,7 +134,7 @@ export default function Indicadores() {
         )}
       </Button>
       
-      {/* Botão manual de refresh */}
+      {/* BotÃ£o manual de refresh */}
       <Button 
         variant="outline" 
         size="sm"
@@ -150,8 +150,8 @@ export default function Indicadores() {
     </div>
   );
 
-  // Descrição do header (depende de lastUpdate)
-  const headerDescription = `Última atualização: ${formatLastUpdate(lastUpdate)}`;
+  // DescriÃ§Ã£o do header (depende de lastUpdate)
+  const headerDescription = `Ãšltima atualizaÃ§Ã£o: ${formatLastUpdate(lastUpdate)}`;
 
   return (
     <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
@@ -160,7 +160,7 @@ export default function Indicadores() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              MP Especialista em Consórcio — Indicadores
+              MP Especialista em ConsÃ³rcio â€“ Indicadores
             </h1>
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               {headerDescription}
@@ -182,7 +182,7 @@ export default function Indicadores() {
       
       {/* Content */}
       <div className="flex-1 min-h-0 overflow-auto p-6">
-        {loading && !data ? (
+        {isLoading && !data ? (
           <IndicadoresSkeletonContent />
         ) : (
           <div className="space-y-4">
@@ -252,7 +252,7 @@ export default function Indicadores() {
               <KpiCard
                 title="MAIS TEMPO ESPERANDO"
                 value={data?.maiorEspera?.seconds || 0}
-                subtitle="tempo máximo"
+                subtitle="tempo mÃ¡ximo"
                 icon={<Clock className="w-6 h-6" />}
                 onClick={() => handleCardClick('maior-espera', 'Mais Tempo Esperando')}
                 format="duration"
@@ -335,13 +335,13 @@ export default function Indicadores() {
               />
             </div>
 
-            {/* Seção Analítica */}
+            {/* SeÃ§Ã£o AnalÃ­tica */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {/* Séries Temporais */}
+              {/* SÃ©ries Temporais */}
               <Card className="bg-card/50 dark:bg-card/30 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50">
                 <CardHeader>
                   <CardTitle className="text-foreground dark:text-foreground dark:text-slate-300">
-                    Evolução Temporal
+                    EvoluÃ§Ã£o Temporal
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -357,9 +357,9 @@ export default function Indicadores() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {/* Implementar gráfico de barras empilhadas */}
+                  {/* Implementar grÃ¡fico de barras empilhadas */}
                   <div className="text-muted-foreground dark:text-muted-foreground/70 dark:text-slate-400 text-center py-8">
-                    Gráfico de Pipeline em desenvolvimento
+                    GrÃ¡fico de Pipeline em desenvolvimento
                   </div>
                 </CardContent>
               </Card>
