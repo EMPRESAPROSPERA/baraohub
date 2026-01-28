@@ -524,8 +524,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       const maxCode = numericCodes.length > 0 ? Math.max(...numericCodes) : 0;
       const nextCode = String(maxCode + 1).padStart(3, '0');
 
+      // Usar tabela base para INSERT, não a view
       const { error } = await supabase
-        .from('vw_mod_finance_payment_rules')
+        .schema('mod_finance')
+        .from('payment_rules')
         .insert([{ 
           ...data,
           name: data.name,
