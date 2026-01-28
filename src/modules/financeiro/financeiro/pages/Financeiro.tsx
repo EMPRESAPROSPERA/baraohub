@@ -1648,14 +1648,14 @@ interface BankAccountForm {
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Plano de Contas</span>
                             <div className="p-3 rounded-lg bg-background border flex justify-between items-center group">
-                               <span className="text-sm font-semibold">{selectedTransaction.chart_of_accounts?.name || 'N/A'}</span>
-                               <Badge variant="outline" className="text-[10px] font-mono">{selectedTransaction.chart_of_accounts?.code}</Badge>
+                               <span className="text-sm font-semibold">{chartOfAccounts.find((c: any) => c.id === selectedTransaction.chart_account_id)?.name || 'N/A'}</span>
+                               <Badge variant="outline" className="text-[10px] font-mono">{chartOfAccounts.find((c: any) => c.id === selectedTransaction.chart_account_id)?.code}</Badge>
                             </div>
                           </div>
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Centro de Custo</span>
                             <div className="p-3 rounded-lg bg-background border">
-                               <span className="text-sm font-semibold">{selectedTransaction.cost_centers?.name || 'N/A'}</span>
+                               <span className="text-sm font-semibold">{costCenters.find((c: any) => c.id === selectedTransaction.cost_center_id)?.name || 'N/A'}</span>
                             </div>
                           </div>
                         </div>
@@ -1670,14 +1670,14 @@ interface BankAccountForm {
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Forma de Pagamento</span>
                             <div className="p-3 rounded-lg bg-background border">
-                               <span className="text-sm font-semibold">{selectedTransaction.payment_methods?.name || 'N/A'}</span>
+                               <span className="text-sm font-semibold">{paymentMethods.find((p: any) => p.id === selectedTransaction.payment_method_id)?.name || 'N/A'}</span>
                             </div>
                           </div>
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Conta de Origem/Destino</span>
                             <div className="p-3 rounded-lg bg-background border flex items-center gap-2">
                                <Building2 className="h-4 w-4 text-muted-foreground" />
-                               <span className="text-sm font-semibold">{selectedTransaction.bank_accounts?.bank_name || 'N/A'}</span>
+                               <span className="text-sm font-semibold">{bankAccounts.find((b: any) => b.id === selectedTransaction.bank_account_id)?.bank_name || 'N/A'}</span>
                             </div>
                           </div>
                         </div>

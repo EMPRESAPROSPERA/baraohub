@@ -9,7 +9,7 @@ import { Eye, EyeOff, Shield, Sparkles, UserPlus } from "lucide-react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
-import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
+import baraoHubLogo from "@/assets/logo-barao-hub.png";
 import { syncUserCompany, notifyCompanyChange } from "@/core/utils/companySync";
 
 const Auth = () => {
@@ -408,8 +408,8 @@ const Auth = () => {
           <div className="flex justify-center">
             <div className="relative">
               <img 
-                src={grupoBaraoLogo} 
-                alt="Grupo Barão"
+                src={baraoHubLogo} 
+                alt="Barão Hub"
                 className="w-20 h-20 object-contain logo-glow animate-pulse-glow"
               />
               <div className="absolute -inset-4 bg-primary/20 rounded-full blur-xl -z-10" />
