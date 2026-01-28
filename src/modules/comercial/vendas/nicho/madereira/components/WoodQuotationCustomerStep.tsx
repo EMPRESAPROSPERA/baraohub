@@ -66,8 +66,19 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     document: '',
     phone: '',
     email: '',
-    phone: '',
-    email: ''
+    street_type: '',
+    street_name: '',
+    number: '',
+    complement: '',
+    neighborhood: '',
+    city: '',
+    state: '',
+    zip_code: '',
+    block: '',
+    lot: '',
+    condominium: '',
+    km: '',
+    reference: ''
   });
 
 
@@ -154,7 +165,19 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         document: '',
         phone: '',
         email: '',
-        phone_secondary: ''
+        street_type: '',
+        street_name: '',
+        number: '',
+        complement: '',
+        neighborhood: '',
+        city: '',
+        state: '',
+        zip_code: '',
+        block: '',
+        lot: '',
+        condominium: '',
+        km: '',
+        reference: ''
       });
       toast({ title: "Cliente criado com sucesso!" });
     },
@@ -297,6 +320,161 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                     value={newCustomer.email}
                                     onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })}
                                     placeholder="email@exemplo.com"
+                                />
+                            </div>
+                            
+                            {/* Seção de Endereço */}
+                            <div className="col-span-4 pt-2 border-t mt-2">
+                                <p className="text-xs font-semibold text-muted-foreground mb-3 flex items-center gap-1">
+                                    <MapPin className="h-3 w-3" /> Endereço
+                                </p>
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="street_type" title="Tipo de Logradouro" className="text-right text-xs">Tipo</Label>
+                                <Select
+                                    value={newCustomer.street_type || ''}
+                                    onValueChange={(value) => setNewCustomer({ ...newCustomer, street_type: value })}
+                                >
+                                    <SelectTrigger className="col-span-3 h-8 text-xs">
+                                        <SelectValue placeholder="Selecione..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Rua">Rua</SelectItem>
+                                        <SelectItem value="Avenida">Avenida</SelectItem>
+                                        <SelectItem value="Alameda">Alameda</SelectItem>
+                                        <SelectItem value="Travessa">Travessa</SelectItem>
+                                        <SelectItem value="Rodovia">Rodovia</SelectItem>
+                                        <SelectItem value="Estrada">Estrada</SelectItem>
+                                        <SelectItem value="Chácara">Chácara</SelectItem>
+                                        <SelectItem value="Fazenda">Fazenda</SelectItem>
+                                        <SelectItem value="Outro">Outro</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="street_name" title="Nome do Logradouro" className="text-right text-xs">Logradouro</Label>
+                                <Input
+                                    id="street_name"
+                                    className="col-span-3 h-8 text-xs"
+                                    value={newCustomer.street_name || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, street_name: e.target.value })}
+                                    placeholder="Nome da rua/avenida"
+                                />
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="number" title="Número" className="text-right text-xs">Número</Label>
+                                <Input
+                                    id="number"
+                                    className="col-span-1 h-8 text-xs"
+                                    value={newCustomer.number || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, number: e.target.value })}
+                                    placeholder="Nº"
+                                />
+                                <Label htmlFor="complement" title="Complemento" className="text-right text-xs">Compl.</Label>
+                                <Input
+                                    id="complement"
+                                    className="col-span-1 h-8 text-xs"
+                                    value={newCustomer.complement || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, complement: e.target.value })}
+                                    placeholder="Apto, Sala..."
+                                />
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="neighborhood" title="Bairro" className="text-right text-xs">Bairro</Label>
+                                <Input
+                                    id="neighborhood"
+                                    className="col-span-3 h-8 text-xs"
+                                    value={newCustomer.neighborhood || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, neighborhood: e.target.value })}
+                                    placeholder="Bairro"
+                                />
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="city" title="Cidade" className="text-right text-xs">Cidade</Label>
+                                <Input
+                                    id="city"
+                                    className="col-span-2 h-8 text-xs"
+                                    value={newCustomer.city || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, city: e.target.value })}
+                                    placeholder="Cidade"
+                                />
+                                <Input
+                                    id="state"
+                                    className="col-span-1 h-8 text-xs"
+                                    value={newCustomer.state || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, state: e.target.value.toUpperCase().slice(0, 2) })}
+                                    placeholder="UF"
+                                    maxLength={2}
+                                />
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="zip_code" title="CEP" className="text-right text-xs">CEP</Label>
+                                <Input
+                                    id="zip_code"
+                                    className="col-span-3 h-8 text-xs"
+                                    value={newCustomer.zip_code || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, zip_code: e.target.value.replace(/\D/g, '').slice(0, 8) })}
+                                    placeholder="00000-000"
+                                />
+                            </div>
+                            
+                            {/* Campos específicos Madereira */}
+                            <div className="col-span-4 pt-2 border-t mt-2">
+                                <p className="text-xs font-semibold text-muted-foreground mb-3">Detalhes Adicionais (Opcional)</p>
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="block" title="Quadra" className="text-right text-xs">Quadra</Label>
+                                <Input
+                                    id="block"
+                                    className="col-span-1 h-8 text-xs"
+                                    value={newCustomer.block || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, block: e.target.value })}
+                                    placeholder="Qd"
+                                />
+                                <Label htmlFor="lot" title="Lote" className="text-right text-xs">Lote</Label>
+                                <Input
+                                    id="lot"
+                                    className="col-span-1 h-8 text-xs"
+                                    value={newCustomer.lot || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, lot: e.target.value })}
+                                    placeholder="Lt"
+                                />
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="condominium" title="Condomínio" className="text-right text-xs">Condomínio</Label>
+                                <Input
+                                    id="condominium"
+                                    className="col-span-3 h-8 text-xs"
+                                    value={newCustomer.condominium || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, condominium: e.target.value })}
+                                    placeholder="Nome do condomínio"
+                                />
+                            </div>
+                            
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="km" title="Km (Rodovia)" className="text-right text-xs">Km</Label>
+                                <Input
+                                    id="km"
+                                    className="col-span-1 h-8 text-xs"
+                                    value={newCustomer.km || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, km: e.target.value })}
+                                    placeholder="Km"
+                                />
+                                <Label htmlFor="reference" title="Referência" className="text-right text-xs">Referência</Label>
+                                <Input
+                                    id="reference"
+                                    className="col-span-1 h-8 text-xs"
+                                    value={newCustomer.reference || ''}
+                                    onChange={(e) => setNewCustomer({ ...newCustomer, reference: e.target.value })}
+                                    placeholder="Ponto de ref."
                                 />
                             </div>
                         </div>
