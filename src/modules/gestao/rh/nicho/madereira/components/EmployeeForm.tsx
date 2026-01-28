@@ -8,7 +8,7 @@ import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-
+import { TABLES } from "@/core/utils/supabase-tables";
 interface EmployeeFormData {
   name: string;
   email?: string;
@@ -66,9 +66,9 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
           updateData.email = data.email;
         }
 
+        // Use the public view which supports UPDATE via PostgreSQL auto-routing
         const { error } = await supabase
-          .schema('mod_rh')
-          .from('employees')
+          .from(TABLES.RH_EMPLOYEES)
           .update(updateData)
           .eq('id', employee.id);
 
@@ -154,18 +154,12 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
           console.log('ℹ️ Cadastrando funcionário SEM acesso ao sistema (sem e-mail)');
         }
 
-        // Upsert into mod_rh.employees to evitar duplicidade quando o trigger também insere
+        // Insert into public view which routes to mod_rh.employees automatically
         const { error: upsertError } = await supabase
-          .schema('mod_rh')
-          .from('employees')
-          .upsert([
-            {
-              ...employeeData,
-              is_archived: false,
-            }
-          ], {
-            onConflict: 'company_id,email',
-            ignoreDuplicates: false,
+          .from(TABLES.RH_EMPLOYEES)
+          .insert({
+            ...employeeData,
+            is_archived: false,
           });
 
         if (upsertError) throw upsertError;

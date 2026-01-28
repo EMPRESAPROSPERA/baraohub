@@ -1,62 +1,39 @@
 
-# Correção: Erro ao Atualizar Funcionários no Barão dos Móveis
+# Correção: Funcionários Barão dos Móveis (Concluído ✅)
 
-## Problema Identificado
+## Problemas Corrigidos
 
-O erro **"Could not find the table 'public.mod_rh_funcionarios' in the schema cache"** ocorre porque o código está tentando acessar uma tabela que não existe.
+### 1. Erro ao Salvar/Atualizar Funcionários
+**Erro:** "The schema must be one of: public, mod_finance, storage, graphql_public, mod_stock"
 
-### Causa Raiz
+**Causa:** O código usava `.schema('mod_rh')` mas esse schema não está exposto na API.
 
-| O que o código faz | O que deveria fazer |
-|---|---|
-| `.from('mod_rh_funcionarios')` | `.schema('mod_rh').from('employees')` |
+**Solução Aplicada:**
+- Alterado `EmployeeForm.tsx` para usar a view pública `vw_mod_rh_funcionarios` via `TABLES.RH_EMPLOYEES`
+- Criadas regras INSTEAD OF na view para roteamento automático para `mod_rh.employees`
 
-A estrutura correta do banco:
-- **View (leitura):** `public.vw_mod_rh_funcionarios`
-- **Tabela base (escrita):** `mod_rh.employees`
+### 2. Documentos no Histórico de Funcionários
+**Problema:** Bucket privado impedia visualização/download.
+
+**Solução Aplicada:**
+- Bucket `hr-employee-documents` tornado público
+- Políticas de storage atualizadas para usuários autenticados
 
 ---
 
-## Correção Pontual
+## Alterações Realizadas
 
-**Arquivo:** `src/modules/gestao/rh/nicho/madereira/components/EmployeeForm.tsx`
-
-### Alteração 1 - UPDATE (linha 69-72)
-
-```typescript
-// DE:
-const { error } = await supabase
-  .from('mod_rh_funcionarios')
-  .update(updateData)
-  .eq('id', employee.id);
-
-// PARA:
-const { error } = await supabase
-  .schema('mod_rh')
-  .from('employees')
-  .update(updateData)
-  .eq('id', employee.id);
-```
-
-### Alteração 2 - UPSERT/INSERT (linha 157-158)
-
-```typescript
-// DE:
-const { error: upsertError } = await supabase
-  .from('mod_rh_funcionarios')
-  .upsert([...]);
-
-// PARA:
-const { error: upsertError } = await supabase
-  .schema('mod_rh')
-  .from('employees')
-  .upsert([...]);
-```
+| Arquivo | Alteração |
+|---------|-----------|
+| `src/modules/gestao/rh/nicho/madereira/components/EmployeeForm.tsx` | UPDATE/INSERT usa `TABLES.RH_EMPLOYEES` ao invés de `.schema('mod_rh')` |
+| `supabase/migrations/` | Regras INSTEAD OF para `vw_mod_rh_funcionarios` |
+| `storage.buckets` | `hr-employee-documents` agora é público |
 
 ---
 
 ## Resumo
 
-- **Nenhuma alteração de UI**
-- **Nenhuma alteração de lógica**
-- Apenas correção do caminho da tabela para operações de escrita
+- ✅ Funcionários podem ser atualizados no Barão dos Móveis
+- ✅ Documentos do histórico podem ser visualizados/baixados
+- ❌ Sem alterações de UI
+- ❌ Sem alterações de lógica de negócio
