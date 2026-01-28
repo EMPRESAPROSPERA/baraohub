@@ -23,6 +23,7 @@ interface Customer {
   document: string;
   phone: string;
   email: string;
+  entity_type?: 'PF' | 'PJ';
   street_type?: string;
   street_name?: string;
   number?: string;
@@ -36,7 +37,6 @@ interface Customer {
   condominium?: string;
   km?: string;
   reference?: string;
-  phone_secondary?: string;
   phone_secondary?: string;
 }
 
@@ -66,6 +66,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     document: '',
     phone: '',
     email: '',
+    entity_type: 'PF',
     street_type: '',
     street_name: '',
     number: '',
@@ -165,6 +166,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         document: '',
         phone: '',
         email: '',
+        entity_type: 'PF',
         street_type: '',
         street_name: '',
         number: '',
@@ -284,26 +286,47 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                         </DialogHeader>
 
                         <div className="space-y-4 py-4">
+                            {/* Tipo de Cliente */}
+                            <div className="space-y-2">
+                                <Label htmlFor="entity_type">Tipo de Cliente</Label>
+                                <Select
+                                    value={newCustomer.entity_type || 'PF'}
+                                    onValueChange={(value: 'PF' | 'PJ') => setNewCustomer({ ...newCustomer, entity_type: value })}
+                                >
+                                    <SelectTrigger id="entity_type">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="PF">Pessoa Física (PF)</SelectItem>
+                                        <SelectItem value="PJ">Pessoa Jurídica (PJ)</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
                             {/* Nome */}
                             <div className="space-y-2">
-                                <Label htmlFor="new_name">Nome Completo *</Label>
+                                <Label htmlFor="new_name">
+                                    Nome {newCustomer.entity_type === 'PJ' ? 'da Empresa' : 'Completo'} *
+                                </Label>
                                 <Input
                                     id="new_name"
                                     value={newCustomer.name || ''}
                                     onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
-                                    placeholder="Nome completo"
+                                    placeholder={newCustomer.entity_type === 'PJ' ? 'Nome da empresa' : 'Nome completo'}
                                     required
                                 />
                             </div>
 
                             {/* Documento */}
                             <div className="space-y-2">
-                                <Label htmlFor="new_document">CPF/CNPJ</Label>
+                                <Label htmlFor="new_document">
+                                    {newCustomer.entity_type === 'PJ' ? 'CNPJ' : 'CPF'}
+                                </Label>
                                 <Input
                                     id="new_document"
                                     value={newCustomer.document || ''}
                                     onChange={(e) => setNewCustomer({ ...newCustomer, document: e.target.value.replace(/\D/g, '') })}
-                                    placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                                    placeholder={newCustomer.entity_type === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
                                 />
                             </div>
 
