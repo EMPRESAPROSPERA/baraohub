@@ -197,13 +197,31 @@ export function useQuotationLogic() {
   // ====================================
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
-      // Remover campos que não existem na view vw_mod_crm_customers
-      const { attributes, related_pj_id, ...cleanData } = customerData;
+      if (!userCompany) throw new Error('Empresa não identificada. Recarregue a página.');
+
+      // A view vw_mod_crm_customers usa `customer_type` (não `entity_type`) e não possui campos extras
+      const {
+        entity_type,
+        customer_type: customer_type_in,
+        attributes,
+        related_pj_id,
+        block,
+        lot,
+        condominium,
+        km,
+        reference,
+        complement,
+        phone_secondary,
+        ...cleanData
+      } = customerData;
+
+      const customer_type = (entity_type ?? customer_type_in ?? 'PF') as string;
       
       const { data, error } = await supabase
         .from(TABLES.CLIENTES_VIEW)
         .insert({
           ...cleanData,
+          customer_type,
           hub_company_id: userCompany,
           company_id: userCompany,
           is_active: true

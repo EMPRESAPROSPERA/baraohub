@@ -156,6 +156,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
       // Remover TODOS os campos que não existem na view vw_mod_crm_customers
       const { 
+        entity_type,
         attributes, 
         related_pj_id, 
         block, 
@@ -168,9 +169,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         ...cleanData 
       } = customerData as any;
 
+      // A view usa `customer_type` (não `entity_type`)
+      const customer_type = (entity_type ?? 'PF') as string;
+
       const { data, error } = await supabase
         .from(TABLES.CLIENTES)
-        .insert([{ ...cleanData, hub_company_id: userCompany, company_id: userCompany }])
+        .insert([{ ...cleanData, customer_type, hub_company_id: userCompany, company_id: userCompany }])
         .select()
         .single();
 
