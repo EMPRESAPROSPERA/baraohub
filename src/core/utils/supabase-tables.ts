@@ -77,6 +77,8 @@ export const TABLES = {
   PRODUCTION_PAUSE_REASONS: 'vw_mod_production_pause_reasons',
   PRODUCTION_QUALITY_CONTROL: 'vw_mod_production_quality_control',
   PRODUCTION_ORDER_HISTORY: 'vw_mod_production_order_history',
+  PRODUCTION_STEP_TEMPLATES: 'vw_mod_production_step_templates',
+  PRODUCTION_ORDER_STEPS: 'vw_mod_production_order_steps',
   
   // Master Data
   PRODUCTION_WORK_CENTERS: 'mod_production_work_centers',

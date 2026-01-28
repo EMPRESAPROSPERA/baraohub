@@ -474,9 +474,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
   const createProductionOrderMutation = useMutation({
     mutationFn: async (quoteId: string) => {
-      const quote = quotations.find(q => q.id === quoteId);
-      if (!quote || !companyData?.companyId) {
-        throw new Error('Orçamento não encontrado');
+      if (!companyData?.companyId) {
+        throw new Error('Empresa não identificada');
       }
 
       // Evitar duplicidade: se já existir OS para este orçamento (MÓVEIS usa quote_id), não recriar
@@ -492,15 +491,36 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         return 0;
       }
 
+      // ✅ CORREÇÃO: Buscar orçamento DIRETAMENTE do banco (não depender do cache React Query)
+      const { data: quote, error: quoteError } = await supabase
+        .from(TABLES.PROPOSALS)
+        .select('*')
+        .eq('id', quoteId)
+        .single();
+
+      if (quoteError || !quote) {
+        throw new Error('Orçamento não encontrado no banco de dados');
+      }
+
+      // ✅ CORREÇÃO: Buscar itens DIRETAMENTE do banco (garante todos os produtos)
+      const { data: quoteItems, error: itemsError } = await supabase
+        .from(TABLES.PROPOSAL_ITEMS)
+        .select('*')
+        .eq('quote_id', quoteId);
+
+      if (itemsError) {
+        throw new Error('Erro ao buscar itens do orçamento');
+      }
+
       // VALIDAÇÃO DEFENSIVA: Verificar se o orçamento tem itens
-      if (!quote.quote_items || quote.quote_items.length === 0) {
+      if (!quoteItems || quoteItems.length === 0) {
         throw new Error('Este orçamento não possui itens. Adicione produtos antes de criar a ordem de serviço.');
       }
 
       console.warn('🏭 Criando ordem de produção para empresa:', companyData.companyId, companyData.companyCode);
-      console.warn('📦 Itens do orçamento:', quote.quote_items.length);
+      console.warn('📦 Itens do orçamento (do banco):', quoteItems.length);
 
-      const productionItems = quote.quote_items.map((item: QuoteItem) => ({
+      const productionItems = quoteItems.map((item: QuoteItem) => ({
         company_id: companyData.companyId,
         hub_company_id: companyData.companyId, // Manter compatibilidade
         quote_id: quoteId, // ✅ MÓVEIS: FK via quote_id -> mod_comercial.orcamentos_propostas
@@ -511,7 +531,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         quantity: item.quantity,
         status: 'aguardando',
         payment_terms: quote.payment_terms,
-        quality_notes: `${item.description || ''}\n\nCriado do orçamento ${quote.number}`
+        quality_notes: `${item.description || ''}\n\nCriado do orçamento ORC-${new Date(quote.created_at).getFullYear()}-${quoteId.slice(0, 4).toUpperCase()}`
       }));
 
       console.warn('✅ Criando', productionItems.length, 'ordem(ns) de serviço');
