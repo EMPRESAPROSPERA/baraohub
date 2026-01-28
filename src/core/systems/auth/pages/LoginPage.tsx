@@ -86,14 +86,18 @@ const Login = () => {
 
       <Card className="w-full max-w-[95%] sm:max-w-md md:max-w-lg lg:max-w-xl hover-lift animate-fade-in-up relative z-10">
         <CardHeader className="text-center pb-4 sm:pb-6 md:pb-8 pt-6 sm:pt-8 md:pt-10">
-          <div className="mx-auto mb-4 sm:mb-6 md:mb-8 w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 bg-gradient-to-r from-primary to-accent rounded-2xl sm:rounded-3xl flex items-center justify-center hover-lift gentle-glow shadow-2xl">
-            <span className="text-xl sm:text-2xl md:text-3xl font-bold text-white">MP</span>
+          <div className="mx-auto mb-4 sm:mb-6 md:mb-8">
+            <img 
+              src="/logo-barao-hub.png" 
+              alt="Barão Hub" 
+              className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 object-contain mx-auto hover-lift gentle-glow"
+            />
           </div>
           <CardTitle className="heading-premium text-gradient mb-2 sm:mb-3 md:mb-4 text-xl sm:text-2xl md:text-3xl">
-            MP Consórcios ERP
+            Barão Hub
           </CardTitle>
           <p className="subheading-premium text-xs sm:text-sm md:text-base">
-            Sistema Premium de Gestão
+            Fine Wood & Furniture
           </p>
         </CardHeader>
         
@@ -196,7 +200,7 @@ const Login = () => {
           
           {/* Footer Premium */}
           <div className="mt-4 sm:mt-6 md:mt-8 pt-4 sm:pt-5 md:pt-6 border-t border-primary/10 text-center">
-            <p className="text-[10px] sm:text-xs text-soft">© 2025 MP Consórcios ERP Premium</p>
+            <p className="text-[10px] sm:text-xs text-soft">© 2025 Barão Hub - Grupo Barão</p>
           </div>
         </CardContent>
       </Card>
