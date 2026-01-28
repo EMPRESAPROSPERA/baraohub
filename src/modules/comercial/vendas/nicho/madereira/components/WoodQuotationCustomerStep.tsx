@@ -154,9 +154,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     mutationFn: async (customerData: Partial<Customer>) => {
       if (!userCompany) throw new Error("Empresa não identificada. Recarregue a página.");
 
+      // Remover campos que não existem na view vw_mod_crm_customers
+      const { attributes, related_pj_id, ...cleanData } = customerData as any;
+
       const { data, error } = await supabase
         .from(TABLES.CLIENTES)
-        .insert([{ ...customerData, hub_company_id: userCompany, company_id: userCompany }])
+        .insert([{ ...cleanData, hub_company_id: userCompany, company_id: userCompany }])
         .select()
         .single();
 

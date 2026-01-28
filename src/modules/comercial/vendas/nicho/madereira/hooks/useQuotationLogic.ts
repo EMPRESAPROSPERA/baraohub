@@ -197,11 +197,15 @@ export function useQuotationLogic() {
   // ====================================
   const createCustomerMutation = useMutation({
     mutationFn: async (customerData: any) => {
+      // Remover campos que não existem na view vw_mod_crm_customers
+      const { attributes, related_pj_id, ...cleanData } = customerData;
+      
       const { data, error } = await supabase
         .from(TABLES.CLIENTES_VIEW)
         .insert({
-          ...customerData,
+          ...cleanData,
           hub_company_id: userCompany,
+          company_id: userCompany,
           is_active: true
         })
         .select()
