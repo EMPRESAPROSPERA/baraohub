@@ -67,7 +67,8 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         }
 
         const { error } = await supabase
-          .from('mod_rh_funcionarios')
+          .schema('mod_rh')
+          .from('employees')
           .update(updateData)
           .eq('id', employee.id);
 
@@ -153,9 +154,10 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
           console.log('ℹ️ Cadastrando funcionário SEM acesso ao sistema (sem e-mail)');
         }
 
-        // Upsert into mod_rh_funcionarios to evitar duplicidade quando o trigger também insere
+        // Upsert into mod_rh.employees to evitar duplicidade quando o trigger também insere
         const { error: upsertError } = await supabase
-          .from('mod_rh_funcionarios')
+          .schema('mod_rh')
+          .from('employees')
           .upsert([
             {
               ...employeeData,
