@@ -6,10 +6,10 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { RangeControl, ColorControl } from './StyleControls';
+import { RangeControl, ColorControl } from '../properties/StyleControls';
 
 // Reuse styling components
-import { BackgroundStyling, SpacingStyling, CustomCssStyling } from './properties/StylingSections';
+import { BackgroundStyling, SpacingStyling, CustomCssStyling } from '../properties/StylingSections';
 
 interface WoodPageSettingsModalProps {
     editor: Editor;
@@ -121,12 +121,12 @@ export const WoodPageSettingsModal = ({ editor, onClose }: WoodPageSettingsModal
                                          </select>
                                     </div>
                                     
-                                    <BackgroundStyling attrs={attrs} updateAttributes={updateAttributes} />
+                                    <BackgroundStyling attributes={attrs} updateAttributes={updateAttributes} />
                                 </div>
                             </TabsContent>
 
                             <TabsContent value="design" className="mt-0 space-y-4">
-                                 <SpacingStyling attrs={attrs} updateAttributes={updateAttributes} />
+                                 <SpacingStyling attributes={attrs} updateAttributes={updateAttributes} />
                                  {/* Global Typography could go here */}
                                  <div className="p-4 bg-zinc-100 rounded text-xs text-zinc-500 text-center">
                                      Defina aqui os estilos globais do documento.
@@ -134,7 +134,7 @@ export const WoodPageSettingsModal = ({ editor, onClose }: WoodPageSettingsModal
                             </TabsContent>
 
                             <TabsContent value="advanced" className="mt-0 space-y-4">
-                                <CustomCssStyling attrs={attrs} updateAttributes={updateAttributes} />
+                                <CustomCssStyling attributes={attrs} updateAttributes={updateAttributes} />
                             </TabsContent>
 
                         </div>

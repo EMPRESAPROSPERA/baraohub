@@ -225,7 +225,6 @@ export const WhatsAppIntegrationConfig = () => {
     instance_name: '',
     instance_key: '',
     instance_id: '',
-    instance_id: '',
     status: 'disconnected' as 'connected' | 'disconnected',
   });
 
@@ -2255,7 +2254,6 @@ export const WhatsAppIntegrationConfig = () => {
                   setFilterStatus={setContactFilterStatus}
                   searchTerm={contactSearchTerm}
                   setSearchTerm={setContactSearchTerm}
-                  contactsData={contactsData}
                   onViewDetails={handleViewContactDetails}
                 />
               </TabsContent>

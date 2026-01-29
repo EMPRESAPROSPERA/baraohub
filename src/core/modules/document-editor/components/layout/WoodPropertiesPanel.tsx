@@ -40,8 +40,8 @@ export const WoodPropertiesPanel: React.FC<WoodPropertiesPanelProps> = ({ editor
     const isDoc = activePanel === 'wood-doc';
     const attrs = isDoc ? (editor.state.doc.attrs || {}) : getAttributes();
 
-    const handleDocUpdate = (key: string, val: any) => {
-        const newLayout = { ...(attrs.layout || {}), [key]: val };
+    const handleDocUpdate = (newAttrs: any) => {
+        const newLayout = { ...(attrs.layout || {}), ...newAttrs };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);
             return true;
@@ -122,7 +122,7 @@ export const WoodPropertiesPanel: React.FC<WoodPropertiesPanelProps> = ({ editor
                                 <div className="space-y-1">
                                     {(isDoc || activePanel === 'wood-module' || activePanel.startsWith('wood-') || activePanel === 'wood-column') && (
                                         <WoodTypographyControl 
-                                            attrs={attrs} 
+                                            attributes={attrs} 
                                             updateAttributes={isDoc ? handleDocUpdate : updateAttributes} 
                                         />
                                     )}

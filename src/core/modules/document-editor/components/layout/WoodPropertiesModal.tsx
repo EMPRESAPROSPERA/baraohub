@@ -108,8 +108,8 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
     const attrs = activePanel === 'wood-doc' ? (editor.state.doc.attrs || {}) : getAttributes();
     const isDoc = activePanel === 'wood-doc';
 
-    const handleDocUpdate = (key: string, val: any) => {
-        const newLayout = { ...(attrs.layout || {}), [key]: val };
+    const handleDocUpdate = (newAttrs: any) => {
+        const newLayout = { ...(attrs.layout || {}), ...newAttrs };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);
             return true;
@@ -191,7 +191,7 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
                                          {/* Typography */}
                                          {(isDoc || activePanel === 'wood-module' || activePanel.startsWith('wood-') || activePanel === 'wood-column') && (
                                              <WoodTypographyControl 
-                                                attrs={attrs} 
+                                                attributes={attrs} 
                                                 updateAttributes={isDoc ? handleDocUpdate : updateAttributes} 
                                              />
                                          )}
