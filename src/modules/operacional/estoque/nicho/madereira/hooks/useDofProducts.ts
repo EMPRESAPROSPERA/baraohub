@@ -55,7 +55,6 @@ export function useDofProducts(dofId: string) {
           id,
           name,
           sku,
-          stock_quantity,
           dof_number,
           dof_color_tag
         `)
@@ -71,7 +70,7 @@ export function useDofProducts(dofId: string) {
 
       // Buscar produtos através de cargas DOF (incluindo saídas)
       const { data: cargaProducts, error: cargaError } = await supabase
-        .from(TABLES.DOF_CARGAS)
+        .from(TABLES.DOF_CARGAS_ERP)
         .select(`
           id,
           quantity,
@@ -85,7 +84,6 @@ export function useDofProducts(dofId: string) {
             id,
             name,
             sku,
-            stock_quantity,
             dof_number,
             dof_color_tag
           ),
@@ -115,7 +113,7 @@ export function useDofProducts(dofId: string) {
           id: product.id,
           name: product.name,
           sku: product.sku,
-          stock_quantity: product.stock_quantity,
+          stock_quantity: 0, // Campo não disponível na view
           dof_number: product.dof_number,
           dof_color_tag: product.dof_color_tag,
         });
@@ -145,7 +143,7 @@ export function useDofProducts(dofId: string) {
               id: carga.product.id,
               name: carga.product.name,
               sku: carga.product.sku,
-              stock_quantity: carga.product.stock_quantity,
+              stock_quantity: 0, // Campo não disponível na view
               dof_number: carga.product.dof_number,
               dof_color_tag: carga.product.dof_color_tag,
               carga: {

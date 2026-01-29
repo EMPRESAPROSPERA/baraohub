@@ -52,7 +52,8 @@ import { createDofLoteSchema, type CreateDofLoteFormData } from "../../schemas/d
 import { COLOR_TAGS } from "../../types/dof.types";
 import { StockDistributionSection, type StockPieceDistribution } from "./StockDistributionSection";
 import { DofFileUploadInline } from "./DofFileUploadInline";
-import { useSpeciesCatalog } from "../../hooks/useSpeciesCatalog";
+import { useMadeirasParaDof } from "../../hooks/useMadeirasParaDof";
+import { useMadeirasWithProductCount } from "../../hooks/useMadeirasWithProductCount";
 import { useSuppliers } from "../../hooks/useSuppliers";
 
 interface CreateDofLoteDialogProps {
@@ -97,7 +98,8 @@ export function CreateDofLoteDialogRefactored({
   const unitPrice = form.watch("unit_price");
 
   // Hooks de dados com companyId
-  const { data: species = [] } = useSpeciesCatalog(companyId);
+  const { data: species = [] } = useMadeirasParaDof();
+  const { data: productCounts } = useMadeirasWithProductCount();
   const { data: suppliers = [] } = useSuppliers(companyId);
   const createMutation = useCreateDofLote(companyId);
 
@@ -175,7 +177,7 @@ export function CreateDofLoteDialogRefactored({
 
                 <div className="flex-1 overflow-hidden">
                   <ScrollArea className="h-full pr-4 custom-scrollbar">
-                    <TabsContent value="infogerais" className="space-y-6 mt-0 pb-6">
+                  <TabsContent value="infogerais" className="space-y-6 mt-0 pb-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FormField
                           control={form.control}
@@ -231,30 +233,61 @@ export function CreateDofLoteDialogRefactored({
                           )}
                         />
 
-                        <FormField
-                          control={form.control}
-                          name="species_id"
-                          render={({ field }) => (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <FormField
+                              control={form.control}
+                              name="species_id"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="font-semibold text-sm">Espécie (Madeira)</FormLabel>
+                                  <Select onValueChange={field.onChange} value={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger>
+                                        <SelectValue placeholder="Selecione a espécie" />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      {species.map((s) => {
+                                        const count = productCounts?.get(s.id) || 0;
+                                        return (
+                                          <SelectItem key={s.id} value={s.id}>
+                                            <div className="flex items-center justify-between w-full gap-4">
+                                              <div className="flex flex-col">
+                                                <span className="uppercase font-medium text-xs">{s.nome_popular || "Sem nome"}</span>
+                                                {s.nome_cientifico && (
+                                                  <span className="text-muted-foreground text-[10px] italic">
+                                                    {s.nome_cientifico}
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <Badge variant="secondary" className="text-[9px] h-4 px-1 leading-none shrink-0">
+                                                {count} {count === 1 ? 'prod' : 'prods'}
+                                              </Badge>
+                                            </div>
+                                          </SelectItem>
+                                        );
+                                      })}
+                                    </SelectContent>
+                                  </Select>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+
                             <FormItem>
-                              <FormLabel className="font-semibold text-sm">Espécie (Madeira)</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Selecione a espécie" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {species.map((s) => (
-                                    <SelectItem key={s.id} value={s.id}>
-                                      {s.popular_name || "Sem nome"}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
+                              <FormLabel className="font-semibold text-sm">Nome Científico</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  readOnly 
+                                  className="bg-muted italic text-muted-foreground"
+                                  value={species.find(s => s.id === speciesId)?.nome_cientifico || "Selecione uma espécie"}
+                                />
+                              </FormControl>
+                              <FormDescription className="text-[10px]">
+                                Carregado automaticamente após selecionar a espécie
+                              </FormDescription>
                             </FormItem>
-                          )}
-                        />
+                        </div>
 
                         <FormField
                           control={form.control}

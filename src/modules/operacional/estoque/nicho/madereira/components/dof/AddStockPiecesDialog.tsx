@@ -127,8 +127,8 @@ export function AddStockPiecesDialog({ lote, open, onOpenChange }: AddStockPiece
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-5xl max-h-[95vh] flex flex-col p-0 overflow-hidden">
+        <DialogHeader className="p-6 pb-0">
           <DialogTitle className="flex items-center gap-3">
             <div
               className="w-8 h-8 rounded-full border-2"
@@ -144,9 +144,10 @@ export function AddStockPiecesDialog({ lote, open, onOpenChange }: AddStockPiece
           <DialogDescription>
             Adicione as peças cortadas deste lote DOF ao estoque de produtos
           </DialogDescription>
-        </DialogHeader>
+          </DialogHeader>
 
-        <div className="space-y-6">
+        <ScrollArea className="flex-1 px-6 pb-6 mt-6">
+          <div className="space-y-6 pr-4">
           {/* Seletor de Produto */}
           <div className="space-y-2">
             <Label htmlFor="product">Produto Destino *</Label>
@@ -335,7 +336,7 @@ export function AddStockPiecesDialog({ lote, open, onOpenChange }: AddStockPiece
               {addPieces.isPending ? 'Lançando...' : 'Confirmar Lançamento'}
             </Button>
           </div>
-        </div>
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   );
