@@ -73,14 +73,14 @@ const IndicadoresPage = lazy(() => import("@/modules/gestao/indicadores").then(m
 const WikiHomePage = lazy(() => import("@/core/modules/documentation/pages/WikiHomePage"));
 const WikiDocumentPage = lazy(() => import("@/core/modules/documentation/pages/WikiDocumentPage"));
 const PDFTemplateDesignerCore = lazy(() => import("@/core/modules/pdf-designer/components/PDFTemplateDesigner").then(m => ({ default: m.PDFTemplateDesigner })));
-const VisualBuilderPOC = lazy(() => import("@/pages/lab/builder-poc"));
-const VisualBuilderV1 = lazy(() => import("@/pages/lab/builder-v1"));
+// const VisualBuilderPOC = lazy(() => import("@/pages/lab/builder-poc"));
+// const VisualBuilderV1 = lazy(() => import("@/pages/lab/builder-v1"));
 const SmartDocumentEditorPage = lazy(() => import("@/core/modules/document-editor/SmartDocumentEditor").then(m => ({ default: m.SmartDocumentEditor })));
-const DiviTest = lazy(() => import("@/pages/lab/divi-test"));
+// const DiviTest = lazy(() => import("@/pages/lab/divi-test"));
 
 // Loading component
 const PageLoader = () => (
-  <div className="min-h-screen bg-background p-6 space-y-4">
+   <div className="min-h-screen bg-background p-6 space-y-4">
     <Skeleton className="h-12 w-64" />
     <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
       <Skeleton className="h-32" />
@@ -422,9 +422,9 @@ const App = () => {
                     } />
                     
                     {/* 🎯 Lab / POC Routes */}
-                    <Route path="/lab/builder-poc" element={<VisualBuilderPOC />} />
-                    <Route path="/lab/builder-v1" element={<VisualBuilderV1 />} />
-                    <Route path="/lab/divi-test" element={<DiviTest />} />
+                    {/* <Route path="/lab/builder-poc" element={<VisualBuilderPOC />} /> */}
+                    {/* <Route path="/lab/builder-v1" element={<VisualBuilderV1 />} /> */}
+                    {/* <Route path="/lab/divi-test" element={<DiviTest />} /> */}
 
                     {/* 🎯 Rotas Dinâmicas dos Módulos */}
                     {dynamicRoutes}

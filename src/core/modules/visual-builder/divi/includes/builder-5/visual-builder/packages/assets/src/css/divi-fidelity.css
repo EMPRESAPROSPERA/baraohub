@@ -1,0 +1,276 @@
+/*
+* Divi 5 Fidelity Layer
+* Imports authentic Divi Core, Divi 5 Build, Theme CSS, and Builder styles
+*/
+
+/* 
+ * 1. Divi Core Foundation (Base Layer)
+ * Contains fundamental variables, fonts, and UI components
+ */
+@import '../imported/admin-core.css';
+
+/* 
+ * 2. Divi 5 Build Assets (Official Layer)
+ */
+@import '../imported/root.css';
+@import '../imported/app-ui.css';
+@import '../imported/field-library.css';
+@import '../imported/module-library.css';
+@import '../imported/modal.css';
+@import '../imported/modal-library.css';
+@import '../imported/module.css';
+@import '../imported/visual-builder.css';
+@import '../imported/draggable.css';
+@import '../imported/tooltip.css';
+@import '../imported/right-click-options.css';
+
+@import '../imported/history.css'; /* Added */
+@import '../imported/icon-library.css'; /* Added */
+@import '../imported/object-renderer.css'; /* Added */
+@import '../imported/visual-builder-loader.css'; /* Added */
+@import '../imported/shortcode-module.css'; /* Added */
+
+/* 
+ * 3. Divi Builder Styles (Legacy & Specifics)
+ */
+@import '../imported/divi-builder-styles.css'; /* Core Builder Style Bundle */
+/* 
+ * 4. Theme CSS (Editor & Customizer Styles)
+ * May affect content rendering within the Visual Builder
+ */
+@import '../imported/theme-style.css'; /* Main Theme Styles */
+
+/* 
+ * 5. Custom Fidelity Assets
+ * Font Awesome & ETmodules for Icons + Inter Font
+ * MUST come after imports in standard CSS, but practically strict CSS requires imports first.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap');
+
+body {
+    -webkit-font-smoothing: antialiased;
+    font-family: 'Open Sans', sans-serif;
+}
+
+/* Sidebar Fixes */
+.et-core-control-group-title {
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    letter-spacing: 0.5px;
+}
+
+/* Button Fixes */
+.et_pb_button {
+    box-sizing: border-box;
+    font-family: 'Open Sans', sans-serif;
+}
+
+/* Modal Z-Index Fix */
+.et-vb-modal-wrapper {
+    z-index: 999999 !important;
+}
+
+@font-face {
+    font-family: 'Font Awesome 5 Free';
+    font-style: normal;
+    font-weight: 900;
+@font-face {
+    font-family: 'Font Awesome 5 Free';
+    font-style: normal;
+    font-weight: 900;
+    /* Pointing to local divi-modules.ttf as fallback/replacement since full FA suite isn't here yet */
+    src: url('../fonts/divi-modules.ttf') format('truetype');
+}
+
+@font-face {
+	font-family: 'ETmodules';
+	src: url('../fonts/divi-modules.ttf') format('truetype'),
+         url('../fonts/divi-modules.woff') format('woff');
+	font-weight: normal;
+	font-style: normal;
+}
+	font-weight: normal;
+	font-style: normal;
+}
+
+/* 
+ * 6. Compatibility & Local Overrides
+ */
+:root {
+  /* --- Legacy Divi Variables (Backwards Compatibility) --- */
+  /* These are used by existing components in DiviBuilder/styles/module.css */
+  --divi-section-color: #326bff;       /* Visual Builder Blue */
+  --divi-section-hover: #1959ff;
+  --divi-section-bg: rgba(50, 107, 255, 0.1);
+
+  --divi-specialty-section-color: #ff9232; /* Visual Builder Orange */
+  --divi-specialty-section-bg: rgba(255, 146, 50, 0.1);
+
+  --divi-fullwidth-section-color: #7432ff; /* Visual Builder Purple */
+  --divi-fullwidth-section-bg: rgba(116, 50, 255, 0.1);
+
+  --divi-row-color: #0acfa0;           /* Visual Builder Green */
+  --divi-row-hover: #0acfa0;
+  --divi-row-bg: rgba(10, 207, 160, 0.1);
+
+  --divi-module-color: #222c39;        /* Visual Builder Dark Grey */
+  --divi-module-hover: #354559;
+  --divi-module-bg: rgba(34, 44, 57, 0.1);
+  
+  --divi-ui-bg: #FFFFFF;
+  --divi-ui-border: #E1E5EB;
+  --divi-ui-text: #32373C;
+  --divi-ui-text-muted: #8A94A6;
+  --divi-ui-accent: #6C2EB9; 
+
+  /* --- Dimensions --- */
+  --divi-sidebar-width: 300px;
+  --divi-header-height: 48px;
+
+  /* --- Z-Indices --- */
+  --z-divi-canvas: 10;
+}
+
+/* Canvas & Workspace Fidelity */
+.et_fb_canvas {
+  background-color: #2e3642;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 50px;
+}
+
+#et-fb-preview-frame-container {
+  background-color: #ffffff;
+  box-shadow: 0 0 50px rgba(0,0,0,0.1);
+  min-width: 80%;
+  max-width: 1200px;
+  min-height: 80vh;
+}
+
+/* Section Adder Fidelity */
+.et-fb-add-section-container {
+  padding: 50px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.et-vb-add-module-wrap--section {
+  position: relative;
+  z-index: 10;
+  width: 100% !important;
+  left: 0 !important;
+  margin-left: 0 !important;
+  text-align: center !important;
+  padding: 0 !important;
+}
+
+.et-vb-add-module {
+  background-color: #326bff;
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 0;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  margin: 0 auto !important; /* Center the button within the wrapper */
+}
+
+.et-vb-add-module:hover {
+  transform: scale(1.1);
+  background-color: #2a5ae6;
+}
+
+.et-vb-icon--divi-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 
+ * 7. Application Shell Adjustments
+ * Minor adjustments to ensure the custom host environment matches the authentic shell
+ */
+
+#et-fb-app {
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: fixed;
+    top: 0;
+    left: 0;
+}
+
+.et-vb-app-frame-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background-color: #2e3642; /* Workspace gray */
+    transition: padding-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.et-vb-app-frame-wrapper--with-sidebar {
+    padding-right: 320px; /* Space for Settings Panel */
+}
+
+.et_fb_canvas {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 50px 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#et-fb-preview-frame-container {
+    background-color: #ffffff;
+    box-shadow: 0 0 50px rgba(0,0,0,0.3);
+    width: 100%;
+    max-width: 1200px;
+    min-height: 200px; /* Small when empty */
+    margin: 0 auto;
+    position: relative;
+    box-sizing: border-box;
+    display: block !important;
+}
+
+.et-fb-canvas-content {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Force the body class if it fails to apply via React */
+body.et-fb {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Ensure Page Bar Settings Button has high visibility (matches reference blue) */
+.et-vb-page-bar-button--page-settings {
+    background-color: #326bff !important; /* Authentic Blue */
+    color: #ffffff !important;
+}
+.et-vb-page-bar-button--page-settings:hover {
+    background-color: #2659d9 !important;
+}
+

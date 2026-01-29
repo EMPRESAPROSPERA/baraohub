@@ -1,0 +1,72 @@
+/* Divi 5 Toolbar Styles - Extracted from Official Demo */
+
+/* Module Options Container */
+.et-vb-module-options {
+  display: flex;
+  gap: 0;
+  align-items: center;
+}
+
+/* Module Options Button (Settings, Clone, Delete, etc) */
+.et-vb-module-options-button {
+  outline: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0);
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 8px;
+  box-sizing: border-box;
+  color: var(--dark-gray, #2b2b2b);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px !important;
+  cursor: pointer;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  transition: background-color 0.2s ease;
+}
+
+.et-vb-module-options-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.et-vb-module-options-button .label {
+  display: none; /* Labels hidden by default, shown on tooltip */
+}
+
+/* Icon Styling */
+.et-vb-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: top;
+}
+
+.et-vb-icon svg {
+  display: block;
+}
+
+.et-vb-icon svg path,
+.et-vb-icon svg *[fill]:not(.et-vb-svg-nofill) {
+  fill: var(--medium-gray, #8c8c8c);
+  transition: fill 0.2s ease;
+}
+
+.et-vb-module-options-button:hover .et-vb-icon svg path,
+.et-vb-module-options-button:hover .et-vb-icon svg *[fill]:not(.et-vb-svg-nofill) {
+  fill: var(--dark-gray, #2b2b2b);
+}
+
+/* Mousetrap (Clickable Area) */
+.et-vb-module-mousetrap {
+  display: inline-flex;
+  position: relative;
+}
+
+/* UI Library Styles */
+.et-vb-ui {
+  user-select: none;
+}

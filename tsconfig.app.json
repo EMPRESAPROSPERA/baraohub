@@ -29,5 +29,9 @@
     }
   },
   "include": ["src"],
-  "exclude": ["src/core/modules/visual-builder/divi"]
+  "exclude": [
+    "src/core/modules/visual-builder/divi",
+    "src/lib/divi",
+    "src/pages/lab"
+  ]
 }
