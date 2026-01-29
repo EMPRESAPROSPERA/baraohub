@@ -1,4 +1,4 @@
-
+ï»¿
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
@@ -39,7 +39,8 @@ import { ptBR } from "date-fns/locale";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
-import { DEFAULT_COLUMNS, ColumnConfig } from "@/modules/operacional/estoque/nicho/madereira/components/CatalogSettings";
+import { FULL_CATALOG_COLUMNS as DEFAULT_COLUMNS } from "@/modules/operacional/catalogo/nicho/madereira/constants/column-defaults";
+import { ModuleColumnConfig as ColumnConfig } from "@/core/ui/Layout/module-ui";
 import { getQuoteSettings, generatePreviewQuotePDF } from "./WoodQuotationN8NService";
 
 interface QuoteForm {
@@ -312,7 +313,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
               });
             
             if (seqError) {
-              console.error('Erro ao gerar sequência:', seqError);
+              console.error('Erro ao gerar sequï¿½ncia:', seqError);
               return;
             }
 
@@ -436,7 +437,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryFn: async () => {
       if (!userCompany) return [];
       const { data, error } = await supabase
-        // .schema('mod_finance') // REMOVIDO: Views estão no schema public
+        // .schema('mod_finance') // REMOVIDO: Views estï¿½o no schema public
         .from('vw_mod_finance_payment_methods')
         .select('*')
         .eq('hub_company_id', userCompany)
@@ -452,7 +453,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryFn: async () => {
       if (!userCompany) return [];
       const { data, error } = await supabase
-        // .schema('mod_finance') // REMOVIDO: Views estão no schema public
+        // .schema('mod_finance') // REMOVIDO: Views estï¿½o no schema public
         .from('vw_mod_finance_payment_rules')
         .select('*')
         .eq('hub_company_id', userCompany);
@@ -467,7 +468,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryFn: async () => {
         if (!userCompany) return [];
         const { data, error } = await supabase
-          // .schema('mod_finance') // REMOVIDO: Views estão no schema public
+          // .schema('mod_finance') // REMOVIDO: Views estï¿½o no schema public
           .from('vw_mod_finance_payment_configurations')
           .select('*')
           .eq('hub_company_id', userCompany)
@@ -834,7 +835,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       localStorage.removeItem(DRAFT_KEY);
       setShowResumeAlert(false);
       resetFormToDefaults();
-      toast({ title: "Rascunho descartado", description: "Iniciado novo orçamento." }); // Optional feedback
+      toast({ title: "Rascunho descartado", description: "Iniciado novo orï¿½amento." }); // Optional feedback
   };
 
   const handleCancel = () => {
@@ -1062,7 +1063,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
   const createQuoteMutation = useMutation({
     mutationFn: async (targetStatus: string = 'pending') => {
-      if (!userCompany) throw new Error("Empresa não identificada");
+      if (!userCompany) throw new Error("Empresa nï¿½o identificada");
       
       const { data: dbCompany, error: companyError } = await supabase
           .from('vw_core_hub_companies')
@@ -1076,7 +1077,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       }
       
       if (!dbCompany) {
-           throw new Error("Não foi possível carregar as informações da empresa. Verifique as configurações.");
+           throw new Error("Nï¿½o foi possï¿½vel carregar as informaï¿½ï¿½es da empresa. Verifique as configuraï¿½ï¿½es.");
       }
 
       if (!items.length) throw new Error("Adicione itens");
@@ -1121,7 +1122,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
       } else {
         // Fallback CREATE (should rarely happen if reservation works)
-        // Gerar número sequencial
+        // Gerar nï¿½mero sequencial
         const { data: documentNumber, error: seqError } = await supabase
           .rpc('get_next_sequence_value', {
             p_company_id: userCompany,
@@ -1206,7 +1207,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         // --- AUTOMATED CRM INTEGRATION ---
         try {
             if (!companyScopeData?.companyId) {
-                throw new Error("ID da empresa não disponível no contexto.");
+                throw new Error("ID da empresa nï¿½o disponï¿½vel no contexto.");
             }
             console.log("?? Auto-syncing with CRM...");
             const totalValue = items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0);
@@ -1215,7 +1216,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 hub_company_id: userCompany,
                 company_id: userCompany,
                 title: currentCustomer?.name || quotationForm.customer_name,
-                description: `Orçamento #${docNumber} gerado automaticamente via Módulo de Vendas. \nNota: ${quotationForm.notes || ''}`,
+                description: `Orï¿½amento #${docNumber} gerado automaticamente via Mï¿½dulo de Vendas. \nNota: ${quotationForm.notes || ''}`,
                 stage: "proposta", // TODO: Verify if this needs to be a Stage ID
                 value: totalValue,
                 client_data: {
@@ -1237,8 +1238,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         onOpenChange(false);
   
         toast({ 
-            title: "Orçamento salvo!", 
-            description: `Orçamento #${docNumber} criado e enviado ao CRM. Gerando PDF...`, 
+            title: "Orï¿½amento salvo!", 
+            description: `Orï¿½amento #${docNumber} criado e enviado ao CRM. Gerando PDF...`, 
             duration: 4000 
         });
 
@@ -1433,14 +1434,14 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 console.error("? Erro ao gerar PDF final:", error);
                 toast({ 
                     title: "Erro no PDF", 
-                    description: `Orçamento salvo, mas falha ao gerar o arquivo final: ${error.message || 'Erro desconhecido'}. Verifique as configurações N8N.`, 
+                    description: `Orï¿½amento salvo, mas falha ao gerar o arquivo final: ${error.message || 'Erro desconhecido'}. Verifique as configuraï¿½ï¿½es N8N.`, 
                     variant: "destructive" 
                 });
             }
         }
       },
       onError: (error: any) => {
-        toast({ title: "Erro ao criar orçamento", description: error.message, variant: "destructive" });
+        toast({ title: "Erro ao criar orï¿½amento", description: error.message, variant: "destructive" });
       }
   });
 
@@ -1455,7 +1456,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
       setShowValidation(true);
-      toast({ title: "Preencha os campos obrigatórios", variant: "destructive" });
+      toast({ title: "Preencha os campos obrigatï¿½rios", variant: "destructive" });
       return;
     }
 
@@ -1561,7 +1562,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 Etapa {currentStep} de {totalSteps}: {
                     currentStep === 1 ? 'Cliente' :
                     currentStep === 2 ? 'Itens' :
-                    currentStep === 3 ? 'Pagamento' : 'Revisão'
+                    currentStep === 3 ? 'Pagamento' : 'Revisï¿½o'
                 }
            </span>
       </div>
@@ -1597,7 +1598,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                      {/* No Visible Tabs List - Controlled via Internal Buttons */}
                      <div className="hidden">
                         <TabsList>
-                            <TabsTrigger value="catalog">Catálogo</TabsTrigger>
+                            <TabsTrigger value="catalog">Catï¿½logo</TabsTrigger>
                             <TabsTrigger value="manual">Manual</TabsTrigger>
                         </TabsList>
                      </div>
@@ -1608,7 +1609,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                           <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10">
                               <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
                                   <Package className="h-4 w-4" /> 
-                                  Catálogo
+                                  Catï¿½logo
                               </h3>
                               <div className="flex items-center gap-2">
                                   {enableCustomItems && (
@@ -1646,7 +1647,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                         size="icon" 
                                         className="h-9 w-9 shrink-0"
                                         onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-                                        title="Filtros Avançados"
+                                        title="Filtros Avanï¿½ados"
                                     >
                                         <Filter className="h-4 w-4" />
                                     </Button>
@@ -1722,7 +1723,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                              {isLoadingProducts && visibleProducts.length === 0 ? (
                                  <div className="flex flex-col items-center justify-center py-10 text-muted-foreground gap-2">
                                      <Loader2 className="h-6 w-6 animate-spin" />
-                                     <span className="text-xs">Carregando catálogo...</span>
+                                     <span className="text-xs">Carregando catï¿½logo...</span>
                                  </div>
                              ) : visibleProducts.length === 0 ? (
                                  <div className="flex flex-col items-center justify-center py-10 text-muted-foreground gap-2">
@@ -1867,7 +1868,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
                                 <div className="grid grid-cols-2 gap-3">
                                    <div className="space-y-1">
-                                       <Label className="text-xs font-bold text-muted-foreground uppercase">Preço Unit. *</Label>
+                                       <Label className="text-xs font-bold text-muted-foreground uppercase">Preï¿½o Unit. *</Label>
                                        <div className="relative">
                                            <span className="absolute left-2 top-1.5 text-xs font-bold text-muted-foreground">R$</span>
                                             <Input 
@@ -1892,8 +1893,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                 <SelectItem value="un">Unidade</SelectItem>
                                                 <SelectItem value="cj">Conjunto</SelectItem>
                                                 <SelectItem value="m">Metro</SelectItem>
-                                                <SelectItem value="m2">m²</SelectItem>
-                                                <SelectItem value="m3">m³</SelectItem>
+                                                <SelectItem value="m2">mï¿½</SelectItem>
+                                                <SelectItem value="m3">mï¿½</SelectItem>
                                                 <SelectItem value="kg">Kg</SelectItem>
                                                 <SelectItem value="lt">Litro</SelectItem>
                                             </SelectContent>
@@ -1902,7 +1903,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label className="text-xs font-bold text-muted-foreground uppercase">Detalhes / Descrição</Label>
+                                    <Label className="text-xs font-bold text-muted-foreground uppercase">Detalhes / Descriï¿½ï¿½o</Label>
                                     <Input 
                                         className="h-8 text-xs"
                                         placeholder="Cor, marca, modelo, etc..."
@@ -1915,14 +1916,14 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                     <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800 rounded-md p-3">
                                         <div className="flex items-center gap-2 mb-2">
                                             <div className="h-1.5 w-1.5 rounded-full bg-blue-500"></div>
-                                            <span className="text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">Opcionais de Móveis</span>
+                                            <span className="text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">Opcionais de Mï¿½veis</span>
                                         </div>
                                         <div className="grid grid-cols-1 gap-2">
                                             {/* Wood Properties Optional */}
                                             <div className="grid grid-cols-2 gap-2">
                                                 <Input 
                                                     className="h-7 text-[10px] bg-background" 
-                                                    placeholder="Essência (Opcional)" 
+                                                    placeholder="Essï¿½ncia (Opcional)" 
                                                     value={currentItem.essence || ""}
                                                     onChange={(e) => setCurrentItem(prev => ({ ...prev, essence: e.target.value }))}
                                                 />
@@ -1995,7 +1996,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     <div className="py-2 px-4 border-b bg-muted/40 flex justify-between items-center h-10 shadow-sm shrink-0">
                     <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
                         <List className="h-4 w-4" /> 
-                        {activeTab === 'manual' || currentItem.is_custom_manual ? "Revisão do Item Manual" : "Adicionar Item ao Orçamento"}
+                        {activeTab === 'manual' || currentItem.is_custom_manual ? "Revisï¿½o do Item Manual" : "Adicionar Item ao Orï¿½amento"}
                     </h3>
                     {(selectedProductId || currentItem.is_custom_manual) && (
                          <Button 
@@ -2026,7 +2027,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                              }}
                              className="h-6 text-xs bg-muted/50 hover:bg-muted text-muted-foreground border-transparent hover:border-border/50 rounded-md px-3"
                          >
-                             Limpar Seleção
+                             Limpar Seleï¿½ï¿½o
                          </Button>
                     )}
                 </div>
@@ -2036,7 +2037,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     {(!selectedProductId && !currentItem.productName) ? (
                         <div className="flex flex-col items-center justify-center flex-1 gap-1.5 text-muted-foreground/40 py-2">
                             <Package className="h-6 w-6 stroke-[1.5]" />
-                            <p className="font-bold text-[10px] uppercase tracking-widest">Aguardando Seleção</p>
+                            <p className="font-bold text-[10px] uppercase tracking-widest">Aguardando Seleï¿½ï¿½o</p>
                         </div>
                     ) : (
                          <div className="w-full space-y-2 animate-in fade-in duration-300">
@@ -2071,9 +2072,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                         {(!isProductDetailsOpen && currentItem.unit) && (
                                              <div className="text-[10px] text-muted-foreground truncate flex gap-2">
                                                 <span>{currentItem.code}</span>
-                                                <span>•</span>
+                                                <span>ï¿½</span>
                                                 <span className="font-bold text-foreground/80">{formatQuantity(currentItem.quantity, currentItem.unit)} {currentItem.unit || 'un'}</span>
-                                                <span>•</span>
+                                                <span>ï¿½</span>
                                                 <span>{formatCurrency(currentItem.price)}</span>
                                              </div>
                                         )}
@@ -2165,13 +2166,13 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                             {/* Column 1: Attributes & Details */}
                                             <div className="space-y-1.5">
                                                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                                                    <Info className="h-2.5 w-2.5" /> Especificações
+                                                    <Info className="h-2.5 w-2.5" /> Especificaï¿½ï¿½es
                                                  </div>
 
                                                  {/* Manual Description */}
                                                  {currentItem.is_custom_manual && (
                                                     <div className="p-2 bg-background border rounded-md text-[10px] italic text-muted-foreground leading-tight">
-                                                        {currentItem.description_manual || "Sem descrição."}
+                                                        {currentItem.description_manual || "Sem descriï¿½ï¿½o."}
                                                     </div>
                                                  )}
 
@@ -2179,7 +2180,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                  {(!currentItem.is_custom_manual && (currentItem.essence || currentItem.categoryName?.toLowerCase().includes('madeira'))) && (
                                                     <div className="grid grid-cols-2 gap-1.5">
                                                         <div className="bg-background p-1.5 rounded border space-y-0.5">
-                                                            <span className="text-[9px] text-muted-foreground block uppercase">Essência</span>
+                                                            <span className="text-[9px] text-muted-foreground block uppercase">Essï¿½ncia</span>
                                                             <span className="text-[10px] font-medium block truncate" title={currentItem.essence}>{currentItem.essence || "-"}</span>
                                                         </div>
                                                         <div className="bg-background p-1.5 rounded border space-y-0.5">
@@ -2206,7 +2207,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                     <div className="space-y-1.5">
                                                         {(currentItem.furniture_dimensions || currentItem.width || currentItem.height || currentItem.length) && (
                                                             <div className="bg-background p-1.5 rounded border flex items-center justify-between">
-                                                                <span className="text-[9px] text-muted-foreground uppercase flex items-center gap-1"><Ruler className="h-2.5 w-2.5"/> Dimensões</span>
+                                                                <span className="text-[9px] text-muted-foreground uppercase flex items-center gap-1"><Ruler className="h-2.5 w-2.5"/> Dimensï¿½es</span>
                                                                 <span className="text-[10px] font-medium">
                                                                     {currentItem.furniture_dimensions || `${currentItem.width || '?'}x${currentItem.height || '?'}x${currentItem.length || '?'}`}
                                                                 </span>
@@ -2220,7 +2221,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                         )}
                                                          {currentItem.furniture_accessories && (
                                                             <div className="bg-background p-1.5 rounded border space-y-0.5">
-                                                                <span className="text-[9px] text-muted-foreground block uppercase text-left">Acessórios</span>
+                                                                <span className="text-[9px] text-muted-foreground block uppercase text-left">Acessï¿½rios</span>
                                                                 <span className="text-[10px] font-medium block text-left truncate">{currentItem.furniture_accessories}</span>
                                                             </div>
                                                         )}
@@ -2231,7 +2232,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                             {/* Column 2: Configuration */}
                                             <div className="space-y-1.5">
                                                 <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                                                    <Edit2 className="h-2.5 w-2.5" /> Configuração
+                                                    <Edit2 className="h-2.5 w-2.5" /> Configuraï¿½ï¿½o
                                                  </div>
 
                                                 <div className="bg-background rounded-md border p-2 space-y-2 h-full flex flex-col justify-center">
@@ -2291,7 +2292,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                                                 quantity: currentItem.quantity,
                                                                                 width: typeof currentItem.width === 'string' ? parseFloat(currentItem.width) : currentItem.width || 0,
                                                                                 height: typeof currentItem.height === 'string' ? parseFloat(currentItem.height) : currentItem.height || 0
-                                                                            }).toFixed(3)} m³
+                                                                            }).toFixed(3)} mï¿½
                                                                         </span>
                                                                     </div>
                                                                 )}
@@ -2321,7 +2322,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 <div className="flex-1 overflow-hidden flex flex-col min-h-0 bg-background relative transition-all duration-300">
                     <div className="py-2 px-3 border-b bg-muted/20 flex justify-between items-center h-8 flex-shrink-0">
                         <h3 className="font-semibold text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                             <List className="h-3 w-3" /> Itens do Orçamento ({items.length})
+                             <List className="h-3 w-3" /> Itens do Orï¿½amento ({items.length})
                         </h3>
                     </div>
                     <div className="flex-1 overflow-y-auto p-0">
@@ -2411,7 +2412,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     <Info className="h-5 w-5 mr-2 text-primary" /> Detalhes do Pagamento
                 </h3>
                 <div className="space-y-2">
-                    <Label className={showValidation && validationErrors.paymentTerms ? "text-destructive" : ""}>Condições de Pagamento *</Label>
+                    <Label className={showValidation && validationErrors.paymentTerms ? "text-destructive" : ""}>Condiï¿½ï¿½es de Pagamento *</Label>
                     <PaymentTermsSelect
                         value={quotationForm.payment_terms}
                         onValueChange={(value) => {
@@ -2435,18 +2436,18 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 </div>
                 
                 <div className="space-y-2">
-                    <Label>Observações Gerais</Label>
+                    <Label>Observaï¿½ï¿½es Gerais</Label>
                     <Input
                         value={quotationForm.notes}
                         onChange={(e) => setQuotationForm({ ...quotationForm, notes: e.target.value })}
-                        placeholder="Ex: Entrega no período da manhã..."
+                        placeholder="Ex: Entrega no perï¿½odo da manhï¿½..."
                         className="h-20" // Should be Textarea ideally but Input works for now
                     />
                 </div>
             </div>
 
             <div className="space-y-4 bg-muted/30 p-6 rounded-lg border">
-                 <h3 className="font-semibold text-lg">Resumo do Orçamento</h3>
+                 <h3 className="font-semibold text-lg">Resumo do Orï¿½amento</h3>
                  
                  <div className="space-y-3 pt-2">
                     <div className="flex justify-between text-sm">
@@ -2502,8 +2503,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         const total = items.reduce((acc, item) => acc + item.total, 0);
         
         if (!userCompany) {
-            console.error("? empresa não identificada no contexto (userCompany vazio).");
-            throw new Error("Empresa não identificada. Recarregue a página.");
+            console.error("? empresa nï¿½o identificada no contexto (userCompany vazio).");
+            throw new Error("Empresa nï¿½o identificada. Recarregue a pï¿½gina.");
         }
 
         const { data: dbCompany, error: companyError } = await supabase
@@ -2518,8 +2519,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         }
 
         if (!dbCompany) {
-             console.error("? Empresa não encontrada (ID válido mas sem registro).");
-             throw new Error("Registro da empresa não encontrado.");
+             console.error("? Empresa nï¿½o encontrada (ID vï¿½lido mas sem registro).");
+             throw new Error("Registro da empresa nï¿½o encontrado.");
         }
 
         // Helper to format currency
@@ -2617,7 +2618,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         };
 
         // toast({ 
-        //     title: "Gerando Pré-visualização...", 
+        //     title: "Gerando Prï¿½-visualizaï¿½ï¿½o...", 
         //     description: "Aguarde enquanto geramos o PDF de rascunho.", 
         //     duration: 3000 
         // });
@@ -2664,8 +2665,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     } catch (error) {
         console.error("Erro ao gerar preview:", error);
         toast({ 
-            title: "Erro na Pré-visualização", 
-            description: "Não foi possível gerar o PDF. Verifique o console.", 
+            title: "Erro na Prï¿½-visualizaï¿½ï¿½o", 
+            description: "Nï¿½o foi possï¿½vel gerar o PDF. Verifique o console.", 
             variant: "destructive" 
         });
         // Go back to previous step on error so user can retry
@@ -2680,8 +2681,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       <div className="flex flex-col h-full bg-slate-50 dark:bg-background/50">
           <div className="bg-white dark:bg-muted/10 p-4 border-b flex justify-between items-center shadow-sm z-10">
               <div>
-                  <h3 className="font-semibold text-lg">Pré-visualização do PDF</h3>
-                  <p className="text-sm text-muted-foreground">Verifique se todos os dados estão corretos antes de finalizar.</p>
+                  <h3 className="font-semibold text-lg">Prï¿½-visualizaï¿½ï¿½o do PDF</h3>
+                  <p className="text-sm text-muted-foreground">Verifique se todos os dados estï¿½o corretos antes de finalizar.</p>
               </div>
           </div>
           <div className="flex-1 w-full h-full p-4 overflow-hidden relative">
@@ -2689,7 +2690,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                   <div className="flex items-center justify-center h-full">
                       <div className="flex flex-col items-center gap-4 text-muted-foreground">
                         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                        <p>Gerando PDF de pré- visualização...</p>
+                        <p>Gerando PDF de prï¿½- visualizaï¿½ï¿½o...</p>
                       </div>
                   </div>
               ) : previewUrl ? (
@@ -2701,7 +2702,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
               ) : (
                   <div className="flex items-center justify-center h-full">
                       <div className="flex flex-col items-center gap-4 text-muted-foreground">
-                        <p>Nenhuma pré-visualização disponível.</p>
+                        <p>Nenhuma prï¿½-visualizaï¿½ï¿½o disponï¿½vel.</p>
                         <Button variant="outline" onClick={handlePreviewPDF}>Tentar Novamente</Button>
                       </div>
                   </div>
@@ -2720,7 +2721,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogDescription className="sr-only">
-          Formulário de criação e edição de orçamentos de madeira
+          Formulï¿½rio de criaï¿½ï¿½o e ediï¿½ï¿½o de orï¿½amentos de madeira
         </DialogDescription>
         
         {/* Draft Resume Alert Overlay */}
@@ -2730,7 +2731,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     <AlertTriangle className="h-5 w-5 text-primary" />
                     <AlertTitle className="ml-2 text-lg font-bold text-primary">Rascunho Encontrado</AlertTitle>
                     <AlertDescription className="mt-2 text-sm text-muted-foreground">
-                        Encontramos um orçamento em andamento que não foi finalizado. Deseja continuar de onde parou?
+                        Encontramos um orï¿½amento em andamento que nï¿½o foi finalizado. Deseja continuar de onde parou?
                     </AlertDescription>
                     <div className="flex gap-4 mt-6 justify-end">
                         <Button variant="outline" onClick={handleDiscardDraft} className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/20">
@@ -2757,7 +2758,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                      </div>
                      <div className="flex items-center gap-2">
                         <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-4">
-                            {quotationToEdit ? "Editar Orçamento" : "Novo Orçamento"} 
+                            {quotationToEdit ? "Editar Orï¿½amento" : "Novo Orï¿½amento"} 
 
                             {/* COMPACT STEPS IN TITLE AREA */}
                             <div className="hidden md:block opacity-80 scale-90 origin-left border-l pl-4 ml-2">
@@ -2806,7 +2807,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                             <Info className="h-3 w-3" />
                             {quotationToEdit 
                                 ? "Revise os dados abaixo." 
-                                : "Preencha o formulário para iniciar."}
+                                : "Preencha o formulï¿½rio para iniciar."}
                         </p>
                     )}
                 </div>
@@ -2815,7 +2816,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                 <div className="flex items-center gap-3 flex-shrink-0">
                     <div className="flex items-center gap-2 bg-background/50 px-2 py-1 rounded border border-border/40">
                         <span className="text-[10px] uppercase text-muted-foreground font-bold flex items-center gap-1">
-                            <CalendarIcon className="h-3 w-3" /> Válido:
+                            <CalendarIcon className="h-3 w-3" /> Vï¿½lido:
                         </span>
                         <DatePicker 
                             date={quotationForm.valid_until ? new Date(quotationForm.valid_until + 'T12:00:00') : undefined}
@@ -2909,7 +2910,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                  
                  {currentStep < 4 ? (
                      <Button onClick={nextStep} className="w-32 shadow-sm font-semibold">
-                        Próximo
+                        Prï¿½ximo
                      </Button>
                  ) : (currentStep === 4 && !isLoadingPreview) ? (
                      <Button 
@@ -2918,7 +2919,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         disabled={createQuoteMutation.isPending}
                     >
                         {createQuoteMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {quotationToEdit ? "Salvar Alterações" : "Concluir Orçamento"}
+                        {quotationToEdit ? "Salvar Alteraï¿½ï¿½es" : "Concluir Orï¿½amento"}
                      </Button>
                  ) : null}
             </div>
@@ -2928,13 +2929,13 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       <AlertDialog open={showResumeAlert}>
         <AlertDialogContent>
             <AlertDialogHeader>
-                <AlertDialogTitle>Recuperar Orçamento?</AlertDialogTitle>
+                <AlertDialogTitle>Recuperar Orï¿½amento?</AlertDialogTitle>
                 <AlertDialogDescription>
-                    Encontramos um orçamento que você estava preenchendo anteriormente. Deseja continuar de onde parou ou começar um novo?
+                    Encontramos um orï¿½amento que vocï¿½ estava preenchendo anteriormente. Deseja continuar de onde parou ou comeï¿½ar um novo?
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-                <AlertDialogCancel onClick={handleDiscardDraft}>Começar Novo</AlertDialogCancel>
+                <AlertDialogCancel onClick={handleDiscardDraft}>Comeï¿½ar Novo</AlertDialogCancel>
                 <AlertDialogAction onClick={handleResumeDraft}>Continuar Rascunho</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>

@@ -6,9 +6,12 @@ import { Badge } from "@/core/ui/library/badge";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ArrowUp, ArrowDown, RotateCw } from 'lucide-react';
-import { ModuleDataTable } from "@/core/ui/Layout/module-ui/ModuleDataTable";
+import { ArrowUp, ArrowDown, RotateCw, MoreVertical, Eye, ShieldAlert, Pencil, Trash2 } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
+import { Button } from "@/core/ui/library/button";
+import { ModuleDataTable, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
 import { STOCK_MOVEMENTS_COLUMNS } from "./StockMovementsColumns";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 interface StockMovementsTableProps {
   companyId: string;
@@ -54,6 +57,7 @@ export const StockMovementsTable = ({
   const [internalReferenceFilter, setInternalReferenceFilter] = useState('');
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const { isRealSuperAdmin } = useCompanyScope();
 
   const pageSize = externalPageSize ?? internalPageSize;
   const setPageSize = onPageSizeChange 
@@ -198,6 +202,17 @@ export const StockMovementsTable = ({
          return <span className="text-xs">{item.order_reference || '-'}</span>;
       case "user_id":
          return <span className="text-xs text-muted-foreground">{item.user_id ? item.user_id.substring(0, 8) + '...' : '-'}</span>;
+      case "actions":
+        const actions: ModuleAction[] = [
+          { id: 'view', onClick: (e) => { e.stopPropagation(); console.log('Visualizar', item.id); } },
+          { id: 'edit', onClick: (e) => { e.stopPropagation(); console.log('Editar', item.id); } },
+          { id: 'delete', onClick: (e) => { e.stopPropagation(); console.log('Excluir', item.id); } },
+          ...(isRealSuperAdmin ? [{
+            id: 'harddelete',
+            onClick: (e) => { e.stopPropagation(); console.log('Exclusão Total', item.id); }
+          }] : [])
+        ];
+        return <ModuleRowActions actions={actions} />;
       default:
         return null;
     }
@@ -212,6 +227,8 @@ export const StockMovementsTable = ({
       }
   };
 
+  const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
+
   return (
     <ModuleDataTable
         data={movements}
@@ -222,9 +239,14 @@ export const StockMovementsTable = ({
         pageSize={pageSize}
         totalCount={movementsResult.count}
         onPageChange={setPage}
+        onPageSizeChange={setPageSize}
         onSort={handleSort}
         sortColumn={sortColumn}
         sortDirection={sortDirection}
+        selection={{
+            selectedIds,
+            onSelectionChange: setSelectedIds
+        }}
         className="h-full border-0 rounded-none shadow-none"
     />
   );

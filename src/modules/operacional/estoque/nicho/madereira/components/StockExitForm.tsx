@@ -8,7 +8,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { AlertTriangle, ArrowDown, ScanLine } from 'lucide-react';
+import { AlertTriangle, ScanLine } from 'lucide-react';
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { format } from 'date-fns';
 import QRCodeScanner from './QRCodeScanner';
@@ -40,7 +40,6 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
     queryKey: ['products-for-exit', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        
         .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, stock_quantity, unit_of_measure')
         .eq('hub_company_id', companyId)
@@ -71,7 +70,6 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
       if (!user.user) throw new Error('Usuário não autenticado');
 
       // Preparar dados da movimentação
-      // Usar movement_type (padrão no sistema)
       const movementData: any = {
         product_id: formData.product_id,
         user_id: user.user.id,
@@ -94,7 +92,6 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
       }
 
       const { error } = await supabase
-        
         .from(TABLES.STOCK_MOVEMENTS)
         .insert([movementData]);
 
@@ -355,4 +352,3 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
       </div>
   );
 };
-

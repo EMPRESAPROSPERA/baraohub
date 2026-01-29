@@ -13,7 +13,9 @@ import {
   ModuleTabList, 
   ModuleTabTrigger, 
   ModuleSecondaryHeader, 
-  ModuleSecondaryTabTrigger
+  ModuleSecondaryTabTrigger,
+  ModuleTabsContent,
+  ModuleTableProvider
 } from "@/core/ui/Layout/module-ui";
 
 import { StockDashboard } from "../components/StockDashboard";
@@ -23,6 +25,8 @@ import { StockMovementsPage } from "../components/StockMovementsPage";
 import { WoodStockByLengthTable } from "../components/WoodStockByLengthTable";
 import { DofLotesPage } from "../components/dof/DofLotesPage";
 import { CreateDofLoteDialogRefactored } from "../components/dof/CreateDofLoteDialogRefactored";
+import { CreateStockEntryDialog } from "../components/CreateStockEntryDialog";
+import { CreateStockExitDialog } from "../components/CreateStockExitDialog";
 import { stockRepository } from "../repositories/StockRepository";
 
 import { Button } from "@/core/ui/library/button";
@@ -65,7 +69,8 @@ const Estoque = () => {
   });
 
   return (
-    <ModularLayout>
+    <ModuleTableProvider>
+      <ModularLayout>
       <ModuleContainer>
         <Tabs value={currentMainTab} className="flex flex-col flex-1 min-h-0 w-full">
           <ModuleHeader
@@ -110,18 +115,30 @@ const Estoque = () => {
               <ModuleSecondaryHeader
                 action={
                   <div className="flex gap-2">
-                    <Button
-                      onClick={() => setDofDialogOpen(true)}
-                      className="h-8 px-4 font-bold text-[11px] uppercase bg-blue-600 hover:bg-blue-700 text-white"
-                    >
-                      Novo DOF
-                    </Button>
-                    <Button
-                      onClick={() => setIsEntryFormOpen(true)}
-                      className="h-8 px-4 font-bold text-[11px] uppercase bg-green-600 hover:bg-green-700 text-white"
-                    >
-                      Entrada
-                    </Button>
+                    {currentStockTab === 'dof' && (
+                      <Button
+                        onClick={() => setDofDialogOpen(true)}
+                        className="h-8 px-4 font-bold text-[11px] uppercase bg-blue-600 hover:bg-blue-700 text-white gap-2"
+                      >
+                        <Plus className="h-3 w-3" /> Novo DOF
+                      </Button>
+                    )}
+                    {currentStockTab === 'entrada' && (
+                      <Button
+                        onClick={() => setIsEntryFormOpen(true)}
+                        className="h-8 px-4 font-bold text-[11px] uppercase bg-green-600 hover:bg-green-700 text-white gap-2"
+                      >
+                        <Plus className="h-3 w-3" /> Nova Entrada
+                      </Button>
+                    )}
+                    {currentStockTab === 'saida' && (
+                      <Button
+                        onClick={() => setIsExitFormOpen(true)}
+                        className="h-8 px-4 font-bold text-[11px] uppercase bg-red-600 hover:bg-red-700 text-white gap-2"
+                      >
+                        <Plus className="h-3 w-3" /> Nova Saída
+                      </Button>
+                    )}
                   </div>
                 }
               >
@@ -131,29 +148,25 @@ const Estoque = () => {
                 <ModuleSecondaryTabTrigger value="movimentacoes" onClick={() => navigate('/produtos/estoque/movimentacoes')}>Histórico</ModuleSecondaryTabTrigger>
               </ModuleSecondaryHeader>
 
-              <TabsContent value="dof" className="flex-1 overflow-y-auto mt-0">
+              <ModuleTabsContent value="dof">
                  <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
-              </TabsContent>
+              </ModuleTabsContent>
               
-              <TabsContent value="entrada" className="flex-1 overflow-y-auto mt-0">
+              <ModuleTabsContent value="entrada">
                   <StockEntryPage 
                     companyId={effectiveCompanyId || ''} 
-                    isFormOpen={isEntryFormOpen} 
-                    onFormOpenChange={setIsEntryFormOpen} 
                   />
-              </TabsContent>
+              </ModuleTabsContent>
 
-              <TabsContent value="saida" className="flex-1 overflow-y-auto mt-0">
+              <ModuleTabsContent value="saida">
                   <StockExitPage 
                     companyId={effectiveCompanyId || ''} 
-                    isFormOpen={isExitFormOpen} 
-                    onFormOpenChange={setIsExitFormOpen} 
                   />
-              </TabsContent>
+              </ModuleTabsContent>
 
-              <TabsContent value="movimentacoes" className="flex-1 overflow-y-auto mt-0">
+              <ModuleTabsContent value="movimentacoes">
                   <StockMovementsPage companyId={effectiveCompanyId || ''} />
-              </TabsContent>
+              </ModuleTabsContent>
             </Tabs>
           </TabsContent>
 
@@ -171,8 +184,21 @@ const Estoque = () => {
           onOpenChange={setDofDialogOpen}
           companyId={effectiveCompanyId || ''}
         />
+
+        <CreateStockEntryDialog
+          open={isEntryFormOpen}
+          onOpenChange={setIsEntryFormOpen}
+          companyId={effectiveCompanyId || ''}
+        />
+
+        <CreateStockExitDialog
+          open={isExitFormOpen}
+          onOpenChange={setIsExitFormOpen}
+          companyId={effectiveCompanyId || ''}
+        />
       </ModuleContainer>
-    </ModularLayout>
+      </ModularLayout>
+    </ModuleTableProvider>
   );
 };
 

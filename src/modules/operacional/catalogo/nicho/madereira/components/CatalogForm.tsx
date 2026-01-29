@@ -17,7 +17,7 @@ import { X, Plus } from "lucide-react";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { ProductProcessingType, PRODUCT_PROCESSING_TYPES } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 import { useMadeirasParaDof } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasParaDof";
-import { ColumnConfig } from "./CatalogSettings";
+import { ModuleColumnConfig as ColumnConfig } from "@/core/ui/Layout/module-ui";
 
 interface CatalogFormProps {
   isOpen: boolean;

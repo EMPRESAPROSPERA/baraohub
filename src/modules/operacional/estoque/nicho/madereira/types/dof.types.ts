@@ -70,7 +70,7 @@ export interface CreateDofLoteInput {
   dof_number: string;
   color_tag: string;
   species_id: string;
-  scientific_name: string;
+  scientific_name?: string;
   product_processing_type: 'madeira_beneficiada' | 'madeira_serrada' | 'produto_acabado';
   supplier_id?: string;
   unit: string;

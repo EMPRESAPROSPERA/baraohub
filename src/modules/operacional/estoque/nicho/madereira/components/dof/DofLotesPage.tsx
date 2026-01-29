@@ -150,6 +150,11 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
             ]}
           />
         }
+        dataActions={{
+          onExport: handleExport,
+          onDownloadTemplate: () => console.log('Baixar template DOF'),
+          onImport: () => console.log('Importar DOF')
+        }}
         className="border-b"
       />
 
@@ -206,37 +211,35 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
       </Collapsible>
 
       {/* Conteúdo da Tabela */}
-      <div className="flex-1 min-h-0 relative">
-        <ScrollArea className="h-full">
-            {isLoading ? (
-            <div className="text-center py-12">
-                <TreePine className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
-                <p className="text-muted-foreground">Carregando lotes DOF...</p>
-            </div>
-            ) : error ? (
-            <Card className="m-4 border-destructive/20 bg-destructive/5 shadow-none">
-                <div className="text-center py-12">
-                <AlertTriangle className="w-16 h-16 mx-auto text-destructive mb-4" />
-                <h3 className="text-lg font-semibold mb-2 text-destructive">Erro ao carregar lotes DOF</h3>
-                <p className="text-muted-foreground mb-2">
-                    {error instanceof Error ? error.message : 'Erro desconhecido'}
-                </p>
-                </div>
-            </Card>
-            ) : (
-                <DofLotesTable
-                    lotes={filteredLotes}
-                    onViewDetails={handleViewDetails}
-                    onEdit={handleViewDetails}
-                    isLoading={isLoading}
-                    page={page}
-                    pageSize={pageSize}
-                    totalCount={totalItems}
-                    onPageChange={setPage}
-                    onPageSizeChange={setPageSize}
-                />
-            )}
-        </ScrollArea>
+      <div className="flex-1 min-h-0 relative flex flex-col">
+          {isLoading ? (
+          <div className="text-center py-12 flex-1 flex flex-col justify-center">
+              <TreePine className="w-16 h-16 mx-auto text-muted-foreground mb-4 animate-pulse" />
+              <p className="text-muted-foreground">Carregando lotes DOF...</p>
+          </div>
+          ) : error ? (
+          <Card className="m-4 border-destructive/20 bg-destructive/5 shadow-none">
+              <div className="text-center py-12">
+              <AlertTriangle className="w-16 h-16 mx-auto text-destructive mb-4" />
+              <h3 className="text-lg font-semibold mb-2 text-destructive">Erro ao carregar lotes DOF</h3>
+              <p className="text-muted-foreground mb-2">
+                  {error instanceof Error ? error.message : 'Erro desconhecido'}
+              </p>
+              </div>
+          </Card>
+          ) : (
+              <DofLotesTable
+                  lotes={filteredLotes}
+                  onViewDetails={handleViewDetails}
+                  onEdit={handleViewDetails}
+                  isLoading={isLoading}
+                  page={page}
+                  pageSize={pageSize}
+                  totalCount={totalItems}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+              />
+          )}
       </div>
 
 

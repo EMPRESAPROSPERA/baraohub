@@ -8,7 +8,6 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { ArrowUp } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface StockEntryFormProps {
@@ -35,7 +34,6 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
     queryKey: ['products-for-entry', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        
         .from(TABLES.CATALOG_ITEMS)
         .select('id, name, sku, stock_quantity, unit_of_measure')
         .eq('hub_company_id', companyId)
@@ -59,7 +57,6 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       if (!user.user) throw new Error('Usuário não autenticado');
 
       // Preparar dados da movimentação
-      // Usar movement_type (padrão no sistema)
       const movementData: any = {
         product_id: formData.product_id,
         user_id: user.user.id,
@@ -82,7 +79,6 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       }
 
       const { error } = await supabase
-        
         .from(TABLES.STOCK_MOVEMENTS)
         .insert([movementData]);
 
@@ -277,4 +273,3 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
         </form>
   );
 };
-

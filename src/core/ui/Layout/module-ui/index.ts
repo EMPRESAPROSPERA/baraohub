@@ -4,3 +4,7 @@ export * from './ModuleTabs';
 export * from './ModuleSecondaryHeader';
 export * from './ModuleDataToolbar';
 export * from './ModuleTableContainer';
+export * from './ModuleColumnSettings';
+export * from './ModuleTableContext';
+export * from './ModuleRowActions';
+export * from './ModuleDataTable';

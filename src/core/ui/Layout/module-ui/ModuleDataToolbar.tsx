@@ -1,12 +1,32 @@
 import React from "react";
 import { cn } from "@/core/ui/utils";
+import { useModuleTable } from "./ModuleTableContext";
 import { Search } from "lucide-react";
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Filter, ChevronDown, Plus } from "lucide-react";
+import { 
+  Filter, 
+  ChevronDown, 
+  Plus, 
+  MoreVertical, 
+  Settings2, 
+  Download, 
+  Upload, 
+  FileJson,
+  Calendar
+} from "lucide-react";
 import { CardTitle } from "@/core/ui/library/card";
 import { Package } from "lucide-react"; // Default icon
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/core/ui/library/dropdown-menu";
+import { ModuleColumnSettings, ModuleColumnConfig } from "./ModuleColumnSettings";
 
 interface ModuleDataToolbarProps {
   /** Título opcional para a toolbar - Desktop (ex: Catálogo de Produtos) */
@@ -34,6 +54,28 @@ interface ModuleDataToolbarProps {
   /** Ação Principal (Mobile Only - geralmente o mesmo botão do SecondaryHeader) */
   mobileAction?: React.ReactNode;
 
+  /** Configuração de Colunas (Se presente, habilita o botão de configurações) */
+  columnConfig?: {
+    columns: any[];
+    onSave: (columns: any[]) => void;
+    defaultColumns: any[];
+  };
+
+  /** Ações de Dados (Se presente, habilita o menu de 3 pontos) */
+  dataActions?: {
+    onImport?: () => void;
+    onDownloadTemplate?: () => void;
+    onExport?: () => void;
+    options?: { label: string; icon: any; onClick: () => void }[];
+  };
+
+  /** Filtro de Data (Opcional) */
+  dateRange?: {
+    start?: string;
+    end?: string;
+    onChange?: (start: string, end: string) => void;
+  };
+
   className?: string;
 }
 
@@ -55,15 +97,27 @@ export function ModuleDataToolbar({
   settings,
   actions,
   mobileAction,
+  columnConfig,
+  dataActions,
+  dateRange,
   className
 }: ModuleDataToolbarProps) {
+  const tableContext = useModuleTable();
+  
+  // Se columnConfig não for passado mas houver um contexto, usamos o contexto
+  const finalColumnConfig = columnConfig || (tableContext?.columns?.length ? {
+    columns: tableContext.columns,
+    onSave: tableContext.setColumns,
+    defaultColumns: tableContext.defaultColumns
+  } : undefined);
+
   return (
     <div className={cn(
-      "py-2 px-4 bg-muted/5 flex flex-col xl:flex-row gap-3 justify-between items-start xl:items-center border-b border-border/40 min-h-[48px]",
+      "py-2 px-4 bg-muted/5 backdrop-blur-md flex flex-col md:flex-row gap-3 justify-between items-center border-b border-border/20 min-h-[48px]",
       className
     )}>
       {/* Title Section (Left) */}
-      <div className="flex items-center gap-2 pl-2 w-full xl:w-auto justify-between xl:justify-start">
+      <div className="flex items-center gap-2 pl-2 w-full md:w-auto justify-between md:justify-start">
         {title && (
           typeof title === 'string' ? (
             <CardTitle className="text-sm font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent flex items-center gap-2 tracking-tight mp-text-gradient">
@@ -80,13 +134,13 @@ export function ModuleDataToolbar({
 
       {/* Mobile Action Button (Visible only on small screens < md) */}
       {mobileAction && (
-        <div className="w-full xl:w-auto md:hidden mb-2">
+        <div className="w-full md:hidden mb-2">
            {mobileAction}
         </div>
       )}
 
       {/* Tools Section (Right) */}
-      <div className="flex flex-col sm:flex-row items-center gap-2 w-full xl:w-auto justify-end">
+      <div className="flex flex-row items-center gap-2 w-full md:w-auto justify-end overflow-x-auto no-scrollbar py-1">
         
         {/* Search Input */}
         {search && (
@@ -97,7 +151,9 @@ export function ModuleDataToolbar({
         )}
 
         {/* View Mode Toggle */}
-        {viewModeToggle}
+        <div className="flex-shrink-0">
+          {viewModeToggle}
+        </div>
 
         {/* Filter Button */}
         {onFilterClick && (
@@ -106,7 +162,7 @@ export function ModuleDataToolbar({
             size="sm"
             onClick={onFilterClick}
             className={cn(
-              "h-8 gap-2 rounded-full border-border/40 transition-all",
+              "h-8 gap-2 rounded-full border-border/40 transition-all flex-shrink-0",
               activeFiltersCount > 0 && "border-primary/50 bg-primary/5 text-primary hover:bg-primary/10",
               isFiltersOpen && "bg-muted shadow-inner"
             )}
@@ -124,13 +180,87 @@ export function ModuleDataToolbar({
         )}
 
         {/* Separator - Only if items exist on both sides */}
-        {(settings || actions) && (
-           <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
+        {onFilterClick && (settings || actions || finalColumnConfig) && (
+           <div className="h-4 w-px bg-border/40 mx-1 hidden sm:block flex-shrink-0" />
         )}
 
         {/* Settings / Extra Actions */}
-        {settings}
-        {actions}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {settings}
+          
+          {/* Configuração de Colunas Nativa */}
+          {finalColumnConfig && (
+             <ModuleColumnSettings 
+               columns={finalColumnConfig.columns}
+               onSave={finalColumnConfig.onSave}
+               defaultColumns={finalColumnConfig.defaultColumns}
+               trigger={
+                 <Button 
+                   variant="ghost" 
+                   size="sm" 
+                   className="h-8 w-8 p-0 border-border/40 text-muted-foreground hover:text-foreground"
+                   title="Configurar Colunas"
+                 >
+                    <Settings2 className="h-3.5 w-3.5" />
+                 </Button>
+               }
+             />
+          )}
+
+          {actions}
+
+          {/* Menu de Mais Ações (3 Pontos) */}
+          {dataActions && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 border-border/40">
+                  <MoreVertical className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground tracking-wider font-bold p-2">
+                  Gestão de Dados
+                </DropdownMenuLabel>
+                
+                {dataActions.onImport && (
+                  <DropdownMenuItem onClick={dataActions.onImport} className="gap-2 text-xs py-2 cursor-pointer">
+                    <Upload className="h-3.5 w-3.5" /> Importar Dados
+                  </DropdownMenuItem>
+                )}
+                
+                {dataActions.onDownloadTemplate && (
+                  <DropdownMenuItem onClick={dataActions.onDownloadTemplate} className="gap-2 text-xs py-2 cursor-pointer">
+                    <FileJson className="h-3.5 w-3.5" /> Baixar Template
+                  </DropdownMenuItem>
+                )}
+                
+                {dataActions.onExport && (
+                  <DropdownMenuItem onClick={dataActions.onExport} className="gap-2 text-xs py-2 cursor-pointer">
+                    <Download className="h-3.5 w-3.5" /> Baixar Dados
+                  </DropdownMenuItem>
+                )}
+
+                {dateRange && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-[10px] uppercase text-muted-foreground tracking-wider font-bold p-2">
+                      Filtrar por Período
+                    </DropdownMenuLabel>
+                    <DropdownMenuItem className="gap-2 text-xs py-2 cursor-not-allowed opacity-50">
+                      <Calendar className="h-3.5 w-3.5" /> Intervalo Personalizado
+                    </DropdownMenuItem>
+                  </>
+                )}
+
+                {dataActions.options?.map((opt, i) => (
+                  <DropdownMenuItem key={i} onClick={opt.onClick} className="gap-2 text-xs py-2 cursor-pointer">
+                    {opt.icon && <opt.icon className="h-3.5 w-3.5" />} {opt.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -51,4 +51,10 @@ export const STOCK_MOVEMENTS_COLUMNS: ModuleTableColumn[] = [
     label: "Responsável",
     align: "left",
   },
+  {
+    id: "actions",
+    label: "",
+    width: "48px",
+    align: "center",
+  }
 ];

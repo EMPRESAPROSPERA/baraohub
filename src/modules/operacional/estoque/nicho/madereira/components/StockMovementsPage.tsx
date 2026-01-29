@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { ArrowRightLeft, LayoutGrid, List } from 'lucide-react';
+import { ArrowRightLeft, LayoutGrid, List, Download } from 'lucide-react';
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { StockMovementsTable } from './StockMovementsTable';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
@@ -84,30 +84,11 @@ export const StockMovementsPage = ({ companyId }: StockMovementsPageProps) => {
             ]}
           />
         }
-        actions={
-          <div className="flex items-center gap-2">
-             <div className="flex items-center gap-2">
-                <Select
-                  value={pageSize === -1 ? 'all' : pageSize.toString()}
-                  onValueChange={(value) => {
-                    const newPageSize = value === 'all' ? -1 : parseInt(value);
-                    setPageSize(newPageSize);
-                  }}
-                >
-                  <SelectTrigger className="h-8 w-16 text-xs font-medium bg-background">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="20">20</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                    <SelectItem value="all">Todos</SelectItem>
-                  </SelectContent>
-                </Select>
-             </div>
-          </div>
-        }
+        dataActions={{
+          onExport: () => console.log('Exportar histórico'),
+          onImport: () => console.log('Importar histórico'),
+          onDownloadTemplate: () => console.log('Baixar template histórico')
+        }}
         className="border-b"
       />
 

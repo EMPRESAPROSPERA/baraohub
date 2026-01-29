@@ -8,7 +8,7 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { FileText, Lock, MoreHorizontal, Trash2 } from 'lucide-react';
+import { FileText, Lock, MoreVertical, Trash2, Pencil, Eye, ShieldAlert } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +33,7 @@ import { useBlockDofLote } from '../../hooks/useDofLotes';
 import { useDeleteDofLote } from '../../hooks/useDeleteDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useDofLoteCurrentQuantity } from '../../hooks/useDofProducts';
-import { ModuleDataTable, ModuleTableColumn } from "@/core/ui/Layout/module-ui/ModuleDataTable";
+import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
 
 
 interface DofLotesTableProps {
@@ -126,12 +126,16 @@ const DofLoteActionsMenu = memo(({
   onEdit,
   onBlock,
   onDelete,
+  onHardDelete,
+  isSuperAdmin,
 }: {
   lote: DofLote;
   onViewDetails?: (lote: DofLote) => void;
   onEdit?: (lote: DofLote) => void;
   onBlock: (id: string) => void;
   onDelete: (lote: DofLote) => void;
+  onHardDelete?: (lote: DofLote) => void;
+  isSuperAdmin?: boolean;
 }) => {
   const currentQuantity = useDofLoteCurrentQuantity(lote.id);
   
@@ -144,41 +148,21 @@ const DofLoteActionsMenu = memo(({
         ? 'ativo' 
         : 'encerrado';
   
-  return (
-    <div className="flex items-center gap-1">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
-            <MoreHorizontal className="h-3.5 w-3.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => onViewDetails?.(lote)}>
-            Ver Detalhes
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onEdit?.(lote)}>
-            Editar
-          </DropdownMenuItem>
-          {calculatedStatus === 'ativo' && (
-            <DropdownMenuItem
-              onClick={() => onBlock(lote.id)}
-              className="text-destructive"
-            >
-              <Lock className="h-4 w-4 mr-2" />
-              Bloquear Lote
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            onClick={() => onDelete(lote)}
-            className="text-destructive"
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            Deletar
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  );
+  const actions: ModuleAction[] = [
+    { id: 'view', onClick: (e) => { e.stopPropagation(); onViewDetails?.(lote); } },
+    { id: 'edit', onClick: (e) => { e.stopPropagation(); onEdit?.(lote); } },
+    ...(calculatedStatus === 'ativo' ? [{
+      id: 'block',
+      onClick: (e) => { e.stopPropagation(); onBlock(lote.id); }
+    }] : []),
+    { id: 'delete', onClick: (e) => { e.stopPropagation(); onDelete(lote); } },
+    ...(isSuperAdmin ? [{
+      id: 'harddelete',
+      onClick: (e) => { e.stopPropagation(); onHardDelete?.(lote); }
+    }] : [])
+  ];
+
+  return <ModuleRowActions actions={actions} />;
 });
 
 DofLoteActionsMenu.displayName = 'DofLoteActionsMenu';
@@ -195,11 +179,12 @@ export function DofLotesTable({
   onPageSizeChange,
 }: DofLotesTableProps) {
   const blockLote = useBlockDofLote();
-  const { data: companyScope } = useCompanyScope();
+  const { data: companyScope, isRealSuperAdmin } = useCompanyScope();
   const companyId = companyScope?.companyId || '';
   const deleteLote = useDeleteDofLote(companyId);
   const [loteToDelete, setLoteToDelete] = useState<DofLote | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
 
   const handleDeleteClick = (lote: DofLote) => {
     setLoteToDelete(lote);
@@ -230,7 +215,7 @@ export function DofLotesTable({
     { id: 'current_quantity', label: 'Saldo Atual', align: 'right', width: '120px' },
     { id: 'entry_date', label: 'Data Entrada', width: '120px' },
     { id: 'status', label: 'Status', width: '100px' },
-    { id: 'actions', label: 'Ações', width: '80px', align: 'center' },
+    { id: 'actions', label: '', width: '48px', align: 'center' },
   ], []);
 
   const renderCell = (colId: string, lote: DofLote) => {
@@ -282,6 +267,15 @@ export function DofLotesTable({
             onEdit={onEdit}
             onBlock={(id) => blockLote.mutate(id)}
             onDelete={handleDeleteClick}
+            onHardDelete={(l) => {
+               // Reuse delete but with a flag or separate logic if needed.
+               // For now, DOF delete is already hard delete in the hook usually.
+               // But we can add a specific confirmation message.
+               if (window.confirm("ATENÇÃO: A Exclusão Total removerá o lote e TODO o histórico. Deseja continuar?")) {
+                  deleteLote.mutate(l.id);
+               }
+            }}
+            isSuperAdmin={isRealSuperAdmin}
           />
         );
       default:
@@ -302,6 +296,10 @@ export function DofLotesTable({
         totalCount={totalCount}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
+        selection={{
+          selectedIds,
+          onSelectionChange: setSelectedIds
+        }}
         className="h-full border-0 shadow-none rounded-none"
       />
 

@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
+import { useModuleTable } from "./ModuleTableContext";
 import { Button } from "@/core/ui/library/button";
 import { ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
@@ -41,6 +42,12 @@ interface ModuleDataTableProps<T> {
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (size: number) => void;
   
+  // Seleção
+  selection?: {
+    selectedIds: (string | number)[];
+    onSelectionChange: (ids: (string | number)[]) => void;
+  };
+  
   // Estados
   isLoading?: boolean;
   emptyState?: React.ReactNode;
@@ -63,22 +70,88 @@ export function ModuleDataTable<T extends { id: string | number }>({
   totalCount = 0,
   onPageChange,
   onPageSizeChange,
+  selection,
   isLoading,
   emptyState,
   onRowClick,
   className,
 }: ModuleDataTableProps<T>) {
+  const tableContext = useModuleTable();
 
-  const visibleColumns = columns.filter((col) => col.visible !== false);
+  // Auto-registrar colunas no contexto se disponível
+  useEffect(() => {
+    if (tableContext?.registerTable) {
+       const configs = columns.map(c => ({
+         id: c.id,
+         label: typeof c.label === 'string' ? c.label : c.id,
+         visible: c.visible !== false,
+         width: c.width,
+         required: c.id === 'actions' || c.id === 'selection'
+       }));
+       tableContext.registerTable({
+         columns: configs,
+         defaultColumns: configs
+       });
+    }
+  }, [columns, tableContext?.registerTable]);
 
-  const getColumnStyle = (col: ModuleTableColumn) => {
+  // Usar colunas do contexto se disponíveis
+  const displayColumns = useMemo(() => {
+    let baseColumns = columns;
+    if (tableContext?.columns?.length) {
+       baseColumns = tableContext.columns.filter(c => c.visible).map(c => {
+         const original = columns.find(oc => oc.id === c.id);
+         return {
+           ...original,
+           ...c
+         } as ModuleTableColumn;
+       });
+    } else {
+       baseColumns = columns.filter(c => c.visible !== false);
+    }
+    
+    return baseColumns;
+  }, [columns, tableContext?.columns]);
+
+  const visibleColumns = displayColumns;
+
+  const getColumnStyle = (col: ModuleTableColumn, isHeader: boolean = false) => {
     const style: React.CSSProperties = {};
     if (col.width) style.width = col.width;
     if (col.minWidth) style.minWidth = col.minWidth;
     if (col.maxWidth) style.maxWidth = col.maxWidth;
+    
+    // Suporte nativo para coluna de ações "Padrão Ouro"
+    if (col.id === 'actions') {
+      style.width = '48px';
+      style.minWidth = '48px';
+    }
+    
     return style;
   };
 
+  const isAllSelected = data.length > 0 && selection?.selectedIds.length === data.length;
+  const isSomeSelected = selection?.selectedIds.length ? (selection.selectedIds.length < data.length) : false;
+
+  const handleSelectAll = () => {
+    if (!selection) return;
+    if (isAllSelected) {
+      selection.onSelectionChange([]);
+    } else {
+      selection.onSelectionChange(data.map(item => item.id));
+    }
+  };
+
+  const handleSelectRow = (id: string | number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!selection) return;
+    const isSelected = selection.selectedIds.includes(id);
+    if (isSelected) {
+      selection.onSelectionChange(selection.selectedIds.filter(rowId => rowId !== id));
+    } else {
+      selection.onSelectionChange([...selection.selectedIds, id]);
+    }
+  };
 
   if (!isLoading && data.length === 0 && emptyState) {
     return (
@@ -105,50 +178,70 @@ export function ModuleDataTable<T extends { id: string | number }>({
       <ScrollArea className="flex-1 w-full min-h-0">
         <TooltipProvider>
           <div className="relative w-full min-w-full">
-              <table className="min-w-full caption-bottom text-sm border-collapse table-auto">
+              <table className="min-w-full caption-bottom text-sm border-collapse table-auto border-spacing-0">
               <TableHeader className="sticky top-0 z-20 bg-muted/80 backdrop-blur-md shadow-sm border-b border-border/40">
                   <TableRow className="hover:bg-transparent border-b border-border/50">
-                  {visibleColumns.map((col, index) => (
-                      <TableHead
-                      key={col.id}
-                      className={cn(
-                          "border-r border-border/40 h-10 font-bold text-[10px] uppercase tracking-wider text-muted-foreground transition-all select-none",
-                          index === visibleColumns.length - 1 && "border-r-0",
-                          onSort && col.id !== 'actions' ? "cursor-pointer hover:text-foreground hover:bg-muted/50" : "",
-                          col.align === "center" && "text-center",
-                          col.align === "right" && "text-right",
-                          col.headerClassName
-                      )}
-                      style={getColumnStyle(col)}
-                      onClick={() => {
-                          if (onSort && col.id !== 'actions') {
-                          onSort(col.id);
-                          }
-                      }}
-                      >
-                      <div className={cn("flex items-center gap-1 w-full h-full", 
-                          col.align === "center" && "justify-center",
-                          col.align === "right" && "justify-end"
-                      )}>
-                          <span>{col.label}</span>
-                          {sortColumn === col.id && (
-                          <div className="flex items-center justify-center w-4">
-                              {sortDirection === "asc" ? (
-                              <ArrowUp className="h-3 w-3 text-primary" />
-                              ) : (
-                              <ArrowDown className="h-3 w-3 text-primary" />
-                              )}
-                          </div>
-                          )}
+                  {/* Seletor de Massa */}
+                  {selection && (
+                    <TableHead className="w-10 px-3 border-r border-border/40 text-center">
+                      <div className="flex items-center justify-center">
+                        <input 
+                          type="checkbox" 
+                          className="h-3.5 w-3.5 rounded border-border/40 accent-primary"
+                          checked={isAllSelected}
+                          ref={el => el && (el.indeterminate = isSomeSelected)}
+                          onChange={handleSelectAll}
+                        />
                       </div>
-                      </TableHead>
-                  ))}
+                    </TableHead>
+                  )}
+
+                  {visibleColumns.map((col, index) => {
+                      const isActions = col.id === 'actions';
+                      return (
+                        <TableHead
+                        key={col.id}
+                        className={cn(
+                            "border-r border-border/40 h-10 font-bold text-[10px] uppercase tracking-wider text-muted-foreground transition-all select-none",
+                            index === visibleColumns.length - 1 && "border-r-0",
+                            onSort && !isActions ? "cursor-pointer hover:text-foreground hover:bg-muted/50" : "",
+                            col.align === "center" && "text-center",
+                            col.align === "right" && "text-right",
+                            isActions && "sticky right-0 p-0 bg-muted/90 backdrop-blur-md z-30 shadow-[-4px_0_12px_-4px_rgba(0,0,0,0.1)] border-l border-border/50",
+                            col.headerClassName
+                        )}
+                        style={getColumnStyle(col, true)}
+                        onClick={() => {
+                            if (onSort && !isActions) {
+                              onSort(col.id);
+                            }
+                        }}
+                        >
+                        <div className={cn("flex items-center gap-1 w-full h-full", 
+                            col.align === "center" && "justify-center",
+                            col.align === "right" && "justify-end",
+                            isActions && "px-2"
+                        )}>
+                            <span>{isActions ? "" : col.label}</span>
+                            {!isActions && sortColumn === col.id && (
+                            <div className="flex items-center justify-center w-4">
+                                {sortDirection === "asc" ? (
+                                <ArrowUp className="h-3 w-3 text-primary" />
+                                ) : (
+                                <ArrowDown className="h-3 w-3 text-primary" />
+                                )}{" "}
+                            </div>
+                            )}
+                        </div>
+                        </TableHead>
+                      );
+                  })}
                   </TableRow>
               </TableHeader>
               <TableBody>
                   {isLoading ? (
                   <TableRow>
-                      <TableCell colSpan={visibleColumns.length} className="h-24 text-center">
+                      <TableCell colSpan={visibleColumns.length + (selection ? 1 : 0)} className="h-24 text-center">
                       <div className="flex items-center justify-center gap-2 text-muted-foreground">
                           <Loader2 className="animate-spin h-5 w-5" /> <span>Carregando dados...</span>
                       </div>
@@ -159,26 +252,47 @@ export function ModuleDataTable<T extends { id: string | number }>({
                       <TableRow
                       key={item.id}
                       className={cn(
-                          "group hover:bg-muted/40 transition-colors border-b border-border/50 last:border-0 even:bg-muted/20",
-                          onRowClick && "cursor-pointer"
+                          "group transition-all duration-200 border-b border-border/40 last:border-0 even:bg-muted/[0.03]",
+                          onRowClick && "cursor-pointer",
+                          "hover:bg-primary/[0.04]",
+                          selection?.selectedIds.includes(item.id) && "bg-primary/[0.08] hover:bg-primary/[0.12]"
                       )}
                       onClick={() => onRowClick?.(item)}
                       >
-                      {visibleColumns.map((col, index) => (
-                          <TableCell
-                          key={col.id}
-                          className={cn(
-                              "border-r border-border/50 py-1.5 px-2 align-middle",
-                              index === visibleColumns.length - 1 && "border-r-0",
-                              col.align === "center" && "text-center",
-                              col.align === "right" && "text-right",
-                              col.cellClassName
-                          )}
-                          style={getColumnStyle(col)}
-                          >
-                          {renderCell(col.id, item)}
-                          </TableCell>
-                      ))}
+                      {/* Checkbox de Seleção */}
+                      {selection && (
+                        <TableCell className="w-10 px-3 border-r border-border/40 text-center">
+                          <div className="flex items-center justify-center">
+                            <input 
+                              type="checkbox" 
+                              className="h-3.5 w-3.5 rounded border-border/40 accent-primary cursor-pointer"
+                              checked={selection.selectedIds.includes(item.id)}
+                              onClick={(e) => handleSelectRow(item.id, e)}
+                              onChange={() => {}} // Controlled via onClick for better stopPropagation
+                            />
+                          </div>
+                        </TableCell>
+                      )}
+
+                      {visibleColumns.map((col, index) => {
+                          const isActions = col.id === 'actions';
+                          return (
+                            <TableCell
+                            key={col.id}
+                            className={cn(
+                                "border-r border-border/40 py-2 px-3 align-middle transition-colors",
+                                index === visibleColumns.length - 1 && "border-r-0",
+                                col.align === "center" && "text-center",
+                                col.align === "right" && "text-right",
+                                isActions && "sticky right-0 p-0 border-l border-border/50 bg-gradient-to-l from-background/95 via-background/95 to-transparent z-10",
+                                col.cellClassName
+                            )}
+                            style={getColumnStyle(col)}
+                            >
+                            {renderCell(col.id, item)}
+                            </TableCell>
+                          );
+                      })}
                       </TableRow>
                   ))
                   )}

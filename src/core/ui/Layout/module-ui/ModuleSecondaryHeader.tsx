@@ -19,22 +19,23 @@ interface ModuleSecondaryHeaderProps {
  */
 export function ModuleSecondaryHeader({ children, action, className }: ModuleSecondaryHeaderProps) {
   return (
-    <Card className={cn("border-0 shadow-none bg-muted/10 overflow-hidden shrink-0 mb-0 rounded-none border-t-0", className)}>
-      <CardHeader className="px-4 pt-3 pb-0 border-b border-border/30 bg-transparent relative">
-        <div className="flex flex-col md:flex-row items-end justify-center w-full min-h-[44px]">
-          {/* Tabs Container */}
-          <TabsList className="bg-transparent h-auto p-0 gap-4 w-full md:w-auto flex justify-start">
-             {children}
-          </TabsList>
+    <div className={cn(
+      "w-full border-b border-border/30 bg-muted/5 backdrop-blur-md shrink-0 mb-0 relative min-h-[48px] flex items-center justify-center px-4",
+      className
+    )}>
+      {/* Tabs Container - Centro Absoluto */}
+      <div className="flex-1 flex justify-center overflow-hidden">
+        <TabsList className="bg-transparent h-auto p-0 gap-4 flex justify-center overflow-x-auto no-scrollbar pt-1">
+           {children}
+        </TabsList>
+      </div>
 
-          {/* Right Corner Action (Desktop) */}
-          {action && (
-            <div className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2">
-               {action}
-            </div>
-          )}
+      {/* Action Area - Flutuando à Direita para não empurrar o centro */}
+      {action && (
+        <div className="absolute right-4 top-1/2 -translate-y-1/2 hidden md:flex items-center">
+           {action}
         </div>
-      </CardHeader>
-    </Card>
+      )}
+    </div>
   );
 }

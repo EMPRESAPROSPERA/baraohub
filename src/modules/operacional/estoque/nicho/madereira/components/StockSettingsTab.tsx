@@ -27,7 +27,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/core/ui/library/toolt
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { toast } from "sonner";
-import { DEFAULT_COLUMNS, ColumnConfig } from "./CatalogSettings";
+import { FULL_CATALOG_COLUMNS as DEFAULT_COLUMNS } from "@/modules/operacional/catalogo/nicho/madereira/constants/column-defaults";
+import { ModuleColumnConfig as ColumnConfig } from "@/core/ui/Layout/module-ui";
 import { cn } from "@/core/ui/utils";
 
 interface StockSettingsTabProps {

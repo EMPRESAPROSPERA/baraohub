@@ -16,17 +16,22 @@ import {
   ModuleTabTrigger, 
   ModuleSecondaryHeader, 
   ModuleSecondaryTabTrigger, 
-  ModuleDataToolbar
+  ModuleDataToolbar,
+  ModuleTabsContent,
+  ModuleTableProvider
 } from "@/core/ui/Layout/module-ui";
 import { useDebounce } from "@/core/hooks/useDebounce";
 
 import { CatalogForm } from "../components/CatalogForm";
 import { CatalogList } from "../components/CatalogList";
-import { CatalogSettings, ColumnConfig, DEFAULT_COLUMNS } from "../components/CatalogSettings";
 import { CatalogFilters, CatalogFiltersData } from "../components/CatalogFilters";
+import { ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
+import { DEFAULT_CATALOG_COLUMNS } from "../constants/column-defaults";
 import { useCatalogItems } from "../hooks/useCatalogItems";
 import { CategoryManager } from "../components/CategoryManager";
 import { MadeirasManager } from "../components/MadeirasManager";
+import { ProductViewDialog } from "../components/ProductViewDialog";
+import { useToast } from "@/core/ui/hooks/useToast";
 
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -34,15 +39,20 @@ import { Input } from "@/core/ui/library/input";
 import { Tabs, TabsContent } from "@/core/ui/library/tabs";
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 
+
+
 const Catalogo = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: companyData, isRealSuperAdmin } = useCompanyScope();
   
   const [currentTab, setCurrentTab] = useState('produtos');
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
+  const [isProductViewOpen, setIsProductViewOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [viewingProduct, setViewingProduct] = useState<any>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -70,7 +80,7 @@ const Catalogo = () => {
   const isMadereira = true; // Hardcoded for now in this niche path
 
   // Column Config State
-  const [catalogColumns, setCatalogColumns] = useState<ColumnConfig[]>(DEFAULT_COLUMNS);
+  const [catalogColumns, setCatalogColumns] = useState<ModuleColumnConfig[]>(DEFAULT_CATALOG_COLUMNS);
 
   // Fetch Categories for Filters
   const { data: categories = [] } = useQuery({
@@ -104,8 +114,34 @@ const Catalogo = () => {
     ...advancedFilters
   });
 
+  const handleDelete = async (id: string, hard: boolean = false) => {
+    const message = hard 
+      ? "ATENÇÃO: A Exclusão Total removerá permanentemente este produto E TODO o seu histórico de estoque e movimentações. Deseja continuar?"
+      : "Deseja realmente excluir este produto? (Apenas itens sem movimentações podem ser excluídos totalmente)";
+    
+    if (window.confirm(message)) {
+      try {
+        const { error } = hard 
+          ? await supabase.from(TABLES.CATALOG_ITEMS).delete().eq('id', id)
+          : await supabase.from(TABLES.CATALOG_ITEMS).update({ is_active: false }).eq('id', id);
+
+        if (error) throw error;
+        
+        queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+        
+        toast({
+          title: "Sucesso",
+          description: hard ? "Produto e vínculos removidos do sistema." : "Produto desativado com sucesso.",
+        });
+      } catch (err: any) {
+        console.error("Delete error:", err);
+      }
+    }
+  };
+
   return (
-    <ModularLayout>
+    <ModuleTableProvider>
+      <ModularLayout>
       <ModuleContainer>
         <Tabs value="catalogo" className="w-full">
           <ModuleHeader
@@ -147,7 +183,7 @@ const Catalogo = () => {
             {isMadereira && <ModuleSecondaryTabTrigger value="madeiras" onClick={() => navigate('/produtos/catalogo/madeiras')}>Espécies</ModuleSecondaryTabTrigger>}
           </ModuleSecondaryHeader>
 
-          <TabsContent value="produtos" className="flex-1 min-h-0 flex flex-col mt-0 p-0">
+          <ModuleTabsContent value="produtos" className="p-0">
             <ModuleDataToolbar
               title="Lista de Itens"
               icon={Package}
@@ -172,23 +208,16 @@ const Catalogo = () => {
                   ]}
                 />
               }
-              settings={
-                <CatalogSettings 
-                  columns={catalogColumns} 
-                  onSave={setCatalogColumns} 
-                  defaultColumns={DEFAULT_COLUMNS}
-                  trigger={
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                      <Settings2 className="h-4 w-4" />
-                    </Button>
-                  }
-                />
-              }
-              actions={
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              }
+              columnConfig={{
+                columns: catalogColumns,
+                onSave: setCatalogColumns,
+                defaultColumns: DEFAULT_CATALOG_COLUMNS
+              }}
+              dataActions={{
+                onExport: () => console.log('Exportar produtos'),
+                onImport: () => console.log('Importar produtos'),
+                onDownloadTemplate: () => console.log('Baixar template')
+              }}
             />
 
             <CatalogFilters 
@@ -210,30 +239,39 @@ const Catalogo = () => {
                 setEditingProduct(p);
                 setIsProductFormOpen(true);
               }}
-              onDelete={(id) => console.log('Delete', id)}
+              onDelete={handleDelete}
+              onView={(p) => {
+                setViewingProduct(p);
+                setIsProductViewOpen(true);
+              }}
               isLoading={isLoading}
               page={page}
               pageSize={pageSize}
               totalCount={productsResult.count || 0}
               onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
               columns={catalogColumns}
               onSaveColumns={setCatalogColumns}
+              companyId={effectiveCompanyId}
             />
-          </TabsContent>
+          </ModuleTabsContent>
 
-          <TabsContent value="categorias" className="flex-1 overflow-y-auto">
+          <ModuleTabsContent value="categorias" flex={false} className="overflow-y-auto">
              <CategoryManager companyId={effectiveCompanyId || ''} asTab={true} />
-          </TabsContent>
+          </ModuleTabsContent>
 
-          <TabsContent value="madeiras" className="flex-1 overflow-y-auto">
+          <ModuleTabsContent value="madeiras" flex={false} className="overflow-y-auto">
              <MadeirasManager />
-          </TabsContent>
+          </ModuleTabsContent>
 
-          <TabsContent value="tags" className="flex-1 overflow-y-auto">
+          <ModuleTabsContent value="tags" flex={false} className="overflow-y-auto">
              <div className="p-8 text-center text-muted-foreground">
                 <p>Gerenciamento de Tags em breve.</p>
              </div>
-          </TabsContent>
+          </ModuleTabsContent>
         </Tabs>
 
         <CatalogForm 
@@ -243,8 +281,25 @@ const Catalogo = () => {
           currentCompanyId={effectiveCompanyId}
           currentCompanyCode={companyData.companyCode}
         />
+
+        <ProductViewDialog
+          isOpen={isProductViewOpen}
+          onClose={() => setIsProductViewOpen(false)}
+          product={viewingProduct}
+          onEdit={(p) => {
+            setIsProductViewOpen(false);
+            setEditingProduct(p);
+            setIsProductFormOpen(true);
+          }}
+          onDelete={(id) => {
+            setIsProductViewOpen(false);
+            handleDelete(id, false);
+          }}
+          companyId={effectiveCompanyId}
+        />
       </ModuleContainer>
-    </ModularLayout>
+      </ModularLayout>
+    </ModuleTableProvider>
   );
 };
 

@@ -13,27 +13,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { ArrowDown, Plus, ChevronUp, LayoutGrid, List } from 'lucide-react';
+import { ArrowDown, Plus, ChevronUp, LayoutGrid, List, Download } from 'lucide-react';
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
-import { StockExitForm } from './StockExitForm';
 import { StockMovementsTable } from './StockMovementsTable';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
 
 interface StockExitPageProps {
   companyId: string;
-  isFormOpen?: boolean;
-  onFormOpenChange?: (open: boolean) => void;
 }
 
 export const StockExitPage = ({ 
-  companyId,
-  isFormOpen: externalIsFormOpen,
-  onFormOpenChange
+  companyId
 }: StockExitPageProps) => {
-  const [internalIsFormOpen, setInternalIsFormOpen] = useState(false);
-  const isFormOpen = externalIsFormOpen ?? internalIsFormOpen;
-  const setIsFormOpen = onFormOpenChange ?? setInternalIsFormOpen;
-
   const [refreshKey, setRefreshKey] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [pageSize, setPageSize] = useState(50);
@@ -59,11 +50,6 @@ export const StockExitPage = ({
     },
     enabled: !!companyId,
   });
-
-  const handleSuccess = () => {
-    setIsFormOpen(false);
-    setRefreshKey(prev => prev + 1); // Força atualização da tabela
-  };
 
   const hasActiveFilters = (productFilter && productFilter !== 'all') || (typeFilter !== 'all' && typeFilter !== 'saida') || dateFrom || dateTo || referenceFilter;
 
@@ -101,6 +87,11 @@ export const StockExitPage = ({
             ]}
           />
         }
+        dataActions={{
+          onExport: () => console.log('Exportar saídas'),
+          onImport: () => console.log('Importar saídas'),
+          onDownloadTemplate: () => console.log('Baixar template saídas')
+        }}
         className="border-b"
       />
 
@@ -175,37 +166,27 @@ export const StockExitPage = ({
           </CollapsibleContent>
        </Collapsible>
 
-      {/* Formulário de Nova Saída (abaixo da toolbar) */}
-      <Collapsible open={isFormOpen} onOpenChange={setIsFormOpen} className="border-b bg-muted/20">
-        <CollapsibleContent>
-          <div className="p-4">
-            <StockExitForm
-              companyId={companyId}
-              onSuccess={handleSuccess}
-            />
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-
-      <StockMovementsTable 
-        companyId={companyId} 
-        defaultTypeFilter="saida"
-        pageSize={pageSize}
-        onPageSizeChange={setPageSize}
-        
-        // Filtros (controlados pelo pai)
-        productFilter={productFilter}
-        onProductFilterChange={setProductFilter}
-        typeFilter={typeFilter}
-        onTypeFilterChange={setTypeFilter}
-        dateFrom={dateFrom}
-        onDateFromChange={setDateFrom}
-        dateTo={dateTo}
-        onDateToChange={setDateTo}
-        referenceFilter={referenceFilter}
-        onReferenceFilterChange={setReferenceFilter}
-        key={refreshKey}
-      />
+      <div className="flex-1 min-h-0 flex flex-col">
+        <StockMovementsTable 
+          companyId={companyId} 
+          defaultTypeFilter="saida"
+          pageSize={pageSize}
+          onPageSizeChange={setPageSize}
+          
+          // Filtros (controlados pelo pai)
+          productFilter={productFilter}
+          onProductFilterChange={setProductFilter}
+          typeFilter={typeFilter}
+          onTypeFilterChange={setTypeFilter}
+          dateFrom={dateFrom}
+          onDateFromChange={setDateFrom}
+          dateTo={dateTo}
+          onDateToChange={setDateTo}
+          referenceFilter={referenceFilter}
+          onReferenceFilterChange={setReferenceFilter}
+          key={refreshKey}
+        />
+      </div>
     </div>
   );
 };
