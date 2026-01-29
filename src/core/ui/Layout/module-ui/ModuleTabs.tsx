@@ -52,18 +52,20 @@ export function ModuleTabTrigger({ className, icon: Icon, children, ...props }: 
 interface ModuleSecondaryTabTriggerProps extends React.ComponentProps<typeof TabsTrigger> {
   /** Se true, ocupa o espaço disponível igualmente */
   fullWidth?: boolean;
+  icon?: React.ElementType;
 }
 
-export function ModuleSecondaryTabTrigger({ className, children, fullWidth, ...props }: ModuleSecondaryTabTriggerProps) {
+export function ModuleSecondaryTabTrigger({ className, children, fullWidth, icon: Icon, ...props }: ModuleSecondaryTabTriggerProps) {
   return (
     <TabsTrigger 
       className={cn(
-        "rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative flex-shrink-0",
+        "rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative flex-shrink-0 flex items-center gap-2",
         fullWidth && "flex-1",
         className
       )}
       {...props}
     >
+      {Icon && <Icon className="h-3.5 w-3.5" />}
       {children}
     </TabsTrigger>
   );

@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/core/ui/library/dropdown-menu";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
+import { Separator } from "@/core/ui/library/separator";
 import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction, type ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
 import { PRODUCT_PROCESSING_TYPE_LABELS, type ProductProcessingType } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 
@@ -79,6 +80,11 @@ interface CatalogListProps {
   onPageSizeChange?: (size: number) => void;
   isLoading?: boolean;
   companyId?: string | null;
+  // Selection Props
+  selectedIds?: Set<string | number>;
+  onToggleSelectId?: (id: string | number) => void;
+  onToggleSelectAll?: (ids: (string | number)[]) => void;
+  onBulkDelete?: () => void;
 }
 
 export function CatalogList({
@@ -100,12 +106,13 @@ export function CatalogList({
   isLoading,
   onView,
   companyId,
+  selectedIds = new Set(),
+  onToggleSelectId,
+  onToggleSelectAll,
+  onBulkDelete,
 }: CatalogListProps) {
   // Fetch company ID
   const { isRealSuperAdmin } = useCompanyScope();
-
-  // Selection state
-  const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
 
   const handleSaveColumns = async (newColumns: ModuleColumnConfig[]) => {
     if (onSaveColumns) {
@@ -255,11 +262,55 @@ export function CatalogList({
             onPageSizeChange={onPageSizeChange}
             isLoading={isLoading}
             selection={{
-                selectedIds,
-                onSelectionChange: setSelectedIds
+                selectedIds: Array.from(selectedIds),
+                onSelectionChange: (ids) => {
+                    // This is for ModuleDataTable's internal selection handling
+                    // We need to bridge it with our set
+                    if (onToggleSelectAll) {
+                        onToggleSelectAll(ids.map(id => id as string | number));
+                    }
+                }
             }}
             onRowClick={onView}
         />
+
+        {/* Floating Bulk Actions Bar */}
+        {selectedIds.size > 0 && (
+          <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-background/90 backdrop-blur-2xl border border-primary/20 shadow-2xl rounded-2xl px-6 py-3 flex items-center gap-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
+            <div className="flex items-center gap-3 border-r border-border/40 pr-8">
+               <div className="bg-primary text-primary-foreground text-[11px] font-black h-6 w-6 rounded-lg flex items-center justify-center shadow-lg shadow-primary/20 rotate-3">
+                 {selectedIds.size}
+               </div>
+               <div className="flex flex-col">
+                  <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none">Produtos</span>
+                  <span className="text-[10px] font-bold text-primary uppercase tracking-tight leading-none mt-1">Selecionados</span>
+               </div>
+            </div>
+            
+            <div className="flex items-center gap-4">
+               <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => onToggleSelectAll?.([])} 
+                className="h-9 px-4 text-[10px] font-bold uppercase tracking-widest hover:bg-muted/50 rounded-xl"
+              >
+                Desmarcar Todos
+              </Button>
+               
+               <Separator orientation="vertical" className="h-6 opacity-30" />
+               
+               <Button 
+                 variant="destructive" 
+                 size="sm" 
+                 className="h-10 px-6 font-black text-[10px] uppercase tracking-widest flex items-center gap-3 rounded-xl shadow-lg shadow-destructive/20 hover:scale-105 transition-all active:scale-95"
+                 onClick={onBulkDelete}
+               >
+                 <Trash2 className="h-4 w-4" /> 
+                 <span>Excluir Seleção</span>
+               </Button>
+            </div>
+          </div>
+        )}
     </div>
   );
 }

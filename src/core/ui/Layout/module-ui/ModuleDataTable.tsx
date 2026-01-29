@@ -55,6 +55,11 @@ interface ModuleDataTableProps<T> {
   // Eventos
   onRowClick?: (item: T) => void;
   
+  // Estilo
+  density?: 'compact' | 'standard' | 'relaxed';
+  headerHeight?: string;
+  rowHeight?: string;
+  
   className?: string;
 }
 
@@ -74,6 +79,9 @@ export function ModuleDataTable<T extends { id: string | number }>({
   isLoading,
   emptyState,
   onRowClick,
+  density = 'standard',
+  headerHeight,
+  rowHeight,
   className,
 }: ModuleDataTableProps<T>) {
   const tableContext = useModuleTable();
@@ -121,14 +129,59 @@ export function ModuleDataTable<T extends { id: string | number }>({
     if (col.minWidth) style.minWidth = col.minWidth;
     if (col.maxWidth) style.maxWidth = col.maxWidth;
     
-    // Suporte nativo para coluna de ações "Padrão Ouro"
-    if (col.id === 'actions') {
+    const effectiveSettings = tableContext?.tableSettings;
+    const isHeaderHeightFixed = effectiveSettings?.headerHeightMode === 'fixed';
+    const isRowHeightFixed = effectiveSettings?.rowHeightMode === 'fixed';
+
+    if (isHeader) {
+      if (headerHeight || effectiveSettings?.headerHeight) style.height = headerHeight || effectiveSettings?.headerHeight;
+      else if (density === 'compact') style.height = '32px';
+      else if (density === 'relaxed') style.height = '48px';
+    } else {
+      if (rowHeight || effectiveSettings?.rowHeight) style.height = rowHeight || effectiveSettings?.rowHeight;
+      else if (density === 'compact') style.height = '40px';
+      else if (density === 'relaxed') style.height = '64px';
+      
+      if (effectiveSettings?.rowMinHeight) style.minHeight = effectiveSettings.rowMinHeight;
+      if (effectiveSettings?.rowMaxHeight) style.maxHeight = effectiveSettings.rowMaxHeight;
+      
+      if (isRowHeightFixed) {
+        style.overflow = 'hidden';
+      }
+    }
+
+    // Suporte nativo para coluna de ações e seleção "Padrão Ouro"
+    if (col.id === 'actions' || col.id === 'selection') {
       style.width = '48px';
       style.minWidth = '48px';
     }
     
     return style;
   };
+
+  // Cálculo de Pinos (Freeze Columns)
+  const pinnedInfo = useMemo(() => {
+    const pinnedId = tableContext?.tableSettings?.pinnedUntilId;
+    if (!pinnedId) return { ids: [], offsets: {} };
+
+    const ids: string[] = [];
+    const offsets: Record<string, string> = {};
+    let currentOffset = selection ? 48 : 0;
+
+    for (const col of visibleColumns) {
+      ids.push(col.id);
+      offsets[col.id] = `${currentOffset}px`;
+      
+      // Tenta parsear largura fixa para o próximo offset
+      const w = col.width || '150px';
+      const numericWidth = parseInt(w);
+      currentOffset += isNaN(numericWidth) ? 150 : numericWidth;
+
+       if (col.id === pinnedId) break;
+    }
+
+    return { ids, offsets };
+  }, [visibleColumns, tableContext?.tableSettings?.pinnedUntilId, selection]);
 
   const isAllSelected = data.length > 0 && selection?.selectedIds.length === data.length;
   const isSomeSelected = selection?.selectedIds.length ? (selection.selectedIds.length < data.length) : false;
@@ -179,25 +232,40 @@ export function ModuleDataTable<T extends { id: string | number }>({
         <TooltipProvider>
           <div className="relative w-full min-w-full">
               <table className="min-w-full caption-bottom text-sm border-collapse table-auto border-spacing-0">
-              <TableHeader className="sticky top-0 z-20 bg-muted/80 backdrop-blur-md shadow-sm border-b border-border/40">
-                  <TableRow className="hover:bg-transparent border-b border-border/50">
+              <TableHeader className="sticky top-0 z-40 bg-muted/95 backdrop-blur-md shadow-sm border-b border-border/40">
+                  <TableRow className={cn(
+                    "hover:bg-transparent border-b border-border/50",
+                    density === 'compact' && "h-8",
+                    density === 'standard' && "h-10",
+                    density === 'relaxed' && "h-12"
+                  )}>
                   {/* Seletor de Massa */}
                   {selection && (
-                    <TableHead className="w-10 px-3 border-r border-border/40 text-center">
-                      <div className="flex items-center justify-center">
-                        <input 
-                          type="checkbox" 
-                          className="h-3.5 w-3.5 rounded border-border/40 accent-primary"
-                          checked={isAllSelected}
-                          ref={el => el && (el.indeterminate = isSomeSelected)}
-                          onChange={handleSelectAll}
-                        />
+                    <TableHead className="w-[48px] min-w-[48px] px-0 border-r border-border/40 text-center sticky left-0 z-50 p-0 bg-muted/95 backdrop-blur-md shadow-[4px_0_12px_-4px_rgba(0,0,0,0.1)]">
+                      <div 
+                        className="flex items-center justify-center w-full h-full cursor-pointer hover:bg-muted/80 transition-colors"
+                        onClick={handleSelectAll}
+                      >
+                         <div className={cn(
+                            "w-4 h-4 rounded-full border-2 transition-all duration-300 flex items-center justify-center",
+                            isAllSelected 
+                                ? "bg-primary border-primary scale-110 shadow-sm" 
+                                : isSomeSelected
+                                    ? "bg-primary/50 border-primary/50"
+                                    : "border-muted-foreground/30 bg-transparent group-hover:border-primary/50"
+                         )}>
+                            {isAllSelected && <div className="w-1.5 h-1.5 bg-primary-foreground rounded-full" />}
+                            {isSomeSelected && !isAllSelected && <div className="w-1.5 h-1.5 bg-primary-foreground/80 rounded-full" />}
+                         </div>
                       </div>
                     </TableHead>
                   )}
 
                   {visibleColumns.map((col, index) => {
                       const isActions = col.id === 'actions';
+                      const isPinned = pinnedInfo.ids.includes(col.id);
+                      const pinOffset = pinnedInfo.offsets[col.id] || "0px";
+
                       return (
                         <TableHead
                         key={col.id}
@@ -207,10 +275,14 @@ export function ModuleDataTable<T extends { id: string | number }>({
                             onSort && !isActions ? "cursor-pointer hover:text-foreground hover:bg-muted/50" : "",
                             col.align === "center" && "text-center",
                             col.align === "right" && "text-right",
-                            isActions && "sticky right-0 p-0 bg-muted/90 backdrop-blur-md z-30 shadow-[-4px_0_12px_-4px_rgba(0,0,0,0.1)] border-l border-border/50",
+                             isActions && "sticky right-0 p-0 bg-muted/95 backdrop-blur-md z-50 shadow-[-4px_0_12px_-4px_rgba(0,0,0,0.1)] border-l border-border/50",
+                             isPinned && "sticky left-0 z-50 bg-muted/95 backdrop-blur-md border-r border-border/50 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.1)]",
                             col.headerClassName
                         )}
-                        style={getColumnStyle(col, true)}
+                        style={{
+                            ...getColumnStyle(col, true),
+                            left: isPinned ? pinOffset : undefined
+                        }}
                         onClick={() => {
                             if (onSort && !isActions) {
                               onSort(col.id);
@@ -253,29 +325,41 @@ export function ModuleDataTable<T extends { id: string | number }>({
                       key={item.id}
                       className={cn(
                           "group transition-all duration-200 border-b border-border/40 last:border-0 even:bg-muted/[0.03]",
-                          onRowClick && "cursor-pointer",
-                          "hover:bg-primary/[0.04]",
-                          selection?.selectedIds.includes(item.id) && "bg-primary/[0.08] hover:bg-primary/[0.12]"
-                      )}
+                           onRowClick && "cursor-pointer",
+                           "hover:bg-primary/[0.04]",
+                           selection?.selectedIds.includes(item.id) && "bg-primary/[0.08] hover:bg-primary/[0.12]",
+                           density === 'compact' && "h-10",
+                           density === 'standard' && "h-14",
+                           density === 'relaxed' && "h-20"
+                       )}
                       onClick={() => onRowClick?.(item)}
                       >
                       {/* Checkbox de Seleção */}
                       {selection && (
-                        <TableCell className="w-10 px-3 border-r border-border/40 text-center">
-                          <div className="flex items-center justify-center">
-                            <input 
-                              type="checkbox" 
-                              className="h-3.5 w-3.5 rounded border-border/40 accent-primary cursor-pointer"
-                              checked={selection.selectedIds.includes(item.id)}
-                              onClick={(e) => handleSelectRow(item.id, e)}
-                              onChange={() => {}} // Controlled via onClick for better stopPropagation
-                            />
+                        <TableCell className="w-[48px] min-w-[48px] px-0 border-r border-border/40 text-center sticky left-0 z-20 p-0 bg-background/95 backdrop-blur-md transition-colors group-hover:bg-muted/50">
+                          <div 
+                            className="flex items-center justify-center w-full h-full cursor-pointer py-3"
+                            onClick={(e) => handleSelectRow(item.id, e)}
+                          >
+                             <div className={cn(
+                                "w-4 h-4 rounded-full border-2 transition-all duration-300 flex items-center justify-center",
+                                selection.selectedIds.includes(item.id)
+                                    ? "bg-primary border-primary scale-110 shadow-sm"
+                                    : "border-muted-foreground/30 bg-transparent hover:border-primary/50"
+                             )}>
+                                {selection.selectedIds.includes(item.id) && (
+                                    <div className="w-1.5 h-1.5 bg-primary-foreground rounded-full" />
+                                )}
+                             </div>
                           </div>
                         </TableCell>
                       )}
 
                       {visibleColumns.map((col, index) => {
                           const isActions = col.id === 'actions';
+                          const isPinned = pinnedInfo.ids.includes(col.id);
+                          const pinOffset = pinnedInfo.offsets[col.id] || "0px";
+
                           return (
                             <TableCell
                             key={col.id}
@@ -285,9 +369,13 @@ export function ModuleDataTable<T extends { id: string | number }>({
                                 col.align === "center" && "text-center",
                                 col.align === "right" && "text-right",
                                 isActions && "sticky right-0 p-0 border-l border-border/50 bg-gradient-to-l from-background/95 via-background/95 to-transparent z-10",
+                                isPinned && "sticky left-0 z-20 bg-background/95 backdrop-blur-md border-r border-border/40 group-hover:bg-muted/50",
                                 col.cellClassName
                             )}
-                            style={getColumnStyle(col)}
+                            style={{
+                                ...getColumnStyle(col),
+                                left: isPinned ? pinOffset : undefined
+                            }}
                             >
                             {renderCell(col.id, item)}
                             </TableCell>

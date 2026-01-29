@@ -26,38 +26,38 @@ export const estoqueModuleConfig: ModuleConfig = {
       path: '/produtos/estoque',
       component: EstoquePage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     // Estoque Operation Routes
     {
       path: '/produtos/estoque/dof',
       component: EstoquePage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/estoque/entrada',
       component: EstoquePage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/estoque/saida',
       component: EstoquePage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/estoque/movimentacoes',
       component: EstoquePage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/estoque/inventario',
       component: EstoquePage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     }
   ],
 

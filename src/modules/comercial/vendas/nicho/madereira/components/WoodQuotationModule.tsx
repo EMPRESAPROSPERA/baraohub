@@ -59,6 +59,10 @@ import { ptBR } from "date-fns/locale";
 import logoBaraoMadeiras from "@/assets/barao-madeiras-logo.jpg";
 import { DEFAULT_WOOD_ORDER_TEMPLATE, DEFAULT_WOOD_QUOTE_TEMPLATE } from "./WoodDefaultTemplates";
 import { QuotationViewDialog } from "./QuotationViewDialog";
+import { ModuleDataTable, ModuleTableColumn } from "@/core/ui/Layout/module-ui/ModuleDataTable";
+import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
+import { ModuleRowActions } from "@/core/ui/Layout/module-ui/ModuleRowActions";
+import { DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
 
 // Helper to chunk items for pagination
 const chunkItems = (items: any[], itemsPerPage: number) => {
@@ -180,6 +184,149 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       newSelected.add(id);
     }
     setSelectedIds(newSelected);
+  };
+
+  const columns: ModuleTableColumn[] = useMemo(() => [
+    { id: "number", label: "Número", width: "100px" },
+    { id: "customer", label: "Cliente", minWidth: "200px" },
+    { id: "phone", label: "Telefone", width: "120px", align: "center" },
+    { id: "created_at", label: "Data", width: "100px", align: "center" },
+    { id: "forecast", label: "Previsão", width: "100px", align: "center" },
+    { id: "items", label: "Itens", width: "80px", align: "center" },
+    { id: "total", label: "Total", width: "120px", align: "right" },
+    { id: "status", label: "Status", width: "120px", align: "center" },
+    { id: "actions", label: "", width: "48px", align: "center" }
+  ], []);
+
+  const renderCell = (columnId: string, quote: any) => {
+    switch (columnId) {
+      case "number":
+        return <span className="font-mono text-xs font-medium uppercase">{quote.number || quote.id.slice(0, 8)}</span>;
+      case "customer":
+        return <span className="font-medium">{quote.customer_name}</span>;
+      case "phone":
+        return <span className="text-muted-foreground">{quote.customer_phone || '-'}</span>;
+      case "created_at":
+        return format(new Date(quote.created_at), "dd/MM/yyyy", { locale: ptBR });
+      case "forecast":
+        return quote.delivery_forecast ? format(new Date(quote.delivery_forecast), "dd/MM/yyyy", { locale: ptBR }) : '-';
+      case "items":
+        return quote.quote_items?.length || quote.mod_comercial_orcamentos_itens?.length || 0;
+      case "total":
+        return (
+          <span className="font-bold text-primary">
+            {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(quote.total || 0)}
+          </span>
+        );
+      case "status": {
+        const status = getStatusBadge(quote.status);
+        const isInsufficient = checkInsufficientStock(quote);
+        return (
+          <div className="flex flex-col items-center gap-1">
+             <Badge variant={status.variant} className="scale-90">{status.label}</Badge>
+             {isInsufficient && <span className="text-[10px] text-red-600 font-bold uppercase tracking-tighter">Sem Estoque</span>}
+          </div>
+        );
+      }
+      case "actions":
+        return (
+          <ModuleRowActions
+            actions={[
+              {
+                label: "Visualizar Dados",
+                icon: Eye,
+                onClick: async () => {
+                   let paymentTermsDescription = quote.payment_terms;
+                   if (quote.payment_terms && quote.payment_terms.length > 20) {
+                      const { data: paymentTermData } = await supabase
+                        .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
+                        .select('description, name')
+                        .eq('id', quote.payment_terms)
+                        .maybeSingle();
+                      if (paymentTermData) {
+                        paymentTermsDescription = paymentTermData.description || paymentTermData.name;
+                      }
+                   }
+                   setViewingQuote({
+                     ...quote,
+                     payment_terms: paymentTermsDescription
+                   });
+                }
+              },
+              {
+                label: "Editar",
+                icon: Edit2,
+                show: quote.status === 'draft' || quote.status === 'pending',
+                onClick: () => {
+                  setQuotationToEdit(quote);
+                  setIsDialogOpen(true);
+                }
+              },
+              {
+                label: "Baixar PDF",
+                icon: FileDown,
+                onClick: () => handleExportPDF(quote)
+              },
+              {
+                label: "Enviar para CRM",
+                icon: Send,
+                show: quote.status !== "approved" && quote.status !== "rejected",
+                onClick: () => sendToCRMMutation.mutate(quote.id)
+              },
+              {
+                label: "Aprovar (Ganho)",
+                icon: ThumbsUp,
+                show: quote.status !== "approved" && quote.status !== "rejected",
+                onClick: () => handleOpenApprovalConfirm(quote),
+                className: "text-green-600"
+              },
+              {
+                label: "Reprovar (Perdido)",
+                icon: ThumbsDown,
+                show: quote.status !== "approved" && quote.status !== "rejected",
+                onClick: () => updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "rejected" }),
+                className: "text-red-600"
+              },
+              {
+                 label: "Produção Manual",
+                 icon: Wrench,
+                 show: (quote.status === 'won' || quote.status === 'approved') && !quote.has_production_order,
+                 onClick: () => confirm("Criar Ordem de Produção manualmente?") && createProductionOrderMutation.mutate(quote.id)
+              },
+              {
+                 label: "Financeiro Manual",
+                 icon: Coins,
+                 show: (quote.status === 'won' || quote.status === 'approved') && !quote.financial_entry_id,
+                 onClick: () => confirm("Sincronizar Financeiro manualmente?") && manualFinanceSyncMutation.mutate(quote.id)
+              },
+              {
+                 label: "Estoque Manual",
+                 icon: Package,
+                 show: (quote.status === 'won' || quote.status === 'approved') && !quote.has_stock_movement,
+                 onClick: () => confirm("Baixar estoque manualmente?") && manualStockSyncMutation.mutate(quote.id)
+              },
+              {
+                label: "Excluir",
+                icon: Trash2,
+                onClick: () => window.confirm("Deseja excluir este orçamento?") && deleteQuoteMutation.mutate(quote.id),
+                variant: "destructive"
+              },
+              {
+                label: "HARD DELETE",
+                icon: Eraser,
+                show: userRole === 'superadmin',
+                onClick: () => {
+                  setQuoteToHardDelete(quote);
+                  setShowHardDeleteConfirm(true);
+                },
+                className: "text-red-700 font-bold"
+              }
+            ]}
+          />
+        );
+      default:
+        return null;
+    }
   };
   
   const handleBulkStatusUpdate = async (newStatus: string) => {
@@ -1869,372 +2016,40 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
   return (
     <div className="h-full flex flex-col">
-       <ModuleListContent>
-
-
+      <ModuleListContent>
+        {externalLoading ? (
+          <div className="flex flex-col items-center justify-center h-[400px] gap-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            <p className="text-muted-foreground animate-pulse font-medium">Carregando orçamentos...</p>
+          </div>
+        ) : (
+          <>
             {quotes.length === 0 ? (
-                <ModuleListEmptyState
-                    title={searchTerm ? "Nenhum orçamento encontrado" : "Comece suas vendas agora"}
-                    description={searchTerm 
-                      ? `Não encontramos resultados para "${searchTerm}". Tente buscar por outros termos.` 
-                      : "Crie seu primeiro orçamento de madeira para este cliente e inicie o processo de venda."}
-                    icon={searchTerm ? Search : FileText}
-                    actionLabel="Criar Novo Orçamento"
-                    onAction={!searchTerm && onAdd ? onAdd : undefined}
-                    showAction={!searchTerm && !!onAdd}
-                />
+              <ModuleListEmptyState
+                title="Nenhum orçamento encontrado"
+                description="Comece criando um novo orçamento de madeira para seus clientes."
+                actionLabel="Novo Orçamento"
+                onAction={onAdd}
+              />
             ) : (
-              <div className="flex-1 min-h-0 flex flex-col border border-border/40 border-t-0 rounded-b-lg overflow-hidden bg-background">
-                <ScrollArea 
-                    className="flex-1" 
-                    scrollbarClassName="z-50"
-                    scrollbarStyle={{ top: '40px', bottom: 0, height: 'auto' }}
-                >
-                  <table className="relative w-full table-auto border-collapse text-sm">
-                    <TableHeader className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b shadow-sm">
-                      <TableRow className="hover:bg-transparent">
-                          <TableHead className="w-[48px] border-r border-border/40 sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10 px-4">
-                            <Checkbox 
-                              checked={quotes.length > 0 && selectedIds.size === quotes.length}
-                              onCheckedChange={toggleSelectAll}
-                            />
-                          </TableHead>
-                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Número</TableHead>
-                        <TableHead className="font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Cliente</TableHead>
-                        <TableHead className="w-[120px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Telefone</TableHead>
-                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Data</TableHead>
-                        <TableHead className="w-[100px] font-bold border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Previsão</TableHead>
-                        <TableHead className="w-[80px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Itens</TableHead>
-                        <TableHead className="w-[120px] font-bold text-right border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 bg-background/95 backdrop-blur-sm z-30 h-10">Total</TableHead>
-                        <TableHead className="w-[150px] font-bold text-center border-r border-border/40 text-[10px] uppercase tracking-wider text-muted-foreground sticky top-0 right-0 bg-background/95 backdrop-blur-sm z-40 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l h-10 px-4">Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {quotes.map((quote: any) => {
-                        const isInsufficient = checkInsufficientStock(quote);
-                        const status = getStatusBadge(quote.status);
-                        const itemsCount = quote.quote_items?.length || quote.mod_comercial_orcamentos_itens?.length || 0;
-
-                        return (
-                          <TableRow 
-                            key={quote.id}
-                            className={cn(
-                              "group hover:bg-muted/30 odd:bg-muted/5 transition-colors border-b last:border-0 relative",
-                              isInsufficient ? "text-red-600 font-medium" : "",
-                              selectedIds.has(quote.id) && "bg-primary/5 hover:bg-primary/10"
-                            )}
-                          >
-                            <TableCell className="border-r border-border/40 py-2.5 px-4 w-[48px]">
-                              <Checkbox 
-                                checked={selectedIds.has(quote.id)}
-                                onCheckedChange={() => toggleSelectId(quote.id)}
-                              />
-                            </TableCell>
-                            <TableCell className="font-mono text-xs border-r border-border/40 py-2.5 px-3 font-medium">
-                              {quote.number || quote.id.slice(0, 8).toUpperCase()}
-                            </TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-3">
-                                <span className="font-medium">{quote.customer_name}</span>
-                            </TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-3 text-xs text-muted-foreground text-center">
-                                {quote.customer_phone || '-'}
-                            </TableCell>
-                            <TableCell className="border-r border-border/40 text-center py-2.5 px-3 text-xs">
-                              {format(new Date(quote.created_at), "dd/MM/yyyy", { locale: ptBR })}
-                            </TableCell>
-                            <TableCell className="border-r border-border/40 text-center py-2.5 px-3 text-xs text-muted-foreground"> 
-                                {quote.delivery_forecast ? format(new Date(quote.delivery_forecast), "dd/MM/yyyy", { locale: ptBR }) : '-'} 
-                            </TableCell>
-                            <TableCell className="text-center border-r border-border/40 py-2.5 px-3 text-xs">
-                                {itemsCount}
-                            </TableCell>
-                            <TableCell className="text-right font-bold text-primary border-r border-border/40 py-2.5 px-3">
-                              {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(quote.total || 0)}
-                            </TableCell>
-                            <TableCell className="border-r border-border/40 py-2.5 px-4 sticky right-0 bg-background/95 backdrop-blur-sm z-20 shadow-[-12px_0_12px_-4px_rgba(0,0,0,0.05)] border-l">
-                              <div className="relative flex items-center justify-center w-full h-full">
-                                <div className="flex justify-center scale-90">
-                                  <Badge variant={status.variant}>{status.label}</Badge>
-                                </div>
-                                
-                                {/* Integrated Actions Overlay */}
-                                <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center h-full pl-2">
-                                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-background/95 backdrop-blur-sm border rounded-full shadow-sm scale-90 max-w-[320px] overflow-x-auto custom-scrollbar-hide pointer-events-none group-hover:pointer-events-auto">
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground"
-                                      onClick={async (e) => {
-                                        e.stopPropagation();
-                                        let paymentTermsDescription = quote.payment_terms;
-                                        if (quote.payment_terms && quote.payment_terms.length > 20) {
-                                          const { data: paymentTermData } = await supabase
-                                            .from(TABLES.ORCAMENTOS_CONDICOES_PAGAMENTO)
-                                            .select('description, name')
-                                            .eq('id', quote.payment_terms)
-                                            .maybeSingle();
-                                          if (paymentTermData) {
-                                            paymentTermsDescription = paymentTermData.description || paymentTermData.name;
-                                          }
-                                        }
-                                        setViewingQuote({
-                                          ...quote,
-                                          payment_terms: paymentTermsDescription
-                                        });
-                                      }}
-                                      title="Visualizar Dados"
-                                    >
-                                      <Eye className="h-3.5 w-3.5" />
-                                    </Button>
-
-                                    {quote.status === 'draft' && (
-                                      <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="h-7 w-7 rounded-full hover:bg-blue-50 text-blue-600"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setQuotationToEdit(quote);
-                                          setIsDialogOpen(true);
-                                        }}
-                                        title="Editar"
-                                      >
-                                        <Edit2 className="h-3.5 w-3.5" />
-                                      </Button>
-                                    )}
-
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-muted text-green-600"
-                                      onClick={(e) => { e.stopPropagation(); handleExportPDF(quote); }}
-                                      title="Baixar PDF"
-                                    >
-                                      <FileDown className="h-3.5 w-3.5" />
-                                    </Button>
-
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-muted text-foreground"
-                                      onClick={(e) => { e.stopPropagation(); sendToCRMMutation.mutate(quote.id); }}
-                                      title="CRM"
-                                      disabled={quote.status === "approved" || quote.status === "rejected"}
-                                    >
-                                      <Send className="h-3.5 w-3.5" />
-                                    </Button>
-
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-green-50 text-green-600"
-                                      onClick={(e) => { e.stopPropagation(); handleOpenApprovalConfirm(quote); }}
-                                      title="Ganho"
-                                      disabled={quote.status === "approved" || quote.status === "rejected"}
-                                    >
-                                      <ThumbsUp className="h-3.5 w-3.5" />
-                                    </Button>
-
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-red-50 text-red-600"
-                                      onClick={(e) => { e.stopPropagation(); updateQuoteStatusMutation.mutate({ quoteId: quote.id, status: "rejected" }); }}
-                                      title="Perdido"
-                                      disabled={quote.status === "approved" || quote.status === "rejected"}
-                                    >
-                                      <ThumbsDown className="h-3.5 w-3.5" />
-                                    </Button>
-
-                                    {/* Botões de Sincronização Manual (Apenas se falhar o automático) */}
-                                    {(quote.status === 'won' || quote.status === 'approved') && (
-                                      <div className="flex items-center border-l ml-1 pl-1 border-muted/30">
-                                        {!quote.has_production_order && (
-                                          <Button
-                                            size="icon"
-                                            variant="ghost"
-                                            className="h-7 w-7 rounded-full hover:bg-orange-50 text-orange-600"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              if (confirm("Criar Ordem de Produção manualmente?")) {
-                                                createProductionOrderMutation.mutate(quote.id);
-                                              }
-                                            }}
-                                            title="Sincronizar Produção Manual"
-                                          >
-                                            <Wrench className="h-3.5 w-3.5" />
-                                          </Button>
-                                        )}
-
-                                        {!quote.financial_entry_id && (
-                                          <Button
-                                            size="icon"
-                                            variant="ghost"
-                                            className="h-7 w-7 rounded-full hover:bg-emerald-50 text-emerald-600"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              if (confirm("Sincronizar Financeiro manualmente?")) {
-                                                manualFinanceSyncMutation.mutate(quote.id);
-                                              }
-                                            }}
-                                            title="Sincronizar Financeiro Manual"
-                                          >
-                                            <Coins className="h-3.5 w-3.5" />
-                                          </Button>
-                                        )}
-
-                                        {!quote.has_stock_movement && (
-                                          <Button
-                                            size="icon"
-                                            variant="ghost"
-                                            className="h-7 w-7 rounded-full hover:bg-purple-50 text-purple-600"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              if (confirm("Baixar estoque manualmente?")) {
-                                                manualStockSyncMutation.mutate(quote.id);
-                                              }
-                                            }}
-                                            title="Baixar Estoque Manual"
-                                          >
-                                            <Package className="h-3.5 w-3.5" />
-                                          </Button>
-                                        )}
-                                      </div>
-                                    )}
-
-                                    <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7 rounded-full hover:bg-red-600 hover:text-white text-destructive"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (window.confirm("Deseja excluir este orçamento?")) {
-                                          deleteQuoteMutation.mutate(quote.id);
-                                        }
-                                      }}
-                                      title="Excluir"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </Button>
-                                    
-                                    {userRole === 'superadmin' && (
-                                      <Button
-                                        size="icon"
-                                        variant="ghost"
-                                        className="h-7 w-7 rounded-full hover:bg-red-900 hover:text-white text-red-700"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setQuoteToHardDelete(quote);
-                                          setShowHardDeleteConfirm(true);
-                                        }}
-                                        title="HARD DELETE"
-                                      >
-                                        <Eraser className="h-3.5 w-3.5" />
-                                      </Button>
-                                    )}
-                                  </div>
-                                  
-                                  <div className="flex justify-center items-center group-hover:opacity-0 transition-opacity bg-background/50 rounded-full p-1">
-                                    <MoreVertical className="h-4 w-4 text-muted-foreground" />
-                                  </div>
-                                </div>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </table>
-                </ScrollArea>
-
-            {/* Barra de Ações em Massa */}
-            {selectedIds.size > 0 && (
-              <div className="absolute bottom-16 left-1/2 -translate-x-1/2 bg-background/95 backdrop-blur-md border border-primary/20 shadow-[-1px_10px_30px_-5px_rgba(0,0,0,0.3)] rounded-xl px-6 py-4 flex items-center gap-8 z-50 animate-in slide-in-from-bottom-10 fade-in duration-500 ring-4 ring-primary/5">
-                <div className="flex flex-col border-r pr-8 border-border/60">
-                  <div className="flex items-center gap-2">
-                    <div className="h-5 w-5 rounded-md bg-primary flex items-center justify-center">
-                      <Check className="h-3 w-3 text-primary-foreground" />
-                    </div>
-                    <span className="text-sm font-black text-foreground tracking-tight">{selectedIds.size} selecionados</span>
-                  </div>
-                  <button 
-                    onClick={() => setSelectedIds(new Set())}
-                    className="text-[10px] text-primary hover:text-primary/70 font-bold uppercase tracking-widest mt-1 text-left transition-colors"
-                  >
-                    Desmarcar todos
-                  </button>
-                </div>
-                
-                <div className="flex items-center gap-4">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Alterar Status</span>
-                    <Select onValueChange={handleBulkStatusUpdate} disabled={isBulkActionLoading}>
-                      <SelectTrigger className="h-10 px-4 text-xs w-[160px] bg-muted/30 border-none shadow-inner font-medium">
-                        <SelectValue placeholder="Selecionar..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="draft" className="text-xs">Rascunho</SelectItem>
-                        <SelectItem value="sent" className="text-xs">Enviado</SelectItem>
-                        <SelectItem value="approved" className="text-xs">Aprovado</SelectItem>
-                        <SelectItem value="rejected" className="text-xs">Rejeitado</SelectItem>
-                        <SelectItem value="won" className="text-xs">Ganho</SelectItem>
-                        <SelectItem value="lost" className="text-xs">Perdido</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Ações</span>
-                    <Button 
-                      variant="destructive" 
-                      size="sm" 
-                      className="h-10 px-5 gap-2 shadow-lg shadow-red-500/20 font-bold hover:scale-105 transition-transform"
-                      onClick={handleBulkDelete}
-                      disabled={isBulkActionLoading}
-                    >
-                      {isBulkActionLoading ? (
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      ) : (
-                        <Trash className="h-4 w-4" />
-                      )}
-                      Excluir Seleção
-                    </Button>
-                  </div>
-                </div>
-              </div>
+              <ModuleTableProvider storageKey="wood_quotations">
+                <ModuleDataTable
+                  columns={columns}
+                  data={quotes}
+                  renderCell={(item, colId) => renderCell(item as QuoteWithDetails, colId)}
+                  selection={{
+                    selectedIds: Array.from(selectedIds),
+                    onSelectionChange: (ids) => setSelectedIds(new Set(ids as string[]))
+                  }}
+                  onRowClick={(item) => {
+                    setSelectedQuotation(item as QuoteWithDetails);
+                    setViewDialogOpen(true);
+                  }}
+                />
+              </ModuleTableProvider>
             )}
-
-                <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg">
-                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                    <span className="opacity-60">Mostrando</span> <span className="text-foreground">{quotes.length > 0 ? 1 : 0}</span> <span className="opacity-60">a</span> <span className="text-foreground">{quotes.length}</span> <span className="opacity-60">de</span> <span className="text-foreground font-bold">{quotes.length}</span> <span className="opacity-60 text-xs uppercase ml-1">orçamentos</span>
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled
-                      className="h-7 w-7 p-0 border-border/40 bg-background/50"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </Button>
-                    <div className="flex items-center px-3 h-7">
-                      <span className="text-[10px] font-bold uppercase tracking-tight">
-                        Página <span className="text-primary">1</span> <span className="text-muted-foreground/60 mx-1">/</span> 1
-                      </span>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled
-                      className="h-7 w-7 p-0 border-border/40 bg-background/50"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
+          </>
+        )}
        </ModuleListContent>
     
     {/* Dialogs logic kept for Edit/Delete actions, but New Quote is handled by parent */}

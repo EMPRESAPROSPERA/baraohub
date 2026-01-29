@@ -27,15 +27,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/core/ui/library/toolt
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { toast } from "sonner";
-import { FULL_CATALOG_COLUMNS as DEFAULT_COLUMNS } from "@/modules/operacional/catalogo/nicho/madereira/constants/column-defaults";
+import { FULL_CATALOG_COLUMNS as DEFAULT_COLUMNS } from "../constants/column-defaults";
 import { ModuleColumnConfig as ColumnConfig } from "@/core/ui/Layout/module-ui";
 import { cn } from "@/core/ui/utils";
 
-interface StockSettingsTabProps {
+interface CatalogSettingsTabProps {
   onSettingsChange?: () => void;
 }
 
-export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
+export function CatalogSettingsTab({ onSettingsChange }: CatalogSettingsTabProps) {
   const { data: companyData, isRealSuperAdmin } = useCompanyScope();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -62,12 +62,15 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
           .from('mod_stock_field_settings')
           .select('settings')
           .eq('hub_company_id', companyData.companyId)
-          .single();
+          .maybeSingle();
 
-        if (data?.settings?.columns) {
-           const savedCols = data.settings.columns as ColumnConfig[];
+        // Check for catalog_columns first, then fallback to columns for backward compatibility if needed
+        const savedCols = data?.settings?.catalog_columns || data?.settings?.columns;
+
+        if (savedCols) {
+           const cols = savedCols as ColumnConfig[];
            const mergedColumns = DEFAULT_COLUMNS.map(defCol => {
-               const saved = savedCols.find(s => s.id === defCol.id);
+               const saved = cols.find(s => s.id === defCol.id);
                if (saved) {
                    return { 
                        ...defCol, 
@@ -117,21 +120,31 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
     try {
       setSaving(true);
       
-      const payload = {
-        columns: columns.map(c => ({ 
-            id: c.id, 
-            visible: c.visible, 
-            width: c.width,
-            alias: c.alias,
-            required: c.required
-        }))
+      // Fetch current settings to merge
+      const { data: current } = await supabase
+        .from('mod_stock_field_settings')
+        .select('settings')
+        .eq('hub_company_id', companyData.companyId)
+        .maybeSingle();
+
+      const columnData = columns.map(c => ({ 
+          id: c.id, 
+          visible: c.visible, 
+          width: c.width,
+          alias: c.alias,
+          required: c.required
+      }));
+
+      const newSettings = {
+        ...(current?.settings || {}),
+        catalog_columns: columnData
       };
 
       const { error } = await supabase
         .from('mod_stock_field_settings')
         .upsert({ 
             hub_company_id: companyData.companyId,
-            settings: payload 
+            settings: newSettings 
         }, { onConflict: 'hub_company_id' });
 
       if (error) throw error;
@@ -143,7 +156,7 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
           onSettingsChange();
       }
       
-      window.dispatchEvent(new CustomEvent('stock-settings-updated'));
+      window.dispatchEvent(new CustomEvent('catalog-settings-updated'));
       
     } catch (err) {
       console.error("Error saving settings:", err);
@@ -162,7 +175,7 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
       );
   }
 
-  // Field Categorization Map (Matching WebhookSettingsCard structure)
+  // Field Categorization Map
   const FIELD_CATEGORIES: Record<string, string> = {
       'sku': 'IDENTIFICATION',
       'name': 'IDENTIFICATION',
@@ -172,13 +185,13 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
       'ncm': 'IDENTIFICATION',
       'unit_of_measure': 'IDENTIFICATION',
       'current_quantity': 'IDENTIFICATION',
-      'id': 'IDENTIFICATION', // Usually hidden but belongs here
+      'id': 'IDENTIFICATION',
 
       'dims': 'DIMENSIONS',
       'length': 'DIMENSIONS',
       'width': 'DIMENSIONS',
       'height': 'DIMENSIONS',
-      'material': 'DIMENSIONS', // Matches 'Essence' in Webhook
+      'material': 'DIMENSIONS',
       'processing_type': 'DIMENSIONS', 
       
       'costPrice': 'PRICING',
@@ -189,11 +202,9 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
       'actions': 'EXTRAS'
   };
 
-  // Group fields based on the map
-  const mainFields = columns.filter(c => FIELD_CATEGORIES[c.id] === 'IDENTIFICATION' || !FIELD_CATEGORIES[c.id] && c.id !== 'actions'); // Default to Ident if unknown
+  const mainFields = columns.filter(c => FIELD_CATEGORIES[c.id] === 'IDENTIFICATION' || !FIELD_CATEGORIES[c.id] && c.id !== 'actions');
   const dimensionFields = columns.filter(c => FIELD_CATEGORIES[c.id] === 'DIMENSIONS');
   const pricingFields = columns.filter(c => FIELD_CATEGORIES[c.id] === 'PRICING');
-  // Extras handles explicitly 'EXTRAS' or 'actions' (though actions is typically excluded)
   const extraFields = columns.filter(c => FIELD_CATEGORIES[c.id] === 'EXTRAS');
 
   const getFieldIcon = (id: string, defaultIcon: any) => {
@@ -229,7 +240,6 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
                     col.visible ? "opacity-100 shadow-sm" : "opacity-60 grayscale-[0.5]"
                 )}
             >
-                {/* Item Glow Background */}
                 <div className="absolute -right-4 -top-4 w-12 h-12 bg-primary/5 rounded-full blur-2xl group-hover/item:bg-primary/10 transition-all" />
 
                 <div className="p-4 flex flex-col flex-1">
@@ -284,7 +294,6 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
                     </div>
                 </div>
 
-                {/* Bottom Bar matching WebhookSettingsCard */}
                 <div className="flex justify-between items-center px-4 py-2 bg-muted/20 border-t border-border/20 mt-auto">
                     <div className="flex items-center gap-2">
                          <Switch 
@@ -310,8 +319,7 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] bg-transparent">
-        {/* Header removed from here as it likely persists in layout, or if needed keep it but remove sticky/fixed aspects if they conflict */}
+    <div className="flex flex-col flex-1 min-h-0 bg-transparent">
         <div className="flex items-center justify-between px-8 py-5 shrink-0 border-b border-border/40 bg-background/40 backdrop-blur-xl">
             <div>
                 <div className="flex items-center gap-2">
@@ -352,10 +360,9 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
         </div>
 
         <ScrollArea className="flex-1">
-            <div className="p-8">
+            <div className="p-8 pb-24">
                 <Accordion type="multiple" defaultValue={['ident', 'dims', 'pricing']} className="space-y-4">
                     
-                    {/* Identificação */}
                     <AccordionItem value="ident" className="border-border/40 px-0 border rounded-xl overflow-hidden shadow-sm">
                         <AccordionTrigger className="px-6 py-4 bg-blue-500/5 hover:bg-blue-500/10 shrink-0">
                             <div className="flex items-center gap-2">
@@ -370,7 +377,6 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
                         </AccordionContent>
                     </AccordionItem>
         
-                    {/* Dimensões */}
                     <AccordionItem value="dims" className="border-border/40 px-0 border rounded-xl overflow-hidden shadow-sm">
                         <AccordionTrigger className="px-6 py-4 bg-purple-500/5 hover:bg-purple-500/10 shrink-0">
                             <div className="flex items-center gap-2">
@@ -385,7 +391,6 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
                         </AccordionContent>
                     </AccordionItem>
         
-                    {/* Financeiro */}
                     <AccordionItem value="pricing" className="border-border/40 px-0 border rounded-xl overflow-hidden shadow-sm">
                         <AccordionTrigger className="px-6 py-4 bg-emerald-500/5 hover:bg-emerald-500/10 shrink-0">
                             <div className="flex items-center gap-2">
@@ -400,7 +405,6 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
                         </AccordionContent>
                     </AccordionItem>
         
-                    {/* Extras */}
                     <AccordionItem value="extras" className="border-border/40 px-0 border rounded-xl overflow-hidden shadow-sm">
                         <AccordionTrigger className="px-6 py-4 bg-amber-500/5 hover:bg-amber-500/10 shrink-0">
                             <div className="flex items-center gap-2">
@@ -415,8 +419,6 @@ export function StockSettingsTab({ onSettingsChange }: StockSettingsTabProps) {
                         </AccordionContent>
                     </AccordionItem>
                 </Accordion>
-                {/* Bottom Padding */}
-                <div className="h-24" />
             </div>
         </ScrollArea>
     </div>

@@ -16,7 +16,7 @@ export * from './StockExitPage';
 export * from './StockMovementsColumns';
 export * from './StockMovementsPage';
 export * from './StockMovementsTable';
-export * from './StockSettingsTab';
+
 
 // Exporting DOF sub-directory components
 export * from './dof';

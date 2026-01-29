@@ -19,37 +19,37 @@ export const catalogoModuleConfig: ModuleConfig = {
       path: '/produtos/catalogo',
       component: CatalogoPage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/catalogo/produtos',
       component: CatalogoPage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/catalogo/categorias',
       component: CatalogoPage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/catalogo/tags',
       component: CatalogoPage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/catalogo/configuracoes',
       component: CatalogoPage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     },
     {
       path: '/produtos/catalogo/madeiras',
       component: CatalogoPage,
       requiresAuth: true,
-      useLayout: true
+      useLayout: false
     }
   ],
 

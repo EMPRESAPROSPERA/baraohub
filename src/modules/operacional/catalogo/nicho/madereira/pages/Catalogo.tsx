@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
-  Plus, Package, List, LayoutGrid, Search, Settings2, BookOpen, Filter, PackageCheck, MoreVertical
+  Plus, Package, List, LayoutGrid, Search, Settings2, BookOpen, Filter, PackageCheck, MoreVertical, LayoutTemplate, Trash2
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -26,11 +26,12 @@ import { CatalogForm } from "../components/CatalogForm";
 import { CatalogList } from "../components/CatalogList";
 import { CatalogFilters, CatalogFiltersData } from "../components/CatalogFilters";
 import { ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
-import { DEFAULT_CATALOG_COLUMNS } from "../constants/column-defaults";
+import { DEFAULT_CATALOG_COLUMNS, FULL_CATALOG_COLUMNS } from "../constants/column-defaults";
 import { useCatalogItems } from "../hooks/useCatalogItems";
 import { CategoryManager } from "../components/CategoryManager";
 import { MadeirasManager } from "../components/MadeirasManager";
 import { ProductViewDialog } from "../components/ProductViewDialog";
+import { CatalogSettingsTab } from "../components/CatalogSettingsTab";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 import { Button } from "@/core/ui/library/button";
@@ -64,6 +65,9 @@ const Catalogo = () => {
     tags: "",
     unit: "",
   });
+  
+  // Selection State for Bulk Actions
+  const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
   const debouncedSearch = useDebounce(search, 300);
   const effectiveCompanyId = companyData.companyId;
 
@@ -80,7 +84,47 @@ const Catalogo = () => {
   const isMadereira = true; // Hardcoded for now in this niche path
 
   // Column Config State
-  const [catalogColumns, setCatalogColumns] = useState<ModuleColumnConfig[]>(DEFAULT_CATALOG_COLUMNS);
+  /* 
+   * Initialize with FULL columns to ensuring we have distinct placeholders for all possible fields.
+   * Default visibility is controlled by the visible property in FULL_CATALOG_COLUMNS.
+   */
+  const [catalogColumns, setCatalogColumns] = useState<ModuleColumnConfig[]>(FULL_CATALOG_COLUMNS);
+
+  // Load Saved Column Settings
+  useEffect(() => {
+    async function loadSavedColumns() {
+        if (!effectiveCompanyId) return;
+        
+        try {
+            const { data } = await supabase
+                .from('mod_stock_field_settings')
+                .select('settings')
+                .eq('hub_company_id', effectiveCompanyId)
+                .maybeSingle();
+
+            const savedCols = data?.settings?.catalog_columns || data?.settings?.columns;
+
+            if (savedCols) {
+                const cols = savedCols as ModuleColumnConfig[];
+                // Merge saved settings with ALL possible columns
+                const merged = FULL_CATALOG_COLUMNS.map(def => {
+                    const saved = cols.find(s => s.id === def.id);
+                    return saved ? { ...def, ...saved } : def;
+                });
+                setCatalogColumns(merged);
+            }
+        } catch (err) {
+            console.error("Error loading column settings:", err);
+        }
+    }
+
+    loadSavedColumns();
+    
+    // Listen for setting updates
+    const handleUpdate = () => loadSavedColumns();
+    window.addEventListener('catalog-settings-updated', handleUpdate);
+    return () => window.removeEventListener('catalog-settings-updated', handleUpdate);
+  }, [effectiveCompanyId]);
 
   // Fetch Categories for Filters
   const { data: categories = [] } = useQuery({
@@ -139,6 +183,61 @@ const Catalogo = () => {
     }
   };
 
+  // Bulk Actions
+  const toggleSelectId = (id: string | number) => {
+    setSelectedIds(prev => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+    });
+  };
+
+  const toggleSelectAll = (ids: (string | number)[]) => {
+    setSelectedIds(prev => {
+        const allSelected = ids.every(id => prev.has(id));
+        if (allSelected) {
+            const next = new Set(prev);
+            ids.forEach(id => next.delete(id));
+            return next;
+        } else {
+            const next = new Set(prev);
+            ids.forEach(id => next.add(id));
+            return next;
+        }
+    });
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    
+    if (window.confirm(`Deseja realmente excluir os ${selectedIds.size} produtos selecionados?`)) {
+        try {
+            const ids = Array.from(selectedIds);
+            const { error } = await supabase
+                .from(TABLES.CATALOG_ITEMS)
+                .update({ is_active: false })
+                .in('id', ids);
+
+            if (error) throw error;
+
+            toast({
+                title: "Sucesso",
+                description: `${selectedIds.size} produtos desativados com sucesso.`,
+            });
+            setSelectedIds(new Set());
+            queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+        } catch (err) {
+            console.error("Bulk delete error:", err);
+            toast({
+                title: "Erro",
+                description: "Houve um erro ao excluir os produtos.",
+                variant: "destructive"
+            });
+        }
+    }
+  };
+
   return (
     <ModuleTableProvider>
       <ModularLayout>
@@ -181,7 +280,9 @@ const Catalogo = () => {
             <ModuleSecondaryTabTrigger value="categorias" onClick={() => navigate('/produtos/catalogo/categorias')}>Categorias</ModuleSecondaryTabTrigger>
             <ModuleSecondaryTabTrigger value="tags" onClick={() => navigate('/produtos/catalogo/tags')}>Tags</ModuleSecondaryTabTrigger>
             {isMadereira && <ModuleSecondaryTabTrigger value="madeiras" onClick={() => navigate('/produtos/catalogo/madeiras')}>Espécies</ModuleSecondaryTabTrigger>}
+            <ModuleSecondaryTabTrigger value="configuracoes" onClick={() => navigate('/produtos/catalogo/configuracoes')} icon={Settings2}>Configurações</ModuleSecondaryTabTrigger>
           </ModuleSecondaryHeader>
+
 
           <ModuleTabsContent value="produtos" className="p-0">
             <ModuleDataToolbar
@@ -211,7 +312,7 @@ const Catalogo = () => {
               columnConfig={{
                 columns: catalogColumns,
                 onSave: setCatalogColumns,
-                defaultColumns: DEFAULT_CATALOG_COLUMNS
+                defaultColumns: FULL_CATALOG_COLUMNS
               }}
               dataActions={{
                 onExport: () => console.log('Exportar produtos'),
@@ -256,6 +357,10 @@ const Catalogo = () => {
               columns={catalogColumns}
               onSaveColumns={setCatalogColumns}
               companyId={effectiveCompanyId}
+              selectedIds={selectedIds}
+              onToggleSelectId={toggleSelectId}
+              onToggleSelectAll={toggleSelectAll}
+              onBulkDelete={handleBulkDelete}
             />
           </ModuleTabsContent>
 
@@ -271,6 +376,10 @@ const Catalogo = () => {
              <div className="p-8 text-center text-muted-foreground">
                 <p>Gerenciamento de Tags em breve.</p>
              </div>
+          </ModuleTabsContent>
+
+          <ModuleTabsContent value="configuracoes" className="p-0 overflow-hidden">
+             <CatalogSettingsTab onSettingsChange={() => queryClient.invalidateQueries({ queryKey: ['catalog-items'] })} />
           </ModuleTabsContent>
         </Tabs>
 

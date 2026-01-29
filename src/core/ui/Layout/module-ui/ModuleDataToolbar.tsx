@@ -108,7 +108,8 @@ export function ModuleDataToolbar({
   const finalColumnConfig = columnConfig || (tableContext?.columns?.length ? {
     columns: tableContext.columns,
     onSave: tableContext.setColumns,
-    defaultColumns: tableContext.defaultColumns
+    defaultColumns: tableContext.defaultColumns,
+    settings: tableContext.tableSettings
   } : undefined);
 
   return (
@@ -194,12 +195,13 @@ export function ModuleDataToolbar({
                columns={finalColumnConfig.columns}
                onSave={finalColumnConfig.onSave}
                defaultColumns={finalColumnConfig.defaultColumns}
+               settings={finalColumnConfig.settings}
                trigger={
                  <Button 
                    variant="ghost" 
                    size="sm" 
                    className="h-8 w-8 p-0 border-border/40 text-muted-foreground hover:text-foreground"
-                   title="Configurar Colunas"
+                   title="Configurações da Tabela"
                  >
                     <Settings2 className="h-3.5 w-3.5" />
                  </Button>
