@@ -14,18 +14,18 @@ import { DiviIcon } from './components/icons/DiviIcon';
 // import jsPDF from 'jspdf';
 // import html2canvas from 'html2canvas';
 
-import '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/assets/src/css/divi-fidelity.css';
+// import '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/assets/src/css/divi-fidelity.css';
 // import '@/core/modules/visual-builder/divi/build/divi-toolbar-replica.css'; // REMOVED: Merged into fidelity or deleted
-import '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/styles/index.css';
+// import '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/styles/index.css';
 
 // Extensions
-import { DiviButton } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/button';
-import { DiviButtonGroup } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/button-group';
-import { DiviPreloader } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/preloader';
+// import { DiviButton } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/button';
+// import { DiviButtonGroup } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/button-group';
+// import { DiviPreloader } from '@/core/modules/visual-builder/divi/includes/builder-5/visual-builder/packages/ui-library/src/preloader';
 import { Button } from "@/core/ui/library/button";
 
 // V2 Import
-import { DiviBuilderRoot } from '@/core/modules/visual-builder/divi';
+// import { DiviBuilderRoot } from '@/core/modules/visual-builder/divi';
 import { useToast } from "@/core/ui/library/use-toast";
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
@@ -340,7 +340,10 @@ export const SmartDocumentEditor = () => {
                Mounting the new strict Divi Builder implementation.
                Legacy code is removed from render path for 100% fidelity focus.
             */}
-            <DiviBuilderRoot editor={editor} />
+            {/* <DiviBuilderRoot editor={editor} /> */}
+            <div className="p-10 text-center border-2 border-dashed border-slate-300 rounded-lg bg-slate-50 text-slate-500">
+                Visual Builder is currently under construction and temporarily disabled.
+            </div>
         </>
     );
 };

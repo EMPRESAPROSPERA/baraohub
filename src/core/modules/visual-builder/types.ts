@@ -22,4 +22,6 @@ export interface ModuleProps {
     node: BuilderNode;
     isActive?: boolean;
     activeViewport?: 'desktop' | 'tablet' | 'mobile';
+    content?: any;
+    style?: any;
 }

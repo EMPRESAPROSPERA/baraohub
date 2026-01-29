@@ -9,6 +9,7 @@ interface BuilderControlsProps {
   onDuplicate: (e: React.MouseEvent) => void;
   onDelete: (e: React.MouseEvent) => void;
   onSave?: (e: React.MouseEvent) => void;
+  onAdd?: (e: React.MouseEvent) => void;
   dragHandleProps?: any; // Props for dnd-kit or react-dnd
 }
 
@@ -19,6 +20,7 @@ export const BuilderControls: React.FC<BuilderControlsProps> = ({
   onDuplicate,
   onDelete,
   onSave,
+  onAdd,
   dragHandleProps
 }) => {
   
@@ -55,6 +57,12 @@ export const BuilderControls: React.FC<BuilderControlsProps> = ({
       {onSave && (
         <button className="et-vb-control-button" onClick={onSave} title="Save to Library">
            <DiviIcon name="save-enhancement" width={14} height={14} color="#fff" />
+        </button>
+      )}
+
+      {onAdd && (
+        <button className="et-vb-control-button" onClick={onAdd} title="Add New">
+             <DiviIcon name="add" width={16} height={16} color="#fff" />
         </button>
       )}
 

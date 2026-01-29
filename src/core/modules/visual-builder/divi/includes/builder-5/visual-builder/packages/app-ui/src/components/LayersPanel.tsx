@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
 import { useDiviStore } from '../../../data-store/src/document-store';
-import { DiviElement } from '../../../data-store/types/divi-types';
+import { DiviElementBase } from '../../../data-store/types/divi-types';
 import { Icon } from '../../../icon-library/src/Icon';
 import '../../../assets/src/css/divi-layers.css';
 
 interface LayersTreeItemProps {
-    element: DiviElement;
+    element: DiviElementBase;
     depth: number;
+}
+
+/**
+ * Recursive connected component
+ */
+const ConnectedLayersItem = ({ id, depth }: { id: string, depth: number }) => {
+    const element = useDiviStore((state) => state.elements[id]);
+    if (!element) return null;
+    return <LayersTreeItem element={element} depth={depth} />;
 }
 
 const LayersTreeItem: React.FC<LayersTreeItemProps> = ({ element, depth }) => {
@@ -25,15 +34,6 @@ const LayersTreeItem: React.FC<LayersTreeItemProps> = ({ element, depth }) => {
     const handleToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
         setIsExpanded(!isExpanded);
-    };
-
-    // Mapping type to icon name (simplified)
-    const getIconName = (type: string) => {
-        if (type === 'section') return 'section'; // Need to verify if 'divi/section' exists or generic
-        if (type === 'row') return 'row';
-        if (type === 'column') return 'column';
-        // For modules, generic or specific
-        return 'module'; 
     };
 
     return (
@@ -65,8 +65,8 @@ const LayersTreeItem: React.FC<LayersTreeItemProps> = ({ element, depth }) => {
 
              {hasChildren && isExpanded && (
                  <div className="et-vb-layers-children">
-                     {element.children!.map(child => (
-                         <LayersTreeItem key={child.id} element={child} depth={depth + 1} />
+                     {element.children!.map(childId => (
+                         <ConnectedLayersItem key={childId} id={childId} depth={depth + 1} />
                      ))}
                  </div>
              )}
@@ -75,16 +75,17 @@ const LayersTreeItem: React.FC<LayersTreeItemProps> = ({ element, depth }) => {
 };
 
 export const LayersPanel: React.FC = () => {
-    const scripts = useDiviStore((state) => state.scripts);
+    // Assuming 'scripts' was meant to be rootIds. 'scripts' property doesn't exist on store.
+    const rootIds = useDiviStore((state) => state.rootIds);
 
     return (
         <div className="et-vb-layers-panel">
             <div className="et-vb-layers-tree-container" style={{ overflowY: 'auto', height: 'calc(100% - 40px)' }}>
-                {scripts.map(section => (
-                    <LayersTreeItem key={section.id} element={section} depth={0} />
+                {rootIds.map(id => (
+                    <ConnectedLayersItem key={id} id={id} depth={0} />
                 ))}
                 
-                {scripts.length === 0 && (
+                {rootIds.length === 0 && (
                     <div style={{ padding: 20, textAlign: 'center', color: '#888' }}>
                         No structure found. Add a section to start.
                     </div>

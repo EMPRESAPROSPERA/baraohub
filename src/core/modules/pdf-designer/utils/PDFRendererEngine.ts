@@ -38,6 +38,7 @@ export interface PDFElement {
   rowColor?: string;
   verticalLines?: boolean;
   borderRadius?: number;
+  showHeader?: boolean;
 }
 
 export interface PDFPage {

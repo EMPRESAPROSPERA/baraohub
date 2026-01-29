@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';

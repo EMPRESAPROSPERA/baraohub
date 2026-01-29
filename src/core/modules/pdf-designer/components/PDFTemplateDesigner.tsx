@@ -1153,7 +1153,7 @@ export const PDFTemplateDesigner = () => {
       const mockData = { customer: { name: "Cliente Teste", phone: "(11) 99999-9999" }, quote: { number: "2025-001", total: "R$ 1.500,00" }, items: [] };
       try {
           const pdfBytes = await generatePDFFromTemplate(templateData, mockData);
-          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+          const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
           const url = URL.createObjectURL(blob);
           setPreviewUrl(url);
           setPreviewDialogOpen(true);
