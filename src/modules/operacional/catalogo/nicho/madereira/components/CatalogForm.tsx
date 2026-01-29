@@ -341,7 +341,12 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                             <SelectContent>
                                                 <SelectItem value="none">Nenhuma / Outro</SelectItem>
                                                 {madeiras.filter(m => m.id).map((m) => (
-                                                    <SelectItem key={m.id} value={m.id}>{m.nome_popular}</SelectItem>
+                                                    <SelectItem key={m.id} value={m.id}>
+                                                        <div className="flex flex-col">
+                                                            <span className="font-medium uppercase">{m.nome_popular}</span>
+                                                            <span className="text-xs text-muted-foreground italic">{m.nome_cientifico}</span>
+                                                        </div>
+                                                    </SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>

@@ -234,7 +234,7 @@ export class StockRepository extends BaseRepository {
         tags: data.tags,
         category_id: data.category_id,
         planing_surcharge_percent: data.planing_surcharge_percent,
-        qr_code: data.qr_code
+        // qr_code: data.qr_code // Removido pois não existe na view de escrita
       };
 
       let result;
