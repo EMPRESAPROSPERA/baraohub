@@ -73,110 +73,32 @@ class EvolutionAPIService {
   }
 
   private async makeRequest(endpoint: string, options: RequestInit = {}) {
-    // Garantir que as configurações foram carregadas
+    // Garantir que as configurações foram carregadas (ainda útil para saber qual URL estamos usando, se necessário)
     await this.ensureConfigLoaded();
     
-    if (!this.baseUrl || !this.apiKey) {
-      throw new Error('Evolution API URL ou chave não configuradas. Configure via Menu → Configurações → Configurar Evolution.');
-    }
-
-    // Validar que baseUrl é uma URL absoluta (não relativa)
-    let baseUrl = this.baseUrl.trim();
-    if (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
-      throw new Error(
-        `Evolution API URL inválida: "${baseUrl}". ` +
-        `A URL deve ser absoluta e começar com http:// ou https://. ` +
-        `URLs relativas não são permitidas para evitar requisições ao servidor de desenvolvimento.`
-      );
-    }
-
-    // Remover barra final se existir
-    baseUrl = baseUrl.replace(/\/$/, '');
+    // Agora usamos o proxy para todas as requisições
+    console.log(`🌐 Evolution API Request (via Proxy): ${options.method || 'GET'} ${endpoint}`);
     
-    // Garantir que endpoint começa com /
-    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    
-    const url = `${baseUrl}${normalizedEndpoint}`;
-    
-    console.log(`🌐 Evolution API Request: ${options.method || 'GET'} ${url}`);
-    if (options.body) {
-      console.log(`📤 Request payload:`, JSON.parse(options.body as string));
-    }
-    
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': this.apiKey,
-        ...options.headers,
-      },
-    });
-
-    // Verificar Content-Type antes de fazer parse
-    const contentType = response.headers.get('content-type') || '';
-    const isJson = contentType.includes('application/json');
-    
-    // Detectar se a resposta é HTML (página do Vite/dev server)
-    const isHtml = contentType.includes('text/html') || contentType.includes('text/plain');
-
-    if (!response.ok) {
-      let errorDetails = '';
-      try {
-        if (isJson) {
-        const errorJson = await response.json();
-        errorDetails = JSON.stringify(errorJson, null, 2);
-        console.error(`❌ Evolution API Error Details:`, errorJson);
-        } else {
-        errorDetails = await response.text();
-          // Se parece HTML do Vite, dar mensagem mais clara
-          if (errorDetails.includes('<!doctype') || errorDetails.includes('@react-refresh')) {
-            console.error(`❌ Evolution API retornou página HTML (Vite dev server)`);
-            errorDetails = `A requisição foi para o servidor de desenvolvimento em vez da API Evolution.\n` +
-              `URL chamada: ${url}\n` +
-              `Verifique se a URL da API está configurada corretamente (deve ser absoluta: http:// ou https://)`;
-          } else {
-            console.error(`❌ Evolution API Error Text (HTML):`, errorDetails.substring(0, 200));
-          }
+    try {
+      const { data, error } = await supabase.functions.invoke('evo-proxy', {
+        body: {
+          path: endpoint,
+          method: options.method || 'GET',
+          payload: options.body ? JSON.parse(options.body as string) : undefined
         }
-      } catch (parseError) {
-        errorDetails = await response.text().catch(() => 'Erro desconhecido');
-        console.error(`❌ Evolution API Error Text:`, errorDetails.substring(0, 200));
-      }
-      
-      const errorMessage = `Evolution API Error: ${response.status} ${response.statusText}`;
-      console.error(`❌ ${errorMessage}`);
-      console.error(`📋 Error details:`, errorDetails.substring(0, 500));
-      
-      throw new Error(`${errorMessage}\nDetalhes: ${errorDetails.substring(0, 500)}`);
-    }
+      });
 
-    // Verificar se a resposta é JSON antes de fazer parse
-    if (!isJson) {
-      const textResponse = await response.text();
-      
-      // Detectar se é HTML do Vite
-      if (textResponse.includes('<!doctype') || textResponse.includes('@react-refresh')) {
-        console.error(`❌ Evolution API retornou página HTML do Vite dev server`);
-        throw new Error(
-          `A requisição foi para o servidor de desenvolvimento (Vite) em vez da API Evolution.\n` +
-          `URL chamada: ${url}\n` +
-          `Verifique se a URL da API está configurada corretamente.\n` +
-          `A URL deve ser absoluta e começar com http:// ou https://\n` +
-          `URL atual: "${this.baseUrl}"`
-        );
+      if (error) {
+        console.error(`❌ Evolution Proxy Error:`, error);
+        throw new Error(`Erro no Proxy Evolution: ${error.message}`);
       }
-      
-      console.warn(`⚠️ Evolution API retornou não-JSON:`, textResponse.substring(0, 200));
-      throw new Error(
-        `Resposta da API não é JSON. Content-Type: ${contentType}\n` +
-        `URL: ${url}\n` +
-        `Preview: ${textResponse.substring(0, 200)}`
-      );
-    }
 
-    const result = await response.json();
-    console.log(`✅ Evolution API Response:`, result);
-    return result;
+      console.log(`✅ Evolution API Response:`, data);
+      return data;
+    } catch (error: any) {
+      console.error(`❌ Erro na requisição via Proxy:`, error);
+      throw error;
+    }
   }
 
   /**

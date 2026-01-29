@@ -187,8 +187,7 @@ export const useWhatsAppIntegration = () => {
   });
 
   /**
-   * 🔌 Testa a conexão com a API da instância ativa
-   * Atualiza o status de conexão no Supabase
+   * 🔌 Testa a conexão com a API da instância ativa via Proxy.
    */
   const testConnection = useMutation({
     mutationFn: async (integrationId?: string) => {
@@ -205,68 +204,20 @@ export const useWhatsAppIntegration = () => {
       if (!activeIntegration) throw new Error('Nenhuma integração configurada');
 
       try {
-        debug.api('🔌 Testando conexão com:', {
-          api_url: activeIntegration.api_url,
-          instance_name: activeIntegration.instance_name,
-          api_key_length: activeIntegration.api_key?.length || 0
-        });
-        
-        // Obter api_key (mapeado de instance_key) e api_url (com padrão)
-        const apiKey = activeIntegration.api_key || (activeIntegration as any).instance_key;
-        const apiUrl = activeIntegration.api_url || 'https://api.chatprospero.com.br';
-        
-        // Validar campos obrigatórios
-        if (!activeIntegration.instance_name) {
-          throw new Error('Nome da instância não configurado. Por favor, configure o nome da instância antes de testar a conexão.');
-        }
-        
-        if (!apiKey) {
-          throw new Error('API Key não configurada. Por favor, configure a API Key (Instance Key) antes de testar a conexão.');
-        }
-        
-        // Validar formato da URL
-        if (!apiUrl.startsWith('http://') && !apiUrl.startsWith('https://')) {
-          throw new Error(`URL da API inválida: "${apiUrl}". Deve ser uma URL absoluta (http:// ou https://)`);
-        }
-
-        const baseUrl = apiUrl.replace(/\/$/, '');
-        const response = await fetch(`${baseUrl}/instance/connectionState/${activeIntegration.instance_name}`, {
-          method: 'GET',
-          headers: {
-            'apikey': apiKey,
-          },
-        });
-
-        debug.api('📡 Resposta da API:', {
-          status: response.status,
-          statusText: response.statusText,
-          headers: Object.fromEntries(response.headers.entries())
-        });
-        
-        if (!response.ok) {
-          const contentType = response.headers.get('content-type') || '';
-          let errorText = '';
-          try {
-            if (contentType.includes('application/json')) {
-              const errorJson = await response.json();
-              errorText = JSON.stringify(errorJson);
-            } else {
-              errorText = await response.text();
-            }
-          } catch {
-            errorText = 'Erro desconhecido';
+        debug.api('🔌 Testando conexão via Proxy para:', activeIntegration.instance_name);
+        const { data: result, error: funcError } = await supabase.functions.invoke('evo-proxy', {
+          body: {
+            action: 'connection-state',
+            instance: activeIntegration.instance_name,
+            method: 'GET'
           }
-          throw new Error(`Erro na API: ${response.status} ${response.statusText}\n${errorText.substring(0, 200)}`);
+        });
+
+        if (funcError) {
+          throw new Error(`Erro no Proxy: ${funcError.message}`);
         }
 
-        // Verificar Content-Type antes de fazer parse
-        const contentType = response.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) {
-          const textResponse = await response.text();
-          throw new Error(`Resposta não é JSON. Content-Type: ${contentType}\nResposta: ${textResponse.substring(0, 200)}`);
-        }
-
-        const result = await response.json();
+        debug.api('📡 Resposta do Proxy:', result);
         
         // Atualiza os dados no banco com base na resposta da API
         await supabase

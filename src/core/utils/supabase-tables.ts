@@ -138,6 +138,12 @@ export const TABLES = {
   CHAT_MESSAGES: 'vw_mod_attendance_messages',
   CONVERSATION_LOGS: 'vw_mod_attendance_conversation_logs',
   
+  // WhatsApp & Attendance - Missing Aliases
+  ATTENDANCE_INSTANCES: 'vw_mod_attendance_whatsapp_instances',
+  ATTENDANCE_CONTACTS_HISTORY: 'vw_mod_comercial_atendimento_whatsapp_contacts_history',
+  SCOPE_SETS: 'vw_core_hub_scope_sets',
+  VW_WHATSAPP_INCOMPLETE_SETUPS: 'vw_mod_comercial_atendimento_whatsapp_n8n_setup',
+  
   // ============================================================================
   // MARKETING (Views)
   // ============================================================================

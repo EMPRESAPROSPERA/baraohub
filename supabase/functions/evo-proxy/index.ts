@@ -15,52 +15,59 @@ serve(async (req) => {
   }
 
   try {
-    const { action, instance, ...rest } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const { action, instance, method = "GET", path, payload } = body;
     
-    // Mapear action para endpoint da Evolution
+    console.log(`🔍 [evo-proxy] Request: ${method} action=${action} instance=${instance} path=${path}`);
+
     let endpoint = "";
-    let method = "POST";
-    let body = rest;
-
-    // Compatibilidade com chamadas diretas de subpath do frontend
-    const url = new URL(req.url);
-    const pathParts = url.pathname.split('/');
-    const subpath = pathParts[pathParts.length - 1]; // 'evo-proxy' ou subcaminho se houver
     
-    // Se action não for fornecido, tentar inferir do subpath ou body
-    const targetAction = action || (subpath !== 'evo-proxy' ? subpath : null);
-
-    console.log(`🔍 [evo-proxy] Action: ${targetAction}, Instance: ${instance}`);
-
-    if (targetAction === "find-chats") {
-      endpoint = `/chat/findChats/${instance}`;
-    } else if (targetAction === "find-messages") {
-      endpoint = `/chat/findMessages/${instance}`;
-    } else if (targetAction === "find-contacts") {
-      endpoint = `/chat/findContacts/${instance}`;
-    } else if (targetAction === "find-status") {
-      endpoint = `/chat/findStatus/${instance}`;
-    } else if (targetAction === "fetch-profile-picture") {
-      endpoint = `/chat/fetchProfilePicture/${instance}`;
+    // 1. If a direct path is provided, use it
+    if (path) {
+      endpoint = path.startsWith('/') ? path : `/${path}`;
+    } 
+    // 2. Otherwise map common actions
+    else if (action) {
+      switch (action) {
+        case "find-chats": endpoint = `/chat/findChats/${instance}`; break;
+        case "find-messages": endpoint = `/chat/findMessages/${instance}`; break;
+        case "find-contacts": endpoint = `/chat/findContacts/${instance}`; break;
+        case "find-status": endpoint = `/chat/findStatus/${instance}`; break;
+        case "fetch-profile-picture": endpoint = `/chat/fetchProfilePicture/${instance}`; break;
+        case "connection-state": endpoint = `/instance/connectionState/${instance}`; break;
+        case "fetch-instances": endpoint = `/instance/fetchInstances`; break;
+        case "set-settings": endpoint = `/settings/set/${instance}`; break;
+        case "set-webhook": endpoint = `/webhook/set/${instance}`; break;
+        case "find-settings": endpoint = `/settings/find/${instance}`; break;
+        case "find-webhook": endpoint = `/webhook/find/${instance}`; break;
+        default: throw new Error(`Action não suportada: ${action}`);
+      }
     } else {
-      throw new Error(`Action não suportada: ${targetAction}`);
+      throw new Error("Action ou Path é obrigatório");
     }
 
     const apiUrl = `${EVOLUTION_API_URL}${endpoint}`;
-    console.log(`🔍 [evo-proxy] Forwarding to: ${apiUrl}`);
+    console.log(`🚀 [evo-proxy] Forwarding to: ${apiUrl} (${method})`);
 
     const response = await fetch(apiUrl, {
-      method,
+      method: method.toUpperCase(),
       headers: {
         "Content-Type": "application/json",
         "apikey": EVOLUTION_API_KEY
       },
-      body: JSON.stringify(body)
+      body: method.toUpperCase() !== "GET" ? JSON.stringify(payload || body) : undefined
     });
 
-    const data = await response.json();
+    const contentType = response.headers.get("content-type") || "";
+    let responseData;
+    
+    if (contentType.includes("application/json")) {
+      responseData = await response.json();
+    } else {
+      responseData = { text: await response.text() };
+    }
 
-    return new Response(JSON.stringify(data), {
+    return new Response(JSON.stringify(responseData), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: response.status,
     });
