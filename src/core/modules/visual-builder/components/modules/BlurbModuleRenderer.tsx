@@ -3,7 +3,7 @@ import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
 import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
 import { Image, Star, Shield, Layout, Zap, Heart, Database, Code, Globe } from 'lucide-react';
-import { sanitizeHTML } from '../../../../utils/sanitize';
+import { sanitizeHTML } from '@/core/utils/sanitize';
 
 interface BlurbModuleRendererProps {
   node: BuilderNode;
