@@ -1,1 +1,0 @@
-<?php return array('dependencies' => array('divi-colors', 'divi-data', 'divi-fonts', 'divi-middleware', 'divi-module-utils', 'divi-rest', 'divi-settings', 'divi-vendor-react', 'divi-vendor-wp-i18n', 'divi-window', 'lodash'), 'version' => '3a800016d6b8d1438fd7');
