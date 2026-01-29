@@ -23,29 +23,54 @@ export default defineConfig(({ mode }) => ({
     },
     rollupOptions: {
       output: {
-        manualChunks: {
-          // Vendor chunks separados para melhor cache
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'query-vendor': ['@tanstack/react-query', '@tanstack/react-virtual'],
-          'ui-vendor': [
-            '@radix-ui/react-accordion', '@radix-ui/react-alert-dialog', '@radix-ui/react-aspect-ratio',
-            '@radix-ui/react-avatar', '@radix-ui/react-checkbox', '@radix-ui/react-collapsible',
-            '@radix-ui/react-context-menu', '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu',
-            '@radix-ui/react-hover-card', '@radix-ui/react-label', '@radix-ui/react-menubar',
-            '@radix-ui/react-navigation-menu', '@radix-ui/react-popover', '@radix-ui/react-progress',
-            '@radix-ui/react-radio-group', '@radix-ui/react-scroll-area', '@radix-ui/react-select',
-            '@radix-ui/react-separator', '@radix-ui/react-slider', '@radix-ui/react-slot',
-            '@radix-ui/react-switch', '@radix-ui/react-tabs', '@radix-ui/react-toast',
-            '@radix-ui/react-toggle', '@radix-ui/react-toggle-group', '@radix-ui/react-tooltip',
-            'cmdk', 'vaul', 'sonner'
-          ],
-          'chart-vendor': ['recharts', '@logicflow/core', '@logicflow/extension'],
-          'supabase-vendor': ['@supabase/supabase-js'],
-          'tiptap-vendor': ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/extension-color', '@tiptap/extension-text-align', '@tiptap/extension-text-style', '@tiptap/extension-underline'],
-          'pdf-vendor': ['@react-pdf/renderer', 'pdf-lib', 'pdfjs-dist'],
-          'date-vendor': ['date-fns', 'react-day-picker'],
-          'dnd-vendor': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities', '@hello-pangea/dnd', 'react-dnd', 'react-dnd-html5-backend'],
-          'sheet-vendor': ['xlsx'],
+        manualChunks(id) {
+          // Vendor Isolation for Stability & Cache
+          if (id.includes('node_modules')) {
+            // Giant Libraries (Must be split)
+            if (id.includes('pdfjs-dist') || id.includes('@react-pdf')) {
+               return 'pdf-heavy';
+            }
+            if (id.includes('fabric')) {
+               return 'fabric-editor';
+            }
+            if (id.includes('xlsx')) {
+               return 'sheet-processor';
+            }
+
+            // Core UI & Framework
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+               return 'react-core';
+            }
+            if (id.includes('@radix-ui') || id.includes('class-variance-authority') || id.includes('clsx') || id.includes('tailwind-merge')) {
+               return 'ui-libs';
+            }
+            if (id.includes('lucide-react')) {
+               return 'ui-icons';
+            }
+            
+            // Feature Specific
+            if (id.includes('@tiptap')) {
+               return 'editor-tiptap';
+            }
+            if (id.includes('@tanstack')) {
+               return 'data-query';
+            }
+            if (id.includes('@supabase')) {
+               return 'supabase-client';
+            }
+            if (id.includes('date-fns') || id.includes('react-day-picker')) {
+               return 'date-libs';
+            }
+            if (id.includes('recharts')) {
+               return 'charts';
+            }
+            if (id.includes('@dnd-kit') || id.includes('react-dnd') || id.includes('@hello-pangea')) {
+               return 'drag-drop';
+            }
+            
+            // Default Vendor
+            return 'vendor';
+          }
         },
       },
     },
