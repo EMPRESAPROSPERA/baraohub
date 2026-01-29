@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/modules/operacional/estoque-erp/nicho/madereira/constants/wood";
+import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/modules/operacional/estoque/nicho/madereira/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -2626,3 +2626,4 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     </div>
   );
 }
+

@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useState } from "react";
-import { WOOD_ESSENCES } from "@/modules/operacional/estoque-erp/nicho/madereira/constants/wood";
+import { WOOD_ESSENCES } from "@/modules/operacional/estoque/nicho/madereira/constants/wood";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -468,3 +468,4 @@ export const StockImportExport = ({ companyId, companyCode, products, onConfigur
     </DropdownMenu>
   );
 };
+

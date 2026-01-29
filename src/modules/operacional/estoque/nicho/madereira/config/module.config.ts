@@ -19,72 +19,42 @@ export const estoqueModuleConfig: ModuleConfig = {
   // HIERARQUIA: Sistema → Área → Módulo
   // ═══════════════════════════════════════════════════════════
   system: 'erp',
-  area: 'estoque',
+  area: 'produtos',
   
   routes: [
     {
-      path: '/estoque',
-      component: EstoquePage,
-      requiresAuth: true,
-      useLayout: true
-    },
-    {
-      path: '/estoque/catalogo',
-      component: EstoquePage,
-      requiresAuth: true,
-      useLayout: true
-    },
-    {
-      path: '/estoque/catalogo/produtos',
-      component: EstoquePage,
-      requiresAuth: true,
-      useLayout: true
-    },
-    {
-      path: '/estoque/catalogo/categorias',
-      component: EstoquePage,
-      requiresAuth: true,
-      useLayout: true
-    },
-    {
-      path: '/estoque/catalogo/tags',
+      path: '/produtos/estoque',
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true
     },
     // Estoque Operation Routes
     {
-      path: '/estoque/dof',
+      path: '/produtos/estoque/dof',
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true
     },
     {
-      path: '/estoque/entrada',
+      path: '/produtos/estoque/entrada',
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true
     },
     {
-      path: '/estoque/saida',
+      path: '/produtos/estoque/saida',
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true
     },
     {
-      path: '/estoque/movimentacoes',
+      path: '/produtos/estoque/movimentacoes',
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true
     },
     {
-      path: '/estoque/inventario',
-      component: EstoquePage,
-      requiresAuth: true,
-      useLayout: true
-    },
-    {
-      path: '/estoque/madeiras',
+      path: '/produtos/estoque/inventario',
       component: EstoquePage,
       requiresAuth: true,
       useLayout: true

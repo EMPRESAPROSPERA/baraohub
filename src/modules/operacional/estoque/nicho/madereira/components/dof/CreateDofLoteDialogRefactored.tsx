@@ -1,4 +1,4 @@
-Ôªøimport { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -42,8 +42,8 @@ import { useCreateDofLote } from '../../hooks/useCreateDofLote';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { PRODUCT_PROCESSING_TYPE_LABELS } from '../../types/product-processing.types';
-import { useMadeirasParaDof } from '@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof';
-import { useMadeirasWithProductCount } from '@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasWithProductCount';
+import { useMadeirasParaDof } from '@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasParaDof';
+import { useMadeirasWithProductCount } from '@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasWithProductCount';
 import { DofFileUploadInline } from './DofFileUploadInline';
 import { StockDistributionSection, type StockPieceDistribution } from './StockDistributionSection';
 import { toast } from 'sonner';
@@ -101,7 +101,7 @@ export function CreateDofLoteDialogRefactored({
     },
   });
 
-  // Obter companyId do contexto se n√£o foi fornecido como prop
+  // Obter companyId do contexto se n„o foi fornecido como prop
   const { data: companyScopeData } = useCompanyScope();
   const effectiveCompanyId = companyId || companyScopeData?.companyId || '';
 
@@ -125,20 +125,20 @@ export function CreateDofLoteDialogRefactored({
   
   const createMutation = useCreateDofLote(effectiveCompanyId);
 
-  // Valida√ß√£o em tempo real do n√∫mero do DOF
+  // ValidaÁ„o em tempo real do n˙mero do DOF
   const dofNumber = form.watch('dof_number');
-  const debouncedDofNumber = useDebounce(dofNumber, 500); // Aguardar 500ms ap√≥s parar de digitar
+  const debouncedDofNumber = useDebounce(dofNumber, 500); // Aguardar 500ms apÛs parar de digitar
   const { data: dofCheckResult, isLoading: isCheckingDof } = useCheckDofExists(
     debouncedDofNumber,
     effectiveCompanyId,
-    !!debouncedDofNumber?.trim() && debouncedDofNumber.length >= 3 && !!effectiveCompanyId // S√≥ verificar se tiver pelo menos 3 caracteres e companyId v√°lido
+    !!debouncedDofNumber?.trim() && debouncedDofNumber.length >= 3 && !!effectiveCompanyId // SÛ verificar se tiver pelo menos 3 caracteres e companyId v·lido
   );
 
-  // Efeito para atualizar erro do formul√°rio quando DOF duplicado for detectado
+  // Efeito para atualizar erro do formul·rio quando DOF duplicado for detectado
   useEffect(() => {
     const trimmedDof = debouncedDofNumber?.trim();
     
-    // N√£o processar se estiver verificando ou n√£o tiver n√∫mero suficiente
+    // N„o processar se estiver verificando ou n„o tiver n˙mero suficiente
     if (isCheckingDof || !trimmedDof || trimmedDof.length < 3) {
       // Limpar erro se o campo estiver vazio ou muito curto
       if (!trimmedDof && form.formState.errors.dof_number?.type === 'manual') {
@@ -147,15 +147,15 @@ export function CreateDofLoteDialogRefactored({
       return;
     }
     
-    // Processar resultado da verifica√ß√£o
+    // Processar resultado da verificaÁ„o
     if (dofCheckResult !== undefined) {
       if (dofCheckResult?.exists) {
         form.setError('dof_number', {
           type: 'manual',
-          message: 'J√° existe uma carga cadastrada com este n√∫mero de DOF'
+          message: 'J· existe uma carga cadastrada com este n˙mero de DOF'
         });
       } else if (dofCheckResult?.exists === false) {
-        // Limpar erro manual se o DOF n√£o existir
+        // Limpar erro manual se o DOF n„o existir
         if (form.formState.errors.dof_number?.type === 'manual') {
           form.clearErrors('dof_number');
         }
@@ -176,13 +176,13 @@ export function CreateDofLoteDialogRefactored({
 
   const onSubmit = async (data: CreateDofLoteFormData) => {
     console.log('=== onSubmit chamado ===');
-    console.log('Dados do formul√°rio:', data);
-    console.log('Distribui√ß√£o de estoque:', stockDistribution);
+    console.log('Dados do formul·rio:', data);
+    console.log('DistribuiÁ„o de estoque:', stockDistribution);
     
     try {
-      // Validar distribui√ß√£o de estoque antes de enviar
+      // Validar distribuiÁ„o de estoque antes de enviar
       if (stockDistribution && stockDistribution.length > 0) {
-        // 1. Validar dimens√µes das pe√ßas
+        // 1. Validar dimensıes das peÁas
         const invalidPieces = stockDistribution.filter(piece => {
           const hasInvalidLength = !piece.length || piece.length <= 0;
           const hasInvalidWidth = !piece.width || piece.width <= 0;
@@ -194,7 +194,7 @@ export function CreateDofLoteDialogRefactored({
         
         if (invalidPieces.length > 0) {
           const invalidPiece = invalidPieces[0];
-          let errorMessage = `Produto "${invalidPiece.product_name}" tem dimens√µes inv√°lidas:\n`;
+          let errorMessage = `Produto "${invalidPiece.product_name}" tem dimensıes inv·lidas:\n`;
           
           if (!invalidPiece.length || invalidPiece.length <= 0) {
             errorMessage += `- Comprimento deve ser maior que zero (valor: ${invalidPiece.length}m)\n`;
@@ -210,10 +210,10 @@ export function CreateDofLoteDialogRefactored({
           }
           
           toast.error(errorMessage.trim(), { duration: 5000 });
-          return; // N√£o enviar o formul√°rio
+          return; // N„o enviar o formul·rio
         }
 
-        // 2. Validar volume total com toler√¢ncia de 10%
+        // 2. Validar volume total com toler‚ncia de 10%
         const maxVolume = data.initial_quantity || 0;
         const tolerance = 0.1; // 10%
         const minVolume = maxVolume * (1 - tolerance); // 90%
@@ -233,20 +233,20 @@ export function CreateDofLoteDialogRefactored({
 
         if (totalVolume < minVolume) {
           toast.error(
-            `Volume total (${totalVolume.toFixed(3)} m¬≥) est√° abaixo do m√≠nimo permitido (${minVolume.toFixed(3)} m¬≥). ` +
-            `Faltam ${(minVolume - totalVolume).toFixed(3)} m¬≥.`,
+            `Volume total (${totalVolume.toFixed(3)} m≥) est· abaixo do mÌnimo permitido (${minVolume.toFixed(3)} m≥). ` +
+            `Faltam ${(minVolume - totalVolume).toFixed(3)} m≥.`,
             { duration: 5000 }
           );
-          return; // N√£o enviar o formul√°rio
+          return; // N„o enviar o formul·rio
         }
 
         if (totalVolume > maxVolumeWithTolerance) {
           toast.error(
-            `Volume total (${totalVolume.toFixed(3)} m¬≥) excede o m√°ximo permitido (${maxVolumeWithTolerance.toFixed(3)} m¬≥). ` +
-            `Excesso de ${(totalVolume - maxVolumeWithTolerance).toFixed(3)} m¬≥.`,
+            `Volume total (${totalVolume.toFixed(3)} m≥) excede o m·ximo permitido (${maxVolumeWithTolerance.toFixed(3)} m≥). ` +
+            `Excesso de ${(totalVolume - maxVolumeWithTolerance).toFixed(3)} m≥.`,
             { duration: 5000 }
           );
-          return; // N√£o enviar o formul√°rio
+          return; // N„o enviar o formul·rio
         }
       }
       
@@ -266,7 +266,7 @@ export function CreateDofLoteDialogRefactored({
         ...formattedData,
         stockDistribution: stockDistribution.length > 0 ? stockDistribution : undefined
       });
-      // N√£o precisa do toast aqui, o hook j√° mostra
+      // N„o precisa do toast aqui, o hook j· mostra
       setOpen(false);
       setStockDistribution([]);
     } catch (error: any) {
@@ -276,12 +276,12 @@ export function CreateDofLoteDialogRefactored({
       let errorTitle = 'Erro ao cadastrar DOF';
       let errorDescription = '';
       
-      // Verificar se o erro tem t√≠tulo e detalhes customizados (erro de valida√ß√£o de volume)
+      // Verificar se o erro tem tÌtulo e detalhes customizados (erro de validaÁ„o de volume)
       if ((error as any)?.title && (error as any)?.details) {
         errorTitle = (error as any).title;
         errorDescription = (error as any).details;
       } else if (error?.message) {
-        // Extrair t√≠tulo e detalhes se a mensagem tiver m√∫ltiplas linhas
+        // Extrair tÌtulo e detalhes se a mensagem tiver m˙ltiplas linhas
         const lines = error.message.split('\n').filter(line => line.trim());
         if (lines.length > 1) {
           errorTitle = lines[0];
@@ -309,10 +309,10 @@ export function CreateDofLoteDialogRefactored({
         console.error('=== DETALHES COMPLETOS DO ERRO ===');
         console.error('Erro completo:', error);
         console.error('Tipo do erro:', typeof error);
-        console.error('√â inst√¢ncia de Error?', error instanceof Error);
+        console.error('… inst‚ncia de Error?', error instanceof Error);
         console.error('Keys do objeto erro:', Object.keys(error || {}));
-        console.error('T√≠tulo:', errorTitle);
-        console.error('Descri√ß√£o:', errorDescription);
+        console.error('TÌtulo:', errorTitle);
+        console.error('DescriÁ„o:', errorDescription);
         console.error('Code:', error?.code);
         console.error('Details:', error?.details);
         console.error('Hint:', error?.hint);
@@ -326,11 +326,11 @@ export function CreateDofLoteDialogRefactored({
         try {
           console.error('Erro como JSON:', JSON.stringify(error, null, 2));
         } catch (e) {
-          console.error('N√£o foi poss√≠vel serializar o erro:', e);
+          console.error('N„o foi possÌvel serializar o erro:', e);
         }
       }
       
-      // Exibir toast com t√≠tulo e descri√ß√£o se dispon√≠vel
+      // Exibir toast com tÌtulo e descriÁ„o se disponÌvel
       if (errorDescription) {
         toast.error(errorTitle, {
           description: errorDescription,
@@ -345,18 +345,18 @@ export function CreateDofLoteDialogRefactored({
   };
 
   const handleFormError = (errors: any) => {
-    console.log('=== Erros de valida√ß√£o ===', errors);
+    console.log('=== Erros de validaÁ„o ===', errors);
     const firstError = Object.values(errors)[0] as any;
     if (firstError?.message) {
-      toast.error(`Erro de valida√ß√£o: ${firstError.message}`);
+      toast.error(`Erro de validaÁ„o: ${firstError.message}`);
     } else {
-      toast.error('Por favor, preencha todos os campos obrigat√≥rios');
+      toast.error('Por favor, preencha todos os campos obrigatÛrios');
     }
   };
 
-  // Verificar se todos os campos obrigat√≥rios est√£o preenchidos
+  // Verificar se todos os campos obrigatÛrios est„o preenchidos
   const watchedValues = form.watch();
-  // Calcular volume total da distribui√ß√£o para valida√ß√£o
+  // Calcular volume total da distribuiÁ„o para validaÁ„o
   const calculateTotalVolume = (pieces: StockPieceDistribution[]): number => {
     return pieces.reduce((sum, piece) => {
       const lengthM = piece.length;
@@ -380,7 +380,7 @@ export function CreateDofLoteDialogRefactored({
     const hasNotaFiscal = !!watchedValues.nota_fiscal_url?.trim();
     const hasRomaneio = !!watchedValues.romaneio_url?.trim();
 
-    // Validar distribui√ß√£o de estoque se houver
+    // Validar distribuiÁ„o de estoque se houver
     let isDistributionVolumeValid = true;
     if (stockDistribution && stockDistribution.length > 0) {
       const maxVolume = watchedValues.initial_quantity || 0;
@@ -390,7 +390,7 @@ export function CreateDofLoteDialogRefactored({
         const maxVolumeWithTolerance = maxVolume * (1 + tolerance); // 110%
         const totalVolume = calculateTotalVolume(stockDistribution);
         
-        // Verificar se todas as pe√ßas t√™m dimens√µes v√°lidas
+        // Verificar se todas as peÁas tÍm dimensıes v·lidas
         const allPiecesValid = stockDistribution.every(piece => 
           piece.product_id && 
           piece.length > 0 && 
@@ -408,7 +408,7 @@ export function CreateDofLoteDialogRefactored({
     const isValid = hasDofNumber && hasColorTag && hasSpeciesId && hasProcessingType &&
            hasQuantity && hasUnitPrice && hasTotalPrice && hasEntryDate &&
            hasDofFile && hasNotaFiscal && hasRomaneio &&
-           isDistributionVolumeValid; // Incluir valida√ß√£o de volume da distribui√ß√£o
+           isDistributionVolumeValid; // Incluir validaÁ„o de volume da distribuiÁ„o
 
     // Debug: logar campos faltando
     if (!isValid) {
@@ -463,15 +463,15 @@ export function CreateDofLoteDialogRefactored({
         <DialogHeader>
           <DialogTitle>Registrar Nova Carga DOF</DialogTitle>
           <DialogDescription>
-            Preencha os dados da carga e anexe os documentos obrigat√≥rios
+            Preencha os dados da carga e anexe os documentos obrigatÛrios
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit, handleFormError)} className="space-y-6">
-            {/* SE√á√ÉO 1: Identifica√ß√£o */}
+            {/* SE«√O 1: IdentificaÁ„o */}
             <div className="space-y-4 p-4 border rounded-lg">
-              <h3 className="font-semibold text-sm">Identifica√ß√£o da Carga</h3>
+              <h3 className="font-semibold text-sm">IdentificaÁ„o da Carga</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
@@ -479,15 +479,15 @@ export function CreateDofLoteDialogRefactored({
                   name="dof_number"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>N√∫mero do DOF *</FormLabel>
+                      <FormLabel>N˙mero do DOF *</FormLabel>
                       <FormControl>
                         <Input 
                           placeholder="Ex: DOF-2024-001" 
                           {...field}
                           onChange={(e) => {
                             field.onChange(e);
-                            // Limpar erro manual quando o usu√°rio come√ßar a digitar novamente
-                            // Mas s√≥ se n√£o estiver verificando no momento
+                            // Limpar erro manual quando o usu·rio comeÁar a digitar novamente
+                            // Mas sÛ se n„o estiver verificando no momento
                             if (!isCheckingDof && form.formState.errors.dof_number?.type === 'manual') {
                               form.clearErrors('dof_number');
                             }
@@ -502,7 +502,7 @@ export function CreateDofLoteDialogRefactored({
                       </FormControl>
                       {isCheckingDof && debouncedDofNumber?.trim() && debouncedDofNumber.length >= 3 && (
                         <FormDescription className="text-xs text-muted-foreground flex items-center gap-1">
-                          <span className="animate-pulse">‚óè</span>
+                          <span className="animate-pulse">?</span>
                           Verificando disponibilidade...
                         </FormDescription>
                       )}
@@ -516,7 +516,7 @@ export function CreateDofLoteDialogRefactored({
                   name="color_tag"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Cor de Identifica√ß√£o *</FormLabel>
+                      <FormLabel>Cor de IdentificaÁ„o *</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -544,9 +544,9 @@ export function CreateDofLoteDialogRefactored({
               </div>
             </div>
 
-            {/* SE√á√ÉO 2: Esp√©cie e Tipo */}
+            {/* SE«√O 2: EspÈcie e Tipo */}
             <div className="space-y-4 p-4 border rounded-lg">
-              <h3 className="font-semibold text-sm">Esp√©cie e Processamento</h3>
+              <h3 className="font-semibold text-sm">EspÈcie e Processamento</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
@@ -554,12 +554,12 @@ export function CreateDofLoteDialogRefactored({
                   name="species_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Esp√©cie (Nome Popular) *</FormLabel>
+                      <FormLabel>EspÈcie (Nome Popular) *</FormLabel>
                       <Select 
                         onValueChange={(value) => {
                           field.onChange(value);
                           setSelectedSpeciesId(value);
-                          // Preencher scientific_name se a esp√©cie tiver
+                          // Preencher scientific_name se a espÈcie tiver
                           const selected = speciesList.find(s => s.id === value);
                           if (selected?.scientific_name) {
                             form.setValue('scientific_name', selected.scientific_name);
@@ -571,7 +571,7 @@ export function CreateDofLoteDialogRefactored({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Selecione a esp√©cie" />
+                            <SelectValue placeholder="Selecione a espÈcie" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -596,7 +596,7 @@ export function CreateDofLoteDialogRefactored({
 
                 {selectedSpecies && (
                   <FormItem>
-                    <FormLabel>Nome Cient√≠fico</FormLabel>
+                    <FormLabel>Nome CientÌfico</FormLabel>
                     <Input 
                       value={selectedSpecies.scientific_name} 
                       disabled 
@@ -641,7 +641,7 @@ export function CreateDofLoteDialogRefactored({
               />
             </div>
 
-            {/* SE√á√ÉO 3: Fornecedor */}
+            {/* SE«√O 3: Fornecedor */}
             <div className="space-y-4 p-4 border rounded-lg">
               <h3 className="font-semibold text-sm">Fornecedor</h3>
               
@@ -671,7 +671,7 @@ export function CreateDofLoteDialogRefactored({
               />
             </div>
 
-            {/* SE√á√ÉO 4: Quantidades e Valores */}
+            {/* SE«√O 4: Quantidades e Valores */}
             <div className="space-y-4 p-4 border rounded-lg">
               <h3 className="font-semibold text-sm">Quantidades e Valores</h3>
               
@@ -680,14 +680,14 @@ export function CreateDofLoteDialogRefactored({
                   control={form.control}
                   name="initial_quantity"
                   render={({ field }) => {
-                    // Converter valor num√©rico para string com v√≠rgula para exibi√ß√£o
+                    // Converter valor numÈrico para string com vÌrgula para exibiÁ„o
                     const displayValue = field.value 
                       ? String(field.value).replace('.', ',')
                       : '';
                     
                     return (
                       <FormItem>
-                        <FormLabel>Quantidade (m¬≥) *</FormLabel>
+                        <FormLabel>Quantidade (m≥) *</FormLabel>
                         <FormControl>
                           <Input 
                             type="text"
@@ -695,12 +695,12 @@ export function CreateDofLoteDialogRefactored({
                             placeholder="0,00" 
                             value={displayValue}
                             onChange={(e) => {
-                              // Aceitar v√≠rgula ou ponto, converter para ponto internamente
+                              // Aceitar vÌrgula ou ponto, converter para ponto internamente
                               const inputValue = e.target.value
-                                .replace(/[^\d,.-]/g, '') // Remove caracteres inv√°lidos
-                                .replace(',', '.'); // Converte v√≠rgula para ponto
+                                .replace(/[^\d,.-]/g, '') // Remove caracteres inv·lidos
+                                .replace(',', '.'); // Converte vÌrgula para ponto
                               
-                              // Permitir m√∫ltiplos pontos, mas manter apenas o primeiro
+                              // Permitir m˙ltiplos pontos, mas manter apenas o primeiro
                               const parts = inputValue.split('.');
                               const normalizedValue = parts.length > 2 
                                 ? parts[0] + '.' + parts.slice(1).join('')
@@ -711,7 +711,7 @@ export function CreateDofLoteDialogRefactored({
                             }}
                             onBlur={field.onBlur}
                             onFocus={(e) => {
-                              // Ao focar, selecionar todo o texto para facilitar edi√ß√£o
+                              // Ao focar, selecionar todo o texto para facilitar ediÁ„o
                               e.target.select();
                             }}
                           />
@@ -726,14 +726,14 @@ export function CreateDofLoteDialogRefactored({
                   control={form.control}
                   name="unit_price"
                   render={({ field }) => {
-                    // Converter valor num√©rico para string com v√≠rgula para exibi√ß√£o
+                    // Converter valor numÈrico para string com vÌrgula para exibiÁ„o
                     const displayValue = field.value 
                       ? String(field.value).replace('.', ',')
                       : '';
                     
                     return (
                       <FormItem>
-                        <FormLabel>Pre√ßo Unit√°rio (R$/m¬≥) *</FormLabel>
+                        <FormLabel>PreÁo Unit·rio (R$/m≥) *</FormLabel>
                         <FormControl>
                           <Input 
                             type="text"
@@ -741,12 +741,12 @@ export function CreateDofLoteDialogRefactored({
                             placeholder="0,00" 
                             value={displayValue}
                             onChange={(e) => {
-                              // Aceitar v√≠rgula ou ponto, converter para ponto internamente
+                              // Aceitar vÌrgula ou ponto, converter para ponto internamente
                               const inputValue = e.target.value
-                                .replace(/[^\d,.-]/g, '') // Remove caracteres inv√°lidos
-                                .replace(',', '.'); // Converte v√≠rgula para ponto
+                                .replace(/[^\d,.-]/g, '') // Remove caracteres inv·lidos
+                                .replace(',', '.'); // Converte vÌrgula para ponto
                               
-                              // Permitir m√∫ltiplos pontos, mas manter apenas o primeiro
+                              // Permitir m˙ltiplos pontos, mas manter apenas o primeiro
                               const parts = inputValue.split('.');
                               const normalizedValue = parts.length > 2 
                                 ? parts[0] + '.' + parts.slice(1).join('')
@@ -757,7 +757,7 @@ export function CreateDofLoteDialogRefactored({
                             }}
                             onBlur={field.onBlur}
                             onFocus={(e) => {
-                              // Ao focar, selecionar todo o texto para facilitar edi√ß√£o
+                              // Ao focar, selecionar todo o texto para facilitar ediÁ„o
                               e.target.select();
                             }}
                           />
@@ -773,7 +773,7 @@ export function CreateDofLoteDialogRefactored({
                   name="total_price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Pre√ßo Total (R$) *</FormLabel>
+                      <FormLabel>PreÁo Total (R$) *</FormLabel>
                       <FormControl>
                         <Input 
                           type="number" 
@@ -830,9 +830,9 @@ export function CreateDofLoteDialogRefactored({
               />
             </div>
 
-            {/* SE√á√ÉO 5: Anexos */}
+            {/* SE«√O 5: Anexos */}
             <div className="space-y-4 p-4 border rounded-lg">
-              <h3 className="font-semibold text-sm">Documentos Obrigat√≥rios</h3>
+              <h3 className="font-semibold text-sm">Documentos ObrigatÛrios</h3>
               
               <DofFileUploadInline
                 label="DOF"
@@ -859,7 +859,7 @@ export function CreateDofLoteDialogRefactored({
               />
             </div>
 
-            {/* SE√á√ÉO 6: Distribui√ß√£o em Estoque */}
+            {/* SE«√O 6: DistribuiÁ„o em Estoque */}
             <StockDistributionSection
               companyId={effectiveCompanyId}
               maxVolume={form.watch('initial_quantity') || 0}
@@ -868,17 +868,17 @@ export function CreateDofLoteDialogRefactored({
               onValidationChange={setIsDistributionValid}
             />
 
-            {/* SE√á√ÉO 7: Observa√ß√µes */}
+            {/* SE«√O 7: ObservaÁıes */}
             <div className="space-y-4 p-4 border rounded-lg">
               <FormField
                 control={form.control}
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Observa√ß√µes</FormLabel>
+                    <FormLabel>ObservaÁıes</FormLabel>
                     <FormControl>
                       <Textarea 
-                        placeholder="Observa√ß√µes adicionais sobre a carga..."
+                        placeholder="ObservaÁıes adicionais sobre a carga..."
                         rows={3}
                         {...field} 
                       />
@@ -889,23 +889,23 @@ export function CreateDofLoteDialogRefactored({
               />
             </div>
 
-            {/* BOT√ïES */}
+            {/* BOT’ES */}
             <div className="space-y-2">
               {!isFormValid && (() => {
                 const missingFields = [];
-                if (!watchedValues.dof_number?.trim()) missingFields.push('N√∫mero do DOF');
-                if (!watchedValues.color_tag) missingFields.push('Cor de Identifica√ß√£o');
-                if (!watchedValues.species_id) missingFields.push('Esp√©cie (Nome Popular)');
+                if (!watchedValues.dof_number?.trim()) missingFields.push('N˙mero do DOF');
+                if (!watchedValues.color_tag) missingFields.push('Cor de IdentificaÁ„o');
+                if (!watchedValues.species_id) missingFields.push('EspÈcie (Nome Popular)');
                 if (!watchedValues.product_processing_type) missingFields.push('Tipo de Processamento');
-                if (!(watchedValues.initial_quantity || 0) > 0) missingFields.push('Quantidade (m¬≥)');
-                if (!(watchedValues.unit_price || 0) > 0) missingFields.push('Pre√ßo Unit√°rio');
-                if (!(watchedValues.total_price || 0) > 0) missingFields.push('Pre√ßo Total');
+                if (!(watchedValues.initial_quantity || 0) > 0) missingFields.push('Quantidade (m≥)');
+                if (!(watchedValues.unit_price || 0) > 0) missingFields.push('PreÁo Unit·rio');
+                if (!(watchedValues.total_price || 0) > 0) missingFields.push('PreÁo Total');
                 if (!watchedValues.entry_date) missingFields.push('Data de Entrada');
                 if (!watchedValues.dof_file_url?.trim()) missingFields.push('Arquivo DOF');
                 if (!watchedValues.nota_fiscal_url?.trim()) missingFields.push('Nota Fiscal');
                 if (!watchedValues.romaneio_url?.trim()) missingFields.push('Romaneio');
                 
-                // Validar distribui√ß√£o de estoque
+                // Validar distribuiÁ„o de estoque
                 if (stockDistribution && stockDistribution.length > 0) {
                   const maxVolume = watchedValues.initial_quantity || 0;
                   if (maxVolume > 0) {
@@ -923,12 +923,12 @@ export function CreateDofLoteDialogRefactored({
                     const isVolumeValid = totalVolume >= minVolume && totalVolume <= maxVolumeWithTolerance;
                     
                     if (!allPiecesValid) {
-                      missingFields.push('Distribui√ß√£o de estoque: algumas pe√ßas t√™m dimens√µes inv√°lidas');
+                      missingFields.push('DistribuiÁ„o de estoque: algumas peÁas tÍm dimensıes inv·lidas');
                     } else if (!isVolumeValid) {
                       if (totalVolume < minVolume) {
-                        missingFields.push(`Distribui√ß√£o de estoque: volume abaixo do m√≠nimo (faltam ${(minVolume - totalVolume).toFixed(3)} m¬≥)`);
+                        missingFields.push(`DistribuiÁ„o de estoque: volume abaixo do mÌnimo (faltam ${(minVolume - totalVolume).toFixed(3)} m≥)`);
                       } else {
-                        missingFields.push(`Distribui√ß√£o de estoque: volume acima do m√°ximo (excesso de ${(totalVolume - maxVolumeWithTolerance).toFixed(3)} m¬≥)`);
+                        missingFields.push(`DistribuiÁ„o de estoque: volume acima do m·ximo (excesso de ${(totalVolume - maxVolumeWithTolerance).toFixed(3)} m≥)`);
                       }
                     }
                   }
@@ -936,10 +936,10 @@ export function CreateDofLoteDialogRefactored({
                 
                 return missingFields.length > 0 ? (
                   <div className="text-xs text-muted-foreground p-2 bg-muted rounded">
-                    <p className="font-medium mb-1">Campos obrigat√≥rios faltando:</p>
+                    <p className="font-medium mb-1">Campos obrigatÛrios faltando:</p>
                     <ul className="list-disc list-inside space-y-0.5">
                       {missingFields.map((field, index) => (
-                        <li key={index} className={field.includes('Distribui√ß√£o') ? 'text-destructive font-medium' : ''}>
+                        <li key={index} className={field.includes('DistribuiÁ„o') ? 'text-destructive font-medium' : ''}>
                           {field}
                         </li>
                       ))}
@@ -971,4 +971,5 @@ export function CreateDofLoteDialogRefactored({
     </Dialog>
   );
 }
+
 

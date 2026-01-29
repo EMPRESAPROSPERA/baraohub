@@ -102,7 +102,7 @@ export function ModuleDataTable<T extends { id: string | number }>({
 
   return (
     <ModuleListContent className={className}>
-      <ScrollArea className="flex-1 w-full min-h-0 h-px">
+      <ScrollArea className="flex-1 w-full min-h-0">
         <TooltipProvider>
           <div className="relative w-full min-w-full">
               <table className="min-w-full caption-bottom text-sm border-collapse table-auto">

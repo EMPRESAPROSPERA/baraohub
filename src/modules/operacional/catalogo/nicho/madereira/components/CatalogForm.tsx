@@ -14,9 +14,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { TABLES } from "@/core/utils/supabase-tables";
 import { Badge } from "@/core/ui/library/badge";
 import { X, Plus } from "lucide-react";
-import { stockRepository } from "../repositories/StockRepository";
+import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { ProductProcessingType, PRODUCT_PROCESSING_TYPES } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
-import { useMadeirasParaDof } from "@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof";
+import { useMadeirasParaDof } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasParaDof";
 import { ColumnConfig } from "./CatalogSettings";
 
 interface CatalogFormProps {
@@ -543,3 +543,4 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     </Dialog>
   );
 };
+

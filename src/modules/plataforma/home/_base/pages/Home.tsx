@@ -219,10 +219,10 @@ const Dashboard = () => {
     },
     {
       id: "estoque",
-      title: "Estoque",
-      description: "Controle e alertas de estoque",
-      icon: ShoppingCart,
-      route: "/estoque",
+      title: "Produtos",
+      description: "Catálogo, Estoque e Movimentações",
+      icon: Package,
+      route: "/produtos/catalogo",
       kpis: [
         `Peças: ${moduleKPIs?.estoque.totalPieces || 0}`,
         `Baixo: ${moduleKPIs?.estoque.lowStock}`,

@@ -27,7 +27,8 @@ const ROUTES = {
   MARKETING: '/marketing',
   COMERCIAL: '/comercial',
   FINANCEIRO: '/financeiro',
-  ESTOQUE: '/estoque',
+  ESTOQUE: '/produtos/estoque',
+  CATALOGO: '/produtos/catalogo',
   PRODUCAO: '/producao',
   FORNECEDORES: '/fornecedores',
   RH: '/rh',
@@ -47,7 +48,8 @@ const Marketing = lazy(() => import("@/modules/comercial/marketing").then(m => (
 const Comercial = lazy(() => import("@/modules/comercial/CommercialModuleFacade.tsx"));
 const ComercialSettings = lazy(() => import("@/modules/comercial/comercial/pages/ComercialSettings.tsx").then(m => ({ default: m.ComercialSettings })));
 const Financeiro = lazy(() => import("@/modules/financeiro/financeiro/pages/Financeiro.tsx"));
-const Estoque = lazy(() => import("@/modules/operacional/estoque-erp/nicho/madereira/pages/Estoque.tsx"));
+const Catalogo = lazy(() => import("@/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx"));
+const Estoque = lazy(() => import("@/modules/operacional/estoque/nicho/madereira/pages/Estoque.tsx"));
 const Producao = lazy(() => import("@/modules/operacional/producao/nicho/madereira/pages/Producao.tsx"));
 const Fornecedores = lazy(() => import("@/modules/operacional/fornecedores/nicho/madereira/pages/Fornecedores.tsx"));
 const RH = lazy(() => import("@/modules/gestao/rh/nicho/madereira/pages/RH.tsx"));
@@ -170,92 +172,23 @@ const App = () => {
                     <Route path="/reset-password" element={<ResetPassword />} />
                     
                     {/* Rotas protegidas (com ModularLayout do Core) */}
-                    {/* Estoque Routes - Explicit Registration for Reliability */}
-                    <Route path={ROUTES.ESTOQUE} element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/dashboard" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo/produtos" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo/categorias" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo/tags" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/dof" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/entrada" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/saida" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/movimentacoes" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/inventario" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/madeiras" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo/produtos" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo/categorias" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/estoque/catalogo/tags" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
-                     <Route path="/estoque/catalogo/configuracoes" element={
-                      <ProtectedRoute>
-                          <Estoque />
-                      </ProtectedRoute>
-                    } />
+                    {/* Catalogo Module */}
+                    <Route path="/produtos" element={<Navigate to={ROUTES.CATALOGO} replace />} />
+                    {/* Catalogo Module */}
+                    <Route path={ROUTES.CATALOGO} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.CATALOGO}/produtos`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.CATALOGO}/categorias`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.CATALOGO}/tags`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.CATALOGO}/madeiras`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
+
+                    {/* Estoque Module */}
+                    <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.ESTOQUE}/dashboard`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.ESTOQUE}/dof`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.ESTOQUE}/entrada`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.ESTOQUE}/saida`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.ESTOQUE}/movimentacoes`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.ESTOQUE}/inventario`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
                     {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
                     <Route path="/dashboard" element={<Navigate to="/home" replace />} />
                     <Route path={ROUTES.HOME_PAGE} element={
@@ -512,3 +445,4 @@ const App = () => {
 };
 
 export default App;
+

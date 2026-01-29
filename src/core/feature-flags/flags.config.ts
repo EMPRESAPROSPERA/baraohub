@@ -39,6 +39,15 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
     category: 'lumber'
   },
   
+  'lumber.catalogo': {
+    id: 'lumber.catalogo',
+    name: 'Catálogo de Produtos',
+    description: 'Gestão de produtos, categorias e preços',
+    enabled: true,
+    businessTypes: [BusinessType.LUMBER, BusinessType.HYBRID],
+    category: 'lumber'
+  },
+  
   'lumber.producao': {
     id: 'lumber.producao',
     name: 'Produção de Móveis',

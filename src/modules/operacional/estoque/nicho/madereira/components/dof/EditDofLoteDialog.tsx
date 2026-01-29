@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/dof.schema';
 import { useUpdateDofLote } from '../../hooks/useUpdateDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useMadeirasParaDof } from '@/modules/operacional/estoque-erp/nicho/madereira/hooks/useMadeirasParaDof';
+import { useMadeirasParaDof } from '@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasParaDof';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { format } from 'date-fns';
@@ -255,3 +255,4 @@ export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialo
     </Dialog>
   );
 }
+

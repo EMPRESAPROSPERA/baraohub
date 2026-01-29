@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Switch } from "@/core/ui/library/switch";
 import { Plus, Pencil, Trash2, TreePine, Search, Save, X } from 'lucide-react';
-import { useMadeirasNacionais } from '../hooks/useMadeirasNacionais';
+import { useMadeirasNacionais } from '@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasNacionais';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";

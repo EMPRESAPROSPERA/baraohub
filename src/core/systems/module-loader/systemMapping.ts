@@ -32,6 +32,7 @@ import {
   Briefcase,
   FolderKanban,
   MoreHorizontal,
+  BookOpen,
   LucideIcon
 } from 'lucide-react';
 
@@ -176,19 +177,19 @@ export const SYSTEMS: Record<SystemType, SystemConfig> = {
         modules: ['fluxo-caixa', 'contas-pagar', 'contas-receber', 'dre'],
         icon: DollarSign
       },
+      produtos: {
+        id: 'produtos',
+        name: 'Produtos',
+        description: 'Gestão de produtos e estoques',
+        modules: ['catalogo', 'estoque'],
+        icon: Package
+      },
       producao: {
         id: 'producao',
         name: 'Produção',
         description: 'Gestão de produção',
         modules: ['controle', 'qualidade', 'cronograma', 'recursos'],
         icon: Factory
-      },
-      estoque: {
-        id: 'estoque',
-        name: 'Estoque',
-        description: 'Gestão de estoque',
-        modules: ['inventario', 'alertas', 'movimentacoes', 'relatorios'],
-        icon: Package
       },
       logistica: {
         id: 'logistica',
