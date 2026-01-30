@@ -22,7 +22,7 @@ import { StockDashboard } from "../components/StockDashboard";
 import { StockEntryPage } from "../components/StockEntryPage";
 import { StockExitPage } from "../components/StockExitPage";
 import { StockMovementsPage } from "../components/StockMovementsPage";
-import { WoodStockByLengthTable } from "../components/WoodStockByLengthTable";
+
 import { DofLotesPage } from "../components/dof/DofLotesPage";
 import { CreateDofLoteDialogRefactored } from "../components/dof/CreateDofLoteDialogRefactored";
 import { CreateStockEntryDialog } from "../components/CreateStockEntryDialog";
@@ -95,7 +95,7 @@ const Estoque = () => {
             </ModuleTabList>
           </ModuleHeader>
 
-          <TabsContent value="dashboard" className="flex-1 space-y-4 data-[state=inactive]:hidden mt-0 overflow-y-auto">
+          <TabsContent value="dashboard" className="flex-1 space-y-4 data-[state=inactive]:hidden mt-0 overflow-y-auto w-full">
             <StockDashboard
               isLoading={isLoading}
               totalProducts={dashboardStats?.totalProducts || 0}
@@ -107,10 +107,11 @@ const Estoque = () => {
               showEssenceDashboard={true}
               cubicMeterData={[]} // Simplified for now
               formatCurrency={(v) => `R$ ${v.toFixed(2)}`}
+              companyId={effectiveCompanyId || ''}
             />
           </TabsContent>
 
-          <TabsContent value="estoque" className="flex-1 min-h-0 flex flex-col mt-0 p-0">
+          <TabsContent value="estoque" className="flex-1 min-h-0 flex flex-col mt-0 p-0 w-full">
             <Tabs value={currentStockTab} className="flex flex-col h-full w-full">
               <ModuleSecondaryHeader
                 action={

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
+import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 
 export interface StockByLength {
   length: number;
@@ -11,16 +12,7 @@ export const useWoodStockByLength = (productId: string, companyId: string) => {
   return useQuery({
     queryKey: ['wood-stock-by-length', productId, companyId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        
-        .from(TABLES.COMPRIMENTOS)
-        .select('*')
-        .eq('product_id', productId)
-        .eq('hub_company_id', companyId)
-        .gt('quantity', 0)
-        .order('length', { ascending: true });
-      
-      if (error) throw error;
+      const data = await stockRepository.getBalancesByLength(companyId, productId);
       
       return data.map(d => ({
         length: parseFloat(d.length.toString()),
@@ -93,46 +85,16 @@ export const deductStockByLength = async (
   productId: string,
   companyId: string,
   length: number,
-  quantityToDeduct: number
+  quantityToDeduct: number,
+  userId: string 
 ): Promise<void> => {
-  // Buscar estoque atual
-  const { data: currentStock, error: fetchError } = await supabase
-    
-    .from(TABLES.COMPRIMENTOS)
-    .select('quantity')
-    .eq('product_id', productId)
-    .eq('hub_company_id', companyId)
-    .eq('length', length)
-    .single();
+  if (quantityToDeduct <= 0) return;
 
-  if (fetchError) throw fetchError;
-
-  const newQuantity = Math.max(0, (currentStock?.quantity || 0) - quantityToDeduct);
-
-  // Atualizar estoque
-  const { error: updateError } = await supabase
-    
-    .from(TABLES.COMPRIMENTOS)
-    .update({ quantity: newQuantity })
-    .eq('product_id', productId)
-    .eq('hub_company_id', companyId)
-    .eq('length', length);
-
-  if (updateError) throw updateError;
-
-  // Recalcular e atualizar estoque total do produto
-  const { data: allStock } = await supabase
-    
-    .from(TABLES.COMPRIMENTOS)
-    .select('quantity')
-    .eq('product_id', productId)
-    .eq('hub_company_id', companyId);
-
-  const totalStock = allStock?.reduce((sum, s) => sum + s.quantity, 0) || 0;
-
-  await supabase
-    
-    .from(TABLES.CATALOG_ITEMS)
-    .update({ stock_quantity: totalStock })
-    .eq('id', productId);
+  await stockRepository.createMovement(companyId, userId, {
+    product_id: productId,
+    movement_type: 'saida', // Deducting stock is an 'exit'/outflow
+    quantity: quantityToDeduct,
+    length: length,
+    reason: 'Venda/Orçamento'
+  });
 };

@@ -5,8 +5,9 @@ import { Button } from "@/core/ui/library/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { Save, ChevronDown } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
-import { TABLES } from "@/core/utils/supabase-tables";
+import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
+import { useWoodStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
+import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 
 // Tamanhos de 1,0 a 9,0 metros (de 0,5 em 0,5)
 const WOOD_LENGTHS = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
@@ -24,51 +25,31 @@ interface StockByLength {
 
 export const WoodStockByLengthTable = ({ productId, companyId, readonly = false }: WoodStockByLengthTableProps) => {
   const { toast } = useToast();
+  const { user } = useAuth();
+  
+  // Use new hook for fetching
+  const { data: serverStockData, isLoading: loading, refetch } = useWoodStockByLength(productId, companyId);
+  
   const [stockData, setStockData] = useState<StockByLength[]>(
     WOOD_LENGTHS.map(length => ({ length, quantity: 0 }))
   );
-  const [loading, setLoading] = useState(true);
+  
   const [saving, setSaving] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
-  // Carregar dados existentes
+  // Sync local state with server data
   useEffect(() => {
-    if (productId && companyId) {
-      loadStockData();
-    }
-  }, [productId, companyId]);
-
-  const loadStockData = async () => {
-    try {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from(TABLES.COMPRIMENTOS)
-        .select('*')
-        .eq('hub_company_id', companyId);
-
-      if (error) throw error;
-
-      if (data && data.length > 0) {
-        const loadedData = WOOD_LENGTHS.map(length => {
-          const found = data.find(d => Math.abs(parseFloat(d.length.toString()) - length) < 0.01);
-          return {
-            length,
-            quantity: found ? found.quantity : 0
-          };
-        });
-        setStockData(loadedData);
-      }
-    } catch (error: any) {
-      console.error('Erro ao carregar estoque por tamanho:', error);
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar estoque por tamanho",
-        variant: "destructive"
+    if (serverStockData) {
+      const mergedData = WOOD_LENGTHS.map(length => {
+        const found = serverStockData.find(d => Math.abs(d.length - length) < 0.01);
+        return {
+          length,
+          quantity: found ? found.quantity : 0
+        };
       });
-    } finally {
-      setLoading(false);
+      setStockData(mergedData);
     }
-  };
+  }, [serverStockData]);
 
   const handleQuantityChange = (length: number, value: string) => {
     const quantity = parseInt(value) || 0;
@@ -80,38 +61,50 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
   };
 
   const handleSave = async () => {
+    if (!user?.id) {
+       toast({ title: "Erro", description: "Usuário não identificado", variant: "destructive" });
+       return;
+    }
+
     try {
       setSaving(true);
-
-      // Preparar dados para upsert
-      const upsertData = stockData.map(item => ({
-        product_id: productId,
-        hub_company_id: companyId, // ✅ Multi-tenant (sistema novo)
-        length: item.length,
-        quantity: item.quantity
-      }));
-
-      const { error } = await supabase
-        .from(TABLES.COMPRIMENTOS)
-        .upsert(upsertData, {
-          onConflict: 'product_id,length'
-        });
-
-      if (error) throw error;
-
-      // Atualizar estoque total do produto
-      const totalStock = stockData.reduce((sum, item) => sum + item.quantity, 0);
       
-      await supabase
-        
-        .from(TABLES.CATALOG_ITEMS)
-        .update({ stock_quantity: totalStock })
-        .eq('id', productId);
+      // Calculate deltas and create movements
+      let updatesCount = 0;
+      
+      for (const item of stockData) {
+          const currentServerItem = serverStockData?.find(d => Math.abs(d.length - item.length) < 0.01);
+          const currentQty = currentServerItem ? currentServerItem.quantity : 0;
+          const diff = item.quantity - currentQty;
+          
+          if (diff !== 0) {
+              const type = diff > 0 ? 'entrada' : 'saida';
+              const reason = diff > 0 ? 'Ajuste de Estoque (Entrada Manual)' : 'Ajuste de Estoque (Saída Manual)';
+              
+              await stockRepository.createMovement(companyId, user.id, {
+                  product_id: productId,
+                  movement_type: type,
+                  quantity: Math.abs(diff),
+                  length: item.length,
+                  reason: reason
+              });
+              updatesCount++;
+          }
+      }
 
-      toast({
-        title: "Sucesso",
-        description: "Estoque por tamanho salvo com sucesso!"
-      });
+      if (updatesCount > 0) {
+        toast({
+            title: "Sucesso",
+            description: `${updatesCount} ajustes de estoque realizados.`
+        });
+        refetch(); // Refresh data
+      } else {
+        toast({
+            title: "Info",
+            description: "Nenhuma alteração detectada."
+        });
+      }
+
     } catch (error: any) {
       console.error('Erro ao salvar estoque:', error);
       toast({

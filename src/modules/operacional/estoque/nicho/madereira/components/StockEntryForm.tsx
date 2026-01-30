@@ -9,6 +9,15 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { format } from 'date-fns';
+import { Plus, Trash2 } from 'lucide-react';
+import { stockRepository } from '../repositories/StockRepository';
+
+interface StockEntryItem {
+  id: string; // Temp ID for UI
+  length: number;
+  quantity: number;
+  unit_price: number;
+}
 
 interface StockEntryFormProps {
   companyId: string;
@@ -18,16 +27,22 @@ interface StockEntryFormProps {
 export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  
+  // Header Info
   const [formData, setFormData] = useState({
     product_id: '',
-    quantity: '',
-    unit_price: '',
     cost_center: '',
     location: '',
     reason: '',
     order_reference: '',
     movement_date: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
   });
+
+  // Items List
+  const [items, setItems] = useState<StockEntryItem[]>([
+    { id: '1', length: 0, quantity: 0, unit_price: 0 }
+  ]);
 
   // Buscar produtos da empresa
   const { data: products = [], isLoading: isLoadingProducts } = useQuery({
@@ -46,9 +61,9 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
   });
 
   // Calcular total
-  const totalAmount = formData.quantity && formData.unit_price
-    ? (parseFloat(formData.quantity) * parseFloat(formData.unit_price)).toFixed(2)
-    : '0.00';
+  // Calcular total geral
+  const totalAmount = items.reduce((sum, item) => sum + (item.quantity * item.unit_price), 0).toFixed(2);
+  const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
 
   // Mutation para criar entrada
   const createEntryMutation = useMutation({
@@ -56,33 +71,28 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error('Usuário não autenticado');
 
-      // Preparar dados da movimentação
-      const movementData: any = {
-        product_id: formData.product_id,
-        user_id: user.user.id,
-        movement_type: 'entrada',
-        quantity: parseInt(formData.quantity),
-        reason: formData.reason || 'Entrada de estoque',
-        order_reference: formData.order_reference || null,
-        hub_company_id: companyId,
-        cost_center: formData.cost_center || null,
-        location: formData.location || null,
-        unit_price: formData.unit_price ? parseFloat(formData.unit_price) : null,
-        total_amount: formData.unit_price && formData.quantity 
-          ? parseFloat(formData.quantity) * parseFloat(formData.unit_price) 
-          : null,
-      };
+      // Loop through items and create entry for each
+      const promises = items.map(async (item) => {
+          if (item.quantity <= 0) return;
 
-      // Se data/hora foi fornecida, usar ela; senão usar agora
-      if (formData.movement_date) {
-        movementData.created_at = new Date(formData.movement_date).toISOString();
-      }
+          await stockRepository.createMovement(companyId, user.user!.id, {
+             product_id: formData.product_id,
+             movement_type: 'entrada',
+             quantity: item.quantity,
+             length: item.length, // Send length 
+             unit_price: item.unit_price,
+             total_amount: item.quantity * item.unit_price,
+             
+             // Metadata
+             reason: formData.reason || 'Entrada de estoque',
+             order_reference: formData.order_reference,
+             cost_center: formData.cost_center,
+             location: formData.location,
+             movement_date: formData.movement_date
+          });
+      });
 
-      const { error } = await supabase
-        .from(TABLES.STOCK_MOVEMENTS)
-        .insert([movementData]);
-
-      if (error) throw error;
+      await Promise.all(promises);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -95,14 +105,13 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       // Reset form
       setFormData({
         product_id: '',
-        quantity: '',
-        unit_price: '',
         cost_center: '',
         location: '',
         reason: '',
         order_reference: '',
         movement_date: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
       });
+      setItems([{ id: '1', length: 0, quantity: 0, unit_price: 0 }]);
 
       onSuccess?.();
     },
@@ -120,25 +129,30 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.product_id || !formData.quantity) {
-      toast({
-        title: 'Campos obrigatórios',
-        description: 'Selecione um produto e informe a quantidade',
-        variant: 'destructive',
-      });
+    if (!formData.product_id) {
+      toast({ title: 'Selecione um produto', variant: 'destructive' });
       return;
     }
 
-    if (parseInt(formData.quantity) <= 0) {
-      toast({
-        title: 'Quantidade inválida',
-        description: 'A quantidade deve ser maior que zero',
-        variant: 'destructive',
-      });
+    if (totalQuantity <= 0) {
+      toast({ title: 'Adicione pelo menos um item com quantidade', variant: 'destructive' });
       return;
     }
 
     createEntryMutation.mutate();
+  };
+
+  const addItem = () => {
+    setItems([...items, { id: Math.random().toString(), length: 0, quantity: 0, unit_price: 0 }]);
+  };
+
+  const removeItem = (id: string) => {
+    if (items.length === 1) return;
+    setItems(items.filter(i => i.id !== id));
+  };
+
+  const updateItem = (id: string, field: keyof StockEntryItem, value: number) => {
+    setItems(items.map(i => i.id === id ? { ...i, [field]: value } : i));
   };
 
   return (
@@ -171,36 +185,66 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
             )}
           </div>
 
-          {/* Quantidade e Valor Unitário */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="quantity">Quantidade *</Label>
-              <Input
-                id="quantity"
-                type="number"
-                min="1"
-                required
-                placeholder="0"
-                value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-              />
+          {/* Lista de Itens (Grid) */}
+          <div className="space-y-4 border rounded-md p-4 bg-muted/10">
+            <div className="flex items-center justify-between">
+                <Label>Itens da Entrada (Bitolas/Comprimentos)</Label>
+                <Button type="button" variant="outline" size="sm" onClick={addItem} className="gap-2">
+                    <Plus className="h-4 w-4" /> Adicionar
+                </Button>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="unit_price">Valor Unitário (R$)</Label>
-              <Input
-                id="unit_price"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
-                value={formData.unit_price}
-                onChange={(e) => setFormData({ ...formData, unit_price: e.target.value })}
-              />
-              {totalAmount !== '0.00' && (
-                <p className="text-xs text-muted-foreground">
-                  Total: R$ {parseFloat(totalAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              )}
+
+            <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground mb-2 px-2">
+                <div className="col-span-3">Comprimento (m)</div>
+                <div className="col-span-3">Quantidade</div>
+                <div className="col-span-3">Valor Un. (R$)</div>
+                <div className="col-span-2">Subtotal</div>
+                <div className="col-span-1"></div>
+            </div>
+
+            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                {items.map((item, index) => (
+                    <div key={item.id} className="grid grid-cols-12 gap-2 items-center">
+                        <div className="col-span-3">
+                            <Input 
+                                type="number" step="0.01" min="0" placeholder="Ex: 3.00"
+                                value={item.length === 0 ? '' : item.length}
+                                onChange={e => updateItem(item.id, 'length', parseFloat(e.target.value) || 0)}
+                            />
+                        </div>
+                        <div className="col-span-3">
+                            <Input 
+                                type="number" min="1" placeholder="Qtd"
+                                value={item.quantity === 0 ? '' : item.quantity}
+                                onChange={e => updateItem(item.id, 'quantity', parseFloat(e.target.value) || 0)}
+                            />
+                        </div>
+                        <div className="col-span-3">
+                             <Input 
+                                type="number" step="0.01" min="0" placeholder="R$"
+                                value={item.unit_price === 0 ? '' : item.unit_price}
+                                onChange={e => updateItem(item.id, 'unit_price', parseFloat(e.target.value) || 0)}
+                            />
+                        </div>
+                        <div className="col-span-2 text-sm text-right px-2">
+                            R$ {(item.quantity * item.unit_price).toFixed(2)}
+                        </div>
+                        <div className="col-span-1 flex justify-end">
+                            {items.length > 1 && (
+                                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => removeItem(item.id)}>
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            <div className="flex justify-end pt-2 border-t mt-2">
+                <div className="text-right">
+                    <div className="text-sm text-muted-foreground">Qtde Total: <span className="font-bold text-foreground">{totalQuantity}</span></div>
+                    <div className="text-lg font-bold text-primary">Total: R$ {parseFloat(totalAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
+                </div>
             </div>
           </div>
 

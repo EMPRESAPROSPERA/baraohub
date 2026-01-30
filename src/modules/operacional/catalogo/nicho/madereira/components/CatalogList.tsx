@@ -25,6 +25,8 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Separator } from "@/core/ui/library/separator";
 import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction, type ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
 import { PRODUCT_PROCESSING_TYPE_LABELS, type ProductProcessingType } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/core/ui/library/hover-card";
+import { StockLengthDetails } from "@/modules/operacional/estoque/nicho/madereira/components/StockLengthDetails";
 
 interface CatalogItem {
   id: string;
@@ -138,17 +140,30 @@ export function CatalogList({
           </Badge>
         );
       case 'stock':
-        const isLow = product.current_quantity <= 5; // Example threshold
+        const isLow = product.current_quantity <= 5; 
+        
+        // Wrap in HoverCard for details
         return (
-          <div className="flex items-center gap-2">
-            <span className={cn(
-              "font-bold",
-              isLow ? "text-destructive" : "text-foreground"
-            )}>
-              {product.current_quantity?.toFixed(2)}
-            </span>
-            <span className="text-[10px] text-muted-foreground uppercase">{product.unit_of_measure}</span>
-          </div>
+          <HoverCard openDelay={200}>
+            <HoverCardTrigger asChild>
+                <div className="flex items-center gap-2 cursor-help group/stock">
+                    <span className={cn(
+                    "font-bold transition-colors group-hover/stock:text-primary underline decoration-dotted decoration-primary/30 underline-offset-4",
+                    isLow ? "text-destructive" : "text-foreground"
+                    )}>
+                    {product.current_quantity?.toFixed(2)}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground uppercase">{product.unit_of_measure}</span>
+                </div>
+            </HoverCardTrigger>
+            <HoverCardContent className="w-auto p-0" align="start">
+                {/* Use effectiveCompanyId if available or derive/pass it. 
+                    Using 'companyId' from props which comes from useCompanyScope in parent usually.
+                    CatalogList receives 'companyId'.
+                 */}
+                {companyId && <StockLengthDetails productId={product.id} companyId={companyId} />}
+            </HoverCardContent>
+          </HoverCard>
         );
       case 'price':
         return (

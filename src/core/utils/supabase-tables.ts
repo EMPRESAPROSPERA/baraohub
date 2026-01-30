@@ -170,6 +170,7 @@ export const TABLES = {
   COMPRIMENTOS_LEGACY: 'vw_mod_stock_comprimentos_legacy',
   STANDARD_LENGTHS: 'vw_mod_stock_comprimentos_legacy', // Alias
   SPECIES_CATALOG: 'vw_mod_stock_species_catalog',
+  BALANCES_BY_LENGTH: 'vw_balances_by_length', // New View
   
   // ============================================================================
   // GESTÃO ESTRATÉGICA (Views)

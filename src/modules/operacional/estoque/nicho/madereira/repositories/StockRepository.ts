@@ -15,6 +15,24 @@ export interface StockFilters {
   tags?: string;
 }
 
+export interface StockMovementEntry {
+  product_id: string;
+  quantity: number;
+  movement_type: 'entrada' | 'saida';
+  // Dimensions
+  length?: number;
+  width?: number;
+  thickness?: number;
+  // Metadata
+  reason?: string;
+  order_reference?: string;
+  cost_center?: string;
+  location?: string;
+  unit_price?: number;
+  total_amount?: number;
+  movement_date?: string;
+}
+
 /**
  * Stock Repository (Conector de Estoque)
  * 
@@ -27,7 +45,9 @@ export class StockRepository extends BaseRepository {
     PRODUCTS: TABLES.CATALOG_ITEMS, // 'stock_products' via alias if needed
     STOCK_BALANCES: TABLES.STOCK_BALANCES,
     FISCAL: TABLES.CATALOG_FISCAL,
-    CATEGORIES: TABLES.CATEGORIES
+    CATEGORIES: TABLES.CATEGORIES,
+    MOVEMENTS: TABLES.STOCK_MOVEMENTS,
+    BALANCES_BY_LENGTH: TABLES.BALANCES_BY_LENGTH
   };
 
   constructor() {
@@ -279,6 +299,57 @@ export class StockRepository extends BaseRepository {
       }
 
       return result;
+  }
+  /**
+   * Registra uma movimentação de estoque
+   */
+  async createMovement(companyId: string, userId: string, data: StockMovementEntry) {
+      const payload = {
+          hub_company_id: companyId,
+          user_id: userId,
+          product_id: data.product_id,
+          movement_type: data.movement_type,
+          quantity: data.quantity,
+          
+          // Dimensions
+          length: data.length || 0,
+          width: data.width || 0,
+          thickness: data.thickness || 0,
+          
+          // Metadata
+          reason: data.reason,
+          order_reference: data.order_reference,
+          cost_center: data.cost_center,
+          location: data.location,
+          unit_price: data.unit_price,
+          total_amount: data.total_amount,
+          created_at: data.movement_date || new Date().toISOString()
+      };
+
+      const { error } = await this.client
+          .from(StockRepository.RESOURCES.MOVEMENTS)
+          .insert([payload]);
+
+      if (error) throw error;
+  }
+
+  /**
+   * Busca saldos detalhados por comprimento
+   */
+  async getBalancesByLength(companyId: string, productId: string, includeZeros: boolean = false) {
+      let query = this.client
+          .from(StockRepository.RESOURCES.BALANCES_BY_LENGTH)
+          .select('*')
+          .eq('product_id', productId);
+      
+      if (!includeZeros) {
+          query = query.gt('quantity', 0);
+      }
+
+      const { data, error } = await query.order('length');
+          
+      if (error) throw error;
+      return data || [];
   }
 }
 

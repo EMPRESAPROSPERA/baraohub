@@ -38,6 +38,7 @@ import {
 } from "@/core/ui/library/alert-dialog";
 import { Eraser, ShieldAlert } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
 import { generatePDFFromTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
@@ -142,6 +143,7 @@ export interface WoodQuotationModuleProps {
 export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", onEdit, isLoading: externalLoading, onAdd }: WoodQuotationModuleProps) {
   const queryClient = useQueryClient();
   const { data: companyData, isAdmin } = useCompanyScope();
+  const { user } = useAuth();
 
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
@@ -1213,7 +1215,8 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                   itemData.productId,
                   userCompany!,
                   itemData.selectedLength,
-                  itemData.quantityToDeduct
+                  itemData.quantityToDeduct,
+                  user?.id || ''
                 );
               }
             } catch (e) {

@@ -3,6 +3,7 @@ import { Card } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { Package, DollarSign, TrendingDown, AlertTriangle, BarChart3, ChevronsUpDown } from "lucide-react";
+import { StockHierarchyList } from "./StockHierarchyList";
 
 interface StockDashboardProps {
   isLoading: boolean;
@@ -15,6 +16,7 @@ interface StockDashboardProps {
   showEssenceDashboard: boolean;
   cubicMeterData: any[];
   formatCurrency: (value: number) => string;
+  companyId: string; // Added companyId
 }
 
 export function StockDashboard({
@@ -27,11 +29,12 @@ export function StockDashboard({
   movementsCount,
   showEssenceDashboard,
   cubicMeterData,
-  formatCurrency
+  formatCurrency,
+  companyId
 }: StockDashboardProps) {
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full">
       {/* KPIs Summary - Design Unificado e Responsivo */}
       <Card className="p-3 md:p-4 mp-glass-card border-none shadow-xl overflow-hidden relative">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/5 pointer-events-none" />
@@ -168,6 +171,15 @@ export function StockDashboard({
             </Collapsible>
           </div>
         )}
+      </Card>
+
+      {/* Hierarchical Stock List */}
+      <Card className="p-4 mp-glass-card border-none shadow-xl w-full">
+          <div className="mb-4">
+              <h3 className="text-lg font-bold text-foreground tracking-tight">Detalhamento de Estoque por Bitola</h3>
+              <p className="text-sm text-muted-foreground">Visão hierárquica de produtos e comprimentos disponíveis</p>
+          </div>
+          <StockHierarchyList companyId={companyId} />
       </Card>
     </div>
   );
