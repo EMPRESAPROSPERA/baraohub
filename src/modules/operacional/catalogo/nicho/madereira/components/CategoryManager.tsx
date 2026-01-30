@@ -35,7 +35,9 @@ import {
   AlertDialogTitle,
 } from "@/core/ui/library/alert-dialog";
 import { cn } from "@/core/ui/utils";
-import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
+import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
+import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
+import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
 
 interface CategoryManagerProps {
   isOpen?: boolean;
@@ -48,6 +50,7 @@ interface CategoryManagerProps {
 interface Category {
   id: string;
   name: string;
+  slug?: string;
   description?: string;
   parent_id?: string | null;
   hub_company_id: string;
@@ -77,6 +80,13 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     description: "",
     parentId: "null" as string 
   });
+  
+  // Delete / Migration State
+  const [deleteAction, setDeleteAction] = useState<'delete' | 'migrate'>('delete');
+  const [migrationTarget, setMigrationTarget] = useState<string>("null");
+  
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const toggleExpand = (id: string) => {
     const newSet = new Set(expandedCategories);
@@ -89,7 +99,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   };
 
   const { data: categoriesFromQuery = [], isLoading: isLoadingCategories, error: categoriesError } = useQuery({
-    queryKey: ['product-categories', companyId],
+    queryKey: ['categories', companyId],
     queryFn: async () => {
       if (!companyId) return [];
       const { data, error } = await supabase
@@ -103,6 +113,20 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       return data || [];
     },
     enabled: asTab && !!companyId
+  });
+
+  // Check for linked items when opening delete dialog
+  const { data: linkedItemsCount = 0, isLoading: checkingLinkedItems } = useQuery({
+     queryKey: ['count-linked-items', categoryToDelete?.id, companyId],
+     queryFn: async () => {
+         if (!categoryToDelete) return 0;
+         const { count } = await supabase
+             .from(TABLES.CATALOG_ITEMS)
+             .select('*', { count: 'exact', head: true })
+             .eq('category_id', categoryToDelete.id);
+         return count || 0;
+     },
+     enabled: !!categoryToDelete && isDeleteDialogOpen
   });
 
   const rawCategories = (categoriesProp || categoriesFromQuery) as Category[];
@@ -150,6 +174,26 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     return flat;
   }, [categoryTree, expandedCategories]);
 
+  const filteredData = useMemo(() => {
+    if (!searchTerm) return visibleFlatCategories;
+    return rawCategories
+        .filter(c => c.name.toLowerCase().includes(searchTerm.toLowerCase()))
+        .map(c => ({ ...c, level: 0 }));
+  }, [searchTerm, visibleFlatCategories, rawCategories]);
+
+  // Flatten tree for Selects (Hierarchy preserved, fully expanded)
+  const fullFlatTree = useMemo(() => {
+    const flat: FlatCategory[] = [];
+    const traverse = (nodes: Category[], currentLevel = 0) => {
+      nodes.forEach(node => {
+        flat.push({ ...node, level: currentLevel });
+        if (node.children) traverse(node.children, currentLevel + 1);
+      });
+    };
+    traverse(categoryTree);
+    return flat;
+  }, [categoryTree]);
+
   // Recursively get all descendant IDs to prevent circular parents
   const getSubtreeIds = (rootId: string, allCats: Category[]): string[] => {
     const ids = [rootId];
@@ -160,11 +204,12 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
   const availableParents = useMemo(() => {
     const targetCategory = editingCategory || movingCategory; 
-    if (!targetCategory) return rawCategories;
+    if (!targetCategory) return fullFlatTree;
     
-    const descendantIds = getSubtreeIds(targetCategory.id, rawCategories);
-    return rawCategories.filter(c => !descendantIds.includes(c.id));
-  }, [rawCategories, editingCategory, movingCategory]);
+    // Calculate descendants using the full list
+    const descendantIds = getSubtreeIds(targetCategory.id, fullFlatTree);
+    return fullFlatTree.filter(c => !descendantIds.includes(c.id));
+  }, [fullFlatTree, editingCategory, movingCategory]);
 
 
   // Real-time subscription
@@ -209,7 +254,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (error) throw error;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['product-categories'] });
+      await queryClient.invalidateQueries({ queryKey: ['categories', companyId] });
       toast({ title: "Sucesso!", description: "Categoria criada com sucesso!" });
       setFormData({ name: "", description: "", parentId: "null" });
       setIsCreateDialogOpen(false);
@@ -233,7 +278,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (error) throw error;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['product-categories'] });
+      await queryClient.invalidateQueries({ queryKey: ['categories', companyId] });
       toast({ title: "Sucesso!", description: "Categoria atualizada com sucesso!" });
       setEditingCategory(null);
       setFormData({ name: "", description: "", parentId: "null" });
@@ -245,7 +290,17 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (categoryId: string) => {
+    mutationFn: async ({ id, action, migrationTarget }: { id: string; action?: string; migrationTarget?: string }) => {
+      // 1. Handle Migration (Reassign Items)
+      if (deleteAction === 'migrate' && migrationTarget && migrationTarget !== "null") {
+          const { error: moveError } = await supabase
+              .from(TABLES.CATALOG_ITEMS)
+              .update({ category_id: migrationTarget })
+              .eq('category_id', categoryId);
+          if (moveError) throw moveError;
+      }
+
+      // 2. Delete Category
       const { error } = await supabase
         .from(TABLES.CATEGORIES)
         .delete()
@@ -254,7 +309,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (error) throw error;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['product-categories'] });
+      await queryClient.invalidateQueries({ queryKey: ['categories', companyId] });
       toast({ title: "Sucesso!", description: "Categoria excluída com sucesso!" });
       setCategoryToDelete(null);
       setIsDeleteDialogOpen(false);
@@ -276,7 +331,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (error) throw error;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['product-categories'] });
+      await queryClient.invalidateQueries({ queryKey: ['categories', companyId] });
       toast({ title: "Sucesso!", description: "Categoria movida com sucesso!" });
       setMovingCategory(null);
       setIsMoveDialogOpen(false);
@@ -315,28 +370,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     }
   };
 
-  const onDragEnd = (result: DropResult) => {
-    const { combine, draggableId } = result;
 
-    if (combine) {
-      // Reparenting via "Drop On"
-      const targetId = combine.draggableId;
-      const movedId = draggableId;
-
-      if (targetId === movedId) return;
-
-      // Circular check
-      const subtreeIds = getSubtreeIds(movedId, rawCategories);
-      if (subtreeIds.includes(targetId)) {
-         toast({ title: "Ação Inválida", description: "Não é possível mover uma categoria para dentro de sua filha.", variant: "destructive" });
-         return;
-      }
-
-      moveMutation.mutate({ id: movedId, parentId: targetId });
-    }
-    
-    // Future: Reordering logic if result.destination exists
-  };
 
   const handleOpenEditDialog = (category: Category) => {
     setEditingCategory(category);
@@ -349,6 +383,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   };
 
   const handleOpenMoveDialog = (category: Category) => {
+    moveMutation.reset();
     setMovingCategory(category);
     setFormData({
       name: "",
@@ -360,6 +395,9 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
   const handleOpenDeleteDialog = (category: Category) => {
     setCategoryToDelete(category);
+    // Reset state
+    setDeleteAction('delete');
+    setMigrationTarget("null");
     setIsDeleteDialogOpen(true);
   };
 
@@ -377,7 +415,12 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
           <SelectContent>
             <SelectItem value="null">-- Nenhuma (Raiz) --</SelectItem>
             {availableParents.map(cat => (
-               <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+               <SelectItem key={cat.id} value={cat.id}>
+                 <span style={{ paddingLeft: `${(cat.level || 0) * 12}px` }}>
+                    {cat.level > 0 && <span className="text-muted-foreground mr-1">└</span>}
+                    {cat.name}
+                 </span>
+               </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -396,11 +439,20 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
             <Label>Nome *</Label>
             <Input
               value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value.toUpperCase() }))}
               placeholder="Ex: Madeiras, Tábuas"
               required
               autoFocus
             />
+          </div>
+          <div className="space-y-1.5">
+             <Label className="text-xs text-muted-foreground font-medium">Slug (Gerado Automaticamente)</Label>
+             <Input 
+                value={formData.name ? formData.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : ''}
+                readOnly 
+                disabled
+                className="bg-muted/50 font-mono text-xs h-8"
+             />
           </div>
           <ParentSelect />
           <div className="space-y-2">
@@ -433,10 +485,19 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
             <Label>Nome *</Label>
             <Input
               value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value.toUpperCase() }))}
               required
               autoFocus
             />
+          </div>
+          <div className="space-y-1.5">
+             <Label className="text-xs text-muted-foreground font-medium">Slug (Gerado Automaticamente)</Label>
+             <Input 
+                value={formData.name ? formData.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : ''}
+                readOnly 
+                disabled
+                className="bg-muted/50 font-mono text-xs h-8"
+             />
           </div>
           <ParentSelect />
           <div className="space-y-2">
@@ -480,16 +541,24 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
               <SelectContent>
                 <SelectItem value="null">-- Raiz (Sem Pai) --</SelectItem>
                 {availableParents.map(cat => (
-                   <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                   <SelectItem key={cat.id} value={cat.id}>
+                     <span style={{ paddingLeft: `${(cat.level || 0) * 12}px` }}>
+                        {cat.level > 0 && <span className="text-muted-foreground mr-1">└</span>}
+                        {cat.name}
+                     </span>
+                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
            </div>
           <div className="flex justify-end gap-2 pt-4">
              <Button type="button" variant="outline" onClick={() => setIsMoveDialogOpen(false)}>Cancelar</Button>
-             <Button type="submit" disabled={moveMutation.isPending}>
-               {moveMutation.isPending ? 'Movendo...' : 'Mover'}
-             </Button>
+             <Button 
+                type="submit" 
+                disabled={moveMutation.isPending || formData.parentId === (movingCategory?.parent_id || "null")}
+              >
+                {moveMutation.isPending ? 'Movendo...' : 'Mover'}
+              </Button>
           </div>
         </form>
       </DialogContent>
@@ -497,65 +566,202 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   );
 
   const DeleteCategoryDialog = (
-    <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-          <AlertDialogDescription>
-            Tem certeza que deseja excluir <strong>"{categoryToDelete?.name}"</strong>?
-            <br />
-            Se houver subcategorias, elas podem ficar órfãs se não tratadas.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setCategoryToDelete(null)}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => categoryToDelete && deleteMutation.mutate(categoryToDelete.id)}
-            className="bg-destructive hover:bg-destructive/90"
+    <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Excluir Categoria</DialogTitle>
+          <DialogDescription>
+             Você está prestes a excluir <strong>"{categoryToDelete?.name}"</strong>.
+          </DialogDescription>
+        </DialogHeader>
+
+        {checkingLinkedItems ? (
+            <div className="py-4 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
+                <RefreshCw className="h-4 w-4 animate-spin" /> Verificando itens vinculados...
+            </div>
+        ) : (
+            <div className="space-y-4 py-2">
+                {linkedItemsCount > 0 ? (
+                    <div className="p-3 border border-amber-200 bg-amber-50 rounded-md space-y-3">
+                        <div className="flex items-start gap-2 text-amber-800 text-sm">
+                            <Package className="h-4 w-4 mt-0.5 shrink-0" />
+                            <span>
+                                Existem <strong>{linkedItemsCount} itens</strong> nesta categoria. O que deseja fazer?
+                            </span>
+                        </div>
+                        
+                        <div className="space-y-2 pl-6">
+                            <div className="flex items-center gap-2">
+                                <input 
+                                    type="radio" 
+                                    id="action-migrate" 
+                                    name="deleteAction"
+                                    checked={deleteAction === 'migrate'}
+                                    onChange={() => setDeleteAction('migrate')}
+                                    className="accent-primary"
+                                />
+                                <Label htmlFor="action-migrate" className="cursor-pointer font-normal">Mover itens para outra categoria</Label>
+                            </div>
+                            
+                            {deleteAction === 'migrate' && (
+                                <div className="pl-6 animate-in fade-in slide-in-from-top-1">
+                                    <Select 
+                                       value={migrationTarget} 
+                                       onValueChange={setMigrationTarget}
+                                    >
+                                      <SelectTrigger className="h-8 text-xs">
+                                        <SelectValue placeholder="Selecione o destino..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="null">-- Selecione --</SelectItem>
+                                        {/* Filter out the category being deleted and its children to prevent cycles/errors */}
+                                        {availableParents.filter(p => !categoryToDelete || (p.id !== categoryToDelete.id)).map(cat => (
+                                           <SelectItem key={cat.id} value={cat.id}>
+                                             <span style={{ paddingLeft: `${(cat.level || 0) * 12}px` }}>
+                                                {cat.level > 0 && <span className="text-muted-foreground mr-1">└</span>}
+                                                {cat.name}
+                                             </span>
+                                           </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
+
+                            <div className="flex items-center gap-2">
+                                <input 
+                                    type="radio" 
+                                    id="action-delete" 
+                                    name="deleteAction"
+                                    checked={deleteAction === 'delete'}
+                                    onChange={() => setDeleteAction('delete')}
+                                    className="accent-destructive"
+                                />
+                                <Label htmlFor="action-delete" className="cursor-pointer font-normal text-destructive">Apenas excluir (Desvincular itens)</Label>
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                   <p className="text-sm text-muted-foreground">
+                      Não há itens vinculados diretamente a esta categoria. Se houver subcategorias, elas ficarão órfãs (raiz).
+                   </p>
+                )}
+            </div>
+        )}
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>Cancelar</Button>
+          <Button 
+            variant="destructive" 
+            onClick={() => categoryToDelete && deleteMutation.mutate({ id: categoryToDelete.id, action: deleteAction, migrationTarget })}
+            disabled={deleteMutation.isPending || checkingLinkedItems || (deleteAction === 'migrate' && (migrationTarget === "null" || !migrationTarget))}
           >
-            Excluir
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+            {deleteMutation.isPending ? 'Excluindo...' : 'Confirmar Exclusão'}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 
+  // -- Table Config --
+  const columns: ModuleTableColumn[] = [
+    { id: 'slug', label: 'Slug', minWidth: '150px' },
+    { id: 'description', label: 'Descrição', minWidth: '250px' },
+    { id: 'actions', label: '', width: '48px', align: 'center' }
+  ];
+
+  const renderCell = (colId: string, item: FlatCategory) => {
+      const hasChildren = item.children && item.children.length > 0;
+      const isExpanded = expandedCategories.has(item.id);
+
+      switch(colId) {
+          case 'name':
+              return (
+                <div style={{ paddingLeft: `${item.level * 24}px` }} className="flex items-center gap-3">
+                    {hasChildren ? (
+                        <Button variant="ghost" size="icon" className="h-5 w-5 p-0" onClick={(e) => { e.stopPropagation(); toggleExpand(item.id); }}>
+                            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        </Button>
+                    ) : (
+                        <div className="w-5" />
+                    )}
+                    
+                    <div className="p-1 rounded-md bg-primary/10 shrink-0">
+                        {hasChildren ? <FolderOpen className="h-3.5 w-3.5 text-primary" /> : <Package className="h-3.5 w-3.5 text-primary" />}
+                    </div>
+                    
+                    <span className="font-semibold">{item.name}</span>
+                    {hasChildren && <Badge variant="secondary" className="text-[9px] h-4 px-1">{item.children?.length}</Badge>}
+                </div>
+              );
+          case 'slug':
+              return <span className="text-muted-foreground text-xs font-mono bg-muted/50 px-1 py-0.5 rounded">{item.slug || '-'}</span>;
+          case 'description':
+              return <span className="text-muted-foreground text-sm truncate">{item.description || '-'}</span>;
+          case 'actions':
+              const actions: ModuleAction[] = [
+                  { 
+                      id: 'move', 
+                      label: 'Mover', 
+                      icon: ArrowRightLeft, 
+                      onClick: () => handleOpenMoveDialog(item) 
+                  },
+                  { 
+                      id: 'edit', 
+                      label: 'Editar', 
+                      icon: Pencil, 
+                      onClick: () => handleOpenEditDialog(item) 
+                  },
+                  { 
+                      id: 'delete', 
+                      label: 'Excluir', 
+                      icon: Trash2, 
+                      variant: 'destructive',
+                      onClick: () => handleOpenDeleteDialog(item) 
+                  }
+              ];
+              return <ModuleRowActions actions={actions} />;
+          default:
+              return null;
+      }
+  };
+
   const content = (
-    <div className="space-y-4">
-      <Card className="p-4 bg-gradient-to-br from-background to-muted/20 border-2">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <div 
-                className="p-2 rounded-lg text-primary-foreground shadow-md shadow-primary/20"
-                style={{ background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))' }}
-              >
-                <List className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold tracking-tight">Categorias</h2>
-                <p className="text-muted-foreground text-xs">
-                  Arraste uma categoria sobre outra para torná-la filha.
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <Button 
-                onClick={() => {
-                   setFormData({ name: "", description: "", parentId: "null" });
-                   setIsCreateDialogOpen(true);
-                }} 
-                size="sm"
-                className="h-7 px-2.5 gap-1.5 text-xs shadow-sm hover:shadow-md transition-shadow"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Nova Categoria
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Card>
+    <div className="space-y-4 h-full flex flex-col">
+       {/* Header & Toolbar */}
+          <ModuleDataToolbar 
+             title="Categorias"
+             icon={List}
+             search={
+                <Input 
+                   placeholder="Buscar categorias..." 
+                   value={searchTerm} 
+                   onChange={(e) => setSearchTerm(e.target.value)} 
+                   className="h-8 w-full bg-background"
+                />
+             }
+             actions={
+                <Button 
+                    onClick={() => {
+                        setFormData({ name: "", description: "", parentId: "null" });
+                        setIsCreateDialogOpen(true);
+                    }} 
+                    size="sm"
+                    className="h-8 gap-2 shadow-sm font-semibold uppercase tracking-wide text-[10px]"
+                >
+                    <Plus className="h-3.5 w-3.5" />
+                    Nova Categoria
+                </Button>
+             }
+             columnConfig={{
+                 columns: columns,
+                 onSave: () => {}, // No-op for now as columns are static
+                 defaultColumns: columns
+             }}
+             dataActions={{
+                 options: [] // Empty just to show the menu
+             }}
+          />
 
       {/* Main Content Area */}
       {categoriesError ? (
@@ -564,12 +770,12 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
             <p className="text-sm text-red-500">{categoriesError.message}</p>
         </Card>
       ) : isLoadingCategories ? (
-        <Card className="p-12 text-center">
+        <Card className="p-12 text-center h-full flex flex-col items-center justify-center">
             <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4 text-muted-foreground" />
             <p className="text-muted-foreground">Carregando...</p>
         </Card>
       ) : !rawCategories || rawCategories.length === 0 ? (
-        <Card className="p-12 border-dashed text-center">
+        <Card className="p-12 border-dashed text-center flex-1 flex flex-col items-center justify-center">
             <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Package className="h-8 w-8 text-muted-foreground" />
             </div>
@@ -581,111 +787,23 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
             </Button>
         </Card>
       ) : (
-        <DragDropContext onDragEnd={onDragEnd}>
-            <Droppable droppableId="categories-list" isCombineEnabled>
-              {(provided) => (
-                <Card className="overflow-hidden" ref={provided.innerRef} {...provided.droppableProps}>
-                   <div className="divide-y divide-border">
-                      {visibleFlatCategories.map((node) => {
-                          const hasChildren = node.children && node.children.length > 0;
-                          const currentlyExpanded = expandedCategories.has(node.id);
-                          
-                          return (
-                            <Draggable key={node.id} draggableId={node.id} index={0}> 
-                              {(provided, snapshot) => (
-                                <div
-                                   ref={provided.innerRef}
-                                   {...provided.draggableProps}
-                                   className={cn(
-                                     "flex items-center justify-between gap-4 p-2 transition-all duration-200 border-b last:border-b-0",
-                                     snapshot.isDragging ? "bg-primary/10 shadow-lg border-transparent" : "hover:bg-muted/50 bg-background",
-                                     snapshot.combineTargetFor && "bg-primary/20 ring-2 ring-inset ring-primary" // Highlight drop target
-                                   )}
-                                   style={{
-                                      ...provided.draggableProps.style,
-                                      marginLeft: (node.level * 24) + "px" // Indentation via margin
-                                   }}
-                                >
-                                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                                     <div {...provided.dragHandleProps} className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-foreground">
-                                        <GripVertical className="h-4 w-4" />
-                                     </div>
-
-                                     {hasChildren ? (
-                                      <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-6 w-6 p-0 shrink-0" 
-                                        onClick={() => toggleExpand(node.id)}
-                                      >
-                                        {currentlyExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                                      </Button>
-                                     ) : (
-                                       <div className="w-6 shrink-0" /> 
-                                     )}
-                      
-                                    <div className="p-1.5 rounded-md bg-primary/10 group-hover:bg-primary/20 transition-colors shrink-0">
-                                       {hasChildren ? <FolderOpen className="h-4 w-4 text-primary" /> : <Package className="h-4 w-4 text-primary" />}
-                                    </div>
-                                    
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center gap-2">
-                                         <h4 className="font-semibold text-sm group-hover:text-primary transition-colors">
-                                          {node.name}
-                                        </h4>
-                                        {node.children && node.children.length > 0 && (
-                                           <Badge variant="outline" className="text-[10px] h-4 px-1">{node.children.length}</Badge>
-                                        )}
-                                      </div>
-                                      {node.description && (
-                                        <p className="text-xs text-muted-foreground line-clamp-1">
-                                          {node.description}
-                                        </p>
-                                      )}
-                                    </div>
-                                  </div>
-                      
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleOpenMoveDialog(node)}
-                                      className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary"
-                                      title="Mover (Alterar Hierarquia)"
-                                    >
-                                      <ArrowRightLeft className="h-3.5 w-3.5" />
-                                    </Button>
-                      
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleOpenEditDialog(node)}
-                                      className="h-8 w-8 p-0 hover:bg-primary/10 hover:text-primary"
-                                      title="Editar"
-                                    >
-                                      <Pencil className="h-3.5 w-3.5" />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleOpenDeleteDialog(node)}
-                                      className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                      title="Excluir"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              )}
-                            </Draggable>
-                          );
-                      })}
-                      {provided.placeholder}
-                   </div>
-                </Card>
-              )}
-            </Droppable>
-        </DragDropContext>
+        <div className="flex-1 min-h-0 bg-background border rounded-lg shadow-sm overflow-hidden flex flex-col">
+            <ModuleDataTable
+                data={filteredData}
+                columns={columns}
+                renderCell={(colId, item) => renderCell(colId, item as FlatCategory)}
+                isLoading={isLoadingCategories}
+                totalCount={filteredData.length}
+                pageSize={filteredData.length} // Show all
+                page={1}
+                onSort={(id) => {}} // Dummy sort to enable header style
+                selection={{
+                    selectedIds: Array.from(selectedIds),
+                    onSelectionChange: (ids) => setSelectedIds(new Set(ids.map(String)))
+                }}
+                className="flex-1"
+            />
+        </div>
       )}
     </div>
   );
@@ -711,11 +829,106 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Gerenciar Categorias</DialogTitle>
-          </DialogHeader>
-          {content}
+        <DialogContent className="max-w-4xl h-[85vh] p-0 flex flex-col gap-0 bg-background/95 backdrop-blur-3xl border-border/60 shadow-2xl overflow-hidden">
+          <ModuleTableProvider storageKey="categories-manager-table">
+              
+              <div className="flex flex-col h-full">
+                {/* Standard Dialog Header matching Module Header style */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-border/40 bg-muted/10 shrink-0">
+                    <div className="space-y-1">
+                        <DialogTitle className="text-xl font-bold tracking-tight">Categorias</DialogTitle>
+                        <DialogDescription className="text-xs text-muted-foreground">
+                            Gerencie a hierarquia de produtos e materiais.
+                        </DialogDescription>
+                    </div>
+                    {/* Close button is automatic in DialogContent usually, but we can add extra actions here if needed */}
+                </div>
+
+                <ModuleDataToolbar 
+                    icon={List}
+                    search={
+                        <Input 
+                        placeholder="Buscar categorias..." 
+                        value={searchTerm} 
+                        onChange={(e) => setSearchTerm(e.target.value)} 
+                        className="h-8 w-full bg-background min-w-[300px]"
+                        />
+                    }
+                    actions={
+                        <Button 
+                            onClick={() => {
+                                setFormData({ name: "", description: "", parentId: "null" });
+                                setIsCreateDialogOpen(true);
+                            }} 
+                            size="sm"
+                            className="h-8 gap-2 shadow-sm font-semibold uppercase tracking-wide text-[10px]"
+                        >
+                            <Plus className="h-3.5 w-3.5" />
+                            Nova Categoria
+                        </Button>
+                    }
+                    columnConfig={{
+                        columns: columns,
+                        onSave: () => {}, 
+                        defaultColumns: columns
+                    }}
+                    dataActions={{
+                        options: []
+                    }}
+                    className="border-b-0 px-6 py-3" // Adjust padding to match dialog
+                />
+
+                {/* Main Content Area */}
+                {categoriesError ? (
+                    <div className="p-6">
+                        <Card className="p-6 border-red-200 bg-red-50 dark:bg-red-900/20">
+                            <p className="text-red-600 font-semibold mb-2">Erro ao carregar categorias</p>
+                            <p className="text-sm text-red-500">{categoriesError.message}</p>
+                        </Card>
+                    </div>
+                ) : isLoadingCategories ? (
+                    <div className="p-12 flex items-center justify-center h-full">
+                        <div className="flex flex-col items-center">
+                            <RefreshCw className="h-8 w-8 animate-spin mb-4 text-muted-foreground" />
+                            <p className="text-muted-foreground">Carregando...</p>
+                        </div>
+                    </div>
+                ) : !rawCategories || rawCategories.length === 0 ? (
+                    <div className="p-12 flex items-center justify-center h-full">
+                        <Card className="p-12 border-dashed text-center">
+                            <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                            <Package className="h-8 w-8 text-muted-foreground" />
+                            </div>
+                            <h3 className="text-lg font-semibold mb-2">Nenhuma categoria</h3>
+                            <p className="text-sm text-muted-foreground mb-4">Crie categorias e subcategorias.</p>
+                            <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2">
+                            <Plus className="h-4 w-4" />
+                            Criar Primeira
+                            </Button>
+                        </Card>
+                    </div>
+                ) : (
+                    <div className="flex-1 min-h-0 bg-background/50 flex flex-col">
+                        <ModuleDataTable
+                            data={filteredData}
+                            columns={columns}
+                            renderCell={(colId, item) => renderCell(colId, item as FlatCategory)}
+                            isLoading={isLoadingCategories}
+                            totalCount={filteredData.length}
+                            pageSize={filteredData.length} // Show all
+                            page={1}
+                            onSort={(id) => {}} 
+                            selection={{
+                                selectedIds: Array.from(selectedIds),
+                                onSelectionChange: (ids) => setSelectedIds(new Set(ids.map(String)))
+                            }}
+                            className="flex-1 border-0" // Remove double borders if any
+                        />
+                    </div>
+                )}
+              </div>
+
+          </ModuleTableProvider>
         </DialogContent>
       </Dialog>
       {Dialogs}

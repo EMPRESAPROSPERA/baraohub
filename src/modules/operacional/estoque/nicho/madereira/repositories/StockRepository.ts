@@ -130,15 +130,30 @@ export class StockRepository extends BaseRepository {
         .from(StockRepository.RESOURCES.FISCAL)
         .select('product_id, dof_required, ncm')
         .in('product_id', itemIds),
-      categoryIds.length > 0 
-        ? this.client.from(StockRepository.RESOURCES.CATEGORIES).select('id, name').in('id', categoryIds as string[])
-        : Promise.resolve({ data: [] })
+      // Fetch ALL categories to build full hierarchy path
+      // This is efficient enough as category trees are rarely > 500 items
+      this.client
+        .from(StockRepository.RESOURCES.CATEGORIES)
+        .select('id, name, parent_id')
+        .eq('hub_company_id', companyId) 
     ]);
 
     // 6. Map & Merge
     const stockMap = new Map((stockBalancesRes.data || []).map(s => [s.product_id, s]));
     const fiscalMap = new Map((fiscalDataRes.data || []).map(f => [f.product_id, f]));
-    const categoryMap = new Map((categoriesRes.data || []).map(c => [c.id, c]));
+    
+    // Build Category Path Map
+    const allCategories = categoriesRes.data || [];
+    const categoryMap = new Map(allCategories.map(c => [c.id, c]));
+    
+    const getCategoryPath = (id: string | null): string => {
+        if (!id) return '';
+        const cat = categoryMap.get(id);
+        if (!cat) return '';
+        
+        const parentPath = getCategoryPath(cat.parent_id);
+        return parentPath ? `${parentPath} > ${cat.name}` : cat.name;
+    };
 
     const populatedItems = items.map((item: any) => {
       const fiscal = fiscalMap.get(item.id);
@@ -149,9 +164,10 @@ export class StockRepository extends BaseRepository {
         current_quantity: stockMap.get(item.id)?.quantity || 0,
         sellPrice: item.sale_price || 0,
         costPrice: item.cost_price || 0,
-        category_name: categoryMap.get(item.category_id)?.name,
+        category_name: getCategoryPath(item.category_id), // Now returns full path e.g. "Madeiras > Compensados"
         dof_required: fiscal?.dof_required || false,
-        ncm: fiscal?.ncm || ''
+        ncm: fiscal?.ncm || '',
+        is_wood: item.is_wood
       };
     }).filter(Boolean);
 
@@ -254,6 +270,7 @@ export class StockRepository extends BaseRepository {
         tags: data.tags,
         category_id: data.category_id,
         planing_surcharge_percent: data.planing_surcharge_percent,
+        is_wood: data.is_wood
         // qr_code: data.qr_code // Removido pois não existe na view de escrita
       };
 
@@ -288,7 +305,8 @@ export class StockRepository extends BaseRepository {
             .from(StockRepository.RESOURCES.FISCAL)
             .upsert({ 
                 id: result.id, 
-                ncm: data.ncm 
+                ncm: data.ncm,
+                dof_required: data.dof_required
             });
           
           if (fiscalError) {

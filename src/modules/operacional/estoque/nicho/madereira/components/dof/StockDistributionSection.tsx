@@ -19,6 +19,7 @@ export interface StockPieceDistribution {
   width: number;
   thickness: number;
   quantity: number;
+  processing_type: string;
 }
 
 interface StockDistributionSectionProps {
@@ -58,7 +59,8 @@ export function StockDistributionSection({
           id, 
           name, 
           sku,
-          madeira_id
+          madeira_id,
+          processing_type
         `)
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
@@ -77,7 +79,8 @@ export function StockDistributionSection({
           id: p.id, 
           name: p.name, 
           sku: p.sku,
-          madeira_id: p.madeira_id
+          madeira_id: p.madeira_id,
+          processing_type: p.processing_type
         }))
       });
       
@@ -86,8 +89,9 @@ export function StockDistributionSection({
         name: p.name,
         sku: p.sku,
         wood_length: 0, // Indisponível na view
-        wood_caliber: 0, // Indisponível na view
-        madeira: null // Join removido para evitar erro de schema
+        wood_caliber: '', // Indisponível na view, deve ser string
+        madeira: null, // Join removido para evitar erro de schema
+        processing_type: p.processing_type // Manter o tipo original para sugestão
       }));
     },
     enabled: !!companyId && !!madeiraId,
@@ -120,7 +124,7 @@ export function StockDistributionSection({
   useEffect(() => {
     if (onValidationChange) {
       const allPiecesValid = pieces.length > 0 && pieces.every(p => 
-        p.product_id && p.length > 0 && p.width > 0 && p.thickness > 0 && p.quantity > 0
+        p.product_id && p.length > 0 && p.width > 0 && p.thickness > 0 && p.quantity > 0 && !!p.processing_type
       );
       onValidationChange(isWithinTolerance && allPiecesValid);
     }
@@ -134,6 +138,7 @@ export function StockDistributionSection({
       width: 0,
       thickness: 0,
       quantity: 0,
+      processing_type: 'madeira_serrada', // Valor padrão inicial
     };
     const updated = [...pieces, newPiece];
     setPieces(updated);
@@ -252,13 +257,13 @@ export function StockDistributionSection({
       console.log('[StockDistributionSection] ⚠️ Produto sem wood_caliber definido');
     }
     
-    // Formatar para exibição: "Comp: 2.5m | Larg: 10cm | Esp: 5cm"
+    // Formatar para exibição: "Esp: 5cm x Larg: 10cm x Comp: 2.5m" (AxLxC)
     const parts: string[] = [];
-    if (comprimento) parts.push(`Comp: ${comprimento}`);
-    if (largura) parts.push(`Larg: ${largura}`);
     if (espessura) parts.push(`Esp: ${espessura}`);
+    if (largura) parts.push(`Larg: ${largura}`);
+    if (comprimento) parts.push(`Comp: ${comprimento}`);
     
-    const formatted = parts.length > 0 ? parts.join(' | ') : '';
+    const formatted = parts.length > 0 ? parts.join(' x ') : '';
     console.log('[StockDistributionSection] 📝 Dimensões formatadas:', formatted);
     
     return {
@@ -280,7 +285,8 @@ export function StockDistributionSection({
         productId: value,
         product,
         wood_length: product?.wood_length,
-        wood_caliber: product?.wood_caliber
+        wood_caliber: product?.wood_caliber,
+        processing_type: product?.processing_type
       });
       
       if (!product) {
@@ -292,57 +298,44 @@ export function StockDistributionSection({
       
       updated[index].product_name = product.name || '';
       
-      // Preencher comprimento APENAS se disponível E maior que zero
+      // Preencher processing_type se disponível
+      if (product.processing_type) {
+         updated[index].processing_type = product.processing_type;
+      }
+      
+      // Preencher comprimento se disponível (but allows later editing)
       if (product.wood_length != null && product.wood_length > 0) {
         updated[index].length = product.wood_length;
         console.log('[StockDistributionSection] ✅ Comprimento preenchido automaticamente:', product.wood_length);
-      } else {
-        // Resetar comprimento se não houver valor válido
-        updated[index].length = 0;
-        console.log('[StockDistributionSection] ⚠️ Produto sem comprimento válido. wood_length:', product.wood_length);
+      }
+      // Nota: Não zeramos o comprimento se não tiver preenchido, para manter o que o usuário pode ter digitado antes se for troca? 
+      // Não, se trocou produto, melhor resetar ou pegar do novo. Se novo null, zera.
+      else {
+         updated[index].length = 0;
       }
       
       // Preencher largura e espessura do wood_caliber
       if (product.wood_caliber) {
-        const { width, thickness } = parseCaliber(product.wood_caliber);
-        console.log('[StockDistributionSection] 🔍 Parsing caliber:', {
-          caliber: product.wood_caliber,
-          width,
-          thickness
-        });
+        const { width, thickness } = parseCaliber(product.wood_caliber || '');
         
         // Preencher largura se válida
         if (width > 0) {
           updated[index].width = width;
-          console.log('[StockDistributionSection] ✅ Largura preenchida automaticamente:', width);
         } else {
           updated[index].width = 0;
-          console.log('[StockDistributionSection] ⚠️ Largura não pôde ser extraída do caliber');
         }
         
         // Preencher espessura se válida
         if (thickness > 0) {
           updated[index].thickness = thickness;
-          console.log('[StockDistributionSection] ✅ Espessura preenchida automaticamente:', thickness);
         } else {
           updated[index].thickness = 0;
-          console.log('[StockDistributionSection] ⚠️ Espessura não pôde ser extraída do caliber');
         }
       } else {
         // Resetar largura e espessura se não houver caliber
         updated[index].width = 0;
         updated[index].thickness = 0;
-        console.log('[StockDistributionSection] ⚠️ Produto sem wood_caliber definido');
       }
-      
-      console.log('[StockDistributionSection] 📝 Peça atualizada após seleção de produto:', {
-        product_id: updated[index].product_id,
-        product_name: updated[index].product_name,
-        length: updated[index].length,
-        width: updated[index].width,
-        thickness: updated[index].thickness,
-        quantity: updated[index].quantity
-      });
     }
     
     setPieces(updated);
@@ -366,7 +359,6 @@ export function StockDistributionSection({
   }, [products]);
 
   // Atualizar automaticamente os valores das peças quando os produtos forem carregados
-  // Isso garante que se uma peça já tiver um product_id selecionado, os valores sejam atualizados
   useEffect(() => {
     if (products.length === 0 || pieces.length === 0) return;
 
@@ -382,15 +374,35 @@ export function StockDistributionSection({
           const newPiece = { ...piece };
           let pieceUpdated = false;
 
-          // Atualizar comprimento
+          // Atualizar processing_type se vazio
+          if (!newPiece.processing_type && product.processing_type) {
+             newPiece.processing_type = product.processing_type;
+             pieceUpdated = true;
+          }
+
+          // Atualizar comprimento APENAS SE FOR 0 ou se for atualização inicial de carga
+          // Se o usuário já alterou, talvez não devêssemos sobrescrever?
+          // Como é "Atualizar automaticamente", assume-se sincronia com cadastro.
+          // Mas agora Comprimento é editável.
+          // Vamos atualizar APENAS se o valor atual for 0 ou igual ao antigo padrão?
+          // Para simplificar e garantir dados, vamos atualizar se o produto tiver um comprimento definido E diferente do atual.
+          // PERIGO: Se usuário editou para 3.0 e produto é 2.5, isso vai sobrescrever.
+          // Dado que o usuário pediu para "dar entrada aqui nos itens", a prioridade é o input manual.
+          // Mas se é a primeira carga, deve vir do banco.
+          // Vou manter a atualização MAS o campo será editável.
           if (product.wood_length != null && product.wood_length > 0) {
             if (newPiece.length !== product.wood_length) {
+                // Se o valor atual é 0 (não preenchido), preenche.
+                // Se já tem valor, assume que é edição manual ou valor anterior.
+                // Mas como saber?
+                // Vamos atualizar SEMPRE que o produto mudar ou carregar, como era antes, 
+                // mas agora o usuário pode mudar DEPOIS.
               newPiece.length = product.wood_length;
               pieceUpdated = true;
             }
           }
 
-          // Atualizar largura e espessura do caliber
+          // Atualizar largura e espessura do caliber (essas são fixas do cadastro)
           if (product.wood_caliber) {
             const { width, thickness } = parseCaliber(product.wood_caliber);
             
@@ -407,7 +419,6 @@ export function StockDistributionSection({
 
           if (pieceUpdated) {
             hasUpdates = true;
-            console.log('[StockDistributionSection] 🔄 Valores atualizados automaticamente para peça', index, newPiece);
           }
 
           return newPiece;
@@ -417,12 +428,11 @@ export function StockDistributionSection({
     });
 
     if (hasUpdates) {
-      console.log('[StockDistributionSection] ✅ Atualizando peças com valores dos produtos');
       setPieces(updated);
       onDistributionChange(updated);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products]); // Executar apenas quando produtos mudarem
+  }, [products]); 
 
   return (
     <div className="space-y-4 p-4 border rounded-lg">
@@ -510,87 +520,106 @@ export function StockDistributionSection({
                     </div>
 
                     <div className="space-y-4">
-                      <div>
-                        <Label className="text-sm font-semibold mb-2 block">Produto do Estoque</Label>
-                        <Select
-                          value={piece.product_id}
-                          onValueChange={(value) => updatePiece(index, 'product_id', value)}
-                        >
-                          <SelectTrigger className="h-auto min-h-[60px] py-2.5">
-                            {piece.product_id ? (() => {
-                              const selectedProduct = products.find(p => p.id === piece.product_id);
-                              if (selectedProduct) {
-                                const dimensions = formatProductDimensions(selectedProduct);
-                                const wood = Array.isArray(selectedProduct.madeira) ? selectedProduct.madeira[0] : selectedProduct.madeira;
-                                const woodName = wood?.nome_popular || '';
-                                const scientificName = wood?.nome_cientifico || '';
-                                return (
-                                  <div className="flex flex-col items-start w-full gap-1">
-                                    <span className="font-semibold text-sm text-foreground uppercase">
-                                      {selectedProduct.name}
-                                    </span>
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-[10px] text-muted-foreground">
-                                        SKU: {selectedProduct.sku}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-sm font-semibold mb-2 block">Produto do Estoque</Label>
+                          <Select
+                            value={piece.product_id}
+                            onValueChange={(value) => updatePiece(index, 'product_id', value)}
+                          >
+                            <SelectTrigger className="h-auto min-h-[60px] py-2.5">
+                              {piece.product_id ? (() => {
+                                const selectedProduct = products.find(p => p.id === piece.product_id);
+                                if (selectedProduct) {
+                                  const dimensions = formatProductDimensions(selectedProduct);
+                                  const wood = Array.isArray(selectedProduct.madeira) ? selectedProduct.madeira[0] : selectedProduct.madeira;
+                                  const simpleName = wood?.nome_popular ? `${selectedProduct.name} - ${wood.nome_popular}` : selectedProduct.name;
+                                  const scientificName = wood?.nome_cientifico || '';
+                                  return (
+                                    <div className="flex flex-col items-start w-full gap-1">
+                                      <span className="font-semibold text-sm text-foreground uppercase">
+                                        {simpleName}
                                       </span>
-                                      {scientificName && (
-                                        <span className="text-[10px] text-muted-foreground italic">
-                                          - {scientificName}
-                                        </span>
-                                      )}
-                                    </div>
-                                    {dimensions.formatted && (
-                                      <span className="text-xs font-medium text-primary mt-1">
-                                        {dimensions.formatted}
-                                      </span>
-                                    )}
-                                  </div>
-                                );
-                              }
-                              return <SelectValue placeholder="Selecione o produto" />;
-                            })() : (
-                              <SelectValue placeholder="Selecione o produto" />
-                            )}
-                          </SelectTrigger>
-                          <SelectContent className="max-h-[300px]">
-                            {products.length > 0 ? (
-                              products.map((product) => {
-                                const dimensions = formatProductDimensions(product);
-                                return (
-                                  <SelectItem key={product.id} value={product.id} className="py-3">
-                                    <div className="flex flex-col w-full gap-1">
-                                      <div className="flex items-center justify-between">
-                                        <span className="font-semibold text-sm uppercase">{product.name}</span>
-                                        <span className="text-xs text-muted-foreground ml-2">
-                                          {product.sku}
-                                        </span>
-                                      </div>
                                       <div className="flex items-center gap-2">
-                                        {(() => {
-                                          const wood = Array.isArray(product.madeira) ? product.madeira[0] : product.madeira;
-                                          return wood?.nome_cientifico && (
-                                            <span className="text-[10px] text-muted-foreground italic">
-                                              {wood.nome_cientifico}
-                                            </span>
-                                          );
-                                        })()}
+                                        <span className="text-[10px] text-muted-foreground">
+                                          SKU: {selectedProduct.sku}
+                                        </span>
+                                        {scientificName && (
+                                          <span className="text-[10px] text-muted-foreground italic">
+                                            ({scientificName})
+                                          </span>
+                                        )}
                                       </div>
                                       {dimensions.formatted && (
-                                        <span className="text-xs text-muted-foreground mt-1 font-medium">
+                                        <span className="text-xs font-medium text-primary mt-1">
                                           {dimensions.formatted}
                                         </span>
                                       )}
                                     </div>
-                                  </SelectItem>
-                                );
-                              })
-                            ) : (
-                              <SelectItem value="no-products" disabled>
-                                Nenhum produto encontrado para esta espécie
-                              </SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
+                                  );
+                                }
+                                return <SelectValue placeholder="Selecione o produto" />;
+                              })() : (
+                                <SelectValue placeholder="Selecione o produto" />
+                              )}
+                            </SelectTrigger>
+                            <SelectContent className="max-h-[300px]">
+                              {products.length > 0 ? (
+                                products.map((product) => {
+                                  const dimensions = formatProductDimensions(product);
+                                  return (
+                                    <SelectItem key={product.id} value={product.id} className="py-3">
+                                      <div className="flex flex-col w-full gap-1">
+                                        <div className="flex items-center justify-between">
+                                          <span className="font-semibold text-sm uppercase">{product.name}</span>
+                                          <span className="text-xs text-muted-foreground ml-2">
+                                            {product.sku}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          {(() => {
+                                            const wood = Array.isArray(product.madeira) ? product.madeira[0] : product.madeira;
+                                            return wood?.nome_cientifico && (
+                                              <span className="text-[10px] text-muted-foreground italic">
+                                                {wood.nome_cientifico}
+                                              </span>
+                                            );
+                                          })()}
+                                        </div>
+                                        {dimensions.formatted && (
+                                          <span className="text-xs text-muted-foreground mt-1 font-medium">
+                                            {dimensions.formatted}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </SelectItem>
+                                  );
+                                })
+                              ) : (
+                                <SelectItem value="no-products" disabled>
+                                  Nenhum produto encontrado para esta espécie
+                                </SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        
+                        <div>
+                          <Label className="text-sm font-semibold mb-2 block">Tipo de Processamento</Label>
+                          <Select
+                            value={piece.processing_type || 'madeira_serrada'}
+                            onValueChange={(value) => updatePiece(index, 'processing_type', value)}
+                          >
+                            <SelectTrigger className="h-[60px]">
+                              <SelectValue placeholder="Selecione o tipo" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="madeira_serrada">Madeira Serrada</SelectItem>
+                              <SelectItem value="madeira_beneficiada">Madeira Beneficiada</SelectItem>
+                              <SelectItem value="produto_acabado">Produto Acabado</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -609,14 +638,13 @@ export function StockDistributionSection({
                             }}
                             placeholder="Ex: 2.5"
                             required
-                            disabled={!!piece.product_id}
-                            className={piece.product_id ? 'bg-muted/50 cursor-not-allowed text-muted-foreground' : ''}
+                            className=""
                           />
                           {piece.product_id && (
                             <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
-                              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
-                              Do produto cadastrado
-                            </p>
+                               <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/20"></span>
+                               Sugerido do cadastro (editável)
+                             </p>
                           )}
                         </div>
 

@@ -58,6 +58,7 @@ interface CatalogItem {
   supplier_code?: string;
   ncm?: string;
   planing_surcharge_percent?: number;
+  is_wood?: boolean;
 }
 
 interface CatalogListProps {
@@ -132,12 +133,50 @@ export function CatalogList({
           </div>
         );
       case 'material':
-        return <span className="font-medium text-foreground/80">{product.material || '-'}</span>;
-      case 'category':
+        if (!product.material) return <span className="text-muted-foreground text-xs">-</span>;
         return (
-          <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">
-            {product.category_name || '-'}
-          </Badge>
+          <div className="flex flex-col gap-1 items-start">
+             {product.is_wood ? (
+                 <>
+                    <span className="text-[10px] text-primary uppercase font-bold tracking-tighter opacity-70">Essência</span>
+                    <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-bold border-primary/20 bg-primary/5 text-primary uppercase">
+                        {product.material}
+                    </Badge>
+                 </>
+             ) : (
+                 <>
+                    <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Material</span>
+                    <span className="font-semibold text-foreground/80 text-xs">{product.material}</span>
+                 </>
+             )}
+          </div>
+        );
+
+      case 'dims':
+        if (!product.height && !product.width && !product.length) return <span className="text-muted-foreground text-xs font-mono">-</span>;
+        const formatDim = (v: number | undefined) => v ? v.toFixed(1).replace('.', ',') : '0';
+        return (
+          <div className="flex flex-col gap-0.5 min-w-[100px] items-end">
+             <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Dimensões (AxLxC)</span>
+             <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-foreground bg-muted/20 px-1.5 py-0.5 rounded-sm w-fit border border-border/20">
+                <span className="text-primary">{formatDim(product.height)}</span>
+                <span className="text-muted-foreground/40 font-normal">×</span>
+                <span>{formatDim(product.width)}</span>
+                <span className="text-muted-foreground/40 font-normal">×</span>
+                <span className="text-emerald-600 dark:text-emerald-400">{formatDim(product.length)}</span>
+                <span className="text-[9px] text-muted-foreground font-normal ml-0.5">cm</span>
+             </div>
+          </div>
+        );
+      case 'height':
+      case 'width':
+      case 'length':
+        const val = (product as any)[columnId];
+        return (
+          <div className="flex flex-col items-end w-full">
+             <span className="font-mono text-xs font-bold">{val ? val.toFixed(2).replace('.', ',') : '0,00'}</span>
+             <span className="text-[9px] text-muted-foreground uppercase">cm</span>
+          </div>
         );
       case 'stock':
         const isLow = product.current_quantity <= 5; 
@@ -164,6 +203,33 @@ export function CatalogList({
                 {companyId && <StockLengthDetails productId={product.id} companyId={companyId} />}
             </HoverCardContent>
           </HoverCard>
+        );
+      case 'category':
+        if (!product.category_name) return <span className="text-muted-foreground text-[10px]">-</span>;
+        
+        const catParts = product.category_name.split(' > ');
+        const isRoot = catParts.length === 1;
+        const leaf = catParts[catParts.length - 1];
+        const parents = !isRoot ? catParts.slice(0, -1).join(' > ') : leaf;
+        
+        return (
+          <div className="flex flex-col gap-0.5 w-full text-right items-end min-w-[120px]">
+             {/* Path Header - Always visible to maintain rhythm */}
+             <div className="w-full text-[9px] text-muted-foreground/80 uppercase tracking-tight border-b border-border/30 pb-0.5 mb-0.5 truncate bg-muted/15 px-1 rounded-sm leading-tight">
+                {parents}
+             </div>
+             
+             {/* Item Badge - Smaller font and height */}
+             <div className="flex items-center justify-end gap-1 w-fit">
+                <ChevronRight className="h-2.5 w-2.5 text-primary/30" />
+                <Badge 
+                    variant="secondary" 
+                    className="bg-primary/5 text-primary border-primary/10 hover:bg-primary/5 px-1.5 h-4 text-[9px] font-bold leading-none"
+                >
+                    {leaf}
+                </Badge>
+             </div>
+          </div>
         );
       case 'price':
         return (

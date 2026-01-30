@@ -106,11 +106,26 @@ const Catalogo = () => {
 
             if (savedCols) {
                 const cols = savedCols as ModuleColumnConfig[];
-                // Merge saved settings with ALL possible columns
-                const merged = FULL_CATALOG_COLUMNS.map(def => {
-                    const saved = cols.find(s => s.id === def.id);
-                    return saved ? { ...def, ...saved } : def;
+                
+                
+                // Filter out explicitly disabled columns first
+                const enabledSavedCols = cols.filter(c => c.enabled !== false);
+
+                // Map existing enabled columns and preserve their order
+                const merged = enabledSavedCols.map(saved => {
+                    const def = FULL_CATALOG_COLUMNS.find(f => f.id === saved.id);
+                    return def ? { ...def, ...saved } : saved;
                 });
+
+                // Append any columns from FULL_CATALOG_COLUMNS that weren't in saved settings at all
+                // If it WAS in saved settings (even if disabled), we respect that (so we don't re-add it)
+                FULL_CATALOG_COLUMNS.forEach(def => {
+                    const wasSaved = cols.some(s => s.id === def.id);
+                    if (!wasSaved) {
+                        merged.push(def);
+                    }
+                });
+
                 setCatalogColumns(merged);
             }
         } catch (err) {

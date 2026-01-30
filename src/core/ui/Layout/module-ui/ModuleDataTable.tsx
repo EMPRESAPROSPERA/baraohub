@@ -10,6 +10,17 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { ModuleListContent } from "@/core/ui/Layout/ModuleListContent";
 import { ModuleListEmptyState } from "@/core/ui/Layout/ModuleListEmptyState";
 
+// Interface for configuring column styles
+export interface ModuleTableColumnStyle {
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  uppercase?: boolean;
+  fontSize?: 'xs' | 'sm' | 'base' | 'lg' | 'xl';
+  align?: "left" | "center" | "right" | "justify";
+  color?: string; // Optional: support custom colors later
+}
+
 // Interface para configuração de colunas
 export interface ModuleTableColumn {
   id: string;
@@ -18,10 +29,18 @@ export interface ModuleTableColumn {
   width?: string;
   minWidth?: string;
   maxWidth?: string;
+  // Legacy/Simple align (keeps compatibility)
   align?: "left" | "center" | "right";
+  
   headerClassName?: string;
   cellClassName?: string;
+  
+  // New Advanced Styles
+  headerStyle?: ModuleTableColumnStyle;
+  cellStyle?: ModuleTableColumnStyle;
 }
+
+export type ModuleColumnConfig = ModuleTableColumn;
 
 interface ModuleDataTableProps<T> {
   data: T[];
@@ -64,6 +83,7 @@ interface ModuleDataTableProps<T> {
 }
 
 export function ModuleDataTable<T extends { id: string | number }>({
+  // ... (props remain the same)
   data,
   columns,
   renderCell,
@@ -122,6 +142,30 @@ export function ModuleDataTable<T extends { id: string | number }>({
   }, [columns, tableContext?.columns]);
 
   const visibleColumns = displayColumns;
+
+  // Helper to resolve Tailwind classes from style object
+  const getStyleClasses = (styleObj?: ModuleTableColumnStyle, defaultAlign?: string) => {
+      const classes = [];
+      const align = styleObj?.align || defaultAlign;
+      
+      if (align === 'center') classes.push('text-center justify-center');
+      else if (align === 'right') classes.push('text-right justify-end');
+      else if (align === 'justify') classes.push('text-justify');
+      else classes.push('text-left justify-start');
+
+      if (styleObj?.bold) classes.push('font-bold');
+      if (styleObj?.italic) classes.push('italic');
+      if (styleObj?.underline) classes.push('underline underline-offset-4');
+      if (styleObj?.uppercase) classes.push('uppercase tracking-wider');
+
+      if (styleObj?.fontSize === 'xs') classes.push('text-xs');
+      else if (styleObj?.fontSize === 'sm') classes.push('text-sm');
+      else if (styleObj?.fontSize === 'base') classes.push('text-base');
+      else if (styleObj?.fontSize === 'lg') classes.push('text-lg');
+      else if (styleObj?.fontSize === 'xl') classes.push('text-xl');
+      
+      return classes.join(' ');
+  };
 
   const getColumnStyle = (col: ModuleTableColumn, isHeader: boolean = false) => {
     const style: React.CSSProperties = {};
@@ -360,17 +404,21 @@ export function ModuleDataTable<T extends { id: string | number }>({
                           const isPinned = pinnedInfo.ids.includes(col.id);
                           const pinOffset = pinnedInfo.offsets[col.id] || "0px";
 
+                          const cellStyleClasses = getStyleClasses(col.cellStyle, col.align);
+                          
                           return (
                             <TableCell
                             key={col.id}
                             className={cn(
                                 "border-r border-border/40 py-2 px-3 align-middle transition-colors",
                                 index === visibleColumns.length - 1 && "border-r-0",
-                                col.align === "center" && "text-center",
-                                col.align === "right" && "text-right",
+                                // Legacy align (remove conflicts if overridden)
+                                // col.align === "center" && "text-center", 
+                                // col.align === "right" && "text-right",
                                 isActions && "sticky right-0 p-0 border-l border-border/50 bg-gradient-to-l from-background/95 via-background/95 to-transparent z-10",
                                 isPinned && "sticky left-0 z-20 bg-background/95 backdrop-blur-md border-r border-border/40 group-hover:bg-muted/50",
-                                col.cellClassName
+                                col.cellClassName,
+                                cellStyleClasses // Inject dynamic classes
                             )}
                             style={{
                                 ...getColumnStyle(col),
