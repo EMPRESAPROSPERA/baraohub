@@ -32,6 +32,7 @@ import { CategoryManager } from "../components/CategoryManager";
 import { MadeirasManager } from "../components/MadeirasManager";
 import { ProductViewDialog } from "../components/ProductViewDialog";
 import { CatalogSettingsTab } from "../components/CatalogSettingsTab";
+import { DimensionStandardsManager } from "../components/DimensionStandardsManager";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 import { Button } from "@/core/ui/library/button";
@@ -40,8 +41,6 @@ import { Input } from "@/core/ui/library/input";
 import { Tabs, TabsContent } from "@/core/ui/library/tabs";
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 
-
-
 const Catalogo = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,7 +48,11 @@ const Catalogo = () => {
   const { toast } = useToast();
   const { data: companyData, isRealSuperAdmin } = useCompanyScope();
   
-  const [currentTab, setCurrentTab] = useState('produtos');
+  // State for Navigation Levels
+  const [currentModuleTab, setCurrentModuleTab] = useState('catalogo'); // Level 1 (Context)
+  const [currentSectionTab, setCurrentSectionTab] = useState('produtos'); // Level 2 (Section)
+  const [currentMaterialTab, setCurrentMaterialTab] = useState('categorias'); // Level 3 (Sub-section)
+
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isProductViewOpen, setIsProductViewOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
@@ -71,14 +74,25 @@ const Catalogo = () => {
   const debouncedSearch = useDebounce(search, 300);
   const effectiveCompanyId = companyData.companyId;
 
-  // Sync Tab with URL Path
+  // Sync Tabs with URL Path
   useEffect(() => {
     const path = location.pathname;
-    if (path.includes('/categorias')) setCurrentTab('categorias');
-    else if (path.includes('/tags')) setCurrentTab('tags');
-    else if (path.includes('/madeiras')) setCurrentTab('madeiras');
-    else if (path.includes('/configuracoes')) setCurrentTab('configuracoes');
-    else setCurrentTab('produtos');
+    
+    // Level 1 is always 'catalogo' when in this component
+    setCurrentModuleTab('catalogo');
+
+    // Level 2 & 3
+    if (path.includes('/materiais')) {
+        setCurrentSectionTab('materiais');
+        if (path.includes('/categorias')) setCurrentMaterialTab('categorias');
+        else if (path.includes('/tags')) setCurrentMaterialTab('tags');
+        else if (path.includes('/padroes')) setCurrentMaterialTab('padroes');
+        else setCurrentMaterialTab('categorias');
+    }
+    else if (path.includes('/madeiras')) setCurrentSectionTab('madeiras');
+    else if (path.includes('/configuracoes')) setCurrentSectionTab('configuracoes');
+    else setCurrentSectionTab('produtos');
+    
   }, [location.pathname]);
 
   const isMadereira = true; // Hardcoded for now in this niche path
@@ -105,8 +119,7 @@ const Catalogo = () => {
             const savedCols = data?.settings?.catalog_columns || data?.settings?.columns;
 
             if (savedCols) {
-                const cols = savedCols as ModuleColumnConfig[];
-                
+                const cols = savedCols as any[]; // Cast to allowed extended properties like 'enabled'
                 
                 // Filter out explicitly disabled columns first
                 const enabledSavedCols = cols.filter(c => c.enabled !== false);
@@ -118,7 +131,6 @@ const Catalogo = () => {
                 });
 
                 // Append any columns from FULL_CATALOG_COLUMNS that weren't in saved settings at all
-                // If it WAS in saved settings (even if disabled), we respect that (so we don't re-add it)
                 FULL_CATALOG_COLUMNS.forEach(def => {
                     const wasSaved = cols.some(s => s.id === def.id);
                     if (!wasSaved) {
@@ -257,7 +269,8 @@ const Catalogo = () => {
     <ModuleTableProvider>
       <ModularLayout>
       <ModuleContainer>
-        <Tabs value="catalogo" className="w-full">
+        {/* LEVEL 1: Module Context Tabs */}
+        <Tabs value={currentModuleTab} className="w-full flex-col flex h-full">
           <ModuleHeader
             title="Gestão de Produtos"
             subtitle="Catálogo, Estoque e Movimentações"
@@ -273,129 +286,170 @@ const Catalogo = () => {
               </ModuleTabTrigger>
             </ModuleTabList>
           </ModuleHeader>
-        </Tabs>
 
-        <Tabs value={currentTab} className="flex flex-col flex-1 min-h-0 w-full">
-            <ModuleSecondaryHeader
-            action={
-              currentTab === 'produtos' ? (
-                <Button
-                  onClick={() => {
-                    setEditingProduct(null);
-                    setIsProductFormOpen(true);
-                  }}
-                  className="h-8 px-4 font-bold text-[11px] uppercase tracking-wide bg-gradient-to-r from-primary to-primary-gradient text-white"
+          {/* LEVEL 2: Section Tabs (Inside 'Catálogo' Context) */}
+          <TabsContent value="catalogo" className="flex-1 flex flex-col min-h-0 mt-0 data-[state=inactive]:hidden">
+             <Tabs value={currentSectionTab} className="flex flex-col flex-1 min-h-0 w-full">
+                <ModuleSecondaryHeader
+                    action={
+                    currentSectionTab === 'produtos' ? (
+                        <Button
+                        onClick={() => {
+                            setEditingProduct(null);
+                            setIsProductFormOpen(true);
+                        }}
+                        className="h-8 px-4 font-bold text-[11px] uppercase tracking-wide bg-gradient-to-r from-primary to-primary-gradient text-white"
+                        >
+                        Cadastrar Produto
+                        </Button>
+                    ) : null
+                    }
                 >
-                  Cadastrar Produto
-                </Button>
-              ) : null
-            }
-          >
-            <ModuleSecondaryTabTrigger value="produtos" onClick={() => navigate('/produtos/catalogo/produtos')}>Produtos</ModuleSecondaryTabTrigger>
-            <ModuleSecondaryTabTrigger value="categorias" onClick={() => navigate('/produtos/catalogo/categorias')}>Categorias</ModuleSecondaryTabTrigger>
-            <ModuleSecondaryTabTrigger value="tags" onClick={() => navigate('/produtos/catalogo/tags')}>Tags</ModuleSecondaryTabTrigger>
-            {isMadereira && <ModuleSecondaryTabTrigger value="madeiras" onClick={() => navigate('/produtos/catalogo/madeiras')}>Espécies</ModuleSecondaryTabTrigger>}
-            <ModuleSecondaryTabTrigger value="configuracoes" onClick={() => navigate('/produtos/catalogo/configuracoes')} icon={Settings2}>Configurações</ModuleSecondaryTabTrigger>
-          </ModuleSecondaryHeader>
+                    <ModuleSecondaryTabTrigger value="produtos" onClick={() => navigate('/produtos/catalogo/produtos')}>Produtos</ModuleSecondaryTabTrigger>
+                    <ModuleSecondaryTabTrigger value="materiais" onClick={() => navigate('/produtos/catalogo/materiais/categorias')}>Materiais</ModuleSecondaryTabTrigger>
+                    {isMadereira && <ModuleSecondaryTabTrigger value="madeiras" onClick={() => navigate('/produtos/catalogo/madeiras')}>Espécies</ModuleSecondaryTabTrigger>}
+                    <ModuleSecondaryTabTrigger value="configuracoes" onClick={() => navigate('/produtos/catalogo/configuracoes')} icon={Settings2}>Configurações</ModuleSecondaryTabTrigger>
+                </ModuleSecondaryHeader>
 
+                {/* --- Section: Produtos --- */}
+                <ModuleTabsContent value="produtos" className="p-0">
+                    <ModuleDataToolbar
+                        title="Lista de Itens"
+                        icon={Package}
+                        search={
+                            <Input
+                            placeholder="Buscar no catálogo..."
+                            className="pl-8 h-8 text-xs"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            />
+                        }
+                        onFilterClick={() => setIsFiltersOpen(!isFiltersOpen)}
+                        isFiltersOpen={isFiltersOpen}
+                        activeFiltersCount={activeFiltersCount}
+                        viewModeToggle={
+                            <SegmentedControl
+                            value={viewMode}
+                            onChange={(val) => setViewMode(val as 'list' | 'grid')}
+                            options={[
+                                { value: 'list', icon: List },
+                                { value: 'grid', icon: LayoutGrid },
+                            ]}
+                            />
+                        }
+                        columnConfig={{
+                            columns: catalogColumns,
+                            onSave: setCatalogColumns,
+                            defaultColumns: FULL_CATALOG_COLUMNS
+                        }}
+                        dataActions={{
+                            onExport: () => console.log('Exportar produtos'),
+                            onImport: () => console.log('Importar produtos'),
+                            onDownloadTemplate: () => console.log('Baixar template')
+                        }}
+                    />
 
-          <ModuleTabsContent value="produtos" className="p-0">
-            <ModuleDataToolbar
-              title="Lista de Itens"
-              icon={Package}
-              search={
-                <Input
-                  placeholder="Buscar no catálogo..."
-                  className="pl-8 h-8 text-xs"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              }
-              onFilterClick={() => setIsFiltersOpen(!isFiltersOpen)}
-              isFiltersOpen={isFiltersOpen}
-              activeFiltersCount={activeFiltersCount}
-              viewModeToggle={
-                <SegmentedControl
-                  value={viewMode}
-                  onChange={(val) => setViewMode(val as 'list' | 'grid')}
-                  options={[
-                    { value: 'list', icon: List },
-                    { value: 'grid', icon: LayoutGrid },
-                  ]}
-                />
-              }
-              columnConfig={{
-                columns: catalogColumns,
-                onSave: setCatalogColumns,
-                defaultColumns: FULL_CATALOG_COLUMNS
-              }}
-              dataActions={{
-                onExport: () => console.log('Exportar produtos'),
-                onImport: () => console.log('Importar produtos'),
-                onDownloadTemplate: () => console.log('Baixar template')
-              }}
-            />
+                    <CatalogFilters 
+                        isOpen={isFiltersOpen}
+                        onClose={() => setIsFiltersOpen(false)}
+                        filters={advancedFilters}
+                        onFiltersChange={(newFilters) => {
+                            setAdvancedFilters(newFilters);
+                            setPage(1); 
+                        }}
+                        categories={categories}
+                        activeFiltersCount={activeFiltersCount}
+                    />
 
-            <CatalogFilters 
-              isOpen={isFiltersOpen}
-              onClose={() => setIsFiltersOpen(false)}
-              filters={advancedFilters}
-              onFiltersChange={(newFilters) => {
-                setAdvancedFilters(newFilters);
-                setPage(1); // Reset to first page on filter change
-              }}
-              categories={categories}
-              activeFiltersCount={activeFiltersCount}
-            />
+                    <CatalogList 
+                        products={productsResult.items || []}
+                        viewMode={viewMode}
+                        onEdit={(p) => {
+                            setEditingProduct(p);
+                            setIsProductFormOpen(true);
+                        }}
+                        onDelete={handleDelete}
+                        onView={(p) => {
+                            setViewingProduct(p);
+                            setIsProductViewOpen(true);
+                        }}
+                        isLoading={isLoading}
+                        page={page}
+                        pageSize={pageSize}
+                        totalCount={productsResult.count || 0}
+                        onPageChange={setPage}
+                        onPageSizeChange={(size) => {
+                            setPageSize(size);
+                            setPage(1);
+                        }}
+                        columns={catalogColumns}
+                        onSaveColumns={setCatalogColumns}
+                        companyId={effectiveCompanyId}
+                        selectedIds={selectedIds}
+                        onToggleSelectId={toggleSelectId}
+                        onToggleSelectAll={toggleSelectAll}
+                        onBulkDelete={handleBulkDelete}
+                    />
+                </ModuleTabsContent>
 
-            <CatalogList 
-              products={productsResult.items || []}
-              viewMode={viewMode}
-              onEdit={(p) => {
-                setEditingProduct(p);
-                setIsProductFormOpen(true);
-              }}
-              onDelete={handleDelete}
-              onView={(p) => {
-                setViewingProduct(p);
-                setIsProductViewOpen(true);
-              }}
-              isLoading={isLoading}
-              page={page}
-              pageSize={pageSize}
-              totalCount={productsResult.count || 0}
-              onPageChange={setPage}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
-              columns={catalogColumns}
-              onSaveColumns={setCatalogColumns}
-              companyId={effectiveCompanyId}
-              selectedIds={selectedIds}
-              onToggleSelectId={toggleSelectId}
-              onToggleSelectAll={toggleSelectAll}
-              onBulkDelete={handleBulkDelete}
-            />
-          </ModuleTabsContent>
+                {/* --- Section: Materiais (With Sub-Tabs) --- */}
+                <ModuleTabsContent value="materiais" className="flex-1 min-h-0 flex flex-col p-0">
+                     {/* LEVEL 3: Sub-section Tabs */}
+                     <Tabs value={currentMaterialTab} className="flex flex-col h-full w-full">
+                         <div className="flex items-center gap-2 px-6 py-2 border-b border-border/40 bg-muted/20">
+                            <Button
+                                variant={currentMaterialTab === 'categorias' ? 'secondary' : 'ghost'}
+                                size="sm"
+                                onClick={() => navigate('/produtos/catalogo/materiais/categorias')}
+                                className="h-7 text-xs font-semibold"
+                            >
+                                Categorias
+                            </Button>
+                            <Button
+                                variant={currentMaterialTab === 'tags' ? 'secondary' : 'ghost'}
+                                size="sm"
+                                onClick={() => navigate('/produtos/catalogo/materiais/tags')}
+                                className="h-7 text-xs font-semibold"
+                            >
+                                Tags
+                            </Button>
+                            <Button
+                                variant={currentMaterialTab === 'padroes' ? 'secondary' : 'ghost'}
+                                size="sm"
+                                onClick={() => navigate('/produtos/catalogo/materiais/padroes')}
+                                className="h-7 text-xs font-semibold"
+                            >
+                                Padrões de Medidas
+                            </Button>
+                         </div>
+        
+                         <ModuleTabsContent value="categorias" className="flex-1 overflow-y-auto">
+                            <CategoryManager companyId={effectiveCompanyId || ''} asTab={true} />
+                         </ModuleTabsContent>
+                         
+                         <ModuleTabsContent value="tags" className="flex-1 overflow-y-auto">
+                            <div className="p-8 text-center text-muted-foreground">
+                                <p>Gerenciamento de Tags em breve.</p>
+                            </div>
+                         </ModuleTabsContent>
+                         
+                         <ModuleTabsContent value="padroes" className="flex-1 overflow-y-auto">
+                            <DimensionStandardsManager />
+                         </ModuleTabsContent>
+                     </Tabs>
+                </ModuleTabsContent>
 
-          <ModuleTabsContent value="categorias" flex={false} className="overflow-y-auto">
-             <CategoryManager companyId={effectiveCompanyId || ''} asTab={true} />
-          </ModuleTabsContent>
+                {/* --- Section: Espécies --- */}
+                <ModuleTabsContent value="madeiras" flex={false} className="overflow-y-auto">
+                     <MadeirasManager />
+                </ModuleTabsContent>
 
-          <ModuleTabsContent value="madeiras" flex={false} className="overflow-y-auto">
-             <MadeirasManager />
-          </ModuleTabsContent>
-
-          <ModuleTabsContent value="tags" flex={false} className="overflow-y-auto">
-             <div className="p-8 text-center text-muted-foreground">
-                <p>Gerenciamento de Tags em breve.</p>
-             </div>
-          </ModuleTabsContent>
-
-          <ModuleTabsContent value="configuracoes" className="p-0 overflow-hidden">
-             <CatalogSettingsTab onSettingsChange={() => queryClient.invalidateQueries({ queryKey: ['catalog-items'] })} />
-          </ModuleTabsContent>
+                {/* --- Section: Configurações --- */}
+                <ModuleTabsContent value="configuracoes" className="p-0 overflow-hidden">
+                     <CatalogSettingsTab onSettingsChange={() => queryClient.invalidateQueries({ queryKey: ['catalog-items'] })} />
+                </ModuleTabsContent>
+             </Tabs>
+          </TabsContent>
         </Tabs>
 
         <CatalogForm 

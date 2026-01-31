@@ -286,7 +286,7 @@ export function CreateDofLoteDialogRefactored({
                   )}
                 />
 
-                <FormItem>
+                <FormItem className="md:col-span-1">
                   <FormLabel className="font-semibold text-sm">Nome Científico</FormLabel>
                   <FormControl>
                     <Input 
@@ -300,29 +300,6 @@ export function CreateDofLoteDialogRefactored({
                     Preenchido automaticamente com base na essência
                   </FormDescription>
                 </FormItem>
-
-                <FormField
-                  control={form.control}
-                  name="product_processing_type"
-                  render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                      <FormLabel className="font-semibold text-sm">Tipo de Processamento</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o tipo" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="madeira_serrada">Madeira Serrada</SelectItem>
-                          <SelectItem value="madeira_beneficiada">Madeira Beneficiada</SelectItem>
-                          <SelectItem value="produto_acabado">Produto Acabado</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
               </div>
             </WallSection>
 

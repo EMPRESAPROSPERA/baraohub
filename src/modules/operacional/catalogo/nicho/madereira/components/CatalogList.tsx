@@ -28,6 +28,9 @@ import { PRODUCT_PROCESSING_TYPE_LABELS, type ProductProcessingType } from "@/mo
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/core/ui/library/hover-card";
 import { StockLengthDetails } from "@/modules/operacional/estoque/nicho/madereira/components/StockLengthDetails";
 
+import { getDimensionConfig, getDimensionLabelString } from "../utils/dimension-utils";
+import { getNominalLabel } from "@/core/utils/unit-conversion";
+
 interface CatalogItem {
   id: string;
   name: string;
@@ -47,6 +50,7 @@ interface CatalogItem {
   width?: number;
   length?: number;
   legacy_dims?: string;
+  dimension_schema?: string;
   
   current_quantity: number;
   
@@ -60,6 +64,8 @@ interface CatalogItem {
   planing_surcharge_percent?: number;
   is_wood?: boolean;
 }
+
+
 
 interface CatalogListProps {
   products: CatalogItem[];
@@ -154,17 +160,44 @@ export function CatalogList({
 
       case 'dims':
         if (!product.height && !product.width && !product.length) return <span className="text-muted-foreground text-xs font-mono">-</span>;
+        
+        const schema = product.dimension_schema || 'general';
+        const dimConfig = getDimensionConfig(schema);
+        const labelStr = getDimensionLabelString(schema);
         const formatDim = (v: number | undefined) => v ? v.toFixed(1).replace('.', ',') : '0';
+
         return (
           <div className="flex flex-col gap-0.5 min-w-[100px] items-end">
-             <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Dimensões (AxLxC)</span>
+             <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Dimensões ({labelStr})</span>
              <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-foreground bg-muted/20 px-1.5 py-0.5 rounded-sm w-fit border border-border/20">
-                <span className="text-primary">{formatDim(product.height)}</span>
-                <span className="text-muted-foreground/40 font-normal">×</span>
-                <span>{formatDim(product.width)}</span>
-                <span className="text-muted-foreground/40 font-normal">×</span>
-                <span className="text-emerald-600 dark:text-emerald-400">{formatDim(product.length)}</span>
-                <span className="text-[9px] text-muted-foreground font-normal ml-0.5">cm</span>
+                {dimConfig.order.map((key, index) => {
+                    let valStr = formatDim((product as any)[key]);
+                    let suffix = '';
+                    
+                    if (schema === 'pipes') {
+                        const val = (product as any)[key] || 0;
+                        if (key === 'width') {
+                             const nominal = getNominalLabel(val);
+                             valStr = nominal ? nominal.split(' ')[0] : `${val.toFixed(1).replace('.', ',')}mm`;
+                        } else if (key === 'length') {
+                             valStr = `${(val/100).toFixed(2).replace('.', ',')}m`;
+                        } else if (key === 'height') { // Thickness
+                             valStr = `${val.toFixed(1).replace('.', ',')}mm`;
+                        }
+                    }
+
+                    return (
+                        <div key={key} className="flex items-center">
+                            <span className={key === 'length' ? "text-emerald-600 dark:text-emerald-400" : "text-primary"}>
+                                {valStr}{suffix}
+                            </span>
+                            {index < dimConfig.order.length - 1 && (
+                                <span className="text-muted-foreground/40 font-normal mx-1">×</span>
+                            )}
+                        </div>
+                    );
+                })}
+                {schema !== 'pipes' && <span className="text-[9px] text-muted-foreground font-normal ml-0.5">cm</span>}
              </div>
           </div>
         );

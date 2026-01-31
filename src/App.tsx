@@ -174,12 +174,7 @@ const App = () => {
                     {/* Rotas protegidas (com ModularLayout do Core) */}
                     {/* Catalogo Module */}
                     <Route path="/produtos" element={<Navigate to={ROUTES.CATALOGO} replace />} />
-                    {/* Catalogo Module */}
-                    <Route path={ROUTES.CATALOGO} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.CATALOGO}/produtos`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.CATALOGO}/categorias`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.CATALOGO}/tags`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.CATALOGO}/madeiras`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
+                    <Route path={`${ROUTES.CATALOGO}/*`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
 
                     {/* Estoque Module */}
                     <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />

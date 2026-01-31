@@ -6,6 +6,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { cn } from "@/core/ui/utils";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -21,6 +22,8 @@ import { useMadeirasParaDof } from "@/modules/operacional/estoque/nicho/madereir
 import { WallSection, WallFooter } from "@/core/ui/Layout/WallFormLayout";
 import { useMadeirasTrabalhamos } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasTrabalhamos";
 import { ModuleColumnConfig as ColumnConfig } from "@/core/ui/Layout/module-ui";
+import { getDimensionConfig } from "../utils/dimension-utils";
+import { NOMINAL_PVC_SIZES, UnitSystem, getNominalLabel } from "@/core/utils/unit-conversion";
 
 interface CatalogFormProps {
   isOpen: boolean;
@@ -109,6 +112,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     return `${prefix}-${timestamp}-${random}`;
   };
 
+
   const { data: allCategories = [] } = useQuery({
     queryKey: ['categories', currentCompanyId],
     queryFn: async () => {
@@ -123,7 +127,38 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     enabled: !!currentCompanyId
   });
 
+  const { data: dynamicSchemas = [] } = useQuery({
+    queryKey: ['dimension-schemas', currentCompanyId],
+    queryFn: async () => {
+      if (!currentCompanyId) return [];
+      const { data } = await supabase
+        .from('catalog_dimension_schemas')
+        .select('*')
+        .eq('hub_company_id', currentCompanyId)
+        .eq('is_active', true);
+      return data || [];
+    },
+    enabled: !!currentCompanyId && isOpen
+  });
 
+  // Determine current dimension schema (with inheritance)
+  const resolveDimensionSchema = () => {
+      // Iterate from leaf category to root
+      for (let i = categoryPath.length - 1; i >= 0; i--) {
+          const catId = categoryPath[i];
+          const cat = allCategories.find((c: any) => c.id === catId);
+          if (cat && cat.dimension_schema && cat.dimension_schema !== 'general') {
+              return cat.dimension_schema;
+          }
+      }
+      return 'general';
+  };
+
+  const dimensionSchema = resolveDimensionSchema();
+  const currentSchema = dynamicSchemas.find((s: any) => s.id === dimensionSchema || s.name?.toLowerCase() === dimensionSchema.toLowerCase());
+
+  const dimConfig = getDimensionConfig(dimensionSchema, dynamicSchemas);
+  const [pipeUnit, setPipeUnit] = useState<UnitSystem>('pol');
 
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && currentTag.trim()) {
@@ -182,6 +217,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
         setCategoryPath(path);
       } else {
         setCategoryPath([]);
+        // Try to maintain category if just switching tabs/etc? No, this is useEffect on Open.
       }
     } else if (isOpen) {
       const autoSKU = generateAutoSKU();
@@ -622,39 +658,89 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                      {/* Section: Dimensões Físicas */}
                      <WallSection title="Dimensões Físicas" className="mb-2">
                              <div className="grid grid-cols-3 gap-6 mt-1">
-                                {getFieldConfig('height').visible !== false && (
-                                    <div className="space-y-2">
-                                        {renderLabel('height', 'Altura/Espessura (cm)')}
+                                {dimConfig.order.map((dimKey: string) => {
+                                    // Special handling for Pipe Diameter (width)
+                                    const isPipeSchema = dimensionSchema === 'pipes' || 
+                                                       currentSchema?.name?.toLowerCase().includes('tubo') || 
+                                                       currentSchema?.name?.toLowerCase().includes('cano');
+
+                                    if (dimKey === 'width' && isPipeSchema) {
+                                         return (
+                                            <div key={dimKey} className="space-y-2">
+                                                <div className="flex items-center justify-between">
+                                                    {renderLabel(dimKey, (dimConfig.labels as any)[dimKey])}
+                                                    <div className="flex bg-muted rounded-md p-0.5 h-6 items-center">
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => setPipeUnit('mm')}
+                                                            className={cn("px-2 text-[10px] rounded h-5 font-medium transition-all", pipeUnit === 'mm' ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground")}
+                                                        >
+                                                            MM
+                                                        </button>
+                                                        <button 
+                                                            type="button"
+                                                            onClick={() => setPipeUnit('pol')}
+                                                            className={cn("px-2 text-[10px] rounded h-5 font-medium transition-all", pipeUnit === 'pol' ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground")}
+                                                        >
+                                                            POL (")
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                
+                                                {pipeUnit === 'pol' ? (
+                                                    <Select 
+                                                       value={getNominalLabel(parseFloat(formData.width || '0'))?.split(' ')[0] || ''} 
+                                                       onValueChange={(val) => {
+                                                           // Find the size and set pure MM value
+                                                           const size = NOMINAL_PVC_SIZES.find(s => s.label === val);
+                                                           if (size) {
+                                                               setFormData(prev => ({ ...prev, width: size.valueMM.toString() }));
+                                                           }
+                                                       }}
+                                                    >
+                                                        <SelectTrigger className="h-10 bg-background font-mono">
+                                                            <SelectValue placeholder="Selecione a bitola..." />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {NOMINAL_PVC_SIZES.map(s => (
+                                                                <SelectItem key={s.label} value={s.label}>
+                                                                    <span className="font-bold">{s.label}</span> 
+                                                                    <span className="text-muted-foreground ml-2 text-xs">(DN {s.valueMM})</span>
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                ) : (
+                                                    <Input type="number" step="0.01"
+                                                        value={formData.width} 
+                                                        onChange={e => setFormData({...formData, width: e.target.value})} 
+                                                        placeholder="Diâmetro em mm"
+                                                        required={getFieldConfig(dimKey).required}
+                                                        className="h-10 bg-background"
+                                                    />
+                                                )}
+                                                <p className="text-[10px] text-muted-foreground">
+                                                    {pipeUnit === 'pol' 
+                                                        ? 'Convertido automaticamente para mm nominal.' 
+                                                        : 'Valor exato em milímetros (bitola).'}
+                                                </p>
+                                            </div>
+                                         );
+                                    }
+
+                                    return (
+                                    <div key={dimKey} className="space-y-2">
+                                        {renderLabel(dimKey, (dimConfig.labels as any)[dimKey])}
                                         <Input type="number" step="0.01"
-                                            value={formData.height} 
-                                            onChange={e => setFormData({...formData, height: e.target.value})} 
-                                            required={getFieldConfig('height').required}
+                                            value={(formData as any)[dimKey]} 
+                                            onChange={e => setFormData({...formData, [dimKey]: e.target.value})} 
+                                            placeholder={(dimConfig.placeholders as any)[dimKey]}
+                                            required={getFieldConfig(dimKey).required}
                                             className="h-10 bg-background"
                                         />
                                     </div>
-                                )}
-                                {getFieldConfig('width').visible !== false && (
-                                    <div className="space-y-2">
-                                        {renderLabel('width', 'Largura (cm)')}
-                                        <Input type="number" step="0.01"
-                                            value={formData.width} 
-                                            onChange={e => setFormData({...formData, width: e.target.value})} 
-                                            required={getFieldConfig('width').required}
-                                            className="h-10 bg-background"
-                                        />
-                                    </div>
-                                )}
-                                {getFieldConfig('length').visible !== false && (
-                                    <div className="space-y-2">
-                                        {renderLabel('length', 'Comprimento (cm)')}
-                                        <Input type="number" step="0.01"
-                                            value={formData.length} 
-                                            onChange={e => setFormData({...formData, length: e.target.value})} 
-                                            required={getFieldConfig('length').required}
-                                            className="h-10 bg-background"
-                                        />
-                                    </div>
-                                )}
+                                    );
+                                })}
                              </div>
                      </WallSection>
 

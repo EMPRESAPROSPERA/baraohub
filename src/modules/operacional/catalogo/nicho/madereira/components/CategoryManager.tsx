@@ -61,6 +61,15 @@ interface FlatCategory extends Category {
   level: number;
 }
 
+interface DimensionSchema {
+  id: string;
+  name: string;
+  label_width: string;
+  label_height: string;
+  label_length: string;
+  order_sequence: string[];
+}
+
 export const CategoryManager = ({ isOpen = false, onClose, categories: categoriesProp, companyId, asTab = false }: CategoryManagerProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -78,7 +87,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    parentId: "null" as string 
+    parentId: "null" as string,
+    dimensionSchema: "general" as "general" | "furniture" | "openings" | "timber" | "pipes"
   });
   
   // Delete / Migration State
@@ -113,6 +123,23 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       return data || [];
     },
     enabled: asTab && !!companyId
+  });
+
+  // Fetch Dynamic Dimension Schemas
+  const { data: dynamicSchemas = [] } = useQuery({
+    queryKey: ['dimension-schemas', companyId],
+    queryFn: async () => {
+      if (!companyId) return [];
+      const { data, error } = await supabase
+        .from('catalog_dimension_schemas')
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .eq('is_active', true);
+      
+      if (error) throw error;
+      return data as DimensionSchema[];
+    },
+    enabled: !!companyId
   });
 
   // Check for linked items when opening delete dialog
@@ -222,8 +249,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
         'postgres_changes',
         {
           event: '*', 
-          schema: 'public',
-          table: TABLES.CATEGORIES,
+          schema: 'mod_stock',
+          table: 'categories',
           filter: `hub_company_id=eq.${companyId}`, 
         },
         () => {
@@ -239,7 +266,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
   // -- Mutations --
   const createMutation = useMutation({
-    mutationFn: async (data: { name: string; description: string; parentId: string }) => {
+    mutationFn: async (data: { name: string; description: string; parentId: string; dimensionSchema: string }) => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
       const { error } = await supabase
@@ -248,7 +275,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
           name: data.name,
           description: data.description,
           hub_company_id: companyId,
-          parent_id: data.parentId === "null" ? null : data.parentId
+          parent_id: data.parentId === "null" ? null : data.parentId,
+          dimension_schema: data.dimensionSchema
         }]);
 
       if (error) throw error;
@@ -256,7 +284,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['categories', companyId] });
       toast({ title: "Sucesso!", description: "Categoria criada com sucesso!" });
-      setFormData({ name: "", description: "", parentId: "null" });
+      setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general" });
       setIsCreateDialogOpen(false);
     },
     onError: (error: any) => {
@@ -265,13 +293,14 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (data: { id: string; name: string; description: string; parentId: string }) => {
+    mutationFn: async (data: { id: string; name: string; description: string; parentId: string; dimensionSchema: string }) => {
       const { error } = await supabase
         .from(TABLES.CATEGORIES)
         .update({
           name: data.name,
           description: data.description,
-          parent_id: data.parentId === "null" ? null : data.parentId
+          parent_id: data.parentId === "null" ? null : data.parentId,
+          dimension_schema: data.dimensionSchema
         })
         .eq('id', data.id);
 
@@ -281,7 +310,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       await queryClient.invalidateQueries({ queryKey: ['categories', companyId] });
       toast({ title: "Sucesso!", description: "Categoria atualizada com sucesso!" });
       setEditingCategory(null);
-      setFormData({ name: "", description: "", parentId: "null" });
+      setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general" });
       setIsEditDialogOpen(false);
     },
     onError: (error: any) => {
@@ -296,7 +325,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
           const { error: moveError } = await supabase
               .from(TABLES.CATALOG_ITEMS)
               .update({ category_id: migrationTarget })
-              .eq('category_id', categoryId);
+              .eq('category_id', id);
           if (moveError) throw moveError;
       }
 
@@ -304,7 +333,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       const { error } = await supabase
         .from(TABLES.CATEGORIES)
         .delete()
-        .eq('id', categoryId);
+        .eq('id', id);
 
       if (error) throw error;
     },
@@ -355,7 +384,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
         id: editingCategory.id,
         name: formData.name,
         description: formData.description,
-        parentId: formData.parentId
+        parentId: formData.parentId,
+        dimensionSchema: formData.dimensionSchema
       });
     }
   };
@@ -371,13 +401,13 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   };
 
 
-
-  const handleOpenEditDialog = (category: Category) => {
+  const handleOpenEditDialog = (category: Category & { dimension_schema?: string }) => {
     setEditingCategory(category);
     setFormData({
       name: category.name,
       description: category.description || "",
-      parentId: category.parent_id || "null"
+      parentId: category.parent_id || "null",
+      dimensionSchema: (category.dimension_schema || "general") as any
     });
     setIsEditDialogOpen(true);
   };
@@ -388,7 +418,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     setFormData({
       name: "",
       description: "",
-      parentId: category.parent_id || "null"
+      parentId: category.parent_id || "null",
+      dimensionSchema: "general"
     });
     setIsMoveDialogOpen(true);
   };
@@ -402,6 +433,39 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   };
 
   // -- Render Helpers --
+  const DimensionSchemaSelect = () => (
+    <div className="space-y-2">
+      <Label>Padrão de Dimensões</Label>
+      <Select 
+         value={formData.dimensionSchema} 
+         onValueChange={(val: any) => setFormData(prev => ({ ...prev, dimensionSchema: val }))}
+      >
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {dynamicSchemas.length === 0 ? (
+            <SelectItem value="general">Geral (C x L x A)</SelectItem>
+          ) : (
+            dynamicSchemas.map(schema => (
+                <SelectItem key={schema.id} value={schema.id}>
+                  {schema.name} ({schema.order_sequence.map(s => {
+                    if (s === 'width') return schema.label_width?.[0] || 'W';
+                    if (s === 'height') return schema.label_height?.[0] || 'H';
+                    if (s === 'length') return schema.label_length?.[0] || 'L';
+                    return '';
+                  }).join('x')})
+                </SelectItem>
+            ))
+          )}
+        </SelectContent>
+      </Select>
+      <p className="text-[10px] text-muted-foreground">
+        Define como as dimensões serão exibidas e cadastradas para itens desta categoria.
+      </p>
+    </div>
+  );
+
   const ParentSelect = () => (
      <div className="space-y-2">
         <Label>Categoria Pai (Opcional)</Label>
@@ -455,6 +519,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
              />
           </div>
           <ParentSelect />
+          <DimensionSchemaSelect />
           <div className="space-y-2">
             <Label>Descrição</Label>
             <Textarea
@@ -500,6 +565,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
              />
           </div>
           <ParentSelect />
+          <DimensionSchemaSelect />
           <div className="space-y-2">
             <Label>Descrição</Label>
             <Textarea
@@ -518,6 +584,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       </DialogContent>
     </Dialog>
   );
+
 
   const MoveCategoryDialog = (
     <Dialog open={isMoveDialogOpen} onOpenChange={setIsMoveDialogOpen}>
@@ -665,6 +732,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
   // -- Table Config --
   const columns: ModuleTableColumn[] = [
+    { id: 'name', label: 'Nome', minWidth: '300px' },
     { id: 'slug', label: 'Slug', minWidth: '150px' },
     { id: 'description', label: 'Descrição', minWidth: '250px' },
     { id: 'actions', label: '', width: '48px', align: 'center' }
@@ -743,7 +811,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
              actions={
                 <Button 
                     onClick={() => {
-                        setFormData({ name: "", description: "", parentId: "null" });
+                        setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general" });
                         setIsCreateDialogOpen(true);
                     }} 
                     size="sm"
@@ -857,7 +925,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                     actions={
                         <Button 
                             onClick={() => {
-                                setFormData({ name: "", description: "", parentId: "null" });
+                                setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general" });
                                 setIsCreateDialogOpen(true);
                             }} 
                             size="sm"

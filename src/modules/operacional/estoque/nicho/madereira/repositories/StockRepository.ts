@@ -134,7 +134,7 @@ export class StockRepository extends BaseRepository {
       // This is efficient enough as category trees are rarely > 500 items
       this.client
         .from(StockRepository.RESOURCES.CATEGORIES)
-        .select('id, name, parent_id')
+        .select('id, name, parent_id, dimension_schema')
         .eq('hub_company_id', companyId) 
     ]);
 
@@ -158,6 +158,8 @@ export class StockRepository extends BaseRepository {
     const populatedItems = items.map((item: any) => {
       const fiscal = fiscalMap.get(item.id);
       if (onlyDof && !fiscal?.dof_required) return null; 
+      
+      const category = categoryMap.get(item.category_id);
 
       return {
         ...item,
@@ -167,7 +169,8 @@ export class StockRepository extends BaseRepository {
         category_name: getCategoryPath(item.category_id), // Now returns full path e.g. "Madeiras > Compensados"
         dof_required: fiscal?.dof_required || false,
         ncm: fiscal?.ncm || '',
-        is_wood: item.is_wood
+        is_wood: item.is_wood,
+        dimension_schema: (category as any)?.dimension_schema || 'general'
       };
     }).filter(Boolean);
 
