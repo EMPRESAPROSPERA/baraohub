@@ -14,6 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
+      catalog_dimension_schemas: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string
+          id: string
+          is_active: boolean | null
+          label_height: string | null
+          label_length: string | null
+          label_width: string | null
+          name: string
+          order_sequence: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id: string
+          id?: string
+          is_active?: boolean | null
+          label_height?: string | null
+          label_length?: string | null
+          label_width?: string | null
+          name: string
+          order_sequence?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string
+          id?: string
+          is_active?: boolean | null
+          label_height?: string | null
+          label_length?: string | null
+          label_width?: string | null
+          name?: string
+          order_sequence?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      catalog_dimension_standards: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string
+          id: string
+          is_active: boolean | null
+          label: string
+          schema_type: string
+          updated_at: string | null
+          value_main: number
+          value_secondary: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id?: string
+          id?: string
+          is_active?: boolean | null
+          label: string
+          schema_type: string
+          updated_at?: string | null
+          value_main: number
+          value_secondary?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string
+          id?: string
+          is_active?: boolean | null
+          label?: string
+          schema_type?: string
+          updated_at?: string | null
+          value_main?: number
+          value_secondary?: number | null
+        }
+        Relationships: []
+      }
       mod_erp_stock_dof_cargas: {
         Row: {
           created_at: string | null
@@ -7810,6 +7885,7 @@ export type Database = {
           hub_company_id: string | null
           id: string | null
           is_active: boolean | null
+          is_wood: boolean | null
           legacy_dims: string | null
           legacy_specs: string | null
           length: number | null
@@ -7842,6 +7918,7 @@ export type Database = {
           hub_company_id?: string | null
           id?: string | null
           is_active?: boolean | null
+          is_wood?: boolean | null
           legacy_dims?: string | null
           legacy_specs?: string | null
           length?: number | null
@@ -7874,6 +7951,7 @@ export type Database = {
           hub_company_id?: string | null
           id?: string | null
           is_active?: boolean | null
+          is_wood?: boolean | null
           legacy_dims?: string | null
           legacy_specs?: string | null
           length?: number | null
@@ -7899,31 +7977,37 @@ export type Database = {
         Row: {
           created_at: string | null
           description: string | null
+          dimension_schema: string | null
           hub_company_id: string | null
           id: string | null
           is_active: boolean | null
           name: string | null
           parent_id: string | null
+          slug: string | null
           updated_at: string | null
         }
         Insert: {
           created_at?: string | null
           description?: string | null
+          dimension_schema?: string | null
           hub_company_id?: string | null
           id?: string | null
           is_active?: boolean | null
           name?: string | null
           parent_id?: string | null
+          slug?: string | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
           description?: string | null
+          dimension_schema?: string | null
           hub_company_id?: string | null
           id?: string | null
           is_active?: boolean | null
           name?: string | null
           parent_id?: string | null
+          slug?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -8407,6 +8491,7 @@ export type Database = {
           mostrar_no_dof: boolean | null
           nome_cientifico: string | null
           nome_popular: string | null
+          slug: string | null
           tipo_origem: string | null
           trabalhamos_com: boolean | null
           updated_at: string | null
@@ -8419,6 +8504,7 @@ export type Database = {
           mostrar_no_dof?: boolean | null
           nome_cientifico?: string | null
           nome_popular?: string | null
+          slug?: string | null
           tipo_origem?: string | null
           trabalhamos_com?: boolean | null
           updated_at?: string | null
@@ -8431,6 +8517,7 @@ export type Database = {
           mostrar_no_dof?: boolean | null
           nome_cientifico?: string | null
           nome_popular?: string | null
+          slug?: string | null
           tipo_origem?: string | null
           trabalhamos_com?: boolean | null
           updated_at?: string | null
@@ -9035,6 +9122,7 @@ export type Database = {
             }
             Returns: string
           }
+      unaccent: { Args: { "": string }; Returns: string }
       update_sequence_settings: {
         Args: {
           p_company_id: string
