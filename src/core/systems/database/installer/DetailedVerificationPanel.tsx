@@ -4,17 +4,27 @@
  * Mostra o status completo: Tabelas, RLS, Functions, Types, Indexes, Triggers, Policies
  */
 
-import React from 'react';
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/core/ui/library/accordion";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/core/ui/library/alert";
+import { Button } from "@/core/ui/library/button";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/core/ui/library/accordion";
 import { Badge } from "@/core/ui/library/badge";
-import { 
-  Database, 
-  Shield, 
-  Code, 
-  Type, 
-  ListOrdered, 
-  Zap, 
-  FileKey 
+import {
+  Database,
+  Shield,
+  Code,
+  Type,
+  ListOrdered,
+  Zap,
+  FileKey,
 } from 'lucide-react';
 import type { VerificationResult } from './types';
 

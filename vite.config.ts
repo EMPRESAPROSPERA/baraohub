@@ -23,55 +23,12 @@ export default defineConfig(({ mode }) => ({
     },
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          // Vendor Isolation for Stability & Cache
-          if (id.includes('node_modules')) {
-            // Giant Libraries (Must be split)
-            if (id.includes('pdfjs-dist') || id.includes('@react-pdf')) {
-               return 'pdf-heavy';
-            }
-            if (id.includes('fabric')) {
-               return 'fabric-editor';
-            }
-            if (id.includes('xlsx')) {
-               return 'sheet-processor';
-            }
-
-            // Core UI & Framework
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
-               return 'react-core';
-            }
-            if (id.includes('@radix-ui') || id.includes('class-variance-authority') || id.includes('clsx') || id.includes('tailwind-merge')) {
-               return 'ui-libs';
-            }
-            if (id.includes('lucide-react')) {
-               return 'ui-icons';
-            }
-            
-            // Feature Specific
-            if (id.includes('@tiptap')) {
-               return 'editor-tiptap';
-            }
-            if (id.includes('@tanstack')) {
-               return 'data-query';
-            }
-            if (id.includes('@supabase')) {
-               return 'supabase-client';
-            }
-            if (id.includes('date-fns') || id.includes('react-day-picker')) {
-               return 'date-libs';
-            }
-            if (id.includes('recharts')) {
-               return 'charts';
-            }
-            if (id.includes('@dnd-kit') || id.includes('react-dnd') || id.includes('@hello-pangea')) {
-               return 'drag-drop';
-            }
-            
-            // Default Vendor
-            return 'vendor';
-          }
-        },
+        // manualChunks(id) {
+        //   // Vendor Isolation for Stability & Cache
+        //   if (id.includes('node_modules')) {
+        //     return 'vendor'; // Default to single vendor chunk for simplicity and safety
+        //   }
+        // },
       },
     },
     // Otimizações de chunk

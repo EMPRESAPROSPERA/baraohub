@@ -9,7 +9,7 @@ import {
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Badge } from '@/core/ui/library/badge';
-import { Checkbox } from '@/core/ui/library';
+import { Checkbox } from '@/core/ui/library/checkbox';
 import { Search, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { supabase } from '@/integrations/supabase/client';

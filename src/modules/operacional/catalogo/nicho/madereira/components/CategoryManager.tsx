@@ -433,38 +433,54 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   };
 
   // -- Render Helpers --
-  const DimensionSchemaSelect = () => (
-    <div className="space-y-2">
-      <Label>Padrão de Dimensões</Label>
-      <Select 
-         value={formData.dimensionSchema} 
-         onValueChange={(val: any) => setFormData(prev => ({ ...prev, dimensionSchema: val }))}
-      >
-        <SelectTrigger>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {dynamicSchemas.length === 0 ? (
-            <SelectItem value="general">Geral (C x L x A)</SelectItem>
-          ) : (
-            dynamicSchemas.map(schema => (
-                <SelectItem key={schema.id} value={schema.id}>
-                  {schema.name} ({schema.order_sequence.map(s => {
-                    if (s === 'width') return schema.label_width?.[0] || 'W';
-                    if (s === 'height') return schema.label_height?.[0] || 'H';
-                    if (s === 'length') return schema.label_length?.[0] || 'L';
-                    return '';
-                  }).join('x')})
-                </SelectItem>
-            ))
+  const DimensionSchemaSelect = () => {
+    const parent = categoriesFromQuery.find(c => c.id === formData.parentId);
+    const parentSchemaId = (parent as any)?.dimension_schema;
+    const parentSchema = dynamicSchemas.find(s => s.id === parentSchemaId || s.name?.toLowerCase() === parentSchemaId?.toLowerCase());
+    
+    return (
+      <div className="space-y-2">
+        <Label className="flex items-center justify-between">
+          Padrão de Dimensões
+          {parentSchemaId && parentSchemaId !== 'general' && (
+            <Badge variant="secondary" className="text-[9px] h-4 px-1.5 bg-primary/5 text-primary border-primary/10">
+              Herdando: {parentSchema?.name || parentSchemaId}
+            </Badge>
           )}
-        </SelectContent>
-      </Select>
-      <p className="text-[10px] text-muted-foreground">
-        Define como as dimensões serão exibidas e cadastradas para itens desta categoria.
-      </p>
-    </div>
-  );
+        </Label>
+        <Select 
+           value={formData.dimensionSchema} 
+           onValueChange={(val: any) => setFormData(prev => ({ ...prev, dimensionSchema: val }))}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {dynamicSchemas.length === 0 ? (
+              <SelectItem value="general">Geral (C x L x A)</SelectItem>
+            ) : (
+              dynamicSchemas.map(schema => (
+                  <SelectItem key={schema.id} value={schema.id}>
+                    {schema.name} ({schema.order_sequence.map(s => {
+                      if (s === 'width') return schema.label_width?.[0] || 'W';
+                      if (s === 'height') return schema.label_height?.[0] || 'H';
+                      if (s === 'length') return schema.label_length?.[0] || 'L';
+                      return '';
+                    }).join('x')})
+                  </SelectItem>
+              ))
+            )}
+          </SelectContent>
+        </Select>
+        <p className="text-[10px] text-muted-foreground">
+          {formData.dimensionSchema === 'general' && parentSchemaId && parentSchemaId !== 'general' 
+            ? `Se mantiver "Geral", esta categoria herdará o padrão "${parentSchema?.name || parentSchemaId}" do pai.`
+            : "Define como as dimensões serão exibidas e cadastradas para itens desta categoria."
+          }
+        </p>
+      </div>
+    );
+  };
 
   const ParentSelect = () => (
      <div className="space-y-2">

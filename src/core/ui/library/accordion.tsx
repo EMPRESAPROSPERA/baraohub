@@ -4,9 +4,9 @@ import { ChevronDown } from "lucide-react"
 
 import { cn } from "@/core/ui/utils"
 
-const Accordion = Root
+export const Accordion = Root
 
-const AccordionItem = React.forwardRef<
+export const AccordionItem = React.forwardRef<
   React.ElementRef<typeof Item>,
   React.ComponentPropsWithoutRef<typeof Item>
 >(({ className, ...props }, ref) => (
@@ -18,7 +18,7 @@ const AccordionItem = React.forwardRef<
 ))
 AccordionItem.displayName = "AccordionItem"
 
-const AccordionTrigger = React.forwardRef<
+export const AccordionTrigger = React.forwardRef<
   React.ElementRef<typeof Trigger>,
   React.ComponentPropsWithoutRef<typeof Trigger>
 >(({ className, children, ...props }, ref) => (
@@ -38,7 +38,7 @@ const AccordionTrigger = React.forwardRef<
 ))
 AccordionTrigger.displayName = Trigger.displayName
 
-const AccordionContent = React.forwardRef<
+export const AccordionContent = React.forwardRef<
   React.ElementRef<typeof Content>,
   React.ComponentPropsWithoutRef<typeof Content>
 >(({ className, children, ...props }, ref) => (
@@ -52,5 +52,3 @@ const AccordionContent = React.forwardRef<
 ))
 
 AccordionContent.displayName = Content.displayName
-
-export { Accordion, AccordionItem, AccordionTrigger, AccordionContent }
