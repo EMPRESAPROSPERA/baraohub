@@ -1,16 +1,48 @@
+# ==============================================================================
+# DOCKER IGNORE FILE - GOLD STANDARD (FINAL)
+# ------------------------------------------------------------------------------
+# Bloqueia tudo que não é o build final ou configuração do servidor.
+# ==============================================================================
+
+# 1. Dependências e Logs
 node_modules
-dist
-.git
-.env
-.env.local
-.vscode
-*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.log
+
+# 2. Controle de Versão, IDEs e Ferramentas Locais
+.git
+.gitignore
+.vscode
+.idea
+.cursor
+.husky
+
+# 3. Arquivos de Ambiente e Segredos
+.env
+.env.local
+.env.*
+
+# 4. Arquivos de CI/CD e Metadados
 .github
 .agent
+Dockerfile
+deploy.ps1
+deploy.version
+README.md
+
+# 5. Pastas temporárias, Backups e Excluídos do Projeto
+.lobabe
+_excluded_atendimento
 _lab
 app.zip
 app_v2.zip
 app_deploy.tar.gz
+*.swp
+*.DS_Store
+
+# ==============================================================================
+# IMPORTANTE: A pasta 'dist' e 'nginx.conf' NÃO estão nesta lista!
+# Nós precisamos delas para criar a imagem.
+# ==============================================================================
