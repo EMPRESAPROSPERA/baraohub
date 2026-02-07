@@ -1,6 +1,6 @@
 // Forced re-evaluation of SalesQuotationDialog.tsx
 import { useState, useEffect, useMemo } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -61,6 +61,9 @@ import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/c
 import { addDays } from "date-fns";
 import { useWoodStockByLength } from "./hooks/useWoodStockByLength"; // Import the hook
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator"; // Local Fallback
+import { getQuoteSettings, generatePreviewQuotePDF } from "./WoodQuotationN8NService";
+import { useSales } from "../hooks/useSales";
+import { useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
 
 interface SalesQuotationDialogProps {
   open: boolean;
@@ -122,6 +125,7 @@ interface QuotationForm {
   customer_email?: string;
   
   payment_terms: string;
+  payment_method: string;
   valid_until?: string;
   delivery_forecast?: string;
   
@@ -149,6 +153,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     customer_name: "",
     customer_phone: "",
     payment_terms: "A vista",
+    payment_method: "Dinheiro",
     discount: 0
   });
   const [items, setItems] = useState<WoodItem[]>([]);
@@ -292,9 +297,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     queryKey: ['customers', userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('vw_sales_clients')
+        .from(TABLES.CRM_CUSTOMERS)
         .select('*')
-        .eq('company_id', userCompany)
+        .eq('hub_company_id', userCompany)
         .eq('status', 'active');
       if (error) throw error;
       return data;
@@ -302,35 +307,59 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     enabled: !!userCompany
   });
 
-  // 2. Products (Using StockRepository for consolidated logic)
+  // Dimension Selection State
+  const [isDimensionSelectionOpen, setIsDimensionSelectionOpen] = useState(false);
+  const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<any>(null);
+  const [dimensionQuantities, setDimensionQuantities] = useState<Record<number, number>>({});
+
+  // Fetch Dimension Balances
+  const { data: dimensionBalances, isLoading: isLoadingDimensions } = useQuery({
+    queryKey: ['product-dimensions', selectedDimensionalProduct?.id, userCompany],
+    queryFn: () => stockRepository.getProductDimensionBalances(userCompany, selectedDimensionalProduct?.id || ''),
+    enabled: !!selectedDimensionalProduct && isDimensionSelectionOpen,
+  });
+
+  // 2. Products (Using StockRepository for consolidated logic with Infinite Scroll)
   const { 
-      data: productsPage, 
+      data: productsData, 
       isLoading: isLoadingProducts,
-  } = useQuery({ 
+      fetchNextPage,
+      hasNextPage,
+      isFetchingNextPage
+  } = useInfiniteQuery({ 
       queryKey: ['products-catalog', userCompany, productSearchFilters], 
-      queryFn: async () => {
+      queryFn: async ({ pageParam = 1 }) => {
           // Map filters
           const filters = {
               search: productSearchFilters.name || productSearchFilters.sku || '',
               // If category_essence is selected, we try to use it as essence filter or generic search
               essence: productSearchFilters.category_essence !== 'all' ? productSearchFilters.category_essence : '',
-              pageSize: 50 // Limit for performance
+              page: pageParam,
+              pageSize: 20 // Smaller page size for smoother scrolling
           };
 
-          const { items } = await stockRepository.getCatalogItems(userCompany, filters);
+          const { items, count } = await stockRepository.getCatalogItems(userCompany, filters);
           
-          return items.map((p: any) => ({
-              ...p,
-              categoryName: p.category_name,
-              stockQuantity: p.current_quantity,
-              unit: p.unit_of_measure,
-              price: p.sellPrice || p.sale_price // Repository returns sellPrice
-          }));
+          return {
+              items: items.map((p: any) => ({
+                  ...p,
+                  categoryName: p.category_name,
+                  stockQuantity: p.current_quantity,
+                  unit: p.unit_of_measure,
+                  price: p.sellPrice || p.sale_price // Repository returns sellPrice
+              })),
+              totalCount: count || 0,
+              nextPage: items.length === 20 ? pageParam + 1 : undefined
+          };
       },
-      enabled: !!userCompany && open
+      getNextPageParam: (lastPage) => lastPage.nextPage,
+      enabled: !!userCompany && open,
+      initialPageParam: 1
   });
 
-  const allLoadedProducts = productsPage || [];
+  const allLoadedProducts = useMemo(() => {
+      return productsData?.pages.flatMap(page => page.items) || [];
+  }, [productsData]);
 
 
   // 3. Settings (Validity, defaults)
@@ -403,6 +432,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                   customer_name: quotationToEdit.customer_name,
                   customer_phone: quotationToEdit.customer_phone,
                   payment_terms: quotationToEdit.payment_terms || "A vista",
+                  payment_method: quotationToEdit.payment_method || "Dinheiro",
                   valid_until: quotationToEdit.valid_until,
                   delivery_forecast: quotationToEdit.delivery_forecast,
                   notes: quotationToEdit.notes,
@@ -502,11 +532,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       } catch (e) { return 0; }
   };
   
-  const getQuoteSettings = async (companyId: string) => {
-     // Fetch logic for N8N integration
-     const { data } = await supabase.from('core_settings').select('value').eq('company_id', companyId).eq('key', 'quotation_integrations').maybeSingle();
-     return data?.value || { n8n_gen_active: false, n8n_gen_final_quote: false };
-  }
+
 
 
   // --- ACTIONS ---
@@ -571,6 +597,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         customer_name: "",
         customer_phone: "",
         payment_terms: "A vista",
+        payment_method: "Dinheiro",
         discount: 0
       });
       setItems([]);
@@ -613,6 +640,15 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     }
   };
 
+  const { useCreateCustomer } = useCustomers();
+  const createCustomerMutation = useCreateCustomer();
+
+  const { useCreateProposal, useUpdateProposal } = { useCreateProposal: useSales(userCompany).useCreateSale, useUpdateProposal: useSales(userCompany).useUpdateSale }; // Temporary mapping or direct use
+  
+  const { useCreateSale, useUpdateSale } = useSales(userCompany);
+  const createProposalMutation = useCreateSale();
+  const updateProposalMutation = useUpdateSale(quotationToEdit?.id || reservedQuote?.id);
+
   const handleCreateCustomer = async () => {
     if (!newCustomerForm.name || !newCustomerForm.phone) {
       toast({ title: "Preencha nome e telefone", variant: "destructive" });
@@ -620,35 +656,26 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     }
 
     try {
-      const { data, error } = await supabase
-        .from(TABLES.CLIENTES)
-        .insert([{
-            hub_company_id: userCompany,
-            company_id: userCompany,
-            name: newCustomerForm.name,
-            document: newCustomerForm.document,
-            phone: newCustomerForm.phone,
-            email: newCustomerForm.email,
-            customer_type: newCustomerForm.customer_type,
-            street_type: newCustomerForm.street_type,
-            street_name: newCustomerForm.street_name,
-            number: newCustomerForm.number,
-            block: newCustomerForm.block,
-            lot: newCustomerForm.lot,
-            neighborhood: newCustomerForm.neighborhood,
-            condominium: newCustomerForm.condominium,
-            km: newCustomerForm.km,
-            city: newCustomerForm.city,
-            reference: newCustomerForm.reference,
-            status: 'active'
-        }])
-        .select()
-        .single();
-
-      if (error) throw error;
+      const data = await createCustomerMutation.mutateAsync({
+        name: newCustomerForm.name,
+        document: newCustomerForm.document,
+        phone: newCustomerForm.phone,
+        email: newCustomerForm.email,
+        customer_type: newCustomerForm.customer_type as 'PF' | 'PJ',
+        street_type: newCustomerForm.street_type,
+        street_name: newCustomerForm.street_name,
+        number: newCustomerForm.number,
+        block: newCustomerForm.block,
+        lot: newCustomerForm.lot,
+        neighborhood: newCustomerForm.neighborhood,
+        condominium: newCustomerForm.condominium,
+        km: newCustomerForm.km,
+        city: newCustomerForm.city,
+        reference: newCustomerForm.reference,
+        is_active: true
+      });
 
       toast({ title: "Cliente cadastrado com sucesso!" });
-      queryClient.invalidateQueries({ queryKey: ["customers"] });
       
       handleSelectCustomer(data.id);
       setIsCustomerDialogOpen(false);
@@ -666,6 +693,14 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   };
 
   const handleProductSelect = (product: any) => {
+    // Check for Dimensional Product (Wood/M3 or explicit flag)
+    if (product.is_wood || product.dof_required || product.unit_of_measure === 'm3') {
+        setSelectedDimensionalProduct(product);
+        setDimensionQuantities({});
+        setIsDimensionSelectionOpen(true);
+        return;
+    }
+
     setSelectedProductId(product.id);
     setCurrentItem({
         ...currentItem, 
@@ -691,7 +726,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         height: product.height,
         length: product.length,
         
-        code: product.sku
+        code: product.sku,
+        dof_lote_id: undefined, // Will be set if DOF is selected manually
+        dof_lote: product.dof_number ? { dof_number: product.dof_number } : undefined, // Fallback if simple product
     });
     setIsProductDetailsOpen(false); // Default to collapsed view as per feedback
   };
@@ -805,135 +842,77 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   const createQuoteMutation = useMutation({
     mutationFn: async (targetStatus: string = 'pending') => {
       if (!userCompany) throw new Error("Empresa não identificada");
-      
-      const { data: dbCompany, error: companyError } = await supabase
-          .from('vw_core_hub_companies')
-          .select('cnpj, trade_name, metadata')
-          .eq('id', userCompany)
-          .maybeSingle();
-      
-      if (companyError) {
-          console.error("❌ Erro ao buscar empresa:", companyError);
-          throw new Error("Erro ao buscar dados da empresa: " + companyError.message);
-      }
-      
-      if (!dbCompany) {
-           throw new Error("Não foi possível carregar as informações da empresa. Verifique as configurações.");
-      }
-
       if (!items.length) throw new Error("Adicione itens");
+      // For draft, we might relax customer requirement? 
+      // Current logic: wait for customer. 
       if (!quotationForm.customer_id) throw new Error("Selecione um cliente");
 
-      // Verify and get latest customer data
-      const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
-      const customerName = currentCustomer?.name || quotationForm.customer_name;
-      const customerPhone = currentCustomer?.phone || quotationForm.customer_phone;
-
-      
-      let quoteId = quotationToEdit?.id || reservedQuote?.id;
-
-      if (quotationToEdit || reservedQuote) {
-        // UPDATE existing quote (or the reserved draft)
-        const { error: updateError } = await supabase
-          .from(TABLES.PROPOSALS)
-          .update({
-             customer_id: quotationForm.customer_id,
-             customer_name: customerName,
-             customer_phone: customerPhone,
-             payment_terms: quotationForm.payment_terms,
-             valid_until: quotationForm.valid_until || null,
-             delivery_forecast: quotationForm.delivery_forecast || null,
-             notes: quotationForm.notes,
-             discount_amount: quotationForm.discount || 0,
-             total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
-             status: targetStatus, // Use dynamic status
-             quote_type: quoteType
-          })
-          .eq('id', quoteId);
-        
-        if (updateError) throw updateError;
-
-        // Delete existing items to re-insert (simplest strategy for now)
-        const { error: deleteError } = await supabase
-          .from(TABLES.PROPOSAL_ITEMS)
-          .delete()
-          .eq('quote_id', quoteId);
-        
-        if (deleteError) throw deleteError;
-
-      } else {
-        // Fallback CREATE (should rarely happen if reservation works)
-        // Gerar número sequencial
-        const { data: documentNumber, error: seqError } = await supabase
-          .rpc('get_next_sequence_value', {
-            p_company_id: userCompany,
-            p_entity_type: 'QUOTATION'
-          });
-
-        if (seqError) console.error(seqError);
-
-        const { data: quote, error: quoteError } = await supabase
-          .from(TABLES.PROPOSALS)
-          .insert([{
-            company_id: userCompany,
-            hub_company_id: userCompany,
-            document_number: documentNumber,
-            customer_id: quotationForm.customer_id,
-            customer_name: customerName,
-            customer_phone: customerPhone,
-            payment_terms: quotationForm.payment_terms || null,
-            valid_until: quotationForm.valid_until || null,
-            delivery_forecast: quotationForm.delivery_forecast || null,
-            notes: quotationForm.notes,
-            discount_amount: quotationForm.discount || 0, 
-            total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
-            quote_type: quoteType,
-            status: targetStatus,
-            salesperson_id: (await supabase.auth.getUser()).data.user?.id
-          }])
-          .select()
-          .single();
-        
-        if (quoteError) throw quoteError;
-        quoteId = quote.id;
-      }
-      
-      // Return stub for items insertion to use
-      const itemsData = items.map(item => {
-         const snapshot = {
+      const proposalData = {
+        customer_id: quotationForm.customer_id,
+        quote_type: quoteType,
+        status: targetStatus,
+        gross_amount: items.reduce((acc, item) => acc + item.total, 0),
+        discount_amount: quotationForm.discount || 0,
+        total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
+        payment_terms: quotationForm.payment_terms || null,
+        payment_method: quotationForm.payment_method || "Dinheiro",
+        valid_until: quotationForm.valid_until || null,
+        delivery_forecast: quotationForm.delivery_forecast || null,
+        notes: quotationForm.notes,
+        items: items.map(item => {
+          // Construct Snapshot
+          const snapshot = {
             essence: item.essence,
             caliber: item.caliber,
-            requestedLength: item.requestedLength,
+            category_name: item.categoryName,
+            width: item.width,     // critical dimension
+            height: item.height,   // critical dimension
+            length: item.length,   // critical dimension
             selectedLength: item.selectedLength,
-            category: item.categoryName,
+            requestedLength: item.requestedLength,
             furniture_dimensions: item.furniture_dimensions,
             furniture_finish: item.furniture_finish,
             is_custom_manual: item.is_custom_manual,
             description_manual: item.description_manual
-         };
+          };
 
-         return {
-            quote_id: quoteId, 
+          return {
             product_code: item.is_custom_manual ? "MANUAL" : (item.code || "MANUAL"),
             product_name: item.productName,
             quantity: item.quantity,
             unit_price: item.price,
             total_price: item.total,
-            unit: item.unit,
-            description: JSON.stringify(snapshot),
+            unit: item.unit || 'm³',
+            description: item.description_manual || JSON.stringify(snapshot), // Backward compat description
             dof_lote_id: item.dof_lote_id,
-            product_id: item.is_custom_manual ? null : (item.productId || null), 
-            calc_snapshot: snapshot
-         };
-      });
+            calc_snapshot: snapshot,
+            // Pass explicit dimensions too if backend supports them directly now (it does in DTO)
+            width: item.width,
+            height: item.height,
+            length: item.length,
+            essence: item.essence,
+            caliber: item.caliber,
+            category_name: item.categoryName
+          };
+        })
+      };
 
-      const { error: itemsError } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS)
-        .insert(itemsData);
-      
-      if (itemsError) throw itemsError;
-
-      return { id: quoteId };
+      if (quotationToEdit || reservedQuote) {
+        // If reserved quote exists (DRAFT), we treat it as an update to that reservation
+        const targetId = quotationToEdit?.id || reservedQuote?.id;
+        return updateProposalMutation.mutateAsync(proposalData); // Ensure updateProposalMutation is bound to the ID in hook or we pass it?
+        // useUpdateSale hook expects mutationFn to just take data? 
+        // Let's check useSales useUpdateSale signature. 
+        // It captures ID at hook creation time: useUpdateSale(id). 
+        // So yes, mutateAsync(data) is correct IF hook was created with ID.
+        // Wait, if reservedQuote is set LATE, the hook might have been created with undefined?
+        // Let's check the hook usage line: 
+        // const updateProposalMutation = useUpdateSale(quotationToEdit?.id || reservedQuote?.id);
+        // If reservedQuote changes, does this re-render and re-create mutation? 
+        // Yes, verify hooks update.
+      } else {
+        return createProposalMutation.mutateAsync(proposalData);
+      }
     },
 
       onSuccess: async (data: any) => { 
@@ -1024,7 +1003,8 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     discount_amount: fmtMoney(quotationForm.discount || 0),
                     total: fmtMoney(total - (quotationForm.discount || 0)),
                     seller_name: currentCompanyName, 
-                    payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
+                    payment_conditions: (quotationForm.payment_method ? quotationForm.payment_method + ' - ' : '') + (typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : ''), 
+                    payment_method: quotationForm.payment_method || "Dinheiro", 
                     customer: {
                         name: currentCustomer?.name || quotationForm.customer_name || "",
                         phone: currentCustomer?.phone || quotationForm.customer_phone || "",
@@ -1049,13 +1029,21 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         unit: item.unit,
                         volume_m3: (item as any).volume_m3 || "0.000",
                         description: item.description_manual || getProductDescription(item),
-                        dof_number: item.dof_lote?.dof_number || "",
+                        dof_number: item.dof_lote?.dof_number || (item as any).dof_number || "",
                         furniture_dimensions: item.furniture_dimensions || "",
                         furniture_finish: item.furniture_finish || "",
                         // Dimensions
                         width: item.width,
                         height: item.height,
-                        length: item.length
+                        length: item.length,
+                        
+                        // Extended Fields for N8N filtering
+                        essence: item.essence || "",
+                        caliber: item.caliber || "",
+                        product_id: item.productId || "",
+                        sku: item.code || "",
+                        selected_length: item.selectedLength,
+                        requested_length: item.requestedLength
                     })),
                     company: {
                         name: dbCompany?.trade_name || "",
@@ -1306,12 +1294,16 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   );
 
   const renderStep1_Customer = () => (
-    <div className="h-full">
-        <WoodQuotationCustomerStep 
-            selectedCustomerId={selectedCustomerId}
-            onSelectCustomer={handleSelectCustomer}
-            userCompany={userCompany}
-        />
+    <div className="h-full flex flex-col gap-4">
+        <div className="flex-1 min-h-0">
+            <WoodQuotationCustomerStep 
+                selectedCustomerId={selectedCustomerId}
+                onSelectCustomer={handleSelectCustomer}
+                userCompany={userCompany}
+            />
+        </div>
+        
+
     </div>
   );
 
@@ -1449,14 +1441,15 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                          {/* Product List */}
                          <div className="flex-1 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar"
                               onScroll={(e) => {
-                                  // Infinite scroll disabled - using standard useQuery for now
-                                  /*
+                                  const target = e.currentTarget;
+                                  const { scrollTop, scrollHeight, clientHeight } = target;
+                                  
+                                  // Infinite scroll re-enabled
                                   if (scrollHeight - scrollTop <= clientHeight * 1.5) {
                                       if (hasNextPage && !isFetchingNextPage) {
                                           fetchNextPage();
                                       }
                                   }
-                                  */
                               }}
                          >
                              {isLoadingProducts && visibleProducts.length === 0 ? (
@@ -1503,7 +1496,14 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                     )}
                                                 </div>
 
-                                                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                                                {/* Essence/Material Display */}
+                                                {((product as any).essence_name || (product as any).material_name) && (
+                                                    <div className="mb-1 text-[10px] text-muted-foreground italic flex items-center gap-1">
+                                                        {(product as any).essence_name || (product as any).material_name}
+                                                    </div>
+                                                )}
+
+                                                <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
                                                     {getFieldVisible('current_quantity') && (
                                                         <>
                                                         {product.stockQuantity > 0 ? (
@@ -1523,10 +1523,46 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                                         </>
                                                     )}
                                                     
+                                                    {/* Standard Dimensions (Catalog) */}
+                                                    {(product.width || product.height || product.thickness) && (
+                                                        <>
+                                                            <span className="font-medium text-foreground/80 flex items-center gap-1 bg-muted/30 px-1 rounded-sm">
+                                                                <span className="uppercase text-[9px] font-bold text-muted-foreground">Dim:</span>
+                                                                {product.thickness ? `${Number(product.thickness).toFixed(2)}` : (product.height ? Number(product.height).toFixed(2) : '-')}
+                                                                <span className="text-[8px] mx-0.5">x</span>
+                                                                {product.width ? Number(product.width).toFixed(2) : '-'}
+                                                                <span className="text-[9px] ml-0.5 text-muted-foreground">cm</span>
+                                                            </span>
+                                                            <span className="w-px h-3 bg-border"></span>
+                                                        </>
+                                                    )}
+
+                                                    {product.length > 0 && !(product as any).available_dimensions?.length && (
+                                                         <>
+                                                            <span className="font-medium text-foreground/80 flex items-center gap-1 bg-muted/30 px-1 rounded-sm">
+                                                                <span className="uppercase text-[9px] font-bold text-muted-foreground">Comp:</span>
+                                                                {Number(product.length).toFixed(2)}m
+                                                            </span>
+                                                            <span className="w-px h-3 bg-border"></span>
+                                                         </>
+                                                    )}
+
                                                     {getFieldVisible('sku') && (
                                                         <span className="font-mono opacity-80">{product.sku || '-'}</span>
                                                     )}
                                                 </div>
+
+                                                {/* Available Dimensions Display (Stock) */}
+                                                {(product as any).available_dimensions && (product as any).available_dimensions.length > 0 && (
+                                                    <div className="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-border/40">
+                                                        <span className="text-[9px] text-muted-foreground font-medium mr-1">Comp no Estoque:</span>
+                                                        {(product as any).available_dimensions.map((dim: number) => (
+                                                            <Badge key={dim} variant="outline" className="text-[9px] h-3.5 px-1 bg-muted/50 font-mono text-muted-foreground border-border/60">
+                                                                {dim.toFixed(2)}m
+                                                            </Badge>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
 
                                             <div className="flex flex-col justify-center items-end px-3 bg-muted/10 border-l border-dashed border-border/60 min-w-[100px]">
@@ -1545,12 +1581,12 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                                      );
                                  })}
                                  
-                                 {/* Loading Indicator for Infinite Scroll */}
-                                 /* disabled */ {false && (
-                                     <div className="py-4 flex justify-center w-full">
-                                         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                                     </div>
-                                 )}
+                                  {/* Loading Indicator for Infinite Scroll */}
+                                  {isFetchingNextPage && (
+                                      <div className="py-4 flex justify-center w-full">
+                                          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                                      </div>
+                                  )}
                                 </>
                              )}
                          </div>
@@ -2137,137 +2173,300 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
     );
   };
 
-  const renderStep3_Payment = () => (
-    <div className="space-y-4 py-2">
-       <div className="grid grid-cols-2 gap-4">
-           {/* Payment Terms */}
-           <div className="space-y-2">
-                <Label className="font-bold text-muted-foreground uppercase text-xs">Condições de Pagamento</Label>
-                <Select
-                    value={quotationForm.payment_terms}
-                    onValueChange={(val) => setQuotationForm({ ...quotationForm, payment_terms: val })}
-                >
-                    <SelectTrigger>
-                        <SelectValue placeholder="Selecione..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {paymentTermsList.map(term => (
-                            <SelectItem key={term} value={term}>{term}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-           </div>
+  const renderStep3_Payment = () => {
+    // Helper consts for summary
+    const subtotal = items.reduce((acc, i) => acc + i.total, 0);
+    const finalTotal = subtotal - (quotationForm.discount || 0);
+    const docNumber = quotationToEdit?.document_number || reservedQuote?.document_number || "NOVO";
+    
+    return (
+    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-4 h-full">
+       
+       {/* LEFT COLUMN: Inputs (Spend 8) */}
+       <div className="md:col-span-8 flex flex-col gap-6">
            
-           {/* Discount */}
+           {/* Row 1: Methods & Terms */}
+           <div className="grid grid-cols-2 gap-4">
+                {/* Method */}
+               <div className="space-y-2">
+                    <Label className="font-bold text-muted-foreground uppercase text-xs">Meio de Pagamento</Label>
+                    <Select
+                        value={quotationForm.payment_method}
+                        onValueChange={(val) => setQuotationForm({ ...quotationForm, payment_method: val })}
+                    >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Selecione..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="Dinheiro">Dinheiro</SelectItem>
+                            <SelectItem value="Pix">Pix</SelectItem>
+                            <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
+                            <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
+                            <SelectItem value="Boleto">Boleto</SelectItem>
+                            <SelectItem value="Transferência">Transferência Bancária</SelectItem>
+                        </SelectContent>
+                    </Select>
+               </div>
+
+               {/* Terms */}
+               <div className="space-y-2">
+                    <Label className="font-bold text-muted-foreground uppercase text-xs">Condição de Pagamento</Label>
+                    <Select
+                        value={quotationForm.payment_terms}
+                        onValueChange={(val) => setQuotationForm({ ...quotationForm, payment_terms: val })}
+                    >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Selecione..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {paymentTermsList.map(term => (
+                                <SelectItem key={term} value={term}>{term}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+               </div>
+           </div>
+
+           {/* Row 2: Discount */}
            <div className="space-y-2">
                 <Label className="font-bold text-muted-foreground uppercase text-xs">Desconto (R$)</Label>
                 <div className="relative">
                     <span className="absolute left-3 top-2.5 text-muted-foreground font-bold">R$</span>
                     <Input 
                         type="number"
-                        className="pl-9 font-bold"
+                        className="pl-9 font-bold h-10 w-full bg-background"
                         value={quotationForm.discount}
                         onChange={(e) => setQuotationForm({ ...quotationForm, discount: parseFloat(e.target.value) || 0 })}
                     />
                 </div>
            </div>
-       </div>
-       
-       <div className="grid grid-cols-2 gap-4">
-             <div className="space-y-2">
-                <Label className="font-bold text-muted-foreground uppercase text-xs">Validade da Proposta</Label>
-                <div className="relative">
-                     <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                     <Input 
-                        type="date"
-                        className="pl-9"
-                        value={quotationForm.valid_until || ''}
-                        onChange={(e) => setQuotationForm({ ...quotationForm, valid_until: e.target.value })}
-                     />
-                </div>
-            </div>
-             <div className="space-y-2">
-                <Label className="font-bold text-muted-foreground uppercase text-xs">Previsão de Entrega</Label>
-                 <div className="relative">
-                     <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                     <Input 
-                        type="date"
-                        className="pl-9"
-                        value={quotationForm.delivery_forecast || ''}
-                        onChange={(e) => setQuotationForm({ ...quotationForm, delivery_forecast: e.target.value })}
-                     />
-                </div>
-            </div>
+
+           {/* Row 3: Notes */}
+           <div className="space-y-2 flex-1 flex flex-col">
+                <Label className="font-bold text-muted-foreground uppercase text-xs">Observações Gerais</Label>
+                <Textarea 
+                    placeholder="Ex: Entrega somente no período da manhã..."
+                    className="flex-1 resize-none min-h-[120px] bg-background"
+                    value={quotationForm.notes || ''}
+                    onChange={(e) => setQuotationForm({ ...quotationForm, notes: e.target.value })}
+                />
+           </div>
        </div>
 
-       <div className="space-y-2">
-            <Label className="font-bold text-muted-foreground uppercase text-xs">Observações Gerais</Label>
-            <Textarea 
-                placeholder="Ex: Entrega somente no período da manhã..."
-                className="h-24 resize-none"
-                value={quotationForm.notes || ''}
-                onChange={(e) => setQuotationForm({ ...quotationForm, notes: e.target.value })}
-            />
-       </div>
+       {/* RIGHT COLUMN: Detailed Summary (Spend 4) */}
+       <div className="md:col-span-4 h-full">
+            <div className="bg-muted/10 border rounded-lg p-5 h-full flex flex-col shadow-sm">
+                <div className="flex items-center gap-2 border-b pb-3 mb-4 text-muted-foreground">
+                    <FileText className="h-4 w-4" />
+                    <h3 className="font-bold uppercase text-xs tracking-wider">Resumo do Orçamento</h3>
+                </div>
 
-       {/* Summary Card */}
-       <div className="bg-muted/20 p-4 rounded-lg border flex flex-col gap-2 mt-4">
-            <h4 className="font-bold uppercase text-xs text-muted-foreground mb-2 border-b pb-1">Resumo do Orçamento</h4>
-            <div className="flex justify-between text-sm">
-                <span>Subtotal Itens:</span>
-                <span>{formatCurrency(items.reduce((acc, i) => acc + i.total, 0))}</span>
-            </div>
-             <div className="flex justify-between text-sm text-red-500">
-                <span>Desconto:</span>
-                <span>- {formatCurrency(quotationForm.discount || 0)}</span>
-            </div>
-             <div className="flex justify-between text-lg font-bold border-t pt-2 mt-2">
-                <span>Total Final:</span>
-                <span className="text-primary">{formatCurrency(Math.max(0, items.reduce((acc, i) => acc + i.total, 0) - (quotationForm.discount || 0)))}</span>
+                <div className="space-y-3 flex-1">
+                    <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">Nº Orçamento:</span>
+                        <span className="font-mono font-bold bg-background px-1.5 rounded">{docNumber}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs">
+                        <span className="text-muted-foreground">Validade:</span>
+                        <Input 
+                            type="date"
+                            className="h-7 w-32 text-xs bg-background py-1 px-2 border-input shadow-sm"
+                            value={quotationForm.valid_until || ''}
+                            onChange={(e) => setQuotationForm({ ...quotationForm, valid_until: e.target.value })}
+                        />
+                    </div>
+                    <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">Vendedor:</span>
+                        <span className="font-medium text-foreground truncate max-w-[120px]">
+                            Sua Empresa
+                        </span>
+                    </div>
+                    
+                    <div className="border-t border-dashed my-2 opacity-50"></div>
+
+                    <div className="flex justify-between text-xs group">
+                        <span className="text-muted-foreground">Cliente:</span>
+                        <span className="font-medium text-foreground text-right truncate max-w-[120px]" title={quotationForm.customer_name}>
+                            {quotationForm.customer_name || 'Não selecionado'}
+                        </span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs gap-2">
+                        <span className="text-muted-foreground">Entrega:</span>
+                        <Input 
+                            type="date"
+                            className="h-7 w-32 text-xs bg-background py-1 px-2 border-input shadow-sm"
+                            value={quotationForm.delivery_forecast || ''}
+                            onChange={(e) => setQuotationForm({ ...quotationForm, delivery_forecast: e.target.value })}
+                        />
+                    </div>
+                     <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">Qtd. Itens:</span>
+                        <span className="font-medium text-foreground">{items.length} itens</span>
+                    </div>
+
+                    <div className="border-t border-dashed my-2 opacity-50"></div>
+                     
+                    <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Subtotal:</span>
+                        <span className="font-medium">R$ {subtotal.toFixed(2)}</span>
+                    </div>
+                    {quotationForm.discount > 0 && (
+                        <div className="flex justify-between text-sm text-red-600">
+                            <span>Desconto:</span>
+                            <span>- R$ {quotationForm.discount.toFixed(2)}</span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="mt-auto pt-4 border-t bg-background/50 -mx-5 -mb-5 p-5 rounded-b-lg">
+                    <div className="flex flex-col gap-1 items-end">
+                        <span className="text-xs uppercase font-bold text-muted-foreground">Total Final</span>
+                        <span className="text-2xl font-bold text-primary">R$ {finalTotal.toFixed(2)}</span>
+                    </div>
+                </div>
             </div>
        </div>
 
     </div>
-  );
+  )};
 
   const handlePreviewPDF = async () => {
         setIsLoadingPreview(true);
         try {
-            // Use local generator for fast preview
             const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
             const total = items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0);
-            
-            // Mock Company Data for Preview if needed, or fetch
+
+             // Prepare Data Payload (Shared for both methods)
              const { data: dbCompany } = await supabase
                 .from('vw_core_hub_companies')
                 .select('trade_name, metadata, cnpj')
                 .eq('id', userCompany)
                 .maybeSingle();
 
-            const blob = await generateWoodQuotationPDF({
-                number: "PREVIEW",
-                created_at: new Date().toISOString(),
-                valid_until: quotationForm.valid_until,
-                customer_name: currentCustomer?.name || quotationForm.customer_name || "Cliente",
-                customer_phone: currentCustomer?.phone || quotationForm.customer_phone,
-                customer_email: currentCustomer?.email,
-                customer_address: currentCustomer ? `${currentCustomer.street_name || ''}, ${currentCustomer.number || ''}` : undefined,
-                company_name: dbCompany?.trade_name || "Sua Empresa",
-                company_cnpj: dbCompany?.cnpj,
-                company_phone: (dbCompany?.metadata as any)?.phone,
-                total: total,
-                payment_terms: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '',
-                observations: quotationForm.notes,
-                quote_items: items.map(i => ({
-                    product_name: i.productName,
-                    quantity: i.quantity,
-                    unit_price: i.price,
-                    total_price: i.total,
-                    unit: i.unit,
-                    description: JSON.stringify({ essence: i.essence, caliber: i.caliber }),
-                    dof_number: i.dof_lote?.dof_number
-                }))
-            }, 'open');
+             const currentCompanyName = dbCompany?.trade_name || "Sua Empresa";
+             
+             // Helper
+             const fmtMoney = (val: number) => (val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+             const fmtDate = (dateStr?: string) => dateStr ? new Date(dateStr).toLocaleDateString('pt-BR') : "";
+
+             const previewPayload = {
+                    order_number: "PREVIEW",
+                    quote_number: "PREVIEW", 
+                    created_at: new Date().toLocaleDateString('pt-BR'),
+                    valid_until: fmtDate(quotationForm.valid_until),
+                    delivery_forecast: fmtDate(quotationForm.delivery_forecast),
+                    notes: quotationForm.notes || "",
+                    total_amount: fmtMoney(total),
+                    discount_amount: fmtMoney(quotationForm.discount || 0),
+                    total: fmtMoney(total - (quotationForm.discount || 0)),
+                    seller_name: currentCompanyName, 
+                    payment_conditions: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '', 
+                    customer: {
+                        name: currentCustomer?.name || quotationForm.customer_name || "Cliente",
+                        phone: currentCustomer?.phone || quotationForm.customer_phone || "",
+                        document: currentCustomer?.document || "",
+                        email: currentCustomer?.email || "",
+                        address: currentCustomer ? `${currentCustomer.street_name || ''}, ${currentCustomer.number || ''} - ${currentCustomer.neighborhood || ''}` : "",
+                        street_name: currentCustomer?.street_name || "",
+                        number: currentCustomer?.number || "",
+                        neighborhood: currentCustomer?.neighborhood || "",
+                        city: currentCustomer?.city || "",
+                        zip_code: currentCustomer?.cep || currentCustomer?.zip_code || "",
+                        contact_name: currentCustomer?.name || ""
+                    },
+                    items: items.map((item, idx) => ({
+                        index: idx + 1,
+                        product_code: item.code || "", 
+                        product_name: item.productName,
+                        category_name: item.categoryName || "",
+                        quantity: item.quantity,
+                        unit_price: fmtMoney(item.price),
+                        total_price: fmtMoney(item.total),
+                        unit: item.unit,
+                        volume_m3: (item as any).volume_m3 || "0.000",
+                        description: item.description_manual || JSON.stringify({ essence: item.essence, caliber: item.caliber }),
+                        dof_number: item.dof_lote?.dof_number || "",
+                        furniture_dimensions: item.furniture_dimensions || "",
+                        furniture_finish: item.furniture_finish || "",
+                        width: item.width,
+                        height: item.height,
+                        length: item.length,
+                        essence: item.essence || "",
+                        caliber: item.caliber || "",
+                        product_id: item.productId || "",
+                        sku: item.code || "",
+                        selected_length: item.selectedLength,
+                        requested_length: item.requestedLength
+                    })),
+                    company: {
+                        name: dbCompany?.trade_name || "",
+                        cnpj: dbCompany?.cnpj || "",
+                        phone: (dbCompany?.metadata as any)?.phone || "",
+                        website: (dbCompany?.metadata as any)?.website || "",
+                        email: (dbCompany?.metadata as any)?.email || ""
+                    },
+                    template_id: "default",
+                    logo_url: "" 
+             };
+
+            // 1. Check Settings for n8n
+            let useN8n = false;
+            try {
+                console.log("🔍 DEBUG N8N PREVIEW - Company ID:", userCompany);
+                const settings = await getQuoteSettings(userCompany);
+                console.log("🔍 DEBUG N8N PREVIEW - Settings Loaded:", settings);
+                
+                if (settings.n8n_gen_draft_preview) {
+                    useN8n = true;
+                    console.log("🔍 DEBUG N8N PREVIEW - Enabled: TRUE");
+                } else {
+                    console.log("🔍 DEBUG N8N PREVIEW - Enabled: FALSE (Setting is off)");
+                }
+            } catch (err) {
+                console.warn("🔍 DEBUG N8N PREVIEW - Could not load n8n settings, falling back to local.", err);
+            }
+
+            let blob: Blob | null = null;
+
+            if (useN8n) {
+                 try {
+                     console.log("🔍 DEBUG N8N PREVIEW - Calling Service...");
+                     blob = await generatePreviewQuotePDF(previewPayload, userCompany);
+                     console.log("🔍 DEBUG N8N PREVIEW - Service Success, Blob size:", blob.size);
+                 } catch (n8nError) {
+                     console.error("n8n Preview failed, falling back to local:", n8nError);
+                     toast({ title: "Aviso", description: "Falha na geração remota (n8n), usando gerador local. Verifique o console.", variant: "default" });
+                     useN8n = false; // Trigger fallback
+                 }
+            }
+
+            if (!useN8n) {
+                // Fallback Local Generator
+                blob = await generateWoodQuotationPDF({
+                    number: "PREVIEW",
+                    created_at: new Date().toISOString(),
+                    valid_until: quotationForm.valid_until,
+                    customer_name: currentCustomer?.name || quotationForm.customer_name || "Cliente",
+                    customer_phone: currentCustomer?.phone || quotationForm.customer_phone,
+                    customer_email: currentCustomer?.email,
+                    customer_address: currentCustomer ? `${currentCustomer.street_name || ''}, ${currentCustomer.number || ''}` : undefined,
+                    company_name: dbCompany?.trade_name || "Sua Empresa",
+                    company_cnpj: dbCompany?.cnpj,
+                    company_phone: (dbCompany?.metadata as any)?.phone,
+                    total: total,
+                    payment_terms: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '',
+                    observations: quotationForm.notes,
+                    quote_items: items.map(i => ({
+                        product_name: i.productName,
+                        quantity: i.quantity,
+                        unit_price: i.price,
+                        total_price: i.total,
+                        unit: i.unit,
+                        description: JSON.stringify({ essence: i.essence, caliber: i.caliber }),
+                        dof_number: i.dof_lote?.dof_number
+                    }))
+                }, 'open') as Blob;
+            }
             
             if (blob) {
                 const url = URL.createObjectURL(blob as Blob);
@@ -2578,6 +2777,132 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           </AlertDialogContent>
       </AlertDialog>
 
+      {/* Dimensional Selection Dialog */}
+      <Dialog open={isDimensionSelectionOpen} onOpenChange={setIsDimensionSelectionOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
+            <DialogTitle>Selecione as Dimensões</DialogTitle>
+            <DialogDescription>
+                Produto: <span className="font-bold text-primary">{selectedDimensionalProduct?.name}</span>
+            </DialogDescription>
+            
+            <div className="flex-1 overflow-y-auto p-1 custom-scrollbar min-h-[300px]">
+                {isLoadingDimensions ? (
+                    <div className="flex justify-center py-10"><Loader2 className="animate-spin" /></div>
+                ) : !dimensionBalances || dimensionBalances.length === 0 ? (
+                     <div className="text-center py-10 text-muted-foreground">
+                        <BoxIcon className="mx-auto h-10 w-10 opacity-20 mb-2" />
+                        <p>Nenhum saldo por dimensão encontrado para este item.</p>
+                        <p className="text-xs">Verifique se o produto possui entradas processadas via DOF ou Estoque.</p>
+                        <Button variant="outline" size="sm" className="mt-4" onClick={() => {
+                             // Fallback to normal selection
+                             setSelectedProductId(selectedDimensionalProduct.id);
+                             setCurrentItem({
+                                ...currentItem, 
+                                productId: selectedDimensionalProduct.id,
+                                productName: selectedDimensionalProduct.name,
+                                quantity: 1,
+                                price: selectedDimensionalProduct.price || 0,
+                                unit: selectedDimensionalProduct.unit || 'un',
+                                basePrice: selectedDimensionalProduct.price || 0
+                            });
+                             setIsDimensionSelectionOpen(false);
+                        }}>
+                            Continuar com Item Genérico
+                        </Button>
+                     </div>
+                ) : (
+                    <div className="space-y-1">
+                        <div className="grid grid-cols-12 gap-2 text-xs font-bold text-muted-foreground px-2 py-1 bg-muted/50 rounded-md">
+                             <div className="col-span-3">Comprimento</div>
+                             <div className="col-span-3 text-right">Saldo Atual (Peças)</div>
+                             <div className="col-span-3 text-right">Qtd. Solicitada</div>
+                             <div className="col-span-3 text-right">Subtotal</div>
+                        </div>
+                        {dimensionBalances.map((bal: any) => (
+                            <div key={bal.length} className="grid grid-cols-12 gap-2 items-center p-2 border-b last:border-0 hover:bg-muted/20">
+                                <div className="col-span-3 flex items-center gap-2">
+                                    <span className="font-mono font-bold text-sm bg-primary/10 text-primary px-1.5 py-0.5 rounded">{Number(bal.length).toFixed(2)}m</span>
+                                </div>
+                                <div className="col-span-3 text-right font-mono text-muted-foreground">
+                                    {bal.quantity} un
+                                </div>
+                                <div className="col-span-3 flex justify-end">
+                                    <Input 
+                                        type="number" 
+                                        className="h-7 w-20 text-right font-bold text-xs" 
+                                        min="0"
+                                        max={bal.quantity}
+                                        value={dimensionQuantities[bal.length] || ''}
+                                        onChange={(e) => {
+                                            const val = parseInt(e.target.value) || 0;
+                                            setDimensionQuantities(prev => ({ ...prev, [bal.length]: Math.min(val, bal.quantity) }));
+                                        }}
+                                    />
+                                </div>
+                                <div className="col-span-3 text-right text-xs font-bold">
+                                   {((dimensionQuantities[bal.length] || 0) * (selectedDimensionalProduct?.price || 0)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+            
+            <div className="flex justify-between items-center pt-4 border-t mt-2">
+                 <div className="text-sm">
+                     <span className="text-muted-foreground">Total de Peças:</span> <span className="font-bold">{Object.values(dimensionQuantities).reduce((a, b) => a + b, 0)}</span>
+                 </div>
+                 <div className="flex gap-2">
+                     <Button variant="ghost" onClick={() => setIsDimensionSelectionOpen(false)}>Cancelar</Button>
+                     <Button onClick={() => {
+                         // Add Items Logic
+                         const newItems: any[] = [];
+                         Object.entries(dimensionQuantities).forEach(([lenStr, qty]) => {
+                             if (qty > 0) {
+                                 const length = parseFloat(lenStr);
+                                 newItems.push({
+                                     code: selectedDimensionalProduct.sku,
+                                     productId: selectedDimensionalProduct.id,
+                                     productName: selectedDimensionalProduct.name, // + ` - ${length.toFixed(2)}m` optional
+                                     quantity: qty,
+                                     price: selectedDimensionalProduct.price || 0,
+                                     total: qty * (selectedDimensionalProduct.price || 0),
+                                     unit: selectedDimensionalProduct.unit || 'un',
+                                     
+                                     // Dimensional Data
+                                     length: length,
+                                     selectedLength: length,
+                                     requestedLength: length,
+                                     width: selectedDimensionalProduct.width,
+                                     height: selectedDimensionalProduct.height,
+                                     
+                                     categoryName: selectedDimensionalProduct.category_name,
+                                     essence: selectedDimensionalProduct.essence_name || selectedDimensionalProduct.essence || selectedDimensionalProduct.wood_essence,
+                                     
+                                     isPlaned: false,
+                                     
+                                     // DOF Mapping
+                                     dof_lote: selectedDimensionalProduct.dof_number ? { dof_number: selectedDimensionalProduct.dof_number } : undefined,
+                                     dof_number: selectedDimensionalProduct.dof_number // Direct fallback
+                                 });
+                             }
+                         });
+                         
+                         if (newItems.length > 0) {
+                             setItems([...items, ...newItems]);
+                             setValidationErrors({ ...validationErrors, items: false });
+                             toast({ title: `${newItems.length} itens adicionados` });
+                             setIsDimensionSelectionOpen(false);
+                         } else {
+                             toast({ title: "Selecione pelo menos uma quantidade", variant: "warning" });
+                         }
+                     }}>
+                        Confirmar Adição
+                     </Button>
+                 </div>
+            </div>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

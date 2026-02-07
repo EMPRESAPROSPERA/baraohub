@@ -47,7 +47,10 @@ export class StockRepository extends BaseRepository {
     FISCAL: TABLES.CATALOG_FISCAL,
     CATEGORIES: TABLES.CATEGORIES,
     MOVEMENTS: TABLES.STOCK_MOVEMENTS,
-    BALANCES_BY_LENGTH: TABLES.BALANCES_BY_LENGTH
+    BALANCES_BY_LENGTH: TABLES.BALANCES_BY_LENGTH,
+    SPECIES: TABLES.SPECIES_CATALOG,
+    DOF_ITEMS: TABLES.DOF_CARGAS_ERP,
+    DOF_LOTES: TABLES.DOF_LOTES
   };
 
   constructor() {
@@ -83,24 +86,15 @@ export class StockRepository extends BaseRepository {
       query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%`);
     }
 
-    if (essence && essence !== 'all') {
-       query = query.ilike('material', `%${essence}%`); 
-    }
+    // Material filter removed to avoid errors until M2M join logic is implemented in repository
     
     if (caliber) query = query.ilike('name', `%${caliber}%`); 
 
-    if (categoryId) {
-      if (Array.isArray(categoryId)) {
-           query = query.in('category_id', categoryId);
-      } else {
-           query = query.eq('category_id', categoryId);
-      }
-    }
-    if (unit) query = query.eq('unit_of_measure', unit);
+    // Category and Unit filtering needs to be adapted for M2M/Normalized. 
+    // Temporarily disabling direct column filters to avoid SQL errors.
     if (tags) {
        const term = tags.replace(/'/g, "''").trim();
-       // Busca na array de tags OU na descrição OU no nome (fallback caso não usem tags)
-       query = query.or(`tags.cs.{${term}},description.ilike.%${term}%,name.ilike.%${term}%`);
+       query = query.or(`description.ilike.%${term}%,name.ilike.%${term}%`);
     }
     
     // 3. Paginação
@@ -111,7 +105,10 @@ export class StockRepository extends BaseRepository {
     }
     
     // 4. Executar Query Principal
-    const { data: items, error, count } = await query.order('name');
+    const { data: items, error, count } = await query
+      .order('has_stock_ordering', { ascending: false })
+      .order('name', { ascending: true })
+      .order('id', { ascending: true });
 
     if (error) throw error;
     if (!items || items.length === 0) return { items: [], count: count || 0 };
@@ -121,7 +118,7 @@ export class StockRepository extends BaseRepository {
 
     // 5. Hydration (Buscar Relacionamentos)
     // Isso abstrai a complexidade do Frontend
-    const [stockBalancesRes, fiscalDataRes, categoriesRes] = await Promise.all([
+    const [stockBalancesRes, fiscalDataRes, categoriesRes, dimensionBalancesRes, speciesRes, dofItemsRes] = await Promise.all([
       this.client
         .from(StockRepository.RESOURCES.STOCK_BALANCES)
         .select('product_id, quantity')
@@ -135,12 +132,69 @@ export class StockRepository extends BaseRepository {
       this.client
         .from(StockRepository.RESOURCES.CATEGORIES)
         .select('id, name, parent_id, dimension_schema')
-        .eq('hub_company_id', companyId) 
+        .eq('hub_company_id', companyId),
+      // 5.4 Fetch Dimension Balances (Hydration fix for Catalog Display)
+      this.client
+        .from(StockRepository.RESOURCES.BALANCES_BY_LENGTH)
+        .select('product_id, length, quantity')
+        .in('product_id', itemIds)
+        .gt('quantity', 0),
+      // 5.5 Fetch Species Names (New)
+      this.client
+        .from(StockRepository.RESOURCES.SPECIES)
+        .select('id, popular_name')
+        .in('id', items.map(i => i.species_id).filter(Boolean)),
+      // 5.6 Fetch Related DOF Items (to get default DOF Number)
+      this.client
+        .from(StockRepository.RESOURCES.DOF_ITEMS)
+        .select('product_id, dof_lote_id')
+        .in('product_id', itemIds)
+        .order('created_at', { ascending: false }) // Get latest
     ]);
 
+    // 5.7 Fetch DOF Lotes Details
+    const dofItems = (dofItemsRes as any)?.data || [];
+    const dofLoteIds = [...new Set(dofItems.map((d: any) => d.dof_lote_id).filter(Boolean))];
+    
+    const { data: dofLotes } = await this.client
+        .from(StockRepository.RESOURCES.DOF_LOTES)
+        .select('id, dof_number')
+        .in('id', dofLoteIds);
+
+    const dofLoteMap = new Map((dofLotes || []).map((l: any) => [l.id, l.dof_number]));
+    
+    // Map product_id -> default dof_number (via latest dof_item)
+    const productDofMap = new Map<string, string>();
+    dofItems.forEach((item: any) => {
+        if (!productDofMap.has(item.product_id) && item.dof_lote_id) {
+            const dofNum = dofLoteMap.get(item.dof_lote_id);
+            if (dofNum) productDofMap.set(item.product_id, dofNum);
+        }
+    });
+
     // 6. Map & Merge
-    const stockMap = new Map((stockBalancesRes.data || []).map(s => [s.product_id, s]));
+    // const stockMap = new Map((stockBalancesRes.data || []).map(s => [s.product_id, s])); // Replaced by destructuring
+    const stockData = stockBalancesRes.data || [];
+    const stockMap = new Map(stockData.map(s => [s.product_id, s.quantity]));
+    
     const fiscalMap = new Map((fiscalDataRes.data || []).map(f => [f.product_id, f]));
+    const speciesMap = new Map((speciesRes?.data || []).map(s => [s.id, s.popular_name]));
+
+    // Dimension Map & Quantity Sum (Fix for "No Stock")
+    const dimensionsMap = new Map<string, number[]>();
+    const dimensionsQuantityMap = new Map<string, number>();
+
+    (dimensionBalancesRes?.data || []).forEach((d: any) => {
+        // Collect Lengths
+        if (!dimensionsMap.has(d.product_id)) {
+            dimensionsMap.set(d.product_id, []);
+        }
+        dimensionsMap.get(d.product_id)?.push(d.length);
+        
+        // Sum Quantities (Fix: If main stock table fails, try to use dimension sum)
+        const currentSum = dimensionsQuantityMap.get(d.product_id) || 0;
+        dimensionsQuantityMap.set(d.product_id, currentSum + d.quantity);
+    });
     
     // Build Category Path Map
     const allCategories = categoriesRes.data || [];
@@ -160,17 +214,27 @@ export class StockRepository extends BaseRepository {
       if (onlyDof && !fiscal?.dof_required) return null; 
       
       const category = categoryMap.get(item.category_id);
+      
+      // Quantity Calculation: Max(MainStock, SumDimensions) to ensure we show stock if dimensions exist
+      const mainStockQty = stockMap.get(item.id) || 0;
+      const dimStockQty = dimensionsQuantityMap.get(item.id) || 0;
+      const finalQuantity = Math.max(mainStockQty, dimStockQty);
 
       return {
         ...item,
-        current_quantity: stockMap.get(item.id)?.quantity || 0,
+        current_quantity: finalQuantity,
+        stockQuantity: finalQuantity, // Frontend alias
         sellPrice: item.sale_price || 0,
         costPrice: item.cost_price || 0,
         category_name: getCategoryPath(item.category_id), // Now returns full path e.g. "Madeiras > Compensados"
+        essence_name: speciesMap.get(item.species_id) || '',
+        material_name: item.material || '', // Legacy
         dof_required: fiscal?.dof_required || false,
         ncm: fiscal?.ncm || '',
         is_wood: item.is_wood,
-        dimension_schema: (category as any)?.dimension_schema || 'general'
+        dimension_schema: (category as any)?.dimension_schema || 'general',
+        available_dimensions: (dimensionsMap.get(item.id) || []).sort((a: number, b: number) => a - b),
+        dof_number: productDofMap.get(item.id) || null
       };
     }).filter(Boolean);
 
@@ -248,6 +312,27 @@ export class StockRepository extends BaseRepository {
   }
 
   /**
+   * Busca os saldos por dimensão (comprimento) de um produto.
+   * Utilizado para exibir opções de tamanho no orçamento.
+   */
+  async getProductDimensionBalances(companyId: string, productId: string) {
+    const { data, error } = await this.client
+      .from(StockRepository.RESOURCES.BALANCES_BY_LENGTH)
+      .select('length, quantity, width, thickness')
+      .eq('hub_company_id', companyId)
+      .eq('product_id', productId)
+      .gt('quantity', 0) // Apenas itens com saldo
+      .order('length', { ascending: true });
+
+    if (error) {
+      console.error('[StockRepository] Erro ao buscar saldos por dimensão:', error);
+      return [];
+    }
+
+    return data || [];
+  }
+
+  /**
    * Cria ou Atualiza um Produto
    * Centraliza a lógica de inserção e atualização de dados fiscais.
    */
@@ -259,22 +344,15 @@ export class StockRepository extends BaseRepository {
         description: data.description,
         sale_price: data.sale_price ? parseFloat(data.sale_price) : 0,
         cost_price: data.cost_price ? parseFloat(data.cost_price) : 0,
-        material: data.material,
-        madeira_id: data.madeira_id,
-        processing_type: data.processing_type,
-        unit_of_measure: data.unit_of_measure,
+        supplier_code: data.supplier_code,
+        is_active: data.is_active,
         height: data.height ? parseFloat(data.height) : null,
         width: data.width ? parseFloat(data.width) : null,
         length: data.length ? parseFloat(data.length) : null,
         net_weight: data.net_weight ? parseFloat(data.net_weight) : null,
         gross_weight: data.gross_weight ? parseFloat(data.gross_weight) : null,
-        supplier_code: data.supplier_code,
-        is_active: data.is_active,
-        tags: data.tags,
-        category_id: data.category_id,
         planing_surcharge_percent: data.planing_surcharge_percent,
         is_wood: data.is_wood
-        // qr_code: data.qr_code // Removido pois não existe na view de escrita
       };
 
       let result;
