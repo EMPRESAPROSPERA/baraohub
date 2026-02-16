@@ -362,7 +362,7 @@ export const getPedidoTemplate = (): PDFTemplate => {
         type: "text",
         x: 15,
         y: 76,
-        content: "REFERENCIA:",
+        content: "REFERÊNCIA:",
         fontSize: 10,
         color: "#000000",
       },

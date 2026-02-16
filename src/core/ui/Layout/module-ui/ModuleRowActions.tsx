@@ -80,8 +80,8 @@ export function ModuleRowActions({ actions, className }: ModuleRowActionsProps) 
           isLocked && "opacity-100 pointer-events-auto translate-x-0 scale-100"
         )}>
           <div className="flex items-center gap-1 bg-background/95 backdrop-blur-sm border border-border/40 shadow-xl rounded-full p-1 pl-2">
-            {barActions.map((action) => (
-              <Tooltip key={action.id}>
+            {barActions.map((action, idx) => (
+              <Tooltip key={`${action.id}-${idx}`}>
                 <TooltipTrigger asChild>
                   <Button 
                     variant="ghost" 
@@ -93,6 +93,7 @@ export function ModuleRowActions({ actions, className }: ModuleRowActionsProps) 
                         : "text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                     onClick={(e) => {
+                        e.stopPropagation();
                         action.onClick(e);
                         setIsLocked(false);
                     }}

@@ -1,0 +1,66 @@
+version: '3.8'
+
+# ==============================================================================
+# STACK: PROSPERA NEXUS FRONTEND
+# ------------------------------------------------------------------------------
+# Descrição: Stack dedicado para o Frontend (React/Nginx).
+# Deploy: docker stack deploy -c stack-frontend.yaml prospera_nexus_front
+# ==============================================================================
+
+services:
+  prospera-nexus:
+    image: cazzula/prospera-uni-nexus:latest
+    hostname: "{{.Service.Name}}.{{.Task.Slot}}"
+    networks:
+      - network_swarm_public
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # SEGURANÇA (PADRÃO OURO):
+    # Não expomos a porta 80 do container para o host.
+    # Todo tráfego passa pelo Traefik (Portas 80/443 públicas).
+    
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:80 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      mode: replicated
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      restart_policy:
+        condition: on-failure
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=network_swarm_public"
+        
+        # Router HTTPS (Frontend)
+        # PARA TESTE: Troque Host(`nexus.chatprospero.com.br`) por Host(`nexus-test.chatprospero.com.br`)
+        - "traefik.http.routers.prospera_nexus_secure.rule=Host(`nexus.chatprospero.com.br`)"
+        - "traefik.http.routers.prospera_nexus_secure.entrypoints=websecure"
+        - "traefik.http.routers.prospera_nexus_secure.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.prospera_nexus_secure.service=prospera_nexus_svc"
+        
+        # Router HTTP -> HTTPS
+        # PARA TESTE: Troque Host(`nexus.chatprospero.com.br`) por Host(`nexus-test.chatprospero.com.br`)
+        - "traefik.http.routers.prospera_nexus_http.rule=Host(`nexus.chatprospero.com.br`)"
+        - "traefik.http.routers.prospera_nexus_http.entrypoints=web"
+        - "traefik.http.routers.prospera_nexus_http.middlewares=prospera_nexus_redirect"
+        - "traefik.http.middlewares.prospera_nexus_redirect.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.prospera_nexus_redirect.redirectscheme.permanent=true"
+        
+        # Service
+        - "traefik.http.services.prospera_nexus_svc.loadbalancer.server.port=80"
+
+networks:
+  network_swarm_public:
+    external: true
+    name: network_swarm_public

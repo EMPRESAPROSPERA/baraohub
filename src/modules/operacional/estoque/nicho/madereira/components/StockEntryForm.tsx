@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from "@/core/utils/supabase-tables";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -11,6 +9,8 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { format } from 'date-fns';
 import { Plus, Trash2 } from 'lucide-react';
 import { stockRepository } from '../repositories/StockRepository';
+import { useCatalogItems } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems';
+import { useStock } from '../hooks/useStock';
 
 interface StockEntryItem {
   id: string; // Temp ID for UI
@@ -27,6 +27,8 @@ interface StockEntryFormProps {
 export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { useCreateMovement } = useStock(companyId);
+  const createMovementMutation = useCreateMovement();
 
   
   // Header Info
@@ -44,21 +46,9 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
     { id: '1', length: 0, quantity: 0, unit_price: 0 }
   ]);
 
-  // Buscar produtos da empresa
-  const { data: products = [], isLoading: isLoadingProducts } = useQuery({
-    queryKey: ['products-for-entry', companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLES.CATALOG_ITEMS)
-        .select('id, name, sku, stock_quantity, unit_of_measure')
-        .eq('hub_company_id', companyId)
-        .order('name');
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!companyId,
-  });
+  // Buscar produtos da empresa usando o novo hook do backend
+  const { data: catalogData, isLoading: isLoadingProducts } = useCatalogItems(companyId, { pageSize: 1000 });
+  const products = catalogData?.items || [];
 
   // Calcular total
   // Calcular total geral
@@ -66,24 +56,19 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
 
   // Mutation para criar entrada
-  const createEntryMutation = useMutation({
-    mutationFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error('Usuário não autenticado');
-
-      // Loop through items and create entry for each
+  const registerEntry = async () => {
+    try {
+      // Loop through items and create entry for each using the backend mutation
       const promises = items.map(async (item) => {
           if (item.quantity <= 0) return;
 
-          await stockRepository.createMovement(companyId, user.user!.id, {
+          return createMovementMutation.mutateAsync({
              product_id: formData.product_id,
              movement_type: 'entrada',
              quantity: item.quantity,
-             length: item.length, // Send length 
+             length: item.length,
              unit_price: item.unit_price,
              total_amount: item.quantity * item.unit_price,
-             
-             // Metadata
              reason: formData.reason || 'Entrada de estoque',
              order_reference: formData.order_reference,
              cost_center: formData.cost_center,
@@ -93,10 +78,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       });
 
       await Promise.all(promises);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
+      
       toast({
         title: '✓ Entrada registrada com sucesso',
         description: 'O estoque do produto foi atualizado automaticamente',
@@ -114,15 +96,14 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       setItems([{ id: '1', length: 0, quantity: 0, unit_price: 0 }]);
 
       onSuccess?.();
-    },
-    onError: (error: any) => {
+    } catch (error: any) {
       toast({
         title: 'Erro ao registrar entrada',
-        description: error.message,
+        description: error.message || 'Erro desconhecido ao processar entrada',
         variant: 'destructive',
       });
-    },
-  });
+    }
+  };
 
   const selectedProduct = products.find(p => p.id === formData.product_id);
 
@@ -139,7 +120,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       return;
     }
 
-    createEntryMutation.mutate();
+    registerEntry();
   };
 
   const addItem = () => {
@@ -309,9 +290,9 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
             <Button
               type="submit"
               className="flex-1"
-              disabled={createEntryMutation.isPending || isLoadingProducts}
+              disabled={createMovementMutation.isPending || isLoadingProducts}
             >
-              {createEntryMutation.isPending ? 'Registrando...' : 'Registrar Entrada'}
+              {createMovementMutation.isPending ? 'Registrando...' : 'Registrar Entrada'}
             </Button>
           </div>
         </form>

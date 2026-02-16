@@ -1,7 +1,5 @@
-import { useState, useEffect } from "react";
+import { useStock } from "../hooks/useStock";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { useToast } from "@/core/ui/hooks/useToast";
-import { stockRepository } from "../repositories/StockRepository";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Ruler, Package } from "lucide-react";
 
@@ -10,35 +8,11 @@ interface StockLengthDetailsProps {
   companyId: string;
 }
 
-interface LengthBalance {
-  length: number;
-  quantity: number;
-  total_value: number;
-}
-
 export const StockLengthDetails = ({ productId, companyId }: StockLengthDetailsProps) => {
-  const [data, setData] = useState<LengthBalance[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { useBalancesByProduct } = useStock(companyId);
+  const { data = [], isLoading } = useBalancesByProduct(productId);
 
-  useEffect(() => {
-    if (productId && companyId) {
-      loadData();
-    }
-  }, [productId, companyId]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const balances = await stockRepository.getBalancesByLength(companyId, productId);
-      setData(balances);
-    } catch (error) {
-      console.error('Error loading balances:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) return <div className="p-4 text-xs text-muted-foreground">Carregando detalhes...</div>;
+  if (isLoading) return <div className="p-4 text-xs text-muted-foreground">Carregando detalhes...</div>;
 
   if (data.length === 0) {
     return (

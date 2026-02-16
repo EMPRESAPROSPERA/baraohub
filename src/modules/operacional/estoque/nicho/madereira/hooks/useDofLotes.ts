@@ -73,14 +73,10 @@ export function useDofLotes(filters?: DofLoteFilters) {
         query = query.eq('status', filters.status);
       }
       // Filtro por wood_species através do join com mod_estoque_especies_catalogo
-      if (filters?.wood_species) {
-        // Filtrar pela coluna popular_name da tabela de espécies
-        // Nota: Supabase não suporta filtros diretos em joins, então precisamos
-        // filtrar após o fetch ou usar uma subquery
-        // Por enquanto, vamos filtrar após o mapeamento
-      }
-      // product_id foi removido de mod_erp_stock_dof_lotes
-      // A relação com produtos é feita através de mod_erp_stock_dof_cargas
+      // if (filters?.wood_species) {
+      //   // REMOVED: Filtragem por texto (popular_name) depreciada em favor de IDs.
+      //   // Se for necessário filtrar por espécie, usar species_id no futuro.
+      // }relação com produtos é feita através de mod_erp_stock_dof_cargas
       if (filters?.supplier_id) {
         query = query.eq('supplier_id', filters.supplier_id);
       }
@@ -182,8 +178,8 @@ export function useDofLotes(filters?: DofLoteFilters) {
         'postgres_changes',
         {
           event: '*', // INSERT, UPDATE, DELETE
-          schema: 'public',
-          table: 'mod_erp_stock_dof_lotes', // Realtime listens to physical table
+          schema: 'mod_stock',
+          table: 'dof_lotes', // Realtime listens to physical table
           filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
@@ -422,6 +418,32 @@ export function useBlockDofLote() {
     onError: (error) => {
       console.error('Erro ao bloquear lote DOF:', error);
       toast.error('Erro ao bloquear lote DOF');
+    },
+  });
+}
+
+export function useUnlockDofLote() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase
+        .from(TABLES.DOF_LOTES)
+        .update({ status: 'ativo' })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+      toast.success('Lote DOF desbloqueado');
+    },
+    onError: (error) => {
+      console.error('Erro ao desbloquear lote DOF:', error);
+      toast.error('Erro ao desbloquear lote DOF');
     },
   });
 }

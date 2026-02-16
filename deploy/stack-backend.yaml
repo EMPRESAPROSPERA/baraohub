@@ -1,0 +1,84 @@
+version: '3.8'
+
+# ==============================================================================
+# STACK: PROSPERA NEXUS BACKEND
+# ------------------------------------------------------------------------------
+# Descrição: Stack dedicado para o Backend API (NestJS).
+# Deploy: docker stack deploy -c stack-backend.yaml prospera_nexus_back
+# ==============================================================================
+
+services:
+  prospera-nexus-api:
+    image: cazzula/prospera-uni-nexus-api:latest
+    hostname: "{{.Service.Name}}.{{.Task.Slot}}"
+    networks:
+      - network_swarm_public
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # SEGURANÇA (PADRÃO OURO):
+    # NUNCA exponha a porta 3000 diretamente ("ports: - 3000:3000").
+    # Deixe o Traefik cuidar do roteamento via rede privada do Docker.
+    # O Firewall do servidor só precisa liberar as portas 80 e 443 (do Traefik).
+    
+    environment:
+      # Variáveis de Ambiente Críticas (PREENCHER NO PORTAINER)
+      - DATABASE_URL=${DATABASE_URL}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_KEY=${SUPABASE_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      # CORS: Para aceitar Teste e Produção ao mesmo tempo, separe por vírgula:
+      # Exemplo: https://nexus.chatprospero.com.br,https://nexus-test.chatprospero.com.br
+      - FRONTEND_URL=https://nexus.chatprospero.com.br
+      - PORT=3000
+      # Integrações
+      - EVOLUTION_API_URL=${EVOLUTION_API_URL}
+      - EVOLUTION_API_KEY=${EVOLUTION_API_KEY}
+      - CHATWOOT_API_URL=${CHATWOOT_API_URL}
+      - CHATWOOT_API_KEY=${CHATWOOT_API_KEY}
+    deploy:
+      mode: replicated
+      replicas: 1
+      # Restrição: Rodar APENAS no nó Manager
+      placement:
+        constraints:
+          - node.role == manager
+      update_config:
+        parallelism: 1
+        order: start-first
+      restart_policy:
+        condition: on-failure
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=network_swarm_public"
+        
+        # Router HTTPS (API)
+        # PARA TESTE: Troque Host(`nexus-api.chatprospero.com.br`) por Host(`nexus-api-test.chatprospero.com.br`)
+        - "traefik.http.routers.prospera_nexus_api_secure.rule=Host(`nexus-api.chatprospero.com.br`)"
+        - "traefik.http.routers.prospera_nexus_api_secure.entrypoints=websecure"
+        - "traefik.http.routers.prospera_nexus_api_secure.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.prospera_nexus_api_secure.service=prospera_nexus_api_svc"
+        
+        # Router HTTP -> HTTPS
+        # PARA TESTE: Troque Host(`nexus-api.chatprospero.com.br`) por Host(`nexus-api-test.chatprospero.com.br`)
+        - "traefik.http.routers.prospera_nexus_api_http.rule=Host(`nexus-api.chatprospero.com.br`)"
+        - "traefik.http.routers.prospera_nexus_api_http.entrypoints=web"
+        - "traefik.http.routers.prospera_nexus_api_http.middlewares=prospera_nexus_redirect"
+        
+        # CORS Setup
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolallowmethods=GET,OPTIONS,PUT,POST,DELETE,PATCH"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolallowheaders=*"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolalloworiginlist=https://nexus.chatprospero.com.br"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolmaxage=100"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.addvaryheader=true"
+        
+        # Service
+        - "traefik.http.services.prospera_nexus_api_svc.loadbalancer.server.port=3000"
+
+networks:
+  network_swarm_public:
+    external: true
+    name: network_swarm_public

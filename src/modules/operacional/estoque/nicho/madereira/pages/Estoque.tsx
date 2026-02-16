@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { 
-  Plus, Boxes, LayoutDashboard, ClipboardList, TreePine, X, Package, BookOpen
+  Package, LayoutDashboard, Boxes, ClipboardList, BookOpen, TreePine, 
+  ArrowLeft, Plus, History, ArrowDownToLine, ArrowUpFromLine, FileText, PackageCheck, Lock,
+  PanelLeftClose, PanelLeftOpen
 } from "lucide-react";
 
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -11,196 +12,257 @@ import {
   ModuleContainer, 
   ModuleHeader, 
   ModuleTabList, 
-  ModuleTabTrigger, 
-  ModuleSecondaryHeader, 
-  ModuleSecondaryTabTrigger,
-  ModuleTabsContent,
-  ModuleTableProvider
+  ModuleTabTrigger,
+  ModuleTableProvider,
+  ModuleDataToolbar
 } from "@/core/ui/Layout/module-ui";
+import { Button } from "@/core/ui/library/button";
+import { Tabs } from "@/core/ui/library/tabs";
+import { cn } from "@/core/ui/utils";
 
+import { registerMadereiraModule } from "@/modules/comercial/vendas/nicho/madereira/registerModule";
+
+// Components
 import { StockDashboard } from "../components/StockDashboard";
+import { DofLotesPage } from "../components/dof/DofLotesPage";
 import { StockEntryPage } from "../components/StockEntryPage";
 import { StockExitPage } from "../components/StockExitPage";
 import { StockMovementsPage } from "../components/StockMovementsPage";
-
-import { DofLotesPage } from "../components/dof/DofLotesPage";
+import { InventoryPage } from "../components/InventoryPage";
 import { CreateDofLoteDialogRefactored } from "../components/dof/CreateDofLoteDialogRefactored";
-import { CreateStockEntryDialog } from "../components/CreateStockEntryDialog";
-import { CreateStockExitDialog } from "../components/CreateStockExitDialog";
-import { stockRepository } from "../repositories/StockRepository";
-
-import { Button } from "@/core/ui/library/button";
-import { Tabs, TabsContent } from "@/core/ui/library/tabs";
 
 const Estoque = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { data: companyData } = useCompanyScope();
-  
-  const [currentMainTab, setCurrentMainTab] = useState('estoque');
-  const [currentStockTab, setCurrentStockTab] = useState('dof');
-  const [isEntryFormOpen, setIsEntryFormOpen] = useState(false);
-  const [isExitFormOpen, setIsExitFormOpen] = useState(false);
-  const [dofDialogOpen, setDofDialogOpen] = useState(false);
+    const navigate = useNavigate();
+    const location = useLocation();
+    const { data: companyData, isRealSuperAdmin } = useCompanyScope();
+    const effectiveCompanyId = companyData?.companyId || '';
 
-  const effectiveCompanyId = companyData.companyId;
+    // Ensure Module is Registered (keeping consumption model)
+    useEffect(() => {
+        registerMadereiraModule();
+    }, []);
 
-  // Sync Tab with URL Path
-  useEffect(() => {
-    const path = location.pathname;
-    if (path.includes('/dashboard')) setCurrentMainTab('dashboard');
-    else if (path.includes('/inventario')) setCurrentMainTab('inventario');
-    else setCurrentMainTab('estoque');
+    const [activeSection, setActiveSection] = useState('dashboard');
+    const [isNewDofOpen, setIsNewDofOpen] = useState(false);
+    const [currentModuleTab, setCurrentModuleTab] = useState('estoque');
+    const [isCollapsed, setIsCollapsed] = useState(false);
 
-    if (path.includes('/dof')) setCurrentStockTab('dof');
-    else if (path.includes('/entrada')) setCurrentStockTab('entrada');
-    else if (path.includes('/saida')) setCurrentStockTab('saida');
-    else if (path.includes('/movimentacoes')) setCurrentStockTab('movimentacoes');
-  }, [location.pathname]);
+    // Sync Path with Active Section
+    useEffect(() => {
+        const path = location.pathname;
+        setCurrentModuleTab('estoque');
 
-  // Dashboard Stats
-  const { data: dashboardStats, isLoading } = useQuery({
-    queryKey: ['stock-dashboard-stats', effectiveCompanyId],
-    queryFn: async () => {
-        if (!effectiveCompanyId) return null;
-        return await stockRepository.getDashboardStats(effectiveCompanyId);
-    },
-    enabled: !!effectiveCompanyId
-  });
+        if (path.includes('/dashboard')) setActiveSection('dashboard');
+        else if (path.includes('/inventario')) setActiveSection('inventario');
+        else if (path.includes('/dof') || path.includes('/lotes')) setActiveSection('dof');
+        else if (path.includes('/entrada')) setActiveSection('entrada');
+        else if (path.includes('/saida')) setActiveSection('saida');
+        else if (path.includes('/movimentacoes') || path.includes('/historico')) setActiveSection('movimentacoes');
+        else setActiveSection('dashboard'); // Default
+        
+    }, [location.pathname]);
 
-  return (
-    <ModuleTableProvider>
-      <ModularLayout>
-      <ModuleContainer>
-        <Tabs value={currentMainTab} className="flex flex-col flex-1 min-h-0 w-full">
-          <ModuleHeader
-            title="Gestão de Produtos"
-            subtitle="Catálogo, Estoque e Movimentações"
-            icon={Package}
-            backLink="/home"
-          >
-            <ModuleTabList>
-              <ModuleTabTrigger value="catalogo" onClick={() => navigate('/produtos/catalogo')} icon={BookOpen}>
-                Catálogo
-              </ModuleTabTrigger>
-              <ModuleTabTrigger value="dashboard" onClick={() => navigate('/produtos/estoque/dashboard')} icon={LayoutDashboard}>
-                Estoque
-              </ModuleTabTrigger>
-              <ModuleTabTrigger value="estoque" onClick={() => navigate('/produtos/estoque/dof')} icon={Boxes}>
-                Movimentações
-              </ModuleTabTrigger>
-              <ModuleTabTrigger value="inventario" onClick={() => navigate('/produtos/estoque/inventario')} icon={ClipboardList}>
-                Inventário
-              </ModuleTabTrigger>
-            </ModuleTabList>
-          </ModuleHeader>
+    const sidebarGroups = [
+        {
+            title: "Visão Geral",
+            items: [
+                { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/produtos/estoque/dashboard' }
+            ]
+        },
+        {
+            title: "Fiscal & Lotes",
+            items: [
+                { id: 'dof', label: 'DOF / Lotes', icon: FileText, path: '/produtos/estoque/dof' }
+            ]
+        },
+        {
+            title: "Movimentações",
+            items: [
+                { id: 'entrada', label: 'Entrada', icon: ArrowDownToLine, path: '/produtos/estoque/entrada' },
+                { id: 'saida', label: 'Saída', icon: ArrowUpFromLine, path: '/produtos/estoque/saida' },
+                { id: 'movimentacoes', label: 'Histórico', icon: History, path: '/produtos/estoque/movimentacoes' }
+            ]
+        },
+        {
+            title: "Gestão",
+            items: [
+                { id: 'inventario', label: 'Inventário', icon: ClipboardList, path: '/produtos/estoque/inventario' }
+            ]
+        }
+    ];
 
-          <TabsContent value="dashboard" className="flex-1 space-y-4 data-[state=inactive]:hidden mt-0 overflow-y-auto w-full">
-            <StockDashboard
-              isLoading={isLoading}
-              totalProducts={dashboardStats?.totalProducts || 0}
-              productsCount={dashboardStats?.totalProducts || 0}
-              totalCostValue={dashboardStats?.totalCost || 0}
-              totalSellValue={dashboardStats?.totalSell || 0}
-              criticalProductsCount={dashboardStats?.criticalProducts || 0}
-              movementsCount={0}
-              showEssenceDashboard={true}
-              cubicMeterData={[]} // Simplified for now
-              formatCurrency={(v) => `R$ ${v.toFixed(2)}`}
-              companyId={effectiveCompanyId || ''}
-            />
-          </TabsContent>
+    return (
+        <ModuleTableProvider>
+            <ModularLayout>
+                <ModuleContainer>
+                    <Tabs value={currentModuleTab} className="w-full flex flex-col h-full">
+                        <ModuleHeader
+                            title="Gestão de Produtos"
+                            subtitle="Catálogo, Estoque e Movimentações"
+                            icon={Package}
+                            backLink="/home"
+                            sidebarWidth={isCollapsed ? 70 : undefined}
+                            className="border-b-0"
+                        >
+                            <ModuleTabList>
+                                <ModuleTabTrigger value="catalogo" onClick={() => navigate('/produtos/catalogo')} icon={BookOpen}>
+                                    Catálogo
+                                </ModuleTabTrigger>
+                                <ModuleTabTrigger value="estoque" icon={PackageCheck}>
+                                    Estoque
+                                </ModuleTabTrigger>
+                            </ModuleTabList>
+                        </ModuleHeader>
 
-          <TabsContent value="estoque" className="flex-1 min-h-0 flex flex-col mt-0 p-0 w-full">
-            <Tabs value={currentStockTab} className="flex flex-col h-full w-full">
-              <ModuleSecondaryHeader
-                action={
-                  <div className="flex gap-2">
-                    {currentStockTab === 'dof' && (
-                      <Button
-                        onClick={() => setDofDialogOpen(true)}
-                        className="h-8 px-4 font-bold text-[11px] uppercase bg-blue-600 hover:bg-blue-700 text-white gap-2"
-                      >
-                        <Plus className="h-3 w-3" /> Novo DOF
-                      </Button>
-                    )}
-                    {currentStockTab === 'entrada' && (
-                      <Button
-                        onClick={() => setIsEntryFormOpen(true)}
-                        className="h-8 px-4 font-bold text-[11px] uppercase bg-green-600 hover:bg-green-700 text-white gap-2"
-                      >
-                        <Plus className="h-3 w-3" /> Nova Entrada
-                      </Button>
-                    )}
-                    {currentStockTab === 'saida' && (
-                      <Button
-                        onClick={() => setIsExitFormOpen(true)}
-                        className="h-8 px-4 font-bold text-[11px] uppercase bg-red-600 hover:bg-red-700 text-white gap-2"
-                      >
-                        <Plus className="h-3 w-3" /> Nova Saída
-                      </Button>
-                    )}
-                  </div>
-                }
-              >
-                <ModuleSecondaryTabTrigger value="dof" onClick={() => navigate('/produtos/estoque/dof')}>DOF / Lotes</ModuleSecondaryTabTrigger>
-                <ModuleSecondaryTabTrigger value="entrada" onClick={() => navigate('/produtos/estoque/entrada')}>Entrada</ModuleSecondaryTabTrigger>
-                <ModuleSecondaryTabTrigger value="saida" onClick={() => navigate('/produtos/estoque/saida')}>Saída</ModuleSecondaryTabTrigger>
-                <ModuleSecondaryTabTrigger value="movimentacoes" onClick={() => navigate('/produtos/estoque/movimentacoes')}>Histórico</ModuleSecondaryTabTrigger>
-              </ModuleSecondaryHeader>
+                        <div className="flex-1 flex min-h-0 relative overflow-hidden bg-background/50">
+                             {/* --- SIDEBAR --- */}
+                            <aside 
+                                className={cn(
+                                    "border-r border-border/40 bg-muted/10 flex flex-col transition-all duration-300 ease-in-out relative group/sidebar",
+                                    isCollapsed ? "w-[70px]" : "w-64"
+                                )}
+                            >
+                                {/* Primary Action Area */}
+                                <div className={cn(
+                                    "p-4 border-b border-border/40 transition-all duration-300",
+                                    isCollapsed ? "flex justify-center" : "px-4 py-6"
+                                )}>
+                                    <Button
+                                        onClick={() => setIsNewDofOpen(true)}
+                                        className={cn(
+                                            "font-bold uppercase tracking-wide bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]",
+                                            isCollapsed 
+                                                ? "h-10 w-10 rounded-full p-0 flex items-center justify-center" 
+                                                : "h-9 w-full px-4 text-[11px] rounded-xl gap-2"
+                                        )}
+                                        title={isCollapsed ? "Novo DOF" : undefined}
+                                    >
+                                        <Plus className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-3.5 w-3.5")} />
+                                        {!isCollapsed && <span>Novo DOF</span>}
+                                    </Button>
+                                </div>
 
-              <ModuleTabsContent value="dof">
-                 <DofLotesPage onOpenDofDialog={() => setDofDialogOpen(true)} />
-              </ModuleTabsContent>
-              
-              <ModuleTabsContent value="entrada">
-                  <StockEntryPage 
-                    companyId={effectiveCompanyId || ''} 
-                  />
-              </ModuleTabsContent>
+                                <div className="flex-1 overflow-y-auto py-6 px-3 flex flex-col gap-6 scrollbar-thin scrollbar-thumb-primary/10 hover:scrollbar-thumb-primary/30">
+                                    {sidebarGroups.map((group) => (
+                                        group.items.length > 0 && (
+                                        <div key={group.title} className="flex flex-col gap-2">
+                                            <h4 className={cn(
+                                                "text-[10px] font-bold text-muted-foreground/70 uppercase tracking-wider flex items-center h-6 transition-all duration-300",
+                                                isCollapsed ? "justify-center px-0" : "justify-between px-3"
+                                            )}>
+                                                {isCollapsed ? (
+                                                    <span className="w-4 h-0.5 bg-muted-foreground/20 rounded-full" />
+                                                ) : (
+                                                    group.title
+                                                )}
+                                            </h4>
+                                            <div className="flex flex-col gap-1">
+                                                {group.items.map((item) => {
+                                                    const isActive = activeSection === item.id;
+                                                    const Icon = item.icon;
+                                                    return (
+                                                        <button
+                                                            key={item.id}
+                                                            onClick={() => navigate(item.path)}
+                                                            title={isCollapsed ? item.label : undefined}
+                                                            className={cn(
+                                                                "flex items-center gap-3 py-2 text-sm font-medium rounded-xl transition-all duration-200 group relative outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
+                                                                isCollapsed ? "justify-center px-2" : "px-3",
+                                                                isActive 
+                                                                    ? "bg-primary/10 text-primary shadow-sm" 
+                                                                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                                                            )}
+                                                        >
+                                                            <Icon className={cn(
+                                                                "shrink-0 transition-all duration-200", 
+                                                                isActive ? "text-primary fill-primary/20" : "text-muted-foreground/70",
+                                                                isCollapsed ? "h-5 w-5" : "h-4 w-4"
+                                                            )} />
+                                                            
+                                                            {!isCollapsed && (
+                                                                <span className="truncate">{item.label}</span>
+                                                            )}
+                                                            
+                                                            {isActive && (
+                                                                <div className={cn(
+                                                                    "absolute left-0 bg-primary rounded-r-full transition-all duration-300",
+                                                                    isCollapsed ? "h-8 w-1 -left-3" : "h-6 w-1 -left-[1px]"
+                                                                )} />
+                                                            )}
+                                                        </button>
+                                                    )
+                                                })}
+                                            </div>
+                                        </div>
+                                        )
+                                    ))}
+                                </div>
 
-              <ModuleTabsContent value="saida">
-                  <StockExitPage 
-                    companyId={effectiveCompanyId || ''} 
-                  />
-              </ModuleTabsContent>
+                                {/* Toggle Button */}
+                                <div className="p-3 border-t border-border/40 bg-background/30 backdrop-blur-sm">
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setIsCollapsed(!isCollapsed)}
+                                        className={cn(
+                                            "w-full flex items-center gap-2 text-muted-foreground hover:text-foreground transition-all duration-300",
+                                            isCollapsed ? "justify-center px-0 h-9 rounded-xl" : "justify-start px-3"
+                                        )}
+                                    >
+                                        {isCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                                        {!isCollapsed && <span className="text-xs uppercase font-bold tracking-wider">Recolher Menu</span>}
+                                    </Button>
+                                </div>
+                            </aside>
 
-              <ModuleTabsContent value="movimentacoes">
-                  <StockMovementsPage companyId={effectiveCompanyId || ''} />
-              </ModuleTabsContent>
-            </Tabs>
-          </TabsContent>
-
-          <TabsContent value="inventario" className="flex-1 overflow-y-auto">
-             <div className="flex flex-col items-center justify-center h-full p-8 text-center text-muted-foreground">
-                <ClipboardList className="h-12 w-12 mb-4 opacity-20" />
-                <h3 className="text-lg font-medium text-foreground">Inventário</h3>
-                <p>O sistema de inventário está sendo otimizado para o novo formato modular.</p>
-             </div>
-          </TabsContent>
-        </Tabs>
-
-        <CreateDofLoteDialogRefactored 
-          open={dofDialogOpen} 
-          onOpenChange={setDofDialogOpen}
-          companyId={effectiveCompanyId || ''}
-        />
-
-        <CreateStockEntryDialog
-          open={isEntryFormOpen}
-          onOpenChange={setIsEntryFormOpen}
-          companyId={effectiveCompanyId || ''}
-        />
-
-        <CreateStockExitDialog
-          open={isExitFormOpen}
-          onOpenChange={setIsExitFormOpen}
-          companyId={effectiveCompanyId || ''}
-        />
-      </ModuleContainer>
-      </ModularLayout>
-    </ModuleTableProvider>
-  );
+                            {/* --- MAIN CONTENT AREA --- */}
+                            <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
+                                
+                                <div className="flex-1 overflow-hidden relative flex flex-col p-0">
+                                    {activeSection === 'dashboard' && (
+                                         <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
+                                            <StockDashboard companyId={effectiveCompanyId} />
+                                         </div>
+                                    )}
+                                    {activeSection === 'dof' && (
+                                        <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
+                                            <DofLotesPage />
+                                        </div>
+                                    )}
+                                    {activeSection === 'entrada' && (
+                                        <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
+                                            <StockEntryPage companyId={effectiveCompanyId} />
+                                        </div>
+                                    )}
+                                    {activeSection === 'saida' && (
+                                        <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
+                                            <StockExitPage companyId={effectiveCompanyId} />
+                                        </div>
+                                    )}
+                                    {activeSection === 'movimentacoes' && (
+                                        <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
+                                            <StockMovementsPage companyId={effectiveCompanyId} />
+                                        </div>
+                                    )}
+                                    {activeSection === 'inventario' && (
+                                        <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
+                                            <InventoryPage companyId={effectiveCompanyId} />
+                                        </div>
+                                    )}
+                                </div>
+                            </main>
+                        </div>
+                    </Tabs>
+                    
+                    <CreateDofLoteDialogRefactored 
+                        open={isNewDofOpen} 
+                        onOpenChange={setIsNewDofOpen} 
+                        companyId={effectiveCompanyId} 
+                    />
+                </ModuleContainer>
+            </ModularLayout>
+        </ModuleTableProvider>
+    );
 };
 
 export default Estoque;

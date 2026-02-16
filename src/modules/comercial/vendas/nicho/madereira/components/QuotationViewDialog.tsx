@@ -51,7 +51,7 @@ interface QuotationViewDialogProps {
     customer_address?: string;
     customer_document?: string;
     status: string;
-    quote_items: QuoteItem[];
+    quote_items?: QuoteItem[];
     total: number;
     payment_terms?: string;
     notes?: string;

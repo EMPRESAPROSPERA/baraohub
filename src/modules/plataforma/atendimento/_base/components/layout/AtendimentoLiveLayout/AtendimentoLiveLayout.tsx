@@ -18,12 +18,10 @@ import React from 'react';
 import { TransferConversationModal } from '@/modules/plataforma/atendimento/_base/components/modals/TransferConversationModal';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 
-import {
-  MediaModal,
-  useLiveConversation,
-} from '../../../whatsapp-live';
-import { useChats, useChatsBackgroundPersist } from '../../../whatsapp-live/hooks/useChats';
-import { usePrefetchLiveConversations } from '../../../whatsapp-live/hooks/usePrefetch';
+// CHATWOOT MIGRATION HOOKS
+import { useChatsChatwoot as useChats } from '../../../hooks/useChatsChatwoot';
+// import { useChats, useChatsBackgroundPersist } from '../../../whatsapp-live/hooks/useChats';
+// import { usePrefetchLiveConversations } from '../../../whatsapp-live/hooks/usePrefetch';
 
 import { useActiveInstance } from '@/integrations/evolution/contexts/ActiveInstanceContext';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
@@ -45,6 +43,14 @@ import { useLeadActions } from './hooks/useLeadActions';
 
 // CSS Module
 import styles from './AtendimentoLiveLayout.module.css';
+
+// CHATWOOT MIGRATION HOOKS
+import { MediaModal } from '../../../whatsapp-live';
+import { useLiveConversationChatwoot as useLiveConversation } from '../../../hooks/useLiveConversationChatwoot';
+// import {
+//   MediaModal,
+//   useLiveConversation,
+// } from '../../../whatsapp-live';
 
 export interface AtendimentoLiveLayoutProps {
   allConversations: ChatConversation[];
@@ -95,15 +101,15 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
 
   const { activeInstance } = useActiveInstance();
 
-  // Persistência incremental e prefetch
-  const { chats } = useChats(activeInstance?.instance_name || '', { upsertInline: false });
-  useChatsBackgroundPersist(activeInstance?.instance_name || '', chats);
-  usePrefetchLiveConversations(activeInstance?.instance_name || '', chats, {
+  // Persistência incremental e prefetch (DESATIVADO PARA MIGRACAO SAAS)
+  const { chats } = useChats(); 
+  // useChatsBackgroundPersist(activeInstance?.instance_name || '', chats);
+  /* usePrefetchLiveConversations(activeInstance?.instance_name || '', chats, {
     topN: 3,
     concurrency: 1,
     includeUnreadFirst: true,
     delayBetween: 2000,
-  });
+  }); */
 
   // ===== HOOKS DE LEAD =====
   const { leadConversation, refreshSelectedLead } = useLeadConversation(liveSelection, allConversations);
@@ -277,5 +283,3 @@ export const AtendimentoLiveLayout: React.FC<AtendimentoLiveLayoutProps> = ({
     </div>
   );
 };
-
-

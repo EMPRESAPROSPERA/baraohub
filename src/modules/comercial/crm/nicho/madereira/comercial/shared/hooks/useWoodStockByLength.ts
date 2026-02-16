@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from "@/core/utils/supabase-tables";
+import { api } from '@/services/api';
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 
 export interface StockByLength {
@@ -12,9 +11,11 @@ export const useWoodStockByLength = (productId: string, companyId: string) => {
   return useQuery({
     queryKey: ['wood-stock-by-length', productId, companyId],
     queryFn: async () => {
-      const data = await stockRepository.getBalancesByLength(companyId, productId);
+      const response = await api.get(`/stock/balances/${productId}`, {
+        params: { companyId }
+      });
       
-      return data.map(d => ({
+      return response.data.map((d: any) => ({
         length: parseFloat(d.length.toString()),
         quantity: d.quantity
       })) as StockByLength[];

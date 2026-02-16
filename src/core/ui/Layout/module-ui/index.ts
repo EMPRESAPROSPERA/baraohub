@@ -8,3 +8,5 @@ export * from './ModuleColumnSettings';
 export * from './ModuleTableContext';
 export * from './ModuleRowActions';
 export * from './ModuleDataTable';
+export * from './MasterDetailPanel';
+export * from './PanelHeader';

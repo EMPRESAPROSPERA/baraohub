@@ -11,6 +11,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
+import { Checkbox } from "@/core/ui/library/checkbox";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
@@ -18,13 +19,17 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings, Check, ChevronsUpDown } from "lucide-react";
+import { Plus, Upload, X, Download, QrCode as QrCodeIcon, Settings, Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useWoodCalibers } from "../hooks/useWoodCalibers";
 import { CategoryManager } from "./CategoryManager";
 import { WoodStockByLengthTable } from "./WoodStockByLengthTable";
+import { ProductVariationsManager } from "./ProductVariationsManager";
 import { cn } from "@/core/ui/utils";
+import { ProductPricingSection } from "./shared/ProductPricingSection";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { WallSection, WallFooter } from "@/core/ui/Layout/WallFormLayout";
 
 interface ProductFormProps {
   isOpen: boolean;
@@ -74,6 +79,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     woodEssence: "", // Mantido para compatibilidade (legado)
     woodCaliber: "",
     wood_length: "",
+    width_cm: "", // NEW: Largura em cm
+    thickness_cm: "", // NEW: Espessura em cm
     unit_of_measure: "un", // un (peça), m2 (metro quadrado), m3 (metro cúbico), m (metro linear)
     // Campos específicos para móveis
     furniture_type: "",
@@ -88,7 +95,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
     processing_type: "" as ProductProcessingType | "",
     // Acabamento extra
     planing_surcharge_percent: "",
-    tags: [] as string[]
+    tags: [] as string[],
+    // Campos de controle
+    is_wood: true, // Default to true for Madereira context
+    dof_required: false,
+    ncm: "",
+    is_finished_product: false,
+    content_uom_value: "",
+    content_uom_unit: ""
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -217,18 +231,25 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodEssence: editingProduct.woodEssence || "", // Mantido para compatibilidade
         woodCaliber: editingProduct.woodCaliber || "",
         wood_length: editingProduct.wood_length?.toString() || "",
+        width_cm: editingProduct.width_cm?.toString() || "", // NEW
+        thickness_cm: editingProduct.thickness_cm?.toString() || "", // NEW
         unit_of_measure: unitOfMeasure,
         furniture_type: editingProduct.furniture_type || "",
         dimensions: editingProduct.dimensions || "",
-        // finish: editingProduct.finish || "", // Removed in favor of processing_type
+        finish: editingProduct.finish || "",
         doors: editingProduct.doors?.toString() || "",
         accessories: editingProduct.accessories || "",
         processing_type: editingProduct.processing_type || "",
-        dof_number: editingProduct.dof_number || "",
-        dof_number: editingProduct.dof_number || "",
-        dof_color_tag: editingProduct.dof_color_tag || "",
+        dof_number: dofNumber || "", // Mantém do prop para exibição
+        dof_color_tag: dofColorTag || "", // Mantém do prop para exibição
         planing_surcharge_percent: editingProduct.planing_surcharge_percent?.toString() || "",
-        tags: editingProduct.tags || []
+        tags: editingProduct.tags || [],
+        is_wood: editingProduct.is_wood ?? true,
+        dof_required: editingProduct.dof_required ?? false,
+        ncm: editingProduct.ncm || "",
+        is_finished_product: editingProduct.is_finished_product ?? false,
+        content_uom_value: editingProduct.content_uom_value?.toString() || "",
+        content_uom_unit: editingProduct.content_uom_unit || ""
       });
       if (editingProduct.imageUrl) {
         setImagePreview(editingProduct.imageUrl);
@@ -260,6 +281,20 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       }
     }
   }, [formData.categoryId, editingProduct, isOpen, categories, currentCompanyCode]);
+
+  // NEW: Update woodCaliber based on width_cm and thickness_cm for Madereira
+  useEffect(() => {
+    if (isMadereira) {
+      const width = parseFloat(formData.width_cm);
+      const thickness = parseFloat(formData.thickness_cm);
+
+      if (!isNaN(width) && width > 0 && !isNaN(thickness) && thickness > 0) {
+        setFormData(prev => ({ ...prev, woodCaliber: `${width}x${thickness}` }));
+      } else {
+        setFormData(prev => ({ ...prev, woodCaliber: "" }));
+      }
+    }
+  }, [formData.width_cm, formData.thickness_cm, isMadereira]);
 
   // Create category mutation
   const createCategoryMutation = useMutation({
@@ -331,7 +366,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         .update({
           name: productData.name,
           sku: productData.sku,
-          category_id: productData.categoryId || null,
           description: productData.description,
           cost: productData.costPrice,
           price: productData.sellPrice,
@@ -344,7 +378,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           wood_essence: productData.woodEssence || null, // Mantido para compatibilidade (legado)
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
-          unit_of_measure: productData.unit_of_measure,
+          width_cm: productData.width_cm ? parseFloat(productData.width_cm) : null, // NEW
+          thickness_cm: productData.thickness_cm ? parseFloat(productData.thickness_cm) : null, // NEW
+          uom_code: productData.unit_of_measure || null,
           furniture_type: productData.furniture_type || null,
           dimensions: productData.dimensions || null,
           finish: productData.finish || null,
@@ -353,11 +389,14 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           processing_type: productData.processing_type || null,
           qr_code: productData.qr_code,
           qr_code_generated_at: editingProduct.qr_code ? undefined : new Date().toISOString(),
-          dof_number: productData.dof_number || null,
-          dof_number: productData.dof_number || null,
-          dof_color_tag: productData.dof_color_tag || null,
           planing_surcharge_percent: productData.planing_surcharge_percent ? parseFloat(productData.planing_surcharge_percent) : 0,
           tags: productData.tags,
+          is_wood: productData.is_wood,
+          dof_required: productData.dof_required,
+          ncm: productData.ncm,
+          is_finished_product: productData.is_finished_product,
+          content_uom_value: productData.content_uom_value ? parseFloat(productData.content_uom_value) : null,
+          content_uom_unit: productData.content_uom_unit || null
         })
         .eq('id', editingProduct.id)
         .select()
@@ -391,6 +430,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodEssence: "",
         woodCaliber: "",
         wood_length: "",
+        width_cm: "", // NEW
+        thickness_cm: "", // NEW
         unit_of_measure: "un",
         furniture_type: "",
         dimensions: "",
@@ -399,10 +440,16 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         accessories: "",
         processing_type: "",
         dof_number: "",
-        dof_number: "",
         dof_color_tag: "",
         planing_surcharge_percent: "",
-        tags: []
+        finish: "",
+        tags: [],
+        is_wood: true,
+        dof_required: false,
+        ncm: "",
+        is_finished_product: false,
+        content_uom_value: "",
+        content_uom_unit: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -480,7 +527,6 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         .insert([{
           name: productData.name,
           sku: productData.sku,
-          category_id: productData.categoryId || null,
           description: productData.description,
           cost: productData.costPrice,
           price: productData.sellPrice,
@@ -497,9 +543,9 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           wood_essence: productData.woodEssence || null, // Mantido para compatibilidade (legado)
           wood_caliber: productData.woodCaliber || null,
           wood_length: productData.wood_length ? parseFloat(productData.wood_length) : null,
-          unit_of_measure: productData.unit_of_measure,
-          dof_number: productData.dof_number || null,
-          dof_color_tag: productData.dof_color_tag || null,
+          width_cm: productData.width_cm ? parseFloat(productData.width_cm) : null, // NEW
+          thickness_cm: productData.thickness_cm ? parseFloat(productData.thickness_cm) : null, // NEW
+          uom_code: productData.unit_of_measure || null,
           planing_surcharge_percent: productData.planing_surcharge_percent ? parseFloat(productData.planing_surcharge_percent) : 0,
           furniture_type: productData.furniture_type || null,
           dimensions: productData.dimensions || null,
@@ -507,6 +553,12 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
           accessories: productData.accessories || null,
           processing_type: productData.processing_type || null,
           tags: productData.tags,
+          is_wood: productData.is_wood,
+          dof_required: productData.dof_required,
+          ncm: productData.ncm,
+          is_finished_product: productData.is_finished_product,
+          content_uom_value: productData.content_uom_value ? parseFloat(productData.content_uom_value) : null,
+          content_uom_unit: productData.content_uom_unit || null
         }])
         .select()
         .single();
@@ -557,6 +609,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         woodEssence: "",
         woodCaliber: "",
         wood_length: "",
+        width_cm: "", // NEW
+        thickness_cm: "", // NEW
         unit_of_measure: "un",
         furniture_type: "",
         dimensions: "",
@@ -564,10 +618,16 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
         accessories: "",
         processing_type: "",
         dof_number: "",
-        dof_number: "",
         dof_color_tag: "",
         planing_surcharge_percent: "",
-        tags: []
+        finish: "",
+        tags: [],
+        is_wood: true,
+        dof_required: false,
+        ncm: "",
+        is_finished_product: false,
+        content_uom_value: "",
+        content_uom_unit: ""
       });
       setImageFile(null);
       setImagePreview(null);
@@ -671,6 +731,8 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       woodEssence: formData.woodEssence,
       woodCaliber: formData.woodCaliber,
       wood_length: formData.wood_length,
+      width_cm: formData.width_cm, // NEW
+      thickness_cm: formData.thickness_cm, // NEW
       unit_of_measure: formData.unit_of_measure,
       furniture_type: formData.furniture_type,
       dimensions: formData.dimensions,
@@ -679,7 +741,13 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
       accessories: formData.accessories,
       processing_type: formData.processing_type,
       planing_surcharge_percent: formData.planing_surcharge_percent,
-      tags: formData.tags
+      tags: formData.tags,
+      is_wood: formData.is_wood,
+      dof_required: formData.dof_required,
+      ncm: formData.ncm,
+      is_finished_product: formData.is_finished_product,
+      content_uom_value: formData.content_uom_value,
+      content_uom_unit: formData.content_uom_unit
     };
 
     if (editingProduct) {
@@ -756,778 +824,361 @@ const ProductForm = ({ isOpen, onClose, onSubmit, editingProduct, currentCompany
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="px-6 py-4 border-b">
           <DialogTitle>{editingProduct ? 'Editar Produto' : 'Cadastrar Novo Produto'}</DialogTitle>
           <DialogDescription>
             {editingProduct 
-              ? 'Atualize as informações do produto.'
-              : 'Preencha as informações do produto para adicionar ao estoque.'}
+              ? 'Atualize as informações e variações do produto.'
+              : 'Preencha as informações básicas para criar o produto.'}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Seção DOF - Mostrar quando vem do fluxo DOF */}
-          {(dofNumber || dofColorTag) && (
-            <div className="p-4 border-2 border-[hsl(var(--barao-madeiras))] rounded-lg bg-[hsl(var(--barao-madeiras))]/5 space-y-2">
-              <div className="flex items-center gap-2">
-                <Badge className="bg-[hsl(var(--barao-madeiras))]">Origem DOF</Badge>
-              </div>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                {dofNumber && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Número DOF</Label>
-                    <p className="font-semibold">{dofNumber}</p>
-                  </div>
-                )}
-                {dofColorTag && (
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Etiqueta de Cor</Label>
-                    <div className="flex items-center gap-2">
-                      <div 
-                        className="w-4 h-4 rounded-full border border-border"
-                        style={{ 
-                          backgroundColor: COLOR_TAGS.find(c => c.value === dofColorTag)?.color || '#999'
-                        }}
-                      />
-                      <p className="font-semibold capitalize">{dofColorTag}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+        <div className="flex-1 overflow-y-auto p-6 bg-muted/10">
+          <form onSubmit={handleSubmit} className="flex flex-col h-full">
+            <Tabs defaultValue="geral" className="space-y-6 flex-1">
+                <TabsList className="grid w-full grid-cols-1 md:grid-cols-3">
+                    <TabsTrigger value="geral">Geral</TabsTrigger>
+                    {formData.is_wood && !isMoveis ? (
+                        <TabsTrigger value="variacoes">Essências & Precificação</TabsTrigger>
+                    ) : !isMoveis ? (
+                         <TabsTrigger value="dimensoes">Dimensões & Logística</TabsTrigger>
+                    ) : null}
+                    {!isMoveis && <TabsTrigger value="fiscal">Fiscal & Compras</TabsTrigger>}
+                </TabsList>
 
-          {/* Campos para empresa de MÓVEIS */}
-          {isMoveis ? (
-            <>
-              {/* SECTION: BASIC INFO */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border/50">
-                   <div className="h-6 w-0.5 bg-primary/40 rounded-full"></div>
-                   <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground/80">Informações Básicas</h3>
-                </div>
-
-                <div className="grid grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="furniture_type" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Tipo de Móvel *</Label>
-                    <Input
-                      id="furniture_type"
-                      value={formData.furniture_type}
-                      onChange={(e) => handleInputChange("furniture_type", e.target.value)}
-                      placeholder="Ex: Guarda-roupa, Cozinha Planejada"
-                      required
-                      className="h-9 text-sm"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="sku" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">SKU/Código *</Label>
-                    <div className="relative">
-                      <Input
-                        id="sku"
-                        value={formData.sku}
-                        onChange={(e) => handleInputChange("sku", e.target.value)}
-                        placeholder="Gerado automaticamente"
-                        required
-                        className="h-9 text-sm pr-20 font-mono"
-                      />
-                      <Badge variant="secondary" className="absolute right-1 top-1/2 -translate-y-1/2 text-[9px] h-6 px-2">
-                        AUTO
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="category" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Categoria</Label>
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 text-[10px] uppercase px-2"
-                        onClick={() => setShowCategoryManager(true)}
-                      >
-                        <Settings className="h-3 w-3 mr-1" />
-                        Gerenciar
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 text-[10px] uppercase px-2"
-                        onClick={() => setShowNewCategory(!showNewCategory)}
-                      >
-                        <Plus className="h-3 w-3 mr-1" />
-                        Nova
-                      </Button>
-                    </div>
-                  </div>
-                  
-                  {showNewCategory ? (
-                    <div className="space-y-3 p-3 border border-border/50 rounded-lg bg-muted/20">
-                      <Input
-                        placeholder="Nome da categoria"
-                        value={newCategoryName}
-                        onChange={(e) => setNewCategoryName(e.target.value)}
-                        className="h-8 text-sm"
-                      />
-                      <Textarea
-                        placeholder="Descrição (opcional)"
-                        value={newCategoryDescription}
-                        onChange={(e) => setNewCategoryDescription(e.target.value)}
-                        rows={2}
-                        className="resize-none"
-                      />
-                      <div className="flex gap-2 pt-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={handleCreateCategory}
-                          disabled={createCategoryMutation.isPending}
-                        >
-                          {createCategoryMutation.isPending ? "Criando..." : "Criar"}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs"
-                          onClick={() => setShowNewCategory(false)}
-                        >
-                          Cancelar
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
-                      <SelectTrigger className="h-9 text-sm">
-                        <SelectValue placeholder="Selecione uma categoria">
-                          {formData.categoryId && categories?.find(c => c.id === formData.categoryId)?.name}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories && categories.length > 0 ? (
-                          categories.map((category) => (
-                            <SelectItem key={category.id} value={category.id}>
-                              {category.name}
-                            </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="no-categories" disabled>
-                            Nenhuma categoria disponível
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="doors" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Portas/Gavetas</Label>
-                    <Input
-                      id="doors"
-                      type="number"
-                      min="0"
-                      value={formData.doors}
-                      onChange={(e) => handleInputChange("doors", e.target.value)}
-                      placeholder="0"
-                      className="h-9 text-sm"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                      <Label htmlFor="processing_type" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Acabamento</Label>
-                      <Select 
-                        value={formData.processing_type} 
-                        onValueChange={(value) => handleInputChange("processing_type", value)}
-                      >
-                        <SelectTrigger className="h-9 text-sm">
-                          <SelectValue placeholder="Selecione o tipo">
-                            {formData.processing_type && PRODUCT_PROCESSING_TYPES.find(t => t.value === formData.processing_type)?.label}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {PRODUCT_PROCESSING_TYPES.map((type) => (
-                            <SelectItem key={type.value} value={type.value}>
-                              {type.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="accessories" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Acessórios</Label>
-                  <Input
-                    id="accessories"
-                    value={formData.accessories}
-                    onChange={(e) => handleInputChange("accessories", e.target.value)}
-                    placeholder="Ex: Puxadores cromados, LED interno"
-                    className="h-9 text-sm"
-                  />
-                </div>
-              </div>
-            </>
-          ) : (
-            /* Campos padrão para outras empresas / Madereira Generic */
-            <>
-              {/* SECTION: IDENTIFICATION */}
-              <div className="space-y-4">
-                 <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border/50">
-                   <div className="h-6 w-0.5 bg-primary/40 rounded-full"></div>
-                   <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground/80">Identificação</h3>
-                </div>
-
-                <div className="grid grid-cols-2 gap-5">
-                    <div className="space-y-1.5 relative col-span-2 sm:col-span-1">
-                      <Label htmlFor="name" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Nome do Produto *</Label>
-                      <Input
-                        id="name"
-                        value={formData.name}
-                        onChange={(e) => handleInputChange("name", e.target.value)}
-                        placeholder="Digite o nome do produto"
-                        required
-                        className="h-9 text-sm font-medium"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5 sm:col-span-1">
-                      <Label htmlFor="sku" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">SKU/Código *</Label>
-                      <div className="relative">
-                        <Input
-                          id="sku"
-                          value={formData.sku}
-                          onChange={(e) => handleInputChange("sku", e.target.value)}
-                          placeholder="Gerado automaticamente"
-                          required
-                          className="h-9 text-sm pr-20 font-mono"
-                        />
-                        <Badge variant="secondary" className="absolute right-1 top-1/2 -translate-y-1/2 text-[9px] h-6 px-2 opacity-80">
-                          AUTO
-                        </Badge>
-                      </div>
-                    </div>
-                </div>
-
-                <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="category" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Categoria</Label>
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 text-[10px] uppercase px-2 text-muted-foreground hover:text-primary"
-                          onClick={() => setShowCategoryManager(true)}
-                        >
-                          Gerenciar
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 text-[10px] uppercase px-2 text-primary hover:bg-primary/10"
-                          onClick={() => setShowNewCategory(!showNewCategory)}
-                        >
-                          <Plus className="h-3 w-3 mr-1" />
-                          Nova
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    {showNewCategory ? (
-                      <div className="space-y-3 p-3 border border-border/50 rounded-lg bg-muted/20">
-                        <Input
-                          placeholder="Nome da categoria"
-                          value={newCategoryName}
-                          onChange={(e) => setNewCategoryName(e.target.value)}
-                          className="h-8 text-sm"
-                        />
-                        <Textarea
-                          placeholder="Descrição (opcional)"
-                          value={newCategoryDescription}
-                          onChange={(e) => setNewCategoryDescription(e.target.value)}
-                          rows={2}
-                          className="resize-none"
-                        />
-                        <div className="flex gap-2 pt-1">
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="h-7 text-xs"
-                            onClick={handleCreateCategory}
-                            disabled={createCategoryMutation.isPending}
-                          >
-                            {createCategoryMutation.isPending ? "Criando..." : "Criar"}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs"
-                            onClick={() => setShowNewCategory(false)}
-                          >
-                            Cancelar
-                          </Button>
+                <TabsContent value="geral" className="space-y-4">
+                     {/* Seção DOF */}
+                    {(dofNumber || dofColorTag) && (
+                        <div className="p-4 border-2 border-[hsl(var(--barao-madeiras))] rounded-lg bg-[hsl(var(--barao-madeiras))]/5 space-y-2 mb-4">
+                        <div className="flex items-center gap-2">
+                            <Badge className="bg-[hsl(var(--barao-madeiras))]">Origem DOF</Badge>
                         </div>
-                      </div>
-                    ) : (
-                      <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
-                        <SelectTrigger className="h-9 text-sm">
-                          <SelectValue placeholder="Selecione uma categoria">
-                            {formData.categoryId && categories?.find(c => c.id === formData.categoryId)?.name}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categories && categories.length > 0 ? (
-                            categories.map((category) => (
-                              <SelectItem key={category.id} value={category.id}>
-                                {category.name}
-                              </SelectItem>
-                            ))
-                          ) : (
-                            <SelectItem value="no-categories" disabled>
-                              Nenhuma categoria disponível
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                            {dofNumber && (
+                            <div>
+                                <Label className="text-xs text-muted-foreground">Número DOF</Label>
+                                <p className="font-semibold">{dofNumber}</p>
+                            </div>
+                            )}
+                            {dofColorTag && (
+                            <div>
+                                <Label className="text-xs text-muted-foreground">Etiqueta de Cor</Label>
+                                <div className="flex items-center gap-2">
+                                <div 
+                                    className="w-4 h-4 rounded-full border border-border"
+                                    style={{ 
+                                    backgroundColor: COLOR_TAGS.find(c => c.value === dofColorTag)?.color || '#999'
+                                    }}
+                                />
+                                <p className="font-semibold capitalize">{dofColorTag}</p>
+                                </div>
+                            </div>
+                            )}
+                        </div>
+                        </div>
                     )}
-                </div>
-              </div>
-            </>
-          )}
 
-          {/* Wood-specific fields for Madereira */}
-          {isMadereira && (
-            <>
-               {/* SECTION: WOOD DETAILS */}
-              <div className="space-y-4 pt-4 mt-4 border-t border-border/40">
-                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border/50">
-                   <div className="h-6 w-0.5 bg-amber-600/40 rounded-full"></div>
-                   <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground/80">Especificações da Madeira</h3>
-                </div>
+                    <WallSection title="Informações do Produto">
+                        {isMoveis ? (
+                             <div className="space-y-4">
+                                <div className="grid grid-cols-2 gap-5">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="furniture_type" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Tipo de Móvel *</Label>
+                                    <Input
+                                    id="furniture_type"
+                                    value={formData.furniture_type}
+                                    onChange={(e) => handleInputChange("furniture_type", e.target.value)}
+                                    placeholder="Ex: Guarda-roupa"
+                                    required
+                                    className="h-9 text-sm"
+                                    />
+                                </div>
 
-                <div className="grid grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="unit_of_measure" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Unidade de Medida *</Label>
-                    <Select 
-                      value={formData.unit_of_measure} 
-                      onValueChange={(value) => handleInputChange("unit_of_measure", value)}
-                      required
-                    >
-                      <SelectTrigger className="h-9 text-sm">
-                        <SelectValue placeholder="Selecione a unidade" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="un">Unidade/Peça (un)</SelectItem>
-                        <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
-                        <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
-                        <SelectItem value="m">Metro Linear (m)</SelectItem>
-                        <SelectItem value="kg">Quilograma (kg)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="wood_length" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Comprimento (metros)</Label>
-                    <Input
-                      id="wood_length"
-                      type="number"
-                      step="0.10"
-                      min="0"
-                      value={formData.wood_length}
-                      onChange={(e) => handleInputChange("wood_length", e.target.value)}
-                      placeholder="Ex: 2.5"
-                      className="h-9 text-sm font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="madeiraId" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Essência *</Label>
-                    <Select 
-                      value={formData.madeiraId} 
-                      onValueChange={(value) => {
-                        handleInputChange("madeiraId", value);
-                        // Buscar a madeira selecionada (primeiro em madeirasTrabalhamos, depois em madeirasAll caso não encontre)
-                        const madeiraSelecionada = madeirasTrabalhamos.find(m => m.id === value) || madeirasAll.find(m => m.id === value);
-                        if (madeiraSelecionada) {
-                          handleInputChange("woodEssence", madeiraSelecionada.nome_popular.toUpperCase());
-                          handleInputChange("finish", "Bruto");
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="h-9 text-sm font-medium">
-                        <SelectValue placeholder="Selecione a essência">
-                          {formData.madeiraId && (madeirasTrabalhamos.length > 0 || madeirasAll.length > 0) ? (() => {
-                            const madeiraSelecionada = madeirasTrabalhamos.find(m => m.id === formData.madeiraId) || madeirasAll.find(m => m.id === formData.madeiraId);
-                            if (madeiraSelecionada) {
-                              return madeiraSelecionada.nome_cientifico 
-                                ? `${madeiraSelecionada.nome_popular} (${madeiraSelecionada.nome_cientifico})`
-                                : madeiraSelecionada.nome_popular;
-                            }
-                            return "Selecione a essência";
-                          })() : "Selecione a essência"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {madeirasTrabalhamos.length > 0 ? (
-                          madeirasTrabalhamos.map(madeira => (
-                            <SelectItem 
-                              key={madeira.id} 
-                              value={madeira.id}
-                            >
-                              <div className="flex flex-col">
-                                <span className="font-medium">{madeira.nome_popular}</span>
-                                {madeira.nome_cientifico && (
-                                  <span className="text-xs text-muted-foreground italic truncate max-w-[200px]">
-                                    {madeira.nome_cientifico}
-                                  </span>
-                                )}
-                              </div>
-                            </SelectItem>
-                          ))
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="sku" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">SKU/Código *</Label>
+                                    <div className="relative">
+                                    <Input
+                                        id="sku"
+                                        value={formData.sku}
+                                        onChange={(e) => handleInputChange("sku", e.target.value)}
+                                        placeholder="Gerado automaticamente"
+                                        required
+                                        className="h-9 text-sm pr-20 font-mono"
+                                    />
+                                    <Badge variant="secondary" className="absolute right-1 top-1/2 -translate-y-1/2 text-[9px] h-6 px-2">
+                                        AUTO
+                                    </Badge>
+                                    </div>
+                                </div>
+                                </div>
+                                {/* ... Other Moveis fields ... */}
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="category" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Categoria</Label>
+                                    <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
+                                        <SelectTrigger className="h-9 text-sm">
+                                            <SelectValue placeholder="Selecione..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {categories && categories.length > 0 ? (
+                                                categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)
+                                            ) : <SelectItem value="none" disabled>Nenhuma</SelectItem>}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                             </div>
                         ) : (
-                          // Fallback para WOOD_ESSENCES caso não haja dados no banco ainda
-                          WOOD_ESSENCES.map(essence => (
-                            <SelectItem key={essence} value={essence}>
-                              {essence}
-                            </SelectItem>
-                          ))
+                            /* Generic / Madereira Basic Info in Tab */
+                            <div className="space-y-4">
+                                <div className="grid grid-cols-2 gap-5">
+                                    <div className="space-y-1.5 col-span-2 sm:col-span-1">
+                                    <Label htmlFor="name" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Nome do Produto *</Label>
+                                    <Input
+                                        id="name"
+                                        value={formData.name}
+                                        onChange={(e) => handleInputChange("name", e.target.value)}
+                                        placeholder="Digite o nome do produto"
+                                        required
+                                        className="h-9 text-sm font-medium"
+                                    />
+                                    </div>
+
+                                    <div className="space-y-1.5 sm:col-span-1">
+                                    <Label htmlFor="sku" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">SKU/Código *</Label>
+                                    <div className="relative">
+                                        <Input
+                                        id="sku"
+                                        value={formData.sku}
+                                        onChange={(e) => handleInputChange("sku", e.target.value)}
+                                        placeholder="Gerado automaticamente"
+                                        required
+                                        className="h-9 text-sm pr-20 font-mono"
+                                        />
+                                        <Badge variant="secondary" className="absolute right-1 top-1/2 -translate-y-1/2 text-[9px] h-6 px-2 opacity-80">
+                                        AUTO
+                                        </Badge>
+                                    </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="grid grid-cols-2 gap-5">
+                                    <div className="space-y-1.5 col-span-2 sm:col-span-1">
+                                        <Label htmlFor="category" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Categoria</Label>
+                                        <div className="flex gap-2">
+                                            <Select value={formData.categoryId} onValueChange={(value) => handleInputChange("categoryId", value)}>
+                                                <SelectTrigger className="h-9 text-sm">
+                                                    <SelectValue placeholder="Selecione..." />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {categories && categories.length > 0 ? (
+                                                        categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)
+                                                    ) : <SelectItem value="none" disabled>Nenhuma</SelectItem>}
+                                                </SelectContent>
+                                            </Select>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => setShowNewCategory(!showNewCategory)}>
+                                                <Plus className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                        {/* New Category Input Logic (simplified) */}
+                                        {showNewCategory && (
+                                            <div className="flex gap-2 mt-2">
+                                                <Input value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} placeholder="Nova Categoria" className="h-8 text-xs" />
+                                                <Button type="button" size="sm" onClick={handleCreateCategory} className="h-8">Criar</Button>
+                                            </div>
+                                        )}
+                                    </div>
+                                    
+                                    <div className="space-y-1.5 sm:col-span-1">
+                                        <Label htmlFor="processing_type" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Processamento</Label>
+                                        <Select 
+                                            value={formData.processing_type} 
+                                            onValueChange={(value) => handleInputChange("processing_type", value)}
+                                            >
+                                            <SelectTrigger className="h-9 text-sm">
+                                                <SelectValue placeholder="Selecione..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {PRODUCT_PROCESSING_TYPES.map((type) => (
+                                                <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="description" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Descrição / Detalhes</Label>
+                                    <Textarea
+                                        id="description"
+                                        value={formData.description}
+                                        onChange={(e) => handleInputChange("description", e.target.value)}
+                                        placeholder="Descrição do produto (opcional)"
+                                        rows={3}
+                                        className="resize-none text-sm"
+                                    />
+                                </div>
+                            </div>
                         )}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                    </WallSection>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="woodCaliber" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Shape / Bitola *</Label>
-                    <div className="relative">
-                      <Input
-                        id="woodCaliber"
-                        value={formData.woodCaliber}
-                        onChange={(e) => handleInputChange("woodCaliber", e.target.value)}
-                        placeholder="Ex: 5x10, 10x20"
-                        list="caliber-suggestions"
-                        className="h-9 text-sm font-medium border-primary/20 focus:border-primary/50"
-                      />
-                      <datalist id="caliber-suggestions">
-                        {existingCalibers.map((caliber) => (
-                          <option key={caliber} value={caliber} />
-                        ))}
-                      </datalist>
+                    {/* Stock Section - Always visible in General for now */}
+                    <WallSection title="Estoque" className="gap-4">
+                        <div className="grid grid-cols-2 gap-5">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="minStock" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Estoque Mínimo</Label>
+                                <Input
+                                    id="minStock"
+                                    type="number"
+                                    value={formData.minStock}
+                                    onChange={(e) => handleInputChange("minStock", e.target.value)}
+                                    className="h-9 text-sm font-mono"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="currentStock" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Estoque Atual</Label>
+                                <Input
+                                    id="currentStock"
+                                    type="number"
+                                    value={formData.currentStock}
+                                    onChange={(e) => handleInputChange("currentStock", e.target.value)}
+                                    className="h-9 text-sm font-mono font-bold"
+                                />
+                            </div>
+                        </div>
+                    </WallSection>
+                    
+                    {/* Only show simple pricing here if NOT wood, because wood uses variations tab */}
+                    {!formData.is_wood && !isMoveis && (
+                         <WallSection title="Precificação Básica">
+                             <div className="grid grid-cols-3 gap-5">
+                                <div className="space-y-1.5">
+                                    <Label>Custo</Label>
+                                    <Input 
+                                        type="number" 
+                                        value={formData.costPrice} 
+                                        onChange={e => handleInputChange("costPrice", e.target.value)} 
+                                        className="h-9 font-mono"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label>Venda</Label>
+                                    <Input 
+                                        type="number" 
+                                        value={formData.sellPrice} 
+                                        onChange={e => handleInputChange("sellPrice", e.target.value)} 
+                                        className="h-9 font-mono font-bold border-emerald-500/50 text-emerald-700"
+                                    />
+                                </div>
+                             </div>
+                         </WallSection>
+                    )}
+                </TabsContent>
+
+                {/* Tab: Variations / Wood Logic */}
+                {formData.is_wood && !isMoveis && (
+                    <TabsContent value="variacoes">
+                        {editingProduct?.id ? (
+                            <div className="space-y-4">
+                                <WallSection title="Gerenciador de Variações" className="border-amber-200 dark:border-amber-800 bg-amber-50/30 dark:bg-amber-950/10">
+                                    <div className="p-1">
+                                        <ProductVariationsManager productId={editingProduct.id} />
+                                    </div>
+                                </WallSection>
+                            </div>
+                        ) : (
+                            <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed rounded-lg bg-muted/10">
+                                <p className="text-muted-foreground font-medium mb-4">Salve o produto básico primeiro para adicionar variações.</p>
+                                <Button type="submit" variant="default">Salvar e Continuar</Button>
+                            </div>
+                        )}
+                    </TabsContent>
+                )}
+
+                {/* Tab: Generic Dimensions */}
+                {!formData.is_wood && !isMoveis && (
+                    <TabsContent value="dimensoes">
+                        <WallSection title="Dimensões e Logística">
+                             <div className="space-y-1.5">
+                                <Label htmlFor="dimensions">Dimensões (Texto Livre)</Label>
+                                <Input
+                                    id="dimensions"
+                                    value={formData.dimensions || ""}
+                                    onChange={(e) => handleInputChange("dimensions", e.target.value)}
+                                    placeholder="Ex: 10x10x20"
+                                />
+                             </div>
+                        </WallSection>
+                    </TabsContent>
+                )}
+                
+                {/* Tab: Fiscal (Placeholder) */}
+                <TabsContent value="fiscal">
+                    <WallSection title="Fiscal e Tributário">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="ncm">NCM</Label>
+                                <Input
+                                    id="ncm"
+                                    value={formData.ncm || ""}
+                                    onChange={(e) => handleInputChange("ncm", e.target.value)}
+                                    placeholder="0000.00.00"
+                                    className="font-mono"
+                                />
+                            </div>
+                        </div>
+                    </WallSection>
+                    
+                    <div className="mt-4">
+                        <div className="flex items-center gap-2">
+                             <QrCodeIcon className="h-4 w-4" />
+                             <Label>QR Code</Label>
+                        </div>
+                         <div className="flex items-center gap-4 mt-2">
+                            {formData.qr_code && (
+                                <QRCodeSVG value={formData.qr_code} size={100} level="M" />
+                            )}
+                            <div className="text-xs text-muted-foreground">
+                                {formData.qr_code}
+                            </div>
+                         </div>
                     </div>
-                  </div>
-                </div>
+                </TabsContent>
 
-                <div className="grid grid-cols-2 gap-5">
-                  <div className="space-y-1.5">
-                     <Label htmlFor="processing_type" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Tipo de Processamento *</Label>
-                    <Select 
-                      value={formData.processing_type} 
-                      onValueChange={(value) => handleInputChange("processing_type", value)}
-                      required
-                    >
-                      <SelectTrigger className="h-9 text-sm">
-                        <SelectValue placeholder="Selecione o tipo">
-                          {formData.processing_type && PRODUCT_PROCESSING_TYPES.find(t => t.value === formData.processing_type)?.label}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PRODUCT_PROCESSING_TYPES.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+            </Tabs>
 
-                   {/* Acréscimo para Emparelhamento (Sempre visível para madeiras) */}
-                   <div className="space-y-1.5">
-                     <Label htmlFor="planing_surcharge_percent" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                       Extra Emparelhado (%) *
-                     </Label>
-                     <div className="relative">
-                        <Input
-                          id="planing_surcharge_percent"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={formData.planing_surcharge_percent}
-                          onChange={(e) => handleInputChange("planing_surcharge_percent", e.target.value)}
-                          placeholder="0"
-                          required
-                          className="h-9 text-sm pr-8"
-                        />
-                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-bold">%</span>
-                     </div>
-                   </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Tabela de estoque por tamanho - SOMENTE para produtos de madeira */}
-          {isMadereira && editingProduct && (
-            formData.name?.toLowerCase().includes('viga') ||
-            formData.name?.toLowerCase().includes('tabua') ||
-            formData.name?.toLowerCase().includes('tábua') ||
-            formData.name?.toLowerCase().includes('sarrafo') ||
-            formData.name?.toLowerCase().includes('caibro') ||
-            formData.name?.toLowerCase().includes('ripa') ||
-            formData.name?.toLowerCase().includes('coluna') ||
-            formData.name?.toLowerCase().includes('cordao') ||
-            formData.name?.toLowerCase().includes('cordão') ||
-            formData.name?.toLowerCase().includes('deck') ||
-            formData.name?.toLowerCase().includes('forro') ||
-            formData.name?.toLowerCase().includes('prancha') ||
-            formData.name?.toLowerCase().includes('ripao') ||
-            formData.name?.toLowerCase().includes('ripão') ||
-            formData.name?.toLowerCase().includes('rodape') ||
-            formData.name?.toLowerCase().includes('rodapé')
-          ) ? (
-            <div className="space-y-2 pt-4 mt-4 border-t border-border/40">
-               <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border/50">
-                   <div className="h-6 w-0.5 bg-blue-500/40 rounded-full"></div>
-                   <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground/80">Estoque por Tamanho</h3>
-                </div>
-              <WoodStockByLengthTable 
-                productId={editingProduct.id}
-                companyId={currentCompanyId!}
-                readonly={false}
-              />
-            </div>
-          ) : (
-            /* Campo de descrição - para produtos que NÃO usam tabela de tamanho */
-            <div className="space-y-1.5 pt-4">
-              <Label htmlFor="description" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Descrição / Detalhes</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) => handleInputChange("description", e.target.value)}
-                placeholder="Descrição do produto (opcional)"
-                rows={3}
-                className="resize-none text-sm"
-              />
-            </div>
-          )}
-
-           {/* SECTION: FINANCIALS */}
-          <div className="space-y-4 pt-4 mt-4 border-t border-border/40">
-             <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border/50">
-               <div className="h-6 w-0.5 bg-green-500/40 rounded-full"></div>
-               <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground/80">Precificação & Estoque</h3>
-            </div>
-
-            <div className="grid grid-cols-2 gap-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="costPrice" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                  Preço de Custo * 
-                  {formData.unit_of_measure && (
-                    <span className="text-[10px] font-normal text-muted-foreground opacity-70 ml-1">
-                      (/{formData.unit_of_measure})
-                    </span>
-                  )}
-                </Label>
-                <div className="relative">
-                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-mono">R$</span>
-                   <Input
-                    id="costPrice"
-                    type="number"
-                    step="0.01"
-                    value={formData.costPrice}
-                    onChange={(e) => handleInputChange("costPrice", e.target.value)}
-                    placeholder="0,00"
-                    className="h-9 pl-8 text-sm font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="sellPrice" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                  Preço de Venda * 
-                  {formData.unit_of_measure && (
-                    <span className="text-[10px] font-normal text-muted-foreground opacity-70 ml-1">
-                      (/{formData.unit_of_measure})
-                    </span>
-                  )}
-                </Label>
-                 <div className="relative">
-                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-emerald-600 font-bold font-mono">R$</span>
-                   <Input
-                    id="sellPrice"
-                    type="number"
-                    step="0.01"
-                    value={formData.sellPrice}
-                    onChange={(e) => handleInputChange("sellPrice", e.target.value)}
-                    placeholder="0,00"
-                    className="h-9 pl-8 text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 border-emerald-500/30 focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="contributionMargin" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Margem de Contribuição</Label>
-                <div className="relative">
-                   <Input
-                    id="contributionMargin"
-                    type="number"
-                    step="0.01"
-                    value={formData.contributionMargin}
-                    readOnly
-                    placeholder="Auto"
-                    className="h-9 text-sm bg-muted/50 font-mono text-muted-foreground pr-8"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-bold">%</span>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="profitMargin" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Margem de Lucro</Label>
-                <div className="relative">
-                   <Input
-                    id="profitMargin"
-                    type="number"
-                    step="0.01"
-                    value={formData.profitMargin}
-                    readOnly
-                    placeholder="Auto"
-                    className="h-9 text-sm bg-muted/50 font-mono text-muted-foreground pr-8"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-bold">%</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4 pt-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="minStock" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                  Estoque Mín.
-                </Label>
-                <Input
-                  id="minStock"
-                  type="number"
-                  step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.01" : "1"}
-                  min="0"
-                  value={formData.minStock}
-                  onChange={(e) => handleInputChange("minStock", e.target.value)}
-                  placeholder="0"
-                  className="h-9 text-sm font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="currentStock" className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-                  Estoque Atual
-                </Label>
-                <Input
-                  id="currentStock"
-                  type="number"
-                  step={formData.unit_of_measure === "m2" || formData.unit_of_measure === "m3" ? "0.01" : "1"}
-                  min="0"
-                  value={formData.currentStock}
-                  onChange={(e) => handleInputChange("currentStock", e.target.value)}
-                  placeholder="0"
-                  className="h-9 text-sm font-bold font-mono"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Valor Total</Label>
-                <div className="h-9 px-3 flex items-center bg-muted/40 rounded-md border border-border/30">
-                  <span className="text-xs font-mono font-medium truncate">
-                     {parseFloat(formData.currentStock || "0") > 0 && parseFloat(formData.sellPrice || "0") > 0 
-                       ? `R$ ${(parseFloat(formData.currentStock) * parseFloat(formData.sellPrice)).toFixed(2)}`
-                       : "-"
-                     }
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* QR Code Section */}
-          {formData.qr_code && (
-            <div className="space-y-3 pt-4 border-t">
-              <div className="flex items-center gap-2">
-                <QrCodeIcon className="h-5 w-5 text-muted-foreground" />
-                <Label>QR Code do Produto</Label>
-              </div>
-              <div className="flex flex-col items-center gap-3 p-4 bg-muted rounded-lg">
-                <QRCodeSVG
-                  id="product-qr-code"
-                  value={formData.qr_code}
-                  size={200}
-                  level="H"
-                  includeMargin
-                />
-                <p className="text-xs text-muted-foreground text-center">
-                  Código: {formData.qr_code}
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={downloadQRCode}
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Baixar QR Code
-                </Button>
-                <p className="text-xs text-muted-foreground text-center">
-                  Imprima e cole este QR code no produto
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-between gap-2 pt-4">
-            {editingProduct && (
-              <Button 
-                type="button" 
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={deleteProductMutation.isPending}
-              >
-                {deleteProductMutation.isPending ? "Excluindo..." : "Excluir Produto"}
-              </Button>
+            <WallFooter>
+               <div className="flex justify-between items-center w-full">
+                    <div>
+                        {editingProduct && (
+                            <Button type="button" variant="destructive" size="sm" onClick={handleDelete} disabled={deleteProductMutation.isPending}>
+                                <X className="h-4 w-4 mr-2" /> Excluir
+                            </Button>
+                        )}
+                    </div>
+                    <div className="flex gap-3">
+                        <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+                        <Button type="submit" disabled={createProductMutation.isPending || updateProductMutation.isPending} className="px-8 font-bold">
+                            {createProductMutation.isPending || updateProductMutation.isPending ? (
+                                <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Salvando...
+                                </>
+                            ) : editingProduct ? 'Salvar Alterações' : 'Cadastrar Produto'}
+                        </Button>
+                    </div>
+               </div>
+            </WallFooter>
+          </form>
+          
+           {currentCompanyId && (
+            <CategoryManager
+                isOpen={showCategoryManager}
+                onClose={() => setShowCategoryManager(false)}
+                categories={categories || []}
+                companyId={currentCompanyId}
+            />
             )}
-            
-            <div className="flex gap-2 ml-auto">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancelar
-              </Button>
-              <Button 
-                type="submit"
-                disabled={updateProductMutation.isPending || createProductMutation.isPending}
-              >
-                {editingProduct 
-                  ? (updateProductMutation.isPending ? "Atualizando..." : "Atualizar Produto")
-                  : (createProductMutation.isPending ? "Cadastrando..." : "Cadastrar Produto")
-                }
-              </Button>
-            </div>
-          </div>
-        </form>
-
-        {/* Category Manager Dialog */}
-        {currentCompanyId && (
-          <CategoryManager
-            isOpen={showCategoryManager}
-            onClose={() => setShowCategoryManager(false)}
-            categories={categories || []}
-            companyId={currentCompanyId}
-          />
-        )}
+        </div>
       </DialogContent>
     </Dialog>
   );

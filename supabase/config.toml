@@ -9,18 +9,15 @@ max_rows = 1000
 
 [auth]
 enabled = true
-port = 54320
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["https://localhost:3000"]
 jwt_expiry = 3600
 enable_anonymous_sign_ins = false
-enable_email_confirmations = false
 
 [db]
 port = 54322
 
-[edge_functions]
-enabled = true
+
 
 [functions.audit-logger]
 verify_jwt = false

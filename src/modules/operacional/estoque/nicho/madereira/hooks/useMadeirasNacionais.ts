@@ -30,12 +30,20 @@ export function useMadeirasNacionais() {
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        
-        .from(TABLES.MADEIRAS)
-        .select('*')
+        .from(TABLES.SPECIES_CATALOG)
+        .select(`
+          id, 
+          nome_popular:popular_name, 
+          nome_cientifico:scientific_name, 
+          tipo_origem, 
+          mostrar_no_dof, 
+          hub_company_id, 
+          created_at, 
+          updated_at
+        `)
         .eq('hub_company_id', companyId)
         .eq('tipo_origem', 'nativa')
-        .order('nome_popular');
+        .order('popular_name');
 
       if (error) {
         console.error('Erro ao buscar madeiras nativas:', error);

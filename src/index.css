@@ -442,6 +442,31 @@ All colors MUST be HSL.
   :focus {
     outline: none !important;
   }
+
+  /* --- Global Scrollbar Standardization --- */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 10px;
+    transition: background 0.2s ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
 }
 
 @layer components {
@@ -567,7 +592,12 @@ All colors MUST be HSL.
     background-clip: text;
   }
 
-  /* Modern Scrollbar Utilities */
+  /* Modern Scrollbar Utilities (Keeping for explicit use if needed) */
+  .modern-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+  }
+  
   .modern-scrollbar::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -578,13 +608,8 @@ All colors MUST be HSL.
   }
 
   .modern-scrollbar::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.2);
+    background: hsl(var(--muted-foreground) / 0.3);
     border-radius: 10px;
-    transition: background 0.2s ease;
-  }
-
-  .modern-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.4);
   }
 
   /* Hide scrollbar by default and show on hover if desired */

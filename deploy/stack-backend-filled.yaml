@@ -1,0 +1,139 @@
+version: '3.8'
+# ==============================================================================
+# STACK: PROSPERA NEXUS BACKEND - PRODUCTION (FILLED)
+# ------------------------------------------------------------------------------
+# Descrição: Serviço de API dedicado para o Prospera Nexus (Node.js/NestJS).
+# Deploy: docker stack deploy -c stack-backend-filled.yaml prospera_nexus_back
+# Autor: Cazula (Refatorado - Final)
+# ==============================================================================
+
+services:
+  prospera-nexus-api:
+    # --------------------------------------------------------------------------
+    # IMAGEM: v0.0.7 resolve conflito de rotas no health check e usa Debian Slim
+    # --------------------------------------------------------------------------
+    image: cazzula/prospera-uni-nexus-api:v0.0.9
+    hostname: "{{.Service.Name}}.{{.Task.Slot}}"
+    
+    # Configuração de Rede (Conectando à rede pública do Swarm)
+    networks:
+      - network_swarm_public
+
+    # Configuração de Logs (Evita que o disco encha)
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # SEGURANÇA (PADRÃO OURO):
+    # NUNCA exponha a porta 3000 diretamente.
+    # Deixe o Traefik cuidar do roteamento via rede privada do Docker.
+
+    environment:
+      # ------------------------------------------------------------------------
+      # BANCO DE DADOS (PRISMA)
+      # ------------------------------------------------------------------------
+      # NOTA: Usamos o Pooler IPv4 do Supabase para maior estabilidade de rede.
+      - DATABASE_URL=postgresql://postgres.soaajmlthzewgdqlcwuj:irKZuWCoW2LzJ6v5@aws-1-sa-east-1.pooler.supabase.com:5432/postgres
+      
+      # ------------------------------------------------------------------------
+      # SUPABASE
+      # ------------------------------------------------------------------------
+      - SUPABASE_URL=https://soaajmlthzewgdqlcwuj.supabase.co
+      
+      # [ATENÇÃO] Esta chave deve ser um JWT "Service Role" ou "Anon Key" válida.
+      - SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvYWFqbWx0aHpld2dkcWxjd3VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcxNzEwNTUsImV4cCI6MjA3Mjc0NzA1NX0.QTTgyLaTAm-qm4wZerRSN9cKEhGRw9iasLQEd8uuQT8
+      
+      # [IMPORTANTE] Necessário para validar tokens JWT.
+      - JWT_SECRET=uIJSUolXXKWYc0ILzsTvU4gEYpmsWxgCndZo4tGxIc8Zc83pKHDeB3/nw8YD4D7tyAJspDEV4xHxc0r2EOQJDw==
+      
+      # ------------------------------------------------------------------------
+      # CORS (Permitir acesso do Frontend)
+      # ------------------------------------------------------------------------
+      - FRONTEND_URL=https://nexus.chatprospero.com.br,https://nexus-beta.chatprospero.com.br,https://app.grupoobarao.com.br,https://app.grupoobarao.com.br/,http://localhost:8080
+      
+      # ------------------------------------------------------------------------
+      # SERVIDOR
+      # ------------------------------------------------------------------------
+      - PORT=3000
+      - NODE_ENV=production
+      
+      # ------------------------------------------------------------------------
+      # INTEGRAÇÕES
+      # ------------------------------------------------------------------------
+      - EVOLUTION_API_URL=https://evo.chatprospero.com.br
+      - EVOLUTION_API_KEY=d886b9705637e98de422c683b5ce84d6
+      - CHATWOOT_API_URL=https://chat.chatprospero.com.br
+      - CHATWOOT_API_KEY=1ajGXrK4akyKjCugAn3Wxuko
+
+    # Verificação de Saúde (Healthcheck)
+    # Garante que o container só receba tráfego se a API estiver respondendo
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/v1/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+    deploy:
+      mode: replicated
+      replicas: 1
+      
+      placement:
+        constraints:
+          - node.role == manager
+      
+      resources:
+        limits:
+          cpus: "1"
+          memory: 2048M
+        reservations:
+          cpus: "0.25"
+          memory: 512M
+
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 15s
+        order: start-first
+      
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=network_swarm_public"
+        
+        # Router: HTTPS (Principal)
+        - "traefik.http.routers.prospera_nexus_api_secure.rule=Host(`nexus-api.chatprospero.com.br`)"
+        - "traefik.http.routers.prospera_nexus_api_secure.entrypoints=websecure"
+        - "traefik.http.routers.prospera_nexus_api_secure.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.prospera_nexus_api_secure.service=prospera_nexus_api_svc"
+        - "traefik.http.routers.prospera_nexus_api_secure.middlewares=prospera_nexus_api_cors"
+        
+        # Router: HTTP (Redirecionamento)
+        - "traefik.http.routers.prospera_nexus_api_http.rule=Host(`nexus-api.chatprospero.com.br`)"
+        - "traefik.http.routers.prospera_nexus_api_http.entrypoints=web"
+        - "traefik.http.routers.prospera_nexus_api_http.middlewares=prospera_nexus_api_redirect,prospera_nexus_api_cors"
+        
+        # Middlewares
+        - "traefik.http.middlewares.prospera_nexus_api_redirect.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolallowmethods=GET,OPTIONS,PUT,POST,DELETE,PATCH"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolallowheaders=*"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolalloworiginlist=https://nexus.chatprospero.com.br,https://nexus-beta.chatprospero.com.br,https://app.grupoobarao.com.br,http://localhost:8080"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.accesscontrolmaxage=100"
+        - "traefik.http.middlewares.prospera_nexus_api_cors.headers.addvaryheader=true"
+        
+        # Service
+        - "traefik.http.services.prospera_nexus_api_svc.loadbalancer.server.port=3000"
+
+# Definição de Redes Externas
+networks:
+  network_swarm_public:
+    external: true
+    name: network_swarm_public

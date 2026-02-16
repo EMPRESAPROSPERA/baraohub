@@ -1,9 +1,5 @@
-/**
- * Hook para buscar clientes da tabela mod_comercial_clientes
- */
-
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/core/lib/supabase';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { TABLES } from '@/core/utils/supabase-tables';
 
@@ -13,102 +9,115 @@ export interface Customer {
   document?: string | null;
   phone?: string | null;
   email?: string | null;
-  address?: string | null;
-  company_id?: string | null;
-  hub_company_id?: string | null;
-  hub_unit_id?: string | null;
   customer_type?: 'PF' | 'PJ' | null;
+  street_type?: string | null;
+  street_name?: string | null;
+  number?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zip_code?: string | null;
+  complement?: string | null;
+  block?: string | null;
+  lot?: string | null;
+  condominium?: string | null;
+  km?: string | null;
+  reference?: string | null;
+  phone_secondary?: string | null;
   is_active?: boolean | null;
+  hub_company_id?: string | null;
+  company_id?: string | null;
   created_at: string;
   updated_at: string;
 }
 
-/**
- * Identifica se um nome de cliente é na verdade uma descrição de transação financeira
- * Esses "clientes falsos" foram criados incorretamente a partir de cash_entries ou quotes
- */
 const isFakeCustomer = (name: string): boolean => {
   if (!name) return false;
-  
   const nameLower = name.toLowerCase();
-  
-  // Padrões conhecidos de "clientes falsos" identificados na migração
   const fakeCustomerPatterns = [
-    'tarifa bancária',
-    'empréstimo',
-    'devolução',
-    'devolução cheque',
-    'devolução taxa',
-    'salários',
-    'propaganda',
-    'pedido xxx',
-    'taxa cheque',
-    'cheque',
-    '(devolução',
-    '(taxa',
+    'tarifa bancária', 'empréstimo', 'devolução', 'devolução cheque',
+    'devolução taxa', 'salários', 'propaganda', 'pedido xxx',
+    'taxa cheque', 'cheque', '(devolução', '(taxa',
   ];
-  
-  // Verifica se o nome contém algum padrão de transação financeira
   return fakeCustomerPatterns.some(pattern => nameLower.includes(pattern));
 };
 
-import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
+export const useCustomers = (initialCompanyId?: string) => {
+  const { data: companyScope } = useCompanyScope();
+  const queryClient = useQueryClient();
+  const companyId = initialCompanyId || companyScope?.companyId;
 
-export const useCustomers = () => {
-  const { data: companyScope, isCompanyScopeReady } = useCompanyScope();
-
-  // Sync em tempo real para clientes
-  useRealtimeSync({
-    schema: 'mod_crm',
-    table: 'customers', // Fixed: table is customers, not clientes
-    queryKey: ['customers', companyScope?.companyId],
-    filter: companyScope?.companyId ? `hub_company_id=eq.${companyScope.companyId}` : undefined,
-    enabled: !!companyScope?.companyId
-  });
-
-  return useQuery({
-    queryKey: ['customers', companyScope?.companyId],
+  // 1. Listagem de Clientes (Supabase Direct)
+  const useCustomersQuery = () => useQuery({
+    queryKey: ['customers', companyId],
     queryFn: async () => {
-      if (!companyScope?.companyId) {
-        console.log('[useCustomers] ⚠️ companyId não disponível');
-        return [];
-      }
+      if (!companyId) return [];
 
-      console.log('[useCustomers] 🔍 Buscando clientes para empresa:', companyScope.companyId);
-
-      // ✅ CORREÇÃO: Filtro explícito por hub_company_id
-      // Como a política RLS usa current_setting que pode não estar definido,
-      // fazemos o filtro explícito para garantir que funcione
       const { data, error } = await supabase
-        // .schema('mod_crm') - REMOVED: View is in public
-        .from('vw_mod_crm_customers')
+        .from(TABLES.CRM_CUSTOMERS)
         .select('*')
-        .eq('hub_company_id', companyScope.companyId) // ✅ Filtro explícito por empresa
+        .eq('hub_company_id', companyId)
         .eq('is_active', true)
-        .order('created_at', { ascending: false});
-
+        .order('name', { ascending: true });
+      
       if (error) {
-        console.error('[useCustomers] ❌ Erro ao buscar clientes:', error);
+        console.error('[useCustomers] Erro ao buscar clientes:', error);
         throw error;
       }
 
-      console.log('[useCustomers] 📊 Total retornado pela query:', data?.length || 0);
-
-      // Filtrar "clientes falsos" - descrições financeiras incorretamente criadas como clientes
-      const realCustomers = (data || []).filter(customer => {
-        const isFake = isFakeCustomer(customer.name || '');
-        if (isFake) {
-          console.warn('[useCustomers] ⚠️ Cliente falso filtrado:', customer.name);
-        }
-        return !isFake;
+      return (data || []).filter((customer: any) => {
+        return !isFakeCustomer(customer.name || '');
       }) as Customer[];
-
-      console.log('[useCustomers] ✅ Clientes reais encontrados:', realCustomers.length, 'de', data?.length || 0);
-      return realCustomers;
     },
-    enabled: isCompanyScopeReady && !!companyScope?.companyId,
-    staleTime: 30000, // 30 segundos
-    refetchOnWindowFocus: false,
+    enabled: !!companyId,
+    staleTime: 30000,
   });
+
+  // 2. Criar Cliente (Supabase Direct)
+  const useCreateCustomer = () => useMutation({
+    mutationFn: async (payload: Partial<Customer>) => {
+      const { data, error } = await supabase
+        .from(TABLES.CRM_CUSTOMERS)
+        .insert([{
+          ...payload,
+          hub_company_id: companyId,
+          company_id: companyId,
+          is_active: true
+        }])
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers', companyId] });
+    }
+  });
+
+  // 3. Atualizar Cliente (Supabase Direct)
+  const useUpdateCustomer = (id: string) => useMutation({
+    mutationFn: async (payload: Partial<Customer>) => {
+      const { data, error } = await supabase
+        .from(TABLES.CRM_CUSTOMERS)
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers', companyId] });
+    }
+  });
+
+  return {
+    ...useCustomersQuery(),
+    useCreateCustomer,
+    useUpdateCustomer
+  };
 };
+
 

@@ -28,7 +28,7 @@ import { PRODUCT_PROCESSING_TYPE_LABELS, type ProductProcessingType } from "@/mo
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/core/ui/library/hover-card";
 import { StockLengthDetails } from "@/modules/operacional/estoque/nicho/madereira/components/StockLengthDetails";
 
-import { getDimensionConfig, getDimensionLabelString } from "../utils/dimension-utils";
+import { getDimensionConfig, getDimensionLabelString, getDimensionAbbreviation } from "../utils/dimension-utils";
 import { getNominalLabel } from "@/core/utils/unit-conversion";
 
 interface CatalogItem {
@@ -42,6 +42,7 @@ interface CatalogItem {
   
   // New Fields
   material?: string; // Was wood_essence
+  essence_name?: string; // For display
   finish?: string;   // Legacy/Fallback
   processing_type?: string;
   
@@ -49,6 +50,10 @@ interface CatalogItem {
   height?: number;
   width?: number;
   length?: number;
+  thickness?: number; // New standard
+  inventory_type?: 'DIMENSIONAL' | 'UNITARY'; // New standard
+  uom?: string; // New standard
+
   legacy_dims?: string;
   dimension_schema?: string;
   
@@ -63,6 +68,8 @@ interface CatalogItem {
   ncm?: string;
   planing_surcharge_percent?: number;
   is_wood?: boolean;
+  species_id?: string | null; // Added to support form editing
+  variations?: { width: number; thickness: number }[]; // New Variations
 }
 
 
@@ -139,65 +146,133 @@ export function CatalogList({
           </div>
         );
       case 'material':
-        if (!product.material) return <span className="text-muted-foreground text-xs">-</span>;
         return (
-          <div className="flex flex-col gap-1 items-start">
-             {product.is_wood ? (
-                 <>
-                    <span className="text-[10px] text-primary uppercase font-bold tracking-tighter opacity-70">Essência</span>
-                    <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-bold border-primary/20 bg-primary/5 text-primary uppercase">
-                        {product.material}
-                    </Badge>
-                 </>
-             ) : (
-                 <>
-                    <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Material</span>
-                    <span className="font-semibold text-foreground/80 text-xs">{product.material}</span>
-                 </>
-             )}
-          </div>
+           <div className="flex flex-col">
+              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Material</span>
+              <span className="font-semibold text-foreground/80 text-xs">{product.material || '-'}</span>
+           </div>
+        );
+
+      case 'wood_essence':
+        const essenceLabel = product.essence_name || product.finish; 
+        if (!essenceLabel) return <span className="text-muted-foreground text-xs text-center block">-</span>;
+
+        return (
+            <div className="flex flex-col items-start gap-0.5">
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Essência</span>
+                <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-bold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 uppercase">
+                    {essenceLabel}
+                </Badge>
+            </div>
         );
 
       case 'dims':
-        if (!product.height && !product.width && !product.length) return <span className="text-muted-foreground text-xs font-mono">-</span>;
+        // 1. Check for Unitary Items
+        if (product.inventory_type === 'UNITARY') {
+            return (
+                <div className="flex flex-col gap-0.5 items-end">
+                    <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Unidade</span>
+                    <Badge variant="secondary" className="font-mono text-[11px] font-bold h-5 px-2">
+                        {product.uom || 'UN'}
+                    </Badge>
+                </div>
+            );
+        }
+
+        // 2. Fallback for Dimensional Items (or legacy undefined types)
+        // If really no dimensions, show dash
+        const hasDimensions = product.thickness || product.width || product.length || product.height;
+        if (!hasDimensions) return <span className="text-muted-foreground text-xs font-mono">-</span>;
         
         const schema = product.dimension_schema || 'general';
         const dimConfig = getDimensionConfig(schema);
-        const labelStr = getDimensionLabelString(schema);
-        const formatDim = (v: number | undefined) => v ? v.toFixed(1).replace('.', ',') : '0';
+        const formatDim = (v: number | string | undefined) => v ? Number(v).toFixed(1).replace('.', ',') : '0';
+
+        // Calculate active dimensions first to generate dynamic label
+        const activeDims = dimConfig.order
+            .map(key => {
+                const val = key === 'height' ? (product.thickness ?? product.height) : (product as any)[key];
+                return { key, val };
+            })
+            .filter(d => d.val && d.val > 0);
+
+        if (activeDims.length === 0) {
+             // Check for variations fallback
+             if (product.variations && product.variations.length > 0) {
+                 return (
+                    <div className="flex flex-col gap-0.5 min-w-[100px] items-end">
+                         <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Dimensões</span>
+                         <HoverCard openDelay={200}>
+                            <HoverCardTrigger>
+                                <Badge variant="outline" className="cursor-help bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 transition-colors">
+                                    {product.variations.length} Bitolas
+                                </Badge>
+                            </HoverCardTrigger>
+                            <HoverCardContent className="w-48 p-3" align="end">
+                                <div className="space-y-2">
+                                    <h4 className="text-xs font-bold uppercase text-muted-foreground">Variações Disponíveis</h4>
+                                    <div className="grid gap-1">
+                                        {product.variations.map((v, idx) => (
+                                            <div key={idx} className="text-sm font-mono flex justify-between border-b last:border-0 border-border/50 pb-1 last:pb-0">
+                                                <span>{v.thickness} x {v.width}</span>
+                                                <span className="text-muted-foreground text-xs">cm</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </HoverCardContent>
+                         </HoverCard>
+                    </div>
+                 );
+             }
+             return <span className="text-muted-foreground text-xs font-mono">-</span>;
+        }
+
+        // Dynamic Label: e.g. "E x L" or "C"
+        const labelStr = activeDims.map(d => getDimensionAbbreviation(d.key, schema)).join('x');
 
         return (
           <div className="flex flex-col gap-0.5 min-w-[100px] items-end">
              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter opacity-70">Dimensões ({labelStr})</span>
              <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-foreground bg-muted/20 px-1.5 py-0.5 rounded-sm w-fit border border-border/20">
-                {dimConfig.order.map((key, index) => {
-                    let valStr = formatDim((product as any)[key]);
-                    let suffix = '';
-                    
-                    if (schema === 'pipes') {
-                        const val = (product as any)[key] || 0;
-                        if (key === 'width') {
+                {activeDims.map((d, i) => {
+                     const { key, val } = d;
+                     let valStr = formatDim(val);
+                     
+                     if (schema === 'pipes') {
+                         if (key === 'width') {
                              const nominal = getNominalLabel(val);
-                             valStr = nominal ? nominal.split(' ')[0] : `${val.toFixed(1).replace('.', ',')}mm`;
-                        } else if (key === 'length') {
-                             valStr = `${(val/100).toFixed(2).replace('.', ',')}m`;
-                        } else if (key === 'height') { // Thickness
-                             valStr = `${val.toFixed(1).replace('.', ',')}mm`;
-                        }
-                    }
+                             valStr = nominal ? nominal.split(' ')[0] : `${Number(val).toFixed(1).replace('.', ',')}mm`;
+                         } else if (key === 'length') valStr = `${(Number(val)/100).toFixed(2).replace('.', ',')}m`;
+                         else if (key === 'height') valStr = `${Number(val).toFixed(1).replace('.', ',')}mm`;
+                     }
 
-                    return (
+                     return (
                         <div key={key} className="flex items-center">
                             <span className={key === 'length' ? "text-emerald-600 dark:text-emerald-400" : "text-primary"}>
-                                {valStr}{suffix}
+                                {valStr}
                             </span>
-                            {index < dimConfig.order.length - 1 && (
+                            {i < activeDims.length - 1 && (
                                 <span className="text-muted-foreground/40 font-normal mx-1">×</span>
                             )}
                         </div>
-                    );
+                     );
                 })}
-                {schema !== 'pipes' && <span className="text-[9px] text-muted-foreground font-normal ml-0.5">cm</span>}
+                {schema !== 'pipes' && (
+                    <div className="flex items-center gap-1 ml-0.5">
+                        <span className="text-[9px] text-muted-foreground font-normal">cm</span>
+                        <span className="text-[9px] text-muted-foreground/60">•</span>
+                        <span className="text-[9px] text-foreground/70 font-bold">
+                            {(() => {
+                                const u = product.unit_of_measure;
+                                if (u === 'M3') return 'm³';
+                                if (u === 'M2') return 'm²';
+                                if (u === 'M') return 'm';
+                                return product.uom || 'un';
+                            })()}
+                        </span>
+                    </div>
+                )}
              </div>
           </div>
         );
@@ -207,7 +282,7 @@ export function CatalogList({
         const val = (product as any)[columnId];
         return (
           <div className="flex flex-col items-end w-full">
-             <span className="font-mono text-xs font-bold">{val ? val.toFixed(2).replace('.', ',') : '0,00'}</span>
+             <span className="font-mono text-xs font-bold">{val ? Number(val).toFixed(2).replace('.', ',') : '0,00'}</span>
              <span className="text-[9px] text-muted-foreground uppercase">cm</span>
           </div>
         );
@@ -223,9 +298,17 @@ export function CatalogList({
                     "font-bold transition-colors group-hover/stock:text-primary underline decoration-dotted decoration-primary/30 underline-offset-4",
                     isLow ? "text-destructive" : "text-foreground"
                     )}>
-                    {product.current_quantity?.toFixed(2)}
+                    {product.current_quantity ? Number(product.current_quantity).toFixed(2) : '0.00'}
                     </span>
-                    <span className="text-[10px] text-muted-foreground uppercase">{product.unit_of_measure}</span>
+                    <span className="text-[10px] text-muted-foreground font-normal lowercase">
+                        {(() => {
+                            const u = product.unit_of_measure;
+                            if (u === 'M3') return 'm³';
+                            if (u === 'M2') return 'm²';
+                            if (u === 'M') return 'm';
+                            return u || 'un';
+                        })()}
+                    </span>
                 </div>
             </HoverCardTrigger>
             <HoverCardContent className="w-auto p-0" align="start">
@@ -264,10 +347,23 @@ export function CatalogList({
              </div>
           </div>
         );
-      case 'price':
+      case 'sellPrice':
+      case 'price': // Legacy support
         return (
           <span className="font-bold text-emerald-600 dark:text-emerald-400">
             {product.sellPrice ? `R$ ${product.sellPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
+          </span>
+        );
+      case 'costPrice':
+        return (
+          <span className="font-medium text-muted-foreground">
+             {product.costPrice ? `R$ ${product.costPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
+          </span>
+        );
+      case 'planing_surcharge_percent':
+        return (
+          <span className="text-xs font-medium">
+             {product.planing_surcharge_percent ? `${product.planing_surcharge_percent}%` : '-'}
           </span>
         );
       case 'tags':
@@ -280,7 +376,16 @@ export function CatalogList({
             ))}
           </div>
         );
-        case 'actions':
+      case 'is_wood':
+        return (
+          <span className={cn(
+            "text-xs font-semibold",
+            product.is_wood ? "text-primary" : "text-muted-foreground"
+          )}>
+            {product.is_wood ? "Sim" : "Não"}
+          </span>
+        );
+      case 'actions':
           const actions: ModuleAction[] = [
             { id: 'view', onClick: (e) => { e.stopPropagation(); onView?.(product); } },
             { id: 'edit', onClick: (e) => { e.stopPropagation(); onEdit(product); } },
@@ -341,7 +446,7 @@ export function CatalogList({
                 <div className="flex items-center justify-between pt-2">
                     <div className="flex flex-col">
                         <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Estatut. Atual</span>
-                        <span className="font-bold text-sm">{product.current_quantity?.toFixed(2)} <span className="text-[10px] font-normal">{product.unit_of_measure}</span></span>
+                        <span className="font-bold text-sm">{product.current_quantity ? Number(product.current_quantity).toFixed(2) : '0.00'} <span className="text-[10px] font-normal">{product.unit_of_measure}</span></span>
                     </div>
                     <div className="flex flex-col items-end">
                         <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Valor Venda</span>
@@ -360,7 +465,7 @@ export function CatalogList({
 
   // List View
   return (
-    <div className="flex flex-col w-full flex-1 min-h-0 bg-transparent">
+    <>
         <ModuleDataTable
             className="flex-1 min-h-0"
             data={products}
@@ -425,6 +530,6 @@ export function CatalogList({
             </div>
           </div>
         )}
-    </div>
+    </>
   );
 }

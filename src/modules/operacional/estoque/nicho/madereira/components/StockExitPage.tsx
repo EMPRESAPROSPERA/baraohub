@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from "@/core/utils/supabase-tables";
 import { Collapsible, CollapsibleContent } from "@/core/ui/library/collapsible";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -17,6 +15,7 @@ import { ArrowDown, Plus, ChevronUp, LayoutGrid, List, Download } from 'lucide-r
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { StockMovementsTable } from './StockMovementsTable';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
+import { useCatalogItems } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems';
 
 interface StockExitPageProps {
   companyId: string;
@@ -35,27 +34,14 @@ export const StockExitPage = ({
   const [dateTo, setDateTo] = useState('');
   const [referenceFilter, setReferenceFilter] = useState('');
 
-  // Buscar produtos para o filtro
-  const { data: products = [] } = useQuery({
-    queryKey: ['products-for-movements-filter', companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLES.CATALOG_ITEMS)
-        .select('*')
-        .eq('hub_company_id', companyId)
-        .order('name');
+  // Buscar produtos para o filtro usando o novo hook do backend
+  const { data: catalogData } = useCatalogItems(companyId, { pageSize: 1000 });
+  const products = catalogData?.items || [];
 
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!companyId,
-  });
-
-  const hasActiveFilters = (productFilter && productFilter !== 'all') || (typeFilter !== 'all' && typeFilter !== 'saida') || dateFrom || dateTo || referenceFilter;
+  const hasActiveFilters = (productFilter && productFilter !== 'all') || dateFrom || dateTo || referenceFilter;
 
   const clearFilters = () => {
     setProductFilter('all');
-    setTypeFilter('saida');
     setDateFrom('');
     setDateTo('');
     setReferenceFilter('');
@@ -116,22 +102,6 @@ export const StockExitPage = ({
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="type-filter-exit" className="text-xs font-medium">Tipo</Label>
-                  <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger id="type-filter-exit" className="h-8 text-xs bg-background">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todos os tipos</SelectItem>
-                      <SelectItem value="entrada">Entrada</SelectItem>
-                      <SelectItem value="saida">Saída</SelectItem>
-                      <SelectItem value="ajuste">Ajuste</SelectItem>
-                      <SelectItem value="qr_code_deduction">Baixa QR Code</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-2">
                     <Label htmlFor="date-from-exit" className="text-xs font-medium">Data Inicial</Label>
@@ -176,8 +146,6 @@ export const StockExitPage = ({
           // Filtros (controlados pelo pai)
           productFilter={productFilter}
           onProductFilterChange={setProductFilter}
-          typeFilter={typeFilter}
-          onTypeFilterChange={setTypeFilter}
           dateFrom={dateFrom}
           onDateFromChange={setDateFrom}
           dateTo={dateTo}

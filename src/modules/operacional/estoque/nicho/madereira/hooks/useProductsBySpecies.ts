@@ -37,11 +37,7 @@ export function useProductsBySpecies({
         .eq('is_active', true);
 
       if (speciesId) {
-        query = query.eq('madeira_id', speciesId);
-      }
-
-      if (processingType) {
-        query = query.eq('processing_type', processingType);
+        query = query.eq('species_id', speciesId);
       }
 
       const { data, error } = await query.order('name');
@@ -60,9 +56,9 @@ export function useProductsBySpecies({
         company_id: product.hub_company_id, // Backward compatibility
         is_active: product.is_active,
         wood_essence: product.wood_essence,
-        species_id: product.madeira_id,
-        popular_name: product.madeira?.nome_popular,
-        scientific_name: product.madeira?.nome_cientifico,
+        species_id: product.species_id,
+        popular_name: product.madeira?.popular_name,
+        scientific_name: product.madeira?.scientific_name,
       })) as ProductBySpecies[];
     },
     enabled: enabled && !!companyId,

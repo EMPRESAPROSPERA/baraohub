@@ -12,16 +12,15 @@ import { Button } from "@/core/ui/library/button";
 import { ModuleDataTable, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
 import { STOCK_MOVEMENTS_COLUMNS } from "./StockMovementsColumns";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useStock } from "../hooks/useStock";
 
 interface StockMovementsTableProps {
   companyId: string;
   defaultTypeFilter?: string;
-  // Props para controle externo
   pageSize?: number;
   onPageSizeChange?: (size: number) => void;
   isFiltersOpen?: boolean;
   onFiltersOpenChange?: (open: boolean) => void;
-  // Props para filtros externos
   productFilter?: string;
   onProductFilterChange?: (value: string) => void;
   typeFilter?: string;
@@ -32,9 +31,6 @@ interface StockMovementsTableProps {
   onDateToChange?: (value: string) => void;
   referenceFilter?: string;
   onReferenceFilterChange?: (value: string) => void;
-  // Opcional: isLoading passado de fora se a query for elevada (por enquanto mantemos a query aqui)
-  // Mas para consistência total, a query deveria estar no pai. Vamos manter aqui por enquanto
-  // mas usar o layout correto.
 }
 
 export const StockMovementsTable = ({ 
@@ -73,75 +69,29 @@ export const StockMovementsTable = ({
   const debouncedProductFilter = useDebounce(productFilter, 300);
   const debouncedReferenceFilter = useDebounce(referenceFilter, 300);
 
-  const { data: movementsResult = { items: [], count: 0 }, isLoading } = useQuery({
-    queryKey: ['stock-movements', companyId, page, pageSize, debouncedProductFilter, typeFilter, dateFrom, dateTo, debouncedReferenceFilter, sortColumn, sortDirection],
-    queryFn: async () => {
-      if (!companyId) return { items: [], count: 0 };
+  const { useMovements } = useStock(companyId);
 
-        let query = supabase
-          .from(TABLES.STOCK_MOVEMENTS)
-          .select('*', { count: 'exact' })
-          .eq('hub_company_id', companyId);
-
-      // Apply Sorting
-      if (sortColumn) {
-           query = query.order(sortColumn, { ascending: sortDirection === 'asc' });
-      } else {
-           query = query.order('created_at', { ascending: false });
-      }
-
-      if (debouncedProductFilter && debouncedProductFilter !== 'all') {
-        query = query.eq('product_id', debouncedProductFilter);
-      }
-
-      if (typeFilter !== 'all') {
-        if (typeFilter === 'saida') {
-          query = query.in('movement_type', ['saida', 'qr_code_deduction']);
-        } else {
-          query = query.eq('movement_type', typeFilter);
-        }
-      }
-
-      if (dateFrom) {
-        query = query.gte('created_at', new Date(dateFrom).toISOString());
-      }
-
-      if (dateTo) {
-        const endDate = new Date(dateTo);
-        endDate.setHours(23, 59, 59, 999);
-        query = query.lte('created_at', endDate.toISOString());
-      }
-
-      if (debouncedReferenceFilter) {
-        query = query.ilike('order_reference', `%${debouncedReferenceFilter}%`);
-      }
-
-      if (pageSize > 0) {
-        const from = (page - 1) * pageSize;
-        const to = from + pageSize - 1;
-        query = query.range(from, to);
-      }
-
-      const { data, error, count } = await query;
-
-      if (error) throw error;
-
-      const mappedData = (data || []).map((m: any) => ({
-        ...m,
-        product: m.product || (m.product_name ? {
-          id: m.product_id,
-          name: m.product_name,
-          sku: m.product_sku,
-          unit_of_measure: m.product_unit
-        } : null)
-      }));
-
-      return { items: mappedData, count: count || 0 };
-    },
-    enabled: !!companyId,
+  const { data: movementsResult = { items: [], total: 0 }, isLoading } = useMovements({
+    page,
+    pageSize,
+    search: debouncedReferenceFilter,
+    type: typeFilter !== 'all' ? typeFilter : undefined,
+    productId: debouncedProductFilter !== 'all' ? debouncedProductFilter : undefined,
+    dateFrom,
+    dateTo,
+    sortColumn,
+    sortDirection
   });
 
-  const movements = movementsResult.items;
+  const movements = (movementsResult.items || []).map((m: any) => ({
+    ...m,
+    product: m.catalog_items || (m.product_name ? {
+      id: m.product_id,
+      name: m.product_name,
+      sku: m.product_sku,
+      unit_of_measure: m.product_unit
+    } : null)
+  }));
 
   const getMovementType = (movement: any): string => {
     return movement.movement_type || movement.type || 'unknown';
@@ -237,7 +187,7 @@ export const StockMovementsTable = ({
         isLoading={isLoading}
         page={page}
         pageSize={pageSize}
-        totalCount={movementsResult.count}
+        totalCount={movementsResult.total}
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         onSort={handleSort}

@@ -40,7 +40,7 @@ export interface ModuleTableColumn {
   cellStyle?: ModuleTableColumnStyle;
 }
 
-export type ModuleColumnConfig = ModuleTableColumn;
+type ModuleColumnConfig = ModuleTableColumn;
 
 interface ModuleDataTableProps<T> {
   data: T[];
@@ -271,10 +271,10 @@ export function ModuleDataTable<T extends { id: string | number }>({
   }
 
   return (
-    <ModuleListContent className={className}>
+    <ModuleListContent className={cn(className, "relative")}>
       <ScrollArea className="flex-1 w-full min-h-0">
         <TooltipProvider>
-          <div className="relative w-full min-w-full">
+          <div className="relative w-full min-w-full pb-14">
               <table className="min-w-full caption-bottom text-sm border-collapse table-auto border-spacing-0">
               <TableHeader className="sticky top-0 z-40 bg-muted/95 backdrop-blur-md shadow-sm border-b border-border/40">
                   <TableRow className={cn(
@@ -364,7 +364,7 @@ export function ModuleDataTable<T extends { id: string | number }>({
                       </TableCell>
                   </TableRow>
                   ) : (
-                  data.map((item) => (
+                  data.map((item, index) => (
                       <TableRow
                       key={item.id}
                       className={cn(
@@ -374,7 +374,9 @@ export function ModuleDataTable<T extends { id: string | number }>({
                            selection?.selectedIds.includes(item.id) && "bg-primary/[0.08] hover:bg-primary/[0.12]",
                            density === 'compact' && "h-10",
                            density === 'standard' && "h-14",
-                           density === 'relaxed' && "h-20"
+                           density === 'relaxed' && "h-20",
+                           // Add extra padding to the last row to ensure it's fully visible above footer if needed
+                           index === data.length - 1 && "border-b-0"
                        )}
                       onClick={() => onRowClick?.(item)}
                       >
@@ -436,8 +438,9 @@ export function ModuleDataTable<T extends { id: string | number }>({
               </table>
           </div>
         </TooltipProvider>
-      {/* Footer Padrão Ouro - Moved Inside ScrollArea for Sticky behavior */}
-      <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg sticky bottom-0 bg-background/95 backdrop-blur-md z-30 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.1)]">
+    </ScrollArea>
+      {/* Footer Padrão Ouro - Moved Outside ScrollArea for Sticky behavior */}
+      <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg absolute bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md z-30 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.1)]">
         <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
           <span className="opacity-60">Mostrando</span>{" "}
           <span className="text-foreground">{data.length > 0 ? ((page - 1) * pageSize) + 1 : 0}</span>{" "}
@@ -504,7 +507,6 @@ export function ModuleDataTable<T extends { id: string | number }>({
         </div>
       </div>
     </div>
-    </ScrollArea>
   </ModuleListContent>
 );
 }

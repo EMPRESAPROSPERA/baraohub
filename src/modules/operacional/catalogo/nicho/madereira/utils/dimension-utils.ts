@@ -79,25 +79,32 @@ export const formatDimensionsString = (
     return config.order.map(key => values[key]).join(' x ');
 };
 
-export const getDimensionLabelString = (schema: string = 'general'): string => {
-    const config = getDimensionConfig(schema);
-    // General: C x L x A (Length x Width x Height)
-    // We can verify the order in config.order
-    
+export const getDimensionAbbreviation = (key: string, schema: string = 'general'): string => {
     const abbreviations: Record<string, string> = {
         width: 'L',
         height: 'A',
         length: 'C' 
     };
 
-    // Customize abbreviations for specific schemas if needed
-    if (schema === 'furniture') abbreviations.length = 'P'; // Profundidade
-    if (schema === 'openings') abbreviations.length = 'E'; // Espessura
-    if (schema === 'pipes') {
-        abbreviations.width = 'DN';
-        abbreviations.length = 'C';
-        abbreviations.height = 'EP'; // Espessura Parede
+    // Customize abbreviations for specific schemas
+    if (schema === 'furniture' && key === 'length') return 'P'; // Profundidade
+    if (schema === 'openings' && key === 'length') return 'E'; // Espessura
+    
+    // For timber/general in Madereira context, Height = Thickness = Espessura
+    if ((schema === 'timber' || schema === 'general') && key === 'height') {
+        return 'E';
     }
 
-    return config.order.map(key => abbreviations[key]).join('x');
+    if (schema === 'pipes') {
+        if (key === 'width') return 'DN';
+        if (key === 'length') return 'C';
+        if (key === 'height') return 'EP'; 
+    }
+
+    return abbreviations[key] || key.charAt(0).toUpperCase();
+};
+
+export const getDimensionLabelString = (schema: string = 'general'): string => {
+    const config = getDimensionConfig(schema);
+    return config.order.map(key => getDimensionAbbreviation(key, schema)).join('x');
 };

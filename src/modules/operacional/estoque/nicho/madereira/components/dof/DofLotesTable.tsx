@@ -8,7 +8,7 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { FileText, Lock, MoreVertical, Trash2, Pencil, Eye, ShieldAlert } from 'lucide-react';
+import { FileText, Lock, Unlock, MoreVertical, Trash2, Pencil, Eye, ShieldAlert } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,7 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useState, memo, useMemo } from 'react';
 import { COLOR_TAGS, DOF_STATUS_LABELS, type DofLote } from '../../types/dof.types';
-import { useBlockDofLote } from '../../hooks/useDofLotes';
+import { useBlockDofLote, useUnlockDofLote } from '../../hooks/useDofLotes';
 import { useDeleteDofLote } from '../../hooks/useDeleteDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useDofLoteCurrentQuantity } from '../../hooks/useDofProducts';
@@ -125,6 +125,7 @@ const DofLoteActionsMenu = memo(({
   onViewDetails,
   onEdit,
   onBlock,
+  onUnlock,
   onDelete,
   onHardDelete,
   isSuperAdmin,
@@ -133,6 +134,7 @@ const DofLoteActionsMenu = memo(({
   onViewDetails?: (lote: DofLote) => void;
   onEdit?: (lote: DofLote) => void;
   onBlock: (id: string) => void;
+  onUnlock: (id: string) => void;
   onDelete: (lote: DofLote) => void;
   onHardDelete?: (lote: DofLote) => void;
   isSuperAdmin?: boolean;
@@ -154,6 +156,12 @@ const DofLoteActionsMenu = memo(({
     ...(calculatedStatus === 'ativo' ? [{
       id: 'block',
       onClick: (e) => { e.stopPropagation(); onBlock(lote.id); }
+    }] : []),
+    ...(lote.status === 'bloqueado' ? [{
+      id: 'unlock',
+      label: 'Desbloquear',
+      icon: Unlock,
+      onClick: (e) => { e.stopPropagation(); onUnlock(lote.id); }
     }] : []),
     { id: 'delete', onClick: (e) => { e.stopPropagation(); onDelete(lote); } },
     ...(isSuperAdmin ? [{
@@ -179,6 +187,7 @@ export function DofLotesTable({
   onPageSizeChange,
 }: DofLotesTableProps) {
   const blockLote = useBlockDofLote();
+  const unlockLote = useUnlockDofLote();
   const { data: companyScope, isRealSuperAdmin } = useCompanyScope();
   const companyId = companyScope?.companyId || '';
   const deleteLote = useDeleteDofLote(companyId);
@@ -266,6 +275,7 @@ export function DofLotesTable({
             onViewDetails={onViewDetails}
             onEdit={onEdit}
             onBlock={(id) => blockLote.mutate(id)}
+            onUnlock={(id) => unlockLote.mutate(id)}
             onDelete={handleDeleteClick}
             onHardDelete={(l) => {
                // Reuse delete but with a flag or separate logic if needed.
@@ -308,18 +318,20 @@ export function DofLotesTable({
         <AlertDialogContent className="border-border/40 shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-            <AlertDialogDescription className="text-xs leading-relaxed">
-              Tem certeza que deseja excluir o lote DOF <strong>{loteToDelete?.dof_number}</strong>?
-              <br />
-              <br />
-              Esta ação irá excluir <strong>permanentemente</strong>:
-              <ul className="list-disc list-inside mt-2 space-y-1 opacity-80">
-                <li>O lote DOF e todas as suas informações</li>
-                <li>Todas as cargas vinculadas (em cascata)</li>
-                <li>Todas as saídas relacionadas (em cascata)</li>
-              </ul>
-              <br />
-              <strong className="text-destructive">Esta ação não pode ser desfeita.</strong>
+            <AlertDialogDescription asChild>
+              <div className="text-xs leading-relaxed text-muted-foreground">
+                Tem certeza que deseja excluir o lote DOF <strong>{loteToDelete?.dof_number}</strong>?
+                <br />
+                <br />
+                Esta ação irá excluir <strong>permanentemente</strong>:
+                <ul className="list-disc list-inside mt-2 space-y-1 opacity-80">
+                  <li>O lote DOF e todas as suas informações</li>
+                  <li>Todas as cargas vinculadas (em cascata)</li>
+                  <li>Todas as saídas relacionadas (em cascata)</li>
+                </ul>
+                <br />
+                <strong className="text-destructive">Esta ação não pode ser desfeita.</strong>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

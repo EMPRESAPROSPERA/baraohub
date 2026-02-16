@@ -27,20 +27,39 @@ export function useMadeirasParaDof() {
     queryFn: async () => {
       if (!companyId) return [];
 
+      // ALTERAÇÃO: Buscar de mod_stock.especies_catalogo em vez de mod_stock.madeiras
+      // para garantir IDs compatíveis com a FK da tabela de DOFs.
       const { data, error } = await supabase
-        
-        .from(TABLES.MADEIRAS)
-        .select('*')
-        .eq('hub_company_id', companyId)
+        .from(TABLES.SPECIES_CATALOG)
+        .select(`
+          id, 
+          nome_popular:popular_name, 
+          nome_cientifico:scientific_name,
+          is_global,
+          hub_company_id,
+          created_at
+        `)
+        .or(`hub_company_id.eq.${companyId},is_global.eq.true`)
+        .eq('trabalhamos_com', true)
         .eq('mostrar_no_dof', true)
-        .order('nome_popular');
+        .order('popular_name');
 
       if (error) {
         console.error('Erro ao buscar madeiras para DOF:', error);
         throw error;
       }
 
-      return data || [];
+      // Mapear para interface esperada e adicionar campos faltantes com defaults
+      return (data || []).map((item: any) => ({
+        id: item.id,
+        nome_popular: item.nome_popular,
+        nome_cientifico: item.nome_cientifico,
+        tipo_origem: 'nativa' as const, // Default safe
+        mostrar_no_dof: true, // Sempre true pois estamos listando todas
+        hub_company_id: item.hub_company_id,
+        created_at: item.created_at,
+        updated_at: item.created_at // Fallback
+      }));
     },
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000, // 5 minutos

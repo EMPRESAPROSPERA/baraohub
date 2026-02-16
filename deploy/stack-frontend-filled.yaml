@@ -1,0 +1,121 @@
+version: '3.8'
+# ==============================================================================
+# STACK: PROSPERA NEXUS FRONTEND - PRODUCTION (FILLED)
+# ------------------------------------------------------------------------------
+# Descrição: Serviço de Frontend/Nexus da ChatProspero (Ambiente de Produção).
+# Deploy: docker stack deploy -c stack-frontend-filled.yaml prospera_nexus_front
+# Autor: Cazula (Refatorado - Final)
+# ==============================================================================
+services:
+  prospera-nexus:
+    # --------------------------------------------------------------------------
+    # ATENÇÃO: Verifique se esta é a versão que você acabou de gerar no deploy.ps1
+    # --------------------------------------------------------------------------
+    image: cazzula/prospera-uni-nexus:v1.0.6
+    hostname: "{{.Service.Name}}.{{.Task.Slot}}"
+    
+    # Configuração de Rede (Conectando à rede pública do Swarm)
+    networks:
+      - network_swarm_public
+
+    # Configuração de Logs (Evita que o disco encha)
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    environment:
+      # URL da API de Produção (Note o /v1 pois usamos versionamento no NestJS)
+      - VITE_API_URL=https://nexus-api.chatprospero.com.br/v1
+      - NODE_ENV=production
+
+    # Verificação de Saúde (Healthcheck)
+    # Garante que o container só receba tráfego se o Nginx estiver respondendo
+    healthcheck:
+      # Alpine usa BusyBox wget. Usamos 127.0.0.1 para evitar problemas de resolução IPv6 do localhost
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:80 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+    deploy:
+      # Define o modo de replicação
+      mode: replicated
+      # Define a quantidade de réplicas do serviço
+      replicas: 1
+      
+      # Define a estratégia de deploy do serviço
+      placement:
+        constraints:
+          - node.role == manager
+      
+      resources:
+        # Define os limites de recursos do serviço
+        limits:
+          # Define o limite de CPU do serviço
+          cpus: "1"
+          # Define o limite de memória do serviço
+          memory: 1024M
+        # Reservas garantem que o container tenha o mínimo para subir
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+      # ----------------------------------------------------------------------
+      # Configurações de Resiliência (Zero Downtime)
+      # ----------------------------------------------------------------------
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 15s
+        order: start-first
+      
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+
+      labels:
+        # ----------------------------------------------------------------------
+        # Configuração Base do Traefik
+        # ----------------------------------------------------------------------
+        - "traefik.enable=true"
+        # MUITO IMPORTANTE: Essa label deve ser igual ao nome da rede abaixo
+        - "traefik.docker.network=network_swarm_public"
+        
+        # ----------------------------------------------------------------------
+        # Router: HTTPS (Principal) - ATUALIZADO MULTI-DOMÍNIO
+        # ----------------------------------------------------------------------
+        # Aceita nexus.chatprospero.com.br OU (||) app.grupoobarao.com.br
+        - "traefik.http.routers.prospera_nexus_front_secure.rule=Host(`nexus.chatprospero.com.br`) || Host(`app.grupoobarao.com.br`)"
+        - "traefik.http.routers.prospera_nexus_front_secure.entrypoints=websecure"
+        - "traefik.http.routers.prospera_nexus_front_secure.tls.certresolver=letsencryptresolver"
+        - "traefik.http.routers.prospera_nexus_front_secure.service=prospera_nexus_front_svc"
+        
+        # ----------------------------------------------------------------------
+        # Router: HTTP (Redirecionamento para HTTPS) - ATUALIZADO MULTI-DOMÍNIO
+        # ----------------------------------------------------------------------
+        - "traefik.http.routers.prospera_nexus_front_http.rule=Host(`nexus.chatprospero.com.br`) || Host(`app.grupoobarao.com.br`)"
+        - "traefik.http.routers.prospera_nexus_front_http.entrypoints=web"
+        - "traefik.http.routers.prospera_nexus_front_http.middlewares=prospera_nexus_front_redirect"
+        
+        # ----------------------------------------------------------------------
+        # Middleware: Redirecionamento
+        # ----------------------------------------------------------------------
+        - "traefik.http.middlewares.prospera_nexus_front_redirect.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.prospera_nexus_front_redirect.redirectscheme.permanent=true"
+        
+        # ----------------------------------------------------------------------
+        # Definição do Serviço (LoadBalancer)
+        # ----------------------------------------------------------------------
+        - "traefik.http.services.prospera_nexus_front_svc.loadbalancer.server.port=80"
+
+# Definição de Redes Externas
+networks:
+  network_swarm_public:
+    external: true
+    name: network_swarm_public

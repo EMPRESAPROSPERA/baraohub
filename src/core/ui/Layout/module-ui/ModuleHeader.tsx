@@ -17,6 +17,8 @@ interface ModuleHeaderProps {
   children?: React.ReactNode;
   /** Conteúdo extra à direita (se necessário) */
   rightContent?: React.ReactNode;
+  /** Largura do sidebar lateral para alinhamento da linha divisória */
+  sidebarWidth?: number;
   className?: string;
 }
 
@@ -32,9 +34,11 @@ export function ModuleHeader({
   backLink = "/home",
   children,
   rightContent,
+  sidebarWidth,
   className
 }: ModuleHeaderProps) {
   const navigate = useNavigate();
+  const hasSidebar = sidebarWidth !== undefined;
 
   return (
     <div className={cn(
@@ -42,32 +46,69 @@ export function ModuleHeader({
       className
     )}>
       {/* Left: Back Button & Title (Absolute) */}
-      <div className="absolute left-4 top-1/2 -translate-y-[calc(50%-1px)] flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full h-8 w-8 hover:bg-muted/50"
-          onClick={() => navigate(backLink)}
-          title="Voltar"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        
-        <div className="h-8 w-px bg-border/50 hidden md:block" />
-        
-        <div className="flex items-center gap-2">
-          {Icon && (
-            <div className="p-1.5 bg-primary/10 rounded-lg">
-              <Icon className="h-5 w-5 text-primary" />
+      <div className={cn(
+        "absolute top-1/2 -translate-y-[calc(50%-1px)] flex items-center transition-all duration-300",
+        hasSidebar ? "left-0" : "left-4 gap-2"
+      )}>
+        {hasSidebar ? (
+          <>
+            <div style={{ width: sidebarWidth }} className="flex justify-center items-center shrink-0">
+               <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full h-8 w-8 hover:bg-muted/50"
+                onClick={() => navigate(backLink)}
+                title="Voltar"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
             </div>
-          )}
-          <div className="flex flex-col">
-            <h1 className="text-sm font-bold mp-text-gradient leading-none">{title}</h1>
-            {subtitle && (
-              <span className="text-xs text-muted-foreground mt-0.5">{subtitle}</span>
-            )}
-          </div>
-        </div>
+            
+            <div className="h-8 w-px bg-border/50 hidden md:block shrink-0" />
+            
+            <div className="flex items-center gap-2 pl-4">
+              {Icon && (
+                <div className="p-1.5 bg-primary/10 rounded-lg">
+                  <Icon className="h-5 w-5 text-primary" />
+                </div>
+              )}
+              <div className="flex flex-col">
+                <h1 className="text-sm font-bold mp-text-gradient leading-none">{title}</h1>
+                {subtitle && (
+                  <span className="text-xs text-muted-foreground mt-0.5">{subtitle}</span>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full h-8 w-8 hover:bg-muted/50"
+              onClick={() => navigate(backLink)}
+              title="Voltar"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            
+            <div className="h-8 w-px bg-border/50 hidden md:block" />
+            
+            <div className="flex items-center gap-2">
+              {Icon && (
+                <div className="p-1.5 bg-primary/10 rounded-lg">
+                  <Icon className="h-5 w-5 text-primary" />
+                </div>
+              )}
+              <div className="flex flex-col">
+                <h1 className="text-sm font-bold mp-text-gradient leading-none">{title}</h1>
+                {subtitle && (
+                  <span className="text-xs text-muted-foreground mt-0.5">{subtitle}</span>
+                )}
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Center: Tabs List Slot */}

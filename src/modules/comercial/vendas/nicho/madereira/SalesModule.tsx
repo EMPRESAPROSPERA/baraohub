@@ -181,14 +181,7 @@ export const SalesModule = () => {
                isFiltersOpen={isFiltersOpen}
                onFilterToggle={() => setIsFiltersOpen(!isFiltersOpen)}
                hasActiveFilters={statusFilter !== 'all'}
-               actions={
-                  <Button 
-                    onClick={() => setIsDialogOpen(true)}
-                    className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold w-full text-xs uppercase tracking-tight bg-gradient-brand text-primary-foreground dark:text-primary-foreground"
-                  >
-                    Novo Orçamento
-                  </Button>
-               }
+
                settings={
                   <SalesImportExport 
                     quotes={quotes} 

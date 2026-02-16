@@ -33,12 +33,14 @@ import {
   CommandShortcut,
 } from "@/core/ui/library/command";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { useImpersonationPreference } from "@/core/hooks/useImpersonationPreference";
 import { ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
 import { supabase } from "@/core/lib/supabase";
 import { cn } from "@/core/ui/utils";
 
 export const ImpersonationControls = () => {
   const { isRealSuperAdmin, setImpersonation, data } = useCompanyScope();
+  const { isImpersonationEnabled } = useImpersonationPreference();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("user");
   const [userResults, setUserResults] = useState<any[]>([]);
@@ -63,7 +65,7 @@ export const ImpersonationControls = () => {
     }
   }, [open, activeTab, data.companyId]);
 
-  if (!isRealSuperAdmin) return null;
+  if (!isRealSuperAdmin || !isImpersonationEnabled) return null;
 
   const isImpersonating = data.isImpersonating;
   const roles = Object.keys(ROLE_TO_LEVEL);

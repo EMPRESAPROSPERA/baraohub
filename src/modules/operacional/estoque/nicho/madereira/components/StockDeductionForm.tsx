@@ -9,7 +9,9 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { AlertTriangle, CheckCircle2, Package, X } from 'lucide-react';
+import { useStock } from '../hooks/useStock';
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
+import { useCatalogItems } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems';
 
 interface StockDeductionFormProps {
   qrCode: string;
@@ -21,6 +23,9 @@ interface StockDeductionFormProps {
 const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDeductionFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { useCreateMovement } = useStock(companyId);
+  const createMovementMutation = useCreateMovement();
+  
   const [formData, setFormData] = useState({
     predicted_quantity: '',
     realized_quantity: '',
@@ -28,22 +33,11 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
     reason: ''
   });
 
-  const { data: product, isLoading } = useQuery({
-    queryKey: ['product-by-qr', qrCode, companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        
-        .from(TABLES.CATALOG_ITEMS)
-        .select('id, name, sku, stock_quantity, unit_of_measure')
-        .eq('hub_company_id', companyId)
-        .eq('qr_code', qrCode)
-        .gt('stock_quantity', 0)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data;
-    }
+  const { data: catalogData, isLoading } = useCatalogItems(companyId, { 
+    qrCode,
+    pageSize: 1
   });
+  const product = catalogData?.items?.[0] || null;
 
   const deductStockMutation = useMutation({
     mutationFn: async () => {
@@ -53,54 +47,35 @@ const StockDeductionForm = ({ qrCode, onClose, onSuccess, companyId }: StockDedu
       const realized = parseInt(formData.realized_quantity);
       const variance = realized - predicted;
 
-      const { data: user } = await supabase.auth.getUser();
-
-      // Registrar movimentação
-      // O trigger update_stock_on_movement irá atualizar automaticamente o estoque
-      // Usar quantity positiva (o trigger sabe que qr_code_deduction é uma saída)
-      const movementData = {
+      // Usar a mutação do backend
+      await createMovementMutation.mutateAsync({
           product_id: product.id,
-          user_id: user.user?.id,
-          quantity: realized, // Valor positivo (o trigger trata como saída pelo movement_type)
+          quantity: realized, 
           movement_type: 'qr_code_deduction',
           predicted_quantity: predicted,
           realized_quantity: realized,
           variance: variance,
           order_reference: formData.order_reference,
           reason: formData.reason,
-          scanned_at: new Date().toISOString(),
-          hub_company_id: companyId // Sistema novo multi-tenant
-      };
-
-      const { error: movementError } = await supabase
-        
-        .from(TABLES.STOCK_MOVEMENTS)
-        .insert([movementData]);
-
-      if (movementError) throw movementError;
-      
-      // O trigger update_stock_on_movement irá atualizar automaticamente o stock_quantity
+          movement_date: new Date().toISOString()
+      });
 
       return { variance, realized, predicted };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
-      
-      const hasVariance = data && data.variance !== 0;
       toast({
-        title: hasVariance ? '⚠️ Baixa realizada com divergência' : '✓ Baixa realizada com sucesso',
-        description: hasVariance 
+        title: data && data.variance !== 0 ? '⚠️ Baixa realizada com divergência' : '✓ Baixa realizada com sucesso',
+        description: data && data.variance !== 0 
           ? `Variância de ${data.variance > 0 ? '+' : ''}${data.variance} unidades detectada`
           : 'Estoque atualizado conforme previsto',
-        variant: hasVariance ? 'destructive' : 'default'
+        variant: data && data.variance !== 0 ? 'destructive' : 'default'
       });
       onSuccess();
     },
     onError: (error: any) => {
       toast({
         title: 'Erro ao registrar baixa',
-        description: error.message,
+        description: error.message || 'Erro desconhecido ao processar baixa',
         variant: 'destructive'
       });
     }

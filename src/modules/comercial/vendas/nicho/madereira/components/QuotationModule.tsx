@@ -41,6 +41,7 @@ import { useFinancialIntegration } from "@/modules/financeiro/financeiro/hooks/u
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/gestao/comercial/nicho/madereira/components/MadereiraPDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
+import { useSales } from '../hooks/useSales';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
 import { ModuleListEmptyState } from "@/core/ui/Layout/ModuleListEmptyState";
@@ -50,6 +51,7 @@ import { ptBR } from "date-fns/locale";
 import { ModuleDataTable, ModuleTableColumn } from "@/core/ui/Layout/module-ui/ModuleDataTable";
 import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
 import { ModuleRowActions } from "@/core/ui/Layout/module-ui/ModuleRowActions";
+import { SalesRepository } from '../../../shared/repositories/SalesRepository';
 import { QuotationViewDialog } from './QuotationViewDialog';
 import { 
   AlertDialog,
@@ -125,16 +127,21 @@ interface QuotationModuleProps {
   quotes?: any[];
   searchTerm?: string;
   onAdd?: () => void;
+  onEdit?: (quotation: any) => void;
   isLoading?: boolean;
   viewMode?: 'list' | 'grid';
 }
 
-const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, isLoading = false, viewMode = 'list' }: QuotationModuleProps) => {
+const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, onEdit, isLoading = false, viewMode = 'list' }: QuotationModuleProps) => {
+  console.log('[QuotationModule] 📋 Renderizando com orçamentos:', { 
+    count: externalQuotes?.length, 
+    isLoading 
+  });
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [quotationToEdit, setQuotationToEdit] = useState<any>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkActionLoading, setIsBulkActionLoading] = useState(false);
   const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
   const [quoteToHardDelete, setQuoteToHardDelete] = useState<any>(null);
@@ -170,11 +177,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         {
           event: '*',
           schema: 'public',
-          table: 'quotes',
+          table: 'orcamentos', // Standard physical table for quotations
           filter: userCompany ? `hub_company_id=eq.${userCompany}` : undefined
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
+          queryClient.invalidateQueries({ queryKey: ['sales'] });
         }
       )
       .subscribe();
@@ -184,117 +191,32 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     };
   }, [userCompany, userRole, queryClient]);
 
-  const { data: internalQuotes = [] } = useQuery({
-    queryKey: ['quotations', userCompany, userRole],
-    enabled: !externalQuotes.length && ((!!userCompany || isAdmin === true) && companyData !== undefined),
-    queryFn: async () => {
-      const query = supabase
-        .from(TABLES.PROPOSALS || 'vw_mod_crm_proposals')
-        .select('*')
-        .eq('quote_type', 'furniture');
+  const { data: salesData, isLoading: isLoadingSales } = useSales(userCompany, {
+    search: searchTerm,
+    pageSize: 50,
+    type: 'furniture'
+  }, { enabled: !externalQuotes?.length }); // Only fetch if no external quotes
 
-      if (userCompany) {
-        query.eq('hub_company_id', userCompany);
-      }
+  const mappedSales = useMemo(() => {
+     if (externalQuotes && externalQuotes.length > 0) return externalQuotes;
+     
+     return (salesData?.items || []).map((q: any) => ({
+        ...q,
+        // Compatibility mapping
+        has_production_order: q.has_production_order || false,
+        has_stock_movement: q.has_stock_movement || false,
+        customer_name: q.customer_name || 'Cliente (Recuperado)',
+        // Ensure other fields are present if needed by renderCell
+      }));
+  }, [salesData, externalQuotes]);
 
-      const { data: quotes, error } = await query.order('created_at', { ascending: false });
-      if (error) throw error;
-      if (!quotes) return [];
-
-      const quoteIds = quotes.map(q => q.id);
-
-      const { data: existingProdOrders } = await supabase
-        .from(TABLES.PRODUCTION_ORDERS)
-        .select('quote_id')
-        .in('quote_id', quoteIds);
-
-      const quotesWithProdOrders = new Set(existingProdOrders?.map(o => o.quote_id) || []);
-
-      const { data: existingStockMovements } = await supabase
-        .from(TABLES.STOCK_MOVEMENTS)
-        .select('order_reference')
-        .in('order_reference', quoteIds);
-
-      const quotesWithStock = new Set(existingStockMovements?.map(m => m.order_reference) || []);
-
-      const { data: items } = await supabase
-        .from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items')
-        .select('*')
-        .in('quote_id', quoteIds);
-
-      const itemsByQuoteId = new Map<string, QuoteItem[]>();
-      (items || []).forEach(item => {
-        if (!itemsByQuoteId.has(item.quote_id)) {
-          itemsByQuoteId.set(item.quote_id, []);
-        }
-        itemsByQuoteId.get(item.quote_id)!.push(item);
-      });
-
-      const customerIds = quotes.map(q => q.customer_id).filter(Boolean) as string[];
-      let customersMap = new Map<string, any>();
-      if (customerIds.length > 0) {
-        const { data: customersData } = await supabase
-          .from(TABLES.CLIENTES || 'vw_mod_crm_customers')
-          .select('id, name, phone, email, address, document')
-          .in('id', customerIds);
-        
-        customersData?.forEach(c => customersMap.set(c.id, c));
-      }
-
-      const paymentTermsIds = quotes.map(q => q.payment_terms).filter(Boolean);
-      let paymentTermsMap = new Map();
-      if (paymentTermsIds.length > 0) {
-        const { data: paymentTermsData } = await supabase
-          .from(TABLES.PAYMENT_TERMS)
-          .select('id, name, description')
-          .in('id', paymentTermsIds);
-        
-        paymentTermsData?.forEach(pt => paymentTermsMap.set(pt.id, pt.description || pt.name));
-      }
-
-      return quotes.map((quote) => {
-        const customer = customersMap.get(quote.customer_id);
-        const dateObj = new Date(quote.created_at);
-        return {
-          ...quote,
-          number: `ORC-${dateObj.getFullYear()}-${quote.id.slice(0, 4).toUpperCase()}`,
-          quote_items: itemsByQuoteId.get(quote.id) || [],
-          customer_name: customer?.name || quote.customer_name || 'Cliente (Recuperado)',
-          customer_phone: customer?.phone || quote.customer_phone || '',
-          customer_email: customer?.email || quote.customer_email || '',
-          customer_address: customer?.address || quote.customer_address || '',
-          customer_document: customer?.document || quote.customer_document || '',
-          payment_terms_description: paymentTermsMap.get(quote.payment_terms) || 'A combinar',
-          subtotal: quote.total || 0,
-          discount: 0,
-          has_production_order: quotesWithProdOrders.has(quote.id),
-          has_stock_movement: quotesWithStock.has(quote.id)
-        };
-      });
-    },
-  });
-
-  const quotations = (externalQuotes.length ? externalQuotes : (internalQuotes || []))
-     .filter((q: any) => {
-        if (!searchTerm) return true;
-        const search = searchTerm.toLowerCase();
-        return (
-            q.customer_name?.toLowerCase().includes(search) ||
-            q.number?.toLowerCase().includes(search) ||
-            String(q.id).toLowerCase().includes(search)
-        );
-     });
+  const quotations = mappedSales;
 
   const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
 
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
-      const { error } = await supabase
-        .from(TABLES.PROPOSALS_TABLE)
-        .update({ status })
-        .eq('id', quoteId);
-      
-      if (error) throw error;
+      await SalesRepository.update(quoteId, { status }, userCompany || undefined);
 
       if (status === 'won' && userCompany) {
         const quote = quotations.find(q => q.id === quoteId);
@@ -363,8 +285,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   });
 
   const deleteQuoteWithDependencies = async (quoteId: string) => {
+    // We still handle production orders here if they exist, but commercial delete goes to API
     await supabase.schema('mod_production').from('orders').delete().or(`quote_id.eq.${quoteId},mod_quote_id.eq.${quoteId}`);
-    await supabase.schema('mod_comercial').from('orcamentos_propostas').delete().eq('id', quoteId);
+    await SalesRepository.delete(quoteId, userCompany || undefined);
   };
 
   const deleteQuotationMutation = useMutation({
@@ -402,23 +325,23 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const handleBulkStatusUpdate = async (status: string) => {
     setIsBulkActionLoading(true);
     try {
-      for (const id of Array.from(selectedIds)) {
+      for (const id of selectedIds) {
         await updateQuotationStatusMutation.mutateAsync({ quoteId: id, status });
       }
-      setSelectedIds(new Set());
+      setSelectedIds([]);
     } finally {
       setIsBulkActionLoading(false);
     }
   };
 
   const handleBulkDelete = async () => {
-    if (!window.confirm(`Deseja excluir ${selectedIds.size} orçamentos?`)) return;
+    if (!window.confirm(`Deseja excluir ${selectedIds.length} orçamentos?`)) return;
     setIsBulkActionLoading(true);
     try {
-      for (const id of Array.from(selectedIds)) {
+      for (const id of selectedIds) {
         await deleteQuotationMutation.mutateAsync(id);
       }
-      setSelectedIds(new Set());
+      setSelectedIds([]);
     } finally {
       setIsBulkActionLoading(false);
     }
@@ -498,10 +421,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   };
 
   const toggleSelectId = (id: string) => {
-    const newSelected = new Set(selectedIds);
-    if (newSelected.has(id)) newSelected.delete(id);
-    else newSelected.add(id);
-    setSelectedIds(newSelected);
+    if (selectedIds.includes(id)) {
+      setSelectedIds(selectedIds.filter(itemId => itemId !== id));
+    } else {
+      setSelectedIds([...selectedIds, id]);
+    }
   };
 
   const renderCell = (quotation: Quotation, columnId: string) => {
@@ -509,8 +433,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       case 'number':
         return (
           <div className="flex flex-col">
-            <span className="font-bold text-foreground tracking-tight">{quotation.number}</span>
-            <span className="text-[10px] text-muted-foreground font-mono">{quotation.id.slice(0, 8)}</span>
+            <span className="font-bold text-foreground tracking-tight">{quotation.number || '---'}</span>
+            <span className="text-[10px] text-muted-foreground font-mono">{quotation.id?.slice(0, 8) || 'ID'}</span>
           </div>
         );
       case 'customer_name':
@@ -572,7 +496,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 id: 'reject', 
                 label: 'Rejeitar', 
                 icon: ThumbsDown, 
-                variant: 'destructive',
+                variant: 'destructive' as const,
                 onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'lost' }),
                 showInBar: (quotation.status === 'draft' || quotation.status === 'sent')
               },
@@ -581,7 +505,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 id: 'harddelete', 
                 label: 'Exclusão Total', 
                 icon: ShieldAlert, 
-                variant: 'destructive', 
+                variant: 'destructive' as const, 
                 onClick: () => { setQuoteToHardDelete(quotation); setShowHardDeleteConfirm(true); } 
               }
             ].filter((a: any) => a.showInBar !== false)}
@@ -595,7 +519,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   return (
     <div className="flex flex-col h-full bg-background/50">
       <ModuleListContent>
-        {isLoading ? (
+        {isLoading || isLoadingSales ? (
           <div className="flex flex-col items-center justify-center h-[400px] gap-4">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
             <p className="text-muted-foreground animate-pulse font-medium">Carregando orçamentos...</p>
@@ -614,10 +538,10 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 <ModuleDataTable 
                   columns={columns} 
                   data={quotations} 
-                  renderCell={(item, colId) => renderCell(item as Quotation, colId)}
+                  renderCell={(colId, item) => renderCell(item as Quotation, colId)}
                   selection={{
                     selectedIds,
-                    onSelectionChange: setSelectedIds
+                    onSelectionChange: (ids) => setSelectedIds(ids as string[])
                   }}
                   onRowClick={(item) => {
                     setSelectedQuotation(item as Quotation);
@@ -628,11 +552,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in duration-500 p-6">
                 {quotations.map((quotation: any) => (
-                  <Card key={quotation.id} className={cn("group hover:shadow-lg transition-all border-l-4 rounded-lg overflow-hidden", selectedIds.has(quotation.id) && "ring-2 ring-primary")} style={{ borderLeftColor: quotation.status === 'won' ? '#22c55e' : quotation.status === 'lost' ? '#ef4444' : '#3b82f6' }}>
+                  <Card key={quotation.id} className={cn("group hover:shadow-lg transition-all border-l-4 rounded-lg overflow-hidden", selectedIds.includes(quotation.id) && "ring-2 ring-primary")} style={{ borderLeftColor: quotation.status === 'won' ? '#22c55e' : quotation.status === 'lost' ? '#ef4444' : '#3b82f6' }}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-start">
                         <div className="flex items-center gap-2">
-                          <Checkbox checked={selectedIds.has(quotation.id)} onCheckedChange={() => toggleSelectId(quotation.id)} />
+                          <Checkbox checked={selectedIds.includes(quotation.id)} onCheckedChange={() => toggleSelectId(quotation.id)} />
                           <CardTitle className="text-lg font-bold">{quotation.number}</CardTitle>
                         </div>
                         {getStatusBadge(quotation.status)}
@@ -655,11 +579,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             )}
 
             {/* Bulk Actions */}
-            {selectedIds.size > 0 && (
+            {selectedIds.length > 0 && (
               <div className="fixed bottom-16 left-1/2 -translate-x-1/2 bg-background/95 backdrop-blur-md border border-primary/20 shadow-2xl rounded-xl px-6 py-4 flex items-center gap-8 z-50 animate-in slide-in-from-bottom-10">
                 <div className="flex flex-col border-r pr-8">
-                  <span className="text-sm font-black text-foreground">{selectedIds.size} selecionados</span>
-                  <button onClick={() => setSelectedIds(new Set())} className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Desmarcar todos</button>
+                  <span className="text-sm font-black text-foreground">{selectedIds.length} selecionados</span>
+                  <button onClick={() => setSelectedIds([])} className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Desmarcar todos</button>
                 </div>
                 <div className="flex items-center gap-4">
                   <Select onValueChange={handleBulkStatusUpdate} disabled={isBulkActionLoading}>

@@ -26,8 +26,10 @@ import {
   TableRow,
 } from '@/core/ui/library/table';
 import { Card, CardContent } from '@/core/ui/library/card';
+import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Plus, Trash2, Package } from 'lucide-react';
-import { useCompanyProducts } from '@/modules/operacional/estoque/nicho/madereira/hooks/useCompanyProducts';
+import { useCompanyProducts } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useCompanyProducts';
+import { useProductVariations } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useAddStockPieces } from '../../hooks/useAddStockPieces';
 import type { DofLote, StockPiece } from '../../types/dof.types';
@@ -46,6 +48,25 @@ export function AddStockPiecesDialog({ lote, open, onOpenChange }: AddStockPiece
   const addPieces = useAddStockPieces();
 
   const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [selectedVariationId, setSelectedVariationId] = useState<string>('none');
+  
+  const { variations } = useProductVariations(selectedProductId);
+
+  // Update pieces when variation changes
+  const handleVariationChange = (variationId: string) => {
+    setSelectedVariationId(variationId);
+    if (variationId && variationId !== 'none') {
+      const variation = variations.find(v => v.id === variationId);
+      if (variation) {
+        setPieces(pieces.map(p => ({
+          ...p,
+          width: variation.width,
+          thickness: variation.thickness
+        })));
+      }
+    }
+  };
+
   const [pieces, setPieces] = useState<StockPiece[]>([
     { product_id: '', length: 0, width: 0, thickness: 0, quantity: 1, unit: 'un' },
   ]);
@@ -81,9 +102,20 @@ export function AddStockPiecesDialog({ lote, open, onOpenChange }: AddStockPiece
     totalVolume <= lote.current_quantity;
 
   const addPiece = () => {
+    let width = 0;
+    let thickness = 0;
+
+    if (selectedVariationId && selectedVariationId !== 'none') {
+      const variation = variations?.find(v => v.id === selectedVariationId);
+      if (variation) {
+        width = variation.width;
+        thickness = variation.thickness;
+      }
+    }
+
     setPieces([
       ...pieces,
-      { product_id: '', length: 0, width: 0, thickness: 0, quantity: 1, unit: 'un' },
+      { product_id: '', length: 0, width, thickness, quantity: 1, unit: 'un' },
     ]);
   };
 
@@ -175,6 +207,30 @@ export function AddStockPiecesDialog({ lote, open, onOpenChange }: AddStockPiece
               </p>
             )}
           </div>
+
+          {/* Seletor de Variação (Bitola) */}
+            {selectedProductId && variations && variations.length > 0 && (
+                <div className="space-y-2">
+                    <Label htmlFor="variation">Bitola (Opcional)</Label>
+                    <Select value={selectedVariationId} onValueChange={handleVariationChange}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Selecione a bitola para padronizar" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="none">Nenhuma / Personalizado</SelectItem>
+                            {variations.map((variation) => (
+                                <SelectItem key={variation.id} value={variation.id}>
+                                    {variation.thickness} x {variation.width} cm
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                        Selecionar uma bitola preencherá automaticamente largura e espessura das novas peças.
+                    </p>
+                </div>
+            )}
+
 
           {/* Tabela de Peças */}
           <div className="space-y-2">

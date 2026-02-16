@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from "@/core/utils/supabase-tables";
 import { Collapsible, CollapsibleContent } from "@/core/ui/library/collapsible";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -17,6 +15,7 @@ import { ArrowRightLeft, LayoutGrid, List, Download } from 'lucide-react';
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { StockMovementsTable } from './StockMovementsTable';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
+import { useCatalogItems } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems';
 
 interface StockMovementsPageProps {
   companyId: string;
@@ -32,21 +31,9 @@ export const StockMovementsPage = ({ companyId }: StockMovementsPageProps) => {
   const [dateTo, setDateTo] = useState('');
   const [referenceFilter, setReferenceFilter] = useState('');
 
-  // Buscar produtos para o filtro
-  const { data: products = [] } = useQuery({
-    queryKey: ['products-for-movements-filter', companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLES.CATALOG_ITEMS)
-        .select('id, name, sku')
-        .eq('hub_company_id', companyId)
-        .order('name');
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!companyId,
-  });
+  // Buscar produtos para o filtro usando o novo hook do backend
+  const { data: catalogData } = useCatalogItems(companyId, { pageSize: 1000 });
+  const products = catalogData?.items || [];
 
   const hasActiveFilters = (productFilter && productFilter !== 'all') || (typeFilter !== 'all') || dateFrom || dateTo || referenceFilter;
 

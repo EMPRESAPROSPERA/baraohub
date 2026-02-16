@@ -1,5 +1,5 @@
 ﻿/**
- * Core utilities do mÃ³dulo
+ * Core utilities do módulo
  */
 
 export * from './auth/hooks/useAuth';

@@ -18,7 +18,10 @@ export function useDeleteDofLote(companyId: string) {
           product_id,
           quantity,
           volume_m3,
-          product:product_id(
+          length,
+          width,
+          thickness,
+          product:vw_mod_stock_catalog_items!product_id(
             id,
             stock_quantity,
             name
@@ -48,12 +51,9 @@ export function useDeleteDofLote(companyId: string) {
           
           const { error: productUpdateError } = await supabase
             
-            .from(TABLES.CATALOG_ITEMS)
+            .from(TABLES.CATALOG_ITEMS_WRITABLE)
             .update({
               stock_quantity: newStockQuantity,
-              dof_lote_id: null,
-              dof_number: null,
-              dof_color_tag: null,
             })
             .eq('id', product.id)
             .eq('hub_company_id', companyId);
@@ -75,72 +75,106 @@ export function useDeleteDofLote(companyId: string) {
             });
           }
 
-          // 2.2. Buscar e reverter mod_stock.comprimentos
-          // Como não temos o comprimento armazenado na carga, vamos buscar todas as entradas
-          // e reverter da entrada que tem quantidade suficiente (ou proporcionalmente)
-          const { data: allLengths } = await supabase
-            
-            .from(TABLES.STANDARD_LENGTHS)
-            .select('length, quantity')
-            .eq('product_id', product.id)
-            .eq('hub_company_id', companyId)
-            .order('quantity', { ascending: false });
+          // 2.2. Buscar e reverter mod_stock.product_dimension_balances
+          // Nova lógica: Usar dimensões exatas se disponíveis (Gravadas na tabela dof_items)
+          const hasDimensions = carga.length && carga.quantity > 0;
+          
+          if (hasDimensions) {
+            // Lógica precisa (Padrão Ouro)
+            console.log('[useDeleteDofLote] 🎯 Revertendo estoque com dimensões exatas:', {
+              product_id: product.id,
+              length: carga.length,
+              width: carga.width,
+              thickness: carga.thickness,
+              quantity: carga.quantity,
+            });
 
-          if (allLengths && allLengths.length > 0) {
-            // Tentar encontrar uma entrada com quantidade exata ou suficiente
-            let quantityToRevert = carga.quantity;
-            
-            for (const lengthEntry of allLengths) {
-              if (quantityToRevert <= 0) break;
-              
-              if (lengthEntry.quantity >= quantityToRevert) {
-                // Esta entrada tem quantidade suficiente, reverter dela
-                const newLengthQuantity = Math.max(0, lengthEntry.quantity - quantityToRevert);
-                
-                if (newLengthQuantity > 0) {
-                  await supabase
-                    
-                    .from(TABLES.STANDARD_LENGTHS)
-                    .update({ quantity: newLengthQuantity })
-                    .eq('product_id', product.id)
-                    .eq('hub_company_id', companyId)
-                    .eq('length', lengthEntry.length);
-                } else {
-                  // Se a quantidade ficar zero ou negativa, deletar o registro
-                  await supabase
-                    
-                    .from(TABLES.STANDARD_LENGTHS)
-                    .delete()
-                    .eq('product_id', product.id)
-                    .eq('hub_company_id', companyId)
-                    .eq('length', lengthEntry.length);
-                }
-                
-                quantityToRevert = 0; // Tudo revertido
-                break;
-              } else if (lengthEntry.quantity > 0) {
-                // Esta entrada tem alguma quantidade, reverter parcialmente
-                quantityToRevert -= lengthEntry.quantity;
-                
-                // Deletar esta entrada (quantidade toda revertida)
-                await supabase
-                  
-                  .from(TABLES.STANDARD_LENGTHS)
-                  .delete()
-                  .eq('product_id', product.id)
-                  .eq('hub_company_id', companyId)
-                  .eq('length', lengthEntry.length);
-              }
+            // Buscar entrada exata
+            const { data: exactBalance } = await supabase
+              .from(TABLES.STANDARD_LENGTHS)
+              .select('id, quantity')
+              .eq('product_id', product.id)
+              .eq('hub_company_id', companyId)
+              .eq('length', carga.length)
+              .eq('width', carga.width || 0) // Handle potential nulls safely
+              .eq('thickness', carga.thickness || 0)
+              .maybeSingle();
+
+            if (exactBalance) {
+               const newQuantity = Math.max(0, exactBalance.quantity - carga.quantity);
+               if (newQuantity > 0) {
+                 await supabase
+                   .from(TABLES.STANDARD_LENGTHS)
+                   .update({ quantity: newQuantity })
+                   .eq('id', exactBalance.id);
+               } else {
+                 await supabase
+                   .from(TABLES.STANDARD_LENGTHS)
+                   .delete()
+                   .eq('id', exactBalance.id);
+               }
+            } else {
+               console.warn('[useDeleteDofLote] ⚠️ Saldo exato não encontrado para estorno:', {
+                 product_id: product.id,
+                 dimensions: `${carga.length}x${carga.width}x${carga.thickness}`
+               });
             }
-            
-            // Se ainda há quantidade para reverter, logar aviso
-            if (quantityToRevert > 0) {
-              console.warn('[useDeleteDofLote] ⚠️ Não foi possível reverter toda a quantidade de comprimento:', {
-                product_id: product.id,
-                product_name: product.name,
-                quantidade_restante: quantityToRevert,
-                quantidade_total_carga: carga.quantity,
-              });
+          } else {
+            // Fallback (Lógica Legada) - Remove de qualquer comprimento disponível
+            console.warn('[useDeleteDofLote] ⚠️ Carga legado sem dimensões. Aplicando estorno heurístico.');
+            const { data: allLengths } = await supabase
+              .from(TABLES.STANDARD_LENGTHS)
+              .select('length, width, thickness, quantity')
+              .eq('product_id', product.id)
+              .eq('hub_company_id', companyId)
+              .order('quantity', { ascending: false });
+
+            if (allLengths && allLengths.length > 0) {
+              let quantityToRevert = carga.quantity;
+              
+              for (const lengthEntry of allLengths) {
+                if (quantityToRevert <= 0) break;
+                
+                // Match fuzzy para legado (apenas comprimento se width/thickness for undefined no legacy)
+                
+                if (lengthEntry.quantity >= quantityToRevert) {
+                  const newLengthQuantity = Math.max(0, lengthEntry.quantity - quantityToRevert);
+                  
+                  if (newLengthQuantity > 0) {
+                    await supabase
+                      .from(TABLES.STANDARD_LENGTHS)
+                      .update({ quantity: newLengthQuantity })
+                      .eq('product_id', product.id)
+                      .eq('hub_company_id', companyId)
+                      .eq('length', lengthEntry.length)
+                      .is('width', lengthEntry.width || null) // Handle variable dimensions in legacy
+                      .is('thickness', lengthEntry.thickness || null);
+                  } else {
+                    await supabase
+                      .from(TABLES.STANDARD_LENGTHS)
+                      .delete()
+                      .eq('product_id', product.id)
+                      .eq('hub_company_id', companyId)
+                      .eq('length', lengthEntry.length)
+                      .is('width', lengthEntry.width || null) 
+                      .is('thickness', lengthEntry.thickness || null);
+                  }
+                  
+                  quantityToRevert = 0; 
+                  break;
+                } else if (lengthEntry.quantity > 0) {
+                   // Parcial
+                   quantityToRevert -= lengthEntry.quantity;
+                   await supabase
+                      .from(TABLES.STANDARD_LENGTHS)
+                      .delete()
+                      .eq('product_id', product.id)
+                      .eq('hub_company_id', companyId)
+                      .eq('length', lengthEntry.length)
+                      .is('width', lengthEntry.width || null) 
+                      .is('thickness', lengthEntry.thickness || null);
+                }
+              }
             }
           }
 
@@ -150,8 +184,7 @@ export function useDeleteDofLote(companyId: string) {
             .from(TABLES.STOCK_MOVEMENTS)
             .delete()
             .eq('dof_carga_id', carga.id)
-            .eq('movement_type', 'entrada')
-            .eq('reason', 'entrada_dof');
+            .eq('movement_type', 'entrada');
 
           if (movementDeleteError) {
             console.error('[useDeleteDofLote] ❌ Erro ao deletar movimentações:', {

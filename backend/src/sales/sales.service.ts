@@ -1,0 +1,314 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { CreateProposalDto, CreateProposalItemDto } from './dto/create-proposal.dto';
+import { UpdateProposalDto } from './dto/update-proposal.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class SalesService {
+  private readonly logger = new Logger(SalesService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(dto: CreateProposalDto, user: any, companyId?: string) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+
+    if (!targetCompanyId && user?.role !== 'service_role') {
+      throw new Error('Company ID is required');
+    }
+
+    this.logger.log('Criando novo orçamento via Transação...', { targetCompanyId, type: dto.quote_type });
+
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Insert Proposal via View using queryRaw (triggers will handle routing)
+      const result: any[] = await tx.$queryRaw`
+        INSERT INTO public.vw_mod_crm_proposals (
+          customer_id, 
+          hub_company_id, 
+          company_id,
+          status, 
+          total, 
+          gross_amount,
+          discount_amount,
+          notes, 
+          quote_type, 
+          payment_terms,
+          payment_method_id,
+          customer_name,
+          customer_phone,
+          customer_email,
+          document_number,
+          valid_until,
+          delivery_forecast,
+          salesperson_id
+        ) VALUES (
+          ${dto.customer_id}::uuid, 
+          ${targetCompanyId}::uuid, 
+          ${targetCompanyId}::uuid,
+          ${dto.status || 'draft'}, 
+          ${dto.total || 0}, 
+          ${dto.gross_amount || dto.total || 0},
+          ${dto.discount_amount || 0},
+          ${dto.notes}, 
+          ${dto.quote_type || 'furniture'}, 
+          ${dto.payment_terms}::uuid,
+          ${dto.payment_method_id}::uuid,
+          ${dto.customer_name},
+          ${dto.customer_phone},
+          ${dto.customer_email},
+          ${dto.document_number},
+          ${dto.valid_until ? new Date(dto.valid_until) : null},
+          ${dto.delivery_forecast ? new Date(dto.delivery_forecast) : null},
+          ${dto.salesperson_id}::uuid
+        ) RETURNING id;
+      `;
+
+      const proposalId = result[0].id;
+
+      // 2. Create Items if provided
+      if (dto.items && dto.items.length > 0) {
+        for (const item of dto.items) {
+          await tx.$executeRaw`
+            INSERT INTO public.vw_mod_crm_quote_items (
+              quote_id,
+              product_id,
+              product_name,
+              product_code,
+              quantity,
+              unit_price,
+              total_price,
+              unit,
+              description,
+              dof_lote_id,
+              calc_snapshot
+            ) VALUES (
+              ${proposalId}::uuid,
+              ${item.product_id}::uuid,
+              ${item.product_name},
+              ${item.product_code},
+              ${item.quantity},
+              ${item.unit_price},
+              ${item.total_price || (Number(item.quantity) * Number(item.unit_price))},
+              ${item.unit || 'UN'},
+              ${item.description},
+              ${item.dof_lote_id}::uuid,
+              ${item.calc_snapshot ? JSON.stringify(item.calc_snapshot) : JSON.stringify({
+                  width: item.width,
+                  height: item.height,
+                  length: item.length,
+                  essence: item.essence,
+                  caliber: item.caliber,
+                  category_name: item.category_name
+              })}::jsonb
+            )
+          `;
+        }
+      }
+
+      // Return the complete object
+      const proposals: any[] = await tx.$queryRaw`
+        SELECT * FROM public.vw_mod_crm_proposals WHERE id = ${proposalId}::uuid
+      `;
+      const proposal = proposals[0];
+
+      const items: any[] = await tx.$queryRaw`
+        SELECT * FROM public.vw_mod_crm_quote_items WHERE quote_id = ${proposalId}::uuid
+      `;
+
+      return {
+        ...proposal,
+        quote_items: items,
+        orcamento_itens: items
+      };
+    });
+  }
+
+  async findAll(query: any, user?: any) {
+    const { companyId, page = 1, pageSize = 20, search, type } = query;
+    const skip = (Number(page) - 1) * Number(Number(pageSize));
+    const take = Number(pageSize);
+
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+
+    if (!targetCompanyId && user?.role !== 'service_role') {
+        throw new Error('Company ID is required');
+    }
+
+    this.logger.log('Buscando orçamentos via backend...', { targetCompanyId, page, pageSize, search, type });
+
+    try {
+        const searchPattern = search ? `%${search}%` : null;
+
+        const counts: any[] = await this.prisma.$queryRaw`
+            SELECT COUNT(*)::int as count 
+            FROM public.vw_mod_crm_proposals 
+            WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+            AND (${type}::text IS NULL OR quote_type = ${type}::text)
+            AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
+        `;
+        const total = counts[0]?.count || 0;
+
+        const items: any[] = await this.prisma.$queryRaw`
+            SELECT * 
+            FROM public.vw_mod_crm_proposals 
+            WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+            AND (${type}::text IS NULL OR quote_type = ${type}::text)
+            AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
+            ORDER BY created_at DESC
+            LIMIT ${take} OFFSET ${skip}
+        `;
+
+        if (items.length === 0) {
+            return { items: [], total: 0 };
+        }
+
+        const quoteIds = items.map(q => q.id);
+
+        const allItems: any[] = await this.prisma.$queryRaw`
+            SELECT * FROM public.vw_mod_crm_quote_items
+            WHERE quote_id = ANY(${quoteIds}::uuid[])
+        `;
+
+        const itemsMap = allItems.reduce((acc, item) => {
+            const qId = item.quote_id;
+            if (!acc[qId]) acc[qId] = [];
+            acc[qId].push(item);
+            return acc;
+        }, {});
+
+        const formattedItems = items.map(item => ({
+            ...item,
+            number: item.document_number || `ORC-${new Date(item.created_at).getFullYear()}-${item.id.slice(0, 4).toUpperCase()}`,
+            customer_name: item.customer_name || 'Cliente (Não identificado)',
+            quote_items: itemsMap[item.id] || [],
+            subtotal: Number(item.gross_amount || item.total || 0),
+            total: Number(item.total || 0),
+            discount: Number(item.discount_amount || 0),
+            status: item.status || 'draft',
+            created_at: item.created_at || new Date().toISOString(),
+        }));
+
+        return { items: formattedItems, total };
+    } catch (e) {
+        this.logger.error("Erro no findAll de orçamentos:", e);
+        throw e;
+    }
+  }
+
+  async findOne(id: string, user: any, companyId?: string) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+
+    const proposals: any[] = await this.prisma.$queryRaw`
+      SELECT * FROM public.vw_mod_crm_proposals
+      WHERE id = ${id}::uuid
+      AND (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+    `;
+
+    if (proposals.length === 0) {
+      throw new Error('Orçamento não encontrado');
+    }
+
+    const proposal = proposals[0];
+
+    const items: any[] = await this.prisma.$queryRaw`
+      SELECT * FROM public.vw_mod_crm_quote_items
+      WHERE quote_id = ${id}::uuid
+    `;
+
+    return {
+      ...proposal,
+      number: proposal.document_number,
+      quote_items: items,
+      orcamento_itens: items
+    };
+  }
+
+  async update(id: string, dto: UpdateProposalDto, user: any, companyId?: string) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Update Proposal
+      await tx.$executeRaw`
+        UPDATE public.vw_mod_crm_proposals
+        SET 
+          customer_id = ${dto.customer_id}::uuid,
+          status = ${dto.status}, 
+          notes = ${dto.notes}, 
+          total = ${dto.total || 0},
+          gross_amount = ${dto.gross_amount || dto.total || 0},
+          discount_amount = ${dto.discount_amount || 0},
+          payment_terms = ${dto.payment_terms}::uuid,
+          payment_method_id = ${dto.payment_method_id}::uuid,
+          customer_name = ${dto.customer_name},
+          customer_phone = ${dto.customer_phone},
+          customer_email = ${dto.customer_email},
+          valid_until = ${dto.valid_until ? new Date(dto.valid_until) : null},
+          delivery_forecast = ${dto.delivery_forecast ? new Date(dto.delivery_forecast) : null},
+          salesperson_id = ${dto.salesperson_id}::uuid
+        WHERE id = ${id}::uuid
+        AND (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+      `;
+
+      // 2. Sync Items (Delete and Insert)
+      if (dto.items) {
+        await tx.$executeRaw`
+          DELETE FROM public.vw_mod_crm_quote_items
+          WHERE quote_id = ${id}::uuid
+        `;
+
+        if (dto.items.length > 0) {
+          for (const item of dto.items) {
+            await tx.$executeRaw`
+              INSERT INTO public.vw_mod_crm_quote_items (
+                quote_id,
+                product_id,
+                product_name,
+                product_code,
+                quantity,
+                unit_price,
+                total_price,
+                unit,
+                description,
+                dof_lote_id,
+                calc_snapshot
+              ) VALUES (
+                ${id}::uuid,
+                ${item.product_id}::uuid,
+                ${item.product_name},
+                ${item.product_code},
+                ${item.quantity},
+                ${item.unit_price},
+                ${item.total_price || (Number(item.quantity) * Number(item.unit_price))},
+                ${item.unit || 'UN'},
+                ${item.description},
+                ${item.dof_lote_id}::uuid,
+                ${item.calc_snapshot ? JSON.stringify(item.calc_snapshot) : JSON.stringify({
+                    width: item.width,
+                    height: item.height,
+                    length: item.length,
+                    essence: item.essence,
+                    caliber: item.caliber,
+                    category_name: item.category_name
+                })}::jsonb
+              )
+            `;
+          }
+        }
+      }
+
+      return this.findOne(id, user, targetCompanyId);
+    });
+  }
+
+  async remove(id: string, user: any, companyId?: string) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+
+    const result = await this.prisma.$executeRaw`
+      DELETE FROM public.vw_mod_crm_proposals
+      WHERE id = ${id}::uuid
+      AND (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+    `;
+
+    return { success: result > 0 };
+  }
+}

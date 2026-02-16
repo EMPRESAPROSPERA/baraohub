@@ -9,12 +9,14 @@ import { debug } from '@/core/modules/debug-control';
 import { convertAudioForWhatsApp, isWhatsAppCompatible } from "../utils/audio-converter";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { sendMessageViaN8N } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
+import { useChatwootClient } from '../../hooks/useChatwoot';
 
 export function useMessageSender() {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const { data: companyScope } = useCompanyScope();
+  const { client: chatwootClient } = useChatwootClient();
 
   const sendMessage = async (
     data: MessageSendData,
@@ -24,6 +26,37 @@ export function useMessageSender() {
   ): Promise<boolean> => {
     setError(null);
     setIsSending(true);
+
+    // --- MIGRATION: CHATWOOT SUPPORT ---
+    if (instance === 'chatwoot' || jid.startsWith('chatwoot:')) {
+      try {
+        if (!chatwootClient) throw new Error('Chatwoot client not initialized');
+        
+        let conversationId: number;
+        if (jid.startsWith('chatwoot:')) {
+          conversationId = parseInt(jid.split(':')[1]);
+        } else {
+          conversationId = parseInt(jid);
+        }
+
+        if (isNaN(conversationId)) throw new Error('Invalid Chatwoot Conversation ID');
+
+        // Convert file to array if present
+        const attachments = data.file ? [data.file] : [];
+        
+        const success = await chatwootClient.sendMessage(conversationId, data.text || '', attachments);
+        if (!success) throw new Error('Failed to send message via Chatwoot');
+
+        setIsSending(false);
+        return true;
+      } catch (e: any) {
+        debug.error('❌ Error sending via Chatwoot', e);
+        setError(e.message);
+        setIsSending(false);
+        toast.error(`Falha: ${e.message}`);
+        return false;
+      }
+    }
 
     try {
       // --- 1. PREPARAÇÃO DO ARQUIVO (Conversão + Upload) ---

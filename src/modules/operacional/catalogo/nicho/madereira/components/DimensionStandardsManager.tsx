@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Search, Loader2, Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -50,6 +51,9 @@ export function DimensionStandardsManager() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingStandard, setEditingStandard] = useState<Standard | null>(null);
   const [search, setSearch] = useState("");
+  const [isUnitDialogOpen, setIsUnitDialogOpen] = useState(false);
+  const [unitFormData, setUnitFormData] = useState({ code: "", label: "", sort_order: 0, id: "", dimension_schema_id: "" });
+  const [editingUnit, setEditingUnit] = useState<any>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -77,6 +81,24 @@ export function DimensionStandardsManager() {
     setIsDialogOpen(true);
   };
 
+  const handleEditUnit = (unit: any) => {
+    setEditingUnit(unit);
+    setUnitFormData({ 
+        code: unit.code, 
+        label: unit.label, 
+        sort_order: unit.sort_order || 0,
+        id: unit.id,
+        dimension_schema_id: unit.dimension_schema_id || ""
+    });
+    setIsUnitDialogOpen(true);
+  };
+
+  const handleCreateUnit = () => {
+      setEditingUnit(null);
+      setUnitFormData({ code: "", label: "", sort_order: 0, id: "", dimension_schema_id: "" });
+      setIsUnitDialogOpen(true);
+  };
+
   // Fetch Standards
   const { data: standards = [], isLoading } = useQuery({
     queryKey: ['dimension-standards', companyData.companyId],
@@ -94,7 +116,95 @@ export function DimensionStandardsManager() {
     enabled: !!companyData.companyId,
   });
 
+  // Fetch Units (Global)
+  const { data: units = [] } = useQuery({
+    queryKey: ['core-units'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from(TABLES.CORE_UNITS)
+        .select(`
+            *,
+            dimension_schema:dimension_schema_id (
+                id,
+                name
+            )
+        `)
+        .order('sort_order', { ascending: true })
+        .order('label', { ascending: true });
+
+      if (error) throw error;
+      return data;
+    }
+  });
+
+  // Fetch Schemas for Selection
+  const { data: availableSchemas = [] } = useQuery({
+    queryKey: ['dimension-schemas-all', companyData.companyId],
+    queryFn: async () => {
+      if (!companyData.companyId) return [];
+      const { data } = await supabase
+        .from('catalog_dimension_schemas')
+        .select('*')
+        .eq('hub_company_id', companyData.companyId)
+        .eq('is_active', true);
+      return data || [];
+    },
+    enabled: !!companyData.companyId
+  });
+
   // Mutations
+  const createUnitMutation = useMutation({
+      mutationFn: async (data: typeof unitFormData) => {
+           const payload = {
+                code: data.code,
+                label: data.label,
+                sort_order: data.sort_order,
+                dimension_schema_id: data.dimension_schema_id || null
+           };
+
+           if (editingUnit) {
+               // Enable code updates. Assuming database handles FK cascades or no dependencies exist yet for this specific unit.
+               const { error } = await supabase
+                .from(TABLES.CORE_UNITS)
+                .update(payload)
+                .eq('code', editingUnit.code); // Use original code to identify the record
+               if (error) throw error;
+          } else {
+              const { error } = await supabase
+                .from(TABLES.CORE_UNITS)
+                .insert([payload]);
+              if (error) throw error;
+          }
+      },
+      onSuccess: () => {
+          toast({ title: "Sucesso", description: editingUnit ? "Unidade atualizada." : "Unidade criada." });
+          setIsUnitDialogOpen(false);
+          setUnitFormData({ code: "", label: "", sort_order: 0, id: "", dimension_schema_id: "" });
+          setEditingUnit(null);
+          queryClient.invalidateQueries({ queryKey: ['core-units'] });
+      },
+      onError: (error) => {
+          toast({ variant: "destructive", title: "Erro", description: "Erro ao salvar unidade: " + error.message });
+      }
+  });
+
+  const deleteUnitMutation = useMutation({
+      mutationFn: async (code: string) => {
+          const { error } = await supabase
+            .from(TABLES.CORE_UNITS)
+            .delete()
+            .eq('code', code);
+          if (error) throw error;
+      },
+      onSuccess: () => {
+          toast({ title: "Sucesso", description: "Unidade removida." });
+          queryClient.invalidateQueries({ queryKey: ['core-units'] });
+      },
+      onError: (error) => {
+        toast({ variant: "destructive", title: "Erro", description: "Erro ao remover (pode estar em uso): " + error.message });
+      }
+  });
+
   const saveMutation = useMutation({
     mutationFn: async (values: any) => {
         const payload = {
@@ -179,13 +289,89 @@ export function DimensionStandardsManager() {
 
   return (
     <div className="space-y-6 p-6 max-w-5xl mx-auto">
-        <Tabs defaultValue="bitolas" className="w-full">
+        <Tabs defaultValue="unidades" className="w-full">
             <div className="flex justify-between items-center mb-6">
                 <TabsList className="bg-muted/50 p-1">
+                    <TabsTrigger value="unidades" className="data-[state=active]:bg-background">Unidades de Medida</TabsTrigger>
                     <TabsTrigger value="bitolas" className="data-[state=active]:bg-background">Bitolas & Padrões</TabsTrigger>
                     <TabsTrigger value="regras" className="data-[state=active]:bg-background">Regras de Exibição (CxAxL)</TabsTrigger>
                 </TabsList>
             </div>
+
+            <TabsContent value="unidades" className="mt-0 space-y-6 animation-fade-in">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <div className="space-y-1">
+                            <CardTitle>Unidades de Medida</CardTitle>
+                            <CardDescription>
+                                Unidades globais disponíveis para cadastro de materiais e produtos.
+                            </CardDescription>
+                        </div>
+                        <Button onClick={handleCreateUnit}>
+                            <Plus className="mr-2 h-4 w-4" /> Nova Unidade
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[80px]">Ordem</TableHead>
+                                    <TableHead className="w-[100px]">Sigla</TableHead>
+                                    <TableHead>Descrição</TableHead>
+                                    <TableHead>Regra de Input (Schema)</TableHead>
+                                    <TableHead className="text-right">Ações</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {units.map((unit: any) => (
+                                    <TableRow key={unit.code}>
+                                        <TableCell>
+                                            <span className="text-muted-foreground font-mono text-xs">{unit.sort_order}</span>
+                                        </TableCell>
+                                        <TableCell className="font-medium">
+                                            <Badge variant="secondary" className="font-mono">{unit.code}</Badge>
+                                        </TableCell>
+                                        <TableCell>{unit.label}</TableCell>
+                                        <TableCell>
+                                            {unit.dimension_schema ? (
+                                                <Badge variant="outline" className="bg-indigo-500/10 text-indigo-600 border-indigo-200">
+                                                    {unit.dimension_schema.name}
+                                                </Badge>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground/50 italic">Padrão (Sem campos extras)</span>
+                                            )}
+                                        </TableCell>
+                                         <TableCell className="text-right">
+                                            <div className="flex justify-end gap-1">
+                                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditUnit(unit)}>
+                                                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                                                </Button>
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="icon" 
+                                                    className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
+                                                    onClick={() => {
+                                                        if(confirm('Tem certeza que deseja excluir esta unidade?')) deleteUnitMutation.mutate(unit.code);
+                                                    }}
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                                {units.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                                            Nenhuma unidade cadastrada.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </TabsContent>
 
             <TabsContent value="regras" className="mt-0 animation-fade-in">
                 <DimensionSchemaDesigner />
@@ -354,12 +540,78 @@ export function DimensionStandardsManager() {
                         }}
                         disabled={saveMutation.isPending}
                     >
-                        {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Salvar
+                        {saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Salvar"}
                     </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+      <Dialog open={isUnitDialogOpen} onOpenChange={setIsUnitDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>{editingUnit ? 'Editar Unidade' : 'Nova Unidade de Medida'}</DialogTitle>
+                <DialogDescription>
+                    Cadastre ou edite uma unidade global.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="grid grid-cols-4 gap-4">
+                    <div className="col-span-3 space-y-2">
+                        <Label>Sigla (Código)</Label>
+                        <Input 
+                            placeholder="Ex: kg" 
+                            value={unitFormData.code}
+                            onChange={(e) => setUnitFormData(prev => ({ ...prev, code: e.target.value }))}
+                            maxLength={5}
+                        />
+                    </div>
+                     <div className="col-span-1 space-y-2">
+                        <Label>Ordem</Label>
+                        <Input 
+                            type="number"
+                            placeholder="0" 
+                            value={unitFormData.sort_order}
+                            onChange={(e) => setUnitFormData(prev => ({ ...prev, sort_order: Number(e.target.value) }))}
+                        />
+                    </div>
+                </div>
+                <div className="space-y-2">
+                    <Label>Descrição</Label>
+                    <Input 
+                        placeholder="Ex: Quilograma" 
+                        value={unitFormData.label}
+                        onChange={(e) => setUnitFormData(prev => ({ ...prev, label: e.target.value }))}
+                    />
+                </div>
+                 <div className="space-y-2">
+                    <Label>Regra de Input (Schema)</Label>
+                     <Select 
+                        value={unitFormData.dimension_schema_id || "none"} 
+                        onValueChange={(val) => setUnitFormData(prev => ({ ...prev, dimension_schema_id: val === "none" ? "" : val }))}
+                    >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Sem campos extras (Padrão)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="none">Sem campos extras (Padrão)</SelectItem>
+                            {availableSchemas.map((schema: any) => (
+                                <SelectItem key={schema.id} value={schema.id}>
+                                    {schema.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <p className="text-[10px] text-muted-foreground">Isso define quais campos aparecerão no cadastro do produto.</p>
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsUnitDialogOpen(false)}>Cancelar</Button>
+                <Button onClick={() => createUnitMutation.mutate(unitFormData)} disabled={createUnitMutation.isPending || !unitFormData.code || !unitFormData.label}>
+                    {createUnitMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    {editingUnit ? 'Salvar Alterações' : 'Criar Unidade'}
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

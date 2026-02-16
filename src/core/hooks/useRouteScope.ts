@@ -39,13 +39,7 @@ export function useRouteScope() {
     // Verificar se o escopo padrão é global
     // Se defaultScope é 'global', então é global
     const isGlobal = moduleConfig.defaultScope === 'global';
-    
-    console.log('[useRouteScope] 🔍 Escopo detectado:', {
-      pathname: location.pathname,
-      moduleId,
-      defaultScope: moduleConfig.defaultScope,
-      isGlobal,
-    });
+
     
     return {
       isGlobal,

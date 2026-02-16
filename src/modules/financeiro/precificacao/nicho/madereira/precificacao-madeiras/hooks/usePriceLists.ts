@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 
 export interface PriceList {
@@ -127,7 +128,7 @@ export const usePriceListItems = (priceListId: string | null) => {
       
       const { data, error } = await supabase
         .from(TABLES.PRICE_LIST_ITEMS)
-        .select('*, products:mod_estoque_produto(name, sku, cost, unit_of_measure)')
+        .select('*, products:vw_mod_stock_catalog_items(name, sku, cost, unit_of_measure:uom)')
         .eq('price_list_id', priceListId)
         .order('created_at', { ascending: false });
       

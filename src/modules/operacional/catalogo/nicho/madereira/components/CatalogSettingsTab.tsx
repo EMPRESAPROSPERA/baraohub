@@ -26,6 +26,7 @@ import {
     Database,
     Table,
     Webhook,
+    Settings2,
     AlignLeft, AlignCenter, AlignRight, AlignJustify, Bold, Italic, Underline, CaseUpper
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -64,9 +65,10 @@ const FIELD_GROUPS = [
 
 interface CatalogSettingsTabProps {
   onSettingsChange?: () => void;
+  activeTab?: string;
 }
 
-export function CatalogSettingsTab({ onSettingsChange }: CatalogSettingsTabProps) {
+export function CatalogSettingsTab({ onSettingsChange, activeTab }: CatalogSettingsTabProps) {
   const { data: companyData, isRealSuperAdmin } = useCompanyScope();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -472,20 +474,22 @@ export function CatalogSettingsTab({ onSettingsChange }: CatalogSettingsTabProps
         </div>
 
         <div className="flex-1 overflow-hidden flex flex-col">
-            <Tabs defaultValue="master" className="flex-1 flex flex-col">
-                <div className="px-8 pt-6 pb-2 border-b border-border/40 bg-background/20">
-                    <TabsList className="bg-muted/20 p-1">
-                        <TabsTrigger value="master" className="gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider">
-                            <Database className="h-3.5 w-3.5" /> Campos do Sistema
-                        </TabsTrigger>
-                        <TabsTrigger value="table" className="gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider">
-                            <Table className="h-3.5 w-3.5" /> Exibição Tabela
-                        </TabsTrigger>
-                        <TabsTrigger value="integration" className="gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider">
-                            <Webhook className="h-3.5 w-3.5" /> Integração n8n
-                        </TabsTrigger>
-                    </TabsList>
-                </div>
+            <Tabs value={activeTab || "master"} defaultValue="master" className="flex-1 flex flex-col">
+                {!activeTab && (
+                    <div className="px-8 pt-6 pb-2 border-b border-border/40 bg-background/20">
+                        <TabsList className="bg-muted/20 p-1">
+                            <TabsTrigger value="master" className="gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider">
+                                <Database className="h-3.5 w-3.5" /> Campos do Sistema
+                            </TabsTrigger>
+                            <TabsTrigger value="table" className="gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider">
+                                <Table className="h-3.5 w-3.5" /> Exibição Tabela
+                            </TabsTrigger>
+                            <TabsTrigger value="integration" className="gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider">
+                                <Webhook className="h-3.5 w-3.5" /> Integração n8n
+                            </TabsTrigger>
+                        </TabsList>
+                    </div>
+                )}
 
 
 

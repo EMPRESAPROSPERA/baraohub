@@ -163,14 +163,18 @@ export const TABLES = {
   // ============================================================================
   STOCK_MOVEMENTS: 'vw_mod_stock_movements',
   CATALOG_FISCAL: 'vw_mod_stock_catalog_fiscal_data',
-  CATALOG_ITEMS_PHYSICAL: 'mod_stock.catalog_items',
+  CATALOG_ITEMS_PHYSICAL: 'mod_stock.catalog_items', // Restored physical table reference (internal use only)
+  CATALOG_ITEMS_WRITABLE: 'vw_mod_stock_catalog_items', // Updated to point to standard view (now writable via triggers)
   DOF_LOTES: 'vw_mod_stock_dof_lotes',
-  DOF_CARGAS_ERP: 'vw_mod_stock_dof_cargas',
+  DOF_CARGAS_ERP: 'vw_mod_stock_dof_items', // New standard view
   DOF_FILES: 'vw_mod_stock_dof_files',
-  COMPRIMENTOS_LEGACY: 'vw_mod_stock_comprimentos_legacy',
-  STANDARD_LENGTHS: 'vw_mod_stock_comprimentos_legacy', // Alias
+  COMPRIMENTOS_LEGACY: 'vw_mod_stock_length_distribution', // Legacy Alias
+  STANDARD_LENGTHS: 'vw_mod_stock_standard_lengths', // New Standard
+  STANDARD_DIMENSIONS: 'vw_mod_stock_standard_dimensions', // New Standard
   SPECIES_CATALOG: 'vw_mod_stock_species_catalog',
-  BALANCES_BY_LENGTH: 'vw_balances_by_length', // New View
+  BALANCES_BY_LENGTH: 'vw_mod_stock_dimension_balances', // Alias for balances
+  STOCK_MATERIALS: 'vw_mod_stock_materials', // Now pointing to public view
+  STOCK_TAGS: 'vw_mod_stock_tags', // Now pointing to public view
   
   // ============================================================================
   // GESTÃO ESTRATÉGICA (Views)
@@ -216,6 +220,8 @@ export const TABLES = {
   CATALOG_ITEMS: 'vw_mod_stock_catalog_items',
   STOCK_BALANCES: 'vw_mod_stock_balances',
   CATEGORIES: 'vw_mod_stock_categories',
+  CATEGORY_ALLOWED_MATERIALS: 'vw_mod_stock_category_allowed_materials', // New Standard View for Category-Material relations
+  CATEGORY_ALLOWED_UNITS: 'vw_mod_stock_category_allowed_units', // New Standard View for Category-Unit relations
   WOOD_TYPES: 'vw_mod_stock_wood_types',
   ORCAMENTOS_PROPOSTAS: 'vw_mod_crm_proposals',
   ORCAMENTOS_ITENS: 'vw_mod_crm_quote_items',
@@ -230,6 +236,8 @@ export const TABLES = {
   
   // Production & Finance (Standardized Views)
   PAYMENT_TERMS: 'vw_mod_finance_payment_terms',
+  PRICE_LISTS: 'vw_mod_finance_price_lists',
+  PRICE_LIST_ITEMS: 'vw_mod_finance_price_list_items',
 } as const;
 
 /**
@@ -258,6 +266,10 @@ export const REALTIME_TABLES = {
   // WhatsApp / Attendance
   WHATSAPP_INSTANCES: 'instances', // Physical table is mod_attendance.instances (re-mapping later)
   WHATSAPP_CONTACTS: 'contacts',
+  
+  // Stock
+  STOCK_MATERIALS: 'materials',
+  STOCK_TAGS: 'tags',
 } as const;
 
 export type TableName = typeof TABLES[keyof typeof TABLES];

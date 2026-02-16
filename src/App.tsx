@@ -16,9 +16,12 @@ import { AuthProvider } from "@/core/systems/auth";
 import { useDynamicRoutes } from "@/core/systems/routing/DynamicRoutes";
 import { ActiveInstanceProvider } from "@/integrations/evolution";
 import { SidebarPreferenceProvider } from "@/core/hooks/useSidebarPreference";
+import { BackendHealthPreferenceProvider } from "@/core/hooks/useBackendHealthPreference";
+import { ImpersonationPreferenceProvider } from "@/core/hooks/useImpersonationPreference";
 import { ThemeEngine } from "@/core/systems/theme/ThemeEngine";
 import ThemeSettings from "@/core/pages/admin/ThemeSettings";
 import { ImpersonationControls } from "@/core/components/ImpersonationControls";
+import { BackendHealthIndicator } from "@/core/components/BackendHealthIndicator";
 
 // Temporary constants until path aliases are properly configured
 const ROUTES = {
@@ -148,290 +151,295 @@ const App = () => {
           <ActiveInstanceProvider>
             <ThemeEngine />
             <SidebarPreferenceProvider>
-          <ThemeProvider
-            defaultTheme="system"
-            storageKey="vite-ui-theme"
-          >
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter
-                future={{
-                  v7_startTransition: true,
-                  v7_relativeSplatPath: true,
-                }}
-              >
-                <Suspense fallback={<PageLoader />}>
-                  <Routes>
-                    {/* Rotas públicas (sem layout) */}
-                    <Route path={ROUTES.HOME} element={<Index />} />
-                    <Route path="/auth" element={<Auth />} />
-                    <Route path="/auth/moveis" element={<Auth />} />
-                    <Route path="/auth/madeiras" element={<Auth />} />
-                    <Route path="/login" element={<Auth />} />
-                    <Route path="/reset-password" element={<ResetPassword />} />
-                    
-                    {/* Rotas protegidas (com ModularLayout do Core) */}
-                    {/* Catalogo Module */}
-                    <Route path="/produtos" element={<Navigate to={ROUTES.CATALOGO} replace />} />
-                    <Route path={`${ROUTES.CATALOGO}/*`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
+              <BackendHealthPreferenceProvider>
+                <ImpersonationPreferenceProvider>
+                  <ThemeProvider
+                    defaultTheme="system"
+                    storageKey="vite-ui-theme"
+                  >
+                    <TooltipProvider>
+                      <Toaster />
+                      <Sonner />
+                      <BrowserRouter
+                        future={{
+                          v7_startTransition: true,
+                          v7_relativeSplatPath: true,
+                        }}
+                      >
+                        <Suspense fallback={<PageLoader />}>
+                          <Routes>
+                            {/* Rotas públicas (sem layout) */}
+                            <Route path={ROUTES.HOME} element={<Index />} />
+                            <Route path="/auth" element={<Auth />} />
+                            <Route path="/auth/moveis" element={<Auth />} />
+                            <Route path="/auth/madeiras" element={<Auth />} />
+                            <Route path="/login" element={<Auth />} />
+                            <Route path="/reset-password" element={<ResetPassword />} />
+                            
+                            {/* Rotas protegidas (com ModularLayout do Core) */}
+                            {/* Catalogo Module */}
+                            <Route path="/produtos" element={<Navigate to={ROUTES.CATALOGO} replace />} />
+                            <Route path={`${ROUTES.CATALOGO}/*`} element={<ProtectedRoute><Catalogo /></ProtectedRoute>} />
 
-                    {/* Estoque Module */}
-                    <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.ESTOQUE}/dashboard`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.ESTOQUE}/dof`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.ESTOQUE}/entrada`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.ESTOQUE}/saida`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.ESTOQUE}/movimentacoes`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                    <Route path={`${ROUTES.ESTOQUE}/inventario`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
-                    {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
-                    <Route path="/dashboard" element={<Navigate to="/home" replace />} />
-                    <Route path={ROUTES.HOME_PAGE} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Home />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
-                    <Route path="/dashboard" element={<Navigate to="/home" replace />} />
-                    <Route path={ROUTES.MARKETING} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Marketing />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    {/* Rotas do módulo Comercial com URLs específicas para cada aba */}
-                    <Route path={ROUTES.COMERCIAL} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/indicadores`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/atendimento`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/contatos`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/leads`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/crm`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/clientes`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/orcamentos/*`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/disparo-em-massa`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/templates-pdf`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={`${ROUTES.COMERCIAL}/configuracoes`} element={
-                      <ProtectedRoute>
-                          <Comercial />
-                      </ProtectedRoute>
-                    } />
-                    {/* CRM Configuracoes - Módulo isolado temporariamente */}
-                    <Route path={ROUTES.FINANCEIRO} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Financeiro />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
+                            {/* Estoque Module */}
+                            <Route path={ROUTES.ESTOQUE} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                            <Route path={`${ROUTES.ESTOQUE}/dashboard`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                            <Route path={`${ROUTES.ESTOQUE}/dof`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                            <Route path={`${ROUTES.ESTOQUE}/entrada`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                            <Route path={`${ROUTES.ESTOQUE}/saida`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                            <Route path={`${ROUTES.ESTOQUE}/movimentacoes`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                            <Route path={`${ROUTES.ESTOQUE}/inventario`} element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
+                            {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
+                            <Route path="/dashboard" element={<Navigate to="/home" replace />} />
+                            <Route path={ROUTES.HOME_PAGE} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <Home />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
+                            <Route path="/dashboard" element={<Navigate to="/home" replace />} />
+                            <Route path={ROUTES.MARKETING} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <Marketing />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            {/* Rotas do módulo Comercial com URLs específicas para cada aba */}
+                            <Route path={ROUTES.COMERCIAL} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/indicadores`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/atendimento`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/contatos`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/leads`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/crm`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/clientes`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/orcamentos/*`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/disparo-em-massa`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/templates-pdf`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={`${ROUTES.COMERCIAL}/configuracoes`} element={
+                              <ProtectedRoute>
+                                  <Comercial />
+                              </ProtectedRoute>
+                            } />
+                            {/* CRM Configuracoes - Módulo isolado temporariamente */}
+                            <Route path={ROUTES.FINANCEIRO} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <Financeiro />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
 
-                    <Route path={ROUTES.PRODUCAO} element={
-                      <ProtectedRoute>
-                          <Producao />
-                      </ProtectedRoute>
-                    } />
-                    <Route path={ROUTES.FORNECEDORES} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Fornecedores />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path={ROUTES.RH} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <RH />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path={ROUTES.LOGISTICA} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Logistica />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path={ROUTES.RELATORIOS} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Relatorios />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/gestao-interna" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <GestaoInterna />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path={ROUTES.CONFIGURACOES} element={
-                      <ProtectedRoute>
-                        <Configuracoes />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/configuracoes/integracoes" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <DynamicSettingsPage />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/configuracoes/design" element={
-                      <ProtectedRoute>
-                        <ModularLayout className="theme-neutral">
-                          <ThemeSettings />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path={ROUTES.PRECIFICACAO} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <Precificacao />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path={ROUTES.PRECIFICACAO_MOVEIS} element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <PrecificacaoMoveis />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    
-                    {/* 🎯 Módulos Core - Comercial */}
-                    <Route path="/comercial/crm" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <CRMPage />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/comercial/atendimento-live" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <AtendimentoLive />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/comercial/vendas" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <VendasPage />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/comercial/disparo" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <DisparoPage />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/comercial/indicadores" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <IndicadoresPage />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    
-                    {/* 🎯 Editor PDF Full Screen (Sem Layout Modular) */}
-                    <Route path="/comercial/pdf-designer" element={
-                        <ProtectedRoute>
-                           <PDFTemplateDesignerCore />
-                        </ProtectedRoute>
-                    } />
-                    <Route path="/comercial/pdf-designer/:id" element={
-                        <ProtectedRoute>
-                           <PDFTemplateDesignerCore />
-                        </ProtectedRoute>
-                    } />
-                    <Route path="/comercial/document-editor" element={
-                        <ProtectedRoute>
-                           <SmartDocumentEditorPage />
-                        </ProtectedRoute>
-                    } />
-                    <Route path="/comercial/document-editor/:id" element={
-                        <ProtectedRoute>
-                           <SmartDocumentEditorPage />
-                        </ProtectedRoute>
-                    } />
-                    
-                    {/* 🎯 Módulos Core - Documentação (Wiki) */}
-                    <Route path="/configuracoes/wiki" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <WikiHomePage />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/configuracoes/wiki/:docId" element={
-                      <ProtectedRoute>
-                        <ModularLayout>
-                          <WikiDocumentPage />
-                        </ModularLayout>
-                      </ProtectedRoute>
-                    } />
-                    
-                    {/* 🎯 Lab / POC Routes */}
-                    {/* <Route path="/lab/builder-poc" element={<VisualBuilderPOC />} /> */}
-                    {/* <Route path="/lab/builder-v1" element={<VisualBuilderV1 />} /> */}
-                    {/* <Route path="/lab/divi-test" element={<DiviTest />} /> */}
+                            <Route path={ROUTES.PRODUCAO} element={
+                              <ProtectedRoute>
+                                  <Producao />
+                              </ProtectedRoute>
+                            } />
+                            <Route path={ROUTES.FORNECEDORES} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <Fornecedores />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path={ROUTES.RH} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <RH />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path={ROUTES.LOGISTICA} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <Logistica />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path={ROUTES.RELATORIOS} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <Relatorios />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/gestao-interna" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <GestaoInterna />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path={ROUTES.CONFIGURACOES} element={
+                              <ProtectedRoute>
+                                <Configuracoes />
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/configuracoes/integracoes" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <DynamicSettingsPage />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/configuracoes/design" element={
+                              <ProtectedRoute>
+                                <ModularLayout className="theme-neutral">
+                                  <ThemeSettings />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path={ROUTES.PRECIFICACAO} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <Precificacao />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path={ROUTES.PRECIFICACAO_MOVEIS} element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <PrecificacaoMoveis />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            
+                            {/* 🎯 Módulos Core - Comercial */}
+                            <Route path="/comercial/crm" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <CRMPage />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/comercial/atendimento-live" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <AtendimentoLive />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/comercial/vendas" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <VendasPage />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/comercial/disparo" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <DisparoPage />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/comercial/indicadores" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <IndicadoresPage />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            
+                            {/* 🎯 Editor PDF Full Screen (Sem Layout Modular) */}
+                            <Route path="/comercial/pdf-designer" element={
+                                <ProtectedRoute>
+                                  <PDFTemplateDesignerCore />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/comercial/pdf-designer/:id" element={
+                                <ProtectedRoute>
+                                  <PDFTemplateDesignerCore />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/comercial/document-editor" element={
+                                <ProtectedRoute>
+                                  <SmartDocumentEditorPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/comercial/document-editor/:id" element={
+                                <ProtectedRoute>
+                                  <SmartDocumentEditorPage />
+                                </ProtectedRoute>
+                            } />
+                            
+                            {/* 🎯 Módulos Core - Documentação (Wiki) */}
+                            <Route path="/configuracoes/wiki" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <WikiHomePage />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/configuracoes/wiki/:docId" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <WikiDocumentPage />
+                                </ModularLayout>
+                              </ProtectedRoute>
+                            } />
+                            
+                            {/* 🎯 Lab / POC Routes */}
+                            {/* <Route path="/lab/builder-poc" element={<VisualBuilderPOC />} /> */}
+                            {/* <Route path="/lab/builder-v1" element={<VisualBuilderV1 />} /> */}
+                            {/* <Route path="/lab/divi-test" element={<DiviTest />} /> */}
 
-                    {/* 🎯 Rotas Dinâmicas dos Módulos */}
-                    {dynamicRoutes}
-                    
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </Suspense>
-              </BrowserRouter>
-              <ImpersonationControls />
-            </TooltipProvider>
-          </ThemeProvider>
-          </SidebarPreferenceProvider>
+                            {/* 🎯 Rotas Dinâmicas dos Módulos */}
+                            {dynamicRoutes}
+                            
+                            <Route path="*" element={<NotFound />} />
+                          </Routes>
+                        </Suspense>
+                      </BrowserRouter>
+                      <ImpersonationControls />
+                      <BackendHealthIndicator />
+                    </TooltipProvider>
+                  </ThemeProvider>
+                </ImpersonationPreferenceProvider>
+              </BackendHealthPreferenceProvider>
+            </SidebarPreferenceProvider>
           </ActiveInstanceProvider>
         </AuthProvider>
       </QueryCacheProvider>

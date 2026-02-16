@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from "@/core/utils/supabase-tables";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -13,6 +11,8 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { format } from 'date-fns';
 import QRCodeScanner from './QRCodeScanner';
 import StockDeductionForm from './StockDeductionForm';
+import { useCatalogItems } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems';
+import { useStock } from '../hooks/useStock';
 
 interface StockExitFormProps {
   companyId: string;
@@ -22,6 +22,8 @@ interface StockExitFormProps {
 export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { useCreateMovement } = useStock(companyId);
+  const createMovementMutation = useCreateMovement();
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannedQRCode, setScannedQRCode] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -35,22 +37,11 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
     movement_date: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
   });
 
-  // Buscar produtos da empresa
-  const { data: products = [], isLoading: isLoadingProducts } = useQuery({
-    queryKey: ['products-for-exit', companyId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLES.CATALOG_ITEMS)
-        .select('id, name, sku, stock_quantity, unit_of_measure')
-        .eq('hub_company_id', companyId)
-        .gt('stock_quantity', 0)
-        .order('name');
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!companyId,
+  // Buscar produtos da empresa usando o novo hook do backend
+  const { data: catalogData, isLoading: isLoadingProducts } = useCatalogItems(companyId, { 
+    pageSize: 1000
   });
+  const products = catalogData?.items || [];
 
   // Calcular total
   const totalAmount = formData.quantity && formData.unit_price
@@ -64,42 +55,28 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
   const newStockAfterExit = currentStock - requestedQuantity;
 
   // Mutation para criar saída
-  const createExitMutation = useMutation({
-    mutationFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error('Usuário não autenticado');
+  const registerExit = async () => {
+    try {
+      const quantity = parseInt(formData.quantity);
+      if (isNaN(quantity) || quantity <= 0) {
+         throw new Error('Quantidade inválida');
+      }
 
-      // Preparar dados da movimentação
-      const movementData: any = {
+      await createMovementMutation.mutateAsync({
         product_id: formData.product_id,
-        user_id: user.user.id,
         movement_type: 'saida',
-        quantity: parseInt(formData.quantity),
+        quantity: quantity,
         reason: formData.reason || 'Saída de estoque',
         order_reference: formData.order_reference || null,
-        hub_company_id: companyId,
         cost_center: formData.cost_center || null,
         location: formData.location || null,
         unit_price: formData.unit_price ? parseFloat(formData.unit_price) : null,
         total_amount: formData.unit_price && formData.quantity 
           ? parseFloat(formData.quantity) * parseFloat(formData.unit_price) 
           : null,
-      };
+        movement_date: formData.movement_date
+      });
 
-      // Se data/hora foi fornecida, usar ela; senão usar agora
-      if (formData.movement_date) {
-        movementData.created_at = new Date(formData.movement_date).toISOString();
-      }
-
-      const { error } = await supabase
-        .from(TABLES.STOCK_MOVEMENTS)
-        .insert([movementData]);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
       toast({
         title: wouldGoNegative ? '⚠️ Saída registrada com estoque negativo' : '✓ Saída registrada com sucesso',
         description: wouldGoNegative 
@@ -121,15 +98,14 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
       });
 
       onSuccess?.();
-    },
-    onError: (error: any) => {
+    } catch (error: any) {
       toast({
         title: 'Erro ao registrar saída',
-        description: error.message,
+        description: error.message || 'Erro desconhecido ao processar saída',
         variant: 'destructive',
       });
-    },
-  });
+    }
+  };
 
   const handleScanSuccess = (qrCode: string) => {
     setScannedQRCode(qrCode);
@@ -162,7 +138,7 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
       return;
     }
 
-    createExitMutation.mutate();
+    registerExit();
   };
 
   // Se scanner está aberto ou QR Code foi escaneado, mostrar formulário de QR Code
@@ -342,10 +318,10 @@ export const StockExitForm = ({ companyId, onSuccess }: StockExitFormProps) => {
             <Button
               type="submit"
               className="flex-1"
-              disabled={createExitMutation.isPending || isLoadingProducts}
+              disabled={createMovementMutation.isPending || isLoadingProducts}
               variant={wouldGoNegative ? 'destructive' : 'default'}
             >
-              {createExitMutation.isPending ? 'Registrando...' : wouldGoNegative ? 'Registrar Saída (Estoque Negativo)' : 'Registrar Saída'}
+              {createMovementMutation.isPending ? 'Registrando...' : wouldGoNegative ? 'Registrar Saída (Estoque Negativo)' : 'Registrar Saída'}
             </Button>
           </div>
         </form>

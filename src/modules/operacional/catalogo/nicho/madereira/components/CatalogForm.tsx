@@ -15,7 +15,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { TABLES } from "@/core/utils/supabase-tables";
 import { Badge } from "@/core/ui/library/badge";
 import { Switch } from "@/core/ui/library/switch";
-import { X, Plus, Pencil } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/core/ui/library/radio-group";
+import { X, Plus, Pencil, AlertCircle } from "lucide-react";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { ProductProcessingType, PRODUCT_PROCESSING_TYPES } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 import { useMadeirasParaDof } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasParaDof";
@@ -24,6 +25,8 @@ import { useMadeirasTrabalhamos } from "@/modules/operacional/estoque/nicho/made
 import { ModuleColumnConfig as ColumnConfig } from "@/core/ui/Layout/module-ui";
 import { getDimensionConfig } from "../utils/dimension-utils";
 import { NOMINAL_PVC_SIZES, UnitSystem, getNominalLabel } from "@/core/utils/unit-conversion";
+import { ProductVariationsManager } from "./ProductVariationsManager";
+import { useDimensionConfiguration } from "../hooks/useDimensionConfiguration";
 
 interface CatalogFormProps {
   isOpen: boolean;
@@ -80,20 +83,26 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     cost_price: "",
     material: "",
     madeira_id: "",
-    processing_type: "" as ProductProcessingType | "",
     unit_of_measure: "un",
     height: "",
     width: "",
     length: "",
-    net_weight: "",
-    gross_weight: "",
     ncm: "",
     supplier_code: "",
     is_active: true,
     planing_surcharge_percent: "",
     qr_code: "",
     is_wood: false,
-    dof_required: false
+    dof_required: false,
+    inventory_type: "UNITARY", // Default to Unitary
+    // New Fields (Safe Mode)
+    weight_kg: "",
+    volume_l: "",
+    sales_unit_id: "",
+    stock_unit_id: "",
+    // Phase 4: Length Logic
+    length_type: "FIXED" as "FIXED" | "MULTIPLE" | "FREE",
+    variation_lengths: [] as number[],
   });
 
   const madeirasExibicao = formData.dof_required 
@@ -127,6 +136,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     enabled: !!currentCompanyId
   });
 
+  // Fetch Schemas (Always active)
   const { data: dynamicSchemas = [] } = useQuery({
     queryKey: ['dimension-schemas', currentCompanyId],
     queryFn: async () => {
@@ -141,24 +151,64 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     enabled: !!currentCompanyId && isOpen
   });
 
-  // Determine current dimension schema (with inheritance)
-  const resolveDimensionSchema = () => {
-      // Iterate from leaf category to root
-      for (let i = categoryPath.length - 1; i >= 0; i--) {
-          const catId = categoryPath[i];
-          const cat = allCategories.find((c: any) => c.id === catId);
-          if (cat && cat.dimension_schema && cat.dimension_schema !== 'general') {
-              return cat.dimension_schema;
-          }
-      }
-      return 'general';
-  };
+  // Fetch Units with Schema Linkage
+  const { data: globalUnits = [] } = useQuery({
+    queryKey: ['core-units-with-schema'],
+    queryFn: async () => {
+        const { data } = await supabase
+            .from(TABLES.CORE_UNITS)
+            .select(`
+                *,
+                dimension_schema:dimension_schema_id (
+                    id,
+                    name,
+                    schema_type
+                )
+            `)
+            .order('sort_order');
+        return data || [];
+    },
+    enabled: isOpen
+  });
 
-  const dimensionSchema = resolveDimensionSchema();
+  // Phase 4.5: Use centralized Dimension Configuration Hook
+  const { schemaId: dimensionSchema, source: schemaSource } = useDimensionConfiguration({
+    categoryId: categoryPath.length > 0 ? categoryPath[categoryPath.length - 1] : undefined,
+    materialId: undefined, // Future: pass material ID if we implement material-level overrides
+    unitId: formData.unit_of_measure,
+    categories: allCategories,
+    units: globalUnits,
+    materials: [] 
+  });
+
+  const { data: existingLengths = [] } = useQuery({
+      queryKey: ['product-lengths', editingProduct?.id],
+      queryFn: async () => {
+          if (!editingProduct?.id) return [];
+          const { data } = await supabase
+              .from('product_variation_lengths')
+              .select('length')
+              .eq('product_id', editingProduct.id)
+              .order('length');
+          return data?.map(d => Number(d.length)) || [];
+      },
+      enabled: !!editingProduct?.id && isOpen
+  });
+
+  // const dimensionSchema = resolveDimensionSchema(); // Replaced by hook
   const currentSchema = dynamicSchemas.find((s: any) => s.id === dimensionSchema || s.name?.toLowerCase() === dimensionSchema.toLowerCase());
 
   const dimConfig = getDimensionConfig(dimensionSchema, dynamicSchemas);
   const [pipeUnit, setPipeUnit] = useState<UnitSystem>('pol');
+  const [inputUnit, setInputUnit] = useState<'mm' | 'cm' | 'm'>('mm');
+
+  const getUnitFactor = (unit: 'mm' | 'cm' | 'm') => {
+      switch(unit) {
+          case 'cm': return 10;
+          case 'm': return 1000;
+          default: return 1;
+      }
+  };
 
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && currentTag.trim()) {
@@ -184,21 +234,28 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
         sale_price: editingProduct.sellPrice?.toString() || "",
         cost_price: editingProduct.costPrice?.toString() || "",
         material: editingProduct.material || "",
-        madeira_id: editingProduct.madeira_id || "",
-        processing_type: editingProduct.processing_type || editingProduct.finish || "",
+        madeira_id: editingProduct.species_id || editingProduct.madeira_id || "", 
         unit_of_measure: editingProduct.unit_of_measure || "un",
         height: editingProduct.height?.toString() || "",
         width: editingProduct.width?.toString() || "",
         length: editingProduct.length?.toString() || "",
-        net_weight: editingProduct.net_weight?.toString() || "",
-        gross_weight: editingProduct.gross_weight?.toString() || "",
         ncm: editingProduct.ncm || "",
         supplier_code: editingProduct.supplier_code || "",
         is_active: editingProduct.is_active ?? true,
         planing_surcharge_percent: editingProduct.planing_surcharge_percent?.toString() || "",
         qr_code: editingProduct.qr_code || editingProduct.sku || "",
         is_wood: editingProduct.is_wood ?? false,
-        dof_required: editingProduct.dof_required ?? false
+        dof_required: editingProduct.dof_required ?? false,
+
+        inventory_type: editingProduct.inventory_type || (editingProduct.is_wood ? "DIMENSIONAL" : "UNITARY"),
+        weight_kg: editingProduct.weight_kg?.toString() || "",
+        volume_l: editingProduct.volume_l?.toString() || "",
+        sales_unit_id: editingProduct.sales_unit_id || "",
+        stock_unit_id: editingProduct.stock_unit_id || editingProduct.unit_of_measure || "", // Fallback to old uom
+        length_type: (existingLengths && existingLengths.length > 0) ? "MULTIPLE" 
+                     : (editingProduct.length && editingProduct.length > 0) ? "FIXED" 
+                     : "FREE",
+        variation_lengths: existingLengths || []
       });
       setTags(editingProduct.tags || []);
       
@@ -215,32 +272,67 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
             safetyCounter++;
         }
         setCategoryPath(path);
-      } else {
-        setCategoryPath([]);
-        // Try to maintain category if just switching tabs/etc? No, this is useEffect on Open.
       }
     } else if (isOpen) {
       const autoSKU = generateAutoSKU();
       setFormData({
          name: "", sku: autoSKU, categoryId: "", description: "",
          sale_price: "", cost_price: "",
-         material: "", madeira_id: "", processing_type: "", unit_of_measure: "un",
+         material: "", madeira_id: "", unit_of_measure: "un",
          height: "", width: "", length: "",
-         net_weight: "", gross_weight: "", ncm: "", supplier_code: "",
+         ncm: "", supplier_code: "",
          is_active: true, planing_surcharge_percent: "",
          qr_code: autoSKU,
          is_wood: false,
-         dof_required: false
+         dof_required: false,
+         inventory_type: "UNITARY",
+         weight_kg: "", volume_l: "", sales_unit_id: "", stock_unit_id: "",
+         length_type: "FIXED",
+         variation_lengths: []
       });
       setCategoryPath([]);
     }
-  }, [editingProduct, isOpen, allCategories]);
+  }, [editingProduct, isOpen, allCategories, existingLengths]);
 
   const handleCategoryChange = (val: string, level: number) => {
+    let newPath: string[];
     if (val === "none") {
-        setCategoryPath(prev => prev.slice(0, level));
+        newPath = categoryPath.slice(0, level);
+        setCategoryPath(newPath);
     } else {
-        setCategoryPath(prev => [...prev.slice(0, level), val]);
+        newPath = [...categoryPath.slice(0, level), val];
+        setCategoryPath(newPath);
+
+        // UX Enhancement: Auto-suggest Unit based on Category Schema
+        const selectedCategory = allCategories.find((c: any) => c.id === val);
+        if (selectedCategory && selectedCategory.dimension_schema_id) {
+             // Find a unit that matches this schema
+             const suggestedUnit = globalUnits.find((u: any) => u.dimension_schema_id === selectedCategory.dimension_schema_id);
+             
+             if (suggestedUnit) {
+                 setFormData(prev => {
+                     // Only auto-switch if the current unit is generic (un) or empty
+                     // OR if the user is explicitly digging deeper into categories (strong intent)
+                     const currentUnit = prev.unit_of_measure;
+                     const isGeneric = !currentUnit || currentUnit === 'un';
+                     
+                     if (isGeneric || level === 0) { // Auto-switch on Macro Category change or if generic
+                         let newType = prev.inventory_type;
+                         if (['m3', 'm'].includes(suggestedUnit.code)) newType = 'DIMENSIONAL';
+                         if (['un', 'kg', 'l', 'pc', 'jg'].includes(suggestedUnit.code)) newType = 'UNITARY';
+
+                         return {
+                             ...prev,
+                             unit_of_measure: suggestedUnit.code,
+                             stock_unit_id: suggestedUnit.code,
+                             sales_unit_id: prev.sales_unit_id === 'un' ? suggestedUnit.code : prev.sales_unit_id,
+                             inventory_type: newType
+                         };
+                     }
+                     return prev;
+                 });
+             }
+        }
     }
   };
 
@@ -254,12 +346,40 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
           qr_code: data.sku,
           tags,
           category_id: categoryPath.length > 0 ? categoryPath[categoryPath.length - 1] : null,
-          madeira_id: (data.madeira_id === "none" || !data.madeira_id || !data.is_wood) ? null : data.madeira_id,
-          processing_type: (!data.is_wood || !data.dof_required || data.processing_type === " " || data.processing_type === "none") ? null : data.processing_type,
-          unit_of_measure: (data.unit_of_measure === "none" || !data.unit_of_measure) ? null : data.unit_of_measure
+          species_id: (data.madeira_id === "none" || !data.madeira_id || !data.is_wood) ? null : data.madeira_id,
+          madeira_id: undefined, // Remove legacy field to avoid confusion/errors
+          inventory_type: data.inventory_type,
+          // Governance Rule: If Dimensional, force length to null (logic applies to width/thickness vs length)
+          // Phase 4: Respect Length Type
+          length: (data.length_type === 'FIXED' && data.length) ? parseFloat(data.length) : null,
+          // New Fields
+          weight_kg: data.weight_kg ? parseFloat(data.weight_kg) : null,
+          volume_l: data.volume_l ? parseFloat(data.volume_l) : null,
+          sales_unit_id: data.sales_unit_id || null,
+          stock_unit_id: data.stock_unit_id || data.unit_of_measure || null, // Ensure at least one unit is saved
       };
 
-      return await stockRepository.upsertProduct(currentCompanyId, prepareData, editingProduct?.id);
+      const result = await stockRepository.upsertProduct(currentCompanyId, prepareData, editingProduct?.id);
+      
+      // Phase 4: Save Variation Lengths (Safe Mode - Frontend Only)
+      if (result && (data.length_type === 'MULTIPLE' || data.variation_lengths.length > 0)) {
+           const productId = result.id || editingProduct?.id;
+           if (productId) {
+               // Clear old
+               await supabase.from('product_variation_lengths').delete().eq('product_id', productId);
+               
+               // Insert new if MULTIPLE
+               if (data.length_type === 'MULTIPLE' && data.variation_lengths.length > 0) {
+                   const rows = data.variation_lengths.map((l: number) => ({
+                       product_id: productId,
+                       length: l
+                   }));
+                   await supabase.from('product_variation_lengths').insert(rows);
+               }
+           }
+      }
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
@@ -278,7 +398,11 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[750px] max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden">
+      <DialogContent 
+        className="max-w-[95vw] w-full h-[95vh] flex flex-col p-0 gap-0 bg-background overflow-hidden"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <Tabs defaultValue="geral" className="flex flex-col h-full">
         <DialogHeader className="px-6 py-4 border-b flex-shrink-0 bg-background z-10 shadow-sm">
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
             {editingProduct ? (
@@ -303,241 +427,70 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
            <DialogDescription className="text-xs text-muted-foreground hidden sm:block">
                 Preencha os dados do item. Campos com * são obrigatórios.
            </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 bg-muted/5">
-            <div className="flex-1 overflow-y-auto px-6 py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
-            <Tabs defaultValue="geral" className="space-y-6">
+           <div className="mt-4">
                 <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="geral">Geral</TabsTrigger>
-                    <TabsTrigger value="dimensoes">Dimensões & Logística</TabsTrigger>
+                    {formData.is_wood ? (
+                        <TabsTrigger value="variacoes">Essências & Precificação</TabsTrigger>
+                    ) : (
+                        <TabsTrigger value="dimensoes">Dimensões & Logística</TabsTrigger>
+                    )}
                     <TabsTrigger value="fiscal">Fiscal & Compras</TabsTrigger>
                 </TabsList>
+           </div>
+        </DialogHeader>
 
-                <TabsContent value="geral" className="space-y-4">
-                        {/* Section: Classificação do Produto */}
-                        {/* Section: Classificação do Produto */}
-                        {/* Section: Classificação do Produto */}
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 bg-muted/5 relative">
+            <div className="flex-1 overflow-hidden relative flex flex-col">
+            
+                <TabsContent value="geral" className="flex-1 overflow-y-auto px-6 py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent space-y-4 data-[state=inactive]:hidden">
+
                         <WallSection title="Classificação" className="mb-2">
                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                                 <div className="flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm bg-background/60 hover:bg-background transition-colors">
-                                     <div className="space-y-0.5">
-                                         <Label htmlFor="is_wood" className="text-base font-semibold cursor-pointer">Produto de Madeira</Label>
-                                         <div className="text-xs text-muted-foreground">Habilita campos específicos como Espécie e Processamento.</div>
-                                     </div>
-                                     <Switch 
-                                         id="is_wood"
-                                         checked={formData.is_wood}
-                                         onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_wood: checked, dof_required: false }))}
-                                     />
+                                 <div className="space-y-2">
+                                     <Label>Tipo de Item / Material</Label>
+                                     <Select 
+                                         value={formData.is_wood ? "WOOD" : "GENERAL"}
+                                         onValueChange={(val) => {
+                                             const isWood = val === "WOOD";
+                                             setFormData(prev => ({ 
+                                                 ...prev, 
+                                                 is_wood: isWood, 
+                                                 dof_required: isWood ? prev.dof_required : false, // Reset DOF if not wood
+                                                 material: isWood ? 'Madeira' : prev.material,
+                                                 inventory_type: isWood ? 'DIMENSIONAL' : 'UNITARY'
+                                             }));
+                                         }}
+                                     >
+                                         <SelectTrigger className="h-10 bg-background">
+                                             <SelectValue placeholder="Selecione o tipo..." />
+                                         </SelectTrigger>
+                                         <SelectContent>
+                                             <SelectItem value="GENERAL">
+                                                 <div className="flex flex-col py-1">
+                                                     <span className="font-semibold">📦 Material Geral / Construção</span>
+                                                     <span className="text-xs text-muted-foreground">Pregos, Cimento, Ferramentas, Tintas (Unitário)</span>
+                                                 </div>
+                                             </SelectItem>
+                                             <SelectItem value="WOOD">
+                                                 <div className="flex flex-col py-1">
+                                                     <span className="font-semibold">🌲 Madeira / Dimensional</span>
+                                                     <span className="text-xs text-muted-foreground">Tábuas, Vigas, Pranchas (Requer DOF/M³)</span>
+                                                 </div>
+                                             </SelectItem>
+                                         </SelectContent>
+                                     </Select>
                                  </div>
                                  
-                                 {formData.is_wood && (
-                                     <div className="flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm bg-background/60 hover:bg-background transition-colors animation-fade-in">
-                                         <div className="space-y-0.5">
-                                             <Label htmlFor="dof_required" className="text-base font-semibold cursor-pointer">Exige DOF/GF</Label>
-                                             <div className="text-xs text-muted-foreground">Controle rigoroso de Documento de Origem Florestal.</div>
-                                         </div>
-                                         <Switch 
-                                             id="dof_required"
-                                             checked={formData.dof_required}
-                                             disabled={!formData.is_wood}
-                                             onCheckedChange={(checked) => setFormData(prev => ({ ...prev, dof_required: checked }))}
-                                         />
-                                     </div>
-                                 )}
+                                 {/* DOF Toggle - Removed Duplicate */}
+                                 
+
                              </div>
                         </WallSection>
 
-                        {/* Section: Identificação & Detalhes */}
-                        <WallSection title="Identificação & Detalhes">
-                            <div className="space-y-6">
-                                {/* Linha 1: Nome e SKU */}
-                                <div className="grid grid-cols-12 gap-4">
-                                    <div className="col-span-8 space-y-1.5">
-                                        {renderLabel('name', 'Nome do Item')}
-                                        <Input 
-                                            className="h-10 bg-background"
-                                            value={formData.name} 
-                                            onChange={e => setFormData({...formData, name: e.target.value})} 
-                                            required={getFieldConfig('name').required || true} 
-                                        />
-                                    </div>
-                                    {getFieldConfig('sku').visible !== false && (
-                                        <div className="col-span-4 space-y-1.5">
-                                            {renderLabel('sku', 'SKU')}
-                                            <Input 
-                                                className="h-10 bg-background font-mono"
-                                                value={formData.sku} 
-                                                onChange={e => setFormData({...formData, sku: e.target.value, qr_code: e.target.value})} 
-                                                required={getFieldConfig('sku').required}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
 
-                                {/* Linha 2 Dynamic: Detalhes do Material */}
-                                <div className="grid grid-cols-12 gap-4">
-                                    {/* ... Logic remains same ... */}
-                                    {/* Wood Species (4 cols if wood) */}
-                                    {formData.is_wood && (
-                                        <div className="col-span-4 space-y-1.5 animation-fade-in">
-                                            {renderLabel('wood_species', 'Espécie da Madeira')}
-                                            <Select 
-                                                 value={formData.madeira_id || "none"} 
-                                                 onValueChange={v => {
-                                                    const selected = madeirasExibicao.find(m => String(m.id) === String(v));
-                                                    setFormData({
-                                                        ...formData, 
-                                                        madeira_id: v,
-                                                        material: selected ? selected.nome_popular : formData.material
-                                                    });
-                                                }}
-                                            >
-                                                <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="none">
-                                                        <span className="text-muted-foreground italic">-- Nenhuma --</span>
-                                                    </SelectItem>
-                                                    {madeirasExibicao.filter(m => m.id).map((m) => (
-                                                        <SelectItem key={m.id} value={m.id}>
-                                                            <div className="flex flex-col py-1">
-                                                                <span className="font-semibold uppercase text-sm">{m.nome_popular}</span>
-                                                                <span className="text-[10px] text-muted-foreground italic">{m.nome_cientifico}</span>
-                                                            </div>
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                
-                                            <div className={`${formData.is_wood ? 'col-span-5' : 'col-span-9'} space-y-1.5 transition-all duration-300`}>
-                                                {renderLabel('material', 'Material / Composição')}
-                                                <Input 
-                                                    className="h-10 bg-background disabled:bg-muted disabled:text-muted-foreground"
-                                                    value={formData.material} 
-                                                    onChange={e => setFormData({...formData, material: e.target.value})} 
-                                                    placeholder="Ex: MDF, Compensado, Metal, Plástico..."
-                                                    disabled={formData.is_wood && !!formData.madeira_id && formData.madeira_id !== 'none'}
-                                                />
-                                            </div>
 
-                                    {/* Unit (3 cols always) */}
-                                    {getFieldConfig('unit_of_measure').visible !== false && (
-                                        <div className="col-span-3 space-y-1.5">
-                                            {renderLabel('unit_of_measure', 'Unidade')}
-                                            <Select 
-                                                value={formData.unit_of_measure} 
-                                                onValueChange={v => setFormData({...formData, unit_of_measure: v})}
-                                                required={getFieldConfig('unit_of_measure').required}
-                                            >
-                                                <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="UN" /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="none">
-                                                        <span className="text-muted-foreground italic">-- Nenhuma --</span>
-                                                    </SelectItem>
-                                                    <SelectItem value="un">Unidade (un)</SelectItem>
-                                                    <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
-                                                    <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
-                                                    <SelectItem value="m">Metro Linear (m)</SelectItem>
-                                                    <SelectItem value="kg">Quilograma (kg)</SelectItem>
-                                                    <SelectItem value="l">Litro (l)</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Linha 3: Processamento (Se Madeira/DOF) */}
-                                {getFieldConfig('processing_type').visible !== false && formData.is_wood && formData.dof_required && (
-                                    <div className="grid grid-cols-1 gap-4 p-4 border border-dashed rounded-lg bg-muted/5 animation-fade-in">
-                                        <div className="space-y-2">
-                                            {renderLabel('processing_type', 'Tipo de Processamento (DOF)')}
-                                            <Select 
-                                                value={formData.processing_type} 
-                                                onValueChange={v => setFormData({...formData, processing_type: v as ProductProcessingType})}
-                                                required={getFieldConfig('processing_type').required}
-                                            >
-                                                <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="Selecione o processamento..." /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value=" ">
-                                                        <span className="text-muted-foreground italic">-- Nenhum / Vazio --</span>
-                                                    </SelectItem>
-                                                    {PRODUCT_PROCESSING_TYPES.map((t) => (
-                                                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </WallSection>
-
-                        {/* Section: Precificação */}
-                        <WallSection title="Precificação" className="mt-4">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
-                               {/* ... Pricing fields ... */}
-                               {getFieldConfig('costPrice').visible !== false && (
-                                   <div className="space-y-2">
-                                       {renderLabel('costPrice', 'Preço de Custo')}
-                                       <div className="relative">
-                                           <span className="absolute left-3 top-2.5 text-muted-foreground font-semibold text-sm">R$</span>
-                                           <Input 
-                                               type="number" 
-                                               step="0.01"
-                                               value={formData.cost_price} 
-                                               onChange={e => setFormData({...formData, cost_price: e.target.value})} 
-                                               className="h-10 pl-9 bg-background focus-visible:ring-primary/20"
-                                               placeholder="0,00"
-                                               required={getFieldConfig('costPrice').required}
-                                           />
-                                       </div>
-                                   </div>
-                               )}
-
-                               {getFieldConfig('sellPrice').visible !== false && (
-                                   <div className="space-y-2">
-                                        {renderLabel('sellPrice', 'Preço de Venda')}
-                                        <div className="relative">
-                                            <span className="absolute left-3 top-2.5 text-primary font-bold text-sm">R$</span>
-                                            <Input 
-                                                type="number" 
-                                                step="0.01"
-                                                value={formData.sale_price} 
-                                                onChange={e => setFormData({...formData, sale_price: e.target.value})} 
-                                                className="h-10 pl-9 font-bold text-lg bg-background border-primary/30 focus-visible:border-primary shadow-sm"
-                                                placeholder="0,00"
-                                                required={getFieldConfig('sellPrice').required}
-                                            />
-                                         </div>
-                                   </div>
-                               )}
-
-                               {getFieldConfig('planing_surcharge_percent').visible !== false && formData.is_wood && (
-                                   <div className="space-y-2">
-                                        {renderLabel('planing_surcharge_percent', 'Acréscimo Emparelhado')}
-                                        <div className="relative">
-                                            <Input 
-                                                type="number" 
-                                                step="0.01"
-                                                min="0"
-                                                value={formData.planing_surcharge_percent} 
-                                                onChange={e => setFormData({...formData, planing_surcharge_percent: e.target.value})} 
-                                                placeholder="0"
-                                                className="h-10 pr-8 bg-background/50"
-                                                required={getFieldConfig('planing_surcharge_percent').required}
-                                            />
-                                            <span className="absolute right-3 top-2.5 text-sm font-bold text-muted-foreground">%</span>
-                                        </div>
-                                   </div>
-                               )}
-                           </div>
-                        </WallSection>
-
-                        {/* Section: Categoria e Unidade */}
-                        {/* Section: Categorização & Organização */}
+                        {/* Section: Categorização & Organização (MOVED TO TOP) */}
                         <WallSection title="Categorização & Organização" className="mb-2">
                              <div className="space-y-6">
                                 <div className="grid grid-cols-1 gap-4">
@@ -639,6 +592,231 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                              </div>
                         </WallSection>
 
+                        {/* Section: Identificação & Detalhes */}
+                        <WallSection title="Identificação & Detalhes">
+                            <div className="space-y-6">
+                                {/* Linha 1: Nome e SKU */}
+                                <div className="grid grid-cols-12 gap-4">
+                                    <div className="col-span-8 space-y-1.5">
+                                        {renderLabel('name', 'Nome do Item')}
+                                        <Input 
+                                            className="h-10 bg-background"
+                                            value={formData.name} 
+                                            onChange={e => setFormData({...formData, name: e.target.value})} 
+                                            required={getFieldConfig('name').required || true} 
+                                        />
+                                    </div>
+                                    {getFieldConfig('sku').visible !== false && (
+                                        <div className="col-span-4 space-y-1.5">
+                                            {renderLabel('sku', 'SKU')}
+                                            <Input 
+                                                className="h-10 bg-background font-mono"
+                                                value={formData.sku} 
+                                                onChange={e => setFormData({...formData, sku: e.target.value, qr_code: e.target.value})} 
+                                                required={getFieldConfig('sku').required}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Linha 2 Dynamic: Detalhes do Material */}
+                                <div className="grid grid-cols-12 gap-4">
+                                    {/* ... Logic remains same ... */}
+                                    {/* Wood Species - Moved to Variations Tab */}
+                                
+                                    {!formData.is_wood && (
+                                            <div className="col-span-6 space-y-1.5 transition-all duration-300">
+                                                {renderLabel('material', 'Material / Composição')}
+                                                <Input 
+                                                    className="h-10 bg-background"
+                                                    value={formData.material} 
+                                                    onChange={e => setFormData({...formData, material: e.target.value})} 
+                                                    placeholder="Ex: MDF, Compensado, Metal, Plástico..."
+                                                />
+                                            </div>
+                                    )}
+
+                                    {/* Stock Unit (Primary) */}
+                                    <div className="col-span-3 space-y-1.5">
+                                        {renderLabel('unit_of_measure', 'Unidade Estoque')}
+                                        <Select 
+                                            value={formData.stock_unit_id || formData.unit_of_measure || "un"} 
+                                            onValueChange={v => {
+                                                let newType = formData.inventory_type;
+                                                // Auto-infer inventory type from unit
+                                                if (['m3', 'm'].includes(v)) newType = 'DIMENSIONAL';
+                                                if (['un', 'kg', 'l', 'pc', 'jg'].includes(v)) newType = 'UNITARY';
+                                                
+                                                setFormData(prev => ({
+                                                    ...prev, 
+                                                    unit_of_measure: v, // Legacy Sync
+                                                    stock_unit_id: v,   // New Field
+                                                    sales_unit_id: prev.sales_unit_id || v, // Auto-fill sales unit if empty
+                                                    inventory_type: newType
+                                                }));
+                                            }}
+                                            required={true}
+                                        >
+                                            <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="UN" /></SelectTrigger>
+                                            <SelectContent>
+                                                {globalUnits.length > 0 ? (
+                                                     globalUnits.map((u: any) => (
+                                                        <SelectItem key={u.id} value={u.code}>
+                                                            {u.label} ({u.code})
+                                                        </SelectItem>
+                                                     ))
+                                                ) : (
+                                                    <>
+                                                        <SelectItem value="un">Unidade (un)</SelectItem>
+                                                        <SelectItem value="m3">Metro Cúbico (m³)</SelectItem>
+                                                        <SelectItem value="m2">Metro Quadrado (m²)</SelectItem>
+                                                        <SelectItem value="m">Metro Linear (m)</SelectItem>
+                                                        <SelectItem value="kg">Quilograma (kg)</SelectItem>
+                                                        <SelectItem value="l">Litro (l)</SelectItem>
+                                                    </>
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    {/* Sales Unit (Secondary) */}
+                                    <div className="col-span-3 space-y-1.5">
+                                         <Label className="flex items-center gap-1 h-5 text-[10px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                                            Und. Venda
+                                        </Label>
+                                        <Select 
+                                            value={formData.sales_unit_id || formData.stock_unit_id || "un"} 
+                                            onValueChange={v => {
+                                                setFormData(prev => ({
+                                                    ...prev, 
+                                                    sales_unit_id: v
+                                                }));
+                                            }}
+                                        >
+                                            <SelectTrigger className="h-10 bg-background border-dashed"><SelectValue placeholder="Igual estoque" /></SelectTrigger>
+                                            <SelectContent>
+                                                {globalUnits.map((u: any) => (
+                                                    <SelectItem key={u.id} value={u.code}>
+                                                        {u.label} ({u.code})
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </WallSection>
+
+                        {/* Section: Precificação */}
+                        <WallSection title="Precificação" className="mt-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+                                {/* Pricing Strategy */}
+                                {formData.is_wood ? (
+                                    <div className="col-span-12 p-3 rounded-md bg-muted/20 border border-dashed flex items-center justify-center text-sm text-muted-foreground gap-2">
+                                        <AlertCircle className="h-4 w-4" />
+                                        <span>Precificação de madeiras é definida por essência na aba <strong>Dimensões</strong>.</span>
+                                    </div>
+                                ) : (
+                                    <>
+                                        {getFieldConfig('costPrice').visible !== false && (
+                                           <div className="space-y-2">
+                                                {renderLabel('costPrice', 'Preço de Custo')}
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-2.5 text-muted-foreground text-sm">R$</span>
+                                                    <Input 
+                                                        type="number" 
+                                                        step="0.01"
+                                                        value={formData.cost_price} 
+                                                        onChange={e => setFormData({...formData, cost_price: e.target.value})} 
+                                                        className="h-10 pl-9 bg-background"
+                                                        placeholder="0,00"
+                                                        required={getFieldConfig('costPrice').required}
+                                                    />
+                                                </div>
+                                           </div>
+                                       )}
+        
+                                       {getFieldConfig('sellPrice').visible !== false && (
+                                           <div className="space-y-2">
+                                                {renderLabel('sellPrice', 'Preço de Venda')}
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-2.5 text-primary font-bold text-sm">R$</span>
+                                                    <Input 
+                                                        type="number" 
+                                                        step="0.01"
+                                                        value={formData.sale_price} 
+                                                        onChange={e => setFormData({...formData, sale_price: e.target.value})} 
+                                                        className="h-10 pl-9 font-bold text-lg bg-background border-primary/30 focus-visible:border-primary shadow-sm"
+                                                        placeholder="0,00"
+                                                        required={getFieldConfig('sellPrice').required}
+                                                    />
+                                                 </div>
+                                           </div>
+                                       )}
+
+                                       {getFieldConfig('planing_surcharge_percent').visible !== false && (
+                                           <div className="space-y-2">
+                                                {renderLabel('planing_surcharge_percent', 'Acréscimo Emparelhado')}
+                                                <div className="relative">
+                                                    <Input 
+                                                        type="number" 
+                                                        step="0.01"
+                                                        min="0"
+                                                        value={formData.planing_surcharge_percent} 
+                                                        onChange={e => setFormData({...formData, planing_surcharge_percent: e.target.value})} 
+                                                        placeholder="0"
+                                                        className="h-10 pr-8 bg-background/50"
+                                                        required={getFieldConfig('planing_surcharge_percent').required}
+                                                    />
+                                                    <span className="absolute right-3 top-2.5 text-sm font-bold text-muted-foreground">%</span>
+                                                </div>
+                                           </div>
+                                       )}
+                                    </>
+                                )}
+                           </div>
+                        </WallSection>
+
+                        {/* Section: Categoria e Unidade */}
+                        {/* Section: Propriedades Físicas (Novo Safe Mode) */}
+                        <WallSection title="Propriedades Físicas & Logística" className="mt-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <Label>Peso Bruto (kg)</Label>
+                                    <div className="relative">
+                                        <Input 
+                                            type="number" 
+                                            value={formData.weight_kg} 
+                                            onChange={e => setFormData({...formData, weight_kg: e.target.value})} 
+                                            placeholder="0.000"
+                                            className="h-10 pr-8"
+                                            step="0.001"
+                                        />
+                                        <span className="absolute right-3 top-2.5 text-xs font-bold text-muted-foreground">kg</span>
+                                    </div>
+                                    <p className="text-[10px] text-muted-foreground">Utilizado para cálculo de frete e peso total do pedido.</p>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Volume Líquido (L)</Label>
+                                     <div className="relative">
+                                        <Input 
+                                            type="number" 
+                                            value={formData.volume_l} 
+                                            onChange={e => setFormData({...formData, volume_l: e.target.value})} 
+                                            placeholder="0.000"
+                                            className="h-10 pr-8"
+                                            step="0.001"
+                                        />
+                                        <span className="absolute right-3 top-2.5 text-xs font-bold text-muted-foreground">L</span>
+                                    </div>
+                                    <p className="text-[10px] text-muted-foreground">Utilizado principalmente para tintas, vernizes e líquidos.</p>
+                                </div>
+                            </div>
+                        </WallSection>
+
+
+
                          {/* Section: Descrição Detalhada */}
                         <WallSection title="Informações Adicionais">
                                 <div className="space-y-2 mt-1">
@@ -653,12 +831,187 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                         </WallSection>
 
                 </TabsContent>
+
+                {/* Tab: Essências & Precificação (Madeira) */}
+                <TabsContent value="variacoes" className="flex-1 flex flex-col min-h-0 data-[state=inactive]:hidden p-6 gap-4">
+                     {/* DOF Toggle - Moved from Geral Tab */}
+                     <div className="flex flex-row items-center justify-between rounded-lg border p-4 shadow-sm bg-background/60 hover:bg-background transition-colors animation-fade-in flex-shrink-0">
+                         <div className="space-y-0.5">
+                             <Label htmlFor="dof_required" className="text-base font-semibold cursor-pointer">Exige DOF/GF</Label>
+                             <div className="text-xs text-muted-foreground">Controle rigoroso de Documento de Origem Florestal (IBAMA).</div>
+                         </div>
+                         <Switch 
+                             id="dof_required"
+                             checked={formData.dof_required}
+                             onCheckedChange={(checked) => setFormData(prev => ({ ...prev, dof_required: checked }))}
+                         />
+                     </div>
+
+                     {editingProduct?.id ? (
+                        <div className="flex-1 min-h-0 h-full">
+                            <ProductVariationsManager productId={editingProduct.id} />
+                        </div>
+                     ) : (
+                        <div className="p-6 text-center border-2 border-dashed rounded-lg bg-muted/10 m-6">
+                            <p className="text-muted-foreground">Salve o produto básico primeiro para adicionar variações e preços por essência.</p>
+                        </div>
+                     )}
+                </TabsContent>
                 
-                <TabsContent value="dimensoes" className="space-y-4">
-                     {/* Section: Dimensões Físicas */}
-                     <WallSection title="Dimensões Físicas" className="mb-2">
-                             <div className="grid grid-cols-3 gap-6 mt-1">
+                {!formData.is_wood && (
+                    <TabsContent value="dimensoes" className="flex-1 overflow-y-auto px-6 py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent space-y-4 data-[state=inactive]:hidden">
+                     {/* Section: Tipo de Estoque (Governança) */}
+                     <WallSection title="Tipo de Estoque" className="mb-2">
+                             <div className="mt-1">
+                                 <RadioGroup 
+                                     value={formData.inventory_type}
+                                     onValueChange={(val) => setFormData({...formData, inventory_type: val})}
+                                     className="flex flex-col sm:flex-row gap-4"
+                                 >
+                                     <div className="flex items-center space-x-2 border rounded-md p-3 px-4 cursor-pointer hover:bg-muted/50 transition-colors flex-1">
+                                         <RadioGroupItem value="UNITARY" id="type-unitary" />
+                                         <Label htmlFor="type-unitary" className="cursor-pointer font-normal flex-1">
+                                             <div className="font-semibold text-sm">Unitário</div>
+                                             <div className="text-xs text-muted-foreground">Vendido por unidade (peça, kit, lote). Ex: Pregos, Ferramentas.</div>
+                                         </Label>
+                                     </div>
+                                     <div className="flex items-center space-x-2 border rounded-md p-3 px-4 cursor-pointer hover:bg-muted/50 transition-colors flex-1">
+                                         <RadioGroupItem value="DIMENSIONAL" id="type-dimensional" />
+                                         <Label htmlFor="type-dimensional" className="cursor-pointer font-normal flex-1">
+                                             <div className="font-semibold text-sm">Dimensional</div>
+                                             <div className="text-xs text-muted-foreground">Controlado por Tabela de Saldos (m³, m). Ex: Madeira Serrada.</div>
+                                         </Label>
+                                     </div>
+                                 </RadioGroup>
+                             </div>
+                     </WallSection>
+
+
+
+                     {/* Section: Dimensões Físicas (Ocultar apenas se for DIMENSIONAL, pois usa Variações) */}
+                     {(!formData.is_wood || formData.inventory_type === 'UNITARY') && (
+                        <WallSection title="Dimensões Físicas" className="mb-2">
+                             
+                             {/* Phase 4: Length Type Selector */}
+                             {dimensionSchema !== 'pipes' && !currentSchema?.name?.toLowerCase().includes('tubo') && (
+                                 <div className="mb-4 bg-muted/30 p-2 rounded-lg border border-dashed flex justify-center">
+                                      <RadioGroup 
+                                          value={formData.length_type}
+                                          onValueChange={(val: any) => setFormData({...formData, length_type: val})}
+                                          className="flex flex-row gap-4"
+                                      >
+                                          <div className="flex items-center space-x-2">
+                                              <RadioGroupItem value="FIXED" id="lt-fixed" />
+                                              <Label htmlFor="lt-fixed" className="cursor-pointer">Comprimento Fixo/Único</Label>
+                                          </div>
+                                          <div className="flex items-center space-x-2">
+                                              <RadioGroupItem value="MULTIPLE" id="lt-multiple" />
+                                              <Label htmlFor="lt-multiple" className="cursor-pointer">Múltiplos Comprimentos</Label>
+                                          </div>
+                                          <div className="flex items-center space-x-2">
+                                              <RadioGroupItem value="FREE" id="lt-free" />
+                                              <Label htmlFor="lt-free" className="cursor-pointer">Livre / Sob Medida</Label>
+                                          </div>
+                                      </RadioGroup>
+                                 </div>
+                             )}
+
+                             {/* Length Manager (Multiple) */}
+                             {formData.length_type === 'MULTIPLE' && (
+                                 <div className="mb-6 p-4 border rounded-md bg-background">
+                                     <Label className="mb-2 block">Comprimentos Disponíveis (m)</Label>
+                                     <div className="flex gap-2 mb-2">
+                                         <Input 
+                                             type="number" step="0.01"
+                                             placeholder="Ex: 3.00"
+                                             className="w-32"
+                                             id="new-length-input"
+                                             onKeyDown={(e) => {
+                                                 if (e.key === 'Enter') {
+                                                     e.preventDefault();
+                                                     const val = parseFloat(e.currentTarget.value);
+                                                     if (val && !formData.variation_lengths.includes(val)) {
+                                                         setFormData(prev => ({...prev, variation_lengths: [...prev.variation_lengths, val].sort((a,b) => a-b)}));
+                                                         e.currentTarget.value = "";
+                                                     }
+                                                 }
+                                             }}
+                                         />
+                                         <Button variant="outline" size="sm" type="button" onClick={() => {
+                                              const input = document.getElementById('new-length-input') as HTMLInputElement;
+                                              const val = parseFloat(input.value);
+                                              if (val && !formData.variation_lengths.includes(val)) {
+                                                  setFormData(prev => ({...prev, variation_lengths: [...prev.variation_lengths, val].sort((a,b) => a-b)}));
+                                                  input.value = "";
+                                              }
+                                         }}>
+                                             <Plus className="h-4 w-4 mr-1" /> Adicionar
+                                         </Button>
+                                     </div>
+                                     <div className="flex flex-wrap gap-2">
+                                         {formData.variation_lengths.map(l => (
+                                             <Badge key={l} variant="secondary" className="text-sm px-2 py-1">
+                                                 {l.toFixed(2)}m
+                                                 <X className="h-3 w-3 ml-1 cursor-pointer hover:text-destructive" onClick={() => {
+                                                     setFormData(prev => ({...prev, variation_lengths: prev.variation_lengths.filter(x => x !== l)}));
+                                                 }} />
+                                             </Badge>
+                                         ))}
+                                         {formData.variation_lengths.length === 0 && (
+                                             <span className="text-xs text-muted-foreground italic">Nenhum comprimento adicionado.</span>
+                                         )}
+                                     </div>
+                                 </div>
+                             )}
+
+                             <div className="flex items-center justify-end mb-4">
+                                 <div className="flex items-center bg-muted rounded-lg p-1">
+                                     <button
+                                         type="button"
+                                         onClick={() => setInputUnit('mm')}
+                                         className={cn(
+                                             "px-3 py-1 text-xs font-medium rounded-md transition-all",
+                                             inputUnit === 'mm' ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"
+                                         )}
+                                     >
+                                         Milímetros (mm)
+                                     </button>
+                                     <button
+                                         type="button"
+                                         onClick={() => setInputUnit('cm')}
+                                         className={cn(
+                                             "px-3 py-1 text-xs font-medium rounded-md transition-all",
+                                             inputUnit === 'cm' ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"
+                                         )}
+                                     >
+                                         Centímetros (cm)
+                                     </button>
+                                     <button
+                                         type="button"
+                                         onClick={() => setInputUnit('m')}
+                                         className={cn(
+                                             "px-3 py-1 text-xs font-medium rounded-md transition-all",
+                                             inputUnit === 'm' ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground"
+                                         )}
+                                     >
+                                         Metros (m)
+                                     </button>
+                                 </div>
+                             </div>
+
+                            <div className="grid grid-cols-3 gap-6 mt-1">
                                 {dimConfig.order.map((dimKey: string) => {
+                                    // Governance Rules: Hide Length if Dimensional AND no specific schema is enforced
+                                    // If a Unit with a specific schema is selected, we trust the Schema's order to include/exclude length
+                                    // Phase 4 Update: Also respect Length Type
+                                    const hasSpecificSchema = !!globalUnits.find((u: any) => u.code === formData.unit_of_measure)?.dimension_schema_id;
+                                    
+                                    // Hide Length if FREE or MULTIPLE (handled separately)
+                                    if (dimKey === 'length' && (formData.length_type === 'FREE' || formData.length_type === 'MULTIPLE')) return null;
+
+                                    if (!hasSpecificSchema && formData.inventory_type === 'DIMENSIONAL' && dimKey === 'length' && formData.length_type !== 'FIXED') return null;
+
+
                                     // Special handling for Pipe Diameter (width)
                                     const isPipeSchema = dimensionSchema === 'pipes' || 
                                                        currentSchema?.name?.toLowerCase().includes('tubo') || 
@@ -730,10 +1083,31 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
 
                                     return (
                                     <div key={dimKey} className="space-y-2">
-                                        {renderLabel(dimKey, (dimConfig.labels as any)[dimKey])}
+                                        <div className="flex justify-between">
+                                            {renderLabel(dimKey, (dimConfig.labels as any)[dimKey])}
+                                            <span className="text-[10px] text-muted-foreground font-mono self-end mb-1">
+                                                {inputUnit}
+                                            </span>
+                                        </div>
                                         <Input type="number" step="0.01"
-                                            value={(formData as any)[dimKey]} 
-                                            onChange={e => setFormData({...formData, [dimKey]: e.target.value})} 
+                                            value={(() => {
+                                                const rawVal = (formData as any)[dimKey];
+                                                if (!rawVal) return "";
+                                                const val = parseFloat(rawVal);
+                                                if (isNaN(val)) return rawVal;
+                                                return Number((val / getUnitFactor(inputUnit)).toFixed(4)); // Display converted
+                                            })()}
+                                            onChange={e => {
+                                                const displayVal = e.target.value;
+                                                if (!displayVal) {
+                                                     setFormData({...formData, [dimKey]: ""});
+                                                     return;
+                                                }
+                                                const val = parseFloat(displayVal);
+                                                // Store as MM
+                                                const storeVal = (val * getUnitFactor(inputUnit)).toFixed(2);
+                                                setFormData({...formData, [dimKey]: storeVal});
+                                            }}
                                             placeholder={(dimConfig.placeholders as any)[dimKey]}
                                             required={getFieldConfig(dimKey).required}
                                             className="h-10 bg-background"
@@ -743,31 +1117,14 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                 })}
                              </div>
                      </WallSection>
+                     )}
 
                      {/* Section: Logística e Peso */}
-                     <WallSection title="Logística & Pesos">
-                             <div className="grid grid-cols-2 gap-6 mt-1">
-                                <div className="space-y-2">
-                                    <Label>Peso Líquido (kg)</Label>
-                                    <Input type="number" step="0.001"
-                                        value={formData.net_weight} 
-                                        onChange={e => setFormData({...formData, net_weight: e.target.value})} 
-                                        className="h-10 bg-background"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Peso Bruto (kg)</Label>
-                                    <Input type="number" step="0.001"
-                                        value={formData.gross_weight} 
-                                        onChange={e => setFormData({...formData, gross_weight: e.target.value})} 
-                                        className="h-10 bg-background"
-                                    />
-                                </div>
-                             </div>
-                     </WallSection>
+                     {/* Section Logística removida pois colunas de peso foram dropadas do banco */}
                 </TabsContent>
+                )}
                 
-                <TabsContent value="fiscal" className="space-y-4">
+                <TabsContent value="fiscal" className="flex-1 overflow-y-auto px-6 py-6 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent space-y-4 data-[state=inactive]:hidden">
                      {/* Section: Dados Fiscais */}
                      <WallSection title="Dados Fiscais" className="mb-2">
                              <div className="mt-1">
@@ -803,7 +1160,6 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                              </div>
                      </WallSection>
                 </TabsContent>
-            </Tabs>
             </div>
 
           <WallFooter
@@ -814,6 +1170,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
             isValid={true}
           />
         </form>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

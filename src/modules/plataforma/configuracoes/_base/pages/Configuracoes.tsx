@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { useTheme } from "next-themes";
 import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
+import { useBackendHealthPreference } from "@/core/hooks/useBackendHealthPreference";
+import { useImpersonationPreference } from "@/core/hooks/useImpersonationPreference";
 import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
@@ -79,6 +81,8 @@ interface SystemSettings {
   language: string;
   timezone: string;
   showSidebar: boolean;
+  showBackendHealth: boolean;
+  showImpersonation: boolean;
 }
 
 const Configuracoes = () => {
@@ -97,6 +101,8 @@ const Configuracoes = () => {
   const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
   const { isSidebarVisible, setSidebarVisible } = useSidebarPreference();
+  const { isBackendHealthVisible, setBackendHealthVisible } = useBackendHealthPreference();
+  const { isImpersonationEnabled, setImpersonationEnabled } = useImpersonationPreference();
   const isSuperAdmin = useIsSuperAdmin();
   
   console.log('[Configuracoes] Render. isSuperAdmin:', isSuperAdmin);
@@ -108,7 +114,9 @@ const Configuracoes = () => {
       theme: theme || 'system',
       language: 'pt-br',
       timezone: 'america/sao_paulo',
-      showSidebar: isSidebarVisible ?? false
+      showSidebar: isSidebarVisible ?? false,
+      showBackendHealth: isBackendHealthVisible ?? true,
+      showImpersonation: isImpersonationEnabled ?? true
     }
   });
 
@@ -386,7 +394,13 @@ const Configuracoes = () => {
       if (typeof data.showSidebar === 'boolean') {
         setSidebarVisible(data.showSidebar);
       }
-      const { theme: _, showSidebar: __, ...otherSettings } = data;
+      if (typeof data.showBackendHealth === 'boolean') {
+        setBackendHealthVisible(data.showBackendHealth);
+      }
+      if (typeof data.showImpersonation === 'boolean') {
+        setImpersonationEnabled(data.showImpersonation);
+      }
+      const { theme: _, showSidebar: __, showBackendHealth: ___, showImpersonation: ____, ...otherSettings } = data;
       localStorage.setItem('systemSettings', JSON.stringify(otherSettings));
       await new Promise(resolve => setTimeout(resolve, 500));
       return data;
@@ -1121,6 +1135,62 @@ const Configuracoes = () => {
                               </div>
                             </div>
                           )}
+
+                          <Separator className="my-6" />
+
+                          <div className="flex items-center justify-between">
+                            <div className="space-y-0.5">
+                              <Label className="text-base font-medium">Status de Conexão do Backend</Label>
+                              <p className="text-sm text-muted-foreground">
+                                Exibir indicador visual de conexão com a API no rodapé.
+                              </p>
+                            </div>
+                            <Controller
+                              name="showBackendHealth"
+                              control={systemControl}
+                              render={({ field }) => (
+                                <Switch 
+                                  checked={field.value} 
+                                  onCheckedChange={(checked) => {
+                                     field.onChange(checked);
+                                     setBackendHealthVisible(checked);
+                                     toast({
+                                       title: "Configuração atualizada",
+                                       description: `Indicador de conexão ${checked ? 'ativado' : 'desativado'} com sucesso.`,
+                                     });
+                                  }}
+                                />
+                              )}
+                            />
+                          </div>
+
+                          <Separator className="my-6" />
+
+                          <div className="flex items-center justify-between">
+                            <div className="space-y-0.5">
+                              <Label className="text-base font-medium">Recurso de Personificação (Impersonate)</Label>
+                              <p className="text-sm text-muted-foreground">
+                                Habilitar interface de simulação de usuários e cargos para administradores.
+                              </p>
+                            </div>
+                            <Controller
+                              name="showImpersonation"
+                              control={systemControl}
+                              render={({ field }) => (
+                                <Switch 
+                                  checked={field.value} 
+                                  onCheckedChange={(checked) => {
+                                     field.onChange(checked);
+                                     setImpersonationEnabled(checked);
+                                     toast({
+                                       title: "Configuração atualizada",
+                                       description: `Recurso de impersonar ${checked ? 'ativado' : 'desativado'} com sucesso.`,
+                                     });
+                                  }}
+                                />
+                              )}
+                            />
+                          </div>
           
                           <div className="flex justify-end pt-4">
                             <Button 

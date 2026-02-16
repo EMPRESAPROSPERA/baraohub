@@ -8,6 +8,7 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { addDays, format } from "date-fns";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { useWoodStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
+import { SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
 
 export interface QuoteForm {
   customer_id: string;
@@ -330,31 +331,17 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
         if (!open || quotationToEdit || reservedQuote || !userCompany || !quotationForm.customer_id) return;
 
         try {
-            const { data: documentNumber, error: seqError } = await supabase.rpc('get_next_sequence_value', {
-                p_company_id: userCompany,
-                p_entity_type: 'QUOTATION'
-            });
-            if (seqError) throw seqError;
-
-            const { data: quote, error: quoteError } = await supabase
-              .from(TABLES.PROPOSALS || 'vw_mod_crm_proposals')
-              .insert([{
-                company_id: userCompany,
-                hub_company_id: userCompany,
-                document_number: documentNumber,
-                status: 'draft',
-                salesperson_id: session?.user?.id,
+            const quote = await SalesRepository.create({
                 customer_id: quotationForm.customer_id,
                 customer_name: quotationForm.customer_name || 'Rascunho (Reservado)',
                 quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
+                status: 'draft',
+                salesperson_id: session?.user?.id,
                 total: 0
-              }])
-              .select('id, document_number')
-              .single();
+            }, userCompany);
 
-            if (quoteError) throw quoteError;
             if (isMounted) {
-                setReservedQuote({ id: quote.id, document_number: quote.document_number, company_id: userCompany });
+                setReservedQuote({ id: quote.id, document_number: Number(quote.number || 0), company_id: userCompany });
             }
         } catch (error) {
             console.error("Error reserving quote:", error);
@@ -373,7 +360,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
         }
         const voidId = reservedQuote.id;
         setReservedQuote(null);
-        supabase.from(TABLES.PROPOSALS || 'vw_mod_crm_proposals').delete().eq('id', voidId);
+        SalesRepository.delete(voidId, userCompany);
     }
   }, [open, reservedQuote, quotationToEdit]);
 
@@ -393,45 +380,43 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             return uuidRegex.test(val) ? val : null;
         };
 
-        await supabase.from(TABLES.PROPOSALS || 'vw_mod_crm_proposals').update({
-            customer_id: toUUID(quotationForm.customer_id),
+        const mappedItems = items.map(item => ({
+            product_id: item.productId,
+            product_code: item.is_custom_manual ? "MANUAL" : (item.code || "MANUAL"),
+            product_name: item.productName,
+            quantity: item.quantity,
+            unit_price: item.price,
+            total_price: item.total,
+            unit: item.unit,
+            description: JSON.stringify({
+                essence: item.essence,
+                caliber: item.caliber,
+                requestedLength: item.requestedLength,
+                selectedLength: item.selectedLength,
+                category: item.categoryName,
+                furniture_dimensions: item.furniture_dimensions,
+                furniture_finish: item.furniture_finish,
+                is_custom_manual: item.is_custom_manual,
+                description_manual: item.description_manual
+            }),
+            dof_lote_id: item.dof_lote_id
+        }));
+
+        await SalesRepository.update(quoteId, {
+            customer_id: toUUID(quotationForm.customer_id) || undefined,
             customer_name: quotationForm.customer_name,
             customer_phone: quotationForm.customer_phone,
-            payment_terms: toUUID(quotationForm.payment_terms),
-            payment_method_id: toUUID(quotationForm.payment_method_id),
-            valid_until: quotationForm.valid_until || null,
-            delivery_forecast: quotationForm.delivery_forecast || null,
+            payment_terms: toUUID(quotationForm.payment_terms) || undefined,
+            payment_method_id: toUUID(quotationForm.payment_method_id) || undefined,
+            valid_until: quotationForm.valid_until || undefined,
+            delivery_forecast: quotationForm.delivery_forecast || undefined,
             notes: quotationForm.notes,
             discount_amount: quotationForm.discount || 0,
             total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
             status: 'draft',
             quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
-        }).eq('id', quoteId);
-
-        await supabase.from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items').delete().eq('quote_id', quoteId);
-        if (items.length > 0) {
-            const itemsData = items.map(item => ({
-                quote_id: quoteId,
-                product_code: item.is_custom_manual ? "MANUAL" : (item.code || "MANUAL"),
-                product_name: item.productName,
-                quantity: item.quantity,
-                unit_price: item.price,
-                total_price: item.total,
-                unit: item.unit,
-                description: JSON.stringify({
-                    essence: item.essence,
-                    caliber: item.caliber,
-                    requestedLength: item.requestedLength,
-                    selectedLength: item.selectedLength,
-                    category: item.categoryName,
-                    furniture_dimensions: item.furniture_dimensions,
-                    furniture_finish: item.furniture_finish,
-                    is_custom_manual: item.is_custom_manual,
-                    description_manual: item.description_manual
-                })
-            }));
-            await supabase.from(TABLES.PROPOSAL_ITEMS || 'vw_mod_crm_quote_items').insert(itemsData);
-        }
+            quote_items: mappedItems as any
+        }, userCompany);
 
         draftWasSavedRef.current = true;
         localStorage.removeItem(DRAFT_KEY);

@@ -7,17 +7,36 @@ interface WallSectionProps {
     title: string;
     children: React.ReactNode;
     className?: string;
+    contentClassName?: string; // Kept for edge cases but variant is preferred
+    variant?: 'default' | 'flush';
 }
 
-export function WallSection({ title, children, className }: WallSectionProps) {
+export function WallSection({ title, children, className, contentClassName, variant = 'default' }: WallSectionProps) {
     return (
-        <div className={cn("relative group rounded-xl border bg-gradient-to-br from-background via-muted/20 to-muted/40 p-1 mb-4 last:mb-0", className)}>
+        <div className={cn(
+            "relative group rounded-xl border bg-gradient-to-br from-background via-muted/20 to-muted/40 mb-4 last:mb-0", 
+            variant === 'default' && "p-1",
+            variant === 'flush' && "p-0 overflow-hidden",
+            className
+        )}>
              <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-xl pointer-events-none" />
-             <div className="relative p-5">
-                 <div className="absolute -top-3 left-4 px-2 bg-background text-xs font-semibold text-muted-foreground uppercase tracking-widest border rounded-md shadow-sm">
+             <div className={cn(
+                 "relative",
+                 variant === 'default' && "p-5",
+                 variant === 'flush' && "p-0",
+                 contentClassName
+             )}>
+                 <div className={cn(
+                     "absolute left-4 px-2 bg-background text-xs font-semibold text-muted-foreground uppercase tracking-widest border rounded-md shadow-sm z-10",
+                     variant === 'default' && "-top-3",
+                     variant === 'flush' && "top-4 left-4 bg-background/90 backdrop-blur-sm"
+                 )}>
                      {title}
                  </div>
-                 <div className="mt-1">
+                 <div className={cn(
+                     variant === 'default' && "mt-1",
+                     variant === 'flush' && "mt-0"
+                 )}>
                     {children}
                  </div>
              </div>

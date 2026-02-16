@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { stockRepository, StockFilters } from '@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository';
+import { api } from '@/services/api';
 
 // Re-export interface for compatibility if needed, or use the one from repository
-interface UseCatalogItemsOptions extends StockFilters {}
+interface UseCatalogItemsOptions extends StockFilters {
+  qrCode?: string;
+}
 
 export const useCatalogItems = (companyId: string | null, options: UseCatalogItemsOptions = {}) => {
   const { 
@@ -14,17 +17,32 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
     categoryId = '',
     unit = '',
     onlyDof = false,
-    tags = ''
+    tags = '',
+    qrCode = ''
   } = options;
 
   return useQuery({
-    queryKey: ['catalog-items', companyId, page, pageSize, search, essence, caliber, categoryId, unit, onlyDof, tags],
+    queryKey: ['catalog-items', companyId, page, pageSize, search, essence, caliber, categoryId, unit, onlyDof, tags, qrCode],
     queryFn: async () => {
       if (!companyId) return { items: [], count: 0 };
       
-      // Connector Pattern Utilized Here due to "Repository Refactoring"
-      // Logic is now delegated to the "Stock Module Connector" (StockRepository)
-      return await stockRepository.getCatalogItems(companyId, options);
+      try {
+        const result = await stockRepository.getCatalogItems(companyId, {
+            page,
+            pageSize,
+            search,
+            essence,
+            caliber,
+            categoryId: categoryId as string,
+            unit,
+            onlyDof,
+            tags
+        });
+        return result;
+      } catch (error) {
+        console.error("Erro ao buscar produtos do repositório:", error);
+        throw error;
+      }
     },
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000, 

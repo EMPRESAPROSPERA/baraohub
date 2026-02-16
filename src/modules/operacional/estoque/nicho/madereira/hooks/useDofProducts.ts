@@ -47,28 +47,7 @@ export function useDofProducts(dofId: string) {
 
       console.log('[useDofProducts] 🔍 Buscando produtos vinculados ao DOF:', { dofId, companyId });
 
-      // Buscar produtos diretamente vinculados (dof_lote_id)
-      const { data: directProducts, error: directError } = await supabase
-        
-        .from(TABLES.CATALOG_ITEMS)
-        .select(`
-          id,
-          name,
-          sku,
-          dof_number,
-          dof_color_tag
-        `)
-        .eq('hub_company_id', companyId)
-        .eq('dof_lote_id', dofId)
-        .eq('is_active', true)
-        .order('name');
-
-      if (directError) {
-        console.error('[useDofProducts] ❌ Erro ao buscar produtos diretos:', directError);
-        throw directError;
-      }
-
-      // Buscar produtos através de cargas DOF (incluindo saídas)
+      // Buscar produtos através de cargas DOF (incluindo saídas via movimentos)
       const { data: cargaProducts, error: cargaError } = await supabase
         .from(TABLES.DOF_CARGAS_ERP)
         .select(`
@@ -80,19 +59,20 @@ export function useDofProducts(dofId: string) {
           unit_price,
           total_price,
           product_id,
-          product:mod_stock_produtos!product_id(
+          product:vw_mod_stock_catalog_items!product_id(
             id,
             name,
-            sku,
-            dof_number,
-            dof_color_tag
+            sku
           ),
-          saidas:mod_erp_stock_dof_saidas(
+          movements:vw_mod_stock_movements!dof_carga_id(
             id,
             quantity,
-            volume_m3,
-            exit_type,
-            exit_date
+            movement_type,
+            reason,
+            created_at,
+            length,
+            width,
+            thickness
           )
         `)
         .eq('hub_company_id', companyId)
@@ -107,21 +87,25 @@ export function useDofProducts(dofId: string) {
       // Combinar resultados
       const productsMap = new Map<string, DofProduct>();
 
-      // Adicionar produtos diretos
-      (directProducts || []).forEach((product: any) => {
-        productsMap.set(product.id, {
-          id: product.id,
-          name: product.name,
-          sku: product.sku,
-          stock_quantity: 0, // Campo não disponível na view
-          dof_number: product.dof_number,
-          dof_color_tag: product.dof_color_tag,
-        });
-      });
-
       // Adicionar/atualizar produtos via cargas
       (cargaProducts || []).forEach((carga: any) => {
         if (carga.product) {
+          // Filtrar movimentos que são saídas
+          const saidas = (carga.movements || [])
+            .filter((m: any) => m.movement_type === 'saida')
+            .map((m: any) => {
+              // Calcular volume se não existir explícito (assumindo dimensões em cm -> m3)
+              // Volume = (L * W * T) * Qty / 1000000
+              const vol = (m.length || 0) * (m.width || 0) * (m.thickness || 0) * (m.quantity || 0) / 1000000;
+              return {
+                id: m.id,
+                quantity: m.quantity,
+                volume_m3: vol, // Aproximação baseada nas dimensões do movimento
+                exit_type: m.reason || 'saida', // Mapping reason to exit_type
+                exit_date: m.created_at
+              };
+            });
+
           const existing = productsMap.get(carga.product.id);
           if (existing) {
             // Se já existe, adicionar a carga à lista (pode ter múltiplas cargas)
@@ -134,7 +118,7 @@ export function useDofProducts(dofId: string) {
                 entry_date: carga.entry_date,
                 unit_price: carga.unit_price,
                 total_price: carga.total_price,
-                saidas: carga.saidas || [],
+                saidas: saidas,
               };
             }
           } else {
@@ -144,8 +128,8 @@ export function useDofProducts(dofId: string) {
               name: carga.product.name,
               sku: carga.product.sku,
               stock_quantity: 0, // Campo não disponível na view
-              dof_number: carga.product.dof_number,
-              dof_color_tag: carga.product.dof_color_tag,
+              dof_number: null, // dof_number removido de catalog_items
+              dof_color_tag: null, // dof_color_tag removido de catalog_items
               carga: {
                 id: carga.id,
                 quantity: carga.quantity,
@@ -154,7 +138,7 @@ export function useDofProducts(dofId: string) {
                 entry_date: carga.entry_date,
                 unit_price: carga.unit_price,
                 total_price: carga.total_price,
-                saidas: carga.saidas || [],
+                saidas: saidas,
               },
             });
           }

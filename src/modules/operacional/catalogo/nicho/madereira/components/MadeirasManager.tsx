@@ -61,8 +61,18 @@ export const MadeirasManager = () => {
       if (!companyId) return [];
 
       let query = supabase
-        .from(TABLES.MADEIRAS)
-        .select('*')
+        .from(TABLES.SPECIES_CATALOG)
+        .select(`
+          id, 
+          nome_popular:popular_name, 
+          nome_cientifico:scientific_name, 
+          tipo_origem, 
+          mostrar_no_dof, 
+          trabalhamos_com, 
+          hub_company_id, 
+          created_at, 
+          updated_at
+        `)
         .eq('hub_company_id', companyId);
 
       if (filterOrigem !== 'all') {
@@ -71,13 +81,13 @@ export const MadeirasManager = () => {
 
       if (debouncedSearch) {
         const term = debouncedSearch.toLowerCase();
-        query = query.or(`nome_popular.ilike.%${term}%,nome_cientifico.ilike.%${term}%`);
+        query = query.or(`popular_name.ilike.%${term}%,scientific_name.ilike.%${term}%`);
       }
 
       // Ordenar: primeiro por trabalhamos_com (true primeiro), depois por nome_popular
       const { data, error } = await query
         .order('trabalhamos_com', { ascending: false }) // true primeiro (descending = true primeiro)
-        .order('nome_popular', { ascending: true });
+        .order('popular_name', { ascending: true });
 
       if (error) {
         console.error('Erro ao buscar madeiras:', error);
@@ -101,7 +111,7 @@ export const MadeirasManager = () => {
         {
           event: '*',
           schema: 'public',
-          table: TABLES.MADEIRAS,
+          table: TABLES.SPECIES_CATALOG,
           filter: `hub_company_id=eq.${companyId}`
         },
         (payload) => {
@@ -227,13 +237,13 @@ export const MadeirasManager = () => {
     mutationFn: async (data: { nome_popular: string; nome_cientifico: string; tipo_origem: 'nativa' | 'exotica'; mostrar_no_dof: boolean; trabalhamos_com: boolean }) => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
-      if (editingMadeira) {
+        if (editingMadeira) {
         // Atualizar
         const { data: updated, error } = await supabase
-          .from(TABLES.MADEIRAS)
+          .from(TABLES.SPECIES_CATALOG)
           .update({
-            nome_popular: data.nome_popular,
-            nome_cientifico: data.nome_cientifico,
+            popular_name: data.nome_popular,
+            scientific_name: data.nome_cientifico,
             tipo_origem: data.tipo_origem,
             mostrar_no_dof: data.mostrar_no_dof,
             trabalhamos_com: data.trabalhamos_com,
@@ -248,52 +258,18 @@ export const MadeirasManager = () => {
           console.error('Erro detalhado ao atualizar madeira:', error);
           throw error;
         }
-
-        // Sincronizar com mod_estoque_especies_catalogo se mostrar_no_dof = true
-        if (data.mostrar_no_dof && updated) {
-          const { data: existingSpecies } = await supabase
-            .from(TABLES.SPECIES_CATALOG)
-            .select('id')
-            .eq('hub_company_id', companyId)
-            .eq('popular_name', data.nome_popular)
-            .eq('scientific_name', data.nome_cientifico)
-            .maybeSingle();
-
-          if (!existingSpecies) {
-            // Criar ou atualizar em mod_estoque_especies_catalogo
-            await supabase
-              .from(TABLES.SPECIES_CATALOG)
-              .upsert({
-                hub_company_id: companyId,
-                popular_name: data.nome_popular,
-                scientific_name: data.nome_cientifico,
-                is_global: false,
-              }, {
-                onConflict: 'hub_company_id,popular_name,scientific_name',
-                ignoreDuplicates: false
-              });
-          } else if (existingSpecies) {
-            // Atualizar existente se necessário
-            await supabase
-              .from(TABLES.SPECIES_CATALOG)
-              .update({
-                popular_name: data.nome_popular,
-                scientific_name: data.nome_cientifico,
-              })
-              .eq('id', existingSpecies.id);
-          }
-        }
       } else {
         // Criar
         const { data: created, error } = await supabase
-          .from(TABLES.MADEIRAS)
+          .from(TABLES.SPECIES_CATALOG)
           .insert({
-            nome_popular: data.nome_popular,
-            nome_cientifico: data.nome_cientifico,
+            popular_name: data.nome_popular,
+            scientific_name: data.nome_cientifico,
             tipo_origem: data.tipo_origem,
             mostrar_no_dof: data.mostrar_no_dof,
             trabalhamos_com: data.trabalhamos_com,
             hub_company_id: companyId,
+            is_global: false
           })
           .select()
           .single();
@@ -301,21 +277,6 @@ export const MadeirasManager = () => {
         if (error) {
           console.error('Erro detalhado ao criar madeira:', error);
           throw error;
-        }
-
-        // Sincronizar com mod_estoque_especies_catalogo se mostrar_no_dof = true
-        if (data.mostrar_no_dof && created) {
-          await supabase
-            .from(TABLES.SPECIES_CATALOG)
-            .upsert({
-              hub_company_id: companyId,
-              popular_name: data.nome_popular,
-              scientific_name: data.nome_cientifico,
-              is_global: false,
-            }, {
-              onConflict: 'hub_company_id,popular_name,scientific_name',
-              ignoreDuplicates: false
-            });
         }
       }
     },
@@ -369,9 +330,13 @@ export const MadeirasManager = () => {
       );
 
       const { data: updated, error } = await supabase
-        .from(TABLES.MADEIRAS)
+        .from(TABLES.SPECIES_CATALOG)
         .update({
-          ...data,
+          popular_name: data.nome_popular,
+          scientific_name: data.nome_cientifico,
+          tipo_origem: data.tipo_origem,
+          mostrar_no_dof: data.mostrar_no_dof,
+          trabalhamos_com: data.trabalhamos_com,
           updated_at: new Date().toISOString(),
         })
         .eq('id', id)
@@ -444,7 +409,7 @@ export const MadeirasManager = () => {
 
       const { error } = await supabase
         
-        .from(TABLES.MADEIRAS)
+        .from(TABLES.SPECIES_CATALOG)
         .delete()
         .eq('id', id)
         .eq('hub_company_id', companyId);
@@ -915,7 +880,10 @@ export const MadeirasManager = () => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleEditInline(madeira)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditInline(madeira);
+                                }}
                                 disabled={editingInlineId !== null}
                                 className="h-8 w-8 p-0 hover:bg-blue-100 hover:text-blue-700 dark:hover:bg-blue-900/30 dark:hover:text-blue-300 transition-colors"
                                 title="Editar madeira"
@@ -925,7 +893,10 @@ export const MadeirasManager = () => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleDelete(madeira.id, madeira.nome_popular)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete(madeira.id, madeira.nome_popular);
+                                }}
                                 disabled={deleteMutation.isPending || editingInlineId !== null}
                                 className="h-8 w-8 p-0 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400 transition-colors"
                                 title="Excluir madeira"

@@ -6,20 +6,7 @@
 import { useInfiniteQuery, UseInfiniteQueryOptions } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 
-export interface PaginationParams {
-  page: number;
-  pageSize: number;
-  search?: string;
-  filters?: Record<string, any>;
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-  hasMore: boolean;
-}
+import { PaginationParams, PaginatedResponse } from '@/core/types/api';
 
 export interface UsePaginatedDataOptions<T> {
   queryKey: string[];

@@ -83,27 +83,22 @@ Para guias detalhados de instalação e infraestrutura, consulte a pasta `/docs`
 
 - [**Guia de Instalação Local (Windows)**](/docs/GUIA_DEPLOY_LOCAL_WINDOWS.md) - Passo a passo completo para configurar o ambiente do zero.
 
-### Instalação & Execução
+### Quick Start (Desenvolvimento Local)
 
-```bash
+```powershell
 # 1. Clone e instale dependências
 git clone <repository-url>
-cd barao-hub
-bun install
+cd baron-uni-nexus
+npm install
 
-# 2. Configure variáveis de ambiente
-cp .env.example .env
-# Edite .env com suas credenciais Supabase
-
-# 3. Desenvolvimento local
-bun dev        # Frontend em http://localhost:8080
-bun test       # Executar testes
-bun lint       # Verificar qualidade do código
-bun build      # Build para produção
-
-# 4. Supabase local (opcional)
-supabase start
-supabase db reset  # Aplicar migrations
+# 21. **[dev.ps1](file:///d:/github/barao/baron-uni-nexus/dev.ps1)**: Inicia o ambiente de desenvolvimento.
+   - `./dev.ps1`: Abre o Frontend.
+   - `./dev.ps1 -BackOnly`: Abre o Backend.
+2. **Deploy Separado**: Os atalhos individuais foram restaurados na raiz para facilitar o uso:
+   - **[deploy-frontend.ps1](file:///d:/github/barao/baron-uni-nexus/deploy-frontend.ps1)**
+   - **[deploy-backend.ps1](file:///d:/github/barao/baron-uni-nexus/deploy-backend.ps1)**
+3. **[deploy.ps1](file:///d:/github/barao/baron-uni-nexus/deploy.ps1)**: Atalho unificado para deploy completo (Front + Docker).
+./deploy.ps1                       # Deploy Completo (opcional)
 ```
 
 ### Variáveis de Ambiente Obrigatórias

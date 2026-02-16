@@ -44,7 +44,7 @@ export function SegmentedControl({
     <div
       ref={containerRef}
       className={cn(
-        "relative flex items-center p-1 bg-muted/60 rounded-lg border border-border/40 h-8 gap-1 shadow-inner overflow-hidden",
+        "relative flex items-center p-0.5 bg-muted/60 rounded-lg border border-border/40 h-7 gap-0 shadow-inner overflow-hidden",
         className
       )}
     >
@@ -86,7 +86,14 @@ export function SegmentedControl({
                 )} 
               />
             )}
-            {option.label && <span className="ml-2 text-xs font-medium">{option.label}</span>}
+            {option.label && (
+              <span className={cn(
+                "text-[10px] font-bold uppercase tracking-tight flex items-center justify-center",
+                Icon && "ml-1.5"
+              )}>
+                {option.label}
+              </span>
+            )}
           </button>
         );
       })}

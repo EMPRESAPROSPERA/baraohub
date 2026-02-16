@@ -306,7 +306,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         isModuleManager('estoque') ? supabase
           
           .from(TABLES.CATALOG_ITEMS)
-          .select("stock_quantity, min_stock_quantity, unit_of_measure, wood_essence, wood_caliber, wood_length")
+          .select("stock_quantity, min_stock_quantity, uom, wood_essence, wood_caliber, wood_length")
           .eq("hub_company_id", companyId)
           .eq("is_active", true) : Promise.resolve({ data: null }),
         
@@ -428,7 +428,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
 
         products.data.forEach(product => {
           // Contar produtos em unidades (peças)
-          if (product.unit_of_measure === 'un') {
+          if (product.uom === 'un') {
             totalPieces += product.stock_quantity || 0;
           }
 
@@ -444,17 +444,17 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
             const quantity = product.stock_quantity || 0;
 
             // Para m² (Deck, Forro) - converter para m³
-            if (product.unit_of_measure === 'm2') {
+            if (product.uom === 'm2') {
               const volume = quantity * 0.025; // espessura padrão 2.5cm
               cubicMetersByEssence[essence].totalM3 += volume;
               cubicMetersByEssence[essence].totalPieces += Math.floor(quantity);
             } 
             // Para m³ direto
-            else if (product.unit_of_measure === 'm3') {
+            else if (product.uom === 'm3') {
               cubicMetersByEssence[essence].totalM3 += quantity;
             }
             // Para produtos com bitola (Caibro, Viga, etc)
-            else if (product.wood_caliber && product.unit_of_measure !== 'un') {
+            else if (product.wood_caliber && product.uom !== 'un') {
               const caliberRaw = (product.wood_caliber || '').toString();
               const nums = caliberRaw.replace(/,/g, '.').match(/\d+(?:[.,]\d+)?/g) || [];
               

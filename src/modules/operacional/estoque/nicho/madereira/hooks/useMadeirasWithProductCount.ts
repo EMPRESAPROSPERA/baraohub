@@ -12,58 +12,39 @@ export function useMadeirasWithProductCount() {
   const companyId = companyScope?.companyId;
 
   return useQuery<Map<string, number>>({
-    queryKey: ['madeiras-product-count', companyId],
+    queryKey: ['madeiras-product-count-v3', companyId],
     queryFn: async () => {
       if (!companyId) return new Map();
 
-      // 1. Buscar todas as madeiras para ter o mapa de ID -> Nome
+      // 1. Buscar todas as madeiras para ter a lista de IDs válidos
       const { data: woods, error: woodsError } = await supabase
-        .from(TABLES.MADEIRAS)
-        .select('id, nome_popular')
-        .eq('hub_company_id', companyId);
+        .from(TABLES.SPECIES_CATALOG)
+        .select('id, popular_name')
+        .or(`hub_company_id.eq.${companyId},is_global.eq.true`);
 
       if (woodsError) throw woodsError;
 
-      // 2. Buscar todos os items do catálogo com material ou madeira_id preenchidos
+      // 2. Buscar produtos que tenham species_id (antigo madeira_id)
       const { data: products, error: productsError } = await supabase
         .from(TABLES.CATALOG_ITEMS)
-        .select('material, madeira_id')
+        .select('species_id')
         .eq('hub_company_id', companyId)
-        .eq('is_active', true);
+        .eq('is_active', true)
+        .not('species_id', 'is', null);
 
       if (productsError) {
         console.error('Erro ao buscar produtos:', productsError);
         throw productsError;
       }
 
-      // 3. Normalizar e contar
+      // 3. Contar
       const countMap = new Map<string, number>();
       
-      // Criar mapa de lookup de nome -> id
-      const nameToIdMap = new Map<string, string>();
-      (woods || []).forEach(w => {
-        if (w.nome_popular) {
-          nameToIdMap.set(w.nome_popular.trim().toLowerCase(), w.id);
-        }
-      });
-
-      // Iterar produtos e incrementar contagem do wood_id correspondente
       (products || []).forEach(p => {
-        // Priorizar madeira_id (FK direta)
-        if (p.madeira_id) {
-          const woodId = p.madeira_id;
+        if (p.species_id) {
+          const woodId = p.species_id;
           const currentCount = countMap.get(woodId) || 0;
           countMap.set(woodId, currentCount + 1);
-        } 
-        // Fallback para material (texto Legado)
-        else if (p.material) {
-          const materialName = p.material.trim().toLowerCase();
-          const woodId = nameToIdMap.get(materialName);
-          
-          if (woodId) {
-            const currentCount = countMap.get(woodId) || 0;
-            countMap.set(woodId, currentCount + 1);
-          }
         }
       });
 

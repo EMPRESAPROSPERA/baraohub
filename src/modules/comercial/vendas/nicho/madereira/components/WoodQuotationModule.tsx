@@ -92,24 +92,7 @@ const PAGE_ITEM_LIMIT = 18; // Adjust based on table height available
 
 
 
-interface Customer {
-  id: string;
-  name: string;
-  document: string;
-  phone: string;
-  email: string;
-  customer_type: string;
-  street_type?: string;
-  street_name?: string;
-  number?: string;
-  block?: string;
-  lot?: string;
-  neighborhood?: string;
-  condominium?: string;
-  km?: string;
-  city?: string;
-  reference?: string;
-}
+import { useCustomers, type Customer } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
 
 
 interface QuoteWithDetails {
@@ -293,7 +276,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                  label: "Produção Manual",
                  icon: Wrench,
                  show: (quote.status === 'won' || quote.status === 'approved') && !quote.has_production_order,
-                 onClick: () => confirm("Criar Ordem de Produção manualmente?") && createProductionOrderMutation.mutate(quote.id)
+                 onClick: () => window.confirm("Criar Ordem de Produção manualmente?") && createProductionOrderMutation.mutate(quote.id)
               },
               {
                  label: "Financeiro Manual",
@@ -404,19 +387,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
   const [viewingQuote, setViewingQuote] = useState<QuoteWithDetails | null>(null);
   const [quotationToEdit, setQuotationToEdit] = useState<QuoteWithDetails | null>(null);
 
-  const { data: customers = [] } = useQuery({
-    queryKey: ["customers", userCompany],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLES.CLIENTES)
-        .select("*")
-        .eq('hub_company_id', userCompany)
-        .order("name");
-      if (error) throw error;
-      return data as Customer[];
-    },
-    enabled: !!userCompany,
-  });
+  const { data: customers = [] } = useCustomers();
 
   // Realtime subscription para orçamentos de madeiras
   useEffect(() => {
@@ -512,15 +483,14 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       const quotesWithProdOrders = new Set(existingProdOrders?.map((o: any) => o.mod_quote_id) || []);
 
       // Buscar IDs de orçamentos que já possuem movimentos de estoque
-      // NOTE: Using a simpler query or checking filter validity. 
-      // If reference_id is TEXT/UUID, the IN filter is correct. 
-      // Ensuring we select specific column to optimize.
+      // NOTE: Using order_reference as the link primarily.
+      const quoteRefs = quoteIds.map(id => `ORÇ-${id}`);
       const { data: existingStockMovements } = await supabase
         .from(TABLES.STOCK_MOVEMENTS || 'vw_mod_stock_movements')
-        .select('quote_id')
-        .in('quote_id', quoteIds); // Changed from reference_id to quote_id based on dof.types.ts
+        .select('order_reference')
+        .in('order_reference', quoteRefs);
 
-      const quotesWithStock = new Set(existingStockMovements?.map((m: any) => m.quote_id) || []);
+      const quotesWithStock = new Set(existingStockMovements?.map((m: any) => m.order_reference?.replace('ORÇ-', '')) || []);
 
       // Buscar itens
       const { data: itemsData, error: itemsError } = await supabase
@@ -581,7 +551,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       const { data, error } = await supabase
         
         .from(TABLES.CATALOG_ITEMS)
-        .select("*, unit_of_measure")
+        .select("*, unit_of_measure:uom")
         .eq('hub_company_id', userCompany);
       if (error) throw error;
       

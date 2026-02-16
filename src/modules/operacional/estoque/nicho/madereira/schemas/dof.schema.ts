@@ -19,10 +19,6 @@ export const createDofLoteSchema = z.object({
   
   scientific_name: z.string().optional().or(z.literal('')),
   
-  product_processing_type: z.enum(['madeira_beneficiada', 'madeira_serrada', 'produto_acabado'], {
-    errorMap: () => ({ message: 'Tipo de processamento é obrigatório' })
-  }),
-  
   supplier_id: z.string().uuid().optional().or(z.literal('')),
   
   unit: z.literal('m3'),
@@ -32,7 +28,7 @@ export const createDofLoteSchema = z.object({
     .refine(val => !isNaN(val), 'Quantidade é obrigatória'),
   
   unit_price: z.number()
-    .min(0, 'Preço unitário não pode ser negativo')
+    .min(0.01, 'Preço unitário deve ser maior que zero')
     .refine(val => !isNaN(val), 'Preço unitário é obrigatório'),
   
   total_price: z.number()
@@ -53,17 +49,14 @@ export const createDofLoteSchema = z.object({
   notes: z.string().max(500, 'Observações devem ter no máximo 500 caracteres').optional(),
   
   // Arquivos obrigatórios
-  dof_file_url: z.string()
-    .min(1, 'Arquivo DOF é obrigatório')
-    .url('URL do arquivo DOF inválida'),
+  dof_file_url: z.array(z.string())
+    .min(1, 'Pelo menos um arquivo do DOF é obrigatório'),
   
-  nota_fiscal_url: z.string()
-    .min(1, 'Nota Fiscal é obrigatória')
-    .url('URL da Nota Fiscal inválida'),
+  nota_fiscal_url: z.array(z.string())
+    .min(1, 'Pelo menos um arquivo da Nota Fiscal é obrigatório'),
   
-  romaneio_url: z.string()
-    .min(1, 'Romaneio é obrigatório')
-    .url('URL do Romaneio inválida'),
+  romaneio_url: z.array(z.string())
+    .min(1, 'Pelo menos um arquivo do Romaneio é obrigatório'),
 });
 
 export type CreateDofLoteFormData = z.infer<typeof createDofLoteSchema>;

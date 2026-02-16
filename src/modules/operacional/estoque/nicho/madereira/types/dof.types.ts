@@ -71,7 +71,7 @@ export interface CreateDofLoteInput {
   color_tag: string;
   species_id: string;
   scientific_name?: string;
-  product_processing_type: 'madeira_beneficiada' | 'madeira_serrada' | 'produto_acabado';
+  product_processing_type?: 'madeira_beneficiada' | 'madeira_serrada' | 'produto_acabado';
   supplier_id?: string;
   unit: string;
   initial_quantity: number;
@@ -80,9 +80,9 @@ export interface CreateDofLoteInput {
   entry_date: string;
   notes?: string;
   // Arquivos obrigatórios
-  dof_file_url: string;
-  nota_fiscal_url: string;
-  romaneio_url: string;
+  dof_file_url: string[];
+  nota_fiscal_url: string[];
+  romaneio_url: string[];
   product_id?: string;
 }
 
@@ -166,13 +166,9 @@ export const DOF_FILE_TYPES = [
 ] as const;
 
 // Espécies de madeira permitidas (Nome Popular)
-export const WOOD_SPECIES = [
-  'CAMBARA ROSA',
-  'GARAPEIRA',
-  'CEDRINHO',
-  'CUMARU',
-  'OUTRA (Cadastrar Nova)',
-] as const;
+// DEPRECATED: Usar tabela mod_stock.especies_catalogo
+// export const WOOD_SPECIES = [ ... ] as const;
+
 
 // Tipos de produtos associados
 export const ASSOCIATED_PRODUCT_TYPES = [

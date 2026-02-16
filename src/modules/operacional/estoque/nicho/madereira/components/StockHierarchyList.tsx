@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { stockRepository } from "../repositories/StockRepository";
-import { supabase } from "@/integrations/supabase/client";
-import { TABLES } from "@/core/utils/supabase-tables";
+import { useStock } from "../hooks/useStock";
+import { useCatalogItems } from "@/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems";
 import {
   Table,
   TableBody,
@@ -26,7 +25,6 @@ interface StockProduct {
   stock_quantity: number;
   unit_of_measure: string;
   category_name?: string;
-  // Metadata for expansion
   has_lengths?: boolean;
 }
 
@@ -39,26 +37,16 @@ export const StockHierarchyList = ({ companyId }: StockHierarchyListProps) => {
   const [showZeroBalances, setShowZeroBalances] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Fetch Products (Parent Items)
-  const { data: products = [], isLoading } = useQuery({
-    queryKey: ['stock-hierarchy-products', companyId, searchTerm],
-    queryFn: async () => {
-      let query = supabase
-        .from(TABLES.CATALOG_ITEMS)
-        .select('*')
-        .eq('hub_company_id', companyId)
-        .order('name');
-      
-      if (searchTerm) {
-        query = query.ilike('name', `%${searchTerm}%`);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as StockProduct[];
-    },
-    enabled: !!companyId
+  const { data: catalogData, isLoading } = useCatalogItems(companyId, { 
+    search: searchTerm,
+    pageSize: 100 // High enough for list view
   });
+
+  const products = (catalogData?.items || []).map((item: any) => ({
+    ...item,
+    stock_quantity: item.current_quantity || 0,
+    category_name: item.category_name
+  })) as StockProduct[];
 
   const toggleExpand = (productId: string) => {
     const newSet = new Set(expandedProducts);
@@ -147,14 +135,18 @@ interface ProductRowProps {
 }
 
 const ProductRow = ({ product, isExpanded, onToggle, companyId, showZeroBalances }: ProductRowProps) => {
-    // Fetch detailed balances only when expanded
-    const { data: lengthBalances = [], isLoading: isLoadingDetails } = useQuery({
-        queryKey: ['stock-hierarchy-details', product.id, showZeroBalances],
-        queryFn: () => stockRepository.getBalancesByLength(companyId, product.id, showZeroBalances),
-        enabled: isExpanded
-    });
+    const { useBalancesByProduct } = useStock(companyId);
+    
+    const { data: lengthBalances = [], isLoading: isLoadingDetails } = useBalancesByProduct(
+        isExpanded ? product.id : null
+    );
 
-    const hasBalances = lengthBalances.length > 0;
+    // Frontend filtering for zero balances if needed (though backend could do it)
+    const filteredBalances = showZeroBalances 
+      ? lengthBalances 
+      : lengthBalances.filter(b => b.quantity > 0);
+
+    const hasBalances = filteredBalances.length > 0;
 
     return (
         <>
@@ -210,7 +202,7 @@ const ProductRow = ({ product, isExpanded, onToggle, companyId, showZeroBalances
                                  </div>
                              ) : (
                                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                     {lengthBalances.map((item) => (
+                                     {filteredBalances.map((item) => (
                                          <div 
                                             key={item.length} 
                                             className={cn(
