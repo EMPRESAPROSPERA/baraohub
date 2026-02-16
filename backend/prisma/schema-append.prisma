@@ -1,0 +1,68 @@
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model stock_materials {
+  id               String   @id(map: "mod_stock_materials_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id   String   @db.Uuid
+  name             String
+  material_type    String?
+  description      String?
+  is_active        Boolean? @default(true)
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+  
+  category_allowed_materials mod_stock_category_allowed_materials[]
+  catalog_items_base         catalog_items[] @relation("BaseMaterial")
+  catalog_item_materials     catalog_item_materials[]
+
+  @@map("materials")
+  @@schema("mod_stock")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mod_stock_category_allowed_materials {
+  hub_company_id String   @db.Uuid
+  category_id    String   @db.Uuid
+  material_id    String   @db.Uuid
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  material       stock_materials @relation(fields: [material_id], references: [id], onDelete: Cascade)
+  // category       categorias          @relation(fields: [category_id], references: [id], onDelete: Cascade) // Linking to existing categorias model
+
+  @@id([hub_company_id, category_id, material_id])
+  @@map("category_allowed_materials")
+  @@schema("mod_stock")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model mod_stock_category_allowed_units {
+  hub_company_id String   @db.Uuid
+  category_id    String   @db.Uuid
+  unit_id        String   @db.Uuid
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  
+  // Link to specific unit table if available, otherwise just ID for now
+  
+  @@id([hub_company_id, category_id, unit_id])
+  @@map("category_allowed_units")
+  @@schema("mod_stock")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model catalog_item_materials {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id  String   @db.Uuid
+  catalog_item_id String   @db.Uuid
+  material_id     String   @db.Uuid
+  role            String
+  quantity        Decimal? @db.Decimal
+  percentage      Decimal? @db.Decimal
+  notes           String?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  material        stock_materials @relation(fields: [material_id], references: [id], onDelete: Restrict)
+  catalog_item    catalog_items   @relation(fields: [catalog_item_id], references: [id], onDelete: Cascade)
+
+  @@unique([hub_company_id, catalog_item_id, material_id, role])
+  @@map("catalog_item_materials")
+  @@schema("mod_stock")
+}

@@ -1,15 +1,20 @@
-import { Injectable, Logger, UnauthorizedException, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
-
+import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
+import { UpdateCatalogItemDto } from './dto/update-catalog-item.dto';
+import { CatalogValidationService } from './validation/catalog-validation.service';
 
 @Injectable()
 export class StockService {
   private readonly logger = new Logger(StockService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalogValidation: CatalogValidationService,
+  ) {}
 
   /**
    * Obtém estatísticas do dashboard de estoque
@@ -23,12 +28,10 @@ export class StockService {
 
     const where: any = targetCompanyId ? { hub_company_id: targetCompanyId } : {};
 
-    // 1. Total de itens no catálogo (que podem ter estoque)
     const totalProducts = await this.prisma.catalog_items.count({
       where: { ...where, is_active: true }
     });
 
-    // 2. Saldos de Estoque
     const stocks = await this.prisma.stock_balances.findMany({
       where: targetCompanyId ? { hub_company_id: targetCompanyId } : {},
       select: { product_id: true, quantity: true }
@@ -36,7 +39,6 @@ export class StockService {
 
     const stockMap = new Map(stocks.map(s => [s.product_id, Number(s.quantity)]));
 
-    // 3. Financeiro e Críticos
     const products = await this.prisma.catalog_items.findMany({
       where: { ...where, is_active: true },
       select: { id: true, cost_price: true, sale_price: true, min_stock: true }
@@ -144,7 +146,6 @@ export class StockService {
       throw new UnauthorizedException('Company ID is required');
     }
 
-    // A tabela 'comprimentos' guarda saldos por item de estoque (madeireira)
     return this.prisma.comprimentos.findMany({
       where: {
         product_id: productId,
@@ -164,7 +165,6 @@ export class StockService {
       throw new UnauthorizedException('Company ID is required');
     }
 
-    // 1. Verificar se o produto existe e pertence à empresa
     const product = await this.prisma.catalog_items.findFirst({
       where: {
         id: dto.product_id,
@@ -176,12 +176,10 @@ export class StockService {
       throw new NotFoundException('Product not found or access denied');
     }
 
-    // 2. Criar a movimentação
-    // O trigger 'update_stock_on_movement' no Postgres deve atualizar o saldo automaticamente
     const movement = await this.prisma.stock_movements.create({
       data: {
         product_id: dto.product_id,
-        user_id: user.sub || user.id, // Suporta diferentes formatos de payload
+        user_id: user.sub || user.id,
         movement_type: dto.movement_type,
         quantity: new Prisma.Decimal(dto.quantity),
         reason: dto.reason,
@@ -215,8 +213,6 @@ export class StockService {
     }
 
     try {
-      // O RPC 'fn_perform_inventory_adjustment' lida com a transação no Postgres
-      // Passamos os parâmetros e ele cuida de criar as movimentações e atualizar saldos
       const result = await this.prisma.$queryRawUnsafe(
         'SELECT mod_stock.fn_perform_inventory_adjustment($1::uuid, $2::uuid, $3::uuid, $4::numeric, $5::text, $6::jsonb)',
         targetCompanyId,
@@ -235,6 +231,133 @@ export class StockService {
   }
 
   /**
+   * Cria um novo item de catálogo com validação e segurança
+   */
+  async createCatalogItem(hubCompanyId: string, dto: CreateCatalogItemDto) {
+    // 1. Validar regras de negócio
+    await this.catalogValidation.validateCatalogItem({
+      hubCompanyId,
+      categoryId: dto.categoryId,
+      baseMaterialId: dto.baseMaterialId ?? null,
+      commercialUomCode: dto.commercialUomCode ?? null,
+      composition: dto.composition ?? [],
+    });
+
+    // 2. Criar item e composição em transação
+    return this.prisma.$transaction(async (tx) => {
+      const item = await tx.catalog_items.create({
+        data: {
+          hub_company_id: hubCompanyId,
+          name: dto.name,
+          description: dto.description,
+          sku: dto.sku,
+          base_material_id: dto.baseMaterialId,
+          // Usar código da unidade padronizado (String)
+          commercial_unit: dto.commercialUomCode,
+          uom_code: dto.commercialUomCode,
+          
+          item_categories: {
+            create: { category_id: dto.categoryId }
+          },
+          // Composição opcional
+          item_materials: dto.composition && dto.composition.length > 0 ? {
+            create: dto.composition.map(c => ({
+              hub_company_id: hubCompanyId,
+              material_id: c.materialId,
+              role: c.role,
+              percentage: c.percentage,
+              quantity: c.quantity
+            }))
+          } : undefined
+        }
+      });
+      return item;
+    });
+  }
+
+  /**
+   * Atualiza um item de catálogo com validação e segurança tenant
+   */
+  async updateCatalogItem(hubCompanyId: string, id: string, dto: UpdateCatalogItemDto) {
+    // 1. Buscar estado atual (Read-only check) para merge de validação
+    const current = await this.prisma.catalog_items.findFirst({
+      where: { id, hub_company_id: hubCompanyId },
+      include: {
+        item_categories: true
+      }
+    });
+
+    if (!current) throw new NotFoundException('Item não encontrado.');
+
+    const currentCategoryId = current.item_categories?.[0]?.category_id;
+    const newUomCode = dto.commercialUomCode ?? current.uom_code;
+
+    // 2. Validar
+    await this.catalogValidation.validateCatalogItem({
+      hubCompanyId,
+      categoryId: dto.categoryId ?? currentCategoryId!, 
+      baseMaterialId: dto.baseMaterialId ?? current.base_material_id,
+      commercialUomCode: newUomCode,
+      composition: dto.composition ?? undefined,
+    });
+
+    // 3. Atualizar com segurança (updateMany para garantir tenant + transaction para relações)
+    return this.prisma.$transaction(async (tx) => {
+      // Step A: Update main record safely
+      const { count } = await tx.catalog_items.updateMany({
+        where: { id, hub_company_id: hubCompanyId }, // Tenant Security
+        data: {
+          name: dto.name,
+          description: dto.description,
+          sku: dto.sku,
+          base_material_id: dto.baseMaterialId,
+          uom_code: newUomCode,
+          commercial_unit: newUomCode,
+          updated_at: new Date(),
+        }
+      });
+
+      if (count === 0) {
+        throw new NotFoundException('Item não encontrado ou acesso negado.');
+      }
+
+      // Step B: Update Relations
+      // É seguro usar ID aqui pois já validamos a ownership com updateMany acima dentro da mesma transaction
+
+      if (dto.categoryId) {
+        // Remover categorias existentes
+        await tx.catalog_item_categories.deleteMany({ where: { catalog_item_id: id } });
+        // Adicionar nova
+        await tx.catalog_item_categories.create({
+          data: { catalog_item_id: id, category_id: dto.categoryId }
+        });
+      }
+
+      if (dto.composition) {
+        // Remover composição existente
+        await tx.catalog_item_materials.deleteMany({ where: { catalog_item_id: id } });
+        
+        // Adicionar nova se houver itens
+        if (dto.composition.length > 0) {
+          await tx.catalog_item_materials.createMany({
+            data: dto.composition.map(c => ({
+              hub_company_id: hubCompanyId,
+              catalog_item_id: id, // Usando o ID validado
+              material_id: c.materialId,
+              role: c.role,
+              percentage: c.percentage,
+              quantity: c.quantity
+            }))
+          });
+        }
+      }
+
+      // Retorna o item atualizado
+      return tx.catalog_items.findFirst({ where: { id } });
+    });
+  }
+
+  /**
    * Obtém o detalhamento de DOF por essência via RPC
    */
   async getDofBreakdown(user: any, companyId?: string) {
@@ -245,7 +368,6 @@ export class StockService {
     }
 
     try {
-      // Chama o RPC que consolida os saldos por essência e tipo (Dof/No-Dof)
       const data: any = await this.prisma.$queryRawUnsafe(
         'SELECT * FROM mod_stock.get_company_dof_breakdown($1::uuid)',
         targetCompanyId

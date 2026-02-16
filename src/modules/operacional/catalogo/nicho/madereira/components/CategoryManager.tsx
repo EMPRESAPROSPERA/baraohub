@@ -41,7 +41,9 @@ import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar"
 import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
+
 import { Check, X, ChevronsUpDown } from "lucide-react";
+import { MaterialIcon } from "./utils/MaterialIcons";
 
 interface CategoryManagerProps {
   isOpen?: boolean;
@@ -174,7 +176,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (!companyId) return [];
       const { data, error } = await supabase
         .from(TABLES.STOCK_MATERIALS)
-        .select('id, name')
+        .select('id, name, material_type')
         .eq('hub_company_id', companyId)
         .order('name');
 
@@ -733,10 +735,11 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                     formData.allowedMaterials.map(mid => {
                         const mat = materials.find(m => m.id === mid);
                         return (
-                            <Badge key={mid} variant="secondary" className="h-6 text-xs pl-2 pr-1 gap-1">
+                            <Badge key={mid} variant="secondary" className="h-6 text-xs pl-2 pr-1 gap-1 flex items-center">
+                                <MaterialIcon type={mat?.material_type} className="h-3 w-3 text-muted-foreground mr-1" />
                                 {mat?.name || mid}
                                 <X 
-                                    className="h-3 w-3 cursor-pointer hover:text-destructive" 
+                                    className="h-3 w-3 cursor-pointer hover:text-destructive ml-1" 
                                     onClick={() => setFormData(prev => ({
                                         ...prev,
                                         allowedMaterials: prev.allowedMaterials.filter(id => id !== mid)
@@ -744,6 +747,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                                 />
                             </Badge>
                         );
+
                     })
                 )}
 
@@ -775,7 +779,10 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                                                 }}
                                             >
                                                 <div className="flex items-center justify-between w-full">
-                                                    <span>{mat.name}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <MaterialIcon type={mat.material_type} className="h-4 w-4 text-muted-foreground" />
+                                                        <span>{mat.name}</span>
+                                                    </div>
                                                     {isSelected && <Check className="h-3 w-3" />}
                                                 </div>
                                             </CommandItem>

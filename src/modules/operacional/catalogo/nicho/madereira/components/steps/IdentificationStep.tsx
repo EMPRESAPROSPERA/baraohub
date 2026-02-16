@@ -13,6 +13,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { cn } from "@/core/ui/utils";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { MaterialIcon } from "../utils/MaterialIcons";
 
 interface IdentificationStepProps {
     formData: any;
@@ -214,7 +215,10 @@ export const IdentificationStep = ({
                             <SelectContent>
                                 {allowedBaseMaterials.map((mat: any) => (
                                     <SelectItem key={mat.id} value={mat.id}>
-                                         {mat.icon ? mat.icon + ' ' : ''}{mat.name}
+                                         <div className="flex items-center gap-2">
+                                             <MaterialIcon type={mat.material_type} className="h-4 w-4 text-muted-foreground" />
+                                             {mat.name}
+                                         </div>
                                     </SelectItem>
                                 ))}
                             </SelectContent>
