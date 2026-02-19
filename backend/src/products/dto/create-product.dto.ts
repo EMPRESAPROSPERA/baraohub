@@ -1,4 +1,32 @@
-import { IsString, IsNumber, IsOptional, IsBoolean, IsUUID } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsBoolean, IsUUID, IsEnum, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class ProductMeasurementDto {
+  @IsEnum(['PRICING', 'STOCK', 'LOGISTICS'])
+  role: 'PRICING' | 'STOCK' | 'LOGISTICS';
+
+  @IsEnum(['DEFAULT', 'WEIGHT', 'VOLUME', 'OTHER'])
+  @IsOptional()
+  metric?: 'DEFAULT' | 'WEIGHT' | 'VOLUME' | 'OTHER';
+
+  @IsUUID()
+  schemaId: string;
+
+  @IsString()
+  uomCode: string;
+
+  @IsNumber()
+  @IsOptional()
+  dim1?: number;
+
+  @IsNumber()
+  @IsOptional()
+  dim2?: number;
+
+  @IsNumber()
+  @IsOptional()
+  dim3?: number;
+}
 
 export class CreateProductDto {
   @IsString()
@@ -65,10 +93,21 @@ export class CreateProductDto {
   @IsOptional()
   uom_code?: string;
 
+  @IsString()
+  @IsOptional()
+  commercialUomCode?: string;
+
+  // Multi-Role Measurements
+  @ValidateNested({ each: true })
+  @Type(() => ProductMeasurementDto)
+  @IsOptional()
+  measurements?: ProductMeasurementDto[];
+
   @IsNumber()
   @IsOptional()
   min_stock?: number;
 
+  // ... rest of fields
   @IsBoolean()
   @IsOptional()
   is_wood?: boolean;

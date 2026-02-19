@@ -11,14 +11,14 @@ export const useProductSKU = ({ formData, setFormData, enabled = true }: SKUGene
         if (!enabled) return;
 
         const generateSKU = async () => {
-            const { name, materials, unit_of_measure } = formData;
+            const { name, materials, uom_code } = formData;
             
             // 1. Build Readable Part
             // Format: NOME-MAT-UN
             // Limits: Name (10), Material (3), Unit (2)
             const cleanName = (name || '').trim().split(' ')[0].toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 10);
             const mat = (materials?.[0] || '').trim().toUpperCase().substring(0, 3).replace(/[^A-Z0-9]/g, '');
-            const unit = (unit_of_measure || 'UN').toUpperCase().substring(0, 2);
+            const unit = (uom_code || 'UN').toUpperCase().substring(0, 2);
             
             
             const part1 = `${cleanName}-${mat}-${unit}`;
@@ -56,7 +56,7 @@ export const useProductSKU = ({ formData, setFormData, enabled = true }: SKUGene
     }, [
         formData.name, 
         formData.materials, 
-        formData.unit_of_measure, 
+        formData.uom_code, 
         formData.width, 
         formData.height, 
         formData.length, 

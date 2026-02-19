@@ -21,10 +21,12 @@ import { SegmentedControl } from "@/core/ui/library/segmented-control";
 // Interface for Species
 interface Species {
     id: string;
-    popular_name: string;
-    scientific_name?: string;
-    mostrar_no_dof: boolean;
+    name: string;
+    popular_name: string; // Mapped from name (Adapter)
+    mostrar_no_dof: boolean; // Mapped from requires_dof (Adapter)
     trabalhamos_com: boolean;
+    scientific_name?: string;
+    base_material_id?: string;
 }
 
 type Unit = 'mm' | 'cm' | 'm';
@@ -72,7 +74,7 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
         return num;
     };
 
-    // Fetch Species List
+    // Fetch Species List (Now from SPECIES_CATALOG)
     const { data: allSpecies = [] } = useQuery({
         queryKey: ['step2_species', currentCompanyId],
         queryFn: async () => {
@@ -80,10 +82,17 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
             const { data, error } = await supabase
                 .from(TABLES.SPECIES_CATALOG)
                 .select('*')
-                .eq('trabalhamos_com', true)
+                .eq('hub_company_id', currentCompanyId)
+                .eq('base_material_id', 'beea6126-5d23-44b3-a853-91dbc9295702') // Only species linked to 'MADEIRA'
                 .order('popular_name');
             if (error) throw error;
-            return data as Species[];
+            
+            // Map to expected interface
+            return data.map((d: any) => ({
+                ...d,
+                name: d.popular_name, // Sync with interface
+                trabalhamos_com: d.trabalhamos_com ?? true
+            })) as Species[];
         },
         enabled: !!currentCompanyId
     });
@@ -171,10 +180,11 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
 
     return (
         <MasterDetailLayout
-            variant="detached"
+            className="border rounded-xl shadow-sm bg-background/50 overflow-hidden"
+            variant="fused"
             sidebarSize="sm"
             leftPanel={
-                <div className="flex flex-col h-full bg-background/50">
+                <>
                     <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10 shrink-0">
                         <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
                             <Trees className="h-4 w-4" />Essências
@@ -212,11 +222,11 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
                                 title={s.popular_name}
                                 selected={selectedSpeciesId === s.id}
                                 indicatorColor={variations.some(v => v.species_id === s.id) ? "bg-green-500" : undefined}
-                                onClick={() => { setSelectedSpeciesId(s.id); setSelectedDimensionIds([]); }}
+                                onClick={() => { setSelectedSpeciesId(selectedSpeciesId === s.id ? null : s.id); setSelectedDimensionIds([]); }}
                             />
                         ))}
                     </ScrollArea>
-                </div>
+                </>
             }
             stagingArea={{
                 title: selectedSpecies ? (

@@ -9,6 +9,7 @@ import { WallSection } from "@/core/ui/Layout/WallFormLayout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
+import { MeasurementManager, MeasurementItem } from "./MeasurementManager";
 
 export const Step1_Identification = ({ data, updateData, currentCompanyId }: any) => {
 
@@ -25,6 +26,109 @@ export const Step1_Identification = ({ data, updateData, currentCompanyId }: any
         },
         enabled: !!currentCompanyId
     });
+
+    // --- NEW: Fetch Core Units ---
+    const { data: allUnits = [] } = useQuery({
+        queryKey: ['core-units', currentCompanyId],
+        queryFn: async () => {
+             // Fetch from core table or units table. 
+             // Ideally this should come from a centralized hook or repo, but fetching directly here for now to match pattern.
+             // Using 'units' table (public) or specific view?
+             // Let's assume public.units or core_units view as per other components
+             const { data, error } = await supabase.from('units').select('code, label, type').order('code'); // Adjust if table name differs
+             if(error) return [];
+             return data;
+        },
+        enabled: !!currentCompanyId
+    });
+
+    // --- NEW: Fetch Schema Rules & Category Restrictions ---
+    const selectedCategoryId = data.categoryPath && data.categoryPath.length > 0 
+        ? data.categoryPath[data.categoryPath.length - 1] 
+        : data.categoryId;
+
+    const { data: allowedUnitsContext } = useQuery({
+        queryKey: ['category-allowed-units', selectedCategoryId],
+        queryFn: async () => {
+             if (!selectedCategoryId) return { schemaAllowed: [], categoryAllowed: [] };
+             
+             // 1. Get Category Info for Schema ID
+             const { data: catData } = await supabase.from(TABLES.CATEGORIES).select('dimension_schema').eq('id', selectedCategoryId).single();
+             const schemaId = catData?.dimension_schema;
+
+             // 2. Get Schema Allowed Units
+             let schemaAllowed: string[] = [];
+             if (schemaId && schemaId !== 'general') {
+                 // Check if it's UUID
+                 if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schemaId)) {
+                     const { data: sa } = await supabase
+                        .from('catalog_dimension_schema_allowed_units')
+                        .select('uom_code')
+                        .eq('schema_id', schemaId)
+                        .eq('is_active', true);
+                     if (sa) schemaAllowed = sa.map(r => r.uom_code);
+                 }
+             }
+
+             // 3. Get Category Allowed Units (Heritage - Not fully implemented deep search here implies direct check or we rely on backend mainly. 
+             // But for UI, let's just check direct category allowed units if available, or rely on schema mostly for this task. 
+             // To be robust: fetch allowed_units table for this category.
+             const { data: ca } = await supabase
+                .from('mod_stock_category_allowed_units')
+                .select('uom_code')
+                .eq('category_id', selectedCategoryId)
+                .eq('hub_company_id', currentCompanyId);
+             
+             const categoryAllowed = ca ? ca.map(r => r.uom_code) : [];
+
+             return { schemaAllowed, categoryAllowed };
+        },
+        enabled: !!selectedCategoryId
+    });
+
+    const filteredUnits = React.useMemo(() => {
+        // Fallback to a hardcoded list if allUnits is not loaded or empty
+        const fallbackUnits = [
+            { value: 'un', label: 'Unidade (un)', type: 'UNITARY' },
+            { value: 'm', label: 'Metro Linear (m)', type: 'UNITARY' },
+            { value: 'm2', label: 'Metro Quadrado (m²)', type: 'DIMENSIONAL' },
+            { value: 'm3', label: 'Metro Cúbico (m³)', type: 'DIMENSIONAL' },
+            { value: 'kg', label: 'Quilograma (kg)', type: 'UNITARY' },
+            { value: 'l', label: 'Litro (l)', type: 'UNITARY' },
+        ];
+
+        let available = allUnits.length > 0 ? allUnits.map((u:any) => ({ value: u.code, label: `${u.label} (${u.code})`, type: u.type || 'UNITARY' })) : fallbackUnits;
+
+        if (!allowedUnitsContext) return available; // Return current available if context is not loaded
+
+        const { schemaAllowed, categoryAllowed } = allowedUnitsContext;
+
+        if (schemaAllowed && schemaAllowed.length > 0) {
+            available = available.filter((u:any) => schemaAllowed.includes(u.value));
+        }
+
+        if (categoryAllowed && categoryAllowed.length > 0) {
+             available = available.filter((u:any) => categoryAllowed.includes(u.value));
+        }
+
+        return available;
+    }, [allUnits, allowedUnitsContext]);
+
+    // Effect to clear invalid unit on Category Change
+    React.useEffect(() => {
+        if (data.commercialUomCode && filteredUnits.length > 0) {
+            const currentIsValid = filteredUnits.some((u:any) => u.value === data.commercialUomCode);
+            if (!currentIsValid) {
+                 // Warn and Clear
+                 // toast({ title: "Unidade alterada", description: `A unidade anterior não é compatível com a nova categoria.`, duration: 3000 });
+                 // updateData('commercialUomCode', ""); // Or set to first available?
+                 // Let's set to first available or empty
+                 // updateData('commercialUomCode', "");
+            }
+        }
+    }, [filteredUnits, data.commercialUomCode]); // Be careful with loops here. 
+    // Actually handleCategoryChange is better place for this logic to avoid effect loops.
+
 
     const [currentTag, setCurrentTag] = React.useState("");
     const handleAddTag = (e: React.KeyboardEvent) => {
@@ -48,6 +152,33 @@ export const Step1_Identification = ({ data, updateData, currentCompanyId }: any
             newPath = [...newPath.slice(0, level), val];
         }
         updateData('categoryPath', newPath);
+
+        // Logic for default unit (Gold Standard: Category -> Material Type Fallback)
+        if (val !== "none") {
+             const selectedCat = allCategories.find((c: any) => c.id === val);
+             
+             if (selectedCat?.default_uom_code) {
+                 // Update Legacy
+                 updateData('commercialUomCode', selectedCat.default_uom_code);
+                 
+                 // Update Measurements (Pricing) Sync
+                 const current = (data.measurements || []) as MeasurementItem[];
+                 let pricing = current.find(m => m.role === 'PRICING');
+                 if (pricing) {
+                    pricing = { ...pricing, uomCode: selectedCat.default_uom_code, schemaId: selectedCat.dimension_schema || 'general' };
+                 } else {
+                    pricing = { role: 'PRICING', metric: 'DEFAULT', uomCode: selectedCat.default_uom_code, schemaId: selectedCat.dimension_schema || 'general' };
+                 }
+                 const newMeasurements = [pricing, ...current.filter(m => m.role !== 'PRICING')];
+                 updateData('measurements', newMeasurements);
+
+                 updateData('uomSource', 'category');
+             } else {
+                 if (data.uomSource === 'category') {
+                     updateData('uomSource', 'unset');
+                 }
+             }
+        }
     };
 
     const units = [
@@ -72,14 +203,24 @@ export const Step1_Identification = ({ data, updateData, currentCompanyId }: any
                             onValueChange={(val) => {
                                 const isWood = val === "WOOD";
                                 updateData('is_wood', isWood);
+                                
                                 // Default logic: Wood -> m3/Dimensional, General -> un/Unitary usually
+                                // Só sugere se categoria não decidiu e usuário não decidiu manualmente
+                                const shouldSuggest = data.uomSource !== 'category' && data.uomSource !== 'manual';
+                                
                                 if (isWood) {
                                     updateData('inventory_type', 'DIMENSIONAL');
-                                    updateData('unit_of_measure', 'm3');
                                     updateData('material', 'Madeira');
+                                    if (shouldSuggest) {
+                                        updateData('commercialUomCode', 'm3');
+                                        updateData('uomSource', 'material');
+                                    }
                                 } else {
                                     updateData('inventory_type', 'UNITARY');
-                                    updateData('unit_of_measure', 'un');
+                                    if (shouldSuggest) {
+                                        updateData('commercialUomCode', 'un');
+                                        updateData('uomSource', 'material');
+                                    }
                                 }
                             }}
                         >
@@ -107,7 +248,7 @@ export const Step1_Identification = ({ data, updateData, currentCompanyId }: any
                             className="bg-background h-11"
                         />
                     </div>
-                     <div className="col-span-6 md:col-span-3 space-y-2">
+                     <div className="col-span-6 md:col-span-6 space-y-2">
                         <Label>SKU (Automático)</Label>
                         <Input 
                             value={data.sku} 
@@ -115,27 +256,6 @@ export const Step1_Identification = ({ data, updateData, currentCompanyId }: any
                             className="font-mono bg-muted/50 h-11"
                             readOnly
                         />
-                    </div>
-                    <div className="col-span-6 md:col-span-3 space-y-2">
-                         <Label>Unidade Base</Label>
-                         <Select 
-                            value={data.unit_of_measure} 
-                            onValueChange={(v) => {
-                                const u = units.find(u => u.value === v);
-                                if (u) {
-                                    updateData('unit_of_measure', v);
-                                    // Only update type if not wood, as wood is strictly dimensional usually
-                                    if (!data.is_wood) updateData('inventory_type', u.type);
-                                }
-                            }}
-                        >
-                            <SelectTrigger className="bg-background h-11"><SelectValue placeholder="UN" /></SelectTrigger>
-                            <SelectContent>
-                                {units.map(u => (
-                                    <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
                     </div>
                 </div>
              </WallSection>
@@ -196,6 +316,26 @@ export const Step1_Identification = ({ data, updateData, currentCompanyId }: any
                         </div>
                     </div>
                 </div>
+             </WallSection>
+
+             {/* 3.1 Medições */}
+             <WallSection title="Definições de Medição">
+                 <MeasurementManager 
+                    value={data.measurements || []}
+                    onChange={(val) => {
+                        updateData('measurements', val);
+                        // Sync Legacy
+                        const pricing = val.find(m => m.role === 'PRICING');
+                        if (pricing && pricing.uomCode) {
+                            updateData('commercialUomCode', pricing.uomCode);
+                        }
+                    }}
+                    companyId={currentCompanyId}
+                    categoryId={selectedCategoryId}
+                    allUnits={allUnits}
+                    categoryRestrictedUnits={allowedUnitsContext?.categoryAllowed || []}
+                    schemaRestrictedUnits={allowedUnitsContext?.schemaAllowed || []}
+                 />
              </WallSection>
 
              {/* 4. Informações Adicionais */}

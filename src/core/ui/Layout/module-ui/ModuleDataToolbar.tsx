@@ -75,6 +75,7 @@ interface ModuleDataToolbarProps {
     end?: string;
     onChange?: (start: string, end: string) => void;
   };
+  leftContent?: React.ReactNode;
 
   className?: string;
 }
@@ -100,6 +101,7 @@ export function ModuleDataToolbar({
   columnConfig,
   dataActions,
   dateRange,
+  leftContent,
   className
 }: ModuleDataToolbarProps) {
   const tableContext = useModuleTable();
@@ -114,7 +116,7 @@ export function ModuleDataToolbar({
 
   return (
     <div className={cn(
-      "py-2 px-4 bg-muted/5 backdrop-blur-md flex flex-col md:flex-row gap-3 justify-between items-center border-b border-border/20 min-h-[48px]",
+      "h-16 px-6 bg-muted/5 backdrop-blur-md flex flex-col md:flex-row gap-3 justify-between items-center border-b border-border/20",
       className
     )}>
       {/* Title Section (Left) */}
@@ -131,6 +133,7 @@ export function ModuleDataToolbar({
             </div>
           )
         )}
+        {leftContent}
       </div>
 
       {/* Mobile Action Button (Visible only on small screens < md) */}

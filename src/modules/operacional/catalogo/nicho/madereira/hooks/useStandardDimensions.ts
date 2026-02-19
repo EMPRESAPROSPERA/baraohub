@@ -19,31 +19,57 @@ export interface StandardLength {
 export const useStandardDimensions = (currentCompanyId?: string) => {
     const queryClient = useQueryClient();
 
-    // Fetch Standard Dimensions (Bitolas)
+    // Fetch Standard Dimensions (Bitolas) form Unified Table
     const { data: standardDimensions = [], isLoading: isLoadingDimensions } = useQuery({
         queryKey: ['standard_dimensions'],
         queryFn: async () => {
             const { data, error } = await supabase
-                .from(TABLES.STANDARD_DIMENSIONS)
+                .from('mod_stock.catalog_dimension_standards')
                 .select('*')
                 .eq('is_active', true)
-                .order('thickness')
-                .order('width');
+                .order('created_at', { ascending: false });
             
             if (error) throw error;
-            return data as StandardDimension[];
+            
+            // Map unified structure (JSONB dimensions) to flat structure expected by UI
+            return data.map((item: any) => {
+                // Safely extract dimensions from the JSON column
+                const width = Number(item.dimensions?.width || item.value_main || 0);
+                const thickness = Number(item.dimensions?.thickness || item.dimensions?.height || item.value_secondary || 0);
+                
+                return {
+                    id: item.id,
+                    width,
+                    thickness,
+                    label: item.label,
+                    hub_company_id: item.hub_company_id
+                };
+            }) as StandardDimension[];
         }
     });
 
-    // Create New Dimension Mutation
+    // Create New Dimension Mutation (Unified)
     const createDimension = useMutation({
         mutationFn: async (newDim: Partial<StandardDimension>) => {
             if (!currentCompanyId) throw new Error("Company ID is required to create a dimension.");
+            
+            // Construct the payload for the unified table
+            const finalWidth = Number(newDim.width);
+            const finalThickness = Number(newDim.thickness);
+            const label = newDim.label || `${finalThickness}x${finalWidth}`; // Ex: 2.5x15
+
             const { data, error } = await supabase
-                .from(TABLES.STANDARD_DIMENSIONS)
+                .from('mod_stock.catalog_dimension_standards')
                 .insert([{ 
-                    ...newDim, 
                     hub_company_id: currentCompanyId,
+                    schema_type: 'timber', // Default schema for Wood features
+                    label: label,
+                    dimensions: {
+                        width: finalWidth,
+                        thickness: finalThickness // Mapping to common schema keys
+                    },
+                    value_main: finalWidth, // Redundancy for easy SQL querying if needed
+                    value_secondary: finalThickness,
                     is_active: true 
                 }])
                 .select()
@@ -54,28 +80,13 @@ export const useStandardDimensions = (currentCompanyId?: string) => {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['standard_dimensions'] });
-        }
-    });
-
-    // Fetch Standard Lengths
-    const { data: standardLengths = [], isLoading: isLoadingLengths } = useQuery({
-        queryKey: ['standard_lengths'],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from(TABLES.STANDARD_LENGTHS)
-                .select('*')
-                .eq('is_active', true)
-                .order('length');
-            
-            if (error) throw error;
-            return data as StandardLength[];
+            queryClient.invalidateQueries({ queryKey: ['dimension-standards'] }); // Also invalidate Manager query
         }
     });
 
     return {
         standardDimensions,
-        standardLengths,
         createDimension,
-        isLoading: isLoadingDimensions || isLoadingLengths
+        isLoading: isLoadingDimensions
     };
 };

@@ -16,6 +16,7 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
 import { useDebounce } from '@/core/hooks/useDebounce';
+import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 interface Madeira {
@@ -28,6 +29,7 @@ interface Madeira {
   hub_company_id: string;
   created_at: string;
   updated_at: string;
+  base_material_id: string;
   // Campo legado mantido para compatibilidade
   is_nacional?: boolean;
 }
@@ -71,7 +73,8 @@ export const MadeirasManager = () => {
           trabalhamos_com, 
           hub_company_id, 
           created_at, 
-          updated_at
+          updated_at,
+          base_material_id
         `)
         .eq('hub_company_id', companyId);
 
@@ -247,6 +250,7 @@ export const MadeirasManager = () => {
             tipo_origem: data.tipo_origem,
             mostrar_no_dof: data.mostrar_no_dof,
             trabalhamos_com: data.trabalhamos_com,
+            base_material_id: 'beea6126-5d23-44b3-a853-91dbc9295702', // FK para 'MADEIRA'
             updated_at: new Date().toISOString(),
           })
           .eq('id', editingMadeira.id)
@@ -268,6 +272,7 @@ export const MadeirasManager = () => {
             tipo_origem: data.tipo_origem,
             mostrar_no_dof: data.mostrar_no_dof,
             trabalhamos_com: data.trabalhamos_com,
+            base_material_id: 'beea6126-5d23-44b3-a853-91dbc9295702', // FK para 'MADEIRA'
             hub_company_id: companyId,
             is_global: false
           })
@@ -530,113 +535,117 @@ export const MadeirasManager = () => {
   const exoticaCount = madeiras.filter(m => m.tipo_origem === 'exotica').length;
 
   return (
-    <ScrollArea className="flex-1 h-full pr-4">
-      <div className="space-y-6">
-        <div className="flex justify-between items-start gap-4">
-          <div className="flex-1">
-            <h2 className="text-3xl font-bold flex items-center gap-3 mb-2 text-slate-900 dark:text-slate-100">
-              <div className="p-2 rounded-lg bg-primary/10 border border-primary/20">
-                <TreePine className="h-6 w-6 text-primary" />
-              </div>
-              Gerenciar Madeiras
-            </h2>
-            <p className="text-slate-600 dark:text-slate-400 text-sm">
-              Cadastre e gerencie madeiras nativas e exóticas. Edite diretamente na tabela ou use o formulário para novos cadastros.
-            </p>
+    <div className="flex flex-col h-full bg-background">
+      <ModuleDataToolbar
+        title="Gerenciar Madeiras"
+        icon={TreePine}
+        search={
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9 h-9 w-64"
+            />
           </div>
-        <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
-          <DialogTrigger asChild>
-            <Button onClick={() => resetForm()}>
-              <Plus className="h-4 w-4 mr-2" />
-              Nova Madeira
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {editingMadeira ? 'Editar Madeira' : 'Nova Madeira'}
-              </DialogTitle>
-              <DialogDescription>
-                Preencha os dados da madeira abaixo
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="nome_popular">Nome Popular *</Label>
-                <Input
-                  id="nome_popular"
-                  placeholder="Ex: Cumaru, Cedrinho, Eucalipto"
-                  value={nomePopular}
-                  onChange={(e) => setNomePopular(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="nome_cientifico">Nome Científico *</Label>
-                <Input
-                  id="nome_cientifico"
-                  placeholder="Ex: Dipteryx odorata"
-                  value={nomeCientifico}
-                  onChange={(e) => setNomeCientifico(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="tipo_origem">Tipo de Origem *</Label>
-                <Select value={tipoOrigem} onValueChange={(value: 'nativa' | 'exotica') => setTipoOrigem(value)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="nativa">Nativa (Brasileira)</SelectItem>
-                    <SelectItem value="exotica">Exótica (Importada)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center justify-between space-x-2">
-                <Label htmlFor="mostrar_no_dof" className="flex-1">
-                  Mostrar no DOF
-                </Label>
-                <Switch
-                  id="mostrar_no_dof"
-                  checked={mostrarNoDof}
-                  onCheckedChange={setMostrarNoDof}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Quando ativado, esta madeira aparecerá nas opções de cadastro de DOF
-              </p>
-              <div className="flex items-center justify-between space-x-2">
-                <Label htmlFor="trabalhamos_com" className="flex-1">
-                  Trabalhamos com esta madeira
-                </Label>
-                <Switch
-                  id="trabalhamos_com"
-                  checked={trabalhamosCom}
-                  onCheckedChange={setTrabalhamosCom}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Quando desativado, a madeira aparecerá por último na listagem
-              </p>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>
-                Cancelar
+        }
+        actions={
+          <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
+            <DialogTrigger asChild>
+              <Button onClick={() => resetForm()} className="h-9 gap-2">
+                <Plus className="h-4 w-4" /> Nova Madeira
               </Button>
-              <Button 
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleSubmit(e);
-                }} 
-                disabled={mutation.isPending}
-              >
-                {mutation.isPending ? 'Salvando...' : editingMadeira ? 'Atualizar' : 'Cadastrar'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {editingMadeira ? 'Editar Madeira' : 'Nova Madeira'}
+                </DialogTitle>
+                <DialogDescription>
+                  Preencha os dados da madeira abaixo
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="nome_popular">Nome Popular *</Label>
+                  <Input
+                    id="nome_popular"
+                    placeholder="Ex: Cumaru, Cedrinho, Eucalipto"
+                    value={nomePopular}
+                    onChange={(e) => setNomePopular(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="nome_cientifico">Nome Científico *</Label>
+                  <Input
+                    id="nome_cientifico"
+                    placeholder="Ex: Dipteryx odorata"
+                    value={nomeCientifico}
+                    onChange={(e) => setNomeCientifico(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tipo_origem">Tipo de Origem *</Label>
+                  <Select value={tipoOrigem} onValueChange={(value: 'nativa' | 'exotica') => setTipoOrigem(value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="nativa">Nativa (Brasileira)</SelectItem>
+                      <SelectItem value="exotica">Exótica (Importada)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center justify-between space-x-2">
+                  <Label htmlFor="mostrar_no_dof" className="flex-1">
+                    Mostrar no DOF
+                  </Label>
+                  <Switch
+                    id="mostrar_no_dof"
+                    checked={mostrarNoDof}
+                    onCheckedChange={setMostrarNoDof}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Quando ativado, esta madeira aparecerá nas opções de cadastro de DOF
+                </p>
+                <div className="flex items-center justify-between space-x-2">
+                  <Label htmlFor="trabalhamos_com" className="flex-1">
+                    Trabalhamos com esta madeira
+                  </Label>
+                  <Switch
+                    id="trabalhamos_com"
+                    checked={trabalhamosCom}
+                    onCheckedChange={setTrabalhamosCom}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Quando desativado, a madeira aparecerá por último na listagem
+                </p>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>
+                  Cancelar
+                </Button>
+                <Button 
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleSubmit(e);
+                  }} 
+                  disabled={mutation.isPending}
+                >
+                  {mutation.isPending ? 'Salvando...' : editingMadeira ? 'Atualizar' : 'Cadastrar'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        }
+      />
+    <ScrollArea className="flex-1 h-full p-6">
+      <div className="space-y-6">
 
       {/* Filtros e Estatísticas */}
       <Card className="shadow-sm">
@@ -918,5 +927,6 @@ export const MadeirasManager = () => {
       </Card>
       </div>
     </ScrollArea>
+    </div>
   );
 };

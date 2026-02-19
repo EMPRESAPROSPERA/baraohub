@@ -440,7 +440,7 @@ export function ModuleDataTable<T extends { id: string | number }>({
         </TooltipProvider>
     </ScrollArea>
       {/* Footer Padrão Ouro - Moved Outside ScrollArea for Sticky behavior */}
-      <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 px-6 border-t bg-muted/20 transition-colors rounded-b-lg absolute bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md z-30 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.1)]">
+      <div className="flex-shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4 py-3 sm:py-0 sm:h-14 px-6 border-t border-border/40 transition-colors absolute bottom-0 left-0 right-0 bg-background/80 backdrop-blur-md z-30 shadow-[0_-4px_12px_-4px_rgba(0,0,0,0.1)]">
         <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
           <span className="opacity-60">Mostrando</span>{" "}
           <span className="text-foreground">{data.length > 0 ? ((page - 1) * pageSize) + 1 : 0}</span>{" "}

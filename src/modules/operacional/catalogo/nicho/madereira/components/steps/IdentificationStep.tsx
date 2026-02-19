@@ -8,7 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/core/ui/library/badge";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Button } from "@/core/ui/library/button";
-import { Check, Plus, X } from "lucide-react";
+import { Check, Plus, X, Box, Tag, FileText } from "lucide-react";
+import { PanelHeader } from "@/core/ui/Layout/module-ui";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { cn } from "@/core/ui/utils";
@@ -185,10 +186,10 @@ export const IdentificationStep = ({
     };
 
     return (
-        <div className="space-y-4 animate-in slide-in-from-left duration-500">
+        <div className="p-6 md:p-8 h-full overflow-y-auto space-y-4 animate-in slide-in-from-left duration-500">
             {/* Section: Classificação e Material */}
             <div className="space-y-3">
-                <h3 className="text-lg font-medium">1. Classificação e Grupo</h3>
+                <PanelHeader title="1. Classificação e Grupo" icon={Box} className="mb-4" />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         {/* 1. Material Base */}
                         <div className="space-y-1.5">
@@ -200,11 +201,12 @@ export const IdentificationStep = ({
                                 const material = baseMaterials.find((m: any) => m.id === val);
                                 if (material) {
                                     onUpdate('base_material_id', material.id);
-                                    onUpdate('is_wood', material.requires_dof || false);
+                                    // A product is wood if it requires DOF OR if its material type is explicitly 'wood'
+                                    const isWood = material.requires_dof || material.material_type === 'wood';
+                                    onUpdate('is_wood', isWood);
                                     
-                                    // Update Unit based on Category (Priority) or Material (Fallback)
                                     const newUnit = determineDefaultUnit(formData.categoryIds || [], material.id);
-                                    if (newUnit) onUpdate('unit_of_measure', newUnit);
+                                    if (newUnit) onUpdate('uom_code', newUnit);
                                 }
                             }}
                             disabled={false}
@@ -297,9 +299,8 @@ export const IdentificationStep = ({
                                                 const newCategoryIds = formData.categoryIds.filter((id: string) => id !== catId);
                                                 onUpdate('categoryIds', newCategoryIds);
 
-                                                // Re-evaluate unit
                                                 const newUnit = determineDefaultUnit(newCategoryIds, formData.base_material_id);
-                                                if (newUnit) onUpdate('unit_of_measure', newUnit);
+                                                if (newUnit) onUpdate('uom_code', newUnit);
                                             }} 
                                         />
                                     </Badge>
@@ -343,13 +344,13 @@ export const IdentificationStep = ({
                                                                         onUpdate('categoryIds', newCategoryIds);
 
                                                                         const newUnit = determineDefaultUnit(newCategoryIds, formData.base_material_id);
-                                                                        if (newUnit) onUpdate('unit_of_measure', newUnit);
+                                                                        if (newUnit) onUpdate('uom_code', newUnit);
                                                                     } else {
                                                                         const newCategoryIds = [...(formData.categoryIds || []), cat.id];
                                                                         onUpdate('categoryIds', newCategoryIds);
 
                                                                         const newUnit = determineDefaultUnit(newCategoryIds, formData.base_material_id);
-                                                                        if (newUnit) onUpdate('unit_of_measure', newUnit);
+                                                                        if (newUnit) onUpdate('uom_code', newUnit);
                                                                     }
                                                                 }}
                                                             >
@@ -433,7 +434,7 @@ export const IdentificationStep = ({
 
             {/* Section: Identificação */}
             <div className="space-y-3">
-                <h3 className="text-lg font-medium">2. Identificação Básica</h3>
+                <PanelHeader title="2. Identificação Básica" icon={FileText} className="mb-4" />
                 <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4">
                     <div className="space-y-1.5 col-span-1 md:col-span-2 lg:col-span-3">
                         <Label>Nome do Produto <span className="text-destructive">*</span></Label>
@@ -451,8 +452,8 @@ export const IdentificationStep = ({
                     <div className="space-y-1.5">
                         <Label>Unidade</Label>
                         <Select 
-                            value={formData.unit_of_measure} 
-                            onValueChange={(v) => onUpdate('unit_of_measure', v)}
+                            value={formData.uom_code} 
+                            onValueChange={(v) => onUpdate('uom_code', v)}
                         >
                             <SelectTrigger className="h-9"><SelectValue placeholder="..." /></SelectTrigger>
                             <SelectContent>
@@ -494,7 +495,7 @@ export const IdentificationStep = ({
 
             {/* Section: Descrição */}
             <div className="space-y-4">
-                <h3 className="text-lg font-medium">3. Informações Adicionais</h3>
+                <PanelHeader title="3. Informações Adicionais" icon={Tag} className="mb-4" />
                 <Textarea 
                     className="min-h-[100px] resize-none"
                     placeholder="Descrição detalhada, observações técnicas, aplicação..."

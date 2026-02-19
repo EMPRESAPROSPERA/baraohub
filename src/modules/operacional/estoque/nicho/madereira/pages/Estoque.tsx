@@ -198,15 +198,15 @@ const Estoque = () => {
                                     ))}
                                 </div>
 
-                                {/* Toggle Button */}
-                                <div className="p-3 border-t border-border/40 bg-background/30 backdrop-blur-sm">
+                                {/* Toggle Button - DATAHOLE: Não remover o efeito glass ou alterar altura/padding, alinhado com ModuleDataTable */}
+                                <div className="py-3 px-6 border-t border-border/40 bg-background/95 backdrop-blur-md">
                                     <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setIsCollapsed(!isCollapsed)}
                                         className={cn(
                                             "w-full flex items-center gap-2 text-muted-foreground hover:text-foreground transition-all duration-300",
-                                            isCollapsed ? "justify-center px-0 h-9 rounded-xl" : "justify-start px-3"
+                                            isCollapsed ? "justify-center px-0 h-9 rounded-xl" : "justify-start px-3 h-7"
                                         )}
                                     >
                                         {isCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}

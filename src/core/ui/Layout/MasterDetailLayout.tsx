@@ -120,11 +120,11 @@ export function MasterDetailLayout({
     if (!stagingArea) return rightPanel;
 
     return (
-      <div className="flex flex-col h-full bg-background relative overflow-hidden">
+      <>
         {/* 1. STAGING AREA (TOP) */}
         <div className={cn(
             "flex flex-col shrink-0 border-b bg-background/50 transition-all duration-300 ease-in-out overflow-hidden",
-            stagingArea.showEmptyState ? "h-[100px]" : isExpanded ? "h-auto max-h-[75%]" : "h-[90px] min-h-[90px]"
+            stagingArea.showEmptyState ? "h-[100px]" : isExpanded ? "h-auto min-h-[100px] max-h-[75%]" : "h-[100px] min-h-[100px]"
         )}>
             {/* STATIC HEADER 1: Master Title & Main Actions */}
             <div className="py-2 px-4 border-b bg-muted/40 flex justify-between items-center h-10 shadow-sm shrink-0 z-10">
@@ -143,9 +143,9 @@ export function MasterDetailLayout({
                     <p className="font-bold text-[10px] uppercase tracking-widest">{stagingArea.emptyMessage || "Aguardando Seleção"}</p>
                 </div>
             ) : (
-                <div className="flex-1 flex flex-col min-h-0 animate-in fade-in duration-300">
+                <>
                     {/* STATIC HEADER 2: Expansion Control */}
-                    <div className="flex items-center gap-2 py-2 px-4 min-h-[40px] border-b border-dashed border-border/40 shrink-0 bg-background z-10 transition-all">
+                    <div className="flex items-center gap-2 py-2 px-4 border-b border-dashed border-border/40 shrink-0 bg-background z-10 transition-all h-[60px]">
                         <Button 
                             variant="ghost" 
                             size="icon" 
@@ -166,13 +166,11 @@ export function MasterDetailLayout({
 
                     {/* INTERNAL SCROLLABLE CONTENT AREA */}
                     {isExpanded && (
-                        <ScrollArea className="flex-1">
-                            <div className="p-4 space-y-4 bg-muted/5 min-h-0 overflow-y-auto scrollbar-thin">
-                                {stagingArea.content}
-                            </div>
-                        </ScrollArea>
+                        <div className="flex-1 p-4 space-y-4 bg-muted/5 min-h-0 overflow-y-auto scrollbar-thin">
+                            {stagingArea.content}
+                        </div>
                     )}
-                </div>
+                </>
             )}
         </div>
 
@@ -196,7 +194,7 @@ export function MasterDetailLayout({
                 </div>
             )}
         </div>
-      </div>
+      </>
     );
   };
 
@@ -204,11 +202,11 @@ export function MasterDetailLayout({
   if (variant === "detached") {
     const size = config.detached[sidebarSize];
     return (
-      <div className={cn("grid grid-cols-1 md:grid-cols-12 gap-3 p-4 flex-1 overflow-hidden min-h-0 h-full animate-in fade-in duration-500", className)}>
+      <div className={cn("grid grid-cols-1 md:grid-cols-12 gap-3 flex-1 overflow-hidden min-h-0 h-full animate-in fade-in duration-500", className)}>
         <div className={cn(size.left, "flex flex-col h-full border rounded-lg bg-background shadow-sm overflow-hidden", leftPanelClassName)}>
           {leftPanel}
         </div>
-        <div className={cn(size.right, "flex flex-col h-full bg-muted/10 rounded-lg border ml-1 overflow-hidden", rightPanelClassName)}>
+        <div className={cn(size.right, "flex flex-col h-full bg-muted/10 overflow-hidden", rightPanelClassName)}>
           {renderRightPanelContent()}
         </div>
       </div>

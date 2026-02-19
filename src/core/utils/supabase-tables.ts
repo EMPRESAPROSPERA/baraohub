@@ -168,9 +168,6 @@ export const TABLES = {
   DOF_LOTES: 'vw_mod_stock_dof_lotes',
   DOF_CARGAS_ERP: 'vw_mod_stock_dof_items', // New standard view
   DOF_FILES: 'vw_mod_stock_dof_files',
-  COMPRIMENTOS_LEGACY: 'vw_mod_stock_length_distribution', // Legacy Alias
-  STANDARD_LENGTHS: 'vw_mod_stock_standard_lengths', // New Standard
-  STANDARD_DIMENSIONS: 'vw_mod_stock_standard_dimensions', // New Standard
   SPECIES_CATALOG: 'vw_mod_stock_species_catalog',
   BALANCES_BY_LENGTH: 'vw_mod_stock_dimension_balances', // Alias for balances
   STOCK_MATERIALS: 'vw_mod_stock_materials', // Now pointing to public view
@@ -220,8 +217,8 @@ export const TABLES = {
   CATALOG_ITEMS: 'vw_mod_stock_catalog_items',
   STOCK_BALANCES: 'vw_mod_stock_balances',
   CATEGORIES: 'vw_mod_stock_categories',
-  CATEGORY_ALLOWED_MATERIALS: 'vw_mod_stock_category_allowed_materials', // New Standard View for Category-Material relations
-  CATEGORY_ALLOWED_UNITS: 'vw_mod_stock_category_allowed_units', // New Standard View for Category-Unit relations
+  CATEGORY_ALLOWED_MATERIALS: 'vw_mod_stock_category_allowed_materials', // Standard View
+  CATEGORY_ALLOWED_UNITS: 'vw_mod_stock_category_allowed_units', // Standard View
   WOOD_TYPES: 'vw_mod_stock_wood_types',
   ORCAMENTOS_PROPOSTAS: 'vw_mod_crm_proposals',
   ORCAMENTOS_ITENS: 'vw_mod_crm_quote_items',

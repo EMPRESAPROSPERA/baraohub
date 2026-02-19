@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useProductSKU } from "../../hooks/useProductSKU";
-import { Dialog, DialogContent, DialogTitle } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { ModuleRegistry, FeatureBundle, DesignTokenProfile } from "@/core/registry/ModuleRegistry";
 import { VisuallyHidden } from "@/core/ui/library/visually-hidden";
@@ -16,6 +16,7 @@ interface GenericProductWizardProps {
   // Allows injecting initial data or other props
   initialData?: any;
   onSubmit: (data: any) => void;
+  onSaveDraft?: (data: any) => Promise<any>;
   isLoading?: boolean;
 }
 
@@ -25,11 +26,14 @@ export const GenericProductWizard = ({
     bundle, 
     initialData, 
     onSubmit,
-    isLoading 
+    onSaveDraft,
+    isLoading: externalLoading 
 }: GenericProductWizardProps) => {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState<any>(initialData || {});
+  const [formData, setFormData] = useState<any>(initialData || { uom_code: 'un' });
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const isLoading = externalLoading || isSavingDraft;
   
   // Load Design Profile
   const [designProfile, setDesignProfile] = useState<DesignTokenProfile | undefined>(undefined);
@@ -129,13 +133,20 @@ export const GenericProductWizard = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent 
             className={cn(
-                "max-w-[95vw] w-full h-[95vh] p-0 gap-0 bg-background overflow-hidden border shadow-lg sm:rounded-xl",
+                "max-w-[98vw] w-full h-[96vh] p-0 border-0 shadow-2xl sm:rounded-none",
                 // Apply Design Tokens to Container
                 designProfile?.tokens.radius, 
                 designProfile?.tokens.shadow,
                 designProfile?.tokens.border
             )}
         >
+            <VisuallyHidden>
+                <DialogTitle>Assistente de Produto</DialogTitle>
+                <DialogDescription>
+                    Assistente para criação e edição de produtos.
+                </DialogDescription>
+            </VisuallyHidden>
+
             <WizardLayout
                 title={formData.id ? "Editar Produto" : "Novo Produto - Cadastro"}
                 sku={formData.sku_readable}
@@ -143,17 +154,51 @@ export const GenericProductWizard = ({
                 steps={steps}
                 currentStep={currentStep}
                 onCancel={onClose}
-                onStepClick={(step) => setCurrentStep(step)}
-                onNext={() => setCurrentStep(curr => Math.min(curr + 1, steps.length - 1))}
+                onStepClick={(step) => {
+                    // Prevent skipping if no ID (force sequential flow for new products)
+                    if (!formData.id && step > 0 && currentStep === 0) {
+                        toast({ title: "Aviso", description: "Complete a identificação primeiro." });
+                        return;
+                    }
+                    setCurrentStep(step);
+                }}
+                onNext={async () => {
+                    // Auto-save Draft on First Step for New Products
+                    if (currentStep === 0 && !formData.id && onSaveDraft) {
+                        // Validation: Must have a name to save
+                        if (!formData.name || formData.name.trim().length < 3) {
+                             toast({ 
+                                 title: "Nome Obrigatório", 
+                                 description: "Informe um nome válido para o produto para continuar.",
+                                 variant: "destructive"
+                             });
+                             return;
+                        }
+
+                        setIsSavingDraft(true);
+                        try {
+                            // Salva como Rascunho (is_active: false)
+                            const result = await onSaveDraft({ ...formData, is_active: false });
+                            if (result) {
+                                setFormData((prev: any) => ({ ...prev, ...result, is_active: false })); // Merge result (id, etc)
+                                setCurrentStep(curr => curr + 1);
+                            }
+                        } catch (error) {
+                            console.error("Failed to save draft", error);
+                        } finally {
+                            setIsSavingDraft(false);
+                        }
+                    } else {
+                        setCurrentStep(curr => Math.min(curr + 1, steps.length - 1));
+                    }
+                }}
                 onPrevious={() => setCurrentStep(curr => Math.max(curr - 1, 0))}
-                onFinish={() => onSubmit(formData)}
+                onFinish={() => onSubmit({ ...formData, is_active: true })}
                 isFirstStep={currentStep === 0}
                 isLastStep={currentStep === steps.length - 1}
                 isLoading={isLoading}
             >
-                 <div className={cn("h-full overflow-y-auto", designProfile?.tokens.spacing)}>
-                    {renderCurrentStep()}
-                 </div>
+            {renderCurrentStep()}
             </WizardLayout>
       </DialogContent>
     </Dialog>

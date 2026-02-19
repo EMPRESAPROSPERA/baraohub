@@ -4,6 +4,8 @@ import { Label } from "@/core/ui/library/label";
 import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { MetricInput } from "@/core/ui/components/MetricInput";
+import { PanelHeader } from "@/core/ui/Layout/module-ui";
+import { Armchair } from "lucide-react";
 
 interface UnitaryInputWidgetProps {
     data: any;
@@ -14,8 +16,8 @@ interface UnitaryInputWidgetProps {
 export const UnitaryInputWidget: React.FC<UnitaryInputWidgetProps> = ({ data, onChange, readOnly }) => {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border p-4 rounded-md bg-muted/20">
-            <div className="col-span-2">
-                <h3 className="text-sm font-semibold mb-2">Detalhes do Produto (Unitário/Móvel)</h3>
+            <div className="col-span-1 md:col-span-2">
+                <PanelHeader title="Detalhes do Produto (Unitário/Móvel)" icon={Armchair} className="mb-4 bg-background" />
             </div>
 
             <div className="space-y-2">

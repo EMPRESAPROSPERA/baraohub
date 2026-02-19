@@ -5,6 +5,8 @@ import { MetricInput } from "@/core/ui/components/MetricInput";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { Input } from "@/core/ui/library/input";
+import { PanelHeader } from "@/core/ui/Layout/module-ui";
+import { Ruler } from "lucide-react";
 import { useMadeirasAll } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasAll";
 
 interface DimensionalInputWidgetProps {
@@ -31,8 +33,8 @@ export const DimensionalInputWidget: React.FC<DimensionalInputWidgetProps> = ({ 
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border p-4 rounded-md bg-muted/20">
-            <div className="col-span-2">
-                <h3 className="text-sm font-semibold mb-2">Dimensões e Especificações (Madeira)</h3>
+            <div className="col-span-1 md:col-span-2">
+                <PanelHeader title="Dimensões e Especificações (Madeira)" icon={Ruler} className="mb-4 bg-background" />
             </div>
 
             <div className="space-y-2">

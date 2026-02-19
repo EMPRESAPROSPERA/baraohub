@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import {
-  CatalogValidationError,
   CatalogValidationResult,
   ValidateCatalogItemInput,
+  MeasurementItemDto,
+  CatalogValidationError,
 } from './catalog-validation.dto';
 import { CatalogValidationRepo } from './catalog-validation.repo';
 
@@ -28,27 +29,33 @@ export class CatalogValidationService {
     let effectiveMaterials: string[] | null = null;
     let effectiveUnits: string[] | null = null;
 
-    while (currentId) {
-      if (visited.has(currentId)) break;
-      visited.add(currentId);
+    // Constrói a cadeia de IDs para otimizar queries (mas o loop abaixo busca passo a passo se repo não otimizar)
+    // O repo otimizado que fiz retorna logo a cadeia. Deixa eu usar a cadeia recursiva do repo!
+    
+    // Melhor abordagem com o novo repo:
+    const chainIds = await this.repo.getCategoryChainIds(hubCompanyId, categoryId);
+    
+    // Busca em lote
+    const [allowedMatsMap, allowedUnitsMap] = await Promise.all([
+      this.repo.getAllowedMaterialsByCategoryIds(hubCompanyId, chainIds),
+      this.repo.getAllowedUnitsByCategoryIds(hubCompanyId, chainIds),
+    ]);
 
-      // Materiais
-      if (effectiveMaterials === null) {
-        const mats = await this.repo.getAllowedMaterialIds(hubCompanyId, currentId);
-        if (mats.length > 0) effectiveMaterials = mats;
-      }
-
-      // Unidades
-      if (effectiveUnits === null) {
-        const units = await this.repo.getAllowedUnits(hubCompanyId, currentId);
-        if (units.length > 0) effectiveUnits = units;
-      }
-
-      // se ambos resolvidos, pode parar
-      if (effectiveMaterials !== null && effectiveUnits !== null) break;
-
-      const parent = await this.repo.getCategoryParent(hubCompanyId, currentId);
-      currentId = parent?.id ?? null;
+    // Itera do filho pro pai (chainIds está ordenado depth asc, ou seja, filho -> pai -> avô)
+    // depth 0 = target category
+    for (const catId of chainIds) {
+        // Material
+        if (effectiveMaterials === null) {
+            const mats = allowedMatsMap.get(catId);
+            if (mats && mats.length > 0) effectiveMaterials = mats;
+        }
+        // Unidade
+        if (effectiveUnits === null) {
+            const units = allowedUnitsMap.get(catId);
+            if (units && units.length > 0) effectiveUnits = units;
+        }
+        // Se ambos resolvidos, break
+        if (effectiveMaterials !== null && effectiveUnits !== null) break;
     }
 
     return { materialIds: effectiveMaterials, unitIds: effectiveUnits };
@@ -62,14 +69,33 @@ export class CatalogValidationService {
     const { hubCompanyId, categoryId, baseMaterialId, commercialUomCode, composition } = input;
 
     // 1) categoria existe no tenant
-    try {
-      await this.repo.getCategoryOrThrow(hubCompanyId, categoryId);
-    } catch {
+    const catExists = await this.repo.categoryExists(hubCompanyId, categoryId); 
+    if (!catExists) {
       throw new CatalogValidationError(
         'CATEGORY_NOT_FOUND',
         'Categoria não encontrada para esta empresa.',
         { hubCompanyId, categoryId },
       );
+    }
+
+    // A) Validação de Medições (novo Multi-Role)
+    if (input.measurements && input.measurements.length > 0) {
+      await this.validateMeasurements(hubCompanyId, input.measurements);
+
+      // Cross-check: se enviou campo legado, ele deve bater com o Pricing (source of truth)
+      if (input.commercialUomCode) {
+        const pricing = input.measurements.find((m) => m.role === 'PRICING');
+        if (pricing && pricing.uomCode !== input.commercialUomCode) {
+          throw new CatalogValidationError(
+            'UNIT_NOT_ALLOWED',
+            'Inconsistência: A unidade comercial (legado) difere da unidade de Venda (Pricing).',
+            { 
+                legacyInfo: input.commercialUomCode, 
+                pricingInfo: pricing.uomCode 
+            }
+          );
+        }
+      }
     }
 
     // 2) resolve allowed efetivo
@@ -112,6 +138,33 @@ export class CatalogValidationService {
           { hubCompanyId, commercialUomCode }
         ); 
       } 
+
+      // Validação de Schema Dimensional (Guarda 2)
+      const schemaId = await this.repo.getDimensionSchemaId(hubCompanyId, categoryId);
+      if (schemaId && schemaId !== 'general') {
+          // If schema is UUID (not 'general' string), check for restrictions
+          // Note: 'general' is string literal in DB sometimes? Or null?
+          // Based on frontend logic: value="general" or UUID.
+          // Let's assume if it looks like a UUID it's a real schema.
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schemaId);
+          
+          if (isUuid) {
+              const schemaAllowed = await this.repo.getSchemaAllowedUnits(hubCompanyId, schemaId);
+              if (schemaAllowed.length > 0 && !schemaAllowed.includes(commercialUomCode)) {
+                  throw new CatalogValidationError(
+                      'UNIT_NOT_ALLOWED_BY_SCHEMA',
+                      'Unidade não permitida pelo Padrão Dimensional da categoria.',
+                      { 
+                          hubCompanyId, 
+                          categoryId, 
+                          commercialUomCode, 
+                          schemaId,
+                          allowedUnits: schemaAllowed 
+                      }
+                  );
+              }
+          }
+      }
 
       if (effective.unitIds !== null && !effective.unitIds.includes(commercialUomCode)) {
         throw new CatalogValidationError(
@@ -180,5 +233,104 @@ export class CatalogValidationService {
       effectiveAllowedMaterialIds: effective.materialIds ?? [],
       effectiveAllowedUnitIds: effective.unitIds ?? [],
     };
+  }
+
+  /**
+   * Valida array de medições (Pricing/Stock/Logistics)
+   */
+  private async validateMeasurements(
+    hubCompanyId: string,
+    measurements: MeasurementItemDto[],
+  ) {
+    // 1. Cardinalidade de Roles
+    const pricing = measurements.filter((m) => m.role === 'PRICING');
+    if (pricing.length !== 1) {
+      throw new CatalogValidationError(
+        'MISSING_PRICING_ROLE',
+        'É obrigatório ter exatamente 1 definição de Venda (Pricing).',
+      );
+    }
+
+    const stock = measurements.filter((m) => m.role === 'STOCK');
+    if (stock.length > 1) {
+      throw new CatalogValidationError(
+        'DUPLICATE_ROLE',
+        'Só é permitido 1 definição de Estoque.',
+      );
+    }
+
+    // Logistics: valida unicidade de métrica
+    const logistics = measurements.filter((m) => m.role === 'LOGISTICS');
+    const logisticsKeys = new Set<string>();
+    for (const l of logistics) {
+      const key = `${l.role}-${l.metric}`;
+      if (logisticsKeys.has(key)) {
+        throw new CatalogValidationError(
+          'DUPLICATE_ROLE',
+          `Métrica duplicada para Logística: ${l.metric}`,
+        );
+      }
+      logisticsKeys.add(key);
+    }
+
+    // 2. Validação Individual
+    for (const m of measurements) {
+      // Schema
+      const schemaDetails = await this.repo.getDimensionSchemaDetails(
+        hubCompanyId,
+        m.schemaId,
+      );
+
+      if (!schemaDetails) {
+        throw new CatalogValidationError(
+          'SCHEMA_NOT_FOUND',
+          `Schema dimensional não encontrado ou inválido: ${m.schemaId}`,
+        );
+      }
+
+      if (schemaDetails.is_active === false) { // pode ser null (true)
+         // Opcional: permitir inativo se edicao legado?
+         // Por padrao, bloqueia novos usos
+         throw new CatalogValidationError(
+          'SCHEMA_NOT_FOUND',
+          `Schema dimensional inativo: ${schemaDetails.name}`,
+        );
+      }
+
+      // Allowed Units Check
+      const allowed = await this.repo.getSchemaAllowedUnits(hubCompanyId, m.schemaId);
+      if (allowed.length > 0 && !allowed.includes(m.uomCode)) {
+        throw new CatalogValidationError(
+          'UNIT_NOT_ALLOWED_BY_SCHEMA',
+          `Unidade ${m.uomCode} não permitida pelo schema ${schemaDetails.name}`,
+          { allowedUnits: allowed }
+        );
+      }
+
+      // Validação de Dimensões (Guarda 2)
+      const axisCount = schemaDetails.order_sequence.length;
+      
+      const checkDim = (val: number | null | undefined, axisName: string) => {
+          if (val === null || val === undefined) {
+              throw new CatalogValidationError(
+                  'INVALID_DIMENSIONS',
+                  `Dimensão ${axisName} é obrigatória para schema ${schemaDetails.name}`
+              );
+          }
+      };
+
+      if (axisCount >= 1) checkDim(m.dim1, '1');
+      if (axisCount >= 2) checkDim(m.dim2, '2');
+      if (axisCount >= 3) checkDim(m.dim3, '3');
+      
+      // Validação de dimensoes proibidas? (ex: schema 1 eixo envio dim_2 preenchido)
+      // Se mandar, ignoramos ou erro? Melhor erro para sanidade.
+      if (axisCount < 2 && m.dim2 != null) {
+          throw new CatalogValidationError('INVALID_DIMENSIONS', `Dimensão 2 não deve ser preenchida para schema ${schemaDetails.name}`);
+      }
+      if (axisCount < 3 && m.dim3 != null) {
+          throw new CatalogValidationError('INVALID_DIMENSIONS', `Dimensão 3 não deve ser preenchida para schema ${schemaDetails.name}`);
+      }
+    }
   }
 }

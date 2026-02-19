@@ -1,26 +1,22 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, Search, Loader2, Info } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { useToast } from "@/core/ui/hooks/useToast";
+import { 
+  Ruler, Scale, Box, Component, Settings2, 
+  Plus, Search, Trash2, Pencil 
+} from "lucide-react";
 
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/core/ui/hooks/useToast";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { 
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription 
-} from "@/core/ui/library/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/core/ui/library/select";
-import { Label } from "@/core/ui/library/label";
-import { Checkbox } from "@/core/ui/library/checkbox";
+import { Textarea } from "@/core/ui/library/textarea";
 import { Badge } from "@/core/ui/library/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import {
+  Card,
+  CardContent,
+} from "@/core/ui/library/card";
 import {
   Table,
   TableBody,
@@ -29,589 +25,651 @@ import {
   TableHeader,
   TableRow,
 } from "@/core/ui/library/table";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
-import { DimensionSchemaDesigner } from "./DimensionSchemaDesigner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/core/ui/library/dialog";
+import { Label } from "@/core/ui/library/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 
-// Types
-type Standard = {
-  id: string;
-  schema_type: string;
-  label: string;
-  value_main: number;
-  value_secondary?: number | null;
-  is_active: boolean;
-};
+import { ShapesManager, ShapesManagerHandle } from "./ShapesManager";
+import { DimensionSchemaDesigner, DimensionSchemaDesignerHandle } from "./DimensionSchemaDesigner";
+import { ModuleDataToolbar, ModuleDataTable, ModuleTableColumn } from "@/core/ui/Layout/module-ui";
+import { SegmentedControl } from "@/core/ui/library/segmented-control";
+
+// Column Definitions
+const UNIT_COLUMNS: ModuleTableColumn[] = [
+    { id: 'sort_order', label: 'Ordem', align: 'center', width: '80px', cellClassName: 'text-muted-foreground font-mono text-xs' },
+    { id: 'code', label: 'Código', width: '80px' },
+    { id: 'name', label: 'Nome', width: '150px' },
+    { id: 'label', label: 'Descrição' }, // Flex width
+    { id: 'comments', label: 'Observações', width: '200px' }, // Flex width
+    { id: 'actions', label: 'Ações', align: 'right', width: '100px' }
+];
+
+const STANDARD_COLUMNS: ModuleTableColumn[] = [
+    { id: 'label', label: 'Descrição' },
+    { id: 'schema_type', label: 'Regra (Schema)', width: '200px' },
+    { id: 'dimensions', label: 'Dimensões (mm)', width: '300px' }, // mm hint
+    { id: 'actions', label: 'Ações', align: 'right', width: '100px' }
+];
 
 export function DimensionStandardsManager() {
-  const { data: companyData } = useCompanyScope();
   const { toast } = useToast();
+  const { data: companyData } = useCompanyScope();
   const queryClient = useQueryClient();
-  
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingStandard, setEditingStandard] = useState<Standard | null>(null);
+  const [activeTab, setActiveTab] = useState("unidades");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [sortColumn, setSortColumn] = useState<string | null>('sort_order');
+
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const shapesRef = useRef<ShapesManagerHandle>(null);
+  const schemasRef = useRef<DimensionSchemaDesignerHandle>(null);
+  
+  // Reset pagination on tab change
+  useEffect(() => {
+      setPage(1);
+      setSearch("");
+  }, [activeTab]);
+  
+  // Dialog States
   const [isUnitDialogOpen, setIsUnitDialogOpen] = useState(false);
-  const [unitFormData, setUnitFormData] = useState({ code: "", label: "", sort_order: 0, id: "", dimension_schema_id: "" });
   const [editingUnit, setEditingUnit] = useState<any>(null);
+  
+  interface UnitForm {
+      code: string;
+      label: string;
+      name?: string;
+      comments?: string;
+      dimension_schema_id: string | null;
+      sort_order: number;
+      is_default: boolean;
+  }
 
-  // Form State
-  const [formData, setFormData] = useState({
-    label: "",
-    value_main: "",
-    value_secondary: "",
-    is_active: true
+  const [newUnit, setNewUnit] = useState<UnitForm>({ 
+      code: '', label: '', name: '', comments: '', dimension_schema_id: null, sort_order: 10,
+      is_default: false 
+  });
+  
+  // Selected Schema to filter standards
+  const [selectedSchema, setSelectedSchema] = useState<string>('all');
+
+  const [isStandardDialogOpen, setIsStandardDialogOpen] = useState(false);
+  const [newStandard, setNewStandard] = useState<any>({
+      schema_id: '',
+      dimensions: {},
+      label: ''
   });
 
-  const resetForm = () => {
-    setFormData({ label: "", value_main: "", value_secondary: "", is_active: true });
-    setEditingStandard(null);
-  };
-
-  const handleEdit = (standard: Standard) => {
-    setEditingStandard(standard);
-    setFormData({
-      label: standard.label,
-      value_main: standard.value_main.toString(),
-      value_secondary: standard.value_secondary?.toString() || "",
-      is_active: standard.is_active
-    });
-    // Ensure we are viewing the correct schema tab when editing
-    setSelectedSchema(standard.schema_type);
-    setIsDialogOpen(true);
-  };
-
-  const handleEditUnit = (unit: any) => {
-    setEditingUnit(unit);
-    setUnitFormData({ 
-        code: unit.code, 
-        label: unit.label, 
-        sort_order: unit.sort_order || 0,
-        id: unit.id,
-        dimension_schema_id: unit.dimension_schema_id || ""
-    });
-    setIsUnitDialogOpen(true);
-  };
-
-  const handleCreateUnit = () => {
-      setEditingUnit(null);
-      setUnitFormData({ code: "", label: "", sort_order: 0, id: "", dimension_schema_id: "" });
-      setIsUnitDialogOpen(true);
-  };
-
-  // Fetch Standards
-  const { data: standards = [], isLoading } = useQuery({
-    queryKey: ['dimension-standards', companyData.companyId],
-    queryFn: async () => {
-        if (!companyData.companyId) return [];
-        const { data, error } = await supabase
-            .from('catalog_dimension_standards')
-            .select('*')
-            .eq('hub_company_id', companyData.companyId)
-            .order('label');
-            
-        if (error) throw error;
-        return data as Standard[];
-    },
-    enabled: !!companyData.companyId,
-  });
-
-  // Fetch Units (Global)
-  const { data: units = [] } = useQuery({
-    queryKey: ['core-units'],
+  const { data: units = [], isLoading: isLoadingUnits } = useQuery({
+    queryKey: ['dimension-units'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from(TABLES.CORE_UNITS)
-        .select(`
-            *,
-            dimension_schema:dimension_schema_id (
-                id,
-                name
-            )
-        `)
-        .order('sort_order', { ascending: true })
-        .order('label', { ascending: true });
-
+        .from('vw_core_units')
+        .select('*')
+        .order('sort_order');
+      
       if (error) throw error;
-      return data;
+      return data || [];
     }
   });
 
-  // Fetch Schemas for Selection
-  const { data: availableSchemas = [] } = useQuery({
-    queryKey: ['dimension-schemas-all', companyData.companyId],
+  const { data: schemas = [] } = useQuery({
+    queryKey: ['dimension-schemas-full'],
     queryFn: async () => {
-      if (!companyData.companyId) return [];
-      const { data } = await supabase
-        .from('catalog_dimension_schemas')
-        .select('*')
-        .eq('hub_company_id', companyData.companyId)
-        .eq('is_active', true);
-      return data || [];
-    },
-    enabled: !!companyData.companyId
+        const { data, error } = await supabase
+            .from('mod_stock.catalog_dimension_schemas')
+            .select('*')
+            .order('name');
+        if (error) throw error;
+        return data || [];
+    }
   });
 
-  // Mutations
-  const createUnitMutation = useMutation({
-      mutationFn: async (data: typeof unitFormData) => {
-           const payload = {
-                code: data.code,
-                label: data.label,
-                sort_order: data.sort_order,
-                dimension_schema_id: data.dimension_schema_id || null
-           };
+  const { data: standards = [] } = useQuery({
+    queryKey: ['dimension-standards'],
+    queryFn: async () => {
+      // Fetch standards without join, we'll map schema name client-side
+      const { data, error } = await supabase
+        .from('mod_stock.catalog_dimension_standards')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      return data || [];
+    }
+  });
 
-           if (editingUnit) {
-               // Enable code updates. Assuming database handles FK cascades or no dependencies exist yet for this specific unit.
-               const { error } = await supabase
-                .from(TABLES.CORE_UNITS)
-                .update(payload)
-                .eq('code', editingUnit.code); // Use original code to identify the record
-               if (error) throw error;
+  const saveUnitMutation = useMutation({
+      mutationFn: async (data: any) => {
+          // Remove dimension_schema from data object to avoid sending it to DB
+          // Also remove 'id', 'created_at', 'updated_at' to avoid conflicts or immutable updates
+          const { dimension_schema, id, created_at, updated_at, ...payload } = data;
+          
+          // Try updating via the view (if updatable) or check if we need RPC
+          if (editingUnit) {
+              // Usando 'id' (que é alias de code) para garantir match com a PK da view
+              const { error } = await supabase.from('vw_core_units').update(payload).eq('id', editingUnit.code);
+              if (error) throw error;
           } else {
-              const { error } = await supabase
-                .from(TABLES.CORE_UNITS)
-                .insert([payload]);
+              const { error } = await supabase.from('vw_core_units').insert(payload);
               if (error) throw error;
           }
       },
       onSuccess: () => {
-          toast({ title: "Sucesso", description: editingUnit ? "Unidade atualizada." : "Unidade criada." });
+          queryClient.invalidateQueries({ queryKey: ['dimension-units'] });
           setIsUnitDialogOpen(false);
-          setUnitFormData({ code: "", label: "", sort_order: 0, id: "", dimension_schema_id: "" });
           setEditingUnit(null);
-          queryClient.invalidateQueries({ queryKey: ['core-units'] });
+          toast({ title: "Unidade salva com sucesso" });
       },
-      onError: (error) => {
-          toast({ variant: "destructive", title: "Erro", description: "Erro ao salvar unidade: " + error.message });
+      onError: (err: any) => {
+          toast({ title: "Erro ao salvar unidade", description: err.message, variant: "destructive" });
       }
   });
 
   const deleteUnitMutation = useMutation({
       mutationFn: async (code: string) => {
-          const { error } = await supabase
-            .from(TABLES.CORE_UNITS)
-            .delete()
-            .eq('code', code);
+          const { error } = await supabase.from('vw_core_units').delete().eq('id', code);
           if (error) throw error;
       },
       onSuccess: () => {
-          toast({ title: "Sucesso", description: "Unidade removida." });
-          queryClient.invalidateQueries({ queryKey: ['core-units'] });
-      },
-      onError: (error) => {
-        toast({ variant: "destructive", title: "Erro", description: "Erro ao remover (pode estar em uso): " + error.message });
+        queryClient.invalidateQueries({ queryKey: ['dimension-units'] });
+        toast({ title: "Unidade removida!" });
       }
   });
 
-  const saveMutation = useMutation({
-    mutationFn: async (values: any) => {
-        const payload = {
-            ...values,
-            hub_company_id: companyData.companyId,
-            schema_type: selectedSchema
-        };
-
-        if (editingStandard) {
-            const { error } = await supabase
-                .from('catalog_dimension_standards')
-                .update(payload)
-                .eq('id', editingStandard.id);
-            if (error) throw error;
-        } else {
-            const { error } = await supabase
-                .from('catalog_dimension_standards')
-                .insert(payload);
-            if (error) throw error;
-        }
-    },
-    onSuccess: () => {
-        toast({ title: "Sucesso", description: "Padrão salvo com sucesso." });
-        queryClient.invalidateQueries({ queryKey: ['dimension-standards'] });
-        setIsDialogOpen(false);
-        resetForm();
-    },
-    onError: (error) => {
-        toast({ title: "Erro", description: "Falha ao salvar padrão.", variant: "destructive" });
-        console.error(error);
-    }
+  const createStandardMutation = useMutation({
+      mutationFn: async (data: any) => {
+          const { error } = await supabase.from('mod_stock.catalog_dimension_standards').insert({
+              schema_type: data.schema_id, // Map schema_id to schema_type
+              dimensions: data.dimensions,
+              label: data.label,
+              hub_company_id: companyData.companyId
+          });
+          if (error) throw error;
+      },
+      onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ['dimension-standards'] });
+          setIsStandardDialogOpen(false);
+          toast({ title: "Padrão criado com sucesso" });
+      }
   });
 
-  const deleteMutation = useMutation({
+  const deleteStandardMutation = useMutation({
     mutationFn: async (id: string) => {
-        const { error } = await supabase
-            .from('catalog_dimension_standards')
-            .delete()
-            .eq('id', id);
+        const { error } = await supabase.from('mod_stock.catalog_dimension_standards').delete().eq('id', id);
         if (error) throw error;
     },
     onSuccess: () => {
-        toast({ title: "Sucesso", description: "Padrão removido." });
         queryClient.invalidateQueries({ queryKey: ['dimension-standards'] });
+        toast({ title: "Padrão removido" });
     }
   });
 
-  const { data: dynamicSchemas = [] } = useQuery({
-    queryKey: ['dimension-schemas', companyData.companyId],
-    queryFn: async () => {
-      if (!companyData.companyId) return [];
-      const { data } = await supabase
-        .from('catalog_dimension_schemas')
-        .select('*')
-        .eq('hub_company_id', companyData.companyId)
-        .eq('is_active', true);
-      return data || [];
-    },
-    enabled: !!companyData.companyId
-  });
+  const handleCreateUnit = () => {
+      setEditingUnit(null);
+      setNewUnit({
+          code: '', label: '', name: '', comments: '', dimension_schema_id: null, sort_order: 10,
+          is_default: false
+      });
+      setIsUnitDialogOpen(true);
+  };
 
-  const [selectedSchema, setSelectedSchema] = useState<string>("");
+  const handleEditUnit = (unit: any) => {
+      setEditingUnit(unit);
+      setNewUnit({ ...unit });
+      setIsUnitDialogOpen(true);
+  };
 
-  // Update initial selected schema when data arrives
-  useMemo(() => {
-    if (!selectedSchema && dynamicSchemas.length > 0) {
-      setSelectedSchema(dynamicSchemas[0].id);
+  const handleCreateStandard = () => {
+      setNewStandard({ schema_id: '', dimensions: {}, label: '' });
+      setIsStandardDialogOpen(true);
+  };
+  
+  const filteredUnits = useMemo(() => {
+    const lower = search.toLowerCase();
+    let result = (units || []).map((u: any) => ({ ...u, id: u.id || u.code })).filter((u: any) => 
+        !search || 
+        u.label?.toLowerCase().includes(lower) || 
+        u.code?.toLowerCase().includes(lower)
+    );
+    
+    // Sort
+    if (sortColumn) {
+        result.sort((a: any, b: any) => {
+            const valA = a[sortColumn];
+            const valB = b[sortColumn];
+            if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+            if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+            return 0;
+        });
     }
-  }, [dynamicSchemas]);
+    
+    return result;
+  }, [units, search, sortColumn, sortDirection]);
 
-  const currentSchema = dynamicSchemas.find(s => s.id === selectedSchema);
+  // Pagination Slice
+  const paginatedUnits = useMemo(() => {
+      if (pageSize === -1) return filteredUnits;
+      const start = (page - 1) * pageSize;
+      return filteredUnits.slice(start, start + pageSize);
+  }, [filteredUnits, page, pageSize]);
 
-  const filteredData = useMemo(() => {
-    return standards.filter(item => {
-        const matchesSearch = item.label.toLowerCase().includes(search.toLowerCase());
-        const matchesSchema = item.schema_type === selectedSchema;
+  const renderUnitCell = (colId: string, unit: any) => {
+      switch (colId) {
+          case 'sort_order':
+              return unit.sort_order;
+          case 'code':
+              return <Badge variant="secondary" className="font-mono rounded-md">{unit.code}</Badge>;
+          case 'name':
+              return <span className="font-bold text-xs uppercase">{unit.name}</span>;
+          case 'label':
+              return <span className="text-muted-foreground text-xs">{unit.label}</span>;
+          case 'comments':
+              return <span className="text-muted-foreground/70 text-xs italic truncate block max-w-[200px]">{unit.comments}</span>;
+          case 'actions':
+              return (
+                <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); handleEditUnit(unit); }}>
+                        <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                    </Button>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-7 w-7 hover:text-destructive"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if(confirm('Tem certeza que deseja excluir esta unidade?')) deleteUnitMutation.mutate(unit.code);
+                        }}
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                </div>
+              );
+          default:
+              return null;
+      }
+  };
+
+  const filteredStandards = useMemo(() => {
+    let result = standards.filter((std: any) => {
+        const matchesSearch = !search || std.label?.toLowerCase().includes(search.toLowerCase());
+        const matchesSchema = selectedSchema === 'all' || std.schema_type === selectedSchema;
         return matchesSearch && matchesSchema;
     });
-  }, [standards, search, selectedSchema]);
 
-  // ... (rest of the component logic)
+    if (sortColumn && activeTab === 'bitolas') {
+        result.sort((a: any, b: any) => {
+            const valA = a[sortColumn] || '';
+            const valB = b[sortColumn] || '';
+             if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+            if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+            return 0;
+        });
+    }
+    return result;
+  }, [standards, search, selectedSchema, sortColumn, sortDirection, activeTab]);
+
+  const paginatedStandards = useMemo(() => {
+      if (pageSize === -1) return filteredStandards;
+      const start = (page - 1) * pageSize;
+      return filteredStandards.slice(start, start + pageSize);
+  }, [filteredStandards, page, pageSize]);
+
+  const renderStandardCell = (colId: string, std: any) => {
+      switch (colId) {
+          case 'label':
+              return <span className="font-bold">{std.label}</span>;
+          case 'schema_type':
+              return (
+                <Badge variant="outline" className="text-[10px] bg-primary/5 border-primary/10 text-primary">
+                    {schemas.find((s: any) => s.id === std.schema_type)?.name || 'Geral'}
+                </Badge>
+              );
+          case 'dimensions':
+              return (
+                  <div className="flex gap-2 flex-wrap">
+                      {Object.entries(std.dimensions || {}).map(([k, v]: any) => (
+                        <div key={k} className="flex items-center text-xs bg-muted/50 px-1.5 py-0.5 rounded border border-border/50">
+                            <span className="uppercase font-bold text-muted-foreground mr-1">{k}:</span>
+                            <span className="font-mono">{v}</span>
+                        </div>
+                    ))}
+                  </div>
+              );
+          case 'actions':
+              return (
+                  <div className="flex justify-end gap-1">
+                       <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 hover:text-destructive"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if(confirm('Tem certeza?')) deleteStandardMutation.mutate(std.id);
+                            }}
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                  </div>
+              );
+          default:
+              return null;
+      }
+  };
 
   return (
-    <div className="space-y-6 p-6 max-w-5xl mx-auto">
-        <Tabs defaultValue="unidades" className="w-full">
-            <div className="flex justify-between items-center mb-6">
-                <TabsList className="bg-muted/50 p-1">
-                    <TabsTrigger value="unidades" className="data-[state=active]:bg-background">Unidades de Medida</TabsTrigger>
-                    <TabsTrigger value="bitolas" className="data-[state=active]:bg-background">Bitolas & Padrões</TabsTrigger>
-                    <TabsTrigger value="regras" className="data-[state=active]:bg-background">Regras de Exibição (CxAxL)</TabsTrigger>
-                </TabsList>
-            </div>
+    <div className="flex flex-col h-full bg-background">
+        <ModuleDataToolbar
+            title="Gestão de Dimensões v2"
 
-            <TabsContent value="unidades" className="mt-0 space-y-6 animation-fade-in">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <div className="space-y-1">
-                            <CardTitle>Unidades de Medida</CardTitle>
-                            <CardDescription>
-                                Unidades globais disponíveis para cadastro de materiais e produtos.
-                            </CardDescription>
-                        </div>
-                        <Button onClick={handleCreateUnit}>
-                            <Plus className="mr-2 h-4 w-4" /> Nova Unidade
+            icon={Ruler}
+            search={
+                <Input
+                    placeholder={
+                        activeTab === 'unidades' ? "Buscar unidades..." :
+                        activeTab === 'shapes' ? "Buscar formas..." :
+                        activeTab === 'regras' ? "Buscar regras..." : "Buscar padrões..."
+                    }
+                    className="pl-8 h-8 text-xs w-64"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+            }
+            leftContent={
+                <div className="ml-4">
+                    <SegmentedControl
+                        value={activeTab}
+                        onChange={setActiveTab}
+                        options={[
+                            { value: 'unidades', label: 'Unidades', icon: Scale },
+                            { value: 'shapes', label: 'Formas', icon: Box },
+                            { value: 'regras', label: 'Regras', icon: Component },
+                            { value: 'bitolas', label: 'Padrões', icon: Settings2 },
+                        ]}
+                    />
+                </div>
+            }
+            actions={
+                <div className="flex items-center gap-4">
+
+                    {activeTab === 'unidades' && (
+                        <Button size="sm" onClick={handleCreateUnit} className="h-8 gap-2 uppercase font-bold text-[10px] tracking-wider">
+                            <Plus className="h-3.5 w-3.5" /> Nova Unidade
                         </Button>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead className="w-[80px]">Ordem</TableHead>
-                                    <TableHead className="w-[100px]">Sigla</TableHead>
-                                    <TableHead>Descrição</TableHead>
-                                    <TableHead>Regra de Input (Schema)</TableHead>
-                                    <TableHead className="text-right">Ações</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {units.map((unit: any) => (
-                                    <TableRow key={unit.code}>
-                                        <TableCell>
-                                            <span className="text-muted-foreground font-mono text-xs">{unit.sort_order}</span>
-                                        </TableCell>
-                                        <TableCell className="font-medium">
-                                            <Badge variant="secondary" className="font-mono">{unit.code}</Badge>
-                                        </TableCell>
-                                        <TableCell>{unit.label}</TableCell>
-                                        <TableCell>
-                                            {unit.dimension_schema ? (
-                                                <Badge variant="outline" className="bg-indigo-500/10 text-indigo-600 border-indigo-200">
-                                                    {unit.dimension_schema.name}
-                                                </Badge>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground/50 italic">Padrão (Sem campos extras)</span>
-                                            )}
-                                        </TableCell>
-                                         <TableCell className="text-right">
-                                            <div className="flex justify-end gap-1">
-                                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditUnit(unit)}>
-                                                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                                                </Button>
-                                                <Button 
-                                                    variant="ghost" 
-                                                    size="icon" 
-                                                    className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
-                                                    onClick={() => {
-                                                        if(confirm('Tem certeza que deseja excluir esta unidade?')) deleteUnitMutation.mutate(unit.code);
-                                                    }}
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                                {units.length === 0 && (
-                                    <TableRow>
-                                        <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                                            Nenhuma unidade cadastrada.
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
-            </TabsContent>
-
-            <TabsContent value="regras" className="mt-0 animation-fade-in">
-                <DimensionSchemaDesigner />
-            </TabsContent>
-
-            <TabsContent value="bitolas" className="mt-0 space-y-6 animation-fade-in">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div>
-                        <h2 className="text-2xl font-bold tracking-tight">Bitolas & Medidas Fixas</h2>
-                        <p className="text-muted-foreground">Cadastre valores padrão para facilitar a seleção no cadastro.</p>
-                    </div>
+                    )}
                     
-                    <div className="flex items-center gap-2">
-                         <Select value={selectedSchema} onValueChange={setSelectedSchema}>
-                            <SelectTrigger className="w-[200px] h-9">
-                                <SelectValue placeholder="Selecione o Tipo" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {dynamicSchemas.map(opt => (
-                                    <SelectItem key={opt.id} value={opt.id}>{opt.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                         </Select>
 
-                         <Button size="sm" onClick={() => { resetForm(); setIsDialogOpen(true); }} className="h-9">
-                            <Plus className="mr-2 h-4 w-4" /> Novo Padrão
-                         </Button>
+                    {activeTab === 'shapes' && (
+                        <Button size="sm" onClick={() => shapesRef.current?.handleCreate()} className="h-8 gap-2 uppercase font-bold text-[10px] tracking-wider">
+                            <Plus className="h-3.5 w-3.5" /> Nova Forma
+                        </Button>
+                    )}
+
+                    {activeTab === 'regras' && (
+                        <Button size="sm" onClick={() => schemasRef.current?.handleCreate()} className="h-8 gap-2 uppercase font-bold text-[10px] tracking-wider">
+                            <Plus className="h-3.5 w-3.5" /> Nova Regra
+                        </Button>
+                    )}
+
+                    {activeTab === 'bitolas' && (
+                        <>
+                            <div className="flex items-center gap-2 mr-2 border-r pr-2 h-6">
+                                <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider hidden sm:inline-block">Regra:</span>
+                                <Select value={selectedSchema} onValueChange={setSelectedSchema}>
+                                    <SelectTrigger className="w-[140px] h-7 text-[10px] font-medium bg-background">
+                                        <SelectValue placeholder="Todas" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Todas</SelectItem>
+                                        {schemas.map((s: any) => (
+                                            <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            
+                            <Button size="sm" variant="ghost" onClick={() => setActiveTab('regras')} className="h-8 w-8 p-0" title="Gerenciar Regras">
+                                <Settings2 className="h-4 w-4 text-muted-foreground" />
+                            </Button>
+
+                            <Button size="sm" onClick={handleCreateStandard} className="h-8 gap-2 uppercase font-bold text-[10px] tracking-wider">
+                                <Plus className="h-3.5 w-3.5" /> Novo Padrão
+                            </Button>
+                        </>
+                    )}
+                </div>
+            }
+        />
+
+        <div className="flex-1 overflow-hidden relative flex flex-col">
+            
+            {/* TAB: UNIDADES */}
+            {activeTab === 'unidades' && (
+                <div className="flex-1 overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-2">
+                     <ModuleDataTable
+                        data={paginatedUnits}
+                        columns={UNIT_COLUMNS}
+                        renderCell={renderUnitCell}
+                        isLoading={isLoadingUnits}
+                        
+                        // Pagination
+                        page={page}
+                        pageSize={pageSize}
+                        totalCount={filteredUnits.length}
+                        onPageChange={setPage}
+                        onPageSizeChange={setPageSize}
+                        
+                        // Sorting
+                        sortColumn={sortColumn}
+                        sortDirection={sortDirection}
+                        onSort={(col) => {
+                            if (sortColumn === col) {
+                                setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                            } else {
+                                setSortColumn(col);
+                                setSortDirection('asc');
+                            }
+                        }}
+                     />
+                </div>
+            )}
+
+            {/* TAB: SHAPES */}
+            {activeTab === 'shapes' && (
+                <div className="flex-1 overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-2">
+                    <ShapesManager ref={shapesRef} search={search} />
+                </div>
+            )}
+
+            {/* TAB: REGRAS */}
+            {activeTab === 'regras' && (
+                <div className="flex-1 overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-2">
+                    <DimensionSchemaDesigner ref={schemasRef} onManageShapes={() => setActiveTab('shapes')} search={search} />
+                </div>
+            )}
+
+            {/* TAB: PADRÕES */}
+            {activeTab === 'bitolas' && (
+                <div className="flex-1 overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-2">
+
+
+                    <div className="flex-1 overflow-hidden flex flex-col">
+                        <ModuleDataTable
+                            data={paginatedStandards}
+                            columns={STANDARD_COLUMNS}
+                            renderCell={renderStandardCell}
+                            isLoading={false} // Standards loaded from cache mostly
+
+                            // Pagination
+                            page={page}
+                            pageSize={pageSize}
+                            totalCount={filteredStandards.length}
+                            onPageChange={setPage}
+                            onPageSizeChange={setPageSize}
+                            
+                            // Sorting
+                            sortColumn={sortColumn}
+                            sortDirection={sortDirection}
+                            onSort={(col) => {
+                                if (sortColumn === col) {
+                                    setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+                                } else {
+                                    setSortColumn(col);
+                                    setSortDirection('asc');
+                                }
+                            }}
+                        />
                     </div>
                 </div>
+            )}
+        </div>
 
-                <Card className="border-border/40">
-                    <CardHeader className="pb-3 border-b bg-muted/5">
-                        <div className="flex justify-between items-center">
-                            <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                                {currentSchema?.name || 'Selecione uma regra'}
-                            </CardTitle>
-                            <div className="relative w-64">
-                                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                                <Input 
-                                    placeholder="Buscar bitola..." 
-                                    className="pl-8 h-8 text-xs bg-background"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        {isLoading ? (
-                            <div className="flex justify-center p-12"><Loader2 className="animate-spin text-primary" /></div>
-                        ) : filteredData.length === 0 ? (
-                            <div className="text-center py-16 text-muted-foreground bg-muted/5">
-                                <Info className="h-10 w-10 mx-auto opacity-20 mb-3" />
-                                <p>Nenhum padrão cadastrado para este tipo.</p>
-                            </div>
-                        ) : (
-                            <Table>
-                                <TableHeader className="bg-muted/30">
-                                    <TableRow>
-                                        <TableHead className="text-[10px] font-bold uppercase">Rótulo (Display)</TableHead>
-                                        <TableHead className="text-[10px] font-bold uppercase">Valor Principal (mm)</TableHead>
-                                        {selectedSchema === 'pipes' && <TableHead className="text-[10px] font-bold uppercase">Unidade Nominal</TableHead>}
-                                        <TableHead className="w-[100px] text-[10px] font-bold uppercase">Status</TableHead>
-                                        <TableHead className="text-right text-[10px] font-bold uppercase">Ações</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {filteredData.map((item) => (
-                                        <TableRow key={item.id} className="hover:bg-muted/20">
-                                            <TableCell className="font-bold text-sm tracking-tight">{item.label}</TableCell>
-                                            <TableCell className="font-mono text-xs">{item.value_main} mm</TableCell>
-                                            {selectedSchema === 'pipes' && (
-                                                <TableCell>
-                                                    <Badge variant="outline" className="bg-muted/50 text-[10px] uppercase font-bold py-0 h-5">
-                                                        {item.label.includes('"') ? 'Polegada' : 'Milímetro'}
-                                                    </Badge>
-                                                </TableCell>
-                                            )}
-                                            <TableCell>
-                                                {item.is_active ? (
-                                                    <Badge className="bg-green-500/10 text-green-600 hover:bg-green-500/20 border-green-500/20 text-[9px] font-bold uppercase py-0 h-5">Ativo</Badge>
-                                                ) : (
-                                                    <Badge variant="secondary" className="text-[9px] font-bold uppercase py-0 h-5">Inativo</Badge>
-                                                )}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <div className="flex justify-end gap-1">
-                                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEdit(item)}>
-                                                        <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                                                    </Button>
-                                                    <Button 
-                                                        variant="ghost" 
-                                                        size="icon" 
-                                                        className="h-7 w-7 hover:bg-destructive/10 hover:text-destructive"
-                                                        onClick={() => {
-                                                            if(confirm('Tem certeza?')) deleteMutation.mutate(item.id);
-                                                        }}
-                                                    >
-                                                        <Trash2 className="h-3.5 w-3.5" />
-                                                    </Button>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
-        </Tabs>
-
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        {/* DIALOGS */}
+        <Dialog open={isUnitDialogOpen} onOpenChange={setIsUnitDialogOpen}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{editingStandard ? 'Editar Padrão' : 'Novo Padrão'}</DialogTitle>
+                    <DialogTitle>{editingUnit ? 'Editar Unidade' : 'Nova Unidade'}</DialogTitle>
                     <DialogDescription>
-                        Defina as medidas padrão para o tipo {currentSchema?.name}.
+                        Esta unidade ficará disponível globalmente para produtos.
                     </DialogDescription>
                 </DialogHeader>
-
                 <div className="space-y-4 py-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label>Rótulo Display</Label>
+                            <Label>Código (Ex: M3, SC)</Label>
                             <Input 
-                                placeholder={selectedSchema === 'pipes' ? 'ex: 3/4"' : 'ex: 200x200'}
-                                value={formData.label}
-                                onChange={e => setFormData({...formData, label: e.target.value})}
+                                value={newUnit.code} 
+                                onChange={e => setNewUnit({...newUnit, code: e.target.value.toUpperCase()})}
+                                disabled={!!editingUnit}
+                                maxLength={6}
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label>
-                                {currentSchema?.name.includes('TUBOS') ? 'Diâmetro (mm)' : 'Valor Principal (mm)'}
-                            </Label>
+                            <Label>Ordem Visual</Label>
                             <Input 
                                 type="number"
-                                placeholder="ex: 25.4"
-                                value={formData.value_main}
-                                onChange={e => setFormData({...formData, value_main: e.target.value})}
+                                value={newUnit.sort_order} 
+                                onChange={e => setNewUnit({...newUnit, sort_order: parseInt(e.target.value)})}
                             />
                         </div>
                     </div>
-
-                    <div className="flex items-center space-x-2 pt-2">
-                        <Checkbox 
-                            id="active" 
-                            checked={formData.is_active}
-                            onCheckedChange={(c) => setFormData({...formData, is_active: c as boolean})}
+                    <div className="space-y-2">
+                        <Label>Nome</Label>
+                        <Input 
+                            value={newUnit.name || ''} 
+                            onChange={e => setNewUnit({...newUnit, name: e.target.value})}
+                            placeholder="Ex: Metro Cúbico"
                         />
-                        <Label htmlFor="active">Habilitado para seleção</Label>
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Descrição</Label>
+                        <Input 
+                            value={newUnit.label} 
+                            onChange={e => setNewUnit({...newUnit, label: e.target.value})}
+                            placeholder="Ex: Unidade para volume de madeira"
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Observações</Label>
+                        <Textarea 
+                            value={newUnit.comments || ''} 
+                            onChange={e => setNewUnit({...newUnit, comments: e.target.value})}
+                            className="h-20 text-xs resize-none"
+                            placeholder="Notas internas..."
+                        />
                     </div>
                 </div>
-
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
-                    <Button 
-                        onClick={() => {
-                            if (!formData.label || !formData.value_main) return toast({ title: "Preencha os campos obrigatórios" });
-                            saveMutation.mutate({
-                                label: formData.label,
-                                value_main: Number(formData.value_main),
-                                value_secondary: formData.value_secondary ? Number(formData.value_secondary) : null,
-                                is_active: formData.is_active
-                            });
-                        }}
-                        disabled={saveMutation.isPending}
-                    >
-                        {saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Salvar"}
-                    </Button>
+                    <Button variant="outline" onClick={() => setIsUnitDialogOpen(false)}>Cancelar</Button>
+                    <Button onClick={() => saveUnitMutation.mutate(newUnit)}>Salvar</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-      <Dialog open={isUnitDialogOpen} onOpenChange={setIsUnitDialogOpen}>
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>{editingUnit ? 'Editar Unidade' : 'Nova Unidade de Medida'}</DialogTitle>
-                <DialogDescription>
-                    Cadastre ou edite uma unidade global.
-                </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-                <div className="grid grid-cols-4 gap-4">
-                    <div className="col-span-3 space-y-2">
-                        <Label>Sigla (Código)</Label>
-                        <Input 
-                            placeholder="Ex: kg" 
-                            value={unitFormData.code}
-                            onChange={(e) => setUnitFormData(prev => ({ ...prev, code: e.target.value }))}
-                            maxLength={5}
-                        />
+
+         <Dialog open={isStandardDialogOpen} onOpenChange={setIsStandardDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Novo Padrão</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                     <div className="space-y-2">
+                        <Label>Regra (Schema)</Label>
+                        <Select 
+                            value={newStandard.schema_id} 
+                            onValueChange={(v) => setNewStandard({...newStandard, schema_id: v})}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="Selecione a Regra..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {schemas.map((s: any) => (
+                                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
-                     <div className="col-span-1 space-y-2">
-                        <Label>Ordem</Label>
-                        <Input 
-                            type="number"
-                            placeholder="0" 
-                            value={unitFormData.sort_order}
-                            onChange={(e) => setUnitFormData(prev => ({ ...prev, sort_order: Number(e.target.value) }))}
-                        />
+                    <div className="space-y-2">
+                         <Label>Nome do Padrão</Label>
+                         <Input 
+                            value={newStandard.label}
+                            onChange={(e) => setNewStandard({...newStandard, label: e.target.value})}
+                            placeholder="Ex: Tábua Padrão 3m"
+                         />
                     </div>
+                    {newStandard.schema_id ? (() => {
+                        const s = schemas.find((schema: any) => schema.id === newStandard.schema_id);
+                        if (!s) return null;
+                        return (
+                            <div className="grid grid-cols-3 gap-3 pt-2 animate-in fade-in slide-in-from-top-2">
+                                <div className="space-y-1.5">
+                                    <Label className="text-[10px] uppercase text-muted-foreground font-bold">{s.label_width || 'Largura'}</Label>
+                                    <Input 
+                                        value={newStandard.dimensions?.width || ''}
+                                        onChange={e => setNewStandard({...newStandard, dimensions: {...newStandard.dimensions, width: e.target.value}})}
+                                        className="h-8 text-sm"
+                                        placeholder="0"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label className="text-[10px] uppercase text-muted-foreground font-bold">{s.label_height || 'Altura'}</Label>
+                                    <Input 
+                                        value={newStandard.dimensions?.height || ''}
+                                        onChange={e => setNewStandard({...newStandard, dimensions: {...newStandard.dimensions, height: e.target.value}})}
+                                        className="h-8 text-sm"
+                                        placeholder="0"
+
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label className="text-[10px] uppercase text-muted-foreground font-bold">{s.label_length || 'Comprimento'}</Label>
+                                    <Input 
+                                        value={newStandard.dimensions?.length || ''}
+                                        onChange={e => setNewStandard({...newStandard, dimensions: {...newStandard.dimensions, length: e.target.value}})}
+                                        className="h-8 text-sm"
+                                        placeholder="0"
+                                    />
+                                </div>
+                            </div>
+                        );
+                    })() : (
+                        <div className="p-4 bg-muted/20 rounded-md text-center text-sm text-muted-foreground animate-pulse border border-dashed">
+                            Selecione uma regra acima para configurar as dimensões.
+                        </div>
+                    )}
                 </div>
-                <div className="space-y-2">
-                    <Label>Descrição</Label>
-                    <Input 
-                        placeholder="Ex: Quilograma" 
-                        value={unitFormData.label}
-                        onChange={(e) => setUnitFormData(prev => ({ ...prev, label: e.target.value }))}
-                    />
-                </div>
-                 <div className="space-y-2">
-                    <Label>Regra de Input (Schema)</Label>
-                     <Select 
-                        value={unitFormData.dimension_schema_id || "none"} 
-                        onValueChange={(val) => setUnitFormData(prev => ({ ...prev, dimension_schema_id: val === "none" ? "" : val }))}
-                    >
-                        <SelectTrigger>
-                            <SelectValue placeholder="Sem campos extras (Padrão)" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="none">Sem campos extras (Padrão)</SelectItem>
-                            {availableSchemas.map((schema: any) => (
-                                <SelectItem key={schema.id} value={schema.id}>
-                                    {schema.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <p className="text-[10px] text-muted-foreground">Isso define quais campos aparecerão no cadastro do produto.</p>
-                </div>
-            </div>
-            <DialogFooter>
-                <Button variant="outline" onClick={() => setIsUnitDialogOpen(false)}>Cancelar</Button>
-                <Button onClick={() => createUnitMutation.mutate(unitFormData)} disabled={createUnitMutation.isPending || !unitFormData.code || !unitFormData.label}>
-                    {createUnitMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {editingUnit ? 'Salvar Alterações' : 'Criar Unidade'}
-                </Button>
-            </DialogFooter>
-        </DialogContent>
-      </Dialog>
+                <DialogFooter>
+                    <Button onClick={() => createStandardMutation.mutate(newStandard)}>Salvar</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
   );
 }

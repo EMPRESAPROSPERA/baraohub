@@ -40,8 +40,9 @@ import {
   AlertDialogTitle,
 } from "@/core/ui/library/alert-dialog";
 import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
-import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
+import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction, ModuleDataToolbar } from "@/core/ui/Layout/module-ui";
 import { cn } from "@/core/ui/utils";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 // Comprehensive list of icons for materials
 // Enhanced Icon Library - Safe & Category Organized
@@ -81,7 +82,9 @@ interface Material {
   icon?: string;
 }
 
-export const MaterialsManager = ({ companyId, enableDofFeatures = true }: MaterialsManagerProps) => {
+export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures = true }: MaterialsManagerProps) => {
+  const { data: companyScope } = useCompanyScope();
+  const companyId = propCompanyId || companyScope?.companyId || '';
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -208,7 +211,7 @@ export const MaterialsManager = ({ companyId, enableDofFeatures = true }: Materi
 
   const updateMutation = useMutation({
     mutationFn: async (data: typeof formData & { id: string }) => {
-      const { error } = await supabase
+      const { data: dataResp, error } = await supabase
         .from(TABLES.STOCK_MATERIALS)
         .update({
           name: data.name,
@@ -218,9 +221,11 @@ export const MaterialsManager = ({ companyId, enableDofFeatures = true }: Materi
           default_unit: data.default_unit,
           icon: data.icon
         })
-        .eq('id', data.id);
+        .match({ id: data.id, hub_company_id: companyId })
+        .select('id');
 
       if (error) throw error;
+      if (!dataResp || dataResp.length === 0) throw new Error("Material não encontrado ou sem permissão.");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stock-materials', companyId] });
@@ -235,12 +240,14 @@ export const MaterialsManager = ({ companyId, enableDofFeatures = true }: Materi
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
+      const { data: dataResp, error } = await supabase
         .from(TABLES.STOCK_MATERIALS)
         .delete()
-        .eq('id', id);
+        .match({ id: id, hub_company_id: companyId })
+        .select('id');
 
       if (error) throw error;
+      if (!dataResp || dataResp.length === 0) throw new Error("Material não encontrado ou sem permissão.");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stock-materials', companyId] });
@@ -354,30 +361,33 @@ export const MaterialsManager = ({ companyId, enableDofFeatures = true }: Materi
   return (
     <div className="flex flex-col h-full bg-background">
       {/* Header / Toolbar */}
-      <div className="p-4 border-b flex items-center justify-between bg-card/30">
-        <div className="relative max-w-sm w-full">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input 
-                placeholder="Buscar materiais..." 
-                className="pl-9 h-9 bg-background/80"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-            />
-        </div>
-        <Button onClick={() => {
-            setFormData({
-                name: "",
-                description: "",
-                is_base_material: false,
-                requires_dof: false,
-                default_unit: "",
-                icon: ""
-            });
-            setIsCreateDialogOpen(true);
-        }} className="h-9 gap-2">
-            <Plus className="h-4 w-4" /> Novo Material
-        </Button>
-      </div>
+      <ModuleDataToolbar
+        title="Gestão de Materiais"
+        icon={Layers}
+        search={
+          <Input 
+            placeholder="Buscar materiais..." 
+            className="pl-8 h-8 text-xs w-64"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        }
+        actions={
+          <Button onClick={() => {
+              setFormData({
+                  name: "",
+                  description: "",
+                  is_base_material: false,
+                  requires_dof: false,
+                  default_unit: "",
+                  icon: ""
+              });
+              setIsCreateDialogOpen(true);
+          }} className="h-9 gap-2">
+              <Plus className="h-4 w-4" /> Novo Material
+          </Button>
+        }
+      />
 
       {/* Content */}
       <div className="flex-1 overflow-hidden p-4">
@@ -610,7 +620,9 @@ export const MaterialsManager = ({ companyId, enableDofFeatures = true }: Materi
                     </div>
 
                     <div className="space-y-2 w-[140px]">
-                        <Label>Unidade</Label>
+                        <div className="flex items-center gap-2">
+                            <Label>Unidade de Estoque (Base)</Label>
+                        </div>
                         <Select
                             value={formData.default_unit || ''}
                             onValueChange={(val) => setFormData(prev => ({ ...prev, default_unit: val }))}

@@ -1,0 +1,39 @@
+﻿node.exe : 
+No C:\Program 
+Files\nodejs\npx.ps1:29 
+caractere:3
++   & $NODE_EXE 
+$NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~
+    + CategoryInfo         
+     : NotSpecified: (:St  
+  ring) [], RemoteExcept   
+ ion
+    + FullyQualifiedErrorI 
+   d : NativeCommandError
+ 
+[1m[31mError: 
+[39m[22m[31m[1mPrisma 
+schema 
+validation[22m[39m - 
+(validate wasm)
+Error code: P1012
+[31m[1m[1;91merror[0m: 
+[1mThe model "units" 
+cannot be defined because 
+a model with that name 
+already exists.[0m
+  [1;94m-->[0m  
+[4mschema.prisma:5896[0m
+[1;94m   | [0m
+[1;94m5895 | [0m
+[1;94m5896 | [0mmodel 
+[1;91munits[0m {
+[1;94m   | [0m
+
+Validation Error Count: 
+1[22m[39m
+[Context: validate]
+
+Prisma CLI Version : 5.22.0

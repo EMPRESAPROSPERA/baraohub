@@ -10,7 +10,7 @@ export function ModuleListContent({ children, className, ...props }: ModuleListC
   return (
     <div 
       className={cn(
-        "flex-1 min-h-0 flex flex-col border border-border/40 border-t-0 rounded-b-lg overflow-hidden bg-background", 
+        "flex-1 min-h-0 flex flex-col border border-border/40 border-t-0 rounded-br-lg overflow-hidden bg-background", 
         className
       )} 
       {...props}

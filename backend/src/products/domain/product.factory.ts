@@ -31,7 +31,7 @@ export class ProductFactory {
       case ProductType.UNITARY:
         return new UnitaryProduct({
             ...data,
-            uom: data.uom_code || data.uom || 'UN',
+            uom: data.commercialUomCode || data.uom_code || data.uom || 'UN',
             tags: data.tags,
             materials: data.materials,
             categories: data.categories

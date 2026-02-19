@@ -17,12 +17,12 @@ import {
   ModuleTabList, 
   ModuleTabTrigger, 
   ModuleDataToolbar,
-  ModuleTableProvider
+  ModuleTableProvider,
+  ModuleSidebar
 } from "@/core/ui/Layout/module-ui";
 import { useDebounce } from "@/core/hooks/useDebounce";
 
 import { ProductWizard } from "../components/ProductWizard/ProductWizard";
-import { ProductHostForm } from "../components/form/ProductHostForm";
 import { GenericProductWizard } from "../../../comum/components/ProductWizard/GenericProductWizard"; 
 import { useProductMutation } from "../../../comum/hooks/useProductMutation"; 
 import { registerCatalogModule } from "../registerCatalogModule"; 
@@ -61,7 +61,6 @@ const Catalogo = () => {
   const [isCollapsed, setIsCollapsed] = useState(false); // Sidebar collapse state
 
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
-  const [useBetaForm, setUseBetaForm] = useState(false); 
   const [isProductViewOpen, setIsProductViewOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [viewingProduct, setViewingProduct] = useState<any>(null);
@@ -181,7 +180,13 @@ const Catalogo = () => {
 
   const saveMutation = useProductMutation(
     effectiveCompanyId, 
-    () => setIsProductFormOpen(false), 
+    { onClose: () => setIsProductFormOpen(false) }, 
+    editingProduct?.id
+  );
+
+  const draftMutation = useProductMutation(
+    effectiveCompanyId, 
+    { showToast: false }, // Silent save for drafts moving between steps
     editingProduct?.id
   );
 
@@ -339,17 +344,11 @@ const Catalogo = () => {
             <div className="flex-1 flex min-h-0 relative overflow-hidden bg-background/50">
                 
                 {/* --- SIDEBAR --- */}
-                <aside 
-                    className={cn(
-                        "border-r border-border/40 bg-muted/10 flex flex-col transition-all duration-300 ease-in-out relative group/sidebar",
-                        isCollapsed ? "w-[70px]" : "w-64"
-                    )}
-                >
-                    {/* Primary Action Area */}
-                    <div className={cn(
-                        "p-4 border-b border-border/40 transition-all duration-300",
-                        isCollapsed ? "flex justify-center" : "px-4 py-6"
-                    )}>
+                <ModuleSidebar
+                    isCollapsed={isCollapsed}
+                    onCollapseChange={setIsCollapsed}
+                    activeId={activeSection}
+                    headerContent={
                         <Button
                             onClick={() => {
                                 setEditingProduct(null);
@@ -366,95 +365,19 @@ const Catalogo = () => {
                             <Plus className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-3.5 w-3.5")} />
                             {!isCollapsed && <span>Novo Produto</span>}
                         </Button>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto py-6 px-3 flex flex-col gap-6 scrollbar-thin scrollbar-thumb-primary/10 hover:scrollbar-thumb-primary/30">
-                        {sidebarGroups.map((group) => (
-                            group.items.length > 0 && (
-                            <div key={group.title} className="flex flex-col gap-2">
-                                <h4 className={cn(
-                                    "text-[10px] font-bold text-muted-foreground/70 uppercase tracking-wider flex items-center h-6 transition-all duration-300",
-                                    isCollapsed ? "justify-center px-0" : "justify-between px-3"
-                                )}>
-                                    {isCollapsed ? (
-                                        <span className="w-4 h-0.5 bg-muted-foreground/20 rounded-full" />
-                                    ) : (
-                                        <>
-                                            {group.title}
-                                            {group.items.some(i => i.restricted) && <Lock className="h-2.5 w-2.5 text-amber-500/50" />}
-                                        </>
-                                    )}
-                                </h4>
-                                <div className="flex flex-col gap-1">
-                                {group.items.map((item) => {
-                                    const isActive = activeSection === item.id;
-                                    const Icon = item.icon;
-                                    // @ts-ignore
-                                    const isRestricted = item.restricted;
-
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            onClick={() => navigate(item.path)}
-                                            title={isCollapsed ? item.label : undefined}
-                                            className={cn(
-                                                "flex items-center gap-3 py-2 text-sm font-medium rounded-xl transition-all duration-200 group relative outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
-                                                isCollapsed ? "justify-center px-2" : "px-3",
-                                                isActive 
-                                                    ? "bg-primary/10 text-primary shadow-sm" 
-                                                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                                                isRestricted && !isCollapsed && "pr-8"
-                                            )}
-                                        >
-                                            <Icon className={cn(
-                                                "shrink-0 transition-all duration-200", 
-                                                isActive ? "text-primary fill-primary/20" : "text-muted-foreground/70",
-                                                isCollapsed ? "h-5 w-5" : "h-4 w-4"
-                                            )} />
-                                            
-                                            {!isCollapsed && (
-                                                <span className="truncate">{item.label}</span>
-                                            )}
-
-                                            {isRestricted && (
-                                                <Lock className={cn(
-                                                    "absolute transition-all duration-200",
-                                                    isCollapsed ? "h-2 w-2 top-1 right-1 text-amber-500" : "h-3 w-3 right-3 opacity-50 text-muted-foreground",
-                                                    isActive && !isCollapsed && "text-primary"
-                                                )} />
-                                            )}
-                                            
-                                            {isActive && (
-                                                <div className={cn(
-                                                    "absolute left-0 bg-primary rounded-r-full transition-all duration-300",
-                                                    isCollapsed ? "h-8 w-1 -left-3" : "h-6 w-1 -left-[1px]"
-                                                )} />
-                                            )}
-                                        </button>
-                                    )
-                                })}
-                                </div>
-                            </div>
-                            )
-                        ))}
-                    </div>
-
-                    {/* Toggle Button */}
-                    <div className="p-3 border-t border-border/40 bg-background/30 backdrop-blur-sm">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setIsCollapsed(!isCollapsed)}
-                            className={cn(
-                                "w-full flex items-center gap-2 text-muted-foreground hover:text-foreground transition-all duration-300",
-                                isCollapsed ? "justify-center px-0 h-9 rounded-xl" : "justify-start px-3"
-                            )}
-                        >
-                            {isCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-                            {!isCollapsed && <span className="text-xs uppercase font-bold tracking-wider">Recolher Menu</span>}
-                        </Button>
-                    </div>
-                </aside>
+                    }
+                    groups={sidebarGroups.map(group => ({
+                        title: group.title,
+                        items: group.items.map(item => ({
+                            id: item.id,
+                            label: item.label,
+                            icon: item.icon,
+                            // @ts-ignore
+                            restricted: item.restricted,
+                            onClick: () => navigate(item.path)
+                        }))
+                    }))}
+                />
 
                 {/* --- MAIN CONTENT AREA --- */}
                 <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
@@ -497,17 +420,7 @@ const Catalogo = () => {
                             }}
                             actions={
                                 <div className="flex items-center gap-2">
-                                     <div className="flex items-center space-x-2 mr-2 bg-muted/50 p-1 rounded-md">
-                                        <span className="text-[10px] font-medium text-muted-foreground uppercase px-2">Beta Form:</span>
-                                        <Button 
-                                            variant={useBetaForm ? "default" : "ghost"}
-                                            size="sm"
-                                            className="h-6 text-[10px] px-2"
-                                            onClick={() => setUseBetaForm(!useBetaForm)}
-                                        >
-                                            {useBetaForm ? "ON" : "OFF"}
-                                        </Button>
-                                    </div>
+                                     {/* Actions container (Cleaned up beta toggle) */}
                                 </div>
                             }
                         />
@@ -561,13 +474,13 @@ const Catalogo = () => {
                         )}
 
                         {activeSection === 'materiais' && (
-                            <div className="flex-1 overflow-y-auto p-6 animate-in fade-in slide-in-from-bottom-2">
+                            <div className="flex-1 h-full overflow-hidden animate-in fade-in slide-in-from-bottom-2">
                                 <MaterialsManager companyId={effectiveCompanyId || ''} enableDofFeatures={isMadereira} />
                             </div>
                         )}
 
                         {activeSection === 'especies' && (
-                            <div className="flex-1 overflow-y-auto p-6 animate-in fade-in slide-in-from-bottom-2">
+                            <div className="flex-1 h-full overflow-hidden animate-in fade-in slide-in-from-bottom-2">
                                 <MadeirasManager />
                             </div>
                         )}
@@ -585,7 +498,7 @@ const Catalogo = () => {
                         )}
                         
                         {activeSection === 'padroes' && isRealSuperAdmin && (
-                            <div className="flex-1 overflow-y-auto p-6 animate-in fade-in slide-in-from-bottom-2">
+                            <div className="flex-1 h-full overflow-hidden p-0 animate-in fade-in zoom-in-95 duration-200 flex flex-col">
                                 <DimensionStandardsManager />
                             </div>
                         )}
@@ -607,26 +520,17 @@ const Catalogo = () => {
             </div>
         </Tabs>
 
-        {useBetaForm ? (
-             <ProductHostForm 
-                isOpen={isProductFormOpen}
-                onClose={() => setIsProductFormOpen(false)}
-                editingProduct={editingProduct}
-                currentCompanyId={effectiveCompanyId}
-                currentCompanyCode={companyData.companyCode}
-            />
-        ) : (
-            <GenericProductWizard 
-                isOpen={isProductFormOpen}
-                onClose={() => setIsProductFormOpen(false)}
-                bundle={madereiraBundle}
-                initialData={editingProduct}
-                isLoading={saveMutation.isPending}
-                onSubmit={(data) => {
-                    saveMutation.mutate(data);
-                }}
-            />
-        )}
+        <GenericProductWizard 
+            isOpen={isProductFormOpen}
+            onClose={() => setIsProductFormOpen(false)}
+            bundle={madereiraBundle}
+            initialData={editingProduct}
+            isLoading={saveMutation.isPending}
+            onSubmit={(data) => {
+                saveMutation.mutate(data);
+            }}
+            onSaveDraft={(data) => draftMutation.mutateAsync(data)}
+        />
 
         <ProductViewDialog
           isOpen={isProductViewOpen}

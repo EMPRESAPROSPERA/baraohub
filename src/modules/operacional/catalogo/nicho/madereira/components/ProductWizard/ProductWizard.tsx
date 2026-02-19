@@ -38,7 +38,7 @@ export function ProductWizard({ isOpen, onClose, editingProduct, currentCompanyI
     cost_price: "",
     material: "",
     madeira_id: "",
-    unit_of_measure: "un",
+    commercialUomCode: "un",
     height: "",
     width: "",
     length: "",
@@ -51,7 +51,8 @@ export function ProductWizard({ isOpen, onClose, editingProduct, currentCompanyI
     dof_required: false,
     inventory_type: "UNITARY",
     tags: [] as string[],
-    categoryPath: [] as string[]
+    categoryPath: [] as string[],
+    uomSource: 'unset' as 'unset' | 'category' | 'material' | 'manual'
   };
 
   const [productData, setProductData] = useState<any>(initialFormData);
@@ -70,7 +71,8 @@ export function ProductWizard({ isOpen, onClose, editingProduct, currentCompanyI
         inventory_type: editingProduct.inventory_type || (editingProduct.is_wood ? "DIMENSIONAL" : "UNITARY"),
         categoryId: editingProduct.category_id || "", // Ensure ID is mapped
         categoryPath: [], // Ideally reconstruct path here if possible, or Step1 will handle via API if needed
-        tags: editingProduct.tags || []
+        tags: editingProduct.tags || [],
+        commercialUomCode: editingProduct.uom_code || editingProduct.unit_of_measure || "un" // Fallback to unit_of_measure if exists, else 'un'
        });
     } else if (isOpen) {
         // Reset for new product
@@ -130,8 +132,16 @@ export function ProductWizard({ isOpen, onClose, editingProduct, currentCompanyI
           width: data.width ? parseFloat(data.width) : null,
           height: data.height ? parseFloat(data.height) : null,
           sellPrice: data.sale_price ? parseFloat(data.sale_price) : 0,
-          costPrice: data.cost_price ? parseFloat(data.cost_price) : 0
+          costPrice: data.cost_price ? parseFloat(data.cost_price) : 0,
+          commercialUomCode: data.commercialUomCode // Send correct field
       };
+
+      // Remove legacy fields from payload to avoid ambiguity
+      delete prepareData.unit_of_measure;
+      delete prepareData.category_id; // already handled above? No, stockRepository might expect categoryId or category_id depending on interface. Keeping both usually safe if repo handles it, but let's stick to cleaning up if we knew the repo interface perfectly. 
+      // StockRepo uses ...data, so best to be clean.
+      // But wait, line 127 sets category_id. So we are good on category.
+      // Let's ensure unit_of_measure is gone.
 
       return await stockRepository.upsertProduct(currentCompanyId, prepareData, editingProduct?.id);
     },

@@ -71,7 +71,7 @@ export function SegmentedControl({
             onClick={() => onChange(option.value)}
             data-state={isActive ? "active" : "inactive"}
             className={cn(
-              "relative flex items-center justify-center h-6 w-9 p-0 rounded-md transition-colors duration-200 z-10",
+              "relative flex items-center justify-center min-w-[36px] px-3 py-1 rounded-md transition-colors duration-200 z-10",
               isActive 
                 ? "text-primary scale-[1.05]" 
                 : "text-muted-foreground/60 hover:text-muted-foreground hover:bg-transparent"
@@ -81,15 +81,15 @@ export function SegmentedControl({
             {Icon && (
               <Icon 
                 className={cn(
-                  "h-3.5 w-3.5 transition-all",
-                  isActive ? "stroke-[2.5px]" : "stroke-[2px]"
+                  "h-3.5 w-3.5 transition-all flex-shrink-0",
+                  isActive ? "stroke-[2.5px]" : "stroke-[2px]",
+                  option.label && "mr-1.5"
                 )} 
               />
             )}
             {option.label && (
               <span className={cn(
-                "text-[10px] font-bold uppercase tracking-tight flex items-center justify-center",
-                Icon && "ml-1.5"
+                "text-[10px] font-bold uppercase tracking-tight flex items-center justify-center whitespace-nowrap"
               )}>
                 {option.label}
               </span>

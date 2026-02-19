@@ -14,7 +14,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
-import { Pencil, Trash2, Plus, RefreshCw, Package, List, ChevronRight, ChevronDown, FolderOpen, ArrowRightLeft, GripVertical } from "lucide-react";
+import { Pencil, Trash2, Plus, RefreshCw, Package, List, ChevronRight, ChevronDown, FolderOpen, ArrowRightLeft, GripVertical, Info, Ruler, Scale } from "lucide-react";
 import { Card } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import {
@@ -41,9 +41,11 @@ import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar"
 import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 
-import { Check, X, ChevronsUpDown } from "lucide-react";
+import { Check, X, ChevronsUpDown, Settings, ShieldAlert, LayoutGrid } from "lucide-react";
 import { MaterialIcon } from "./utils/MaterialIcons";
+import { CategoryForm } from "./CategoryForm";
 
 interface CategoryManagerProps {
   isOpen?: boolean;
@@ -60,6 +62,7 @@ interface Category {
   description?: string;
   parent_id?: string | null;
   hub_company_id: string;
+  default_uom_code?: string;
   children?: Category[]; 
 }
 
@@ -74,6 +77,7 @@ interface DimensionSchema {
   label_height: string;
   label_length: string;
   order_sequence: string[];
+  allowed_units?: { uom_code: string }[];
 }
 
 export const CategoryManager = ({ isOpen = false, onClose, categories: categoriesProp, companyId, asTab = false }: CategoryManagerProps) => {
@@ -143,7 +147,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (!companyId) return [];
       const { data, error } = await supabase
         .from('catalog_dimension_schemas')
-        .select('*')
+        .select('*, allowed_units:catalog_dimension_schema_allowed_units(uom_code)')
         .eq('hub_company_id', companyId)
         .eq('is_active', true);
       
@@ -193,7 +197,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (!companyId) return [];
       const { data, error } = await supabase
         .from(TABLES.CATEGORY_ALLOWED_MATERIALS)
-        .select('*');
+        .select('*')
+        .eq('hub_company_id', companyId);
       
       if (error) throw error;
       return data || [];
@@ -208,7 +213,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       if (!companyId) return [];
       const { data, error } = await supabase
         .from(TABLES.CATEGORY_ALLOWED_UNITS)
-        .select('*');
+        .select('*')
+        .eq('hub_company_id', companyId);
       if (error) throw error;
       return data || [];
     },
@@ -351,7 +357,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
           hub_company_id: companyId,
           parent_id: data.parentId === "null" ? null : data.parentId,
           dimension_schema: data.dimensionSchema,
-          default_unit: data.defaultUnit
+          default_uom_code: data.defaultUnit
         }])
         .select()
         .single();
@@ -361,6 +367,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       // 2. Insert Allowed Materials
       if (data.allowedMaterials && data.allowedMaterials.length > 0) {
           const relations = data.allowedMaterials.map(mid => ({
+              hub_company_id: companyId,
               category_id: newCat.id,
               material_id: mid
           }));
@@ -373,8 +380,9 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       // 3. Insert Allowed Units
       if (data.allowedUnits && data.allowedUnits.length > 0) {
           const unitRelations = data.allowedUnits.map(code => ({
+              hub_company_id: companyId,
               category_id: newCat.id,
-              unit_code: code
+              uom_code: code
           }));
           const { error: unitError } = await supabase
               .from(TABLES.CATEGORY_ALLOWED_UNITS)
@@ -391,7 +399,11 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       setIsCreateDialogOpen(false);
     },
     onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      if (error.message?.includes("idx_categories_slug_unique_per_company")) {
+        toast({ title: "Erro de Duplicidade", description: "Já existe uma categoria com este nome/slug nesta empresa.", variant: "destructive" });
+      } else {
+        toast({ title: "Erro", description: error.message, variant: "destructive" });
+      }
     }
   });
 
@@ -405,7 +417,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
           description: data.description,
           parent_id: data.parentId === "null" ? null : data.parentId,
           dimension_schema: data.dimensionSchema,
-          default_unit: data.defaultUnit
+          default_uom_code: data.defaultUnit
         })
         .eq('id', data.id);
 
@@ -416,12 +428,13 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       const { error: delError } = await supabase
           .from(TABLES.CATEGORY_ALLOWED_MATERIALS)
           .delete()
-          .eq('category_id', data.id);
+          .match({ category_id: data.id, hub_company_id: companyId });
       if (delError) throw delError;
 
       // 2.2 Insert new
       if (data.allowedMaterials && data.allowedMaterials.length > 0) {
           const relations = data.allowedMaterials.map(mid => ({
+              hub_company_id: companyId,
               category_id: data.id,
               material_id: mid
           }));
@@ -435,13 +448,14 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       const { error: delUnitError } = await supabase
           .from(TABLES.CATEGORY_ALLOWED_UNITS)
           .delete()
-          .eq('category_id', data.id);
+          .match({ category_id: data.id, hub_company_id: companyId });
       if (delUnitError) throw delUnitError;
 
       if (data.allowedUnits && data.allowedUnits.length > 0) {
           const unitRelations = data.allowedUnits.map(code => ({
+              hub_company_id: companyId,
               category_id: data.id,
-              unit_code: code
+              uom_code: code
           }));
           const { error: unitRelError } = await supabase
               .from(TABLES.CATEGORY_ALLOWED_UNITS)
@@ -460,7 +474,11 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       setIsEditDialogOpen(false);
     },
     onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      if (error.message?.includes("idx_categories_slug_unique_per_company")) {
+        toast({ title: "Erro de Duplicidade", description: "Já existe uma categoria com este nome/slug nesta empresa.", variant: "destructive" });
+      } else {
+        toast({ title: "Erro", description: error.message, variant: "destructive" });
+      }
     }
   });
 
@@ -490,7 +508,11 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       setIsDeleteDialogOpen(false);
     },
     onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      if (error.message?.includes("idx_categories_slug_unique_per_company")) {
+        toast({ title: "Erro de Duplicidade", description: "Já existe uma categoria com este nome/slug nesta empresa.", variant: "destructive" });
+      } else {
+        toast({ title: "Erro", description: error.message, variant: "destructive" });
+      }
     }
   });
 
@@ -512,7 +534,11 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       setIsMoveDialogOpen(false);
     },
     onError: (error: any) => {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+      if (error.message?.includes("idx_categories_slug_unique_per_company")) {
+        toast({ title: "Erro de Duplicidade", description: "Já existe uma categoria com este nome/slug nesta empresa.", variant: "destructive" });
+      } else {
+        toast({ title: "Erro", description: error.message, variant: "destructive" });
+      }
     }
   });
 
@@ -557,13 +583,13 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       description: category.description || "",
       parentId: category.parent_id || "null",
       dimensionSchema: (category.dimension_schema || "general") as any,
-      defaultUnit: (category as any).default_unit || "",
+      defaultUnit: category.default_uom_code || "",
       allowedMaterials: categoryAllowedMaterials
             .filter((r: any) => r.category_id === category.id)
             .map((r: any) => r.material_id),
       allowedUnits: categoryAllowedUnits
             .filter((r: any) => r.category_id === category.id)
-            .map((r: any) => r.unit_code)
+            .map((r: any) => r.uom_code)
     });
     setIsEditDialogOpen(true);
   };
@@ -592,414 +618,80 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   };
 
   // -- Render Helpers --
-  const UnitSelect = () => (
-    <div className="space-y-2">
-        <Label>Unidade Padrão da Categoria (Opcional)</Label>
-        <Select
-            value={formData.defaultUnit}
-            onValueChange={(val) => setFormData(prev => ({ ...prev, defaultUnit: val }))}
-        >
-            <SelectTrigger>
-                <SelectValue placeholder="Selecione (Sobrescreve Material)" />
-            </SelectTrigger>
-            <SelectContent>
-                <SelectItem value="">-- Padrão do Material --</SelectItem>
-                {units
-                  .filter((u: any) => formData.allowedUnits.length === 0 || formData.allowedUnits.includes(u.code))
-                  .map((u: any) => (
-                    <SelectItem key={u.code} value={u.code}>
-                        {u.code} - {u.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-        <p className="text-[10px] text-muted-foreground">
-            Se definido, todos os produtos desta categoria usarão esta unidade (Ex: Pisos em m²), ignorando a unidade do material.
-        </p>
-    </div>
-  );
-  const DimensionSchemaSelect = () => {
-    const parent = categoriesFromQuery.find(c => c.id === formData.parentId);
-    const parentSchemaId = (parent as any)?.dimension_schema;
-    const parentSchema = dynamicSchemas.find(s => s.id === parentSchemaId || s.name?.toLowerCase() === parentSchemaId?.toLowerCase());
-    
-    return (
-      <div className="space-y-2">
-        <Label className="flex items-center justify-between">
-          Padrão de Dimensões
-          {parentSchemaId && parentSchemaId !== 'general' && (
-            <Badge variant="secondary" className="text-[9px] h-4 px-1.5 bg-primary/5 text-primary border-primary/10">
-              Herdando: {parentSchema?.name || parentSchemaId}
-            </Badge>
-          )}
-        </Label>
-        <Select 
-           value={formData.dimensionSchema} 
-           onValueChange={(val: any) => setFormData(prev => ({ ...prev, dimensionSchema: val }))}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {dynamicSchemas.length === 0 ? (
-              <SelectItem value="general">Geral (C x L x A)</SelectItem>
-            ) : (
-              dynamicSchemas.map(schema => (
-                  <SelectItem key={schema.id} value={schema.id}>
-                    {schema.name} ({schema.order_sequence.map(s => {
-                      if (s === 'width') return schema.label_width?.[0] || 'W';
-                      if (s === 'height') return schema.label_height?.[0] || 'H';
-                      if (s === 'length') return schema.label_length?.[0] || 'L';
-                      return '';
-                    }).join('x')})
-                  </SelectItem>
-              ))
-            )}
-          </SelectContent>
-        </Select>
-        <p className="text-[10px] text-muted-foreground">
-          {formData.dimensionSchema === 'general' && parentSchemaId && parentSchemaId !== 'general' 
-            ? `Se mantiver "Geral", esta categoria herdará o padrão "${parentSchema?.name || parentSchemaId}" do pai.`
-            : "Define como as dimensões serão exibidas e cadastradas para itens desta categoria."
-          }
-        </p>
-      </div>
-    );
-  };
-
-  const ParentSelect = () => (
-     <div className="space-y-2">
-        <Label>Categoria Pai (Opcional)</Label>
-        <Select 
-           value={formData.parentId} 
-           onValueChange={(val) => setFormData(prev => ({ ...prev, parentId: val }))}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Selecione..." />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="null">-- Nenhuma (Raiz) --</SelectItem>
-            {availableParents.map(cat => (
-               <SelectItem key={cat.id} value={cat.id}>
-                 <span style={{ paddingLeft: `${(cat.level || 0) * 12}px` }}>
-                    {cat.level > 0 && <span className="text-muted-foreground mr-1">└</span>}
-                    {cat.name}
-                 </span>
-               </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-     </div>
-  );
-
-
-
-  const CategoryAllowedMaterialsSelect = () => {
-    // 1. Determine Parent Restrictions
-    const parentId = formData.parentId;
-    const parentAllowedIds = useMemo(() => {
-        if (!parentId || parentId === "null") return []; // No parent = No restriction
-        
-        // Find parent's allowed materials
-        const relations = categoryAllowedMaterials.filter((r: any) => r.category_id === parentId);
-        if (relations.length === 0) return []; // Parent allows ALL
-        
-        return relations.map((r: any) => r.material_id);
-    }, [parentId, categoryAllowedMaterials]);
-
-    // 2. Filter Available Materials
-    const availableMaterialsForSelection = useMemo(() => {
-        if (parentAllowedIds.length === 0) return materials; // All allowed
-        return materials.filter(m => parentAllowedIds.includes(m.id));
-    }, [materials, parentAllowedIds]);
-
-    const isInheriting = parentAllowedIds.length > 0;
-
-    return (
-        <div className="space-y-2 col-span-2">
-            <Label className="flex items-center justify-between">
-                Materiais Permitidos
-                {isInheriting && (
-                    <Badge variant="secondary" className="text-[9px] h-4 px-1.5 bg-amber-50 text-amber-600 border-amber-200">
-                      Restrito pela Categoria Pai
-                    </Badge>
-                )}
-            </Label>
-            
-            <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-background min-h-[42px] items-center">
-                {formData.allowedMaterials.length === 0 ? (
-                    <span className="text-xs text-muted-foreground italic">
-                        {isInheriting ? "Nenhum material selecionado (Nada permitido)" : "Todos os materiais permitidos (Padrão)"}
-                    </span>
-                ) : (
-                    formData.allowedMaterials.map(mid => {
-                        const mat = materials.find(m => m.id === mid);
-                        return (
-                            <Badge key={mid} variant="secondary" className="h-6 text-xs pl-2 pr-1 gap-1 flex items-center">
-                                <MaterialIcon type={mat?.material_type} className="h-3 w-3 text-muted-foreground mr-1" />
-                                {mat?.name || mid}
-                                <X 
-                                    className="h-3 w-3 cursor-pointer hover:text-destructive ml-1" 
-                                    onClick={() => setFormData(prev => ({
-                                        ...prev,
-                                        allowedMaterials: prev.allowedMaterials.filter(id => id !== mid)
-                                    }))} 
-                                />
-                            </Badge>
-                        );
-
-                    })
-                )}
-
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <Button variant="ghost" size="sm" className="h-6 px-2 text-xs border border-dashed">
-                            <Plus className="h-3 w-3 mr-1" /> Adicionar
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[200px] p-0" align="start">
-                        <Command>
-                            <CommandInput placeholder="Buscar material..." className="h-8" />
-                            <CommandList>
-                                <CommandEmpty>Nenhum material encontrado.</CommandEmpty>
-                                <CommandGroup>
-                                    {availableMaterialsForSelection.map(mat => {
-                                        const isSelected = formData.allowedMaterials.includes(mat.id);
-                                        return (
-                                            <CommandItem
-                                                key={mat.id}
-                                                value={mat.name}
-                                                onSelect={() => {
-                                                    if (!isSelected) {
-                                                        setFormData(prev => ({
-                                                            ...prev,
-                                                            allowedMaterials: [...prev.allowedMaterials, mat.id]
-                                                        }));
-                                                    }
-                                                }}
-                                            >
-                                                <div className="flex items-center justify-between w-full">
-                                                    <div className="flex items-center gap-2">
-                                                        <MaterialIcon type={mat.material_type} className="h-4 w-4 text-muted-foreground" />
-                                                        <span>{mat.name}</span>
-                                                    </div>
-                                                    {isSelected && <Check className="h-3 w-3" />}
-                                                </div>
-                                            </CommandItem>
-                                        );
-                                    })}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-            </div>
-            <p className="text-[10px] text-muted-foreground">
-                Se vazio, permite todos. Se preenchido, produtos e subcategorias só poderão usar estes materiais.
-            </p>
-        </div>
-    );
-  };
-
-
-  const CategoryAllowedUnitsSelect = () => {
-    // 1. Determine Parent Restrictions
-    const parentId = formData.parentId;
-    const parentAllowedCodes = useMemo(() => {
-        if (!parentId || parentId === "null") return [];
-        const relations = categoryAllowedUnits.filter((r: any) => r.category_id === parentId);
-        if (relations.length === 0) return [];
-        return relations.map((r: any) => r.unit_code);
-    }, [parentId, categoryAllowedUnits]);
-
-    // 2. Filter Available Units
-    const availableUnitsForSelection = useMemo(() => {
-        if (parentAllowedCodes.length === 0) return units;
-        return units.filter((u:any) => parentAllowedCodes.includes(u.code));
-    }, [units, parentAllowedCodes]);
-
-    const isInheriting = parentAllowedCodes.length > 0;
-
-    return (
-        <div className="space-y-2 col-span-2">
-            <Label className="flex items-center justify-between">
-                Unidades Permitidas
-                {isInheriting && (
-                    <Badge variant="secondary" className="text-[9px] h-4 px-1.5 bg-amber-50 text-amber-600 border-amber-200">
-                      Restrito pela Categoria Pai
-                    </Badge>
-                )}
-            </Label>
-            
-            <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-background min-h-[42px] items-center">
-                {formData.allowedUnits.length === 0 ? (
-                    <span className="text-xs text-muted-foreground italic">
-                        {isInheriting ? "Nenhuma unidade selecionada (Nada permitido)" : "Todas as unidades permitidas (Padrão)"}
-                    </span>
-                ) : (
-                    formData.allowedUnits.map(code => {
-                        return (
-                            <Badge key={code} variant="secondary" className="h-6 text-xs pl-2 pr-1 gap-1">
-                                {code}
-                                <X 
-                                    className="h-3 w-3 cursor-pointer hover:text-destructive" 
-                                    onClick={() => setFormData(prev => ({
-                                        ...prev,
-                                        allowedUnits: prev.allowedUnits.filter(c => c !== code)
-                                    }))} 
-                                />
-                            </Badge>
-                        );
-                    })
-                )}
-
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <Button variant="ghost" size="sm" className="h-6 px-2 text-xs border border-dashed">
-                            <Plus className="h-3 w-3 mr-1" /> Adicionar
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[200px] p-0" align="start">
-                        <Command>
-                            <CommandInput placeholder="Buscar unidade..." className="h-8" />
-                            <CommandList>
-                                <CommandEmpty>Nenhuma unidade encontrada.</CommandEmpty>
-                                <CommandGroup>
-                                    {availableUnitsForSelection.map((u:any) => {
-                                        const isSelected = formData.allowedUnits.includes(u.code);
-                                        return (
-                                            <CommandItem
-                                                key={u.code}
-                                                value={u.code + ' ' + u.label}
-                                                onSelect={() => {
-                                                    if (!isSelected) {
-                                                        setFormData(prev => ({
-                                                            ...prev,
-                                                            allowedUnits: [...prev.allowedUnits, u.code]
-                                                        }));
-                                                    }
-                                                }}
-                                            >
-                                                <div className="flex items-center justify-between w-full">
-                                                    <span>{u.code} - {u.label}</span>
-                                                    {isSelected && <Check className="h-3 w-3" />}
-                                                </div>
-                                            </CommandItem>
-                                        );
-                                    })}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-            </div>
-            <p className="text-[10px] text-muted-foreground">
-                Se vazio, permite todas.
-            </p>
-        </div>
-    );
-  };
+  // Sub-components moved to CategoryForm.tsx
 
   const CreateCategoryDialog = (
     <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Nova Categoria</DialogTitle>
-          <DialogDescription>Crie uma categoria ou subcategoria.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            <div className="p-2 bg-primary/10 rounded-md">
+                <Plus className="h-5 w-5 text-primary" />
+            </div>
+            Nova Categoria
+          </DialogTitle>
+          <DialogDescription>
+            Organize seu catálogo criando departamentos e subcategorias.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleCreateSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>Nome *</Label>
-            <Input
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value.toUpperCase() }))}
-              placeholder="Ex: Madeiras, Tábuas"
-              required
-              autoFocus
-            />
-          </div>
-          <div className="space-y-1.5">
-             <Label className="text-xs text-muted-foreground font-medium">Slug (Gerado Automaticamente)</Label>
-             <Input 
-                value={formData.name ? formData.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : ''}
-                readOnly 
-                disabled
-                className="bg-muted/50 font-mono text-xs h-8"
-             />
-          </div>
-          <ParentSelect />
-          <div className="grid grid-cols-2 gap-4">
-            <DimensionSchemaSelect />
-            <UnitSelect />
-            <CategoryAllowedMaterialsSelect />
-            <CategoryAllowedUnitsSelect />
-          </div>
-          <div className="space-y-2">
-            <Label>Descrição</Label>
-            <Textarea
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              rows={3}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Criando...' : 'Criar Categoria'}
-            </Button>
-          </div>
-        </form>
+
+        <CategoryForm 
+            mode="create"
+            categories={categoriesFromQuery}
+            materials={materials}
+            units={units}
+            dynamicSchemas={dynamicSchemas}
+            categoryAllowedMaterials={categoryAllowedMaterials}
+            categoryAllowedUnits={categoryAllowedUnits}
+            isLoading={createMutation.isPending}
+            onCancel={() => setIsCreateDialogOpen(false)}
+            onSubmit={(data) => createMutation.mutate(data)}
+        />
       </DialogContent>
     </Dialog>
   );
 
   const EditCategoryDialog = (
     <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Editar Categoria</DialogTitle>
-          <DialogDescription>Edite as informações da categoria.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            <div className="p-2 bg-primary/10 rounded-md">
+                <Pencil className="h-5 w-5 text-primary" />
+            </div>
+            Editar Categoria
+          </DialogTitle>
+          <DialogDescription>
+            Atualize as informações e regras desta categoria.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleEditSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>Nome *</Label>
-            <Input
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value.toUpperCase() }))}
-              required
-              autoFocus
-            />
-          </div>
-          <div className="space-y-1.5">
-             <Label className="text-xs text-muted-foreground font-medium">Slug (Gerado Automaticamente)</Label>
-             <Input 
-                value={formData.name ? formData.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : ''}
-                readOnly 
-                disabled
-                className="bg-muted/50 font-mono text-xs h-8"
-             />
-          </div>
-          <ParentSelect />
-          <div className="grid grid-cols-2 gap-4">
-             <DimensionSchemaSelect />
-             <CategoryAllowedMaterialsSelect />
-             <CategoryAllowedUnitsSelect />
-          </div>
-          <div className="space-y-2">
-            <Label>Descrição</Label>
-            <Textarea
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              rows={3}
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-4">
-             <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancelar</Button>
-             <Button type="submit" disabled={updateMutation.isPending}>
-               {updateMutation.isPending ? 'Salvando...' : 'Salvar'}
-             </Button>
-          </div>
-        </form>
+        
+        <CategoryForm 
+            mode="edit"
+            initialData={{
+                id: editingCategory?.id,
+                name: formData.name,
+                description: formData.description,
+                parentId: formData.parentId,
+                dimensionSchema: formData.dimensionSchema,
+                defaultUnit: formData.defaultUnit,
+                allowedMaterials: formData.allowedMaterials,
+                allowedUnits: formData.allowedUnits
+            }}
+            categories={categoriesFromQuery}
+            materials={materials}
+            units={units}
+            dynamicSchemas={dynamicSchemas}
+            categoryAllowedMaterials={categoryAllowedMaterials}
+            categoryAllowedUnits={categoryAllowedUnits}
+            isLoading={updateMutation.isPending}
+            onCancel={() => setIsEditDialogOpen(false)}
+            onSubmit={(data) => {
+                if(editingCategory) {
+                    updateMutation.mutate({ ...data, id: editingCategory.id });
+                }
+            }}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -1235,7 +927,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
              actions={
                 <Button 
                     onClick={() => {
-                        setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general", defaultUnit: "", allowedMaterials: [] });
+                        setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general", defaultUnit: "", allowedMaterials: [], allowedUnits: [] });
                         setIsCreateDialogOpen(true);
                     }}  
                     size="sm"
@@ -1349,7 +1041,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                     actions={
                         <Button 
                             onClick={() => {
-                                setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general", defaultUnit: "", allowedMaterials: [] });
+                                setFormData({ name: "", description: "", parentId: "null", dimensionSchema: "general", defaultUnit: "", allowedMaterials: [], allowedUnits: [] });
                                 setIsCreateDialogOpen(true);
                             }} 
                             size="sm"

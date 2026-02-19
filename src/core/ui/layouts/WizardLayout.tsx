@@ -16,6 +16,7 @@ interface WizardLayoutProps {
     headerIcon?: React.ElementType;
     steps: WizardStep[];
     currentStep: number;
+    completedSteps?: number[];
     onStepClick?: (index: number) => void;
     children: React.ReactNode;
     
@@ -29,9 +30,11 @@ interface WizardLayoutProps {
     isFirstStep?: boolean;
     isLastStep?: boolean;
     isLoading?: boolean;
+    isNextDisabled?: boolean;
     nextLabel?: string;
     finishLabel?: string;
     cancelLabel?: string;
+    subTitle?: React.ReactNode;
 }
 
 export const WizardLayout: React.FC<WizardLayoutProps> = ({
@@ -40,6 +43,7 @@ export const WizardLayout: React.FC<WizardLayoutProps> = ({
     headerIcon: HeaderIcon = Package,
     steps,
     currentStep,
+    completedSteps,
     onStepClick,
     children,
     onNext,
@@ -49,9 +53,11 @@ export const WizardLayout: React.FC<WizardLayoutProps> = ({
     isFirstStep = false,
     isLastStep = false,
     isLoading = false,
+    isNextDisabled = false,
     nextLabel = "Próximo",
     finishLabel = "Concluir",
-    cancelLabel = "Cancelar"
+    cancelLabel = "Cancelar",
+    subTitle
 }) => {
     
     // Calculate progress percentage
@@ -107,6 +113,16 @@ export const WizardLayout: React.FC<WizardLayoutProps> = ({
                         </Button>
                     )}
                 </div>
+
+                {subTitle && (
+                    <div className="px-6 pb-4 pt-0 -mt-2">
+                        {typeof subTitle === 'string' ? (
+                            <p className="text-sm text-muted-foreground">{subTitle}</p>
+                        ) : (
+                            subTitle
+                        )}
+                    </div>
+                )}
                 
                 {/* LINE 2: Thin Progress Bar (Original Visual) */}
                 <div className="h-[3px] w-full bg-muted overflow-hidden">
@@ -120,24 +136,24 @@ export const WizardLayout: React.FC<WizardLayoutProps> = ({
                 <div className="flex-none bg-muted/5 border-t py-2 px-6 overflow-x-auto hidden sm:block">
                     <div className="flex items-center justify-center gap-12 max-w-4xl mx-auto">
                         {steps.map((step, index) => {
-                            const isCompleted = index < currentStep;
-                            const isCurrent = index === currentStep;
-                            
-                            return (
-                                <div 
-                                    key={step.id} 
-                                    className={cn(
-                                        "flex items-center gap-3 transition-all duration-300 group",
-                                        isCurrent ? "text-primary font-bold scale-105" : 
-                                        isCompleted ? "text-muted-foreground opacity-80" : "text-muted-foreground/30",
-                                        (isCompleted || isCurrent) && onStepClick ? "cursor-pointer" : "cursor-default text-xs"
-                                    )}
-                                    onClick={() => {
-                                        if ((isCompleted || isCurrent) && onStepClick) {
-                                            onStepClick(index);
-                                        }
-                                    }}
-                                >
+                                    const isCompleted = completedSteps ? completedSteps.includes(index) : index < currentStep;
+                                    const isCurrent = index === currentStep;
+                                    
+                                    return (
+                                        <div 
+                                            key={step.id} 
+                                            className={cn(
+                                                "flex items-center gap-3 transition-all duration-300 group",
+                                                isCurrent ? "text-primary font-bold scale-105" : 
+                                                isCompleted ? "text-muted-foreground opacity-80" : "text-muted-foreground/30",
+                                                onStepClick ? "cursor-pointer" : "cursor-default text-xs"
+                                            )}
+                                            onClick={() => {
+                                                if (onStepClick) {
+                                                    onStepClick(index);
+                                                }
+                                            }}
+                                        >
                                     <div className={cn(
                                         "flex items-center justify-center w-6 h-6 rounded-full border text-[10px] transition-all duration-300",
                                         isCompleted ? "bg-primary border-primary text-primary-foreground" :
@@ -155,14 +171,12 @@ export const WizardLayout: React.FC<WizardLayoutProps> = ({
             </header>
 
             {/* CONTENT AREA */}
-            <main className="flex-1 overflow-y-auto overflow-x-hidden relative">
-                <div className="absolute inset-0 p-6 md:p-8 w-full mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-                     {children}
-                </div>
+            <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
+                {children}
             </main>
 
             {/* FOOTER */}
-            <footer className="flex-none p-4 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <footer className="flex-none p-3 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
                 <div className="flex items-center justify-between w-full mx-auto">
                     <div>
                          {onCancel && (
@@ -181,7 +195,7 @@ export const WizardLayout: React.FC<WizardLayoutProps> = ({
                         )}
                         
                         {!isLastStep ? (
-                             <Button onClick={onNext} type="button">
+                             <Button onClick={onNext} type="button" disabled={isNextDisabled}>
                                 {nextLabel}
                                 <ChevronRight className="ml-1 h-4 w-4" />
                             </Button>

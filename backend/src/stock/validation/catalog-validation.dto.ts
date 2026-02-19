@@ -1,11 +1,24 @@
 
+export type MeasurementItemDto = {
+  role: 'PRICING' | 'STOCK' | 'LOGISTICS';
+  metric: 'DEFAULT' | 'WEIGHT' | 'VOLUME' | 'OTHER';
+  schemaId: string;
+  uomCode: string; // Unit code
+  dim1?: number | null;
+  dim2?: number | null;
+  dim3?: number | null;
+};
+
 export type ValidateCatalogItemInput = {
   hubCompanyId: string;
 
   // Identificação do item
   categoryId: string;
   baseMaterialId?: string | null;
-  commercialUomCode?: string | null; // unidade comercial escolhida (Code, string)
+  commercialUomCode?: string | null; // LEGADO: usado para retrocompatibilidade ou validação simples
+
+  // NOVO: Lista de medições por papel
+  measurements?: MeasurementItemDto[];
 
   // Opcional: composição futura (SKU Materials)
   composition?: Array<{
@@ -30,6 +43,12 @@ export class CatalogValidationError extends Error {
       | 'MATERIAL_NOT_ALLOWED'
       | 'UNIT_NOT_ALLOWED'
       | 'INVALID_COMPOSITION'
+      | 'MISSING_PRICING_ROLE'
+      | 'DUPLICATE_ROLE'
+      | 'INVALID_DIMENSIONS'
+      | 'SCHEMA_NOT_FOUND'
+      | 'METRIC_REQUIRED'
+      | 'UNIT_NOT_ALLOWED_BY_SCHEMA' // Já existia no código, mas não no type anterior? Vou manter.
       | 'UNKNOWN',
     message: string,
     public meta?: Record<string, any>,

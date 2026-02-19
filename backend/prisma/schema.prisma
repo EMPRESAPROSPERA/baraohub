@@ -467,8 +467,8 @@ model users {
   dof_files                                                          dof_files[]
   dof_lotes                                                          dof_lotes[]
 
-  mod_stock_movements                                                mod_stock_movements[]
-  purchase_orders                                                    purchase_orders[]
+  mod_stock_movements mod_stock_movements[]
+  purchase_orders     purchase_orders[]
 
   @@index([instance_id])
   @@index([is_anonymous])
@@ -738,16 +738,16 @@ model core_companies {
   comprimentos                         comprimentos[]
   dof_cargas                           dof_cargas[]
 
-  especies_catalogo                    especies_catalogo[]
-  species_catalog                      species_catalog[]
-  mod_stock_products                   mod_stock_products[]
-  stock_balances                       stock_balances[]
-  stock_movements                      stock_movements[]
-  purchase_orders                      purchase_orders[]
-  suppliers                            suppliers[]
-  mod_stock_field_settings             mod_stock_field_settings?
-  stock_tags                           stock_tags[]
-  stock_materials                      stock_materials[]
+  especies_catalogo        especies_catalogo[]
+  species_catalog          species_catalog[]
+  mod_stock_products       mod_stock_products[]
+  stock_balances           stock_balances[]
+  stock_movements          stock_movements[]
+  purchase_orders          purchase_orders[]
+  suppliers                suppliers[]
+  mod_stock_field_settings mod_stock_field_settings?
+  stock_tags               stock_tags[]
+  stock_materials          stock_materials[]
 
   @@unique([org_group_id, code], map: "core_hub_companies_code_unique")
   @@unique([id, org_group_id], map: "idx_core_hub_companies_id_group")
@@ -1522,17 +1522,20 @@ model unit_conversions {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model units {
-  code                                               String             @id(map: "units_pkey_1c9e7b")
+  code                                               String                             @id(map: "units_pkey_1c9e7b")
   label                                              String
-  created_at                                         DateTime?          @default(now()) @db.Timestamptz(6)
-  updated_at                                         DateTime?          @default(now()) @db.Timestamptz(6)
-  unit_conversions_unit_conversions_from_unitTounits unit_conversions[] @relation("unit_conversions_from_unitTounits")
-  unit_conversions_unit_conversions_to_unitTounits   unit_conversions[] @relation("unit_conversions_to_unitTounits")
+  created_at                                         DateTime?                          @default(now()) @db.Timestamptz(6)
+  updated_at                                         DateTime?                          @default(now()) @db.Timestamptz(6)
+  unit_conversions_unit_conversions_from_unitTounits unit_conversions[]                 @relation("unit_conversions_from_unitTounits")
+  unit_conversions_unit_conversions_to_unitTounits   unit_conversions[]                 @relation("unit_conversions_to_unitTounits")
   price_list_items                                   price_list_items[]
   pricing_products                                   pricing_products[]
   cost_profiles                                      cost_profiles[]
   catalog_items                                      catalog_items[]
   catalog_item_units                                 catalog_item_units[]
+
+  mod_stock_category_allowed_units                   mod_stock_category_allowed_units[]
+  mod_stock_categories                               categories[]
 
   @@schema("core")
 }
@@ -4623,49 +4626,50 @@ model catalog_fiscal_data {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model catalog_items {
-  id                        String                   @id(map: "mod_catalogo_itens_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id            String                   @db.Uuid
+  id                        String    @id(map: "mod_catalogo_itens_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id            String    @db.Uuid
   sku                       String?
   name                      String
   description               String?
-  height                    Decimal?                 @db.Decimal
-  width                     Decimal?                 @db.Decimal
-  length                    Decimal?                 @db.Decimal
-  thickness                 Decimal?                 @db.Decimal
+  height                    Decimal?  @db.Decimal
+  width                     Decimal?  @db.Decimal
+  length                    Decimal?  @db.Decimal
+  thickness                 Decimal?  @db.Decimal
   commercial_unit           String?
   uom                       String?
   uom_code                  String?
   supplier_code             String?
-  is_active                 Boolean?                 @default(true)
-  created_at                DateTime?                @default(now()) @db.Timestamptz(6)
-  updated_at                DateTime?                @default(now()) @db.Timestamptz(6)
-  sale_price                Decimal?                 @default(0) @db.Decimal
-  cost_price                Decimal?                 @default(0) @db.Decimal
-  min_stock                 Decimal?                 @default(0) @db.Decimal
-  stock_quantity            Decimal?                 @default(0) @db.Decimal
-  planing_surcharge_percent Decimal?                 @default(0) @db.Decimal
-  is_wood                   Boolean?                 @default(false)
-  dof_required              Boolean?                 @default(false)
+  is_active                 Boolean?  @default(true)
+  created_at                DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime? @default(now()) @db.Timestamptz(6)
+  sale_price                Decimal?  @default(0) @db.Decimal
+  cost_price                Decimal?  @default(0) @db.Decimal
+  min_stock                 Decimal?  @default(0) @db.Decimal
+  stock_quantity            Decimal?  @default(0) @db.Decimal
+  planing_surcharge_percent Decimal?  @default(0) @db.Decimal
+  is_wood                   Boolean?  @default(false)
+  dof_required              Boolean?  @default(false)
   ncm                       String?
-  is_finished_product       Boolean?                 @default(false)
+  is_finished_product       Boolean?  @default(false)
   inventory_type            String?
   material                  String?
-  species_id                String?                  @db.Uuid
-  
-  // Relations
-  item_tags                 catalog_item_tags[]
-  item_categories           catalog_item_categories[]
-  item_materials            catalog_item_materials[]
-  item_units                catalog_item_units[]
-  catalog_fiscal_data       catalog_fiscal_data?
-  species_catalog           species_catalog?         @relation(fields: [species_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  units                     units?                   @relation(fields: [uom_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
-  core_companies            core_companies           @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_catalogo_itens_hub_company_id_fkey")
-  stock_balances            stock_balances[]
-  stock_movements           stock_movements[]
+  species_id                String?   @db.Uuid
 
-  base_material_id          String?                  @db.Uuid
-  base_material             stock_materials?         @relation("BaseMaterial", fields: [base_material_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  // Relations
+  item_tags           catalog_item_tags[]
+  item_categories     catalog_item_categories[]
+  item_materials      catalog_item_materials[]
+  item_units          catalog_item_units[]
+  catalog_fiscal_data catalog_fiscal_data?
+  species_catalog     species_catalog?          @relation(fields: [species_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  units               units?                    @relation(fields: [uom_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
+  core_companies      core_companies            @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_catalogo_itens_hub_company_id_fkey")
+  stock_balances      stock_balances[]
+  stock_movements     stock_movements[]
+  measurements        catalog_item_measurements[]
+
+  base_material_id String?          @db.Uuid
+  base_material    stock_materials? @relation("BaseMaterial", fields: [base_material_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([name], map: "idx_catalogo_name")
   @@index([sku], map: "idx_catalogo_sku")
@@ -4694,21 +4698,26 @@ model categorias {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model categories {
-  id               String          @id(map: "new_categories_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name             String
-  description      String?
-  is_active        Boolean?        @default(true)
-  hub_company_id   String          @db.Uuid
-  created_at       DateTime?       @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?       @default(now()) @db.Timestamptz(6)
-  parent_id        String?         @db.Uuid
-  slug             String?
-  dimension_schema String?         @default("general")
-  item_categories  catalog_item_categories[]
-  categories       categories?     @relation("categoriesTocategories", fields: [parent_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  other_categories categories[]    @relation("categoriesTocategories")
+  id                     String                             @id(map: "new_categories_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                   String
+  description            String?
+  is_active              Boolean?                           @default(true)
+  hub_company_id         String                             @db.Uuid
+  created_at             DateTime?                          @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime?                          @default(now()) @db.Timestamptz(6)
+  parent_id              String?                            @db.Uuid
+  slug                   String?
+  dimension_schema       String?                            @default("general")
+  default_uom_code       String?
+  item_categories        catalog_item_categories[]
+  category_allowed_units mod_stock_category_allowed_units[]
+  categories             categories?                        @relation("categoriesTocategories", fields: [parent_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_categories       categories[]                       @relation("categoriesTocategories")
+  units                  units?                             @relation(fields: [default_uom_code], references: [code], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([slug], map: "idx_mod_stock_categories_slug")
+  @@index([default_uom_code], map: "idx_categories_default_uom_code")
+  @@unique([hub_company_id, slug], map: "idx_categories_slug_unique_per_company")
   @@schema("mod_stock")
 }
 
@@ -4735,23 +4744,23 @@ model comprimentos {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model dof_cargas {
-  id                  String                @id(map: "mod_erp_stock_dof_cargas_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  dof_lote_id         String                @db.Uuid
-  product_id          String                @db.Uuid
-  quantity            Decimal               @db.Decimal
-  volume_m3           Decimal               @db.Decimal
-  unit_price          Decimal?              @db.Decimal
-  total_price         Decimal?              @db.Decimal
-  remaining_quantity  Decimal               @db.Decimal
-  entry_date          DateTime              @db.Date
-  hub_company_id      String                @db.Uuid
-  created_at          DateTime              @default(now()) @db.Timestamptz(6)
-  created_by          String?               @db.Uuid
-  updated_at          DateTime              @default(now()) @db.Timestamptz(6)
-  users               users?                @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_created_by_fkey")
-  dof_lotes           dof_lotes             @relation(fields: [dof_lote_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_dof_lote_id_fkey")
-  core_companies      core_companies        @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_hub_company_id_fkey")
-  mod_stock_products  mod_stock_products    @relation(fields: [product_id], references: [id], onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_product_id_fkey")
+  id                 String             @id(map: "mod_erp_stock_dof_cargas_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dof_lote_id        String             @db.Uuid
+  product_id         String             @db.Uuid
+  quantity           Decimal            @db.Decimal
+  volume_m3          Decimal            @db.Decimal
+  unit_price         Decimal?           @db.Decimal
+  total_price        Decimal?           @db.Decimal
+  remaining_quantity Decimal            @db.Decimal
+  entry_date         DateTime           @db.Date
+  hub_company_id     String             @db.Uuid
+  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  created_by         String?            @db.Uuid
+  updated_at         DateTime           @default(now()) @db.Timestamptz(6)
+  users              users?             @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_created_by_fkey")
+  dof_lotes          dof_lotes          @relation(fields: [dof_lote_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_dof_lote_id_fkey")
+  core_companies     core_companies     @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_hub_company_id_fkey")
+  mod_stock_products mod_stock_products @relation(fields: [product_id], references: [id], onUpdate: NoAction, map: "mod_erp_stock_dof_cargas_product_id_fkey")
 
   mod_stock_movements mod_stock_movements[]
 
@@ -4827,7 +4836,6 @@ model dof_lotes {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 
-
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model especies_catalogo {
@@ -4852,34 +4860,36 @@ model especies_catalogo {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model species_catalog {
-  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  popular_name    String
-  scientific_name String
-  hub_company_id  String          @db.Uuid
-  created_at      DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime        @default(now()) @db.Timestamptz(6)
-  mostrar_no_dof  Boolean         @default(true)
-  tipo_origem     String          @default("nativa")
-  trabalhamos_com Boolean         @default(true)
-  is_global       Boolean         @default(false)
-  informacoes     String?
-  observacoes     String?
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  popular_name       String
+  scientific_name    String
+  hub_company_id     String               @db.Uuid
+  created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime             @default(now()) @db.Timestamptz(6)
+  mostrar_no_dof     Boolean              @default(true)
+  tipo_origem        String               @default("nativa")
+  trabalhamos_com    Boolean              @default(true)
+  is_global          Boolean              @default(false)
+  informacoes        String?
+  observacoes        String?
+  base_material_id   String?              @db.Uuid
   catalog_items      catalog_items[]
   mod_stock_products mod_stock_products[]
-  core_companies     core_companies  @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_estoque_produto_madeira_hub_company_id_fkey")
+  core_companies     core_companies       @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_estoque_produto_madeira_hub_company_id_fkey")
+  materials          stock_materials?     @relation(fields: [base_material_id], references: [id])
 
   @@unique([hub_company_id, popular_name, scientific_name], map: "species_catalog_unique_per_company")
   @@schema("mod_stock")
 }
 
 model stock_tags {
-  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id  String             @db.Uuid
-  name            String
-  color           String?            @default("#A48CF0")
-  created_at      DateTime?          @default(now()) @db.Timestamptz(6)
-  core_companies  core_companies     @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_stock_tags_hub_company_id_fkey")
-  item_tags       catalog_item_tags[]
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id String              @db.Uuid
+  name           String
+  color          String?             @default("#A48CF0")
+  created_at     DateTime?           @default(now()) @db.Timestamptz(6)
+  core_companies core_companies      @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_stock_tags_hub_company_id_fkey")
+  item_tags      catalog_item_tags[]
 
   @@unique([hub_company_id, name])
   @@map("tags")
@@ -4901,25 +4911,25 @@ model catalog_item_tags {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model mod_stock_movements {
-  id                 String             @id(map: "mod_estoque_produto_movimentacoes_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  product_id         String             @db.Uuid
-  user_id            String             @db.Uuid
+  id                 String    @id(map: "mod_estoque_produto_movimentacoes_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  product_id         String    @db.Uuid
+  user_id            String    @db.Uuid
   movement_type      String
   quantity           Int
   reason             String?
-  reference_id       String?            @db.Uuid
-  created_at         DateTime           @default(now()) @db.Timestamptz(6)
+  reference_id       String?   @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
   predicted_quantity Int?
   realized_quantity  Int?
   variance           Int?
   order_reference    String?
-  scanned_at         DateTime?          @db.Timestamptz(6)
-  unit_price         Decimal?           @db.Decimal(10, 2)
-  total_amount       Decimal?           @db.Decimal(10, 2)
+  scanned_at         DateTime? @db.Timestamptz(6)
+  unit_price         Decimal?  @db.Decimal(10, 2)
+  total_amount       Decimal?  @db.Decimal(10, 2)
   cost_center        String?
   location           String?
-  hub_company_id     String             @db.Uuid
-  dof_carga_id       String?            @db.Uuid
+  hub_company_id     String    @db.Uuid
+  dof_carga_id       String?   @db.Uuid
 
   dof_cargas         dof_cargas?        @relation(fields: [dof_carga_id], references: [id], onUpdate: NoAction, map: "mod_estoque_produto_movimentacoes_dof_carga_id_fkey")
   mod_stock_products mod_stock_products @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_estoque_produto_movimentacoes_product_id_fkey")
@@ -4976,13 +4986,13 @@ model mod_stock_products {
   comprimentos         comprimentos[]
   dof_cargas           dof_cargas[]
 
-  mod_stock_movements  mod_stock_movements[]
-  categorias           categorias?              @relation(fields: [category_id], references: [id], onUpdate: NoAction, map: "mod_estoque_produto_category_id_fkey")
-  companies_legacy     companies_legacy         @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_estoque_produto_company_id_fkey")
-  dof_lotes            dof_lotes?               @relation(fields: [dof_lote_id], references: [id], onUpdate: NoAction, map: "mod_estoque_produto_dof_lote_id_fkey")
-  core_companies       core_companies           @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_estoque_produto_hub_company_id_fkey")
-  core_business_units  core_business_units?     @relation(fields: [hub_unit_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_estoque_produto_hub_unit_id_fkey")
-  species_catalog      species_catalog?         @relation(fields: [species_id], references: [id], onUpdate: NoAction, map: "mod_estoque_produto_madeira_id_fkey")
+  mod_stock_movements mod_stock_movements[]
+  categorias          categorias?           @relation(fields: [category_id], references: [id], onUpdate: NoAction, map: "mod_estoque_produto_category_id_fkey")
+  companies_legacy    companies_legacy      @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_estoque_produto_company_id_fkey")
+  dof_lotes           dof_lotes?            @relation(fields: [dof_lote_id], references: [id], onUpdate: NoAction, map: "mod_estoque_produto_dof_lote_id_fkey")
+  core_companies      core_companies        @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_estoque_produto_hub_company_id_fkey")
+  core_business_units core_business_units?  @relation(fields: [hub_unit_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "mod_estoque_produto_hub_unit_id_fkey")
+  species_catalog     species_catalog?      @relation(fields: [species_id], references: [id], onUpdate: NoAction, map: "mod_estoque_produto_madeira_id_fkey")
 
   @@index([category_id], map: "idx_estoque_produto_category_id")
   @@index([hub_company_id], map: "idx_estoque_produto_hub_company_id")
@@ -5061,6 +5071,23 @@ model stock_movements {
   mod_erp_stock_dof_cargas mod_erp_stock_dof_cargas? @relation(fields: [dof_carga_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_mod_estoque_produto_movimentacoes_dof_carga")
   catalog_items            catalog_items?            @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@schema("mod_stock")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model catalog_dimension_schema_allowed_units {
+  id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id String                    @db.Uuid
+  schema_id      String                    @db.Uuid
+  uom_code       String
+  is_active      Boolean                   @default(true)
+  created_at     DateTime                  @default(now()) @db.Timestamptz(6)
+
+  catalog_dimension_schemas catalog_dimension_schemas @relation(fields: [schema_id], references: [id], onDelete: Cascade)
+
+  @@unique([hub_company_id, schema_id, uom_code], map: "uniq_schema_unit_pair_tenant")
+  @@index([hub_company_id, schema_id], map: "idx_schema_units_tenant")
+  @@index([hub_company_id, uom_code], map: "idx_schema_units_reverse_tenant")
   @@schema("mod_stock")
 }
 
@@ -5170,15 +5197,56 @@ model catalog_dimension_schemas {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   hub_company_id String    @db.Uuid
   name           String
+  
+  // -- LINK TO SHAPE (NEW) --
+  shape_id       String?   @db.Uuid
+  
+  // -- DEPRECATED FIELDS (Moved to Shape) --
   label_width    String?   @default("Largura")
   label_height   String?   @default("Altura")
   label_length   String?   @default("Comprimento")
   order_sequence String[]  @default(["width", "height", "length"])
+  
   is_active      Boolean?  @default(true)
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   updated_at     DateTime? @default(now()) @db.Timestamptz(6)
 
   @@unique([hub_company_id, name], map: "unique_name_per_company")
+  allowed_units           catalog_dimension_schema_allowed_units[]
+  measurements            catalog_item_measurements[]
+  
+  // Relation to Shape
+  shape                   catalog_dimension_shapes? @relation(fields: [shape_id], references: [id], onDelete: Restrict)
+
+  default_stock_strategy    String?   @default("dimensional") // 'dimensional' | 'unitary'
+  default_stock_schema_id   String?   @db.Uuid
+  default_stock_uom_code    String?
+  default_logistics_profile Json?     @default("[]")
+
+  @@schema("public")
+}
+
+model catalog_dimension_shapes {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id String?   @db.Uuid // Optional for standard shapes, required for custom
+  name           String    // Ex: "Retangular 3D", "Chapa 2D"
+  description    String?
+  
+  // Physical Definitions
+  label_width    String?   @default("Largura")
+  label_height   String?   @default("Altura")
+  label_length   String?   @default("Comprimento")
+  order_sequence String[]  @default(["width", "height", "length"])
+  
+  is_standard    Boolean?  @default(false) // System standard shapes
+  is_active      Boolean?  @default(true)
+  
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  schemas        catalog_dimension_schemas[]
+
+  @@unique([hub_company_id, name], map: "unique_shape_name_per_company") // Ensure uniqueness per company
   @@schema("public")
 }
 
@@ -5199,22 +5267,21 @@ model catalog_dimension_standards {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model mod_erp_stock_dof_cargas {
-  id                       String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  dof_lote_id              String?                    @db.Uuid
-  product_id               String?                    @db.Uuid
-  quantity                 Decimal?                   @db.Decimal
-  volume_m3                Decimal?                   @db.Decimal
-  unit_price               Decimal?                   @db.Decimal
-  total_price              Decimal?                   @db.Decimal
-  remaining_quantity       Decimal?                   @db.Decimal
-  entry_date               DateTime?                  @db.Date
-  hub_company_id           String                     @db.Uuid
-  created_at               DateTime?                  @default(now()) @db.Timestamptz(6)
-  created_by               String?                    @db.Uuid
-  updated_at               DateTime?                  @default(now()) @db.Timestamptz(6)
-  stock_movements          stock_movements[]
-  mod_erp_stock_dof_lotes  mod_erp_stock_dof_lotes?   @relation(fields: [dof_lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-
+  id                      String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dof_lote_id             String?                  @db.Uuid
+  product_id              String?                  @db.Uuid
+  quantity                Decimal?                 @db.Decimal
+  volume_m3               Decimal?                 @db.Decimal
+  unit_price              Decimal?                 @db.Decimal
+  total_price             Decimal?                 @db.Decimal
+  remaining_quantity      Decimal?                 @db.Decimal
+  entry_date              DateTime?                @db.Date
+  hub_company_id          String                   @db.Uuid
+  created_at              DateTime?                @default(now()) @db.Timestamptz(6)
+  created_by              String?                  @db.Uuid
+  updated_at              DateTime?                @default(now()) @db.Timestamptz(6)
+  stock_movements         stock_movements[]
+  mod_erp_stock_dof_lotes mod_erp_stock_dof_lotes? @relation(fields: [dof_lote_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@schema("public")
 }
@@ -5265,7 +5332,6 @@ model mod_erp_stock_dof_lotes {
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model mod_estoque_especies_catalogo {
@@ -5806,16 +5872,14 @@ enum buckettype {
   @@schema("storage")
 }
 
-
-
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model mod_stock_category_allowed_materials {
-  hub_company_id String   @db.Uuid
-  category_id    String   @db.Uuid
-  material_id    String   @db.Uuid
+  hub_company_id String    @db.Uuid
+  category_id    String    @db.Uuid
+  material_id    String    @db.Uuid
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
 
-  material       stock_materials @relation(fields: [material_id], references: [id], onDelete: Cascade)
+  material stock_materials @relation(fields: [material_id], references: [id], onDelete: Cascade)
   // category       categorias          @relation(fields: [category_id], references: [id], onDelete: Cascade) // Linking to existing categorias model
 
   @@id([hub_company_id, category_id, material_id])
@@ -5826,14 +5890,14 @@ model mod_stock_category_allowed_materials {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model mod_stock_category_allowed_units {
-  hub_company_id String   @db.Uuid
-  category_id    String   @db.Uuid
+  hub_company_id String    @db.Uuid
+  category_id    String    @db.Uuid
   uom_code       String
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
-  
-  categories     categories @relation(fields: [category_id], references: [id], onDelete: Cascade)
-  units          units      @relation(fields: [uom_code], references: [code], onDelete: Cascade)
-  
+
+  categories categories @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  units      units      @relation(fields: [uom_code], references: [code])
+
   @@id([hub_company_id, category_id, uom_code])
   @@map("category_allowed_units")
   @@schema("mod_stock")
@@ -5841,18 +5905,18 @@ model mod_stock_category_allowed_units {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model catalog_item_materials {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id  String   @db.Uuid
-  catalog_item_id String   @db.Uuid
-  material_id     String   @db.Uuid
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id  String    @db.Uuid
+  catalog_item_id String    @db.Uuid
+  material_id     String    @db.Uuid
   role            String
-  quantity        Decimal? @db.Decimal
-  percentage      Decimal? @db.Decimal
+  quantity        Decimal?  @db.Decimal
+  percentage      Decimal?  @db.Decimal
   notes           String?
   created_at      DateTime? @default(now()) @db.Timestamptz(6)
 
-  material        stock_materials @relation(fields: [material_id], references: [id], onDelete: Restrict)
-  catalog_item    catalog_items   @relation(fields: [catalog_item_id], references: [id], onDelete: Cascade)
+  material     stock_materials @relation(fields: [material_id], references: [id], onDelete: Restrict)
+  catalog_item catalog_items   @relation(fields: [catalog_item_id], references: [id], onDelete: Cascade)
 
   @@unique([hub_company_id, catalog_item_id, material_id, role])
   @@map("catalog_item_materials")
@@ -5860,25 +5924,100 @@ model catalog_item_materials {
 }
 
 model stock_materials {
-  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id  String             @db.Uuid
-  name            String
-  description     String?
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id   String    @db.Uuid
+  name             String
+  description      String?
   material_type    String?
-  is_base_material Boolean?          @default(false)
-  requires_dof     Boolean?          @default(false)
+  is_base_material Boolean?  @default(false)
+  requires_dof     Boolean?  @default(false)
   default_unit     String?
   icon             String?
-  is_active        Boolean?          @default(true)
-  created_at      DateTime?          @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime?          @default(now()) @db.Timestamptz(6)
-  
-  core_companies  core_companies     @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_stock_materials_hub_company_id_fkey")
-  item_materials  catalog_item_materials[]
-  catalog_items   catalog_items[]    @relation("BaseMaterial")
+  is_active        Boolean?  @default(true)
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+
+  core_companies             core_companies                         @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "mod_stock_materials_hub_company_id_fkey")
+  item_materials             catalog_item_materials[]
+  catalog_items              catalog_items[]                        @relation("BaseMaterial")
   category_allowed_materials mod_stock_category_allowed_materials[]
 
   @@unique([hub_company_id, name])
   @@map("materials")
+  @@schema("mod_stock")
+}
+
+model catalog_item_categories {
+  catalog_item_id String        @db.Uuid
+  category_id     String        @db.Uuid
+  catalog_items   catalog_items @relation(fields: [catalog_item_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  categories      categories    @relation(fields: [category_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([catalog_item_id, category_id])
+  @@schema("mod_stock")
+}
+
+model catalog_item_units {
+  catalog_item_id   String   @db.Uuid
+  unit_code         String
+  is_default        Boolean? @default(false)
+  conversion_factor Decimal? @default(1)
+
+  catalog_items catalog_items @relation(fields: [catalog_item_id], references: [id], onDelete: Cascade)
+  units         units         @relation(fields: [unit_code], references: [code], onDelete: Cascade)
+
+  @@id([catalog_item_id, unit_code])
+  @@map("catalog_item_units")
+  @@schema("mod_stock")
+}
+
+
+/// Enums for Multi-Role Measurement
+enum MeasurementRole {
+  PRICING
+  STOCK
+  LOGISTICS
+  @@schema("mod_stock")
+}
+
+enum MeasurementMetric {
+  DEFAULT
+  WEIGHT
+  VOLUME
+  OTHER
+  @@schema("mod_stock")
+}
+
+/// This model stores dimensional definitions per role (Pricing, Stock, Logistics).
+/// It uses a schema-agnostic approach (dim_1, dim_2, dim_3) mapped by the schema definition.
+model catalog_item_measurements {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id  String            @db.Uuid
+  catalog_item_id String            @db.Uuid
+
+  role            MeasurementRole
+  metric          MeasurementMetric @default(DEFAULT)
+
+  schema_id       String            @db.Uuid
+  uom_code        String
+
+  // Generic dimensional values (mapped by schema definition)
+  dim_1           Decimal?          @db.Decimal(10, 2)
+  dim_2           Decimal?          @db.Decimal(10, 2)
+  dim_3           Decimal?          @db.Decimal(10, 2)
+
+  created_at      DateTime?         @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime?         @updatedAt @db.Timestamptz(6)
+
+  catalog_items            catalog_items              @relation(fields: [catalog_item_id], references: [id], onDelete: Cascade)
+  catalog_dimension_schemas catalog_dimension_schemas @relation(fields: [schema_id], references: [id])
+
+  // Unique constraint ensuring one entry per role/metric combination
+  // PRICING and STOCK typically use metric=DEFAULT, so they are unique per item
+  // LOGISTICS can have multiple entries (WEIGHT, VOLUME, etc)
+  @@unique([hub_company_id, catalog_item_id, role, metric], map: "unique_measurement_per_role_metric")
+  
+  @@index([hub_company_id, catalog_item_id])
+  @@index([hub_company_id, role])
   @@schema("mod_stock")
 }
