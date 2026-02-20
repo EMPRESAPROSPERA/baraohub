@@ -9,21 +9,28 @@ import { Search, Trees, Check, RefreshCw, Trash2, Box, Info, Plus } from "lucide
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useProductVariations } from "../../../hooks/useProductVariations";
-import { useStandardDimensions } from "../../../hooks/useStandardDimensions";
+import { useProductVariations } from "../../hooks/useProductVariations";
+import { useStandardDimensions } from "../../hooks/useStandardDimensions";
+import { useBaseMaterialId } from "../../hooks/useBaseMaterialId";
 import { toast } from "@/core/ui/library/use-toast";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
 import { Switch } from "@/core/ui/library/switch";
 import { Separator } from "@/core/ui/library/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
+import { UnitaryInputWidget } from "../form/widgets/UnitaryInputWidget";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { StepProps } from "@/core/registry/ModuleRegistry";
+
+// Story 1.3 — AttributesStep consolidado com StepProps canônica
+// Absorveu DetailsStep.tsx (condicional is_wood) e Step2_Attributes.tsx (wood species/bitolas)
 
 // Interface for Species
 interface Species {
     id: string;
     name: string;
-    popular_name: string; // Mapped from name (Adapter)
-    mostrar_no_dof: boolean; // Mapped from requires_dof (Adapter)
+    popular_name: string;
+    mostrar_no_dof: boolean;
     trabalhamos_com: boolean;
     scientific_name?: string;
     base_material_id?: string;
@@ -31,8 +38,32 @@ interface Species {
 
 type Unit = 'mm' | 'cm' | 'm';
 
-export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) => {
+export const AttributesStep = ({ data, onChange }: StepProps) => {
+    // Get Company Context
+    const { data: companyData } = useCompanyScope();
+    const currentCompanyId = companyData?.companyId;
 
+    // Conditional: Wood vs Unitary
+    const isWood = data.is_wood || data.requires_dof;
+
+    // If not wood, delegate to UnitaryInputWidget
+    if (!isWood) {
+        return (
+            <div className="h-full overflow-y-auto p-4 md:p-6 animate-in slide-in-from-right duration-300">
+                <UnitaryInputWidget 
+                    data={data} 
+                    onChange={onChange} 
+                />
+            </div>
+        );
+    }
+
+    // --- Wood-specific (Step2_Attributes logic) ---
+    return <WoodAttributesPanel data={data} onChange={onChange} currentCompanyId={currentCompanyId} />;
+};
+
+// Extracted to avoid hooks-after-early-return lint issue
+const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & { currentCompanyId: string | null | undefined }) => {
     const [dofFilterActive, setDofFilterActive] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
@@ -57,10 +88,9 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
         else if (activeUnit === 'm') value = mmValue / 1000;
         else value = mmValue;
 
-        // Use new formatter for every call to ensure consistency
         const formatter = new Intl.NumberFormat('pt-BR', {
             minimumFractionDigits: 0,
-            maximumFractionDigits: 10, // Show all possible precision
+            maximumFractionDigits: 10,
             useGrouping: false
         });
 
@@ -74,27 +104,29 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
         return num;
     };
 
-    // Fetch Species List (Now from SPECIES_CATALOG)
+    // Fast lookup for 'MADEIRA' base material
+    const { data: baseMaterialId, isLoading: isLoadingMaterial } = useBaseMaterialId('MADEIRA', currentCompanyId);
+
+    // Fetch Species List
     const { data: allSpecies = [] } = useQuery({
-        queryKey: ['step2_species', currentCompanyId],
+        queryKey: ['step2_species', currentCompanyId, baseMaterialId],
         queryFn: async () => {
-            if (!currentCompanyId) return [];
+            if (!currentCompanyId || !baseMaterialId) return [];
             const { data, error } = await supabase
                 .from(TABLES.SPECIES_CATALOG)
                 .select('*')
                 .eq('hub_company_id', currentCompanyId)
-                .eq('base_material_id', 'beea6126-5d23-44b3-a853-91dbc9295702') // Only species linked to 'MADEIRA'
+                .eq('base_material_id', baseMaterialId)
                 .order('popular_name');
             if (error) throw error;
             
-            // Map to expected interface
             return data.map((d: any) => ({
                 ...d,
-                name: d.popular_name, // Sync with interface
+                name: d.popular_name,
                 trabalhamos_com: d.trabalhamos_com ?? true
             })) as Species[];
         },
-        enabled: !!currentCompanyId
+        enabled: !!currentCompanyId && !!baseMaterialId
     });
 
     const { variations, createVariation, deleteVariation } = useProductVariations(productId || '00000000-0000-0000-0000-000000000000');
@@ -178,9 +210,25 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
 
     const formatCurrency = (val: any) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
 
+    if (isLoadingMaterial) {
+        return <div className="p-8 text-center text-muted-foreground animate-pulse text-sm">Carregando definições de essência...</div>;
+    }
+
+    if (!baseMaterialId) {
+        return (
+            <div className="p-8 text-center text-sm">
+                <div className="inline-flex items-center justify-center p-3 bg-red-50 text-red-600 rounded-full mb-3">
+                    <Box className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-lg mb-1">Material Base não encontrado</h3>
+                <p className="text-muted-foreground">O sistema não conseguiu localizar a definição do material "MADEIRA".<br/>Contate o suporte técnico para corrigir o cadastro base.</p>
+            </div>
+        );
+    }
+
     return (
         <MasterDetailLayout
-            className="border rounded-xl shadow-sm bg-background/50 overflow-hidden"
+            className="flex-1 bg-background/50 overflow-hidden"
             variant="fused"
             sidebarSize="sm"
             leftPanel={
@@ -353,7 +401,6 @@ export const Step2_Attributes = ({ data, updateData, currentCompanyId }: any) =>
                                                             active && !isSel && "bg-green-50/20 border-green-200/50"
                                                         )}
                                                     >
-                                                        {/* Tokens */}
                                                         {isSel && <div className="absolute top-0.5 right-0.5 animate-in zoom-in"><Check className="h-2.5 w-2.5 text-primary stroke-[3]" /></div>}
                                                         {active && <div className="absolute bottom-0.5 right-1 w-1 h-1 bg-green-500 rounded-full" />}
 

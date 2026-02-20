@@ -145,14 +145,20 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     queryKey: ['dimension-schemas', companyId],
     queryFn: async () => {
       if (!companyId) return [];
-      const { data, error } = await supabase
-        .from('catalog_dimension_schemas')
-        .select('*, allowed_units:catalog_dimension_schema_allowed_units(uom_code)')
-        .eq('hub_company_id', companyId)
-        .eq('is_active', true);
       
-      if (error) throw error;
-      return data as DimensionSchema[];
+      const [schemasRes, unitsRes] = await Promise.all([
+        supabase.from(TABLES.CATALOG_DIMENSION_SCHEMAS).select('*').eq('hub_company_id', companyId).eq('is_active', true),
+        supabase.from(TABLES.CATALOG_DIMENSION_SCHEMA_ALLOWED_UNITS).select('*').eq('hub_company_id', companyId)
+      ]);
+
+      if (schemasRes.error) throw schemasRes.error;
+      if (unitsRes.error) throw unitsRes.error;
+
+      // Merge manually since views might not have the relationship defined in PostgREST
+      return (schemasRes.data || []).map(s => ({
+        ...s,
+        allowed_units: (unitsRes.data || []).filter((u: any) => u.schema_id === s.id)
+      })) as DimensionSchema[];
     },
     enabled: !!companyId
   });
@@ -348,6 +354,10 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
     mutationFn: async (data: { name: string; description: string; parentId: string; dimensionSchema: string; defaultUnit: string, allowedMaterials: string[], allowedUnits: string[] }) => {
       if (!companyId) throw new Error('Company ID não encontrado');
 
+      // Find schema name for legacy string compatibility
+      const selectedSchema = dynamicSchemas.find(s => s.id === data.dimensionSchema);
+      const schemaName = selectedSchema ? selectedSchema.name : data.dimensionSchema;
+
       // 1. Insert Category
       const { data: newCat, error } = await supabase
         .from(TABLES.CATEGORIES)
@@ -356,7 +366,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
           description: data.description,
           hub_company_id: companyId,
           parent_id: data.parentId === "null" ? null : data.parentId,
-          dimension_schema: data.dimensionSchema,
+          dimension_schema: schemaName,
+          dimension_schema_id: data.dimensionSchema !== 'general' ? data.dimensionSchema : null,
           default_uom_code: data.defaultUnit
         }])
         .select()
@@ -409,6 +420,10 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
   const updateMutation = useMutation({
     mutationFn: async (data: { id: string; name: string; description: string; parentId: string; dimensionSchema: string; defaultUnit: string, allowedMaterials: string[], allowedUnits: string[] }) => {
+      // Find schema name for legacy string compatibility
+      const selectedSchema = dynamicSchemas.find(s => s.id === data.dimensionSchema);
+      const schemaName = selectedSchema ? selectedSchema.name : data.dimensionSchema;
+
       // 1. Update Category
       const { error } = await supabase
         .from(TABLES.CATEGORIES)
@@ -416,7 +431,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
           name: data.name,
           description: data.description,
           parent_id: data.parentId === "null" ? null : data.parentId,
-          dimension_schema: data.dimensionSchema,
+          dimension_schema: schemaName,
+          dimension_schema_id: data.dimensionSchema !== 'general' ? data.dimensionSchema : null,
           default_uom_code: data.defaultUnit
         })
         .eq('id', data.id);
@@ -576,13 +592,24 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   };
 
 
-  const handleOpenEditDialog = (category: Category & { dimension_schema?: string }) => {
+  const handleOpenEditDialog = (category: Category & { dimension_schema?: string, dimension_schema_id?: string }) => {
     setEditingCategory(category);
+    
+    // Fallback: If no dimension_schema_id exists, try to find it by name
+    let initialSchemaVal = 'general';
+    if (category.dimension_schema_id) {
+        initialSchemaVal = category.dimension_schema_id;
+    } else if (category.dimension_schema && category.dimension_schema !== 'general') {
+        const found = dynamicSchemas.find(s => s.name?.toLowerCase() === category.dimension_schema?.toLowerCase() || s.id === category.dimension_schema);
+        if (found) initialSchemaVal = found.id;
+        else initialSchemaVal = category.dimension_schema; // Might be an old UUID leftover
+    }
+
     setFormData({
       name: category.name,
       description: category.description || "",
       parentId: category.parent_id || "null",
-      dimensionSchema: (category.dimension_schema || "general") as any,
+      dimensionSchema: initialSchemaVal as any,
       defaultUnit: category.default_uom_code || "",
       allowedMaterials: categoryAllowedMaterials
             .filter((r: any) => r.category_id === category.id)
@@ -844,7 +871,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
   // -- Table Config --
   const columns: ModuleTableColumn[] = [
     { id: 'name', label: 'Nome', minWidth: '300px' },
-    { id: 'default_unit', label: 'Un.', width: '60px', align: 'center' },
+    { id: 'default_uom_code', label: 'Un.', width: '60px', align: 'center' },
     { id: 'slug', label: 'Slug', minWidth: '150px' },
     { id: 'description', label: 'Descrição', minWidth: '250px' },
     { id: 'actions', label: '', width: '48px', align: 'center' }
@@ -874,9 +901,9 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                     {hasChildren && <Badge variant="secondary" className="text-[9px] h-4 px-1">{item.children?.length}</Badge>}
                 </div>
               );
-          case 'default_unit':
-             return (item as any).default_unit ? (
-                 <Badge variant="outline" className="font-mono text-[10px] h-5">{(item as any).default_unit}</Badge>
+          case 'default_uom_code':
+             return (item as any).default_uom_code ? (
+                 <Badge variant="outline" className="font-mono text-[10px] h-5">{(item as any).default_uom_code}</Badge>
              ) : <span className="text-muted-foreground text-xs">-</span>;
           case 'slug':
               return <span className="text-muted-foreground text-xs font-mono bg-muted/50 px-1 py-0.5 rounded">{item.slug || '-'}</span>;

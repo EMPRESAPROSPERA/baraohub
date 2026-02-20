@@ -143,13 +143,15 @@ export class StockRepository {
     newQuantity: number, 
     lengths: any = [], 
     reason: string = 'Inventário',
-    companyId: string
+    companyId: string,
+    dofId?: string
   ) {
     const { data } = await api.post('/stock/adjust', {
       productId,
       newQuantity,
       reason,
-      lengths // Array de { length, quantity }
+      lengths, // Array de { length, quantity }
+      dofId
     }, {
       params: { companyId }
     });

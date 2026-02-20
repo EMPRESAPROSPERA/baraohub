@@ -47,9 +47,22 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
         },
         onError: (err: any) => {
             console.error('Save failed', err.response?.data || err);
-            const msg = err.response?.data?.message 
-                ? (typeof err.response.data.message === 'object' ? JSON.stringify(err.response.data.message) : err.response.data.message)
-                : err.message;
+            
+            let msg = err.message;
+            const resData = err.response?.data;
+            
+            if (resData?.message) {
+                const innerMsg = resData.message;
+                // NestJS ValidationPipe throws an object with a "message" array
+                if (typeof innerMsg === 'object' && innerMsg.message) {
+                    msg = Array.isArray(innerMsg.message) ? innerMsg.message.join(', ') : innerMsg.message;
+                } else if (Array.isArray(innerMsg)) {
+                    msg = innerMsg.join(', ');
+                } else {
+                    msg = typeof innerMsg === 'string' ? innerMsg : JSON.stringify(innerMsg);
+                }
+            }
+            
             toast({ title: "Erro", description: `Falha ao salvar: ${msg}`, variant: "destructive" });
         }
     });

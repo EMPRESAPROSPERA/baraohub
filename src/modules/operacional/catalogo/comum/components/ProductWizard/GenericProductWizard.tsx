@@ -34,6 +34,14 @@ export const GenericProductWizard = ({
   const [formData, setFormData] = useState<any>(initialData || { uom_code: 'un' });
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const isLoading = externalLoading || isSavingDraft;
+
+  // Sync initialData → formData when dialog opens or initialData changes
+  useEffect(() => {
+    if (isOpen) {
+      setFormData(initialData || { uom_code: 'un' });
+      setCurrentStep(0);
+    }
+  }, [isOpen, initialData]);
   
   // Load Design Profile
   const [designProfile, setDesignProfile] = useState<DesignTokenProfile | undefined>(undefined);
@@ -101,39 +109,21 @@ export const GenericProductWizard = ({
       
       if (!Component) return <div className="p-4 text-red-500">Componente não encontrado: {activeComponentId}</div>;
 
-      // Inject Props into Step Component
+      // Inject canonical StepProps into Step Component
       return (
-          <Component 
-            formData={formData} 
-            onUpdate={handleFieldChange} 
-            // Injeção de dependências:
-            // Idealmente usaríamos React Query dentro dos componentes, 
-            // mas para manter compatibilidade com o que extraímos,
-            // podemos passar dados se eles esperarem (o IdentificationStep espera).
-            // Ajeitamos `IdentificationStep` para aceitar props ou buscar seus dados?
-            // Eu defini `IdentificationStep` esperando props como `allCategories`.
-            // O GenericWizard NÃO tem esses dados.
-            // Problema: GenericWizard é genérico demais.
-            // Solução: O Componente deve buscar seus dados.
-            // VOU TER QUE REFATORAR `IdentificationStep` para buscar seus dados (useQuery) 
-            // igual o `ProductHostForm` fazia, mas dentro dele.
-            // Como não fiz isso na extração (eu mantive props), vai quebrar.
-            // VOU REFATORAR `IdentificationStep` rapidinho para usar hooks internos.
-            // Por enquanto, renderizo assim, sabendo que vai dar erro de prop missing se não passar.
+          <Component
+            data={formData}
+            onChange={handleFieldChange}
           />
       );
   };
 
-  // Warning: IdentificationStep needs props that are not passed here.
-  // I need to refactor IdentificationStep to fetch its own data.
-  // Or fetch here generic common data? No, generic wizard shouldn't know about specific queries.
-  // Correct approach: Step components should be self-contained (smart components).
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent 
             className={cn(
-                "max-w-[98vw] w-full h-[96vh] p-0 border-0 shadow-2xl sm:rounded-none",
+                "max-w-[98vw] w-full max-h-[96vh] h-[96vh] p-0 border-0 shadow-2xl overflow-hidden flex flex-col rounded-2xl",
                 // Apply Design Tokens to Container
                 designProfile?.tokens.radius, 
                 designProfile?.tokens.shadow,
@@ -177,8 +167,12 @@ export const GenericProductWizard = ({
 
                         setIsSavingDraft(true);
                         try {
-                            // Salva como Rascunho (is_active: false)
-                            const result = await onSaveDraft({ ...formData, is_active: false });
+                            // Salva como Rascunho (is_active: false). Remove medidas vazias do payload do rascunho para não bugar a API.
+                            const cleanData = { ...formData };
+                            if (cleanData.measurements) {
+                                cleanData.measurements = cleanData.measurements.filter((m: any) => m.uomCode && m.uomCode.trim() !== '');
+                            }
+                            const result = await onSaveDraft({ ...cleanData, is_active: false });
                             if (result) {
                                 setFormData((prev: any) => ({ ...prev, ...result, is_active: false })); // Merge result (id, etc)
                                 setCurrentStep(curr => curr + 1);
@@ -193,7 +187,20 @@ export const GenericProductWizard = ({
                     }
                 }}
                 onPrevious={() => setCurrentStep(curr => Math.max(curr - 1, 0))}
-                onFinish={() => onSubmit({ ...formData, is_active: true })}
+                onFinish={() => {
+                    if (formData.measurements && formData.measurements.length > 0) {
+                        const missingUom = formData.measurements.find((m: any) => !m.uomCode || m.uomCode.trim() === '');
+                        if (missingUom) {
+                            toast({
+                                title: "Unidade Obrigatória",
+                                description: `A unidade de medida da métrica de ${missingUom.role === 'STOCK' ? 'ESTOQUE' : missingUom.role === 'PRICING' ? 'VENDA' : 'LOGÍSTICA'} não pode ficar vazia. Verifique a aba Unidades e Medidas.`,
+                                variant: "destructive"
+                            });
+                            return;
+                        }
+                    }
+                    onSubmit({ ...formData, is_active: true });
+                }}
                 isFirstStep={currentStep === 0}
                 isLastStep={currentStep === steps.length - 1}
                 isLoading={isLoading}

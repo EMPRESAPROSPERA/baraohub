@@ -4708,12 +4708,14 @@ model categories {
   parent_id              String?                            @db.Uuid
   slug                   String?
   dimension_schema       String?                            @default("general")
+  dimension_schema_id    String?                            @db.Uuid
   default_uom_code       String?
   item_categories        catalog_item_categories[]
   category_allowed_units mod_stock_category_allowed_units[]
   categories             categories?                        @relation("categoriesTocategories", fields: [parent_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   other_categories       categories[]                       @relation("categoriesTocategories")
   units                  units?                             @relation(fields: [default_uom_code], references: [code], onDelete: SetNull, onUpdate: Cascade)
+  dimension_schema_rel   catalog_dimension_schemas?         @relation(fields: [dimension_schema_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@index([slug], map: "idx_mod_stock_categories_slug")
   @@index([default_uom_code], map: "idx_categories_default_uom_code")
@@ -5214,6 +5216,7 @@ model catalog_dimension_schemas {
   @@unique([hub_company_id, name], map: "unique_name_per_company")
   allowed_units           catalog_dimension_schema_allowed_units[]
   measurements            catalog_item_measurements[]
+  categories              categories[]
   
   // Relation to Shape
   shape                   catalog_dimension_shapes? @relation(fields: [shape_id], references: [id], onDelete: Restrict)
@@ -5941,6 +5944,7 @@ model stock_materials {
   item_materials             catalog_item_materials[]
   catalog_items              catalog_items[]                        @relation("BaseMaterial")
   category_allowed_materials mod_stock_category_allowed_materials[]
+  species_catalog            species_catalog[]
 
   @@unique([hub_company_id, name])
   @@map("materials")

@@ -4,7 +4,7 @@ export const StandardProfile: DesignTokenProfile = {
     id: 'standard_profile',
     name: 'Standard (Clean)',
     tokens: {
-        radius: 'rounded-md',
+        radius: 'rounded-2xl',
         border: 'border border-border',
         shadow: 'shadow-sm',
         spacing: 'p-4',

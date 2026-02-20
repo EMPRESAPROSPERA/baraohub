@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,47 +9,60 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/core/ui/library/badge";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Button } from "@/core/ui/library/button";
-import { Check, Plus, X, Box, Tag, FileText } from "lucide-react";
+import { Check, Plus, X, Box, Tag, FileText, Ruler } from "lucide-react";
 import { PanelHeader } from "@/core/ui/Layout/module-ui";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { cn } from "@/core/ui/utils";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { MaterialIcon } from "../utils/MaterialIcons";
+import { StepProps } from "@/core/registry/ModuleRegistry";
+import { MeasurementManager, MeasurementItem } from "./MeasurementManager";
+import { CategorySelector } from "./CategorySelector";
 
-interface IdentificationStepProps {
-    formData: any;
-    onUpdate: (field: string, value: any) => void;
-}
+// Story 1.2 — IdentificationStep consolidado com StepProps canônica
+// Absorveu funcionalidades do Step1_Identification.tsx (NEW): MeasurementManager, queries de unidades
 
 export const IdentificationStep = ({ 
-    formData, 
-    onUpdate, 
-}: IdentificationStepProps) => {
+    data, 
+    onChange, 
+}: StepProps) => {
     
     const [openMaterialCombobox, setOpenMaterialCombobox] = useState(false);
-    const [openCategoryCombobox, setOpenCategoryCombobox] = useState(false);
     const [openTagsCombobox, setOpenTagsCombobox] = useState(false);
+    const [isCustomizing, setIsCustomizing] = useState(false);
+    const [isPricingTouched, setIsPricingTouched] = useState(false);
+    const [isLogisticsTouched, setIsLogisticsTouched] = useState(false);
+    const [hasDerivedConflict, setHasDerivedConflict] = useState(false);
     
     // Get Company Context
-    const { data: companyData } = useCompanyScope();
+    const { data: companyData, isCompanyScopeReady } = useCompanyScope();
     const currentCompanyId = companyData?.companyId;
 
     // --- Data Fetching ---
-    
+
     // 1. Categories
-    const { data: allCategories = [] } = useQuery({
-        queryKey: ['catalog-categories', currentCompanyId],
+    const { data: allCategories = [], isLoading: isLoadingCategories } = useQuery({
+        queryKey: ['catalog-categories-v2', currentCompanyId],
+        staleTime: 0,
         queryFn: async () => {
              if (!currentCompanyId) return [];
-             const { data } = await supabase
+             
+             // FIX: Explicitly selecting columns to ensure data integrity
+             const { data: catData, error } = await supabase
                 .from(TABLES.CATEGORIES)
-                .select('*')
+                .select('id, name, parent_id, hub_company_id, default_uom_code, dimension_schema')
                 .eq('hub_company_id', currentCompanyId)
                 .order('name');
-             return data || [];
+             
+             if (error) {
+                 console.error('[IdentificationStep] Error fetching categories:', error);
+                 return [];
+              }
+              
+              return catData || [];
         },
-        enabled: !!currentCompanyId
+        enabled: !!currentCompanyId && isCompanyScopeReady
     });
 
     // 2. Materials
@@ -56,12 +70,12 @@ export const IdentificationStep = ({
         queryKey: ['catalog-materials', currentCompanyId],
         queryFn: async () => {
              if (!currentCompanyId) return [];
-             const { data } = await supabase
+             const { data: matData } = await supabase
                 .from(TABLES.STOCK_MATERIALS)
                 .select('*')
                 .eq('hub_company_id', currentCompanyId)
                 .order('name');
-             return data || [];
+             return matData || [];
         },
         enabled: !!currentCompanyId
     });
@@ -71,13 +85,13 @@ export const IdentificationStep = ({
         queryKey: ['catalog-base-materials', currentCompanyId],
         queryFn: async () => {
              if (!currentCompanyId) return [];
-             const { data } = await supabase
+             const { data: baseData } = await supabase
                 .from(TABLES.STOCK_MATERIALS)
                 .select('*')
                 .eq('hub_company_id', currentCompanyId)
                 .eq('is_base_material', true)
                 .order('name');
-             return data || [];
+             return baseData || [];
         },
         enabled: !!currentCompanyId
     });
@@ -87,63 +101,153 @@ export const IdentificationStep = ({
         queryKey: ['catalog-tags', currentCompanyId],
         queryFn: async () => {
              if (!currentCompanyId) return [];
-             const { data } = await supabase
+             const { data: tagData } = await supabase
                 .from(TABLES.STOCK_TAGS)
                 .select('*')
                 .eq('hub_company_id', currentCompanyId)
                 .order('name');
-             return data || [];
+             return tagData || [];
         },
         enabled: !!currentCompanyId
     });
-    
+
     // 4. Category Constraints (Allowed Materials)
     const { data: categoryConstraints = [] } = useQuery({
         queryKey: ['category-constraints', currentCompanyId],
         queryFn: async () => {
              if (!currentCompanyId) return [];
-             const { data } = await supabase
+             const { data: constraintData } = await supabase
                 .from(TABLES.CATEGORY_ALLOWED_MATERIALS)
                 .select('*');
-             return data || [];
+             return constraintData || [];
         },
         enabled: !!currentCompanyId
     });
 
-    // Helper for Category Tree
-    const flatCategoriesWithLevel = React.useMemo(() => {
-        const buildTree = (parentId: string | null = null, level = 0): any[] => {
-          return (allCategories || [])
-            .filter((cat: any) => cat.parent_id === parentId)
-            .map((cat: any) => ({
-              ...cat,
-              level,
-              children: buildTree(cat.id, level + 1)
-            }));
+    // 5. (Absorbed from NEW) Core Units
+    const { data: allUnits = [] } = useQuery({
+        queryKey: ['core-units', currentCompanyId],
+        queryFn: async () => {
+             const { data: unitData, error } = await supabase
+                .from(TABLES.CORE_UNITS)
+                .select('code, label, type')
+                .order('code');
+             if (error) return [];
+             return unitData;
+        },
+        enabled: !!currentCompanyId
+    });
+
+    // 6. (Absorbed from NEW) Schema Rules & Category Restrictions for MeasurementManager
+    const selectedCategoryId = React.useMemo(() => {
+        const catIds = data.categoryIds || [];
+        return catIds.length > 0 ? catIds[catIds.length - 1] : null;
+    }, [data.categoryIds]);
+
+    const { data: categoryContext } = useQuery({
+        queryKey: ['category-allowed-units-full', selectedCategoryId, currentCompanyId],
+        queryFn: async () => {
+             if (!selectedCategoryId) return null;
+             
+             // 1. Get Category Info for Schema ID
+             const { data: catData } = await supabase
+                .from(TABLES.CATEGORIES)
+                .select('dimension_schema, default_uom_code')
+                .eq('id', selectedCategoryId)
+                .single();
+             
+             if (!catData) return null;
+
+             const schemaId = catData.dimension_schema;
+
+             // 2. Get Schema Info (if any)
+             let schema = null;
+             let schemaAllowed: string[] = [];
+             
+             if (schemaId && schemaId !== 'general' && /^[0-9a-f-]{36}$/i.test(schemaId)) {
+                const { data: sData } = await supabase
+                    .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
+                    .select('*')
+                    .eq('id', schemaId)
+                    .single();
+                
+                if (sData) {
+                    schema = sData;
+                    const { data: sa } = await supabase
+                        .from(TABLES.CATALOG_DIMENSION_SCHEMA_ALLOWED_UNITS)
+                        .select('uom_code')
+                        .eq('schema_id', schemaId)
+                        .eq('is_active', true);
+                    if (sa) schemaAllowed = sa.map(r => r.uom_code);
+                }
+             }
+
+             // 3. Get Category Allowed Units
+             const { data: ca } = await supabase
+                .from(TABLES.CATEGORY_ALLOWED_UNITS)
+                .select('uom_code')
+                .eq('category_id', selectedCategoryId)
+                .eq('hub_company_id', currentCompanyId);
+             
+             const categoryAllowed = ca ? ca.map(r => r.uom_code) : [];
+
+             return { schema, schemaAllowed, categoryAllowed, defaultUnit: catData.default_uom_code };
+        },
+        enabled: !!selectedCategoryId && !!currentCompanyId
+    });
+
+    const allowedUnitsContext = React.useMemo(() => ({
+        schemaAllowed: categoryContext?.schemaAllowed || [],
+        categoryAllowed: categoryContext?.categoryAllowed || []
+    }), [categoryContext]);
+
+    // --- Auto-Derivation (Story 1.7) ---
+    React.useEffect(() => {
+        if (!categoryContext?.schema) {
+            setHasDerivedConflict(false);
+            return;
+        }
+
+        const schema = categoryContext.schema;
+        
+        // Derive fresh measurements
+        const stock: MeasurementItem = {
+            role: 'STOCK', metric: 'DEFAULT',
+            schemaId: schema.id,
+            uomCode: schema.default_stock_uom_code || '',
         };
-        const tree = buildTree();
-        const flat: any[] = [];
-        const traverse = (nodes: any[]) => {
-          nodes.forEach(node => {
-            flat.push(node);
-            if (node.children && node.children.length > 0) traverse(node.children);
-          });
-        };
-        traverse(tree);
-        return flat;
-    }, [allCategories]);
+        const pricing: MeasurementItem = { ...stock, role: 'PRICING' };
+        const logistics: MeasurementItem[] = (schema.default_logistics_profile || []).map(
+            (p: any) => ({ role: 'LOGISTICS', metric: p.metric, schemaId: p.schemaId || 'general', uomCode: p.uomCode || '' })
+        );
+        const derived = [stock, pricing, ...logistics];
+
+        // Check for conflicts
+        if (isPricingTouched || isLogisticsTouched) {
+            setHasDerivedConflict(true);
+            return;
+        }
+
+        // Apply derivation
+        setHasDerivedConflict(false);
+        onChange('measurements', derived);
+        if (schema.default_stock_uom_code) {
+            onChange('uom_code', schema.default_stock_uom_code);
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [categoryContext?.schema?.id, isPricingTouched, isLogisticsTouched]);
 
     // Helper to determine Default Unit
     const determineDefaultUnit = (categoryIds: string[], materialId: string | null) => {
         // 1. Check Categories (Priority)
         for (const catId of categoryIds) {
-            const cat = allCategories.find((c: any) => c.id === catId);
-            if (cat && cat.default_unit) return cat.default_unit;
+            const cat = allCategories.find((c: Record<string, unknown>) => c.id === catId);
+            if (cat && cat.default_uom_code) return cat.default_uom_code;
         }
 
         // 2. Check Material (Fallback)
         if (materialId) {
-            const mat = baseMaterials.find((m: any) => m.id === materialId);
+            const mat = baseMaterials.find((m: Record<string, unknown>) => m.id === materialId);
             if (mat && mat.default_unit) return mat.default_unit;
         }
 
@@ -152,15 +256,15 @@ export const IdentificationStep = ({
 
     // Helper: Get Allowed Materials based on Selected Categories (Intersection Constraint)
     const allowedBaseMaterials = React.useMemo(() => {
-        const selectedCatIds = formData.categoryIds || [];
+        const selectedCatIds = data.categoryIds || [];
         if (selectedCatIds.length === 0) return baseMaterials;
 
         let allowedIds: Set<string> | null = null;
         
         for (const catId of selectedCatIds) {
-            const constraints = categoryConstraints.filter((c: any) => c.category_id === catId);
+            const constraints = categoryConstraints.filter((c: Record<string, unknown>) => c.category_id === catId);
             if (constraints.length > 0) {
-                const materialIds = new Set(constraints.map((c: any) => c.material_id));
+                const materialIds = new Set(constraints.map((c: Record<string, unknown>) => c.material_id as string));
                 if (allowedIds === null) {
                     allowedIds = materialIds;
                 } else {
@@ -171,42 +275,139 @@ export const IdentificationStep = ({
         }
         
         if (allowedIds === null) return baseMaterials; // No categories had restrictions
-        return baseMaterials.filter((m: any) => allowedIds!.has(m.id));
-    }, [formData.categoryIds, baseMaterials, categoryConstraints]);
+        return baseMaterials.filter((m: Record<string, unknown>) => allowedIds!.has(m.id as string));
+    }, [data.categoryIds, baseMaterials, categoryConstraints]);
 
-    // Helper: Check if Category is allowed for selected Material
+    // Helper: Check if Category is allowed for selected Material (with Cascading Ancestry)
     const isCategoryAllowed = (catId: string) => {
-        const materialId = formData.base_material_id;
+        const materialId = data.base_material_id;
         if (!materialId) return true;
         
-        const constraints = categoryConstraints.filter((c: any) => c.category_id === catId);
-        if (constraints.length === 0) return true; // Category allows anything
+        // 1. Get all categories explicitly linked to this material
+        const explicitlyAllowedIds = new Set(
+            categoryConstraints
+                .filter((c: Record<string, unknown>) => c.material_id === materialId)
+                .map((c: Record<string, unknown>) => c.category_id as string)
+        );
+
+        // 2. If NO constraints exist for this material, everything is allowed?
+        // Actually, if we use it as a "Niche filter", if a material has constraints, 
+        // we only show those and their children.
+        // If it has NO constraints, we show everything.
+        if (explicitlyAllowedIds.size === 0) return true;
+
+        // 3. Check if catId or any of its ancestors are in explicitlyAllowedIds
+        let current: any = allCategories.find((c: any) => c.id === catId);
+        while (current) {
+            if (explicitlyAllowedIds.has(current.id)) return true;
+            if (!current.parent_id) break;
+            current = allCategories.find((c: any) => c.id === current.parent_id);
+        }
         
-        return constraints.some((c: any) => c.material_id === materialId);
+        return false;
     };
+
+    // --- Progressive Disclosure ---
+    const hasMaterial = !!data.base_material_id;
+    const hasCategory = (data.categoryIds || []).length > 0;
 
     return (
         <div className="p-6 md:p-8 h-full overflow-y-auto space-y-4 animate-in slide-in-from-left duration-500">
-            {/* Section: Classificação e Material */}
+            {/* ═══ 1. IDENTIFICAÇÃO ═══ */}
             <div className="space-y-3">
-                <PanelHeader title="1. Classificação e Grupo" icon={Box} className="mb-4" />
+                <PanelHeader title="1. Identificação" icon={FileText} className="mb-4" />
+                <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {/* Nome do Produto */}
+                    <div className="space-y-1.5 col-span-1 md:col-span-4 lg:col-span-4">
+                        <Label>Nome do Produto <span className="text-destructive">*</span></Label>
+                        <div className="flex gap-2">
+                            <Input 
+                                value={data.name || ''} 
+                                onChange={(e) => onChange('name', e.target.value)} 
+                                placeholder="Ex: Tábua de Pinus, Cadeira..."
+                                autoFocus
+                                className="h-9"
+                            />
+                        </div>
+                    </div>
+
+                    {/* SKU */}
+                    <div className="space-y-1.5 col-span-1 md:col-span-2 lg:col-span-1">
+                        <Label>SKU (Automático)</Label>
+                        <Input 
+                            value={data.sku_readable || ''} 
+                            readOnly
+                            placeholder="..."
+                            className="bg-muted/50 h-9 font-mono text-xs text-muted-foreground"
+                            title="Parte legível do SKU"
+                        />
+                    </div>
+
+                    {/* Hash */}
+                    <div className="space-y-1.5 col-span-1 md:col-span-2 lg:col-span-1">
+                        <Label>Chave Hash</Label>
+                        <Input 
+                            value={data.sku_hash || ''} 
+                            readOnly
+                            placeholder="..."
+                            className="bg-muted/50 h-9 font-mono text-xs text-muted-foreground"
+                            title="Código único de segurança"
+                        />
+                    </div>
+                </div>
+
+                {/* Descrição (inline na seção Identificação) */}
+                <Textarea 
+                    className="min-h-[80px] resize-none"
+                    placeholder="Descrição detalhada, observações técnicas, aplicação..."
+                    value={data.description || ''}
+                    onChange={(e) => onChange('description', e.target.value)}
+                />
+            </div>
+
+            <div className="h-px bg-border/50" />
+
+            {/* ═══ 2. CLASSIFICAÇÃO (Progressive Disclosure) ═══ */}
+            <div className="space-y-3">
+                <PanelHeader title="2. Classificação" icon={Box} className="mb-4" />
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {/* 1. Material Base */}
-                        <div className="space-y-1.5">
-                        <Label>Tipo de Material (Base)</Label>
+                    {/* 2.1 Tipo de Material Base — SEMPRE HABILITADO */}
+                    <div className="space-y-1.5">
+                        <Label>Tipo de Material (Base) <span className="text-destructive">*</span></Label>
                         <Select 
-                            value={formData.base_material_id || ""}
+                            value={data.base_material_id || ""}
                             onValueChange={(val) => {
                                 // Find the selected material
-                                const material = baseMaterials.find((m: any) => m.id === val);
+                                const material = baseMaterials.find((m: Record<string, unknown>) => m.id === val);
                                 if (material) {
-                                    onUpdate('base_material_id', material.id);
+                                    onChange('base_material_id', material.id as string);
                                     // A product is wood if it requires DOF OR if its material type is explicitly 'wood'
                                     const isWood = material.requires_dof || material.material_type === 'wood';
-                                    onUpdate('is_wood', isWood);
+                                    onChange('is_wood', isWood);
                                     
-                                    const newUnit = determineDefaultUnit(formData.categoryIds || [], material.id);
-                                    if (newUnit) onUpdate('uom_code', newUnit);
+                                    // Cascading Validation: Clear categories no longer allowed for this material
+                                    const currentCatIds = data.categoryIds || [];
+                                    const validCatIds = currentCatIds.filter(catId => isCategoryAllowed(catId));
+                                    
+                                    if (validCatIds.length !== currentCatIds.length) {
+                                        onChange('categoryIds', validCatIds);
+                                    }
+                                    
+                                    const newUnit = determineDefaultUnit(validCatIds, material.id as string);
+                                    if (newUnit) {
+                                        onChange('uom_code', newUnit);
+                                        // Sync Measurements (PRICING) with new unit
+                                        const current = (data.measurements || []) as MeasurementItem[];
+                                        let pricing = current.find(m => m.role === 'PRICING');
+                                        if (pricing) {
+                                            pricing = { ...pricing, uomCode: newUnit as string };
+                                        } else {
+                                            pricing = { role: 'PRICING', metric: 'DEFAULT', uomCode: newUnit as string, schemaId: 'general' };
+                                        }
+                                        const newMeasurements = [pricing, ...current.filter(m => m.role !== 'PRICING')];
+                                        onChange('measurements', newMeasurements);
+                                    }
                                 }
                             }}
                             disabled={false}
@@ -215,11 +416,11 @@ export const IdentificationStep = ({
                                 <SelectValue placeholder="Selecione..." />
                             </SelectTrigger>
                             <SelectContent>
-                                {allowedBaseMaterials.map((mat: any) => (
-                                    <SelectItem key={mat.id} value={mat.id}>
+                                {allowedBaseMaterials.map((mat: Record<string, unknown>) => (
+                                    <SelectItem key={mat.id as string} value={mat.id as string}>
                                          <div className="flex items-center gap-2">
-                                             <MaterialIcon type={mat.material_type} className="h-4 w-4 text-muted-foreground" />
-                                             {mat.name}
+                                             <MaterialIcon type={mat.material_type as string} className="h-4 w-4 text-muted-foreground" />
+                                             {mat.name as string}
                                          </div>
                                     </SelectItem>
                                 ))}
@@ -227,18 +428,38 @@ export const IdentificationStep = ({
                         </Select>
                     </div>
 
-                        {/* 2. Materiais (Composição) */}
-                        <div className="space-y-1.5">
+                    {/* 2.2 Categorias — SÓ habilitado quando Material preenchido */}
+                    <div className={cn("space-y-1.5 transition-all duration-300", !hasMaterial && "opacity-40 pointer-events-none")}
+                         title={!hasMaterial ? "Selecione o Tipo de Material primeiro" : undefined}
+                    >
+                        <Label>Categorias <span className="text-destructive">*</span></Label>
+                        <CategorySelector 
+                            categories={allCategories as any[]}
+                            selectedIds={data.categoryIds || []}
+                            isLoading={isLoadingCategories}
+                            isCategoryAllowed={isCategoryAllowed}
+                            onSelect={(newIds) => {
+                                onChange('categoryIds', newIds);
+                                const newUnit = determineDefaultUnit(newIds, data.base_material_id);
+                                if (newUnit) onChange('uom_code', newUnit);
+                            }}
+                        />
+                    </div>
+
+                    {/* 2.3 Materiais (Composição) — SÓ habilitado quando Categoria preenchido */}
+                    <div className={cn("space-y-1.5 transition-all duration-300", !hasCategory && "opacity-40 pointer-events-none")}
+                         title={!hasCategory ? "Selecione pelo menos uma Categoria primeiro" : undefined}
+                    >
                             <Label>Materiais (Composição)</Label>
                             <div className="flex flex-wrap gap-2 p-1.5 border rounded-md bg-background min-h-[36px] focus-within:ring-1 focus-within:ring-ring items-center">
-                                {(formData.materials || []).map((material: string) => (
+                                {(data.materials || []).map((material: string) => (
                                     <Badge key={material} variant="secondary" className="gap-1 pl-1 pr-1 py-0 text-[10px] leading-tight h-5">
                                         {material} 
                                         <X 
                                             className="h-3 w-3 cursor-pointer hover:text-destructive hover:bg-destructive/10 rounded-full p-0.5" 
                                             onClick={() => {
-                                                const newMaterials = formData.materials.filter((t: string) => t !== material);
-                                                onUpdate('materials', newMaterials);
+                                                const newMaterials = data.materials.filter((t: string) => t !== material);
+                                                onChange('materials', newMaterials);
                                             }} 
                                         />
                                     </Badge>
@@ -260,19 +481,19 @@ export const IdentificationStep = ({
                                             <CommandList>
                                                 <CommandEmpty>Nenhum material encontrado.</CommandEmpty>
                                                 <CommandGroup heading="Materiais Disponíveis">
-                                                    {(availableMaterials || []).map((material: any) => {
-                                                        const isSelected = (formData.materials || []).includes(material.name);
+                                                    {(availableMaterials || []).map((material: Record<string, unknown>) => {
+                                                        const isSelected = (data.materials || []).includes(material.name);
                                                         if (isSelected) return null;
                                                         return (
                                                             <CommandItem
-                                                                key={material.id}
-                                                                value={material.name}
+                                                                key={material.id as string}
+                                                                value={material.name as string}
                                                                 onSelect={() => {
-                                                                    onUpdate('materials', [...(formData.materials || []), material.name]);
+                                                                    onChange('materials', [...(data.materials || []), material.name]);
                                                                     setOpenMaterialCombobox(false);
                                                                 }}
                                                             >
-                                                                {material.name}
+                                                                {material.name as string}
                                                             </CommandItem>
                                                         );
                                                     })}
@@ -284,105 +505,20 @@ export const IdentificationStep = ({
                             </div>
                     </div>
 
-                    {/* 3. Categorias (Multi-select) */}
-                    <div className="space-y-1.5">
-                        <Label>Categorias</Label>
-                        <div className="flex flex-wrap gap-2 p-1.5 border rounded-md bg-background min-h-[36px] focus-within:ring-1 focus-within:ring-ring items-center">
-                            {(formData.categoryIds || []).map((catId: string) => {
-                                const category = allCategories.find((c: any) => c.id === catId);
-                                return (
-                                    <Badge key={catId} variant="outline" className="gap-1 pl-1 pr-1 py-0 text-[10px] bg-blue-500/10 text-blue-600 border-blue-200 h-5">
-                                        {category?.name || '...'} 
-                                        <X 
-                                            className="h-3 w-3 cursor-pointer hover:text-destructive hover:bg-destructive/10 rounded-full p-0.5" 
-                                            onClick={() => {
-                                                const newCategoryIds = formData.categoryIds.filter((id: string) => id !== catId);
-                                                onUpdate('categoryIds', newCategoryIds);
-
-                                                const newUnit = determineDefaultUnit(newCategoryIds, formData.base_material_id);
-                                                if (newUnit) onUpdate('uom_code', newUnit);
-                                            }} 
-                                        />
-                                    </Badge>
-                                );
-                            })}
-                            
-                            <Popover open={openCategoryCombobox} onOpenChange={setOpenCategoryCombobox}>
-                                    <PopoverTrigger asChild>
-                                        <Button
-                                            variant="ghost"
-                                            className="h-5 text-[10px] px-1.5 text-muted-foreground hover:text-foreground"
-                                        >
-                                            <Plus className="mr-1 h-2.5 w-2.5" />
-                                            Selecionar...
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[300px] p-0" align="start">
-                                        <Command>
-                                            <CommandInput placeholder="Buscar categoria..." />
-                                            <CommandList>
-                                                <CommandEmpty>Nenhuma categoria encontrada.</CommandEmpty>
-                                                <CommandGroup heading="Categorias">
-                                                    {(flatCategoriesWithLevel || []).map((cat: any) => {
-                                                        const isSelected = (formData.categoryIds || []).includes(cat.id);
-                                                        const isAllowed = isCategoryAllowed(cat.id);
-                                                        
-                                                        // If not allowed, we can either hide it or show as disabled
-                                                        // Hiding keeps the list clean. 
-                                                        if (!isAllowed && !isSelected) return null;
-
-                                                        return (
-                                                            <CommandItem
-                                                                key={cat.id}
-                                                                value={cat.name}
-                                                                disabled={!isAllowed}
-                                                                onSelect={() => {
-                                                                    if (!isAllowed) return; // Prevent selection if somehow clicked
-                                                                    
-                                                                    if (isSelected) {
-                                                                        const newCategoryIds = formData.categoryIds.filter((id: string) => id !== cat.id);
-                                                                        onUpdate('categoryIds', newCategoryIds);
-
-                                                                        const newUnit = determineDefaultUnit(newCategoryIds, formData.base_material_id);
-                                                                        if (newUnit) onUpdate('uom_code', newUnit);
-                                                                    } else {
-                                                                        const newCategoryIds = [...(formData.categoryIds || []), cat.id];
-                                                                        onUpdate('categoryIds', newCategoryIds);
-
-                                                                        const newUnit = determineDefaultUnit(newCategoryIds, formData.base_material_id);
-                                                                        if (newUnit) onUpdate('uom_code', newUnit);
-                                                                    }
-                                                                }}
-                                                            >
-                                                                <div className={cn("flex items-center gap-2 w-full", !isAllowed && "opacity-50 grayscale")}>
-                                                                    <Check className={cn("h-4 w-4 shrink-0", isSelected ? "opacity-100" : "opacity-0")} />
-                                                                     <span style={{ paddingLeft: `${cat.level * 12}px` }} className="text-xs truncate">
-                                                                        {cat.name} {!isAllowed && "(Material Incompatível)"}
-                                                                     </span>
-                                                                </div>
-                                                            </CommandItem>
-                                                        );
-                                                    })}
-                                                </CommandGroup>
-                                            </CommandList>
-                                        </Command>
-                                    </PopoverContent>
-                                </Popover>
-                        </div>
-                    </div>
-
-                    {/* 4. Etiquetas (Tags) */}
-                    <div className="space-y-1.5">
+                    {/* 2.4 Etiquetas (Tags) — SÓ habilitado quando Categoria preenchido */}
+                    <div className={cn("space-y-1.5 transition-all duration-300", !hasCategory && "opacity-40 pointer-events-none")}
+                         title={!hasCategory ? "Selecione pelo menos uma Categoria primeiro" : undefined}
+                    >
                             <Label>Etiquetas (Tags)</Label>
                             <div className="flex flex-wrap gap-2 p-1.5 border rounded-md bg-background min-h-[36px] focus-within:ring-1 focus-within:ring-ring items-center">
-                                {(formData.tags || []).map((tag: string) => (
+                                {(data.tags || []).map((tag: string) => (
                                     <Badge key={tag} variant="outline" className="gap-1 pl-1 pr-1 py-0 text-[10px] bg-yellow-500/10 text-yellow-600 border-yellow-200 h-5">
                                         {tag} 
                                         <X 
                                             className="h-3 w-3 cursor-pointer hover:text-destructive hover:bg-destructive/10 rounded-full p-0.5" 
                                             onClick={() => {
-                                                const newTags = formData.tags.filter((t: string) => t !== tag);
-                                                onUpdate('tags', newTags);
+                                                const newTags = data.tags.filter((t: string) => t !== tag);
+                                                onChange('tags', newTags);
                                             }} 
                                         />
                                     </Badge>
@@ -404,19 +540,19 @@ export const IdentificationStep = ({
                                             <CommandList>
                                                 <CommandEmpty>Nenhuma tag encontrada.</CommandEmpty>
                                                 <CommandGroup heading="Tags Disponíveis">
-                                                    {(availableTags || []).map((tag: any) => {
-                                                        const isSelected = (formData.tags || []).includes(tag.name);
+                                                    {(availableTags || []).map((tag: Record<string, unknown>) => {
+                                                        const isSelected = (data.tags || []).includes(tag.name);
                                                         if (isSelected) return null;
                                                         return (
                                                             <CommandItem
-                                                                key={tag.id}
-                                                                value={tag.name}
+                                                                key={tag.id as string}
+                                                                value={tag.name as string}
                                                                 onSelect={() => {
-                                                                    onUpdate('tags', [...(formData.tags || []), tag.name]);
+                                                                    onChange('tags', [...(data.tags || []), tag.name]);
                                                                     setOpenTagsCombobox(false);
                                                                 }}
                                                             >
-                                                                {tag.name}
+                                                                {tag.name as string}
                                                             </CommandItem>
                                                         );
                                                     })}
@@ -430,79 +566,97 @@ export const IdentificationStep = ({
                 </div>
             </div>
 
-            <div className="h-px bg-border/50" />
-
-            {/* Section: Identificação */}
-            <div className="space-y-3">
-                <PanelHeader title="2. Identificação Básica" icon={FileText} className="mb-4" />
-                <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                    <div className="space-y-1.5 col-span-1 md:col-span-2 lg:col-span-3">
-                        <Label>Nome do Produto <span className="text-destructive">*</span></Label>
-                        <div className="flex gap-2">
-                            <Input 
-                                value={formData.name || ''} 
-                                onChange={(e) => onUpdate('name', e.target.value)} 
-                                placeholder="Ex: Tábua de Pinus, Cadeira..."
-                                autoFocus
-                                className="h-9"
-                            />
-                        </div>
-                    </div>
-                    
-                    <div className="space-y-1.5">
-                        <Label>Unidade</Label>
-                        <Select 
-                            value={formData.uom_code} 
-                            onValueChange={(v) => onUpdate('uom_code', v)}
-                        >
-                            <SelectTrigger className="h-9"><SelectValue placeholder="..." /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="un">un</SelectItem>
-                                <SelectItem value="m">m</SelectItem>
-                                <SelectItem value="m2">m²</SelectItem>
-                                <SelectItem value="m3">m³</SelectItem>
-                                <SelectItem value="kg">kg</SelectItem>
-                                <SelectItem value="l">l</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <div className="space-y-1.5 col-span-1 md:col-span-2 lg:col-span-1">
-                        <Label>SKU (Automático)</Label>
-                        <Input 
-                            value={formData.sku_readable || ''} 
-                            readOnly
-                            placeholder="..."
-                            className="bg-muted/50 h-9 font-mono text-xs text-muted-foreground"
-                            title="Parte legível do SKU"
-                        />
-                    </div>
-
-                    <div className="space-y-1.5 col-span-1 md:col-span-2 lg:col-span-1">
-                        <Label>Chave Hash</Label>
-                        <Input 
-                            value={formData.sku_hash || ''} 
-                            readOnly
-                            placeholder="..."
-                            className="bg-muted/50 h-9 font-mono text-xs text-muted-foreground"
-                            title="Código único de segurança"
-                        />
-                    </div>
-                </div>
-            </div>
-
             <div className="h-px bg-border" />
 
-            {/* Section: Descrição */}
-            <div className="space-y-4">
-                <PanelHeader title="3. Informações Adicionais" icon={Tag} className="mb-4" />
-                <Textarea 
-                    className="min-h-[100px] resize-none"
-                    placeholder="Descrição detalhada, observações técnicas, aplicação..."
-                    value={formData.description || ''}
-                    onChange={(e) => onUpdate('description', e.target.value)}
-                />
-            </div>
+            {/* ═══ 3. DEFINIÇÕES DE MEDIÇÃO ═══ */}
+            {currentCompanyId && hasCategory && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-500">
+                    <PanelHeader title="3. Definições de Medição" icon={Ruler} className="mb-4" />
+                    
+                    {categoryContext?.schema && !isCustomizing ? (
+                        <div className="border rounded-lg p-4 bg-blue-500/5 border-blue-200/50 space-y-3 animate-in fade-in zoom-in-95">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <Badge className="bg-blue-600 hover:bg-blue-700">Padrão da Categoria</Badge>
+                                    <span className="text-sm font-medium text-blue-900">{categoryContext.schema.name}</span>
+                                </div>
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="h-8 text-[11px] text-blue-700 hover:text-blue-800 hover:bg-blue-100/50"
+                                    onClick={() => setIsCustomizing(true)}
+                                >
+                                    Personalizar Medições
+                                </Button>
+                            </div>
+                            
+                            <div className="flex flex-wrap gap-4 text-xs text-blue-800/80">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="font-semibold">Estoque:</span>
+                                    <span>{categoryContext.schema.default_stock_uom_code || 'un'}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="font-semibold">Venda:</span>
+                                    <span>{categoryContext.schema.default_stock_uom_code || 'un'}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="font-semibold">Logística:</span>
+                                    <span>{(categoryContext.schema.default_logistics_profile as any[])?.length || 0} métricas</span>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {!categoryContext?.schema && data.uom_code && !isPricingTouched && !isLogisticsTouched && (
+                                <div className="flex items-center gap-2 px-1">
+                                    <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200 text-[10px]">
+                                        Unidade sugerida pelo material
+                                    </Badge>
+                                </div>
+                            )}
+                            
+                            {hasDerivedConflict && (
+                                <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center justify-between">
+                                    <span>Medições personalizadas — não atualizadas automaticamente pela categoria.</span>
+                                    <Button 
+                                        variant="ghost" 
+                                        size="sm" 
+                                        className="h-7 text-[10px] text-amber-700 hover:bg-amber-100"
+                                        onClick={() => {
+                                            setIsPricingTouched(false);
+                                            setIsLogisticsTouched(false);
+                                            setIsCustomizing(false);
+                                        }}
+                                    >
+                                        Sincronizar com Categoria
+                                    </Button>
+                                </div>
+                            )}
+                            
+                            <MeasurementManager 
+                                value={data.measurements || []}
+                                onChange={(val: MeasurementItem[]) => {
+                                    onChange('measurements', val);
+                                    // Sync Legacy uom_code: when PRICING measurement changes, update uom_code
+                                    const pricing = val.find(m => m.role === 'PRICING');
+                                    if (pricing && pricing.uomCode) {
+                                        onChange('uom_code', pricing.uomCode);
+                                    }
+                                }}
+                                companyId={currentCompanyId}
+                                categoryId={selectedCategoryId || undefined}
+                                allUnits={allUnits}
+                                categoryRestrictedUnits={allowedUnitsContext?.categoryAllowed || []}
+                                schemaRestrictedUnits={allowedUnitsContext?.schemaAllowed || []}
+                                pricingTouched={isPricingTouched}
+                                logisticsTouched={isLogisticsTouched}
+                                onPricingTouchedChange={setIsPricingTouched}
+                                onLogisticsTouchedChange={setIsLogisticsTouched}
+                            />
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

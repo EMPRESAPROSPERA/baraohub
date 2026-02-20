@@ -10,6 +10,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { 
   ModuleContainer, 
@@ -22,7 +23,6 @@ import {
 } from "@/core/ui/Layout/module-ui";
 import { useDebounce } from "@/core/hooks/useDebounce";
 
-import { ProductWizard } from "../components/ProductWizard/ProductWizard";
 import { GenericProductWizard } from "../../../comum/components/ProductWizard/GenericProductWizard"; 
 import { useProductMutation } from "../../../comum/hooks/useProductMutation"; 
 import { registerCatalogModule } from "../registerCatalogModule"; 
@@ -47,6 +47,7 @@ import { Input } from "@/core/ui/library/input";
 import { Tabs } from "@/core/ui/library/tabs";
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { cn } from "@/core/ui/utils";
+import { downloadCSV } from "@/core/utils/exportUtils";
 
 const Catalogo = () => {
   const navigate = useNavigate();
@@ -112,8 +113,9 @@ const Catalogo = () => {
     id: 'madereira_standard_bundle',
     features: {
         'madereira_step_identification': true,
-        'madereira_step_details': true,
-        'madereira_step_fiscal': true
+        'madereira_step_attributes': true,
+        'madereira_step_pricing': true,
+        'madereira_step_variations': true,
     },
     designProfileId: 'standard_profile' 
   };
@@ -273,7 +275,114 @@ const Catalogo = () => {
     }
   };
 
-  // --- Sidebar Definition ---
+  const handleExport = async () => {
+    if (!effectiveCompanyId) return;
+
+    try {
+      toast({
+        title: "Exportando dados...",
+        description: "Buscando todos os registros do catálogo. Isso pode levar alguns instantes.",
+      });
+
+      const allData = await stockRepository.getCatalogItems(effectiveCompanyId, {
+        page: 1,
+        pageSize: 999999,
+        search: debouncedSearch,
+        ...advancedFilters
+      });
+
+      if (!allData || !allData.items || allData.items.length === 0) {
+        toast({
+          title: "Aviso",
+          description: "Não há dados para exportar.",
+        });
+        return;
+      }
+
+      // Requisito: exportar todas as colunas disponíveis, exceto 'actions'
+      const colsToExport = FULL_CATALOG_COLUMNS.filter(c => c.id !== 'actions');
+      const headers = colsToExport.map(c => c.label);
+      
+      const rows = allData.items.map((product: any) => {
+        return colsToExport.map(col => {
+          const val = product[col.id];
+          
+          // Specific formatting for complex fields
+          if (col.id === 'category') return product.category_name || '-';
+          if (col.id === 'material') return product.material || '-';
+          if (col.id === 'wood_essence') return product.essence_name || product.finish || '-';
+          if (col.id === 'tags') return Array.isArray(product.tags) ? product.tags.join('; ') : (product.tags || '');
+          if (col.id === 'sellPrice' || col.id === 'costPrice') return val ? val.toFixed(2).replace('.', ',') : '0,00';
+          if (col.id === 'current_quantity') return val ? val.toFixed(2).replace('.', ',') : '0,00';
+          if (col.id === 'created_at' || col.id === 'updated_at') return val ? new Date(val).toLocaleDateString('pt-BR') : '';
+          
+          return val !== null && val !== undefined ? String(val) : '';
+        });
+      });
+
+      downloadCSV(
+        `catalogo_barao_${new Date().toISOString().split('T')[0]}.csv`,
+        headers,
+        rows
+      );
+
+      toast({
+        title: "Sucesso",
+        description: "Arquivo gerado com sucesso.",
+      });
+    } catch (error) {
+      console.error("Export error:", error);
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro ao exportar os dados.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleClearCatalog = async () => {
+    if (!effectiveCompanyId) return;
+
+    const userInput = window.prompt("⚠️ CUIDADO: Esta ação vai APAGAR PERMANENTEMENTE todos os produtos do catálogo da sua empresa (e todo histórico de estoque se houver).\\n\\nPara confirmar, digite a palavra 'LIMPAR' no campo abaixo:");
+    
+    if (userInput !== 'LIMPAR') {
+      if (userInput !== null) {
+        toast({
+          title: "Ação cancelada",
+          description: "A palavra digitada não corresponde a 'LIMPAR'."
+        });
+      }
+      return;
+    }
+
+    try {
+      toast({
+        title: "Limpando o Catálogo...",
+        description: "Essa operação pode levar alguns instantes. Removendo estoque..."
+      });
+
+      // Chama a RPC que lida com a cascata internamente (apagando histórico e o catálogo)
+      const { error } = await supabase.rpc('rpc_clear_catalog', { p_company_id: effectiveCompanyId });
+
+      if (error) throw error;
+
+      queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+      
+      toast({
+        title: "Sucesso",
+        description: "Catálogo limpo com sucesso!",
+      });
+
+    } catch (err: any) {
+      console.error("Clear catalog error:", err);
+      toast({
+        title: "Erro ao limpar catálogo",
+        description: err.message || "Pode haver vínculos com movimentações de estoque impedindo a exclusão.",
+        variant: "destructive"
+      });
+    }
+  };
+
   interface SidebarItem {
     id: string;
     label: string;
@@ -414,9 +523,12 @@ const Catalogo = () => {
                                 defaultColumns: FULL_CATALOG_COLUMNS
                             }}
                             dataActions={{
-                                onExport: () => console.log('Exportar produtos'),
+                                onExport: handleExport,
                                 onImport: () => console.log('Importar produtos'),
-                                onDownloadTemplate: () => console.log('Baixar template')
+                                onDownloadTemplate: () => console.log('Baixar template'),
+                                options: [
+                                  { label: "Limpar Base de Catálogo", icon: Trash2, onClick: handleClearCatalog }
+                                ]
                             }}
                             actions={
                                 <div className="flex items-center gap-2">

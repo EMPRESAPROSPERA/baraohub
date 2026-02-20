@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -125,7 +126,7 @@ export function DimensionStandardsManager() {
     queryKey: ['dimension-schemas-full'],
     queryFn: async () => {
         const { data, error } = await supabase
-            .from('mod_stock.catalog_dimension_schemas')
+            .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
             .select('*')
             .order('name');
         if (error) throw error;
@@ -138,7 +139,7 @@ export function DimensionStandardsManager() {
     queryFn: async () => {
       // Fetch standards without join, we'll map schema name client-side
       const { data, error } = await supabase
-        .from('mod_stock.catalog_dimension_standards')
+        .from(TABLES.CATALOG_DIMENSION_STANDARDS)
         .select('*')
         .order('created_at', { ascending: false });
       
@@ -187,7 +188,7 @@ export function DimensionStandardsManager() {
 
   const createStandardMutation = useMutation({
       mutationFn: async (data: any) => {
-          const { error } = await supabase.from('mod_stock.catalog_dimension_standards').insert({
+          const { error } = await supabase.from(TABLES.CATALOG_DIMENSION_STANDARDS).insert({
               schema_type: data.schema_id, // Map schema_id to schema_type
               dimensions: data.dimensions,
               label: data.label,
@@ -204,7 +205,7 @@ export function DimensionStandardsManager() {
 
   const deleteStandardMutation = useMutation({
     mutationFn: async (id: string) => {
-        const { error } = await supabase.from('mod_stock.catalog_dimension_standards').delete().eq('id', id);
+        const { error } = await supabase.from(TABLES.CATALOG_DIMENSION_STANDARDS).delete().eq('id', id);
         if (error) throw error;
     },
     onSuccess: () => {

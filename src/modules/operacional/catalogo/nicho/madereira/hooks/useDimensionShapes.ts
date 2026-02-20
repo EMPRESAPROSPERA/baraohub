@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -34,7 +35,7 @@ export function useDimensionShapes() {
             
             // Fetch standard shapes AND company specific shapes
             const { data, error } = await supabase
-                .from('mod_stock.catalog_dimension_shapes')
+                .from(TABLES.CATALOG_DIMENSION_SHAPES)
                 .select('*')
                 .or(`hub_company_id.eq.${companyData.companyId},is_standard.eq.true`)
                 .order('name');
@@ -54,7 +55,7 @@ export function useDimensionShapes() {
             };
             
             const { data, error } = await supabase
-                .from('mod_stock.catalog_dimension_shapes')
+                .from(TABLES.CATALOG_DIMENSION_SHAPES)
                 .insert(payload)
                 .select()
                 .single();

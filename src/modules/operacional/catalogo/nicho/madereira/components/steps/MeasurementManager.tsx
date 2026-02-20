@@ -8,6 +8,7 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { Plus, Trash2, Box, Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Badge } from "@/core/ui/library/badge";
 import { RotateCcw } from "lucide-react";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
@@ -37,6 +38,10 @@ interface MeasurementManagerProps {
     allUnits: any[]; // { code, label, type }
     categoryRestrictedUnits: string[];
     schemaRestrictedUnits: string[]; // Pricing Schema Restrictions from Category
+    pricingTouched?: boolean;
+    logisticsTouched?: boolean;
+    onPricingTouchedChange?: (touched: boolean) => void;
+    onLogisticsTouchedChange?: (touched: boolean) => void;
 }
 
 export const MeasurementManager = ({ 
@@ -46,12 +51,29 @@ export const MeasurementManager = ({
     categoryId, 
     allUnits = [],
     categoryRestrictedUnits = [],
-    schemaRestrictedUnits = [] 
+    schemaRestrictedUnits = [],
+    pricingTouched,
+    logisticsTouched,
+    onPricingTouchedChange,
+    onLogisticsTouchedChange
 }: MeasurementManagerProps) => {
 
     // --- State & Init ---
-    const [isPricingTouched, setIsPricingTouched] = React.useState(false);
-    const [isLogisticsTouched, setIsLogisticsTouched] = React.useState(false); // Logística continua sendo derivada/opcional
+    const [internalPricingTouched, setInternalPricingTouched] = React.useState(false);
+    const [internalLogisticsTouched, setInternalLogisticsTouched] = React.useState(false);
+    
+    const isPricingTouched = pricingTouched !== undefined ? pricingTouched : internalPricingTouched;
+    const isLogisticsTouched = logisticsTouched !== undefined ? logisticsTouched : internalLogisticsTouched;
+
+    const setIsPricingTouched = (val: boolean) => {
+        setInternalPricingTouched(val);
+        onPricingTouchedChange?.(val);
+    };
+
+    const setIsLogisticsTouched = (val: boolean) => {
+        setInternalLogisticsTouched(val);
+        onLogisticsTouchedChange?.(val);
+    };
     
     // Init with STOCK as primary
     React.useEffect(() => {
@@ -70,13 +92,19 @@ export const MeasurementManager = ({
     const { data: schemas = [] } = useQuery({
         queryKey: ['dimension-schemas-full', companyId],
         queryFn: async () => {
-            const { data, error } = await supabase
-                .from('catalog_dimension_schemas')
-                .select('*, allowed_units:catalog_dimension_schema_allowed_units(uom_code)')
-                .eq('hub_company_id', companyId)
-                .eq('is_active', true);
-            if (error) throw error;
-            return data || [];
+            const [schemasRes, unitsRes] = await Promise.all([
+                supabase.from(TABLES.CATALOG_DIMENSION_SCHEMAS).select('*').eq('hub_company_id', companyId).eq('is_active', true),
+                supabase.from(TABLES.CATALOG_DIMENSION_SCHEMA_ALLOWED_UNITS).select('*').eq('hub_company_id', companyId)
+            ]);
+
+            if (schemasRes.error) throw schemasRes.error;
+            if (unitsRes.error) throw unitsRes.error;
+
+            // Merge
+            return (schemasRes.data || []).map(s => ({
+                ...s,
+                allowed_units: (unitsRes.data || []).filter((u: any) => u.schema_id === s.id)
+            }));
         },
         enabled: !!companyId
     });

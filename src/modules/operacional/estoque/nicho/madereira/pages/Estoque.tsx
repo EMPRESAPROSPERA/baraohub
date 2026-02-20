@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { 
   Package, LayoutDashboard, Boxes, ClipboardList, BookOpen, TreePine, 
   ArrowLeft, Plus, History, ArrowDownToLine, ArrowUpFromLine, FileText, PackageCheck, Lock,
-  PanelLeftClose, PanelLeftOpen
+  PanelLeftClose, PanelLeftOpen, Shield
 } from "lucide-react";
 
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -30,6 +30,7 @@ import { StockExitPage } from "../components/StockExitPage";
 import { StockMovementsPage } from "../components/StockMovementsPage";
 import { InventoryPage } from "../components/InventoryPage";
 import { CreateDofLoteDialogRefactored } from "../components/dof/CreateDofLoteDialogRefactored";
+import { CreateStockEntryDialog } from "../components/CreateStockEntryDialog";
 
 const Estoque = () => {
     const navigate = useNavigate();
@@ -44,6 +45,7 @@ const Estoque = () => {
 
     const [activeSection, setActiveSection] = useState('dashboard');
     const [isNewDofOpen, setIsNewDofOpen] = useState(false);
+    const [isNewStockEntryOpen, setIsNewStockEntryOpen] = useState(false);
     const [currentModuleTab, setCurrentModuleTab] = useState('estoque');
     const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -124,21 +126,36 @@ const Estoque = () => {
                             >
                                 {/* Primary Action Area */}
                                 <div className={cn(
-                                    "p-4 border-b border-border/40 transition-all duration-300",
-                                    isCollapsed ? "flex justify-center" : "px-4 py-6"
+                                    "p-4 border-b border-border/40 transition-all duration-300 flex flex-col gap-2",
+                                    isCollapsed ? "items-center" : "px-4 py-6"
                                 )}>
                                     <Button
-                                        onClick={() => setIsNewDofOpen(true)}
+                                        onClick={() => setIsNewStockEntryOpen(true)}
                                         className={cn(
-                                            "font-bold uppercase tracking-wide bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]",
+                                            "font-bold uppercase tracking-wide bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-md hover:shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]",
                                             isCollapsed 
                                                 ? "h-10 w-10 rounded-full p-0 flex items-center justify-center" 
                                                 : "h-9 w-full px-4 text-[11px] rounded-xl gap-2"
                                         )}
-                                        title={isCollapsed ? "Novo DOF" : undefined}
+                                        title={isCollapsed ? "Nova Entrada" : undefined}
                                     >
                                         <Plus className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-3.5 w-3.5")} />
-                                        {!isCollapsed && <span>Novo DOF</span>}
+                                        {!isCollapsed && <span>Nova Entrada</span>}
+                                    </Button>
+
+                                    <Button
+                                        onClick={() => setIsNewDofOpen(true)}
+                                        variant="outline"
+                                        className={cn(
+                                            "font-bold uppercase tracking-wide border-amber-500/50 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-all hover:scale-[1.02] active:scale-[0.98]",
+                                            isCollapsed 
+                                                ? "h-10 w-10 rounded-full p-0 flex items-center justify-center" 
+                                                : "h-9 w-full px-4 text-[11px] rounded-xl gap-2"
+                                        )}
+                                        title={isCollapsed ? "Novo Lote DOF" : undefined}
+                                    >
+                                        <Shield className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-3.5 w-3.5")} />
+                                        {!isCollapsed && <span>Novo Lote DOF</span>}
                                     </Button>
                                 </div>
 
@@ -258,6 +275,12 @@ const Estoque = () => {
                         open={isNewDofOpen} 
                         onOpenChange={setIsNewDofOpen} 
                         companyId={effectiveCompanyId} 
+                    />
+
+                    <CreateStockEntryDialog
+                        open={isNewStockEntryOpen}
+                        onOpenChange={setIsNewStockEntryOpen}
+                        companyId={effectiveCompanyId}
                     />
                 </ModuleContainer>
             </ModularLayout>

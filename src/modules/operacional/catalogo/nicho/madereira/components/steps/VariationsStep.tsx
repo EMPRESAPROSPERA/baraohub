@@ -1,9 +1,12 @@
 import React from "react";
-import { ProductVariationsManager } from "../../ProductVariationsManager";
+import { ProductVariationsManager } from "../ProductVariationsManager";
 import { AlertCircle } from "lucide-react";
-import { Button } from "@/core/ui/library/button";
+import { StepProps } from "@/core/registry/ModuleRegistry";
 
-export const Step4_Variations = ({ data, currentCompanyId }: any) => {
+// Story 1.5 — VariationsStep consolidado com StepProps canônica
+// Absorveu Step4_Variations.tsx
+
+export const VariationsStep = ({ data }: StepProps) => {
 
     if (!data.id) {
         return (
@@ -24,7 +27,6 @@ export const Step4_Variations = ({ data, currentCompanyId }: any) => {
 
     return (
         <div className="flex-1 overflow-y-auto px-2 py-2 flex flex-col h-full bg-background no-scrollbar">
-             {/* Using existing Manager directly */}
              <ProductVariationsManager productId={data.id} />
         </div>
     );

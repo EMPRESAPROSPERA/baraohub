@@ -19,11 +19,11 @@ export class ProductFactory {
       case ProductType.DIMENSIONAL:
         return new DimensionalProduct({
           ...data,
-          width: Number(data.width),
-          height: Number(data.height || data.thickness),
-          length: Number(data.length),
+          width: data.width != null ? Number(data.width) : undefined,
+          height: data.height != null ? Number(data.height) : (data.thickness != null ? Number(data.thickness) : undefined),
+          length: data.length != null ? Number(data.length) : undefined,
           materialType: data.material_type,
-          planingSurchargePercent: Number(data.planing_surcharge_percent),
+          planingSurchargePercent: data.planing_surcharge_percent != null ? Number(data.planing_surcharge_percent) : undefined,
           tags: data.tags,
           materials: data.materials,
           categories: data.categories

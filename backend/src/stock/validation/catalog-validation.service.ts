@@ -297,6 +297,13 @@ export class CatalogValidationService {
         );
       }
 
+      if (!m.uomCode || m.uomCode.trim() === '') {
+        throw new CatalogValidationError(
+          'UNIT_NOT_ALLOWED',
+          `A unidade de medida é obrigatória para a métrica de ${m.role}.`
+        );
+      }
+
       // Allowed Units Check
       const allowed = await this.repo.getSchemaAllowedUnits(hubCompanyId, m.schemaId);
       if (allowed.length > 0 && !allowed.includes(m.uomCode)) {

@@ -9,11 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Switch } from "@/core/ui/library/switch";
 import { Plus, Pencil, Trash2, TreePine, Search, Save, X } from 'lucide-react';
-import { useMadeirasNacionais } from '@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasNacionais';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { useBaseMaterialId } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useBaseMaterialId';
 import { toast } from 'sonner';
 import { useDebounce } from '@/core/hooks/useDebounce';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui";
@@ -37,6 +37,7 @@ interface Madeira {
 export const MadeirasManager = () => {
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId;
+  const { data: baseMaterialId, isLoading: isLoadingMaterial } = useBaseMaterialId('MADEIRA', companyId);
   const queryClient = useQueryClient();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -239,6 +240,7 @@ export const MadeirasManager = () => {
   const mutation = useMutation({
     mutationFn: async (data: { nome_popular: string; nome_cientifico: string; tipo_origem: 'nativa' | 'exotica'; mostrar_no_dof: boolean; trabalhamos_com: boolean }) => {
       if (!companyId) throw new Error('Company ID não encontrado');
+      if (!baseMaterialId) throw new Error("Material base 'MADEIRA' não encontrado no banco de dados.");
 
         if (editingMadeira) {
         // Atualizar
@@ -250,7 +252,7 @@ export const MadeirasManager = () => {
             tipo_origem: data.tipo_origem,
             mostrar_no_dof: data.mostrar_no_dof,
             trabalhamos_com: data.trabalhamos_com,
-            base_material_id: 'beea6126-5d23-44b3-a853-91dbc9295702', // FK para 'MADEIRA'
+            base_material_id: baseMaterialId, // FK Dinâmica para 'MADEIRA'
             updated_at: new Date().toISOString(),
           })
           .eq('id', editingMadeira.id)
@@ -272,7 +274,7 @@ export const MadeirasManager = () => {
             tipo_origem: data.tipo_origem,
             mostrar_no_dof: data.mostrar_no_dof,
             trabalhamos_com: data.trabalhamos_com,
-            base_material_id: 'beea6126-5d23-44b3-a853-91dbc9295702', // FK para 'MADEIRA'
+            base_material_id: baseMaterialId, // FK Dinâmica para 'MADEIRA'
             hub_company_id: companyId,
             is_global: false
           })
@@ -553,7 +555,7 @@ export const MadeirasManager = () => {
         actions={
           <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
             <DialogTrigger asChild>
-              <Button onClick={() => resetForm()} className="h-9 gap-2">
+              <Button onClick={() => resetForm()} className="h-9 gap-2" disabled={isLoadingMaterial || !baseMaterialId}>
                 <Plus className="h-4 w-4" /> Nova Madeira
               </Button>
             </DialogTrigger>

@@ -1,12 +1,21 @@
 
 import React from 'react';
 
+// 0. Interface Canônica para Steps do Wizard (Epic 1 — Story 1.1)
+// Intentionally uses `any` — generic wizard interface for dynamically-typed form data.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export interface StepProps {
+  data: Record<string, any>;
+  onChange: (field: string, value: any) => void;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
 // 1. Definição do Lego (Feature)
 export interface FeatureDefinition {
   id: string;
   name: string;
   type: 'component' | 'logic' | 'layout';
-  component: React.ComponentType<any>;
+  component: React.ComponentType<StepProps>;
   defaultConfig?: Record<string, any>;
 }
 

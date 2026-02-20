@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 
 export type MeasurementItemDto = {
   role: 'PRICING' | 'STOCK' | 'LOGISTICS';
@@ -35,7 +36,7 @@ export type CatalogValidationResult = {
   effectiveAllowedUnitIds: string[]; // Codes
 };
 
-export class CatalogValidationError extends Error {
+export class CatalogValidationError extends BadRequestException {
   constructor(
     public code:
       | 'CATEGORY_NOT_FOUND'
@@ -48,7 +49,7 @@ export class CatalogValidationError extends Error {
       | 'INVALID_DIMENSIONS'
       | 'SCHEMA_NOT_FOUND'
       | 'METRIC_REQUIRED'
-      | 'UNIT_NOT_ALLOWED_BY_SCHEMA' // Já existia no código, mas não no type anterior? Vou manter.
+      | 'UNIT_NOT_ALLOWED_BY_SCHEMA'
       | 'UNKNOWN',
     message: string,
     public meta?: Record<string, any>,

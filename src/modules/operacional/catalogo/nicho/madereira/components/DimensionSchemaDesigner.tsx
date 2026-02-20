@@ -2,6 +2,7 @@ import { useState, forwardRef, useImperativeHandle, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Settings2, Check, ChevronDown, X, Info, Box, Truck, ShoppingBag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Button } from "@/core/ui/library/button";
@@ -53,7 +54,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
         queryKey: ['dimension-schemas', companyData?.companyId],
         queryFn: async () => {
              const { data, error } = await supabase
-                .from('mod_stock.catalog_dimension_schemas')
+                .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
                 .select(`
                     *
                 `)
@@ -115,16 +116,16 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
 
             if (editingSchema) {
                 const { error } = await supabase
-                    .from('mod_stock.catalog_dimension_schemas')
+                    .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
                     .update(payload)
                     .eq('id', editingSchema.id);
                 if (error) throw error;
                 
                 // Clear existing units
-                await supabase.schema('mod_stock').from('catalog_dimension_schema_allowed_units').delete().eq('schema_id', schemaId);
+                await supabase.from(TABLES.CATALOG_DIMENSION_SCHEMA_ALLOWED_UNITS).delete().eq('schema_id', schemaId);
             } else {
                 const { data, error } = await supabase
-                    .from('mod_stock.catalog_dimension_schemas')
+                    .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
                     .insert(payload)
                     .select()
                     .single();
@@ -140,7 +141,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                     uom_code: u,
                     is_active: true
                 }));
-                const { error: unitsError } = await supabase.schema('mod_stock').from('catalog_dimension_schema_allowed_units').insert(unitsPayload);
+                const { error: unitsError } = await supabase.from(TABLES.CATALOG_DIMENSION_SCHEMA_ALLOWED_UNITS).insert(unitsPayload);
                 if (unitsError) throw unitsError;
             }
         },
@@ -158,7 +159,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
 
     const deleteMutation = useMutation({
         mutationFn: async (id: string) => {
-            const { error } = await supabase.from('mod_stock.catalog_dimension_schemas').delete().eq('id', id);
+            const { error } = await supabase.from(TABLES.CATALOG_DIMENSION_SCHEMAS).delete().eq('id', id);
             if (error) throw error;
         },
         onSuccess: () => {

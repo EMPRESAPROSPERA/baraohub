@@ -1,42 +1,48 @@
 import { ModuleRegistry, FeatureDefinition } from "@/core/registry/ModuleRegistry";
 import { StandardProfile } from '@/core/registry/DesignProfiles';
-import { Package, Ruler, DollarSign } from "lucide-react";
+import { Package, Ruler, DollarSign, Layers } from "lucide-react";
 import { IdentificationStep } from "./components/steps/IdentificationStep";
-import { DetailsStep } from "./components/steps/DetailsStep";
-import { FiscalStep } from "./components/steps/FiscalStep";
+import { AttributesStep } from "./components/steps/AttributesStep";
+import { PricingStep } from "./components/steps/PricingStep";
+import { VariationsStep } from "./components/steps/VariationsStep";
 
 export const registerCatalogModule = () => {
     // 1. Register Design Profile
     ModuleRegistry.registerDesignProfile(StandardProfile);
 
-    // 2. Register Features (Steps)
-    const identificationStep: FeatureDefinition = {
-        id: 'madereira_step_identification',
-        name: 'Identificação',
-        type: 'component',
-        component: IdentificationStep,
-        defaultConfig: { icon: Package }
-    };
+    // 2. Register Features (Steps) — Story 1.6: 4 steps canônicos
+    const steps: FeatureDefinition[] = [
+        {
+            id: 'madereira_step_identification',
+            name: 'Identificação',
+            type: 'component',
+            component: IdentificationStep,
+            defaultConfig: { icon: Package }
+        },
+        {
+            id: 'madereira_step_attributes',
+            name: 'Atributos',
+            type: 'component',
+            component: AttributesStep,
+            defaultConfig: { icon: Ruler }
+        },
+        {
+            id: 'madereira_step_pricing',
+            name: 'Precificação',
+            type: 'component',
+            component: PricingStep,
+            defaultConfig: { icon: DollarSign }
+        },
+        {
+            id: 'madereira_step_variations',
+            name: 'Variações',
+            type: 'component',
+            component: VariationsStep,
+            defaultConfig: { icon: Layers }
+        }
+    ];
 
-    const detailsStep: FeatureDefinition = {
-        id: 'madereira_step_details',
-        name: 'Detalhes',
-        type: 'component',
-        component: DetailsStep,
-        defaultConfig: { icon: Ruler }
-    };
+    steps.forEach(step => ModuleRegistry.registerFeature(step));
 
-    const fiscalStep: FeatureDefinition = {
-         id: 'madereira_step_fiscal',
-         name: 'Fiscal',
-         type: 'component',
-         component: FiscalStep,
-         defaultConfig: { icon: DollarSign }
-    };
-
-    ModuleRegistry.registerFeature(identificationStep);
-    ModuleRegistry.registerFeature(detailsStep);
-    ModuleRegistry.registerFeature(fiscalStep);
-
-    console.log('[Catalog] Madereira module registered.');
+    console.log('[Catalog] Madereira module registered with', steps.length, 'steps.');
 };

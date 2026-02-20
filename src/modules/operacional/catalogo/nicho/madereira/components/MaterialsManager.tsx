@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/core/ui/library/dialog";
+import { Check, X } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -29,6 +30,14 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Pencil, Trash2, Plus, RefreshCw, Layers, Search, AlertTriangle } from "lucide-react";
 import { Card } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+  } from "@/core/ui/library/command";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -62,6 +71,76 @@ const MATERIAL_ICONS = Array.from(new Set([
   // Misc
   '✨', '⭐', '🌟', '🔥', '💧', '⚡', '❄️', '💎', '🏆', '🔔', '📢', '📷', '🔍', '💡', '🏷️', '🔖'
 ]));
+
+const AllowedCategoriesSelect = ({ 
+    allCategories, 
+    selectedIds, 
+    onToggle 
+}: { 
+    allCategories: any[], 
+    selectedIds: string[], 
+    onToggle: (id: string) => void 
+}) => {
+    return (
+        <div className="space-y-2">
+            <Label>Categorias Permitidas</Label>
+            <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-background min-h-[42px] items-center">
+                {selectedIds.length === 0 ? (
+                    <span className="text-xs text-muted-foreground italic">Todas as categorias permitidas</span>
+                ) : (
+                    selectedIds.map(id => {
+                        const cat = allCategories.find(c => c.id === id);
+                        return (
+                            <Badge key={id} variant="secondary" className="h-6 text-xs pl-2 pr-1 gap-1 flex items-center">
+                                {cat?.name || id}
+                                <X 
+                                    className="h-3 w-3 cursor-pointer hover:text-destructive ml-1" 
+                                    onClick={() => onToggle(id)} 
+                                />
+                            </Badge>
+                        );
+                    })
+                )}
+
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-6 px-2 text-xs border border-dashed">
+                            <Plus className="h-3 w-3 mr-1" /> Adicionar
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[280px] p-0" align="start">
+                        <Command>
+                            <CommandInput placeholder="Buscar categoria..." className="h-8" />
+                            <CommandList>
+                                <CommandEmpty>Nenhuma categoria encontrada.</CommandEmpty>
+                                <CommandGroup>
+                                    {allCategories.map(cat => {
+                                        const isSelected = selectedIds.includes(cat.id);
+                                        return (
+                                            <CommandItem
+                                                key={cat.id}
+                                                value={cat.name}
+                                                onSelect={() => onToggle(cat.id)}
+                                            >
+                                                <div className="flex items-center justify-between w-full">
+                                                    <span>{cat.name}</span>
+                                                    {isSelected && <Check className="h-3 w-3" />}
+                                                </div>
+                                            </CommandItem>
+                                        );
+                                    })}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+                Define quais categorias aparecerão no Novo Produto quando este material for selecionado.
+            </p>
+        </div>
+    );
+};
 
 
 
@@ -104,7 +183,8 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
     is_base_material: false,
     requires_dof: false,
     default_unit: "",
-    icon: ""
+    icon: "",
+    allowedCategoryIds: [] as string[]
   });
   
   const [searchTerm, setSearchTerm] = useState("");
@@ -138,6 +218,33 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
 
       if (error) throw error;
       return data;
+    }
+  });
+
+  // -- Categories Query --
+  const { data: allCategories = [] } = useQuery({
+    queryKey: ['all-categories', companyId],
+    queryFn: async () => {
+        const { data, error } = await supabase
+            .from(TABLES.CATEGORIES)
+            .select('*')
+            .eq('hub_company_id', companyId)
+            .order('name');
+        if (error) throw error;
+        return data;
+    },
+    enabled: !!companyId
+  });
+
+  // -- Category Assignments (Mappings) --
+  const { data: allMappings = [] } = useQuery({
+    queryKey: ['category-material-mappings'],
+    queryFn: async () => {
+        const { data, error } = await supabase
+            .from(TABLES.CATEGORY_ALLOWED_MATERIALS)
+            .select('*');
+        if (error) throw error;
+        return data;
     }
   });
 
@@ -177,7 +284,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
     mutationFn: async (data: typeof formData) => {
       if (!companyId) throw new Error('Company ID missing');
       
-      const { error } = await supabase
+      const { data: newMaterial, error } = await supabase
         .from(TABLES.STOCK_MATERIALS)
         .insert([{
           name: data.name,
@@ -187,9 +294,23 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
           requires_dof: data.requires_dof,
           default_unit: data.default_unit,
           icon: data.icon
-        }]);
+        }])
+        .select('id')
+        .single();
 
       if (error) throw error;
+
+      // Insert mappings if any
+      if (data.allowedCategoryIds.length > 0 && newMaterial) {
+        const mappings = data.allowedCategoryIds.map(catId => ({
+            category_id: catId,
+            material_id: newMaterial.id
+        }));
+        const { error: mapError } = await supabase
+            .from(TABLES.CATEGORY_ALLOWED_MATERIALS)
+            .insert(mappings);
+        if (mapError) throw mapError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stock-materials', companyId] });
@@ -201,7 +322,8 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
             is_base_material: false,
             requires_dof: false,
             default_unit: "",
-            icon: ""
+            icon: "",
+            allowedCategoryIds: []
       });
     },
     onError: (err: any) => {
@@ -226,9 +348,31 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
 
       if (error) throw error;
       if (!dataResp || dataResp.length === 0) throw new Error("Material não encontrado ou sem permissão.");
+
+      // Sync Mappings
+      // 1. Delete existing for this material
+      const { error: delError } = await supabase
+        .from(TABLES.CATEGORY_ALLOWED_MATERIALS)
+        .delete()
+        .eq('material_id', data.id);
+      
+      if (delError) throw delError;
+
+      // 2. Insert new ones
+      if (data.allowedCategoryIds.length > 0) {
+        const mappings = data.allowedCategoryIds.map(catId => ({
+            category_id: catId,
+            material_id: data.id
+        }));
+        const { error: insError } = await supabase
+            .from(TABLES.CATEGORY_ALLOWED_MATERIALS)
+            .insert(mappings);
+        if (insError) throw insError;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stock-materials', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['category-material-mappings'] });
       toast({ title: "Sucesso!", description: "Material atualizado." });
       setIsEditDialogOpen(false);
       setEditingMaterial(null);
@@ -281,7 +425,10 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
       is_base_material: material.is_base_material || false,
       requires_dof: material.requires_dof || false,
       default_unit: material.default_unit || "",
-      icon: material.icon || ""
+      icon: material.icon || "",
+      allowedCategoryIds: allMappings
+        .filter((am: any) => am.material_id === material.id)
+        .map((am: any) => am.category_id)
     });
     setIsEditDialogOpen(true);
   };
@@ -380,7 +527,8 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
                   is_base_material: false,
                   requires_dof: false,
                   default_unit: "",
-                  icon: ""
+                  icon: "",
+                  allowedCategoryIds: []
               });
               setIsCreateDialogOpen(true);
           }} className="h-9 gap-2">
@@ -406,7 +554,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
       
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
             <DialogHeader>
                 <DialogTitle>Novo Material</DialogTitle>
                 <DialogDescription>Cadastre um novo tipo de material para uso nos produtos.</DialogDescription>
@@ -458,11 +606,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
                                                     ? "bg-primary/20 text-primary ring-2 ring-primary scale-110 hover:bg-primary/30" 
                                                     : "hover:bg-muted/80 hover:scale-110"
                                             )}
-                                            onClick={() => setFormData(prev => {
-                                                // Toggle icon selection
-                                                if (prev.icon === icon) return { ...prev, icon: undefined };
-                                                return { ...prev, icon };
-                                            })}
+                                            onClick={() => setFormData(prev => ({ ...prev, icon: prev.icon === icon ? undefined : icon }))}
                                             type="button"
                                         >
                                             {icon}
@@ -507,12 +651,24 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
 
                 <div className="space-y-2">
                     <Label>Descrição (Opcional)</Label>
-                    <Textarea 
+                    <Input 
                         value={formData.description}
                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Detalhes sobre o material..."
                     />
                 </div>
+
+                {/* Taxonomy: Allowed Categories */}
+                <AllowedCategoriesSelect 
+                    allCategories={allCategories}
+                    selectedIds={formData.allowedCategoryIds}
+                    onToggle={(id) => setFormData(prev => ({
+                        ...prev,
+                        allowedCategoryIds: prev.allowedCategoryIds.includes(id)
+                            ? prev.allowedCategoryIds.filter(cid => cid !== id)
+                            : [...prev.allowedCategoryIds, id]
+                    }))}
+                />
 
                 {/* 4. DOF Checkbox (Conditional) */}
                 {enableDofFeatures && formData.is_base_material && (
@@ -540,12 +696,10 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
             <DialogHeader>
                 <DialogTitle>Editar Material</DialogTitle>
-                <DialogDescription>
-                    Atualize as informações do material selecionado.
-                </DialogDescription>
+                <DialogDescription>Atualize as informações do material selecionado.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmitEdit} className="space-y-4">
                  {/* 1. Base Material Checkbox (Top) */}
@@ -594,11 +748,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
                                                     ? "bg-primary/20 text-primary ring-2 ring-primary scale-110 hover:bg-primary/30" 
                                                     : "hover:bg-muted/80 hover:scale-110"
                                             )}
-                                            onClick={() => setFormData(prev => {
-                                                // Toggle icon selection
-                                                if (prev.icon === icon) return { ...prev, icon: undefined };
-                                                return { ...prev, icon };
-                                            })}
+                                            onClick={() => setFormData(prev => ({ ...prev, icon: prev.icon === icon ? undefined : icon }))}
                                             type="button"
                                         >
                                             {icon}
@@ -620,9 +770,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
                     </div>
 
                     <div className="space-y-2 w-[140px]">
-                        <div className="flex items-center gap-2">
-                            <Label>Unidade de Estoque (Base)</Label>
-                        </div>
+                        <Label>Unidade</Label>
                         <Select
                             value={formData.default_unit || ''}
                             onValueChange={(val) => setFormData(prev => ({ ...prev, default_unit: val }))}
@@ -643,12 +791,24 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
 
                  <div className="space-y-2">
                     <Label>Descrição</Label>
-                    <Textarea 
+                    <Input 
                         value={formData.description}
                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Detalhes sobre o material..."
                     />
                 </div>
+
+                {/* Taxonomy: Allowed Categories */}
+                <AllowedCategoriesSelect 
+                    allCategories={allCategories}
+                    selectedIds={formData.allowedCategoryIds}
+                    onToggle={(id) => setFormData(prev => ({
+                        ...prev,
+                        allowedCategoryIds: prev.allowedCategoryIds.includes(id)
+                            ? prev.allowedCategoryIds.filter(cid => cid !== id)
+                            : [...prev.allowedCategoryIds, id]
+                    }))}
+                />
 
                 {/* 4. DOF Checkbox (Conditional) */}
                 {enableDofFeatures && formData.is_base_material && (
@@ -663,7 +823,6 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
                         <Label htmlFor="edit_dof" className="cursor-pointer text-amber-700 dark:text-amber-400 font-medium">Requer controle de DOF?</Label>
                     </div>
                 )}
-
 
                 <div className="flex justify-end gap-2 pt-2">
                     <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancelar</Button>

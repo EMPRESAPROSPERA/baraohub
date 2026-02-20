@@ -172,6 +172,10 @@ export const TABLES = {
   BALANCES_BY_LENGTH: 'vw_mod_stock_dimension_balances', // Alias for balances
   STOCK_MATERIALS: 'vw_mod_stock_materials', // Now pointing to public view
   STOCK_TAGS: 'vw_mod_stock_tags', // Now pointing to public view
+  CATALOG_DIMENSION_SCHEMAS: 'vw_mod_stock_catalog_dimension_schemas',
+  CATALOG_DIMENSION_STANDARDS: 'vw_mod_stock_catalog_dimension_standards',
+  CATALOG_DIMENSION_SHAPES: 'vw_mod_stock_catalog_dimension_shapes',
+  CATALOG_DIMENSION_SCHEMA_ALLOWED_UNITS: 'vw_mod_stock_catalog_dimension_schema_allowed_units',
   
   // ============================================================================
   // GESTÃO ESTRATÉGICA (Views)

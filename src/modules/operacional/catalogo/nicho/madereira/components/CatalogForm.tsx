@@ -142,7 +142,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
     queryFn: async () => {
       if (!currentCompanyId) return [];
       const { data } = await supabase
-        .from('catalog_dimension_schemas')
+        .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
         .select('*')
         .eq('hub_company_id', currentCompanyId)
         .eq('is_active', true);

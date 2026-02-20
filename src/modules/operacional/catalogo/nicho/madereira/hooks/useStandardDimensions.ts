@@ -24,7 +24,7 @@ export const useStandardDimensions = (currentCompanyId?: string) => {
         queryKey: ['standard_dimensions'],
         queryFn: async () => {
             const { data, error } = await supabase
-                .from('mod_stock.catalog_dimension_standards')
+                .from(TABLES.CATALOG_DIMENSION_STANDARDS)
                 .select('*')
                 .eq('is_active', true)
                 .order('created_at', { ascending: false });
@@ -59,7 +59,7 @@ export const useStandardDimensions = (currentCompanyId?: string) => {
             const label = newDim.label || `${finalThickness}x${finalWidth}`; // Ex: 2.5x15
 
             const { data, error } = await supabase
-                .from('mod_stock.catalog_dimension_standards')
+                .from(TABLES.CATALOG_DIMENSION_STANDARDS)
                 .insert([{ 
                     hub_company_id: currentCompanyId,
                     schema_type: 'timber', // Default schema for Wood features

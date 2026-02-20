@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, IsBoolean, IsUUID, IsEnum, ValidateNested } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsBoolean, IsUUID, IsEnum, ValidateNested, IsNotEmpty } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ProductMeasurementDto {
@@ -12,6 +12,7 @@ export class ProductMeasurementDto {
   @IsUUID()
   schemaId: string;
 
+  @IsNotEmpty()
   @IsString()
   uomCode: string;
 

@@ -6,7 +6,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ArrowUp, ArrowDown, RotateCw, MoreVertical, Eye, ShieldAlert, Pencil, Trash2 } from 'lucide-react';
+import { ArrowUp, ArrowDown, RotateCw, MoreVertical, Eye, ShieldAlert, Pencil, Trash2, Shield, FileText } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
 import { Button } from "@/core/ui/library/button";
 import { ModuleDataTable, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
@@ -149,7 +149,21 @@ export const StockMovementsTable = ({
       case "reason":
          return <span className="text-xs text-muted-foreground line-clamp-1">{item.reason || '-'}</span>;
       case "order_reference":
-         return <span className="text-xs">{item.order_reference || '-'}</span>;
+         const hasDof = !!item.dof_carga_id;
+         return (
+           <div className="flex items-center gap-1.5">
+             {hasDof ? (
+               <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 text-[10px] px-1.5 py-0 gap-0.5">
+                 <Shield className="h-2.5 w-2.5" /> DOF
+               </Badge>
+             ) : item.order_reference?.startsWith('NF') ? (
+               <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 text-[10px] px-1.5 py-0 gap-0.5">
+                 <FileText className="h-2.5 w-2.5" /> NF
+               </Badge>
+             ) : null}
+             <span className="text-xs">{item.order_reference || '-'}</span>
+           </div>
+         );
       case "user_id":
          return <span className="text-xs text-muted-foreground">{item.user_id ? item.user_id.substring(0, 8) + '...' : '-'}</span>;
       case "actions":

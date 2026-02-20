@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Copy, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Button } from "@/core/ui/library/button";
@@ -140,7 +141,7 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
     // Check usage before editing
     const checkUsageAndEdit = async (shape: DimensionShape) => {
         const { count, error } = await supabase
-            .from('mod_stock.catalog_dimension_schemas')
+            .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
             .select('id', { count: 'exact', head: true })
             .eq('shape_id', shape.id);
         
@@ -168,13 +169,13 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
 
             if (editingShape) {
                 const { error } = await supabase
-                    .from('mod_stock.catalog_dimension_shapes')
+                    .from(TABLES.CATALOG_DIMENSION_SHAPES)
                     .update(payload)
                     .eq('id', editingShape.id);
                 if (error) throw error;
             } else {
                 const { error } = await supabase
-                    .from('mod_stock.catalog_dimension_shapes')
+                    .from(TABLES.CATALOG_DIMENSION_SHAPES)
                     .insert(payload);
                 if (error) throw error;
             }
@@ -210,14 +211,14 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
         mutationFn: async (id: string) => {
              // Check if used by any schema
              const { count, error: checkError } = await supabase
-                .from('mod_stock.catalog_dimension_schemas')
+                .from(TABLES.CATALOG_DIMENSION_SCHEMAS)
                 .select('id', { count: 'exact', head: true })
                 .eq('shape_id', id);
             
             if (checkError) throw checkError;
             if (count && count > 0) throw new Error(`Esta forma está sendo usada por ${count} regras dimensional(is). Remova as dependências antes de excluir.`);
 
-            const { error } = await supabase.from('mod_stock.catalog_dimension_shapes').delete().eq('id', id);
+            const { error } = await supabase.from(TABLES.CATALOG_DIMENSION_SHAPES).delete().eq('id', id);
             if (error) throw error;
         },
         onSuccess: () => {
