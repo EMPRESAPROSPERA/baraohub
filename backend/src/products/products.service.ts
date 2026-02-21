@@ -52,6 +52,7 @@ export class ProductsService {
             ...m,
             metric: m.metric ?? 'DEFAULT',
           })),
+          is_wood: data.is_wood,
         });
       }
 
@@ -266,6 +267,12 @@ export class ProductsService {
                 material: true,
               },
             },
+            product_variations: {
+              include: {
+                product_variation_lengths: true,
+              },
+              orderBy: [{ width: 'asc' }, { thickness: 'asc' }],
+            },
           },
         }),
         this.prisma.catalog_items.count({ where }),
@@ -327,6 +334,22 @@ export class ProductsService {
         unit_of_measure: item.uom || item.units?.label || '-',
         uom: item.uom || item.units?.label || '-',
         uom_code: item.uom_code || null,
+
+        variations:
+          item.product_variations?.map((v: any) => ({
+            id: v.id,
+            width: Number(v.width),
+            thickness: Number(v.thickness),
+            sale_price: v.sale_price ? Number(v.sale_price) : null,
+            cost_price: v.cost_price ? Number(v.cost_price) : null,
+            species_id: v.species_id,
+            allow_dynamic_lengths: v.allow_dynamic_lengths,
+            lengths:
+              v.product_variation_lengths?.map((l: any) => ({
+                id: l.id,
+                length: Number(l.length),
+              })) ?? [],
+          })) ?? [],
       }));
 
       return { items: formattedItems, total };
@@ -351,6 +374,12 @@ export class ProductsService {
           include: { categories: true },
         },
         measurements: true,
+        product_variations: {
+          include: {
+            product_variation_lengths: true,
+          },
+          orderBy: [{ width: 'asc' }, { thickness: 'asc' }],
+        },
       },
     });
 
@@ -392,6 +421,7 @@ export class ProductsService {
           ...m,
           metric: m.metric ?? 'DEFAULT',
         })),
+        is_wood: data.is_wood || existingProduct.is_wood,
       });
     }
 
@@ -541,5 +571,114 @@ export class ProductsService {
       data: { is_active: false },
     });
     return { success: true };
+  }
+
+  // ========== Product Variations API ==========
+
+  async findVariations(productId: string) {
+    return this.prisma.product_variations.findMany({
+      where: { product_id: productId },
+      include: { product_variation_lengths: true },
+      orderBy: [{ width: 'asc' }, { thickness: 'asc' }],
+    });
+  }
+
+  async createVariation(
+    productId: string,
+    dto: any, // CreateVariationDto
+  ) {
+    // Validate product exists
+    const product = await this.prisma.catalog_items.findUnique({
+      where: { id: productId },
+    });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    return this.prisma.product_variations.create({
+      data: {
+        product_id: productId,
+        width: Number(dto.width),
+        thickness: Number(dto.thickness),
+        species_id: dto.species_id || null,
+        sale_price: dto.sale_price ? Number(dto.sale_price) : null,
+        cost_price: dto.cost_price ? Number(dto.cost_price) : null,
+        allow_dynamic_lengths: dto.allow_dynamic_lengths ?? true,
+      },
+      include: { product_variation_lengths: true },
+    });
+  }
+
+  async deleteVariation(varId: string) {
+    const variation = await this.prisma.product_variations.findUnique({
+      where: { id: varId },
+    });
+    if (!variation) {
+      throw new NotFoundException('Variation not found');
+    }
+
+    return this.prisma.product_variations.delete({
+      where: { id: varId },
+    });
+  }
+
+  async setInitialStock(productId: string, entries: any[], user?: any) {
+    const companyId = user?.user_metadata?.company_id;
+
+    if (!companyId) {
+      throw new HttpException(
+        'Company ID not found in user context',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    // Validate product exists
+    const product = await this.prisma.catalog_items.findUnique({
+      where: { id: productId },
+    });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    const results = [];
+
+    for (const entry of entries) {
+      if (!entry.quantity || entry.quantity <= 0) {
+        continue; // Skip entries with no quantity
+      }
+
+      const variation = await this.prisma.product_variations.findUnique({
+        where: { id: entry.variation_id },
+      });
+
+      if (!variation) {
+        throw new NotFoundException(
+          `Variation ${entry.variation_id} not found`,
+        );
+      }
+
+      // Create stock movement for initial stock entry
+      const movement = await this.prisma.stock_movements.create({
+        data: {
+          hub_company_id: companyId,
+          product_id: productId,
+          movement_type: 'entrada',
+          quantity: Number(entry.quantity),
+          length: Number(entry.length),
+          width: Number(variation.width),
+          thickness: Number(variation.thickness),
+          unit_price: entry.unit_price ? Number(entry.unit_price) : null,
+          reason: 'Estoque inicial',
+        },
+      });
+
+      results.push(movement);
+    }
+
+    return {
+      productId,
+      created_entries: results.length,
+      entries: results,
+    };
   }
 }

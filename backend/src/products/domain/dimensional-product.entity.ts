@@ -1,4 +1,3 @@
-
 import { Product, ProductProps, ProductType } from './product.entity';
 import { Dimensions } from './value-objects/dimensions.vo';
 import { Money } from './value-objects/money.vo';
@@ -33,7 +32,7 @@ export class DimensionalProduct extends Product {
     // this would use the volume if the UOM is M3.
     // Let's implement a smarter logic:
     // If we sell by Volume (M3), price is Per M3 * Total M3.
-    
+
     // For now, let's keep it simple: Sale Price is per Unit of the dimension.
     return this.salePrice.multiply(quantity);
   }

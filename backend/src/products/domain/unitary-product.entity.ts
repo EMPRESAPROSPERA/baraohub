@@ -1,4 +1,3 @@
-
 import { Product, ProductProps, ProductType } from './product.entity';
 import { Money } from './value-objects/money.vo';
 
@@ -22,6 +21,7 @@ export class UnitaryProduct extends Product {
   }
 
   validate(): void {
-    if (!this.uom) throw new Error('Unit of Measure is required for Unitary Products');
+    if (!this.uom)
+      throw new Error('Unit of Measure is required for Unitary Products');
   }
 }

@@ -1,4 +1,3 @@
-
 import { Product } from './product.entity';
 import { ProductFactory } from './product.factory';
 import { ProductType } from './product.entity';
@@ -6,14 +5,18 @@ import { ProductType } from './product.entity';
 export class ProductMapper {
   static toDomain(raw: any): Product {
     const type = raw.is_wood ? ProductType.DIMENSIONAL : ProductType.UNITARY;
-    
+
     return ProductFactory.create({
       ...raw,
       type,
       hub_company_id: raw.hub_company_id,
       // Map other fields as necessary
       width: raw.width ? Number(raw.width) : 0,
-      height: raw.height ? Number(raw.height) : (raw.thickness ? Number(raw.thickness) : 0),
+      height: raw.height
+        ? Number(raw.height)
+        : raw.thickness
+          ? Number(raw.thickness)
+          : 0,
       length: raw.length ? Number(raw.length) : 0,
       costPrice: Number(raw.cost_price || 0),
       salePrice: Number(raw.sale_price || 0),
