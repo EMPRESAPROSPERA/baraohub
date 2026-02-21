@@ -68,6 +68,8 @@ interface CatalogItem {
   ncm?: string;
   planing_surcharge_percent?: number;
   is_wood?: boolean;
+  is_active?: boolean;
+  status?: string;
   species_id?: string | null; // Added to support form editing
   variations?: { width: number; thickness: number }[]; // New Variations
 }
@@ -141,7 +143,14 @@ export function CatalogList({
       case 'name':
         return (
           <div className="flex flex-col">
-            <span className="font-semibold text-foreground">{product.name}</span>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground">{product.name}</span>
+              {product.status === 'draft' && (
+                <Badge variant="outline" className="h-5 px-1.5 text-[9px] font-black border-amber-500/30 bg-amber-500/10 text-amber-600 uppercase">
+                  Rascunho
+                </Badge>
+              )}
+            </div>
             <span className="text-[10px] text-muted-foreground uppercase font-medium">{product.sku}</span>
           </div>
         );

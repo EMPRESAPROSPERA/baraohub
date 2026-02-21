@@ -1,10 +1,14 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { ProductFactory } from './domain/product.factory';
-import { ProductMapper } from './domain/product.mapper';
 import { CatalogValidationService } from '../stock/validation/catalog-validation.service';
 
 @Injectable()
@@ -13,159 +17,224 @@ export class ProductsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly validationService: CatalogValidationService
+    private readonly validationService: CatalogValidationService,
   ) {}
 
   async create(createProductDto: CreateProductDto) {
-    const { ncm, dof_required, measurements, ...data } = createProductDto;
+    this.logger.log(
+      `[CREATE] Received payload: ${JSON.stringify(createProductDto)}`,
+    );
+    try {
+      const {
+        ncm,
+        dof_required,
+        measurements,
+        tags,
+        materials,
+        categories,
+        commercialUomCode,
+        ...data
+      } = createProductDto;
 
-    if (!data.hub_company_id) {
+      if (!data.hub_company_id) {
         throw new Error('hub_company_id is required for product creation');
-    }
-
-    // 0. Validate Rules (Gold Standard)
-    // Only validate if category is present (otherwise skip category rules, though unexpected for Gold Standard)
-    if (data.categories && data.categories.length > 0) {
-        await this.validationService.validateCatalogItem({
-            hubCompanyId: data.hub_company_id,
-            categoryId: data.categories[0], // Primary category
-            baseMaterialId: data.materials?.[0] || undefined, // Primary material or undefined
-            commercialUomCode: data.commercialUomCode || undefined, // or undefined
-            measurements: measurements?.map(m => ({ ...m, metric: m.metric ?? 'DEFAULT' })),
-        });
-
-    }
-
-    // 1. Create Domain Entity
-    const productEntity = ProductFactory.create(data);
-
-    // 2. Validate
-    productEntity.validate();
-
-    // 3. Persist
-    const persistenceData = ProductMapper.toPersistence(productEntity);
-    const { tags, materials, categories, ...productData } = persistenceData;
-
-    return this.prisma.$transaction(async (tx) => {
-      const product = await tx.catalog_items.create({
-        data: productData,
-      });
-
-      if (ncm !== undefined || dof_required !== undefined) {
-        await tx.catalog_fiscal_data.upsert({
-          where: { id: product.id },
-          update: { ncm, dof_required },
-          create: { id: product.id, ncm, dof_required },
-        });
       }
 
-      // Handle Categories
+      // 0. Validate Rules (Gold Standard)
       if (categories && categories.length > 0) {
-        for (const categoryId of categories) {
-          await tx.catalog_item_categories.create({
-            data: { catalog_item_id: product.id, category_id: categoryId }
-          });
-        }
-      }
-
-// Handle Tags
-      if (tags && tags.length > 0) {
-        for (const tagName of tags) {
-          let tag = await tx.stock_tags.findFirst({
-            where: { name: tagName, hub_company_id: productData.hub_company_id }
-          });
-
-          if (!tag) {
-            tag = await tx.stock_tags.create({
-              data: { name: tagName, hub_company_id: productData.hub_company_id }
-            });
-          }
-
-          await tx.catalog_item_tags.create({
-            data: { catalog_item_id: product.id, tag_id: tag.id }
-          });
-        }
-      }
-
-      // Handle Materials
-      if (materials && materials.length > 0) {
-        for (const matName of materials) {
-          let mat = await tx.stock_materials.findFirst({
-            where: { name: matName, hub_company_id: productData.hub_company_id }
-          });
-
-          if (!mat) {
-            mat = await tx.stock_materials.create({
-              data: { 
-                name: matName, 
-                hub_company_id: productData.hub_company_id
-              }
-            });
-          }
-
-          await tx.catalog_item_materials.create({
-            data: { 
-              hub_company_id: productData.hub_company_id,
-              catalog_item_id: product.id, 
-              material_id: mat.id,
-              role: 'COMPONENT'
-            }
-          });
-        }
-
-      }
-
-      // Handle Measurements (Multi-Role)
-      if (measurements && measurements.length > 0) {
-        await (tx as any).catalog_item_measurements.createMany({
-          data: measurements.map(m => ({
-            hub_company_id: productData.hub_company_id,
-            catalog_item_id: product.id,
-            role: m.role,
-            metric: m.metric || 'DEFAULT',
-            schema_id: m.schemaId,
-            uom_code: m.uomCode,
-            dim_1: m.dim1,
-            dim_2: m.dim2,
-            dim_3: m.dim3,
-          }))
+        await this.validationService.validateCatalogItem({
+          hubCompanyId: data.hub_company_id,
+          categoryId: categories[0],
+          status: data.status,
+          baseMaterialId: data.base_material_id || undefined,
+          commercialUomCode: commercialUomCode || undefined,
+          measurements: measurements?.map((m) => ({
+            ...m,
+            metric: m.metric ?? 'DEFAULT',
+          })),
         });
       }
 
-      return product;
-    });
+      // Build Prisma-ready data directly from DTO
+      // (bypasses DDD Factory/Entity/Mapper which produced NaN for missing prices
+      //  and stripped fields like uom_code and base_material_id)
+      const productData: any = {
+        name: data.name,
+        sku: data.sku || null,
+        hub_company_id: data.hub_company_id,
+        description: data.description || null,
+        is_active: data.is_active ?? true,
+        is_wood: data.is_wood ?? false,
+        uom_code: data.uom_code || null,
+        base_material_id: data.base_material_id || null,
+        species_id: data.species_id || null,
+        height: data.height != null ? Number(data.height) : null,
+        width: data.width != null ? Number(data.width) : null,
+        length: data.length != null ? Number(data.length) : null,
+        sale_price: data.sale_price != null ? Number(data.sale_price) : null,
+        cost_price: data.cost_price != null ? Number(data.cost_price) : null,
+        min_stock: data.min_stock != null ? Number(data.min_stock) : null,
+        planing_surcharge_percent:
+          data.planing_surcharge_percent != null
+            ? Number(data.planing_surcharge_percent)
+            : 0,
+        status: data.status || 'published',
+        supplier_code: data.supplier_code || null,
+        commercial_unit: commercialUomCode || null,
+      };
+
+      return this.prisma.$transaction(async (tx) => {
+        const product = await tx.catalog_items.create({
+          data: productData,
+        });
+
+        if (ncm !== undefined || dof_required !== undefined) {
+          await tx.catalog_fiscal_data.upsert({
+            where: { id: product.id },
+            update: { ncm, dof_required },
+            create: { id: product.id, ncm, dof_required },
+          });
+        }
+
+        // Handle Categories
+        if (categories && categories.length > 0) {
+          for (const categoryId of categories) {
+            await tx.catalog_item_categories.create({
+              data: { catalog_item_id: product.id, category_id: categoryId },
+            });
+          }
+        }
+
+        // Handle Tags
+        if (tags && tags.length > 0) {
+          for (const tagName of tags) {
+            let tag = await tx.stock_tags.findFirst({
+              where: {
+                name: tagName,
+                hub_company_id: productData.hub_company_id,
+              },
+            });
+
+            if (!tag) {
+              tag = await tx.stock_tags.create({
+                data: {
+                  name: tagName,
+                  hub_company_id: productData.hub_company_id,
+                },
+              });
+            }
+
+            await tx.catalog_item_tags.create({
+              data: { catalog_item_id: product.id, tag_id: tag.id },
+            });
+          }
+        }
+
+        // Handle Materials
+        if (materials && materials.length > 0) {
+          for (const matName of materials) {
+            let mat = await tx.stock_materials.findFirst({
+              where: {
+                name: matName,
+                hub_company_id: productData.hub_company_id,
+              },
+            });
+
+            if (!mat) {
+              mat = await tx.stock_materials.create({
+                data: {
+                  name: matName,
+                  hub_company_id: productData.hub_company_id,
+                },
+              });
+            }
+
+            await tx.catalog_item_materials.create({
+              data: {
+                hub_company_id: productData.hub_company_id,
+                catalog_item_id: product.id,
+                material_id: mat.id,
+                role: 'COMPONENT',
+              },
+            });
+          }
+        }
+
+        // Handle Measurements (Multi-Role)
+        if (measurements && measurements.length > 0) {
+          await (tx as any).catalog_item_measurements.createMany({
+            data: measurements.map((m) => ({
+              hub_company_id: productData.hub_company_id,
+              catalog_item_id: product.id,
+              role: m.role,
+              metric: m.metric || 'DEFAULT',
+              schema_id: m.schemaId === 'general' ? null : m.schemaId,
+              uom_code: m.uomCode,
+              dim_1: m.dim1,
+              dim_2: m.dim2,
+              dim_3: m.dim3,
+            })),
+          });
+        }
+
+        return product;
+      });
+    } catch (error: any) {
+      this.logger.error(`[CREATE] Failed: ${error.message}`, error.stack);
+      throw new HttpException(
+        `Product creation failed: ${error.message}`,
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 
   async findAll(query: any, user?: any) {
     const { companyId, page, pageSize, search, qrCode, onlyDof } = query;
-    
+
     const pageNum = Math.max(1, Number(page) || 1);
     const pageSizeNum = Number(pageSize) || 20;
     const isShowAll = pageSizeNum === -1;
-    
+
     const skip = isShowAll ? 0 : (pageNum - 1) * pageSizeNum;
     const take = isShowAll ? undefined : pageSizeNum;
 
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
-    const isValidUuid = (uuid: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid);
+    const isValidUuid = (uuid: string) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        uuid,
+      );
 
     const where: Prisma.catalog_itemsWhereInput = {
-      ...(targetCompanyId && isValidUuid(targetCompanyId) 
-        ? { hub_company_id: targetCompanyId } 
+      ...(targetCompanyId && isValidUuid(targetCompanyId)
+        ? { hub_company_id: targetCompanyId }
         : { hub_company_id: '00000000-0000-0000-0000-000000000000' }),
       ...(qrCode ? { qr_code: qrCode } : {}),
-      ...(search ? {
-        OR: [
-          { name: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
-          { sku: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
-        ]
-      } : {}),
-      ...(onlyDof === 'true' ? {
-        catalog_fiscal_data: {
-          dof_required: true
-        }
-      } : {}),
-      is_active: true
+      ...(search
+        ? {
+            OR: [
+              {
+                name: {
+                  contains: search,
+                  mode: 'insensitive' as Prisma.QueryMode,
+                },
+              },
+              {
+                sku: {
+                  contains: search,
+                  mode: 'insensitive' as Prisma.QueryMode,
+                },
+              },
+            ],
+          }
+        : {}),
+      is_active: true,
+      ...(onlyDof !== 'true'
+        ? {}
+        : {
+            catalog_fiscal_data: {
+              dof_required: true,
+            },
+          }),
     };
 
     try {
@@ -184,20 +253,20 @@ export class ProductsService {
             catalog_fiscal_data: true,
             item_tags: {
               include: {
-                stock_tags: true
-              }
+                stock_tags: true,
+              },
             },
             item_categories: {
               include: {
-                categories: true
-              }
+                categories: true,
+              },
             },
             item_materials: {
               include: {
-                material: true
-              }
-            }
-          }
+                material: true,
+              },
+            },
+          },
         }),
         this.prisma.catalog_items.count({ where }),
       ]);
@@ -205,31 +274,56 @@ export class ProductsService {
       const formattedItems = items.map((item: any) => ({
         ...item,
         category_name: item.item_categories?.[0]?.categories?.name || '-',
-        category_list: item.item_categories?.map((ic: any) => ic.categories?.name).filter(Boolean) || [],
-        category_ids: item.item_categories?.map((ic: any) => ic.category_id).filter(Boolean) || [],
-        wood_essence: item.species_catalog?.popular_name || null, 
-        
-        material: item.item_materials?.map((im: any) => im.material?.name).filter(Boolean).join(', ') || (item.species_catalog ? item.species_catalog.popular_name : null),
-        material_list: item.item_materials?.map((im: any) => im.material?.name).filter(Boolean) || [],
-        
-        current_quantity: item.stock_balances?.[0]?.quantity ? Number(item.stock_balances[0].quantity) : (item.stock_quantity ? Number(item.stock_quantity) : 0),
+        category_list:
+          item.item_categories
+            ?.map((ic: any) => ic.categories?.name)
+            .filter(Boolean) || [],
+        category_ids:
+          item.item_categories
+            ?.map((ic: any) => ic.category_id)
+            .filter(Boolean) || [],
+        wood_essence: item.species_catalog?.popular_name || null,
+
+        material:
+          item.item_materials
+            ?.map((im: any) => im.material?.name)
+            .filter(Boolean)
+            .join(', ') ||
+          (item.species_catalog ? item.species_catalog.popular_name : null),
+        material_list:
+          item.item_materials
+            ?.map((im: any) => im.material?.name)
+            .filter(Boolean) || [],
+
+        current_quantity: item.stock_balances?.[0]?.quantity
+          ? Number(item.stock_balances[0].quantity)
+          : item.stock_quantity
+            ? Number(item.stock_quantity)
+            : 0,
         height: item.height ? Number(item.height) : 0,
         width: item.width ? Number(item.width) : 0,
         thickness: item.thickness ? Number(item.thickness) : 0,
         length: item.length ? Number(item.length) : 0,
-        
+
         sellPrice: item.sale_price ? Number(item.sale_price) : 0,
         costPrice: item.cost_price ? Number(item.cost_price) : 0,
-        planing_surcharge_percent: item.planing_surcharge_percent ? Number(item.planing_surcharge_percent) : 0,
+        planing_surcharge_percent: item.planing_surcharge_percent
+          ? Number(item.planing_surcharge_percent)
+          : 0,
 
-        dof_required: item.dof_required || item.catalog_fiscal_data?.dof_required || false,
+        dof_required:
+          item.dof_required || item.catalog_fiscal_data?.dof_required || false,
         ncm: item.ncm || item.catalog_fiscal_data?.ncm || '',
 
         species_id: item.species_id || null,
-        tags: item.item_tags?.map((it: any) => it.stock_tags?.name).filter(Boolean) || [],
-        dimension_schema: item.item_categories?.[0]?.categories?.dimension_schema || 'general',
+        tags:
+          item.item_tags
+            ?.map((it: any) => it.stock_tags?.name)
+            .filter(Boolean) || [],
+        dimension_schema:
+          item.item_categories?.[0]?.categories?.dimension_schema || 'general',
         is_wood: item.is_wood || false,
-        
+
         unit_of_measure: item.uom || item.units?.label || '-',
         uom: item.uom || item.units?.label || '-',
         uom_code: item.uom_code || null,
@@ -251,13 +345,13 @@ export class ProductsService {
         units: true,
         catalog_fiscal_data: true,
         item_tags: {
-          include: { stock_tags: true }
+          include: { stock_tags: true },
         },
         item_categories: {
-          include: { categories: true }
+          include: { categories: true },
         },
-        measurements: true
-      }
+        measurements: true,
+      },
     });
 
     if (!product) throw new NotFoundException('Product not found');
@@ -265,12 +359,69 @@ export class ProductsService {
   }
 
   async update(id: string, updateProductDto: UpdateProductDto) {
-    const { ncm, dof_required, tags, materials, categories, measurements, ...data } = updateProductDto as any; // Cast as any if DTO not updated yet in TS context
+    const {
+      ncm,
+      dof_required,
+      tags,
+      materials,
+      categories,
+      measurements,
+      ...data
+    } = updateProductDto as any;
+
+    const existingProduct = await this.prisma.catalog_items.findUnique({
+      where: { id },
+      include: { item_categories: true },
+    });
+
+    if (!existingProduct) throw new NotFoundException('Product not found');
+
+    const status = data.status || existingProduct.status;
+    const categoryId =
+      categories && categories.length > 0
+        ? categories[0]
+        : existingProduct.item_categories?.[0]?.category_id;
+
+    // Validate if category or measurements are being updated
+    if (categoryId && (categories || measurements)) {
+      await this.validationService.validateCatalogItem({
+        hubCompanyId: existingProduct.hub_company_id,
+        categoryId,
+        status,
+        measurements: measurements?.map((m: any) => ({
+          ...m,
+          metric: m.metric ?? 'DEFAULT',
+        })),
+      });
+    }
+
+    // Mapping for consistent persistence (avoid forced 0 for drafts)
+    const updateData: any = {
+      ...data,
+      sale_price:
+        data.sale_price !== undefined
+          ? data.sale_price != null
+            ? Number(data.sale_price)
+            : null
+          : undefined,
+      cost_price:
+        data.cost_price !== undefined
+          ? data.cost_price != null
+            ? Number(data.cost_price)
+            : null
+          : undefined,
+      min_stock:
+        data.min_stock !== undefined
+          ? data.min_stock != null
+            ? Number(data.min_stock)
+            : null
+          : undefined,
+    };
 
     return this.prisma.$transaction(async (tx) => {
       const product = await tx.catalog_items.update({
         where: { id },
-        data: data as any,
+        data: updateData,
       });
 
       if (ncm !== undefined || dof_required !== undefined) {
@@ -283,92 +434,101 @@ export class ProductsService {
 
       // Handle Categories Update
       if (categories !== undefined) {
-        await tx.catalog_item_categories.deleteMany({ where: { catalog_item_id: id } });
-        
+        await tx.catalog_item_categories.deleteMany({
+          where: { catalog_item_id: id },
+        });
+
         for (const categoryId of categories) {
           await tx.catalog_item_categories.create({
-            data: { catalog_item_id: id, category_id: categoryId }
+            data: { catalog_item_id: id, category_id: categoryId },
           });
         }
       }
 
       // Handle Tags Update
       if (tags !== undefined) {
-        await tx.catalog_item_tags.deleteMany({ where: { catalog_item_id: id } });
-        
+        await tx.catalog_item_tags.deleteMany({
+          where: { catalog_item_id: id },
+        });
+
         for (const tagName of tags) {
           let tag = await tx.stock_tags.findFirst({
-            where: { name: tagName, hub_company_id: product.hub_company_id }
+            where: { name: tagName, hub_company_id: product.hub_company_id },
           });
 
           if (!tag) {
             tag = await tx.stock_tags.create({
-              data: { name: tagName, hub_company_id: product.hub_company_id }
+              data: { name: tagName, hub_company_id: product.hub_company_id },
             });
           }
 
           await tx.catalog_item_tags.create({
-            data: { catalog_item_id: product.id, tag_id: tag.id }
+            data: { catalog_item_id: product.id, tag_id: tag.id },
           });
         }
       }
 
       // Handle Materials Update
       if (materials !== undefined) {
-        await tx.catalog_item_materials.deleteMany({ where: { catalog_item_id: id } });
+        await tx.catalog_item_materials.deleteMany({
+          where: { catalog_item_id: id },
+        });
 
         for (const matName of materials) {
           let mat = await tx.stock_materials.findFirst({
-            where: { name: matName, hub_company_id: product.hub_company_id }
+            where: { name: matName, hub_company_id: product.hub_company_id },
           });
 
           if (!mat) {
             mat = await tx.stock_materials.create({
-              data: { 
-                name: matName, 
-                hub_company_id: product.hub_company_id
-              }
+              data: {
+                name: matName,
+                hub_company_id: product.hub_company_id,
+              },
             });
           }
 
           await tx.catalog_item_materials.create({
-            data: { 
+            data: {
               hub_company_id: product.hub_company_id,
-              catalog_item_id: product.id, 
+              catalog_item_id: product.id,
               material_id: mat.id,
-              role: 'COMPONENT'
-            }
+              role: 'COMPONENT',
+            },
           });
         }
       }
 
       // Handle Measurements Update
       if (measurements !== undefined) {
-         // Validar antes? O UpdateProductDto pode não ter validation hooks completos se for parcial.
-         // Idealmente validariamos de novo com validationService, mas precisariamos do hubCompanyId e categoryId que podem nao estar no DTO.
-         // Assumimos que o frontend validou ou que implementaremos validação completa de update depois.
-         // Aqui, apenas persistimos.
-         
-         await (tx as any).catalog_item_measurements.deleteMany({ where: { catalog_item_id: id } });
+        // Validar antes? O UpdateProductDto pode não ter validation hooks completos se for parcial.
+        // Idealmente validariamos de novo com validationService, mas precisariamos do hubCompanyId e categoryId que podem nao estar no DTO.
+        // Assumimos que o frontend validou ou que implementaremos validação completa de update depois.
+        // Aqui, apenas persistimos.
 
-         if (measurements.length > 0) {
-             // Retrieve hub_company_id from product if not in data?
-             // product variable is available in scope (const product = await tx.catalog_items.update...)
-             
-            await (tx as any).catalog_item_measurements.createMany({
-              data: measurements.map((m: any) => ({ // m explicit any if needed
-                hub_company_id: product.hub_company_id,
-                catalog_item_id: id,
-                role: m.role,
-                metric: m.metric || 'DEFAULT',
-                schema_id: m.schemaId,
-                uom_code: m.uomCode,
-                dim_1: m.dim1,
-                dim_2: m.dim2,
-                dim_3: m.dim3,
-              }))
-            });
-         }
+        await (tx as any).catalog_item_measurements.deleteMany({
+          where: { catalog_item_id: id },
+        });
+
+        if (measurements.length > 0) {
+          // Retrieve hub_company_id from product if not in data?
+          // product variable is available in scope (const product = await tx.catalog_items.update...)
+
+          await (tx as any).catalog_item_measurements.createMany({
+            data: measurements.map((m: any) => ({
+              // m explicit any if needed
+              hub_company_id: product.hub_company_id,
+              catalog_item_id: id,
+              role: m.role,
+              metric: m.metric || 'DEFAULT',
+              schema_id: m.schemaId,
+              uom_code: m.uomCode,
+              dim_1: m.dim1,
+              dim_2: m.dim2,
+              dim_3: m.dim3,
+            })),
+          });
+        }
       }
 
       return product;

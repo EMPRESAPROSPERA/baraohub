@@ -3,7 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 export type MeasurementItemDto = {
   role: 'PRICING' | 'STOCK' | 'LOGISTICS';
   metric: 'DEFAULT' | 'WEIGHT' | 'VOLUME' | 'OTHER';
-  schemaId: string;
+  schemaId?: string | null;
   uomCode: string; // Unit code
   dim1?: number | null;
   dim2?: number | null;
@@ -15,6 +15,7 @@ export type ValidateCatalogItemInput = {
 
   // Identificação do item
   categoryId: string;
+  status?: string; // draft | published
   baseMaterialId?: string | null;
   commercialUomCode?: string | null; // LEGADO: usado para retrocompatibilidade ou validação simples
 

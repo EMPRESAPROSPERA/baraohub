@@ -154,8 +154,8 @@ export const GenericProductWizard = ({
                 }}
                 onNext={async () => {
                     // Auto-save Draft on First Step for New Products
+                    // Required: Variations step needs a real product ID in the database
                     if (currentStep === 0 && !formData.id && onSaveDraft) {
-                        // Validation: Must have a name to save
                         if (!formData.name || formData.name.trim().length < 3) {
                              toast({ 
                                  title: "Nome Obrigatório", 
@@ -167,18 +167,26 @@ export const GenericProductWizard = ({
 
                         setIsSavingDraft(true);
                         try {
-                            // Salva como Rascunho (is_active: false). Remove medidas vazias do payload do rascunho para não bugar a API.
-                            const cleanData = { ...formData };
+                            const cleanData = { ...formData, status: 'draft' };
                             if (cleanData.measurements) {
-                                cleanData.measurements = cleanData.measurements.filter((m: any) => m.uomCode && m.uomCode.trim() !== '');
+                                cleanData.measurements = cleanData.measurements
+                                    .filter((m: any) => m.uomCode && m.uomCode.trim() !== '')
+                                    .map((m: any) => {
+                                        const isValidUUID = m.schemaId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(m.schemaId);
+                                        return {
+                                            ...m,
+                                            schemaId: isValidUUID ? m.schemaId : undefined,
+                                        };
+                                    });
                             }
-                            const result = await onSaveDraft({ ...cleanData, is_active: false });
+                            const result = await onSaveDraft(cleanData);
                             if (result) {
-                                setFormData((prev: any) => ({ ...prev, ...result, is_active: false })); // Merge result (id, etc)
+                                setFormData((prev: any) => ({ ...prev, ...result }));
                                 setCurrentStep(curr => curr + 1);
                             }
                         } catch (error) {
                             console.error("Failed to save draft", error);
+                            toast({ title: "Erro", description: "Falha ao salvar rascunho. Tente novamente.", variant: "destructive" });
                         } finally {
                             setIsSavingDraft(false);
                         }
@@ -199,7 +207,20 @@ export const GenericProductWizard = ({
                             return;
                         }
                     }
-                    onSubmit({ ...formData, is_active: true });
+                    // Final submission: set status to published
+                    const submitData = { ...formData, status: 'published' };
+                    if (submitData.measurements) {
+                        submitData.measurements = submitData.measurements
+                            .filter((m: any) => m.uomCode && m.uomCode.trim() !== '')
+                            .map((m: any) => {
+                                const isValidUUID = m.schemaId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(m.schemaId);
+                                return {
+                                    ...m,
+                                    schemaId: isValidUUID ? m.schemaId : undefined,
+                                };
+                            });
+                    }
+                    onSubmit(submitData);
                 }}
                 isFirstStep={currentStep === 0}
                 isLastStep={currentStep === steps.length - 1}

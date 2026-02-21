@@ -1,4 +1,13 @@
-import { IsString, IsNumber, IsOptional, IsBoolean, IsUUID, IsEnum, ValidateNested, IsNotEmpty } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  IsBoolean,
+  IsUUID,
+  IsEnum,
+  ValidateNested,
+  IsNotEmpty,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ProductMeasurementDto {
@@ -10,7 +19,8 @@ export class ProductMeasurementDto {
   metric?: 'DEFAULT' | 'WEIGHT' | 'VOLUME' | 'OTHER';
 
   @IsUUID()
-  schemaId: string;
+  @IsOptional()
+  schemaId?: string;
 
   @IsNotEmpty()
   @IsString()
@@ -61,6 +71,10 @@ export class CreateProductDto {
   @IsOptional()
   is_active?: boolean;
 
+  @IsString()
+  @IsOptional()
+  status?: string;
+
   @IsNumber()
   @IsOptional()
   sale_price?: number;
@@ -84,11 +98,10 @@ export class CreateProductDto {
   @IsString({ each: true })
   @IsOptional()
   materials?: string[];
-  
+
   @IsUUID(undefined, { each: true })
   @IsOptional()
   categories?: string[];
-
 
   @IsString()
   @IsOptional()
