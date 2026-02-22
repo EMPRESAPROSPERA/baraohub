@@ -27,6 +27,7 @@ export class SalesService {
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Insert Proposal via View using queryRaw (triggers will handle routing)
+      // RLS: filtrado por hub_company_id do JWT
       const result: any[] = await tx.$queryRaw`
         INSERT INTO public.vw_mod_crm_proposals (
           customer_id, 
@@ -57,7 +58,7 @@ export class SalesService {
           ${dto.discount_amount || 0},
           ${dto.notes}, 
           ${dto.quote_type || 'furniture'}, 
-          ${dto.payment_terms}::uuid,
+          ${dto.payment_terms},
           ${dto.payment_method_id}::uuid,
           ${dto.customer_name},
           ${dto.customer_phone},
@@ -151,18 +152,20 @@ export class SalesService {
     try {
       const searchPattern = search ? `%${search}%` : null;
 
+      // RLS: filtrado por hub_company_id do JWT
       const counts: any[] = await this.prisma.$queryRaw`
-            SELECT COUNT(*)::int as count 
-            FROM public.vw_mod_crm_proposals 
+            SELECT COUNT(*)::int as count
+            FROM public.vw_mod_crm_proposals
             WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
             AND (${type}::text IS NULL OR quote_type = ${type}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
         `;
       const total = counts[0]?.count || 0;
 
+      // RLS: filtrado por hub_company_id do JWT
       const items: any[] = await this.prisma.$queryRaw`
-            SELECT * 
-            FROM public.vw_mod_crm_proposals 
+            SELECT *
+            FROM public.vw_mod_crm_proposals
             WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
             AND (${type}::text IS NULL OR quote_type = ${type}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
@@ -212,6 +215,7 @@ export class SalesService {
   async findOne(id: string, user: any, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
+    // RLS: filtrado por hub_company_id do JWT
     const proposals: any[] = await this.prisma.$queryRaw`
       SELECT * FROM public.vw_mod_crm_proposals
       WHERE id = ${id}::uuid
@@ -247,16 +251,17 @@ export class SalesService {
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Update Proposal
+      // RLS: filtrado por hub_company_id do JWT
       await tx.$executeRaw`
         UPDATE public.vw_mod_crm_proposals
-        SET 
+        SET
           customer_id = ${dto.customer_id}::uuid,
-          status = ${dto.status}, 
-          notes = ${dto.notes}, 
+          status = ${dto.status},
+          notes = ${dto.notes},
           total = ${dto.total || 0},
           gross_amount = ${dto.gross_amount || dto.total || 0},
           discount_amount = ${dto.discount_amount || 0},
-          payment_terms = ${dto.payment_terms}::uuid,
+          payment_terms = ${dto.payment_terms},
           payment_method_id = ${dto.payment_method_id}::uuid,
           customer_name = ${dto.customer_name},
           customer_phone = ${dto.customer_phone},
@@ -322,6 +327,7 @@ export class SalesService {
   async remove(id: string, user: any, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
+    // RLS: filtrado por hub_company_id do JWT
     const result = await this.prisma.$executeRaw`
       DELETE FROM public.vw_mod_crm_proposals
       WHERE id = ${id}::uuid
