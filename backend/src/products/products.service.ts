@@ -598,6 +598,7 @@ export class ProductsService {
     return this.prisma.product_variations.create({
       data: {
         product_id: productId,
+        hub_company_id: product.hub_company_id,
         width: Number(dto.width),
         thickness: Number(dto.thickness),
         species_id: dto.species_id || null,

@@ -744,6 +744,8 @@ model core_companies {
   purchase_orders                      purchase_orders[]
   suppliers                            suppliers[]
   mod_stock_field_settings             mod_stock_field_settings?
+  product_variations                   product_variations[]
+  Product                              Product[]
 
   @@unique([org_group_id, code], map: "core_hub_companies_code_unique")
   @@unique([id, org_group_id], map: "idx_core_hub_companies_id_group")
@@ -5694,6 +5696,7 @@ model product_variation_lengths {
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model product_variations {
   id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id            String                      @db.Uuid
   product_id                String                      @db.Uuid
   width                     Decimal                     @db.Decimal(10, 2)
   thickness                 Decimal                     @db.Decimal(10, 2)
@@ -5704,10 +5707,12 @@ model product_variations {
   cost_price                Decimal?                    @db.Decimal(10, 2)
   sale_price                Decimal?                    @db.Decimal(10, 2)
   product_variation_lengths product_variation_lengths[]
+  core_companies            core_companies?             @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   catalog_items             catalog_items               @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   species_catalog           species_catalog?            @relation(fields: [species_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([species_id], map: "idx_product_variations_species")
+  @@index([hub_company_id], map: "idx_product_variations_hub_company_id")
   @@schema("mod_stock")
 }
 
@@ -6116,4 +6121,177 @@ enum MeasurementMetric {
   OTHER
 
   @@schema("mod_stock")
+}
+
+// ============================================
+// STORY 4.1 - RECURSIVE TAXONOMY SYSTEM
+// ============================================
+
+model CatalogNiche {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hubCompanyId      String            @db.Uuid
+
+  // Identification
+  slug              String            @unique
+  name              String
+  description       String?
+  icon              String?
+
+  // Configuration (JSON)
+  config            Json
+
+  // Relations
+  taxonomyTerms     TaxonomyTerm[]
+  productAttributes ProductAttribute[]
+  products          Product[]
+
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([hubCompanyId])
+  @@index([slug])
+  @@schema("public")
+}
+
+model TaxonomyTerm {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nichoId           String            @db.Uuid
+  parentTermId      String?           @db.Uuid
+
+  // Content
+  slug              String
+  name              String
+  description       String?
+  
+  // Hierarchy Metadata
+  depth             Int               @default(0)
+  path              String
+  isLeaf            Boolean           @default(true)
+  order             Int               @default(0)
+
+  // Configuration (JSON)
+  config            Json?
+
+  // Relations
+  nicho             CatalogNiche      @relation(fields: [nichoId], references: [id])
+  parent            TaxonomyTerm?     @relation("RecursiveTaxonomy", fields: [parentTermId], references: [id])
+  children          TaxonomyTerm[]    @relation("RecursiveTaxonomy")
+  
+  products          ProductTaxonomy[]
+  variations        ProductVariation[]
+
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([nichoId, parentTermId, slug])
+  @@index([nichoId])
+  @@index([parentTermId])
+  @@index([path])
+  @@index([isLeaf])
+  @@schema("public")
+}
+
+model Product {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hubCompanyId      String            @db.Uuid
+  nichoId           String            @db.Uuid
+
+  // Core Data
+  sku               String?           @unique
+  name              String
+  description       String?
+  basePrice         Decimal?          @db.Decimal
+  status            String            @default("draft")
+
+  // Dynamic Content (JSONB)
+  attributes        Json
+
+  // Relations
+  company           core_companies    @relation(fields: [hubCompanyId], references: [id])
+  nicho             CatalogNiche      @relation(fields: [nichoId], references: [id])
+  
+  taxonomies        ProductTaxonomy[]
+  variations        ProductVariation[]
+
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([hubCompanyId])
+  @@index([nichoId])
+  @@index([status])
+  @@schema("public")
+}
+
+model ProductTaxonomy {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId         String            @db.Uuid
+  termId            String            @db.Uuid
+  isPrimary         Boolean           @default(false)
+
+  // Relations
+  product           Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  term              TaxonomyTerm      @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, termId])
+  @@index([productId])
+  @@index([termId])
+  @@schema("public")
+}
+
+model ProductVariation {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId         String            @db.Uuid
+  termId            String?           @db.Uuid
+
+  // Variation Data
+  sku               String?           @unique
+  name              String?
+  price             Decimal?          @db.Decimal
+  stock             Decimal?          @default(0) @db.Decimal
+
+  // Specific Attributes
+  attributes        Json
+
+  // Relations
+  product           Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  term              TaxonomyTerm?     @relation(fields: [termId], references: [id])
+
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([productId])
+  @@index([termId])
+  @@schema("public")
+}
+
+model ProductAttribute {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nichoId           String            @db.Uuid
+
+  // Definition
+  name              String
+  slug              String
+  type              String
+  isRequired        Boolean           @default(false)
+  options           Json?
+
+  // Relations
+  nicho             CatalogNiche      @relation(fields: [nichoId], references: [id])
+
+  @@unique([nichoId, slug])
+  @@schema("public")
+}
+
+model TaxonomyAudit {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entityType        String
+  entityId          String            @db.Uuid
+  action            String
+  oldData           Json?
+  newData           Json?
+  userId            String?           @db.Uuid
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+
+  @@index([entityType, entityId])
+  @@schema("public")
 }
