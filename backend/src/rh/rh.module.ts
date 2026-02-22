@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
-import { HttpModule } from '@nestjs/axios';
-import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RhController } from './rh.controller';
 import { RhService } from './rh.service';
@@ -11,7 +10,7 @@ import { UserCreationService } from './services/user-creation.service';
  * Gerencia criação de funcionários e candidatos com integração ao Supabase Auth
  */
 @Module({
-  imports: [HttpModule, ConfigModule, PrismaModule],
+  imports: [AuthModule, PrismaModule],
   controllers: [RhController],
   providers: [RhService, UserCreationService],
   exports: [RhService, UserCreationService],
