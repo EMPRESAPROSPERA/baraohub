@@ -1,16 +1,37 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
+@ApiTags('customers')
 @Controller('customers')
 @UseGuards(JwtAuthGuard)
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
 
   @Post()
+  @ApiOperation({
+    summary: 'Create a new customer',
+    description:
+      'Creates a new customer. The company_id is automatically assigned from the authenticated user context and cannot be overridden.',
+  })
+  @ApiBody({
+    type: CreateCustomerDto,
+    description: 'Customer data. Note: hub_company_id is set automatically.',
+  })
   create(
     @Body() createCustomerDto: CreateCustomerDto,
     @UserPayload() user: any,
@@ -35,7 +56,7 @@ export class CustomersController {
 
   @Patch(':id')
   update(
-    @Param('id') id: string, 
+    @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
     @UserPayload() user: any,
     @Query('companyId') companyId?: string,

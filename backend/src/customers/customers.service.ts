@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,7 +14,7 @@ export class CustomersService {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
-      throw new Error('Company ID is required');
+      throw new UnauthorizedException('Company ID is required');
     }
 
     return this.prisma.customers.create({
@@ -34,13 +34,19 @@ export class CustomersService {
         is_active: dto.is_active !== undefined ? dto.is_active : true,
         hub_company_id: targetCompanyId,
         company_id: targetCompanyId, // Supporting both legacy and new multi-tenancy
-      }
+      },
     });
   }
 
   async findAll(query: any, user?: any) {
     const { companyId, page = 1, pageSize = 20, search } = query;
-    this.logger.log(`Buscando clientes no backend...`, { companyId, page, pageSize, search, userId: user?.userId });
+    this.logger.log(`Buscando clientes no backend...`, {
+      companyId,
+      page,
+      pageSize,
+      search,
+      userId: user?.userId,
+    });
 
     const skip = (Number(page) - 1) * Number(pageSize);
     const take = Number(pageSize);
@@ -50,18 +56,37 @@ export class CustomersService {
 
     if (!targetCompanyId && user?.role !== 'service_role') {
       // In production, we should probably return empty or throw unauthorized
-      this.logger.warn(`Attempt to query customers without companyId`, { userId: user?.userId });
+      this.logger.warn(`Attempt to query customers without companyId`, {
+        userId: user?.userId,
+      });
     }
 
     const where: Prisma.customersWhereInput = {
       ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {}),
-      ...(search ? {
-        OR: [
-          { name: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
-          { document: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
-          { email: { contains: search, mode: 'insensitive' as Prisma.QueryMode } },
-        ]
-      } : {})
+      ...(search
+        ? {
+            OR: [
+              {
+                name: {
+                  contains: search,
+                  mode: 'insensitive' as Prisma.QueryMode,
+                },
+              },
+              {
+                document: {
+                  contains: search,
+                  mode: 'insensitive' as Prisma.QueryMode,
+                },
+              },
+              {
+                email: {
+                  contains: search,
+                  mode: 'insensitive' as Prisma.QueryMode,
+                },
+              },
+            ],
+          }
+        : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -77,7 +102,7 @@ export class CustomersService {
     ]);
 
     // Simple Mapping (Entity is already flat)
-    const formattedItems = items.map(item => ({
+    const formattedItems = items.map((item) => ({
       id: item.id,
       name: item.name,
       document: item.document,
@@ -101,24 +126,29 @@ export class CustomersService {
     return this.prisma.customers.findFirst({
       where: {
         id,
-        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {})
-      }
+        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {}),
+      },
     });
   }
 
-  async update(id: string, dto: UpdateCustomerDto, user: any, companyId?: string) {
+  async update(
+    id: string,
+    dto: UpdateCustomerDto,
+    user: any,
+    companyId?: string,
+  ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     // Verify ownership before update
     const existing = await this.prisma.customers.findFirst({
       where: {
         id,
-        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {})
-      }
+        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {}),
+      },
     });
 
     if (!existing) {
-      throw new Error('Customer not found or access denied');
+      throw new UnauthorizedException('Customer not found or access denied');
     }
 
     return this.prisma.customers.update({
@@ -138,7 +168,7 @@ export class CustomersService {
         complement: dto.complement,
         is_active: dto.is_active,
         updated_at: new Date(),
-      }
+      },
     });
   }
 
@@ -149,17 +179,17 @@ export class CustomersService {
     const existing = await this.prisma.customers.findFirst({
       where: {
         id,
-        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {})
-      }
+        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {}),
+      },
     });
 
     if (!existing) {
-      throw new Error('Customer not found or access denied');
+      throw new UnauthorizedException('Customer not found or access denied');
     }
 
     return this.prisma.customers.update({
       where: { id },
-      data: { is_active: false } // Soft delete preferred
+      data: { is_active: false }, // Soft delete preferred
     });
   }
 }
