@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import {
-  CatalogValidationResult,
-  ValidateCatalogItemInput,
-  MeasurementItemDto,
   CatalogValidationError,
+  CatalogValidationResult,
+  MeasurementItemDto,
+  ValidateCatalogItemInput,
 } from './catalog-validation.dto';
 import { CatalogValidationRepo } from './catalog-validation.repo';
 
@@ -403,6 +403,55 @@ export class CatalogValidationService {
           );
         }
       }
+    }
+  }
+
+  /**
+   * Valida propriedades do DTO contra lista de propriedades válidas
+   * Retorna array com propriedades inválidas encontradas
+   */
+  private validateSchemaProperties(item: unknown): string[] {
+    const invalidProperties: string[] = [];
+    const validProperties = [
+      'category_id',
+      'name',
+      'description',
+      'sku',
+      'sale_price',
+      'cost_price',
+      'min_stock',
+      'is_active',
+      'status',
+      'category_name',
+      'base_material_id',
+      'commercial_uom_code',
+      'composition',
+      'hub_company_id',
+      'measurements',
+      'baseMaterialId',
+      'commercialUomCode',
+    ];
+
+    for (const key of Object.keys(item)) {
+      if (!validProperties.includes(key)) {
+        invalidProperties.push(key);
+      }
+    }
+
+    return invalidProperties;
+  }
+
+  /**
+   * Valida DTO antes de salvar - rejeita propriedades inválidas
+   * Lança BadRequestException se houver propriedades inválidas
+   */
+  async validateBeforeSave(item: unknown): Promise<void> {
+    const invalidProps = this.validateSchemaProperties(item);
+
+    if (invalidProps.length > 0) {
+      throw new BadRequestException(
+        `Invalid properties: ${invalidProps.join(', ')}`,
+      );
     }
   }
 }

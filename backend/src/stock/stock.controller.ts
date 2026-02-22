@@ -1,42 +1,47 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  UseGuards,
+  Get,
+  Param,
+  Patch,
+  Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { StockService } from './stock.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
+import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
+import { CatalogValidationService } from './validation/catalog-validation.service';
 
 @Controller('stock')
 @UseGuards(JwtAuthGuard)
 export class StockController {
-  constructor(private readonly stockService: StockService) {}
+  constructor(
+    private readonly stockService: StockService,
+    private readonly catalogValidationService: CatalogValidationService,
+  ) {}
 
   @Get('stats')
-  getStats(@UserPayload() user: any, @Query('companyId') companyId?: string) {
+  getStats(@UserPayload() user: unknown, @Query('companyId') companyId?: string) {
     return this.stockService.getStats(user, companyId);
   }
 
   @Get('movements')
   findAllMovements(
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
-    @Query() query?: any,
+    @Query() query?: unknown,
   ) {
     return this.stockService.findAllMovements(user, companyId, query);
   }
 
   @Get('balances')
   findAllBalances(
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.findAllBalances(user, companyId);
@@ -45,7 +50,7 @@ export class StockController {
   @Get('balances/:productId')
   findBalancesByProduct(
     @Param('productId') productId: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.findBalancesByProduct(productId, user, companyId);
@@ -54,7 +59,7 @@ export class StockController {
   @Post('movements')
   createMovement(
     @Body() dto: CreateStockMovementDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.createMovement(dto, user, companyId);
@@ -63,7 +68,7 @@ export class StockController {
   @Post('adjust')
   adjustStock(
     @Body() dto: StockAdjustmentDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.adjustStock(dto, user, companyId);
@@ -71,9 +76,22 @@ export class StockController {
 
   @Get('dof-breakdown')
   getDofBreakdown(
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.getDofBreakdown(user, companyId);
+  }
+
+  @Post('catalog')
+  async createCatalogItem(
+    @Body() dto: CreateCatalogItemDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    // Validate schema properties before saving
+    await this.catalogValidationService.validateBeforeSave(dto);
+
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.createCatalogItem(targetCompanyId, dto);
   }
 }
