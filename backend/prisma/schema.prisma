@@ -6309,3 +6309,21 @@ model TaxonomyAudit {
   @@index([entityType, entityId])
   @@schema("public")
 }
+
+/// Financial transactions view (read-only)
+/// Maps to vw_mod_finance_transactions in mod_finance schema
+model FinancialTransaction {
+  id                String            @id @db.Uuid
+  hub_company_id    String            @db.Uuid
+  type              String            // 'income', 'expense', 'transfer', etc.
+  amount            Decimal           @db.Decimal(19, 2)
+  description       String?
+  status            String            @default("pending") // 'pending', 'completed', 'canceled'
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime          @updatedAt @db.Timestamptz(6)
+
+  @@index([hub_company_id])
+  @@index([type])
+  @@index([created_at])
+  @@schema("mod_finance")
+}
