@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useStock } from "../hooks/useStock";
 import { useCatalogItems } from "@/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems";
 import {
@@ -15,7 +14,7 @@ import { Input } from "@/core/ui/library/input";
 import { Badge } from "@/core/ui/library/badge";
 import { Switch } from "@/core/ui/library/switch";
 import { Label } from "@/core/ui/library/label";
-import { ChevronRight, ChevronDown, Package, Search, Ruler, AlertCircle } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronRight, Package, Ruler, Search } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 
 interface StockProduct {
@@ -26,6 +25,13 @@ interface StockProduct {
   unit_of_measure: string;
   category_name?: string;
   has_lengths?: boolean;
+  variations?: Array<{
+    id: string;
+    width: number;
+    thickness: number;
+    sale_price?: number;
+    cost_price?: number;
+  }>;
 }
 
 interface StockHierarchyListProps {
@@ -42,10 +48,11 @@ export const StockHierarchyList = ({ companyId }: StockHierarchyListProps) => {
     pageSize: 100 // High enough for list view
   });
 
-  const products = (catalogData?.items || []).map((item: any) => ({
+  const products = (catalogData?.items || []).map((item: unknown) => ({
     ...item,
     stock_quantity: item.current_quantity || 0,
-    category_name: item.category_name
+    category_name: item.category_name,
+    variations: item.variations || [] // Capturar variações do backend
   })) as StockProduct[];
 
   const toggleExpand = (productId: string) => {
@@ -188,10 +195,38 @@ const ProductRow = ({ product, isExpanded, onToggle, companyId, showZeroBalances
             {isExpanded && (
                 <TableRow className="bg-muted/30 hover:bg-muted/30 border-t-0 shadow-inner">
                     <TableCell colSpan={5} className="p-0">
-                        <div className="px-12 py-4 space-y-2">
-                             <div className="flex items-center gap-2 mb-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                        <div className="px-12 py-4 space-y-4">
+                             {/* Variações/Bitolas */}
+                             {product.variations && product.variations.length > 0 && (
+                               <div className="space-y-2">
+                                 <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                                   <Package className="h-3.5 w-3.5" /> Bitolas Cadastradas
+                                 </div>
+                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+                                   {product.variations.map((variation) => (
+                                     <div
+                                       key={variation.id}
+                                       className="flex flex-col gap-1 p-2.5 rounded-lg border bg-primary/5 border-primary/20"
+                                     >
+                                       <div className="font-bold text-sm text-primary">
+                                         {variation.thickness}mm × {variation.width}mm
+                                       </div>
+                                       {variation.sale_price && (
+                                         <div className="text-[10px] text-muted-foreground">
+                                           Venda: R$ {Number(variation.sale_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                         </div>
+                                       )}
+                                     </div>
+                                   ))}
+                                 </div>
+                               </div>
+                             )}
+
+                             {/* Detalhamento por Comprimento */}
+                             <div className="border-t pt-4">
+                               <div className="flex items-center gap-2 mb-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
                                 <Ruler className="h-3.5 w-3.5" /> Detalhamento por Comprimento
-                             </div>
+                               </div>
                              
                              {isLoadingDetails ? (
                                  <div className="text-sm text-muted-foreground py-2 pl-2">Carregando detalhes...</div>
@@ -225,6 +260,7 @@ const ProductRow = ({ product, isExpanded, onToggle, companyId, showZeroBalances
                                      ))}
                                  </div>
                              )}
+                             </div>
                         </div>
                     </TableCell>
                 </TableRow>

@@ -98,6 +98,7 @@ export class CatalogValidationService {
         hubCompanyId,
         input.measurements,
         input.status,
+        input.is_wood,
       );
 
       // Cross-check: se enviou campo legado, ele deve bater com o Pricing (source of truth)
@@ -294,6 +295,7 @@ export class CatalogValidationService {
     hubCompanyId: string,
     measurements: MeasurementItemDto[],
     status?: string,
+    isWood?: boolean,
   ) {
     const isDraft = status === 'draft';
     // 1. Cardinalidade de Roles
@@ -374,7 +376,8 @@ export class CatalogValidationService {
         const axisCount = schemaDetails.order_sequence.length;
 
         const checkDim = (val: number | null | undefined, axisName: string) => {
-          if (!isDraft && (val === null || val === undefined)) {
+          // AC-FIX (6.3): Se for madeira, as dimensões base são irrelevantes (variações mandam)
+          if (!isDraft && !isWood && (val === null || val === undefined)) {
             throw new CatalogValidationError(
               'INVALID_DIMENSIONS',
               `Dimensão ${axisName} é obrigatória para schema ${schemaDetails.name}`,

@@ -10,6 +10,7 @@ export interface StagingAreaConfig {
   title: React.ReactNode;
   content: React.ReactNode;
   action?: React.ReactNode;
+  titleAction?: React.ReactNode;
   badge?: React.ReactNode;
   isExpanded?: boolean;
   onToggleExpand?: (val: boolean) => void;
@@ -157,10 +158,11 @@ export function MasterDetailLayout({
                         >
                             <ChevronDown className="h-4 w-4" />
                         </Button>
-                        <div className="flex-1 min-w-0 cursor-pointer select-none flex items-center" onClick={() => toggleExpand(!isExpanded)}>
-                            <div className="font-bold text-xs text-foreground uppercase tracking-wider truncate flex-1">
+                        <div className="flex-1 min-w-0 cursor-pointer select-none flex items-center justify-between" onClick={() => toggleExpand(!isExpanded)}>
+                            <div className="font-bold text-xs text-foreground uppercase tracking-wider truncate">
                                 {stagingArea.title}
                             </div>
+                            {stagingArea.titleAction}
                         </div>
                     </div>
 

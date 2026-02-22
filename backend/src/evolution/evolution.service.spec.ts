@@ -67,7 +67,9 @@ describe('EvolutionService', () => {
       };
       mockHttpService.post.mockReturnValue(of({ data: payload }));
 
-      expect(await service.createInstance('test-inst', 'http://webhook.com')).toEqual(payload);
+      expect(
+        await service.createInstance('test-inst', 'http://webhook.com'),
+      ).toEqual(payload);
       // Detailed assertion on payload structure omitted for brevity in this mock test
     });
   });

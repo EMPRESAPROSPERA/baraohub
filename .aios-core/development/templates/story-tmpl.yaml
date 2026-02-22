@@ -1,0 +1,27 @@
+# Story metadata template
+storyId: "{{id}}"
+epicId: "{{epicId}}"
+title: "{{title}}"
+status: "{{status}}"
+type: "{{type}}"
+complexity: "{{complexity}}"
+priority: "{{priority}}"
+createdBy: "{{createdBy}}"
+createdAt: "{{createdAt}}"
+assignedTo: "{{assignedTo}}"
+description: "{{description}}"
+acceptanceCriteria:
+  {{#each acs}}
+  - "{{this}}"
+  {{/each}}
+tasks:
+  {{#each tasks}}
+  - "{{this}}"
+  {{/each}}
+coderabbit:
+  primaryType: "{{primaryType}}"
+  complexity: "{{complexity}}"
+  qualityGates:
+    {{#each gates}}
+    - "{{this}}"
+    {{/each}}

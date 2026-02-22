@@ -19,11 +19,19 @@ import { toast } from "@/core/ui/library/use-toast";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { cn } from "@/core/ui/utils";
 
+export type EditableColumn = 'prices' | 'stock' | 'delete';
+
 interface ProductVariationsManagerProps {
   productId: string;
+  isWoodMode?: boolean;
+  editableColumns?: EditableColumn[];
 }
 
-export const ProductVariationsManager = ({ productId }: ProductVariationsManagerProps) => {
+export const ProductVariationsManager = ({ 
+  productId, 
+  isWoodMode = false,
+  editableColumns = ['prices', 'stock', 'delete']
+}: ProductVariationsManagerProps) => {
   const {
     variations,
     isLoading,
@@ -59,6 +67,12 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
   // Custom Dimension State
   const [customWidth, setCustomWidth] = useState("");
   const [customThickness, setCustomThickness] = useState("");
+
+  // Review Mode State - Default to false if we have specific editable columns to control
+  const [isEditing, setIsEditing] = useState(false);
+
+  // Helper to check if a column is editable
+  const canEdit = (col: EditableColumn) => isEditing && editableColumns.includes(col);
 
   // --- 3. FILTERED LIST ---
   const filteredSpecies = useMemo(() => {
@@ -198,16 +212,180 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
 
   if (isLoading) return <div className="p-8 text-center"><RefreshCw className="animate-spin h-8 w-8 mx-auto opacity-50"/></div>;
 
+  if (isWoodMode) {
+      // WOOD MODE: DATA TABLE ONLY
+      // Group variations by species
+      const grouped = variations.reduce((acc, v) => {
+          if (!acc[v.species_id]) acc[v.species_id] = { speciesName: speciesList.find(s => s.id === v.species_id)?.popular_name || 'Desconhecida', variations: [] };
+          acc[v.species_id].variations.push(v);
+          return acc;
+      }, {} as Record<string, { speciesName: string, variations: typeof variations }>);
+
+      return (
+        <div className="border rounded-lg overflow-hidden flex flex-col bg-background shadow-sm h-full max-h-[800px]">
+            {/* REVIEW MODE BANNER */}
+            <div className="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20 px-4 py-3 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-3">
+                    <AlertCircle className="h-5 w-5 text-amber-600" />
+                    <div>
+                        <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-500">Modo de Revisão da Etapa 2</h4>
+                        <p className="text-xs text-amber-700 dark:text-amber-400/80">
+                            As bitolas (geração em lote) são configuradas na Etapa 2. Aqui você pode revisar ou habilitar a edição para realizar um refinamento granular de preços.
+                        </p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Label htmlFor="edit-mode-toggle" className="text-xs font-semibold whitespace-nowrap text-amber-900 dark:text-amber-500 cursor-pointer">
+                        Habilitar Edição Manual
+                    </Label>
+                    <Switch 
+                        id="edit-mode-toggle"
+                        checked={isEditing}
+                        onCheckedChange={setIsEditing}
+                        className="data-[state=checked]:bg-amber-600"
+                    />
+                </div>
+            </div>
+
+            <ScrollArea className="flex-1 p-4">
+                {Object.values(grouped).length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-muted-foreground border-2 border-dashed rounded-lg bg-muted/5">
+                        <Box className="h-10 w-10 opacity-20 mb-3" />
+                        <span className="font-medium">Nenhuma variação foi gerada.</span>
+                        <span className="text-xs mt-1">Volte para a Aba "Atributos" (Etapa 2) para gerar bitolas em lote.</span>
+                    </div>
+                ) : (
+                    <div className="space-y-6">
+                        {Object.values(grouped).sort((a,b) => a.speciesName.localeCompare(b.speciesName)).map(group => (
+                            <div key={group.speciesName} className="space-y-2">
+                                <h3 className="text-sm font-bold flex items-center gap-2 text-primary border-b pb-1">
+                                    <Package className="h-4 w-4" /> {group.speciesName}
+                                    <Badge variant="secondary" className="text-[10px] h-5 px-1.5">{group.variations.length}</Badge>
+                                </h3>
+                                <div className="rounded-md border bg-card overflow-hidden">
+                                     <table className="w-full text-sm text-left">
+                                         <thead className="bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground">
+                                             <tr>
+                                                 <th className="px-4 py-2 font-bold font-mono">Espessura (cm)</th>
+                                                 <th className="px-4 py-2 font-bold font-mono">Largura (cm)</th>
+                                                 <th className="px-4 py-2 font-bold w-32">Custo (m³)</th>
+                                                 <th className="px-4 py-2 font-bold w-32">Venda (m³)</th>
+                                                 <th className="px-4 py-2 font-bold w-24">Estoque</th>
+                                                 {editableColumns.includes('delete') && isEditing && <th className="px-4 py-2 font-bold w-12 text-center">Remover</th>}
+                                             </tr>
+                                         </thead>
+                                         <tbody className="divide-y text-xs">
+                                             {group.variations.sort((a,b) => a.thickness - b.thickness || a.width - b.width).map(v => (
+                                                 <tr key={v.id} className="hover:bg-muted/10 transition-colors">
+                                                     <td className="px-4 py-2.5 font-bold font-mono text-[13px]">
+                                                         {v.thickness}
+                                                     </td>
+                                                     <td className="px-4 py-2.5 font-bold font-mono text-[13px]">
+                                                         {v.width}
+                                                     </td>
+                                                     <td className="px-4 py-2">
+                                                         {!canEdit('prices') ? (
+                                                             <span className="font-mono">{formatCurrency(v.cost_price)}</span>
+                                                         ) : (
+                                                             <div className="relative group">
+                                                                <span className="absolute left-2 top-1.5 text-[10px] font-bold text-muted-foreground">R$</span>
+                                                                <Input 
+                                                                    type="number" 
+                                                                    defaultValue={v.cost_price || 0} 
+                                                                    className="h-7 pl-6 text-xs font-mono font-medium border-transparent hover:border-border focus:border-primary transition-all bg-transparent hover:bg-background"
+                                                                    onBlur={e => {
+                                                                        const val = parseFloat(e.target.value);
+                                                                        if (val >= 0 && val !== v.cost_price) {
+                                                                            updateVariation.mutate({ id: v.id, updates: { cost_price: val } });
+                                                                            toast({ title: "Custo atualizado", className: "h-12 py-2" });
+                                                                        }
+                                                                    }}
+                                                                />
+                                                             </div>
+                                                         )}
+                                                     </td>
+                                                     <td className="px-4 py-2">
+                                                         {!canEdit('prices') ? (
+                                                             <span className="font-mono font-bold text-green-700 dark:text-green-500">{formatCurrency(v.sale_price)}</span>
+                                                         ) : (
+                                                             <div className="relative group">
+                                                                <span className="absolute left-2 top-1.5 text-[10px] font-bold text-green-700/60">R$</span>
+                                                                <Input 
+                                                                    type="number" 
+                                                                    defaultValue={v.sale_price || 0} 
+                                                                    className="h-7 pl-6 text-xs font-mono font-bold text-green-700 dark:text-green-500 border-transparent hover:border-green-200 focus:border-green-500 transition-all bg-transparent hover:bg-green-50/50 dark:hover:bg-green-950/20"
+                                                                    onBlur={e => {
+                                                                        const val = parseFloat(e.target.value);
+                                                                        if (val >= 0 && val !== v.sale_price) {
+                                                                            updateVariation.mutate({ id: v.id, updates: { sale_price: val } });
+                                                                            toast({ title: "Preço de venda atualizado", className: "h-12 py-2" });
+                                                                        }
+                                                                    }}
+                                                                />
+                                                             </div>
+                                                         )}
+                                                     </td>
+                                                     <td className="px-4 py-2">
+                                                          {!canEdit('stock') ? (
+                                                              <div className="flex items-center gap-1.5">
+                                                                  <span className="font-mono font-medium text-amber-700 dark:text-amber-500">{v.stock || 0}</span>
+                                                                  <span className="text-[9px] text-muted-foreground uppercase font-bold">m³</span>
+                                                              </div>
+                                                          ) : (
+                                                              <div className="flex items-center gap-1 bg-muted/30 rounded px-1">
+                                                                  <Input 
+                                                                      type="number" 
+                                                                      defaultValue={v.stock || 0} 
+                                                                      className="h-7 w-16 text-xs font-mono border-transparent bg-transparent focus:ring-0 px-1"
+                                                                      onBlur={e => {
+                                                                          const val = parseFloat(e.target.value);
+                                                                          if (val >= 0 && val !== v.stock) {
+                                                                              updateVariation.mutate({ id: v.id, updates: { stock: val } });
+                                                                              toast({ title: "Estoque atualizado", className: "h-12 py-2" });
+                                                                          }
+                                                                      }}
+                                                                  />
+                                                                  <span className="text-[8px] text-muted-foreground font-bold uppercase">m³</span>
+                                                              </div>
+                                                          )}
+                                                      </td>
+                                                     {canEdit('delete') && (
+                                                         <td className="px-4 py-2 text-center">
+                                                            <Button 
+                                                               variant="ghost" 
+                                                               size="icon" 
+                                                               className="h-6 w-6 text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                                                               onClick={() => deleteVariation.mutate(v.id)}
+                                                            >
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                            </Button>
+                                                         </td>
+                                                     )}
+                                                 </tr>
+                                             ))}
+                                         </tbody>
+                                     </table>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </ScrollArea>
+        </div>
+      );
+  }
+
+  // ---- ORIGINAL BEHAVIOR FOR NON-WOOD MODE (e.g., Móveis) ----
   return (
     <div className="h-[600px] border rounded-lg overflow-hidden flex flex-col md:flex-row bg-background shadow-sm">
       
-      {/* --- LEFT COLUMN: MASTER LIST (30-40%) --- */}
+      {/* --- LEFT COLUMN: MASTER LIST --- */}
       <div className="w-full md:w-[320px] flex flex-col border-r bg-muted/10">
           <div className="p-3 border-b bg-background">
               <div className="relative">
                   <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input 
-                      placeholder="Buscar essência..." 
+                      placeholder="Buscar essência/tipo..." 
                       className="pl-8 h-9 bg-muted/30" 
                       value={searchTerm}
                       onChange={e => setSearchTerm(e.target.value)}
@@ -250,7 +428,7 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
           </ScrollArea>
       </div>
 
-      {/* --- RIGHT COLUMN: DETAIL/CONFIG (Rest) --- */}
+      {/* --- RIGHT COLUMN: DETAIL/CONFIG --- */}
       <div className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
           {selectedSpecies ? (
               <div className="flex flex-col h-full">
@@ -262,7 +440,7 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
                               <Package className="h-5 w-5 text-amber-600" />
                               {selectedSpecies.popular_name}
                           </h3>
-                          <p className="text-sm text-muted-foreground">Configurar preços e bitolas para esta essência</p>
+                          <p className="text-sm text-muted-foreground">Configurar atributos e variações</p>
                       </div>
                   </div>
 
@@ -272,7 +450,7 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
                           {/* 1. PRICING INPUTS */}
                           <div className="grid grid-cols-2 gap-4 max-w-lg">
                               <div className="space-y-2">
-                                  <Label className="text-xs font-semibold uppercase text-muted-foreground">Preço de Custo (m³ ou un)</Label>
+                                  <Label className="text-xs font-semibold uppercase text-muted-foreground">Preço de Custo</Label>
                                   <div className="relative">
                                       <span className="absolute left-3 top-2.5 text-muted-foreground text-sm">R$</span>
                                       <Input 
@@ -285,7 +463,7 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
                                   </div>
                               </div>
                               <div className="space-y-2">
-                                  <Label className="text-xs font-semibold uppercase text-muted-foreground">Preço de Venda (m³ ou un)</Label>
+                                  <Label className="text-xs font-semibold uppercase text-muted-foreground">Preço de Venda</Label>
                                   <div className="relative">
                                       <span className="absolute left-3 top-2.5 text-muted-foreground text-sm">R$</span>
                                       <Input 
@@ -304,7 +482,7 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
                           {/* 2. DIMENSIONS GRID */}
                           <div className="space-y-3">
                               <div className="flex items-center justify-between">
-                                  <Label className="text-sm font-semibold">Bitolas Disponíveis (Padrões)</Label>
+                                  <Label className="text-sm font-semibold">Tamanhos Padrões (cm)</Label>
                                   <Button 
                                     variant="ghost" 
                                     size="sm" 
@@ -359,12 +537,12 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
                               <div className="pt-2 flex items-center gap-2">
                                   <div className="text-xs font-medium text-muted-foreground">Personalizado:</div>
                                   <Input 
-                                      placeholder="0.0" className="h-7 w-16 text-center text-xs" 
+                                      placeholder="Esp." className="h-7 w-16 text-center text-xs" 
                                       value={customThickness} onChange={e => setCustomThickness(e.target.value)} type="number"
                                   />
                                   <span className="text-muted-foreground">x</span>
                                   <Input 
-                                      placeholder="0.0" className="h-7 w-16 text-center text-xs" 
+                                      placeholder="Larg." className="h-7 w-16 text-center text-xs" 
                                       value={customWidth} onChange={e => setCustomWidth(e.target.value)} type="number"
                                   />
                                   <span className="text-xs text-muted-foreground">cm</span>
@@ -394,7 +572,7 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
 
                                {currentSpeciesVariations.length === 0 ? (
                                    <div className="text-center py-6 text-muted-foreground text-sm border border-dashed rounded-md">
-                                       Nenhuma variação cadastrada para esta essência ainda.
+                                       Nenhuma variação cadastrada para esta configuração.
                                    </div>
                                ) : (
                                    <div className="rounded-md border divide-y">
@@ -433,7 +611,7 @@ export const ProductVariationsManager = ({ productId }: ProductVariationsManager
                   </div>
                   <h3 className="text-lg font-medium text-foreground">Aguardando Seleção</h3>
                   <p className="max-w-xs text-center text-sm mt-2">
-                      Selecione uma essência na lista à esquerda para configurar preços e bitolas.
+                      Selecione um item na lista à esquerda para configurar preços e tamanhos.
                   </p>
               </div>
           )}

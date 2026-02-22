@@ -11,7 +11,10 @@ type CategoryRow = {
 export class CatalogValidationRepo {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getCategoryChainIds(hubCompanyId: string, categoryId: string): Promise<string[]> {
+  async getCategoryChainIds(
+    hubCompanyId: string,
+    categoryId: string,
+  ): Promise<string[]> {
     const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
       with recursive chain as (
         select id, parent_id, 0 as depth
@@ -27,17 +30,24 @@ export class CatalogValidationRepo {
       )
       select id from chain order by depth asc;
     `;
-    return rows.map(r => r.id);
+    return rows.map((r) => r.id);
   }
 
-  async getAllowedMaterialsByCategoryIds(hubCompanyId: string, categoryIds: string[]) {
+  async getAllowedMaterialsByCategoryIds(
+    hubCompanyId: string,
+    categoryIds: string[],
+  ) {
     // Se não houver IDs, retorna vazio direto
     if (categoryIds.length === 0) return new Map<string, string[]>();
 
-    const rows = await this.prisma.mod_stock_category_allowed_materials.findMany({
-      where: { hub_company_id: hubCompanyId, category_id: { in: categoryIds } },
-      select: { category_id: true, material_id: true },
-    });
+    const rows =
+      await this.prisma.mod_stock_category_allowed_materials.findMany({
+        where: {
+          hub_company_id: hubCompanyId,
+          category_id: { in: categoryIds },
+        },
+        select: { category_id: true, material_id: true },
+      });
 
     const map = new Map<string, string[]>();
     for (const r of rows) {
@@ -47,7 +57,10 @@ export class CatalogValidationRepo {
     return map;
   }
 
-  async getAllowedUnitsByCategoryIds(hubCompanyId: string, categoryIds: string[]) {
+  async getAllowedUnitsByCategoryIds(
+    hubCompanyId: string,
+    categoryIds: string[],
+  ) {
     if (categoryIds.length === 0) return new Map<string, string[]>();
 
     const rows = await this.prisma.mod_stock_category_allowed_units.findMany({
@@ -63,7 +76,10 @@ export class CatalogValidationRepo {
     return map;
   }
 
-  async getDimensionSchemaId(hubCompanyId: string, categoryId: string): Promise<string | null> {
+  async getDimensionSchemaId(
+    hubCompanyId: string,
+    categoryId: string,
+  ): Promise<string | null> {
     const row = await this.prisma.categories.findFirst({
       where: { id: categoryId, hub_company_id: hubCompanyId },
       select: { dimension_schema: true },
@@ -74,9 +90,14 @@ export class CatalogValidationRepo {
   async getDimensionSchemaDetails(hubCompanyId: string, schemaId: string) {
     // If schemaId is 'general' or invalid UUID, return null
     if (!schemaId || schemaId === 'general') return null;
-    
+
     // Check if UUID
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schemaId)) return null;
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        schemaId,
+      )
+    )
+      return null;
 
     const row = await this.prisma.catalog_dimension_schemas.findFirst({
       where: { id: schemaId, hub_company_id: hubCompanyId },
@@ -85,12 +106,20 @@ export class CatalogValidationRepo {
     return row;
   }
 
-  async getSchemaAllowedUnits(hubCompanyId: string, schemaId: string): Promise<string[]> {
-    const rows = await this.prisma.catalog_dimension_schema_allowed_units.findMany({
-      where: { hub_company_id: hubCompanyId, schema_id: schemaId, is_active: true },
-      select: { uom_code: true },
-    });
-    return rows.map(r => r.uom_code);
+  async getSchemaAllowedUnits(
+    hubCompanyId: string,
+    schemaId: string,
+  ): Promise<string[]> {
+    const rows =
+      await this.prisma.catalog_dimension_schema_allowed_units.findMany({
+        where: {
+          hub_company_id: hubCompanyId,
+          schema_id: schemaId,
+          is_active: true,
+        },
+        select: { uom_code: true },
+      });
+    return rows.map((r) => r.uom_code);
   }
 
   async categoryExists(hubCompanyId: string, categoryId: string) {
@@ -112,7 +141,7 @@ export class CatalogValidationRepo {
   async unitExists(uomCode: string) {
     const rows = await this.prisma.units.findUnique({
       where: { code: uomCode },
-      select: { code: true }
+      select: { code: true },
     });
     return !!rows;
   }

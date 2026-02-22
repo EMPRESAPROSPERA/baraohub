@@ -22,7 +22,10 @@ export class EvolutionService {
       retries: 3,
       retryDelay: axiosRetry.exponentialDelay,
       retryCondition: (error) => {
-        return axiosRetry.isNetworkOrIdempotentRequestError(error) || error.response?.status === 429;
+        return (
+          axiosRetry.isNetworkOrIdempotentRequestError(error) ||
+          error.response?.status === 429
+        );
       },
     });
   }
@@ -47,11 +50,14 @@ export class EvolutionService {
   async getInstanceStatus(instanceName: string) {
     try {
       const response = await firstValueFrom(
-        this.httpService.get(`${this.baseUrl}/instance/connectionState/${instanceName}`, {
-          headers: {
-            apikey: this.apiKey,
+        this.httpService.get(
+          `${this.baseUrl}/instance/connectionState/${instanceName}`,
+          {
+            headers: {
+              apikey: this.apiKey,
+            },
           },
-        }),
+        ),
       );
       return response.data;
     } catch (error) {
@@ -96,11 +102,14 @@ export class EvolutionService {
     try {
       this.logger.log(`Deleting instance: ${instanceName}`);
       const response = await firstValueFrom(
-        this.httpService.delete(`${this.baseUrl}/instance/delete/${instanceName}`, {
-          headers: {
-            apikey: this.apiKey,
+        this.httpService.delete(
+          `${this.baseUrl}/instance/delete/${instanceName}`,
+          {
+            headers: {
+              apikey: this.apiKey,
+            },
           },
-        }),
+        ),
       );
       return response.data;
     } catch (error) {

@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class CreateInstanceDto {
   @ApiProperty({
     description: 'The name of the instance to be created',
-    example: 'my-instance-1'
+    example: 'my-instance-1',
   })
   @IsString()
   @IsNotEmpty()
@@ -13,7 +13,7 @@ export class CreateInstanceDto {
   @ApiProperty({
     description: 'Optional webhook URL for this instance',
     example: 'https://mysite.com/webhook',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsUrl()

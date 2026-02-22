@@ -41,6 +41,13 @@ export {
   generateSemanticCSSVariables
 } from './semantic-colors';
 
+// Modal System (Camada base para modais e formulários)
+export {
+  MODAL_SIZES,
+  FIELD_HEIGHTS,
+  LABEL_VARIANTS
+} from './modal-system';
+
 // Types
 export * from './types';
 
@@ -50,4 +57,5 @@ export * from './spacing-system';
 export * from './modern-gradients';
 export * from './compact-styles';
 export * from './semantic-colors';
+export * from './modal-system';
 

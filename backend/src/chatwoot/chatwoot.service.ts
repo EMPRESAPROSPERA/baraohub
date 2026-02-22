@@ -17,14 +17,18 @@ export class ChatwootService {
   ) {
     this.baseUrl = this.configService.get<string>('CHATWOOT_API_URL') || '';
     this.apiToken = this.configService.get<string>('CHATWOOT_API_KEY') || '';
-    this.accountId = this.configService.get<string>('CHATWOOT_ACCOUNT_ID') || '1';
+    this.accountId =
+      this.configService.get<string>('CHATWOOT_ACCOUNT_ID') || '1';
 
     // Configure resilient retries
     axiosRetry(this.httpService.axiosRef, {
       retries: 3,
       retryDelay: axiosRetry.exponentialDelay,
       retryCondition: (error) => {
-        return axiosRetry.isNetworkOrIdempotentRequestError(error) || error.response?.status === 429;
+        return (
+          axiosRetry.isNetworkOrIdempotentRequestError(error) ||
+          error.response?.status === 429
+        );
       },
     });
   }
@@ -74,7 +78,7 @@ export class ChatwootService {
     // Usually we filter conversations by contact_id.
     // For simplicity, we might just create a new conversation which Chatwoot often deduplicates or we assume new.
     // But searching is better.
-    // Let's rely on Create Conversation which returns existing if open in some versions, 
+    // Let's rely on Create Conversation which returns existing if open in some versions,
     // or properly search.
     // simpler strategy: create conversation with status 'open'.
     return this.createConversation(contactId, inboxId);
@@ -91,12 +95,20 @@ export class ChatwootService {
       );
       return response.data;
     } catch (error) {
-      this.logger.error(`Error creating conversation for contact ${sourceId}`, error);
+      this.logger.error(
+        `Error creating conversation for contact ${sourceId}`,
+        error,
+      );
       throw error;
     }
   }
 
-  async createMessage(conversationId: number, content: string, messageType: 'incoming' | 'outgoing' = 'incoming', isPrivate = false) {
+  async createMessage(
+    conversationId: number,
+    content: string,
+    messageType: 'incoming' | 'outgoing' = 'incoming',
+    isPrivate = false,
+  ) {
     try {
       const response = await firstValueFrom(
         this.httpService.post(
@@ -107,7 +119,10 @@ export class ChatwootService {
       );
       return response.data;
     } catch (error) {
-      this.logger.error(`Error creating message in conv ${conversationId}`, error);
+      this.logger.error(
+        `Error creating message in conv ${conversationId}`,
+        error,
+      );
       throw error;
     }
   }

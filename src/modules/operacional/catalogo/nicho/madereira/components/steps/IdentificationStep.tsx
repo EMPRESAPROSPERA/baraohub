@@ -19,6 +19,8 @@ import { MaterialIcon } from "../utils/MaterialIcons";
 import { StepProps } from "@/core/registry/ModuleRegistry";
 import { MeasurementManager, MeasurementItem } from "./MeasurementManager";
 import { CategorySelector } from "./CategorySelector";
+import { useCategoryType, detectProductType } from "../../hooks/useCategoryType";
+import { CATEGORY_TYPE_REGISTRY, type ProductType } from "../../config/category-registry";
 
 // Story 1.2 — IdentificationStep consolidado com StepProps canônica
 // Absorveu funcionalidades do Step1_Identification.tsx (NEW): MeasurementManager, queries de unidades
@@ -34,6 +36,44 @@ export const IdentificationStep = ({
     const [isPricingTouched, setIsPricingTouched] = useState(false);
     const [isLogisticsTouched, setIsLogisticsTouched] = useState(false);
     const [hasDerivedConflict, setHasDerivedConflict] = useState(false);
+    
+    // Configurações do Tipo de Produto (Story 2.8)
+    const { productType, config, isDetected } = useCategoryType(data.categoryIds || []);
+
+    const handleCategoryChange = (newCategoryIds: string[]) => {
+        onChange('categoryIds', newCategoryIds);
+
+        if (newCategoryIds.length === 0) {
+            onChange('is_wood', false);
+        } else {
+            // Apply defaults from registry synchronously
+            const firstCatId = newCategoryIds[0];
+            const selectedCat = allCategories.find((c: any) => c.id === firstCatId);
+            
+            if (selectedCat && selectedCat.name) {
+                // TODO (Future Feature): No futuro, "product_type" será lido diretamente do DB.
+                const selectedCatAny = selectedCat as any;
+                const type = selectedCatAny.product_type 
+                    ? (selectedCatAny.product_type as ProductType) 
+                    : detectProductType(selectedCat.name);
+                const newConfig = CATEGORY_TYPE_REGISTRY[type];
+                
+                if (newConfig && newConfig.defaultValues) {
+                    Object.entries(newConfig.defaultValues).forEach(([fieldName, defaultValue]) => {
+                        // Always override core classification flags, otherwise preserve user data
+                        if (fieldName === 'is_wood') {
+                            onChange(fieldName, defaultValue);
+                        } else if (!data[fieldName as keyof typeof data] && data[fieldName as keyof typeof data] !== false) {
+                            onChange(fieldName, defaultValue);
+                        }
+                    });
+                }
+            }
+        }
+
+        const newUnit = determineDefaultUnit(newCategoryIds, data.base_material_id);
+        if (newUnit) onChange('uom_code', newUnit);
+    };
     
     // Get Company Context
     const { data: companyData, isCompanyScopeReady } = useCompanyScope();
@@ -201,26 +241,52 @@ export const IdentificationStep = ({
         categoryAllowed: categoryContext?.categoryAllowed || []
     }), [categoryContext]);
 
-    // --- Auto-Derivation (Story 1.7) ---
+    // --- Auto-Derivation (Story 1.7 & 1.11 & 6.1) ---
     React.useEffect(() => {
-        if (!categoryContext?.schema) {
+        if (!categoryContext) {
             setHasDerivedConflict(false);
             return;
         }
 
-        const schema = categoryContext.schema;
-        
-        // Derive fresh measurements
-        const stock: MeasurementItem = {
-            role: 'STOCK', metric: 'DEFAULT',
-            schemaId: schema.id,
-            uomCode: schema.default_stock_uom_code || '',
-        };
-        const pricing: MeasurementItem = { ...stock, role: 'PRICING' };
-        const logistics: MeasurementItem[] = (schema.default_logistics_profile || []).map(
-            (p: any) => ({ role: 'LOGISTICS', metric: p.metric, schemaId: p.schemaId || 'general', uomCode: p.uomCode || '' })
-        );
-        const derived = [stock, pricing, ...logistics];
+        let derived: MeasurementItem[] = [];
+        let defaultUom = '';
+
+        if (categoryContext.schema) {
+            const schema = categoryContext.schema;
+            
+            // Derive is_wood based on category's schema (Story 1.11)
+            if (schema.is_wood_schema !== undefined) {
+                onChange('is_wood', schema.is_wood_schema);
+            }
+            
+            // Derive fresh measurements
+            const stock: MeasurementItem = {
+                role: 'STOCK', metric: 'DEFAULT',
+                schemaId: schema.id,
+                uomCode: schema.default_stock_uom_code || '',
+            };
+            const pricing: MeasurementItem = { ...stock, role: 'PRICING' };
+            const logistics: MeasurementItem[] = (schema.default_logistics_profile || []).map(
+                (p: any) => ({ role: 'LOGISTICS', metric: p.metric, schemaId: p.schemaId || 'general', uomCode: p.uomCode || '' })
+            );
+            derived = [stock, pricing, ...logistics];
+            defaultUom = schema.default_stock_uom_code || '';
+        } else if (categoryContext.defaultUnit) {
+            // AC1 Fallback (Story 6.1): Use category default unit if no schema exists
+            const stock: MeasurementItem = {
+                role: 'STOCK', metric: 'DEFAULT',
+                schemaId: 'general',
+                uomCode: categoryContext.defaultUnit,
+            };
+            const pricing: MeasurementItem = { ...stock, role: 'PRICING' };
+            derived = [stock, pricing];
+            defaultUom = categoryContext.defaultUnit;
+        }
+
+        if (derived.length === 0) {
+            setHasDerivedConflict(false);
+            return;
+        }
 
         // Check for conflicts
         if (isPricingTouched || isLogisticsTouched) {
@@ -231,11 +297,11 @@ export const IdentificationStep = ({
         // Apply derivation
         setHasDerivedConflict(false);
         onChange('measurements', derived);
-        if (schema.default_stock_uom_code) {
-            onChange('uom_code', schema.default_stock_uom_code);
+        if (defaultUom) {
+            onChange('uom_code', defaultUom);
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [categoryContext?.schema?.id, isPricingTouched, isLogisticsTouched]);
+    }, [categoryContext?.schema?.id, categoryContext?.defaultUnit, isPricingTouched, isLogisticsTouched]);
 
     // Helper to determine Default Unit
     const determineDefaultUnit = (categoryIds: string[], materialId: string | null) => {
@@ -372,8 +438,31 @@ export const IdentificationStep = ({
                 <PanelHeader title="2. Classificação" icon={Box} className="mb-4" />
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {/* 2.1 Tipo de Material Base — SEMPRE HABILITADO */}
-                    <div className="space-y-1.5">
+                    {/* 2.1 Categorias — SEMPRE HABILITADA (Story 1.11) */}
+                    <div className="space-y-1.5 transition-all duration-300">
+                        <Label>Categorias <span className="text-destructive">*</span></Label>
+                        <CategorySelector 
+                            categories={allCategories as any[]}
+                            selectedIds={data.categoryIds || []}
+                            isLoading={isLoadingCategories}
+                            isCategoryAllowed={isCategoryAllowed}
+                            onSelect={handleCategoryChange}
+                        />
+                        {/* Visual Badge (Story 2.8) */}
+                        {isDetected && (
+                            <div className="mt-2 p-2 rounded-md bg-[--color-info] border border-[--color-border-info] animate-in fade-in">
+                                <span className="text-xs font-semibold text-[--color-text-inverse]">
+                                    📦 Tipo de Produto Detectado: <strong>{productType}</strong>
+                                </span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* 2.2 Tipo de Material Base — Condicional por Tipo */}
+                    {(productType === 'WOOD' || productType === 'GENERAL') && (
+                        <div className={cn("space-y-1.5 transition-all duration-300", !hasCategory && "opacity-40 pointer-events-none")}
+                             title={!hasCategory ? "Selecione pelo menos uma Categoria primeiro" : undefined}
+                        >
                         <Label>Tipo de Material (Base) <span className="text-destructive">*</span></Label>
                         <Select 
                             value={data.base_material_id || ""}
@@ -382,9 +471,6 @@ export const IdentificationStep = ({
                                 const material = baseMaterials.find((m: Record<string, unknown>) => m.id === val);
                                 if (material) {
                                     onChange('base_material_id', material.id as string);
-                                    // A product is wood if it requires DOF OR if its material type is explicitly 'wood'
-                                    const isWood = material.requires_dof || material.material_type === 'wood';
-                                    onChange('is_wood', isWood);
                                     
                                     // Cascading Validation: Clear categories no longer allowed for this material
                                     const currentCatIds = data.categoryIds || [];
@@ -427,29 +513,13 @@ export const IdentificationStep = ({
                             </SelectContent>
                         </Select>
                     </div>
+                    )}
 
-                    {/* 2.2 Categorias — SÓ habilitado quando Material preenchido */}
-                    <div className={cn("space-y-1.5 transition-all duration-300", !hasMaterial && "opacity-40 pointer-events-none")}
-                         title={!hasMaterial ? "Selecione o Tipo de Material primeiro" : undefined}
-                    >
-                        <Label>Categorias <span className="text-destructive">*</span></Label>
-                        <CategorySelector 
-                            categories={allCategories as any[]}
-                            selectedIds={data.categoryIds || []}
-                            isLoading={isLoadingCategories}
-                            isCategoryAllowed={isCategoryAllowed}
-                            onSelect={(newIds) => {
-                                onChange('categoryIds', newIds);
-                                const newUnit = determineDefaultUnit(newIds, data.base_material_id);
-                                if (newUnit) onChange('uom_code', newUnit);
-                            }}
-                        />
-                    </div>
-
-                    {/* 2.3 Materiais (Composição) — SÓ habilitado quando Categoria preenchido */}
-                    <div className={cn("space-y-1.5 transition-all duration-300", !hasCategory && "opacity-40 pointer-events-none")}
-                         title={!hasCategory ? "Selecione pelo menos uma Categoria primeiro" : undefined}
-                    >
+                    {/* 2.3 Materiais (Composição) — Condicional por Tipo */}
+                    {(productType === 'FURNITURE' || productType === 'MATERIAL' || productType === 'GENERAL') && (
+                        <div className={cn("space-y-1.5 transition-all duration-300", !hasCategory && "opacity-40 pointer-events-none")}
+                             title={!hasCategory ? "Selecione pelo menos uma Categoria primeiro" : undefined}
+                        >
                             <Label>Materiais (Composição)</Label>
                             <div className="flex flex-wrap gap-2 p-1.5 border rounded-md bg-background min-h-[36px] focus-within:ring-1 focus-within:ring-ring items-center">
                                 {(data.materials || []).map((material: string) => (
@@ -504,6 +574,7 @@ export const IdentificationStep = ({
                                 </Popover>
                             </div>
                     </div>
+                    )}
 
                     {/* 2.4 Etiquetas (Tags) — SÓ habilitado quando Categoria preenchido */}
                     <div className={cn("space-y-1.5 transition-all duration-300", !hasCategory && "opacity-40 pointer-events-none")}

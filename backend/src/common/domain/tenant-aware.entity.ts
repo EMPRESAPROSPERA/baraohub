@@ -1,4 +1,3 @@
-
 export interface TenantAwareEntityProps {
   hub_company_id: string;
 }

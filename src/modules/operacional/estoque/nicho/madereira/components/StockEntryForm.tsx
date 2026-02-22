@@ -14,6 +14,7 @@ import { Plus, Trash2, Search, X, Shield, Package, FileText, AlertTriangle, Chev
 import { useStockProductSearch, CatalogProduct } from '../hooks/useStockProductSearch';
 import { useStock } from '../hooks/useStock';
 import { useSuppliers } from '../hooks/useSuppliers';
+import { useProductVariations } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations';
 import { DofLoteSelector } from './dof/DofLoteSelector';
 import { CreateDofLoteDialogRefactored } from './dof/CreateDofLoteDialogRefactored';
 
@@ -40,6 +41,11 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
   const [dofRequired, setDofRequired] = useState(false);
   const { products, isLoading: isLoadingProducts } = useStockProductSearch(companyId, searchTerm);
+
+  // --- Wood Variations (Bitolas) ---
+  const [selectedVariation, setSelectedVariation] = useState<any | null>(null);
+  const [variationComboOpen, setVariationComboOpen] = useState(false);
+  const { variations, isLoading: isLoadingVariations } = useProductVariations(selectedProduct?.id);
 
   // --- DOF State (Story 2.2) ---
   const [dofLoteId, setDofLoteId] = useState<string | null>(null);
@@ -78,6 +84,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
     setSelectedProduct(product);
     setFormData(prev => ({ ...prev, product_id: product.id }));
     setDofRequired(product.dof_required ?? false);
+    setSelectedVariation(null); // Reset variation selection
     setComboboxOpen(false);
     setSearchTerm('');
   };
@@ -91,6 +98,12 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
     setNfNumber('');
     setNfSerie('');
     setSupplierId(null);
+    setSelectedVariation(null); // Reset variation selection
+  };
+
+  const handleSelectVariation = (variation: any) => {
+    setSelectedVariation(variation);
+    setVariationComboOpen(false);
   };
 
   // Calcular total geral
@@ -108,13 +121,16 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
              movement_type: 'entrada',
              quantity: item.quantity,
              length: item.length,
+             width: selectedVariation ? Number(selectedVariation.width) : undefined,
+             thickness: selectedVariation ? Number(selectedVariation.thickness) : undefined,
              unit_price: item.unit_price,
              total_amount: item.quantity * item.unit_price,
              reason: formData.reason || 'Entrada de estoque',
              order_reference: nfNumber ? `NF ${nfNumber}${nfSerie ? `/${nfSerie}` : ''}` : formData.order_reference,
              cost_center: formData.cost_center,
              location: formData.location,
-             movement_date: formData.movement_date
+             movement_date: formData.movement_date,
+             supplier_id: supplierId || undefined
           });
       });
 
@@ -384,6 +400,95 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
           </Popover>
         )}
       </div>
+
+      {/* ═══ Variação (Bitola) — Wood Products Only ═══ */}
+      {selectedProduct && (selectedProduct as any).is_wood && (
+        variations.length > 0 ? (
+          <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+          <Label htmlFor="variation">Bitola (Espessura × Largura) *</Label>
+
+          {selectedVariation ? (
+            <div className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30">
+              <div className="h-9 w-9 rounded-md bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">
+                {selectedVariation.thickness}×{selectedVariation.width}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium">{selectedVariation.thickness}mm × {selectedVariation.width}mm</p>
+                {selectedVariation.sale_price && (
+                  <p className="text-xs text-muted-foreground">
+                    Venda: R$ {Number(selectedVariation.sale_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </p>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                onClick={() => setSelectedVariation(null)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
+            <Popover open={variationComboOpen} onOpenChange={setVariationComboOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={variationComboOpen}
+                  className="w-full justify-between font-normal text-muted-foreground"
+                  disabled={isLoadingVariations}
+                >
+                  <span className="flex items-center gap-2">
+                    <Search className="h-4 w-4" />
+                    {isLoadingVariations ? 'Carregando bitolas...' : 'Selecionar uma bitola...'}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <Command shouldFilter={false}>
+                  <CommandList>
+                    <CommandEmpty>
+                      {isLoadingVariations ? 'Carregando...' : 'Nenhuma bitola disponível.'}
+                    </CommandEmpty>
+                    <CommandGroup>
+                      {variations.map((variation: any) => (
+                        <CommandItem
+                          key={variation.id}
+                          value={variation.id}
+                          onSelect={() => handleSelectVariation(variation)}
+                          className="cursor-pointer"
+                        >
+                          <div className="flex flex-col gap-0.5 flex-1">
+                            <span className="text-sm font-medium">
+                              {variation.thickness}mm × {variation.width}mm
+                            </span>
+                            {variation.sale_price && (
+                              <span className="text-xs text-muted-foreground">
+                                Venda: R$ {Number(variation.sale_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                              </span>
+                            )}
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+        ) : (
+          <Alert variant="warning" className="border-amber-300 bg-amber-100/50 dark:border-amber-700 dark:bg-amber-950/30">
+            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <AlertDescription className="text-amber-800 dark:text-amber-300">
+              Este produto de madeira não tem bitolas cadastradas. Crie as bitolas na <strong>Etapa 2</strong> antes de registrar estoque.
+            </AlertDescription>
+          </Alert>
+        )
+      )}
 
       {/* ═══ Seção DOF Condicional (Story 2.2) ═══ */}
       {dofRequired && selectedProduct && (

@@ -1,0 +1,24 @@
+story:
+  id: "6.2"
+  title: "Arquitetura de Rascunhos Nativa"
+  status: "Ready"
+  epic_id: "6"
+  assigned_to: "@dev"
+  executor: "@dev"
+  quality_gate: "@architect"
+  description: "Redesenho da arquitetura de rascunhos para suportar salvamento parcial no banco de dados sem dados fake."
+  acceptance_criteria:
+    - "Campo status 'draft'/'published' no Prisma."
+    - "Validação condicional no backend baseada no status."
+    - "Remoção de default '0' para campos numéricos em rascunhos."
+    - "Sincronia do frontend com o campo status."
+  technical_context:
+    - "PRD: docs/prd.md"
+    - "Implementation Plan: implementation_plan.md"
+    - "Current Story File: docs/stories/6.2.story.md"
+  coderabbit:
+    integration: "Disabled"
+    quality_gates:
+      - "Prisma Migration validation"
+      - "Tsc --noEmit"
+      - "Manual Review via @architect"

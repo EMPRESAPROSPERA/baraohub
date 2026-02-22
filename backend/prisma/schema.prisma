@@ -1529,6 +1529,7 @@ model units {
   dimension_schema_id                                String?                                  @db.Uuid
   name                                               String?
   comments                                           String?
+  is_deleted                                         Boolean?                                 @default(false) @db.Boolean
   unit_conversions_unit_conversions_from_unitTounits unit_conversions[]                       @relation("unit_conversions_from_unitTounits")
   unit_conversions_unit_conversions_to_unitTounits   unit_conversions[]                       @relation("unit_conversions_to_unitTounits")
   catalog_dimension_schemas                          catalog_dimension_schemas?               @relation(fields: [dimension_schema_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -4014,6 +4015,19 @@ model transfers_legacy_20260104132648 {
   updated_at                                                                        DateTime      @default(now()) @db.Timestamptz(6)
   bank_accounts_transfers_legacy_20260104132648_from_bank_account_idTobank_accounts bank_accounts @relation("transfers_legacy_20260104132648_from_bank_account_idTobank_accounts", fields: [from_bank_account_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "bank_transfers_from_bank_account_id_fkey_1849a3")
   bank_accounts_transfers_legacy_20260104132648_to_bank_account_idTobank_accounts   bank_accounts @relation("transfers_legacy_20260104132648_to_bank_account_idTobank_accounts", fields: [to_bank_account_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "bank_transfers_to_bank_account_id_fkey_ad4415")
+
+  @@schema("mod_finance")
+}
+
+model vw_mod_finance_transactions {
+  id             String    @id @db.Uuid
+  hub_company_id String    @db.Uuid
+  type           String    @db.VarChar(50)
+  amount         Decimal   @db.Decimal(15, 2)
+  description    String?
+  status         String    @db.VarChar(50)
+  created_at     DateTime? @db.Timestamptz(6)
+  updated_at     DateTime? @db.Timestamptz(6)
 
   @@schema("mod_finance")
 }

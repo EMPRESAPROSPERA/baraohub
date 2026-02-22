@@ -34,9 +34,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     };
 
     if (httpStatus === HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error(`Exception: ${JSON.stringify(exception)}`);
+      this.logger.error(
+        `Exception: ${exception instanceof Error ? exception.message : 'Unknown'}`,
+        exception instanceof Error ? exception.stack : undefined,
+      );
     } else {
-        this.logger.warn(`Exception: ${JSON.stringify(exception)}`);
+      this.logger.warn(
+        `Exception: ${exception instanceof Error ? exception.message : JSON.stringify(exception)}`,
+      );
     }
 
     httpAdapter.reply(ctx.getResponse(), responseBody, httpStatus);

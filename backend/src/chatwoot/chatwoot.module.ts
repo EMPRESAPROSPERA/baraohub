@@ -6,6 +6,6 @@ import { ConfigModule } from '@nestjs/config';
 @Module({
   imports: [HttpModule, ConfigModule],
   providers: [ChatwootService],
-  exports: [ChatwootService]
+  exports: [ChatwootService],
 })
 export class ChatwootModule {}

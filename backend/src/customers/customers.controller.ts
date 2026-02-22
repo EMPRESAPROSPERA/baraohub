@@ -16,6 +16,10 @@ import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
+import { CompanyScope } from '../common/decorators/company-scope.decorator';
+import { CompanyScopeInterceptor } from '../common/interceptors/company-scope.interceptor';
+import { UseInterceptors } from '@nestjs/common';
+
 @ApiTags('customers')
 @Controller('customers')
 @UseGuards(JwtAuthGuard)
@@ -23,21 +27,22 @@ export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
 
   @Post()
+  @CompanyScope()
+  @UseInterceptors(CompanyScopeInterceptor)
   @ApiOperation({
     summary: 'Create a new customer',
     description:
-      'Creates a new customer. The company_id is automatically assigned from the authenticated user context and cannot be overridden.',
+      'Creates a new customer. The company context is automatically injected from the authenticated user.',
   })
   @ApiBody({
     type: CreateCustomerDto,
-    description: 'Customer data. Note: hub_company_id is set automatically.',
   })
   create(
     @Body() createCustomerDto: CreateCustomerDto,
     @UserPayload() user: any,
-    @Query('companyId') companyId?: string,
   ) {
-    return this.customersService.create(createCustomerDto, user, companyId);
+    // Note: hub_company_id is now injected into createCustomerDto by CompanyScopeInterceptor
+    return this.customersService.create(createCustomerDto, user);
   }
 
   @Get()

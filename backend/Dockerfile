@@ -1,5 +1,5 @@
 # Build Stage
-FROM node:20-slim AS builder
+FROM node:20 AS builder
 
 WORKDIR /app
 
@@ -7,7 +7,8 @@ WORKDIR /app
 RUN apt-get update -y && apt-get install -y openssl
 
 COPY package*.json ./
-RUN npm ci
+# Added verbose and foreground-scripts to debug potential hangs during install
+RUN npm ci --verbose --foreground-scripts
 
 COPY . .
 
@@ -17,7 +18,7 @@ RUN npx prisma generate
 RUN npm run build
 
 # Production Stage
-FROM node:20-slim
+FROM node:20
 
 WORKDIR /app
 

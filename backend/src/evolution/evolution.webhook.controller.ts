@@ -21,61 +21,77 @@ export class EvolutionWebhookController {
   @Post()
   async handleWebhook(@Body() payload: WebhookPayloadDto) {
     this.logger.log('Received Evolution Webhook', payload);
-    
+
     // Check if it is a message upsert event
     const eventType = payload.event;
-    
+
     if (eventType === 'messages.upsert') {
-       const messageData = payload.data;
-       
-       // Basic extraction (Adapt based on real Evolution Payload)
-       // Evolution v2 usually gives: data: { key: { remoteJid }, message: { conversation: "text" }, pushName }
-       const remoteJid = messageData.key?.remoteJid;
-       const fromMe = messageData.key?.fromMe;
-       
-       if (fromMe) {
-          return { status: 'ignored_me' };
-       }
+      const messageData = payload.data;
 
-       const phoneIndex = remoteJid?.indexOf('@');
-       const phoneNumber = remoteJid ? remoteJid.substring(0, phoneIndex) : 'unknown';
-       const pushName = messageData.pushName || phoneNumber;
-       
-       // Extract text content
-       let content = '';
-       if (messageData.message?.conversation) {
-          content = messageData.message.conversation;
-       } else if (messageData.message?.extendedTextMessage?.text) {
-          content = messageData.message.extendedTextMessage.text;
-       }
-       // TODO: Handle media
+      // Basic extraction (Adapt based on real Evolution Payload)
+      // Evolution v2 usually gives: data: { key: { remoteJid }, message: { conversation: "text" }, pushName }
+      const remoteJid = messageData.key?.remoteJid;
+      const fromMe = messageData.key?.fromMe;
 
-       if (!content) {
-          return { status: 'no_content' };
-       }
+      if (fromMe) {
+        return { status: 'ignored_me' };
+      }
 
-       this.logger.log(`Processing message from ${pushName} (${phoneNumber}): ${content}`);
+      const phoneIndex = remoteJid?.indexOf('@');
+      const phoneNumber = remoteJid
+        ? remoteJid.substring(0, phoneIndex)
+        : 'unknown';
+      const pushName = messageData.pushName || phoneNumber;
 
-       try {
-         // 1. Find Contact in Chatwoot
-         let contact = await this.chatwootService.findContactByPhone(phoneNumber);
-         if (!contact) {
-            contact = await this.chatwootService.createContact(pushName, phoneNumber);
-         }
+      // Extract text content
+      let content = '';
+      if (messageData.message?.conversation) {
+        content = messageData.message.conversation;
+      } else if (messageData.message?.extendedTextMessage?.text) {
+        content = messageData.message.extendedTextMessage.text;
+      }
+      // TODO: Handle media
 
-         // 2. Find Conversation
-         // Using configured Inbox ID
-         const inboxId = this.configService.get<number>('CHATWOOT_INBOX_ID') || 1; 
-         const conversation = await this.chatwootService.createConversation(contact.id, inboxId);
+      if (!content) {
+        return { status: 'no_content' };
+      }
 
-         // 3. Create Message
-         await this.chatwootService.createMessage(conversation.id, content, 'incoming');
-         
-         return { status: 'processed' };
-       } catch (error) {
-         this.logger.error('Error processing webhook message', error);
-         return { status: 'error', error: error.message };
-       }
+      this.logger.log(
+        `Processing message from ${pushName} (${phoneNumber}): ${content}`,
+      );
+
+      try {
+        // 1. Find Contact in Chatwoot
+        let contact =
+          await this.chatwootService.findContactByPhone(phoneNumber);
+        if (!contact) {
+          contact = await this.chatwootService.createContact(
+            pushName,
+            phoneNumber,
+          );
+        }
+
+        // 2. Find Conversation
+        // Using configured Inbox ID
+        const inboxId =
+          this.configService.get<number>('CHATWOOT_INBOX_ID') || 1;
+        const conversation = await this.chatwootService.createConversation(
+          contact.id,
+          inboxId,
+        );
+
+        // 3. Create Message
+        await this.chatwootService.createMessage(
+          conversation.id,
+          content,
+          'incoming',
+        );
+
+        return { status: 'processed' };
+      } catch (error) {
+        this.logger.error('Error processing webhook message', error);
+        return { status: 'error', error: error.message };
+      }
     }
 
     return { status: 'ignored_event' };

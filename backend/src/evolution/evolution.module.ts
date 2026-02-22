@@ -9,6 +9,6 @@ import { ChatwootModule } from '../chatwoot/chatwoot.module';
 @Module({
   imports: [HttpModule, ConfigModule, ChatwootModule],
   controllers: [EvolutionController, EvolutionWebhookController],
-  providers: [EvolutionService]
+  providers: [EvolutionService],
 })
 export class EvolutionModule {}

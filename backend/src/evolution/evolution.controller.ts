@@ -1,4 +1,12 @@
-import { Controller, Get, Param, UseGuards, Post, Body, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  UseGuards,
+  Post,
+  Body,
+  Delete,
+} from '@nestjs/common';
 import { EvolutionService } from './evolution.service';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateInstanceDto } from './dto/create-instance.dto';
@@ -26,7 +34,10 @@ export class EvolutionController {
   @ApiOperation({ summary: 'Create a new Evolution instance' })
   @Post('instance')
   async createInstance(@Body() createInstanceDto: CreateInstanceDto) {
-    return this.evolutionService.createInstance(createInstanceDto.instanceName, createInstanceDto.webhookUrl);
+    return this.evolutionService.createInstance(
+      createInstanceDto.instanceName,
+      createInstanceDto.webhookUrl,
+    );
   }
 
   @ApiOperation({ summary: 'Delete an Evolution instance' })

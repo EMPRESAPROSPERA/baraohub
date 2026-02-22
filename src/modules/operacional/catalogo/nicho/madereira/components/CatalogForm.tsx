@@ -28,12 +28,19 @@ import { NOMINAL_PVC_SIZES, UnitSystem, getNominalLabel } from "@/core/utils/uni
 import { ProductVariationsManager } from "./ProductVariationsManager";
 import { useDimensionConfiguration } from "../hooks/useDimensionConfiguration";
 
-interface CatalogFormProps {
+export interface CatalogFormProps {
   isOpen: boolean;
   onClose: () => void;
   editingProduct?: any;
   currentCompanyId: string | null | undefined;
   currentCompanyCode?: string | null;
+  onCancel?: () => void;
+  title?: string;
+  productType?: string;
+  visibleTabs?: readonly string[];
+  requiredFields?: readonly string[];
+  visibleFields?: readonly string[];
+  defaultValues?: any;
 }
 
 export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId, currentCompanyCode }: CatalogFormProps) => {

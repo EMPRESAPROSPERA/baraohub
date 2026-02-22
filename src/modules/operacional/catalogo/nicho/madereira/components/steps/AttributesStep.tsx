@@ -68,14 +68,40 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
     const [prices, setPrices] = useState({ cost: "", sale: "" });
-    const [selectedDimensionIds, setSelectedDimensionIds] = useState<string[]>([]);
-    
+    const [dimensionsBySpecies, setDimensionsBySpecies] = useState<Record<string, string[]>>({});
+
     // Units State - Default to 'cm' as it's the more common viewing unit
     const [activeUnit, setActiveUnit] = useState<Unit>('cm');
 
     // State for new bitola creation
     const [newBitola, setNewBitola] = useState({ thickness: "", width: "" });
     const [isAddingBitola, setIsAddingBitola] = useState(false);
+
+    /**
+     * Get selected dimensions for current species
+     * Returns empty array if species has no selections
+     */
+    const getSelectedDimensions = (speciesId: string | null): string[] => {
+      if (!speciesId) return [];
+      return dimensionsBySpecies[speciesId] ?? [];
+    };
+
+    /**
+     * Update dimensions for a specific species
+     * Creates entry if species not yet in record
+     */
+    const setSelectedDimensionsForSpecies = (speciesId: string, dimensionIds: string[]) => {
+      setDimensionsBySpecies(prev => ({
+        ...prev,
+        [speciesId]: dimensionIds
+      }));
+    };
+
+    /**
+     * Get current species dimensions from state
+     * Used to replace selectedDimensionIds wherever it was used
+     */
+    const currentSelectedDimensions = getSelectedDimensions(selectedSpeciesId);
 
     const productId = data.id;
 
@@ -175,7 +201,9 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
 
         try {
             const result = await createDimension.mutateAsync({ thickness, width });
-            setSelectedDimensionIds(p => [...p, result.id]);
+            if (selectedSpeciesId) {
+                setSelectedDimensionsForSpecies(selectedSpeciesId, [...currentSelectedDimensions, result.id]);
+            }
             setNewBitola({ thickness: "", width: "" });
             setIsAddingBitola(false);
             toast({ title: "Sucesso", description: `Nova bitola cadastrada (${thickness}x${width}mm) e selecionada.` });
@@ -188,14 +216,13 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
         if (!selectedSpeciesId || !productId) return;
         const cost = parseFloat(prices.cost) || 0;
         const sale = parseFloat(prices.sale) || 0;
-        const targetDims = standardDimensions.filter(d => selectedDimensionIds.includes(d.id));
+        const targetDims = standardDimensions.filter(d => currentSelectedDimensions.includes(d.id));
 
         let created = 0;
         for (const dim of targetDims) {
             const exists = variations.find(v => v.species_id === selectedSpeciesId && Math.abs(v.width - dim.width) < 0.1 && Math.abs(v.thickness - dim.thickness) < 0.1);
             if (!exists) {
                 await createVariation.mutateAsync({
-                    product_id: productId,
                     species_id: selectedSpeciesId,
                     width: dim.width,
                     thickness: dim.thickness,
@@ -270,47 +297,70 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                 title={s.popular_name}
                                 selected={selectedSpeciesId === s.id}
                                 indicatorColor={variations.some(v => v.species_id === s.id) ? "bg-green-500" : undefined}
-                                onClick={() => { setSelectedSpeciesId(selectedSpeciesId === s.id ? null : s.id); setSelectedDimensionIds([]); }}
+                                onClick={() => { setSelectedSpeciesId(selectedSpeciesId === s.id ? null : s.id); }}
                             />
                         ))}
                     </ScrollArea>
                 </>
             }
             stagingArea={{
-                title: selectedSpecies ? (
-                    <div className="flex items-center justify-between w-full h-full gap-4 pr-2">
-                        <span className="truncate">{selectedSpecies.popular_name}</span>
-                        <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center gap-2 bg-background/50 rounded-md border px-2 py-1 h-8">
-                                <span className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">Custo (m³):</span>
-                                <Input 
-                                    type="number" 
-                                    className="w-16 h-full border-0 bg-transparent text-center font-bold text-xs p-0 focus-visible:ring-0 [&::-webkit-inner-spin-button]:hidden appearance-none" 
-                                    value={prices.cost}
-                                    onChange={e => setPrices(p => ({...p, cost: e.target.value}))}
-                                    placeholder="0.00"
-                                />
-                            </div>
-                            <div className="flex items-center gap-2 bg-background/50 rounded-md border px-2 py-1 h-8">
-                                <span className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">Venda (m³):</span>
-                                <Input 
-                                    type="number" 
-                                    className="w-16 h-full border-0 bg-transparent text-center font-bold text-xs p-0 text-green-700 focus-visible:ring-0 [&::-webkit-inner-spin-button]:hidden appearance-none" 
-                                    value={prices.sale}
-                                    onChange={e => setPrices(p => ({...p, sale: e.target.value}))}
-                                    placeholder="0.00"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                ) : "Configuração",
+                title: selectedSpecies ? selectedSpecies.popular_name : "Configuração",
                 showEmptyState: !selectedSpecies,
                 emptyMessage: "Selecione uma essência para começar",
                 badge: selectedSpecies?.mostrar_no_dof && (
                     <Badge variant="outline" className="h-5 text-[9px] uppercase font-bold text-amber-600 bg-amber-50 border-amber-200">Exige DOF</Badge>
                 ),
+                titleAction: selectedSpecies && (
+                    <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        className="h-7 px-2 text-[10px] font-bold text-primary gap-1.5 hover:bg-primary/5 active:scale-95 transition-all"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleGenerateVariations();
+                        }}
+                    >
+                        <RefreshCw className="h-3 w-3" />
+                        Gerar Variações
+                    </Button>
+                ),
                 content: (
-                    <div className="space-y-4">
+                    <div className="space-y-6">
+                        {/* Seção de Precificação em Lote */}
+                        <div className="space-y-3 bg-muted/20 p-4 rounded-xl border border-border/50">
+                            <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                                Precificação Base (Lote por m³)
+                            </h4>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-1.5">
+                                    <Label className="text-[10px] font-bold text-muted-foreground uppercase">Custo Base</Label>
+                                    <div className="relative">
+                                        <div className="absolute left-3 top-2.5 text-xs text-muted-foreground font-medium">R$</div>
+                                        <Input 
+                                            type="number" 
+                                            className="h-9 pl-8 text-xs font-mono font-bold [&::-webkit-inner-spin-button]:hidden appearance-none bg-background" 
+                                            value={prices.cost}
+                                            onChange={e => setPrices(p => ({...p, cost: e.target.value}))}
+                                            placeholder="0.00"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label className="text-[10px] font-bold text-green-700 uppercase">Venda Base</Label>
+                                    <div className="relative">
+                                        <div className="absolute left-3 top-2.5 text-xs text-green-700/70 font-medium">R$</div>
+                                        <Input 
+                                            type="number" 
+                                            className="h-9 pl-8 text-xs font-mono font-bold text-green-700 border-green-200 focus-visible:ring-green-500 [&::-webkit-inner-spin-button]:hidden appearance-none bg-green-50/50 dark:bg-green-950/20" 
+                                            value={prices.sale}
+                                            onChange={e => setPrices(p => ({...p, sale: e.target.value}))}
+                                            placeholder="0.00"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
                                 <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
@@ -369,9 +419,12 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                      </Popover>
                                      
                                      <Separator orientation="vertical" className="h-3 mx-1" />
-                                     
-                                     <Button variant="ghost" size="sm" className="h-7 px-2 text-[10px]" onClick={() => setSelectedDimensionIds(standardDimensions.map(d => d.id))}>Todas</Button>
-                                     <div className="text-[9px] text-muted-foreground font-mono bg-muted/30 px-2 py-0.5 h-7 flex items-center rounded-md border border-border/20">{selectedDimensionIds.length} selecionadas</div>
+
+                                     <Button variant="ghost" size="sm" className="h-7 px-2 text-[10px]" onClick={() => {
+                                         if (!selectedSpeciesId) return;
+                                         setSelectedDimensionsForSpecies(selectedSpeciesId, standardDimensions.map(d => d.id));
+                                     }}>Todas</Button>
+                                     <div className="text-[9px] text-muted-foreground font-mono bg-muted/30 px-2 py-0.5 h-7 flex items-center rounded-md border border-border/20">{currentSelectedDimensions.length} selecionadas</div>
                                 </div>
                             </div>
                             
@@ -387,12 +440,20 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                         
                                         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2">
                                             {group.dims.map(dim => {
-                                                const isSel = selectedDimensionIds.includes(dim.id);
+                                                const isSel = currentSelectedDimensions.includes(dim.id);
                                                 const active = currentSpeciesVariations.some(v => Math.abs(v.width - dim.width) < 0.1 && Math.abs(v.thickness - dim.thickness) < 0.1);
                                                 return (
-                                                    <div 
+                                                    <div
                                                         key={dim.id}
-                                                        onClick={() => setSelectedDimensionIds(p => p.includes(dim.id) ? p.filter(x => x !== dim.id) : [...p, dim.id])}
+                                                        onClick={() => {
+                                                            if (!selectedSpeciesId) return;
+                                                            setSelectedDimensionsForSpecies(
+                                                                selectedSpeciesId,
+                                                                currentSelectedDimensions.includes(dim.id)
+                                                                    ? currentSelectedDimensions.filter(x => x !== dim.id)
+                                                                    : [...currentSelectedDimensions, dim.id]
+                                                            );
+                                                        }}
                                                         className={cn(
                                                             "group cursor-pointer border rounded-lg p-2 relative transition-all duration-200 overflow-hidden flex flex-col items-center justify-center min-h-[44px]",
                                                             isSel 
@@ -404,13 +465,18 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                                         {isSel && <div className="absolute top-0.5 right-0.5 animate-in zoom-in"><Check className="h-2.5 w-2.5 text-primary stroke-[3]" /></div>}
                                                         {active && <div className="absolute bottom-0.5 right-1 w-1 h-1 bg-green-500 rounded-full" />}
 
-                                                        <div className={cn("text-xs font-bold tracking-tight", isSel ? "text-primary" : "text-foreground/90")}>
-                                                            {displayValue(dim.width)} <span className="text-[8px] font-medium opacity-40 lowercase">{activeUnit}</span>
+                                                        <div className={cn("text-[10px] font-bold tracking-tight", isSel ? "text-primary" : "text-foreground/90")}>
+                                                            {displayValue(dim.thickness)} × {displayValue(dim.width)} <span className="text-[8px] font-medium opacity-40 lowercase">{activeUnit}</span>
                                                         </div>
                                                         
-                                                        {(dim.label || active) && (
-                                                            <div className="text-[7px] font-bold text-muted-foreground/60 truncate w-full text-center uppercase tracking-tighter">
-                                                                {active ? "Ativo" : dim.label}
+                                                        {active && (
+                                                            <div className="text-[7px] font-bold text-green-600/70 truncate w-full text-center uppercase tracking-tighter mt-0.5">
+                                                                ✓ Ativo
+                                                            </div>
+                                                        )}
+                                                        {!active && dim.label && (
+                                                            <div className="text-[7px] font-bold text-muted-foreground/60 truncate w-full text-center uppercase tracking-tighter mt-0.5">
+                                                                {dim.label}
                                                             </div>
                                                         )}
                                                     </div>
@@ -421,33 +487,48 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                 ))}
                             </div>
 
-                            <Button className="w-full h-10 gap-2 mt-4 shadow-md shadow-primary/10 font-bold text-[10px] uppercase tracking-widest rounded-lg transition-all active:scale-[0.98]" onClick={handleGenerateVariations} disabled={selectedDimensionIds.length === 0}>
-                                <RefreshCw className="h-3 w-3" /> Gerar Variações
-                            </Button>
+                             <div className="flex flex-col gap-2 mt-4">
+                                <Button
+                                    className="w-full h-10 gap-2 shadow-md shadow-primary/10 font-bold text-[10px] uppercase tracking-widest rounded-lg transition-all active:scale-[0.98]"
+                                    onClick={handleGenerateVariations}
+                                    disabled={currentSelectedDimensions.length === 0}
+                                >
+                                    <RefreshCw className="h-3 w-3" />
+                                    Gerar {currentSelectedDimensions.length} {currentSelectedDimensions.length === 1 ? 'Variação' : 'Variações'}
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 )
             }}
             rightPanelTitle={`Variações Ativas (${currentSpeciesVariations.length})`}
             rightPanel={
-                <div className="divide-y relative">
-                    {currentSpeciesVariations.map((v, idx) => (
-                        <div key={v.id} className="p-3 hover:bg-muted/10 flex gap-4 group relative items-center">
-                            <div className="h-6 w-6 flex items-center justify-center bg-muted/30 rounded-md text-[10px] font-mono text-muted-foreground">{idx + 1}</div>
-                            <div className="flex-1 min-w-0">
-                                <div className="font-bold text-sm truncate">{displayValue(v.thickness)} x {displayValue(v.width)} {activeUnit}</div>
-                                <div className="text-[10px] text-muted-foreground flex gap-3 mt-0.5">
-                                    <span className="font-mono text-green-700 font-bold">Venda: {formatCurrency(v.sale_price)}</span>
-                                    <span className="font-mono">Custo: {formatCurrency(v.cost_price)}</span>
+                <div className="grid grid-cols-2 gap-3 p-4 auto-rows-max overflow-y-auto">
+                    {currentSpeciesVariations.map((v) => (
+                        <div key={v.id} className="bg-background border border-border/60 rounded-lg p-3 hover:bg-muted/10 group relative transition-colors">
+                            <div className="space-y-2">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <div className="font-bold text-xs">{displayValue(v.thickness)} × {displayValue(v.width)} {activeUnit}</div>
+                                        <div className="text-[9px] text-muted-foreground mt-1">
+                                            <div className="text-green-700 font-bold">V: {formatCurrency(v.sale_price)}</div>
+                                            <div className="text-muted-foreground">C: {formatCurrency(v.cost_price)}</div>
+                                        </div>
+                                    </div>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="opacity-0 group-hover:opacity-100 h-6 w-6 text-red-500 shrink-0"
+                                        onClick={() => deleteVariation.mutate(v.id)}
+                                    >
+                                        <Trash2 className="h-3 w-3" />
+                                    </Button>
                                 </div>
                             </div>
-                            <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 h-8 w-8 text-red-500" onClick={() => deleteVariation.mutate(v.id)}>
-                                <Trash2 className="h-4 w-4" />
-                            </Button>
                         </div>
                     ))}
                     {currentSpeciesVariations.length === 0 && (
-                        <div className="h-full flex flex-col items-center justify-center p-8 text-center text-muted-foreground/40 text-[10px] min-h-[150px]">
+                        <div className="col-span-2 flex flex-col items-center justify-center p-8 text-center text-muted-foreground/40 text-[10px] min-h-[150px]">
                             <Box className="h-8 w-8 mb-1 opacity-20" />
                             <p className="uppercase tracking-widest font-bold">Nenhuma variação gerada.</p>
                         </div>

@@ -103,6 +103,10 @@ export class StockRepository {
       hub_company_id: companyId
     };
 
+    if ('inventory_type' in payload) {
+      delete payload.inventory_type;
+    }
+
     if (editingId) {
       const { data: response } = await api.patch(`/products/${editingId}`, payload);
       return response;
@@ -120,6 +124,16 @@ export class StockRepository {
       params: { companyId }
     });
     return response;
+  }
+
+  /**
+   * Busca um produto por ID (Hidratação completa).
+   */
+  async getProductById(productId: string, companyId: string) {
+    const { data } = await api.get(`/products/${productId}`, {
+      params: { companyId }
+    });
+    return data;
   }
 
   /**

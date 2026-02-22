@@ -23,7 +23,10 @@ export class N8nService {
       retries: 3,
       retryDelay: axiosRetry.exponentialDelay,
       retryCondition: (error) => {
-        return axiosRetry.isNetworkOrIdempotentRequestError(error) || error.response?.status === 429;
+        return (
+          axiosRetry.isNetworkOrIdempotentRequestError(error) ||
+          error.response?.status === 429
+        );
       },
     });
   }
@@ -35,27 +38,32 @@ export class N8nService {
    */
   async triggerWorkflow(workflowId: string, data: any) {
     if (!this.webhookUrl) {
-      this.logger.warn('N8N_WEBHOOK_URL not configured. Skipping workflow trigger.');
+      this.logger.warn(
+        'N8N_WEBHOOK_URL not configured. Skipping workflow trigger.',
+      );
       return;
     }
 
     const url = `${this.webhookUrl}/${workflowId}`;
-    
+
     try {
       this.logger.log(`Triggering N8n Workflow: ${workflowId}`);
-      
+
       const response = await firstValueFrom(
         this.httpService.post(url, data, {
           headers: {
             // Se o seu N8n usar Header Auth, descomente abaixo:
-            // 'X-N8N-API-KEY': this.apiKey 
-          }
+            // 'X-N8N-API-KEY': this.apiKey
+          },
         }),
       );
-      
+
       return response.data;
     } catch (error) {
-      this.logger.error(`Failed to trigger N8n workflow ${workflowId}`, error.message);
+      this.logger.error(
+        `Failed to trigger N8n workflow ${workflowId}`,
+        error.message,
+      );
       // Dependendo da criticidade, podemos lançar o erro ou apenas logar (Fire-and-forget)
       throw error;
     }

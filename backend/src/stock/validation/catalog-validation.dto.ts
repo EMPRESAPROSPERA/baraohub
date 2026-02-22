@@ -22,6 +22,8 @@ export type ValidateCatalogItemInput = {
   // NOVO: Lista de medições por papel
   measurements?: MeasurementItemDto[];
 
+  is_wood?: boolean;
+
   // Opcional: composição futura (SKU Materials)
   composition?: Array<{
     materialId: string;

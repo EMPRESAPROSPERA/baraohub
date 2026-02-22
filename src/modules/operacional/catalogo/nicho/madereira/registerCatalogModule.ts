@@ -1,10 +1,11 @@
 import { ModuleRegistry, FeatureDefinition } from "@/core/registry/ModuleRegistry";
 import { StandardProfile } from '@/core/registry/DesignProfiles';
-import { Package, Ruler, DollarSign, Layers } from "lucide-react";
+import { Package, Ruler, DollarSign, Layers, FileText } from "lucide-react";
 import { IdentificationStep } from "./components/steps/IdentificationStep";
 import { AttributesStep } from "./components/steps/AttributesStep";
 import { PricingStep } from "./components/steps/PricingStep";
 import { VariationsStep } from "./components/steps/VariationsStep";
+import { FiscalStep } from "./components/steps/FiscalStep";
 
 export const registerCatalogModule = () => {
     // 1. Register Design Profile
@@ -35,10 +36,17 @@ export const registerCatalogModule = () => {
         },
         {
             id: 'madereira_step_variations',
-            name: 'Variações',
+            name: 'Estoque Inicial',
             type: 'component',
             component: VariationsStep,
             defaultConfig: { icon: Layers }
+        },
+        {
+            id: 'madereira_step_fiscal',
+            name: 'Dados Fiscais',
+            type: 'component',
+            component: FiscalStep,
+            defaultConfig: { icon: FileText }
         }
     ];
 

@@ -116,6 +116,7 @@ const Catalogo = () => {
         'madereira_step_attributes': true,
         'madereira_step_pricing': true,
         'madereira_step_variations': true,
+        'madereira_step_fiscal': true,
     },
     designProfileId: 'standard_profile' 
   };
@@ -556,9 +557,17 @@ const Catalogo = () => {
                                 <CatalogList 
                                     products={productsResult.items || []}
                                     viewMode={viewMode}
-                                    onEdit={(p) => {
-                                        setEditingProduct(p);
-                                        setIsProductFormOpen(true);
+                                    onEdit={async (p) => {
+                                        try {
+                                            // AC3 (Story 6.1): Garantir que o produto completo seja carregado antes de abrir o Wizard
+                                            const fullProduct = await stockRepository.getProductById(p.id, effectiveCompanyId);
+                                            setEditingProduct(fullProduct || p);
+                                        } catch (err) {
+                                            console.error("Error fetching full product:", err);
+                                            setEditingProduct(p);
+                                        } finally {
+                                            setIsProductFormOpen(true);
+                                        }
                                     }}
                                     onDelete={handleDelete}
                                     onView={(p) => {

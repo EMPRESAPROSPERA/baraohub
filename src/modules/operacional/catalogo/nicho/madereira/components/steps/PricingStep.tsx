@@ -4,14 +4,50 @@ import { Input } from "@/core/ui/library/input";
 import { CurrencyInput } from "@/core/ui/components/CurrencyInput";
 import { MetricInput } from "@/core/ui/components/MetricInput";
 import { PanelHeader } from "@/core/ui/Layout/module-ui";
-import { DollarSign, Archive, AlertCircle, FileText } from "lucide-react";
+import { DollarSign, Archive, AlertCircle, FileText, Info, Layers, ChevronRight } from "lucide-react";
+import { cn } from "@/core/ui/utils";
+import { Button } from "@/core/ui/library/button";
 import { StepProps } from "@/core/registry/ModuleRegistry";
+import { useProductVariations } from "../../hooks/useProductVariations";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TABLES } from "@/core/utils/supabase-tables";
+import { ProductVariationsManager } from "../ProductVariationsManager";
 
 // Story 1.4 — PricingStep consolidado com StepProps canônica
 // Absorveu Step3_PricingAndFiscal.tsx (pricing condicional + NCM/fornecedor) e FiscalStep.tsx (CurrencyInput + estoque)
 
 export const PricingStep = ({ data, onChange }: StepProps) => {
     const isWood = data.is_wood || data.requires_dof;
+    const productId = data.id;
+    const { data: companyData } = useCompanyScope();
+
+    // Fetch variations from Supabase (same source as AttributesStep)
+    const { variations: dbVariations } = useProductVariations(productId);
+
+    // Fetch species names to enrich variation display
+    const { data: speciesMap = {} } = useQuery({
+        queryKey: ['pricing-species', companyData?.companyId],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from(TABLES.SPECIES_CATALOG)
+                .select('id, popular_name')
+                .eq('trabalhamos_com', true)
+                .order('popular_name');
+            const map: Record<string, string> = {};
+            (data || []).forEach((s: any) => { map[s.id] = s.popular_name; });
+            return map;
+        },
+        enabled: !!companyData?.companyId && isWood,
+    });
+
+    // Enrich variations with species names and dimension labels
+    const enrichedVariations = dbVariations.map((v: any) => ({
+        ...v,
+        _species_name: speciesMap[v.species_id] || 'Espécie',
+        _dim_label: `${v.thickness}mm × ${v.width}mm`,
+    }));
 
     return (
         <div className="p-6 md:p-8 h-full overflow-y-auto space-y-6 animate-in slide-in-from-right duration-300">
@@ -47,52 +83,44 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                 )}
             </div>
 
-            {/* Section: Dados Fiscais & Fornecedor (Absorbed from Step3_PricingAndFiscal) */}
+            {/* Section: Controle de Preços por Variação */}
             <div className="border rounded-lg bg-background overflow-hidden">
-                <PanelHeader title="Dados Fiscais & Fornecedor" icon={FileText} />
-                <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="space-y-2 md:col-span-1">
-                        <Label>NCM</Label>
-                        <Input 
-                            value={data.ncm || ''} 
-                            onChange={(e) => onChange('ncm', e.target.value)}
-                            placeholder="0000.00.00"
-                            className="h-9"
+                <PanelHeader title="Preços por Variação" icon={Archive} />
+                
+                {isWood ? (
+                    <div className="flex flex-col h-[500px]">
+                        <ProductVariationsManager 
+                            productId={productId} 
+                            isWoodMode={true} 
+                            editableColumns={['prices']} 
                         />
+                        <div className="p-3 bg-blue-50/50 border-t border-dashed flex items-center gap-2 shrink-0">
+                            <Info className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                            <p className="text-[10px] text-blue-800">
+                                Os preços das variações podem ser ajustados individualmente habilitando a edição manual acima.
+                            </p>
+                        </div>
                     </div>
-                     <div className="space-y-2 md:col-span-2">
-                        <Label>Código no Fornecedor (Referência)</Label>
-                        <Input 
-                            value={data.supplier_code || ''} 
-                            onChange={(e) => onChange('supplier_code', e.target.value)}
-                            placeholder="Código de referência do fornecedor"
-                            className="h-9"
-                        />
+                ) : (
+                    <div className="p-4 grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label className="text-xs text-muted-foreground">Estoque Mínimo</Label>
+                            <MetricInput
+                                value={data.minStock}
+                                onChange={(val) => onChange('minStock', val)}
+                                unit="und"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label className="text-xs text-muted-foreground">Estoque Atual (Inicial)</Label>
+                            <MetricInput
+                                value={data.currentStock}
+                                onChange={(val) => onChange('currentStock', val)}
+                                unit="und"
+                            />
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            {/* Section: Controle de Estoque */}
-            <div className="border rounded-lg bg-background overflow-hidden">
-                <PanelHeader title="Controle de Estoque" icon={Archive} />
-                <div className="p-4 grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">Estoque Mínimo</Label>
-                        <MetricInput
-                            value={data.minStock}
-                            onChange={(val) => onChange('minStock', val)}
-                            unit="und"
-                        />
-                    </div>
-                    <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">Estoque Atual (Inicial)</Label>
-                        <MetricInput
-                            value={data.currentStock}
-                            onChange={(val) => onChange('currentStock', val)}
-                            unit="und"
-                        />
-                    </div>
-                </div>
+                )}
             </div>
         </div>
     );

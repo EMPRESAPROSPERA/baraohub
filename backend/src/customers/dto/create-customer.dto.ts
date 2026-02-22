@@ -15,9 +15,10 @@ export enum CustomerType {
 }
 
 /**
- * DTO for creating a new customer
- * Company ID is automatically assigned from the authenticated user's context
- * Clients cannot override the company_id field
+ * DTO for creating a new customer.
+ *
+ * IMPORTANT: hub_company_id and legacy company_id are automatically injected
+ * via CompanyScopeInterceptor and must not be provided in the request body.
  */
 export class CreateCustomerDto {
   @ApiProperty({
@@ -39,12 +40,15 @@ export class CreateCustomerDto {
   document?: string;
 
   @ApiProperty({
-    description: 'Customer phone number',
+    description: 'Customer phone number (format: (XX) XXXXX-XXXX or similar)',
     example: '(11) 98765-4321',
     required: false,
   })
   @IsString()
   @IsOptional()
+  @Matches(/^\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/, {
+    message: 'Phone must be in a valid Brazilian format, e.g., (11) 98765-4321',
+  })
   phone?: string;
 
   @ApiProperty({

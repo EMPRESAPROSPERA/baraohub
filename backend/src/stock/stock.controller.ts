@@ -1,10 +1,19 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Query,
+} from '@nestjs/common';
 import { StockService } from './stock.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
-
 
 @Controller('stock')
 @UseGuards(JwtAuthGuard)
@@ -12,10 +21,7 @@ export class StockController {
   constructor(private readonly stockService: StockService) {}
 
   @Get('stats')
-  getStats(
-    @UserPayload() user: any,
-    @Query('companyId') companyId?: string,
-  ) {
+  getStats(@UserPayload() user: any, @Query('companyId') companyId?: string) {
     return this.stockService.getStats(user, companyId);
   }
 

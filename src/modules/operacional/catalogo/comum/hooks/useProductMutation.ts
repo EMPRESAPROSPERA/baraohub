@@ -17,14 +17,43 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             if (!currentCompanyId) throw new Error("Empresa não definida");
             
             // Map categoryIds (frontend state) to categories (backend DTO)
-            const { categoryIds, sku_readable, sku_hash, ...rest } = data;
+            // AC-FIX: Backend rigoroso com DTO. Remover campos "read-only", virtuais ou de relação que a API rejeita.
+            const { 
+              id, 
+              categoryIds,
+              sku_readable,
+              sku_hash,
+              commercial_unit, 
+              created_at, 
+              updated_at, 
+              stock_quantity, 
+              is_finished_product, 
+              uom, 
+              thickness, 
+              material, 
+              weight_kg, 
+              volume_l, 
+              sales_unit_id, 
+              stock_unit_id,
+              // Campos de relação/virtuais adicionais reportados
+              species_catalog,
+              stock_balances,
+              units,
+              catalog_fiscal_data,
+              item_tags,
+              item_categories,
+              inventory_type,
+              ...rest 
+            } = data;
             
             const payload = {
                 ...rest,
-                // Ensure uom_code is present (defaults to 'un' if missing, though it should be required)
+                // Ensure uom_code is present (defaults to 'un' if missing)
                 uom_code: rest.uom_code || 'un',
                 categories: categoryIds || [], // Ensure array
-                is_active: data.is_active !== undefined ? data.is_active : true
+                is_active: data.is_active !== undefined ? data.is_active : true,
+                // Fix: Converte percentual para número
+                planing_surcharge_percent: rest.planing_surcharge_percent ? Number(rest.planing_surcharge_percent) : 0
             };
             
             // Debugging Payload
