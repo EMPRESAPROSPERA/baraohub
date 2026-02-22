@@ -1,5 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CreateProposalDto, CreateProposalItemDto } from './dto/create-proposal.dto';
+import {
+  CreateProposalDto,
+  CreateProposalItemDto,
+} from './dto/create-proposal.dto';
 import { UpdateProposalDto } from './dto/update-proposal.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -17,7 +20,10 @@ export class SalesService {
       throw new Error('Company ID is required');
     }
 
-    this.logger.log('Criando novo orçamento via Transação...', { targetCompanyId, type: dto.quote_type });
+    this.logger.log('Criando novo orçamento via Transação...', {
+      targetCompanyId,
+      type: dto.quote_type,
+    });
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Insert Proposal via View using queryRaw (triggers will handle routing)
@@ -88,17 +94,17 @@ export class SalesService {
               ${item.product_code},
               ${item.quantity},
               ${item.unit_price},
-              ${item.total_price || (Number(item.quantity) * Number(item.unit_price))},
+              ${item.total_price || Number(item.quantity) * Number(item.unit_price)},
               ${item.unit || 'UN'},
               ${item.description},
               ${item.dof_lote_id}::uuid,
-              ${item.calc_snapshot ? JSON.stringify(item.calc_snapshot) : JSON.stringify({
-                  width: item.width,
-                  height: item.height,
-                  length: item.length,
-                  essence: item.essence,
-                  caliber: item.caliber,
-                  category_name: item.category_name
+              ${JSON.stringify({
+                width: item.width,
+                height: item.height,
+                length: item.length,
+                essence: item.essence,
+                caliber: item.caliber,
+                category_name: item.category_name,
               })}::jsonb
             )
           `;
@@ -118,7 +124,7 @@ export class SalesService {
       return {
         ...proposal,
         quote_items: items,
-        orcamento_itens: items
+        orcamento_itens: items,
       };
     });
   }
@@ -131,24 +137,30 @@ export class SalesService {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
-        throw new Error('Company ID is required');
+      throw new Error('Company ID is required');
     }
 
-    this.logger.log('Buscando orçamentos via backend...', { targetCompanyId, page, pageSize, search, type });
+    this.logger.log('Buscando orçamentos via backend...', {
+      targetCompanyId,
+      page,
+      pageSize,
+      search,
+      type,
+    });
 
     try {
-        const searchPattern = search ? `%${search}%` : null;
+      const searchPattern = search ? `%${search}%` : null;
 
-        const counts: any[] = await this.prisma.$queryRaw`
+      const counts: any[] = await this.prisma.$queryRaw`
             SELECT COUNT(*)::int as count 
             FROM public.vw_mod_crm_proposals 
             WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
             AND (${type}::text IS NULL OR quote_type = ${type}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
         `;
-        const total = counts[0]?.count || 0;
+      const total = counts[0]?.count || 0;
 
-        const items: any[] = await this.prisma.$queryRaw`
+      const items: any[] = await this.prisma.$queryRaw`
             SELECT * 
             FROM public.vw_mod_crm_proposals 
             WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
@@ -158,40 +170,42 @@ export class SalesService {
             LIMIT ${take} OFFSET ${skip}
         `;
 
-        if (items.length === 0) {
-            return { items: [], total: 0 };
-        }
+      if (items.length === 0) {
+        return { items: [], total: 0 };
+      }
 
-        const quoteIds = items.map(q => q.id);
+      const quoteIds = items.map((q) => q.id);
 
-        const allItems: any[] = await this.prisma.$queryRaw`
+      const allItems: any[] = await this.prisma.$queryRaw`
             SELECT * FROM public.vw_mod_crm_quote_items
             WHERE quote_id = ANY(${quoteIds}::uuid[])
         `;
 
-        const itemsMap = allItems.reduce((acc, item) => {
-            const qId = item.quote_id;
-            if (!acc[qId]) acc[qId] = [];
-            acc[qId].push(item);
-            return acc;
-        }, {});
+      const itemsMap = allItems.reduce((acc, item) => {
+        const qId = item.quote_id;
+        if (!acc[qId]) acc[qId] = [];
+        acc[qId].push(item);
+        return acc;
+      }, {});
 
-        const formattedItems = items.map(item => ({
-            ...item,
-            number: item.document_number || `ORC-${new Date(item.created_at).getFullYear()}-${item.id.slice(0, 4).toUpperCase()}`,
-            customer_name: item.customer_name || 'Cliente (Não identificado)',
-            quote_items: itemsMap[item.id] || [],
-            subtotal: Number(item.gross_amount || item.total || 0),
-            total: Number(item.total || 0),
-            discount: Number(item.discount_amount || 0),
-            status: item.status || 'draft',
-            created_at: item.created_at || new Date().toISOString(),
-        }));
+      const formattedItems = items.map((item) => ({
+        ...item,
+        number:
+          item.document_number ||
+          `ORC-${new Date(item.created_at).getFullYear()}-${item.id.slice(0, 4).toUpperCase()}`,
+        customer_name: item.customer_name || 'Cliente (Não identificado)',
+        quote_items: itemsMap[item.id] || [],
+        subtotal: Number(item.gross_amount || item.total || 0),
+        total: Number(item.total || 0),
+        discount: Number(item.discount_amount || 0),
+        status: item.status || 'draft',
+        created_at: item.created_at || new Date().toISOString(),
+      }));
 
-        return { items: formattedItems, total };
+      return { items: formattedItems, total };
     } catch (e) {
-        this.logger.error("Erro no findAll de orçamentos:", e);
-        throw e;
+      this.logger.error('Erro no findAll de orçamentos:', e);
+      throw e;
     }
   }
 
@@ -219,11 +233,16 @@ export class SalesService {
       ...proposal,
       number: proposal.document_number,
       quote_items: items,
-      orcamento_itens: items
+      orcamento_itens: items,
     };
   }
 
-  async update(id: string, dto: UpdateProposalDto, user: any, companyId?: string) {
+  async update(
+    id: string,
+    dto: UpdateProposalDto,
+    user: any,
+    companyId?: string,
+  ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     return this.prisma.$transaction(async (tx) => {
@@ -278,17 +297,17 @@ export class SalesService {
                 ${item.product_code},
                 ${item.quantity},
                 ${item.unit_price},
-                ${item.total_price || (Number(item.quantity) * Number(item.unit_price))},
+                ${item.total_price || Number(item.quantity) * Number(item.unit_price)},
                 ${item.unit || 'UN'},
                 ${item.description},
                 ${item.dof_lote_id}::uuid,
-                ${item.calc_snapshot ? JSON.stringify(item.calc_snapshot) : JSON.stringify({
-                    width: item.width,
-                    height: item.height,
-                    length: item.length,
-                    essence: item.essence,
-                    caliber: item.caliber,
-                    category_name: item.category_name
+                ${JSON.stringify({
+                  width: item.width,
+                  height: item.height,
+                  length: item.length,
+                  essence: item.essence,
+                  caliber: item.caliber,
+                  category_name: item.category_name,
                 })}::jsonb
               )
             `;
