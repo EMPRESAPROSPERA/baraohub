@@ -8,7 +8,16 @@ describe('SalesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SalesController],
-      providers: [SalesService],
+      providers: [
+        {
+          provide: SalesService,
+          useValue: {
+            createProposal: jest.fn().mockResolvedValue({ id: '1', status: 'draft' }),
+            getProposals: jest.fn().mockResolvedValue([]),
+            updateProposal: jest.fn().mockResolvedValue({ id: '1', status: 'updated' }),
+          },
+        },
+      ],
     }).compile();
 
     controller = module.get<SalesController>(SalesController);
