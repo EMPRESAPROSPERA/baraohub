@@ -1,7 +1,16 @@
-import { Injectable, Logger, UnauthorizedException, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  UnauthorizedException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
+import {
+  CreateStockMovementDto,
+  MovementType,
+} from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
 import { UpdateCatalogItemDto } from './dto/update-catalog-item.dto';
@@ -26,29 +35,33 @@ export class StockService {
       throw new UnauthorizedException('Company ID is required');
     }
 
-    const where: any = targetCompanyId ? { hub_company_id: targetCompanyId } : {};
+    const where: any = targetCompanyId
+      ? { hub_company_id: targetCompanyId }
+      : {};
 
     const totalProducts = await this.prisma.catalog_items.count({
-      where: { ...where, is_active: true }
+      where: { ...where, is_active: true },
     });
 
     const stocks = await this.prisma.stock_balances.findMany({
       where: targetCompanyId ? { hub_company_id: targetCompanyId } : {},
-      select: { product_id: true, quantity: true }
+      select: { product_id: true, quantity: true },
     });
 
-    const stockMap = new Map(stocks.map(s => [s.product_id, Number(s.quantity)]));
+    const stockMap = new Map(
+      stocks.map((s) => [s.product_id, Number(s.quantity)]),
+    );
 
     const products = await this.prisma.catalog_items.findMany({
       where: { ...where, is_active: true },
-      select: { id: true, cost_price: true, sale_price: true, min_stock: true }
+      select: { id: true, cost_price: true, sale_price: true, min_stock: true },
     });
 
     let totalCost = 0;
     let totalSell = 0;
     let criticalProducts = 0;
 
-    products.forEach(p => {
+    products.forEach((p) => {
       const qty = stockMap.get(p.id) || 0;
       const cost = Number(p.cost_price || 0);
       const sale = Number(p.sale_price || 0);
@@ -68,7 +81,7 @@ export class StockService {
       totalProducts,
       totalCost,
       totalSell,
-      criticalProducts
+      criticalProducts,
     };
   }
 
@@ -89,13 +102,19 @@ export class StockService {
     const where: Prisma.stock_movementsWhereInput = {
       ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {}),
       ...(type ? { movement_type: type } : {}),
-      ...(search ? {
-        OR: [
-          { reason: { contains: search, mode: 'insensitive' } },
-          { order_reference: { contains: search, mode: 'insensitive' } },
-          { catalog_items: { name: { contains: search, mode: 'insensitive' } } }
-        ]
-      } : {})
+      ...(search
+        ? {
+            OR: [
+              { reason: { contains: search, mode: 'insensitive' } },
+              { order_reference: { contains: search, mode: 'insensitive' } },
+              {
+                catalog_items: {
+                  name: { contains: search, mode: 'insensitive' },
+                },
+              },
+            ],
+          }
+        : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -106,15 +125,15 @@ export class StockService {
         orderBy: { created_at: 'desc' },
         include: {
           catalog_items: {
-            select: { 
-              name: true, 
-              sku: true, 
-              units: { select: { label: true } } 
-            }
-          }
-        }
+            select: {
+              name: true,
+              sku: true,
+              units: { select: { label: true } },
+            },
+          },
+        },
       }),
-      this.prisma.stock_movements.count({ where })
+      this.prisma.stock_movements.count({ where }),
     ]);
 
     return { items, total, page: Number(page), pageSize: Number(pageSize) };
@@ -132,14 +151,18 @@ export class StockService {
 
     return this.prisma.comprimentos.findMany({
       where: targetCompanyId ? { hub_company_id: targetCompanyId } : {},
-      orderBy: { length: 'asc' }
+      orderBy: { length: 'asc' },
     });
   }
 
   /**
    * Busca saldos por comprimento para um produto específico
    */
-  async findBalancesByProduct(productId: string, user: any, companyId?: string) {
+  async findBalancesByProduct(
+    productId: string,
+    user: any,
+    companyId?: string,
+  ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -149,16 +172,20 @@ export class StockService {
     return this.prisma.comprimentos.findMany({
       where: {
         product_id: productId,
-        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {})
+        ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {}),
       },
-      orderBy: { length: 'asc' }
+      orderBy: { length: 'asc' },
     });
   }
 
   /**
    * Registra uma nova movimentação de estoque
    */
-  async createMovement(dto: CreateStockMovementDto, user: any, companyId?: string) {
+  async createMovement(
+    dto: CreateStockMovementDto,
+    user: any,
+    companyId?: string,
+  ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -168,38 +195,76 @@ export class StockService {
     const product = await this.prisma.catalog_items.findFirst({
       where: {
         id: dto.product_id,
-        hub_company_id: targetCompanyId
-      }
+        hub_company_id: targetCompanyId,
+      },
     });
 
     if (!product) {
       throw new NotFoundException('Product not found or access denied');
     }
 
-    const movement = await this.prisma.stock_movements.create({
-      data: {
-        product_id: dto.product_id,
-        user_id: user.sub || user.id,
-        movement_type: dto.movement_type,
-        quantity: new Prisma.Decimal(dto.quantity),
-        reason: dto.reason,
-        order_reference: dto.order_reference,
-        unit_price: dto.unit_price ? new Prisma.Decimal(dto.unit_price) : null,
-        total_amount: dto.total_amount ? new Prisma.Decimal(dto.total_amount) : null,
-        cost_center: dto.cost_center,
-        location: dto.location,
-        hub_company_id: targetCompanyId,
-        length: dto.length ? new Prisma.Decimal(dto.length) : 0,
-        width: dto.width ? new Prisma.Decimal(dto.width) : 0,
-        thickness: dto.thickness ? new Prisma.Decimal(dto.thickness) : 0,
-        predicted_quantity: dto.predicted_quantity ? new Prisma.Decimal(dto.predicted_quantity) : null,
-        realized_quantity: dto.realized_quantity ? new Prisma.Decimal(dto.realized_quantity) : null,
-        variance: dto.variance ? new Prisma.Decimal(dto.variance) : null,
-        created_at: dto.movement_date ? new Date(dto.movement_date) : new Date(),
-      }
-    });
+    return this.prisma.$transaction(async (tx) => {
+      let newCostPrice = product.cost_price;
 
-    return movement;
+      // Calcular Custo Médio se for entrada e houver unit_price
+      if (dto.movement_type === MovementType.ENTRADA && dto.unit_price) {
+        const currentQty = Math.max(0, Number(product.stock_quantity || 0));
+        const currentCost = Number(product.cost_price || 0);
+        const newQty = Number(dto.quantity || 0);
+        const unitPrice = Number(dto.unit_price || 0);
+
+        const totalCurrentValue = currentQty * currentCost;
+        const totalNewValue = newQty * unitPrice;
+        const totalQty = currentQty + newQty;
+
+        if (totalQty > 0) {
+          newCostPrice = new Prisma.Decimal(
+            (totalCurrentValue + totalNewValue) / totalQty,
+          );
+
+          await tx.catalog_items.update({
+            where: { id: product.id },
+            data: { cost_price: newCostPrice },
+          });
+        }
+      }
+
+      const movement = await tx.stock_movements.create({
+        data: {
+          product_id: dto.product_id,
+          user_id: user.sub || user.id,
+          movement_type: dto.movement_type,
+          quantity: new Prisma.Decimal(dto.quantity),
+          reason: dto.reason,
+          order_reference: dto.order_reference,
+          unit_price: dto.unit_price
+            ? new Prisma.Decimal(dto.unit_price)
+            : null,
+          total_amount: dto.total_amount
+            ? new Prisma.Decimal(dto.total_amount)
+            : null,
+          cost_center: dto.cost_center,
+          location: dto.location,
+          hub_company_id: targetCompanyId,
+          supplier_id: dto.supplier_id,
+          length: dto.length ? new Prisma.Decimal(dto.length) : 0,
+          width: dto.width ? new Prisma.Decimal(dto.width) : 0,
+          thickness: dto.thickness ? new Prisma.Decimal(dto.thickness) : 0,
+          predicted_quantity: dto.predicted_quantity
+            ? new Prisma.Decimal(dto.predicted_quantity)
+            : null,
+          realized_quantity: dto.realized_quantity
+            ? new Prisma.Decimal(dto.realized_quantity)
+            : null,
+          variance: dto.variance ? new Prisma.Decimal(dto.variance) : null,
+          created_at: dto.movement_date
+            ? new Date(dto.movement_date)
+            : new Date(),
+        },
+      });
+
+      return movement;
+    });
   }
 
   /**
@@ -220,7 +285,7 @@ export class StockService {
         user.id || user.sub,
         dto.newQuantity,
         dto.reason,
-        JSON.stringify(dto.lengths || [])
+        JSON.stringify(dto.lengths || []),
       );
 
       return { success: true, result };
@@ -255,21 +320,24 @@ export class StockService {
           // Usar código da unidade padronizado (String)
           commercial_unit: dto.commercialUomCode,
           uom_code: dto.commercialUomCode,
-          
+
           item_categories: {
-            create: { category_id: dto.categoryId }
+            create: { category_id: dto.categoryId },
           },
           // Composição opcional
-          item_materials: dto.composition && dto.composition.length > 0 ? {
-            create: dto.composition.map(c => ({
-              hub_company_id: hubCompanyId,
-              material_id: c.materialId,
-              role: c.role,
-              percentage: c.percentage,
-              quantity: c.quantity
-            }))
-          } : undefined
-        }
+          item_materials:
+            dto.composition && dto.composition.length > 0
+              ? {
+                  create: dto.composition.map((c) => ({
+                    hub_company_id: hubCompanyId,
+                    material_id: c.materialId,
+                    role: c.role,
+                    percentage: c.percentage,
+                    quantity: c.quantity,
+                  })),
+                }
+              : undefined,
+        },
       });
       return item;
     });
@@ -278,13 +346,17 @@ export class StockService {
   /**
    * Atualiza um item de catálogo com validação e segurança tenant
    */
-  async updateCatalogItem(hubCompanyId: string, id: string, dto: UpdateCatalogItemDto) {
+  async updateCatalogItem(
+    hubCompanyId: string,
+    id: string,
+    dto: UpdateCatalogItemDto,
+  ) {
     // 1. Buscar estado atual (Read-only check) para merge de validação
     const current = await this.prisma.catalog_items.findFirst({
       where: { id, hub_company_id: hubCompanyId },
       include: {
-        item_categories: true
-      }
+        item_categories: true,
+      },
     });
 
     if (!current) throw new NotFoundException('Item não encontrado.');
@@ -295,7 +367,7 @@ export class StockService {
     // 2. Validar
     await this.catalogValidation.validateCatalogItem({
       hubCompanyId,
-      categoryId: dto.categoryId ?? currentCategoryId!, 
+      categoryId: dto.categoryId ?? currentCategoryId,
       baseMaterialId: dto.baseMaterialId ?? current.base_material_id,
       commercialUomCode: newUomCode,
       composition: dto.composition ?? undefined,
@@ -314,7 +386,7 @@ export class StockService {
           uom_code: newUomCode,
           commercial_unit: newUomCode,
           updated_at: new Date(),
-        }
+        },
       });
 
       if (count === 0) {
@@ -326,28 +398,32 @@ export class StockService {
 
       if (dto.categoryId) {
         // Remover categorias existentes
-        await tx.catalog_item_categories.deleteMany({ where: { catalog_item_id: id } });
+        await tx.catalog_item_categories.deleteMany({
+          where: { catalog_item_id: id },
+        });
         // Adicionar nova
         await tx.catalog_item_categories.create({
-          data: { catalog_item_id: id, category_id: dto.categoryId }
+          data: { catalog_item_id: id, category_id: dto.categoryId },
         });
       }
 
       if (dto.composition) {
         // Remover composição existente
-        await tx.catalog_item_materials.deleteMany({ where: { catalog_item_id: id } });
-        
+        await tx.catalog_item_materials.deleteMany({
+          where: { catalog_item_id: id },
+        });
+
         // Adicionar nova se houver itens
         if (dto.composition.length > 0) {
           await tx.catalog_item_materials.createMany({
-            data: dto.composition.map(c => ({
+            data: dto.composition.map((c) => ({
               hub_company_id: hubCompanyId,
               catalog_item_id: id, // Usando o ID validado
               material_id: c.materialId,
               role: c.role,
               percentage: c.percentage,
-              quantity: c.quantity
-            }))
+              quantity: c.quantity,
+            })),
           });
         }
       }
@@ -370,7 +446,7 @@ export class StockService {
     try {
       const data: any = await this.prisma.$queryRawUnsafe(
         'SELECT * FROM mod_stock.get_company_dof_breakdown($1::uuid)',
-        targetCompanyId
+        targetCompanyId,
       );
 
       return data;
