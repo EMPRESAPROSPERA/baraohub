@@ -27,4 +27,8 @@ export const envValidationSchema = Joi.object({
   // N8n Integration
   N8N_WEBHOOK_URL: Joi.string().uri().optional().allow(''),
   N8N_API_KEY: Joi.string().optional().allow(''),
+
+  // Supabase Edge Functions
+  SUPABASE_EDGE_FUNCTION_URL: Joi.string().uri().optional().allow(''),
+  SUPABASE_ANON_KEY: Joi.string().optional().allow(''),
 });

@@ -1,0 +1,163 @@
+import {
+  Controller,
+  Post,
+  Body,
+  BadRequestException,
+  InternalServerErrorException,
+  GatewayTimeoutException,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { RhService } from './rh.service';
+import { CreateEmployeeDto } from './dto/create-employee.dto';
+
+/**
+ * Controller do módulo RH
+ * Endpoints para criar funcionários e candidatos com integração ao Supabase Auth
+ */
+@ApiTags('RH - Recursos Humanos')
+@Controller('api/rh')
+export class RhController {
+  constructor(private readonly rhService: RhService) {}
+
+  /**
+   * Criar novo funcionário com usuário de autenticação
+   * POST /api/rh/employees
+   */
+  @Post('employees')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Criar novo funcionário',
+    description:
+      'Cria novo funcionário com usuário de autenticação no Supabase Auth',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Funcionário criado com sucesso',
+    example: {
+      user_id: '550e8400-e29b-41d4-a716-446655440001',
+      email: 'joao@barao.com',
+      first_name: 'João',
+      last_name: 'Silva',
+      message: 'Employee created successfully',
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos (email, senha, nome, etc)',
+    example: {
+      statusCode: 400,
+      message: 'Invalid email format',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 504,
+    description: 'Timeout ao chamar Edge Function',
+    example: {
+      statusCode: 504,
+      message: 'Edge Function timeout after 3 attempts',
+      error: 'Gateway Timeout',
+    },
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+    example: {
+      statusCode: 500,
+      message: 'Failed to create user: Connection refused',
+      error: 'Internal Server Error',
+    },
+  })
+  async createEmployee(@Body() dto: CreateEmployeeDto): Promise<{
+    user_id: string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    message: string;
+  }> {
+    try {
+      return await this.rhService.createEmployee(dto);
+    } catch (error) {
+      // Re-throw erros já tratados pelo UserCreationService
+      if (
+        error instanceof BadRequestException ||
+        error instanceof GatewayTimeoutException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      // Erro inesperado
+      throw new InternalServerErrorException(
+        `Failed to create employee: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Criar novo candidato com usuário de autenticação
+   * POST /api/rh/candidates
+   */
+  @Post('candidates')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Criar novo candidato',
+    description:
+      'Cria novo candidato com usuário de autenticação no Supabase Auth',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Candidato criado com sucesso',
+    example: {
+      user_id: '550e8400-e29b-41d4-a716-446655440001',
+      email: 'maria@example.com',
+      first_name: 'Maria',
+      last_name: 'Silva',
+      message: 'Candidate created successfully',
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos',
+    example: {
+      statusCode: 400,
+      message: 'Invalid email format',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 504,
+    description: 'Timeout ao chamar Edge Function',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  async createCandidate(@Body() dto: CreateEmployeeDto): Promise<{
+    user_id: string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    message: string;
+  }> {
+    try {
+      return await this.rhService.createCandidate(dto);
+    } catch (error) {
+      // Re-throw erros já tratados
+      if (
+        error instanceof BadRequestException ||
+        error instanceof GatewayTimeoutException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      // Erro inesperado
+      throw new InternalServerErrorException(
+        `Failed to create candidate: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+}
