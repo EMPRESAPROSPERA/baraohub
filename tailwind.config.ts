@@ -1,11 +1,26 @@
 import type { Config } from "tailwindcss";
+import { TAILWIND_TOKENS } from "@/core/ui/design-tokens/design-tokens";
+
+/**
+ * Tailwind CSS Configuration with Design Tokens Integration
+ *
+ * This config integrates the unified 7-layer design token system:
+ * - Colors from semantic palette
+ * - Spacing system
+ * - Typography tokens
+ * - Shadows elevation levels
+ * - Transition durations and easing
+ *
+ * CSS variables are defined in design-tokens.css and can be used:
+ * className="bg-[--color-primary]" or var(--color-primary)
+ */
 
 export default {
   darkMode: ["class"],
   content: [
-    "./pages/**/*.{ts,tsx}", 
-    "./components/**/*.{ts,tsx}", 
-    "./app/**/*.{ts,tsx}", 
+    "./pages/**/*.{ts,tsx}",
+    "./components/**/*.{ts,tsx}",
+    "./app/**/*.{ts,tsx}",
     "./src/**/*.{ts,tsx}",
     "./src/core/systems/module-loader/systemMapping.ts" // Explicitly include mapping file
   ],
@@ -32,12 +47,21 @@ export default {
       },
     },
     extend: {
+      // ============================================
+      // DESIGN TOKENS: COLORS (Layer 1)
+      // ============================================
       colors: {
+        // Design token semantic colors
+        ...TAILWIND_TOKENS.colors,
+
+        // Legacy support (using CSS variables)
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+
+        // Legacy primary/secondary (for backwards compatibility)
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
@@ -86,6 +110,44 @@ export default {
         "barao-madeiras": "hsl(var(--barao-madeiras))",
         "barao-moveis": "hsl(var(--barao-moveis))",
       },
+
+      // ============================================
+      // DESIGN TOKENS: SPACING (Layer 2)
+      // ============================================
+      spacing: {
+        ...TAILWIND_TOKENS.spacing,
+      },
+
+      // ============================================
+      // DESIGN TOKENS: TYPOGRAPHY (Layer 3)
+      // ============================================
+      fontSize: {
+        ...TAILWIND_TOKENS.fontSize,
+      },
+      fontWeight: {
+        ...TAILWIND_TOKENS.fontWeight,
+      },
+
+      // ============================================
+      // DESIGN TOKENS: SHADOWS (Layer 4)
+      // ============================================
+      boxShadow: {
+        ...TAILWIND_TOKENS.boxShadow,
+      },
+
+      // ============================================
+      // DESIGN TOKENS: TRANSITIONS (Layer 5)
+      // ============================================
+      transitionDuration: {
+        ...TAILWIND_TOKENS.transitionDuration,
+      },
+      transitionTimingFunction: {
+        ...TAILWIND_TOKENS.transitionTimingFunction,
+      },
+
+      // ============================================
+      // EXISTING CUSTOMIZATIONS (Preserved)
+      // ============================================
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

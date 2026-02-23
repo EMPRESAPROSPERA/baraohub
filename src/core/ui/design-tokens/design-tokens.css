@@ -1,0 +1,339 @@
+/**
+ * Design Tokens - CSS Variables (7 Layers)
+ * Complete CSS custom properties export for all design tokens
+ *
+ * Usage:
+ * - Colors: var(--color-primary), var(--color-text-inverse), var(--color-neutral-50), etc.
+ * - Spacing: var(--spacing-xs), var(--spacing-md), var(--spacing-lg), etc.
+ * - Typography: var(--font-size-base), var(--font-weight-bold), etc.
+ * - Shadows: var(--shadow-md), var(--shadow-colored-primary), etc.
+ * - Transitions: var(--duration-base), var(--easing-ease-out), etc.
+ *
+ * Fallbacks: All variables include HSL fallbacks for better browser support
+ */
+
+:root {
+  /* ============================================
+     LAYER 1: COLORS - Semantic + Palette
+     ============================================ */
+
+  /* Semantic Colors */
+  --color-primary: hsl(217 91% 60%);
+  --color-primary-light: hsl(217 91% 75%);
+  --color-primary-dark: hsl(217 91% 45%);
+  --color-primary-contrast: hsl(0 0% 100%);
+
+  --color-secondary: hsl(271 91% 60%);
+  --color-secondary-light: hsl(271 91% 75%);
+  --color-secondary-dark: hsl(271 91% 45%);
+  --color-secondary-contrast: hsl(0 0% 100%);
+
+  --color-success: hsl(142 76% 36%);
+  --color-success-light: hsl(142 76% 51%);
+  --color-success-dark: hsl(142 76% 26%);
+  --color-success-contrast: hsl(0 0% 100%);
+
+  --color-warning: hsl(45 93% 47%);
+  --color-warning-light: hsl(45 93% 62%);
+  --color-warning-dark: hsl(45 93% 32%);
+  --color-warning-contrast: hsl(0 0% 0%);
+
+  --color-error: hsl(0 84% 60%);
+  --color-error-light: hsl(0 84% 75%);
+  --color-error-dark: hsl(0 84% 45%);
+  --color-error-contrast: hsl(0 0% 100%);
+
+  --color-info: hsl(217 91% 60%);
+  --color-info-light: hsl(217 91% 75%);
+  --color-info-dark: hsl(217 91% 45%);
+  --color-info-contrast: hsl(0 0% 100%);
+
+  /* Neutral Palette (11 shades) */
+  --color-neutral-50: hsl(0 0% 98%);
+  --color-neutral-100: hsl(0 0% 96%);
+  --color-neutral-200: hsl(0 0% 89%);
+  --color-neutral-300: hsl(0 0% 83%);
+  --color-neutral-400: hsl(0 0% 64%);
+  --color-neutral-500: hsl(0 0% 45%);
+  --color-neutral-600: hsl(0 0% 32%);
+  --color-neutral-700: hsl(0 0% 25%);
+  --color-neutral-800: hsl(0 0% 15%);
+  --color-neutral-900: hsl(0 0% 8%);
+  --color-neutral-950: hsl(0 0% 4%);
+
+  /* Text Colors (derived from neutral) */
+  --color-text-primary: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-600);
+  --color-text-tertiary: var(--color-neutral-500);
+  --color-text-inverse: var(--color-neutral-50);
+  --color-text-disabled: var(--color-neutral-400);
+
+  /* Background Colors */
+  --color-bg-primary: var(--color-neutral-50);
+  --color-bg-secondary: var(--color-neutral-100);
+  --color-bg-tertiary: var(--color-neutral-200);
+  --color-bg-dark: var(--color-neutral-900);
+
+  /* Border Colors */
+  --color-border-light: var(--color-neutral-200);
+  --color-border-default: var(--color-neutral-300);
+  --color-border-dark: var(--color-neutral-500);
+
+  /* ============================================
+     LAYER 2: SPACING
+     ============================================ */
+
+  --spacing-0: 0;
+  --spacing-px: 1px;
+  --spacing-xs: 0.25rem;     /* 4px */
+  --spacing-sm: 0.5rem;      /* 8px */
+  --spacing-md: 1rem;        /* 16px */
+  --spacing-lg: 1.5rem;      /* 24px */
+  --spacing-xl: 2rem;        /* 32px */
+  --spacing-2xl: 2.5rem;     /* 40px */
+  --spacing-3xl: 3rem;       /* 48px */
+  --spacing-4xl: 3.5rem;     /* 56px */
+  --spacing-5xl: 4rem;       /* 64px */
+
+  /* Semantic Spacing (vertical rhythm) */
+  --spacing-section-gap: var(--spacing-3xl);
+  --spacing-component-gap: var(--spacing-2xl);
+  --spacing-element-gap: var(--spacing-lg);
+  --spacing-internal-gap: var(--spacing-md);
+  --spacing-micro-gap: var(--spacing-sm);
+
+  /* ============================================
+     LAYER 3: TYPOGRAPHY
+     ============================================ */
+
+  /* Font Families */
+  --font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-family-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+
+  /* Font Sizes (16px base) */
+  --font-size-xs: 0.75rem;     /* 12px */
+  --font-size-sm: 0.875rem;    /* 14px */
+  --font-size-base: 1rem;      /* 16px */
+  --font-size-lg: 1.125rem;    /* 18px */
+  --font-size-xl: 1.25rem;     /* 20px */
+  --font-size-2xl: 1.5rem;     /* 24px */
+  --font-size-3xl: 1.875rem;   /* 30px */
+  --font-size-4xl: 2.25rem;    /* 36px */
+  --font-size-5xl: 3rem;       /* 48px */
+
+  /* Font Weights */
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  /* Line Heights */
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+  --line-height-loose: 2;
+
+  /* Letter Spacing */
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.02em;
+
+  /* Icon Sizes */
+  --icon-size-xs: 1rem;     /* 16px */
+  --icon-size-sm: 1.25rem;  /* 20px */
+  --icon-size-md: 1.5rem;   /* 24px */
+  --icon-size-lg: 2rem;     /* 32px */
+  --icon-size-xl: 2.5rem;   /* 40px */
+
+  /* ============================================
+     LAYER 4: SHADOWS
+     ============================================ */
+
+  /* Elevation Shadows (depth) */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+
+  /* Color-tinted Shadows */
+  --shadow-colored-primary: 0 10px 15px -3px hsl(217 91% 60% / 0.2);
+  --shadow-colored-secondary: 0 10px 15px -3px hsl(271 91% 60% / 0.2);
+  --shadow-colored-success: 0 10px 15px -3px hsl(142 76% 36% / 0.2);
+  --shadow-colored-warning: 0 10px 15px -3px hsl(45 93% 47% / 0.2);
+  --shadow-colored-error: 0 10px 15px -3px hsl(0 84% 60% / 0.2);
+
+  /* ============================================
+     LAYER 5: TRANSITIONS
+     ============================================ */
+
+  /* Durations */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --duration-slower: 500ms;
+
+  /* Easing Functions */
+  --easing-linear: linear;
+  --easing-ease: ease;
+  --easing-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --easing-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --easing-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Transition Shortcuts */
+  --transition-fast: all 150ms cubic-bezier(0.4, 0, 1, 1);
+  --transition-standard: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ============================================
+     LAYER 6: GRADIENTS (Bonus)
+     ============================================ */
+
+  /* Modern Gradients */
+  --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%) 0%, hsl(217 91% 45%) 100%);
+  --gradient-secondary: linear-gradient(135deg, hsl(271 91% 60%) 0%, hsl(271 91% 45%) 100%);
+  --gradient-success: linear-gradient(135deg, hsl(142 76% 36%) 0%, hsl(142 76% 26%) 100%);
+  --gradient-warning: linear-gradient(135deg, hsl(45 93% 47%) 0%, hsl(45 93% 32%) 100%);
+  --gradient-error: linear-gradient(135deg, hsl(0 84% 60%) 0%, hsl(0 84% 45%) 100%);
+  --gradient-neutral: linear-gradient(135deg, hsl(0 0% 98%) 0%, hsl(0 0% 89%) 100%);
+
+  /* ============================================
+     RESPONSIVE BREAKPOINTS
+     ============================================ */
+
+  --breakpoint-xs: 320px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  /* ============================================
+     Z-INDEX SCALE
+     ============================================ */
+
+  --z-hide: -1;
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal-backdrop: 400;
+  --z-modal: 500;
+  --z-popover: 600;
+  --z-tooltip: 700;
+}
+
+/* ============================================
+   DARK MODE OVERRIDES (Optional)
+   ============================================ */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Dark mode text colors */
+    --color-text-primary: var(--color-neutral-50);
+    --color-text-secondary: var(--color-neutral-300);
+    --color-text-tertiary: var(--color-neutral-400);
+    --color-text-inverse: var(--color-neutral-900);
+
+    /* Dark mode backgrounds */
+    --color-bg-primary: var(--color-neutral-900);
+    --color-bg-secondary: var(--color-neutral-800);
+    --color-bg-tertiary: var(--color-neutral-700);
+    --color-bg-dark: var(--color-neutral-950);
+
+    /* Dark mode borders */
+    --color-border-light: var(--color-neutral-700);
+    --color-border-default: var(--color-neutral-600);
+    --color-border-dark: var(--color-neutral-400);
+  }
+}
+
+/* ============================================
+   REDUCED MOTION (Accessibility)
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-slower: 0ms;
+    --transition-fast: none;
+    --transition-standard: none;
+    --transition-smooth: none;
+  }
+}
+
+/* ============================================
+   COMPONENT-LEVEL UTILITIES
+   ============================================ */
+
+/* Focus Ring (WCAG AA compliant) */
+.focus-ring {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Disabled State */
+.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Truncate Text */
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Line Clamp */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Scrollbar Styling (Chromium browsers) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-default);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-dark);
+}

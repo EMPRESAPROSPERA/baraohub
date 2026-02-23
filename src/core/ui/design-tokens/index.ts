@@ -48,6 +48,28 @@ export {
   LABEL_VARIANTS
 } from './modal-system';
 
+// Design Tokens (NOVO - 7-layer unified system)
+export {
+  DESIGN_TOKENS,
+  COLORS,
+  SPACING_TOKENS,
+  TYPOGRAPHY_TOKENS,
+  SHADOWS,
+  TRANSITIONS,
+  TAILWIND_TOKENS
+} from './design-tokens';
+
+// Design Token Hooks (NOVO - React integration)
+export {
+  useSemanticColor,
+  useTheme,
+  useAvailableThemes
+} from './hooks';
+
+// CSS Variables (NOVO - design-tokens.css)
+// Note: CSS variables are globally available as --color-primary, --spacing-md, etc.
+// Import design-tokens.css in your app root for full functionality
+
 // Types
 export * from './types';
 

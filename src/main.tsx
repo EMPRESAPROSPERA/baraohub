@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import "@/core/ui/design-tokens/design-tokens.css";
 import { reportWebVitals, requestIdleCallback } from "@/core/utils/performance";
 import { initPWA } from "@/core/utils/pwa";
 
