@@ -1,0 +1,63 @@
+(node:1444) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+FAIL test/n8n.e2e-spec.ts
+  N8N Module (e2e)
+    POST /api/n8n/test
+      √ should test N8N connection successfully (68 ms)
+      √ should return 400 if URL or apiKey is missing (10 ms)
+    POST /api/n8n/proxy
+      √ should proxy request to N8N (10 ms)
+      √ should handle binary response from N8N (9 ms)
+    POST /api/n8n/evolution
+      √ should proxy action to Evolution API (10 ms)
+    POST /api/n8n/webhook
+      × should process basic webhook message (19 ms)
+    POST /api/n8n/message-webhook
+      × should process detailed message webhook (11 ms)
+
+  ● N8N Module (e2e) › POST /api/n8n/webhook › should process basic webhook message
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 2
+
+      Object {
+        "conversation_id": "conv-1",
+        "lead_id": "lead-1",
+    +   "message": "Message received and processed",
+    +   "success": true,
+      }
+
+    [0m [90m 258 |[39m
+     [90m 259 |[39m       expect(response[33m.[39mstatus)[33m.[39mtoBe([35m201[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 260 |[39m       expect(response[33m.[39mbody)[33m.[39mtoEqual({
+     [90m     |[39m                             [31m[1m^[22m[39m
+     [90m 261 |[39m         lead_id[33m:[39m [32m'lead-1'[39m[33m,[39m
+     [90m 262 |[39m         conversation_id[33m:[39m [32m'conv-1'[39m[33m,[39m
+     [90m 263 |[39m       })[33m;[39m[0m
+
+      at Object.<anonymous> (n8n.e2e-spec.ts:260:29)
+
+  ● N8N Module (e2e) › POST /api/n8n/message-webhook › should process detailed message webhook
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected value: 400
+    Received array: [201, 200]
+
+    [0m [90m 290 |[39m         })[33m;[39m
+     [90m 291 |[39m
+    [31m[1m>[22m[39m[90m 292 |[39m       expect([[35m201[39m[33m,[39m [35m200[39m])[33m.[39mtoContain(response[33m.[39mstatus)[33m;[39m
+     [90m     |[39m                          [31m[1m^[22m[39m
+     [90m 293 |[39m     })[33m;[39m
+     [90m 294 |[39m   })[33m;[39m
+     [90m 295 |[39m })[33m;[39m[0m
+
+      at Object.<anonymous> (n8n.e2e-spec.ts:292:26)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 5 passed, 7 total
+Snapshots:   0 total
+Time:        5.009 s
+Ran all test suites matching test/n8n.e2e-spec.ts.

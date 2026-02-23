@@ -1,4 +1,10 @@
-import { Injectable, BadRequestException, InternalServerErrorException, GatewayTimeoutException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  InternalServerErrorException,
+  GatewayTimeoutException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Anthropic } from '@anthropic-ai/sdk';
 
@@ -16,10 +22,12 @@ export class StrategyAiService {
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('ANTHROPIC_API_KEY');
     if (!apiKey) {
-      this.logger.error('ANTHROPIC_API_KEY not configured');
-      throw new InternalServerErrorException('Anthropic API key not configured');
+      this.logger.warn(
+        'ANTHROPIC_API_KEY not configured. IA features will be disabled.',
+      );
+    } else {
+      this.anthropic = new Anthropic({ apiKey });
     }
-    this.anthropic = new Anthropic({ apiKey });
   }
 
   /**
@@ -45,8 +53,18 @@ export class StrategyAiService {
     }
 
     // Validate format (UUID for company_id)
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(companyId)) {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        companyId,
+      )
+    ) {
       throw new BadRequestException('Invalid company_id format');
+    }
+
+    if (!this.anthropic) {
+      throw new InternalServerErrorException(
+        'Anthropic API key not configured',
+      );
     }
 
     try {
@@ -91,13 +109,18 @@ Format your response as clear, actionable recommendations suitable for implement
         clearTimeout(timeoutId);
 
         // Extract strategy text
-        const strategy = message.content[0].type === 'text' ? message.content[0].text : '';
+        const strategy =
+          message.content[0].type === 'text' ? message.content[0].text : '';
 
         if (!strategy) {
-          throw new InternalServerErrorException('Failed to generate strategy - empty response');
+          throw new InternalServerErrorException(
+            'Failed to generate strategy - empty response',
+          );
         }
 
-        this.logger.log(`Strategy generated successfully for company: ${companyId}`);
+        this.logger.log(
+          `Strategy generated successfully for company: ${companyId}`,
+        );
 
         return {
           strategy,
@@ -112,8 +135,12 @@ Format your response as clear, actionable recommendations suitable for implement
 
       // Determine error type and appropriate HTTP status
       if (errorMsg.includes('timeout') || errorMsg.includes('AbortError')) {
-        this.logger.warn(`Strategy generation timeout for company: ${companyId}`);
-        throw new GatewayTimeoutException('Strategy generation took too long (60s timeout)');
+        this.logger.warn(
+          `Strategy generation timeout for company: ${companyId}`,
+        );
+        throw new GatewayTimeoutException(
+          'Strategy generation took too long (60s timeout)',
+        );
       }
 
       if (errorMsg.includes('API key') || errorMsg.includes('authentication')) {
@@ -127,7 +154,9 @@ Format your response as clear, actionable recommendations suitable for implement
       }
 
       this.logger.error(`Strategy generation failed: ${errorMsg}`);
-      throw new InternalServerErrorException(`Failed to generate strategy: ${errorMsg}`);
+      throw new InternalServerErrorException(
+        `Failed to generate strategy: ${errorMsg}`,
+      );
     }
   }
 }

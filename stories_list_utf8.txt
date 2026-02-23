@@ -1,0 +1,70 @@
+﻿# Story 8.1: Verificar e corrigir queries de orçamento usando company_id
+# Story 8.10: Testar Backend Services de Marketing com E2E Tests
+# Story 8.11: Auditar CreateCatalogItemDto e corrigir propriedades
+# Story 8.12: Validar schema de produto antes de salvar
+# Story 8.13: Testar cadastro de produtos end-to-end com validação
+# Story 8.14: Debugar Edge Function de criação de usuários no RH
+# Story 8.15: Implementar Edge Function de criação de usuários
+# Story 8.16: Integrar Edge Function de criação de usuários no backend
+# Story 8.17: Testar criação de usuários RH end-to-end
+# Story 8.18: Auditar CreateUserProfileDto e corrigir validações
+# Story 8.19: Integrar criação de perfil com candidato
+# Story 8.2: Corrigir views de orçamentos para usar hub_company_id
+# Story 8.20: Testar cadastro de candidato end-to-end com perfil
+# Story 8.21: Criar perfil para funcionário ao cadastrar
+# Story 8.22: Auditar CreateMeetingDto e integração com participantes
+# Story 8.23: Implementar seleção de participantes em reunião
+# Story 8.24: Limpar dados persistentes e adicionar delete para plano 5W2H
+# Story 8.25: Testar reuniões e planos 5W2H end-to-end
+# Story 8.26: Debugar e corrigir tipo de material base
+# Story 8.27: Gerenciar unidades de medida (Units) com FK safety
+# Story 8.28: Testar dimensões, material base e unidades end-to-end
+# Story 8.29: Corrigir visualização de dados ao editar produto
+# Story 8.3: Testar integração end-to-end de orçamento
+# Story 8.30: Auditar e corrigir API de listagem de produtos
+# Story 8.31: Integrar frontend com listagem, filtros e busca de produtos
+# Story 8.32: Implementar detalhe e edição de produto no frontend
+# Story 8.33: Testar listagem e edição de produtos end-to-end
+# Story 8.34: Auditar schema de materiais (Materials) e criar enums
+# Story 8.35: Implementar CRUD de materiais no backend
+# Story 8.36: Implementar gerenciamento de materiais no frontend
+# Story 8.37: Testar gerenciamento de materiais end-to-end
+# Story 8.38: Criar schema e DTO para agendamento de entrevista
+# Story 8.39: Implementar CRUD de agendamento de entrevista
+# Story 8.4: Criar migration para view de transações financeiras
+# Story 8.40: Integrar agendamento de entrevista no frontend
+# Story 8.41: Testar agendamento de entrevista end-to-end
+# Story 8.42: Auditar operações de delete em propostas e orçamentos
+# Story 8.43: Implementar cascade delete em propostas e itens
+# Story 8.44: Integrar delete de propostas no frontend
+# Story 8.45: Testar delete de propostas end-to-end
+# Story 8.46: Implementar storage de imagens de produtos
+# Story 8.47: Integrar upload de imagens no frontend
+# Story 8.48: Testar galeria de imagens de produtos (QA)
+# Story 8.49: Testar casos de erro no upload de imagens (QA)
+# Story 8.5: Atualizar Prisma schema com view financeira
+# Story 8.50: Audit Schema Hierarquia de Estoque
+# Story 8.51: Implementar Endpoints Hierarquia de Estoque
+# Story 8.52: Frontend Tree View Hierarquia de Estoque
+# Story 8.53: QA Hierarquia de Estoque
+# Story 8.54: Config Interface Unidades de Medida
+# Story 8.55: Backend Selection Unidades de Medida
+# Story 8.56: Validation Logic Unidades de Medida
+# Story 8.57: QA Configuration Unidades de Medida
+# Story 8.58: Audit Relations Suppliers
+# Story 8.59: CRUD Suppliers
+# Story 8.6: Testar operações financeiras (zerar, listar, filtrar)
+# Story 8.60: Integration Suppliers com Catálogo
+# Story 8.61: QA End-to-End Suppliers
+# Story 8.62: Remover DOF do cadastro de móveis e reorganizar schema
+# Story 8.63: Auditar e corrigir schema de movimentação de estoque
+# Story 8.64: Implementar CRUD de movimentação de estoque com validações
+# Story 8.65: Testar movimentação de estoque end-to-end
+# Story 8.66: Criar templates e validação de inicialização de orçamento
+# Story 8.67: Testar inicialização e fluxo de status de orçamento
+# Story 8.68: Add UX/Design Specifications to All Frontend Stories
+# Story 8.69: Refatorar evolution-send-message para NestJS
+# Story 8.7: Criar serviço backend de estratégia IA de marketing
+# Story 8.70: Refatorar bulk-send-messages para NestJS
+# Story 8.8: Refatorar função Edge de estratégia de marketing para Backend Service
+# Story 8.9: Criar CampaignAnalysisService para análise de campanhas

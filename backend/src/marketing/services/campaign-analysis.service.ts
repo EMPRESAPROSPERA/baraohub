@@ -1,4 +1,9 @@
-import { Injectable, Logger, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Anthropic } from '@anthropic-ai/sdk';
 
@@ -54,9 +59,12 @@ export class CampaignAnalysisService {
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('ANTHROPIC_API_KEY');
     if (!apiKey) {
-      throw new Error('ANTHROPIC_API_KEY environment variable is not configured');
+      this.logger.warn(
+        'ANTHROPIC_API_KEY environment variable is not configured. AI features disabled.',
+      );
+    } else {
+      this.client = new Anthropic({ apiKey });
     }
-    this.client = new Anthropic({ apiKey });
   }
 
   /**
@@ -114,15 +122,18 @@ export class CampaignAnalysisService {
       data.spend === undefined
     ) {
       throw new BadRequestException(
-        'All fields are required: campaign_id, views, clicks, conversions, spend'
+        'All fields are required: campaign_id, views, clicks, conversions, spend',
       );
     }
 
     // Validate numeric fields are non-negative
-    if (data.views < 0 || data.clicks < 0 || data.conversions < 0 || data.spend < 0) {
-      throw new BadRequestException(
-        'All numeric fields must be non-negative'
-      );
+    if (
+      data.views < 0 ||
+      data.clicks < 0 ||
+      data.conversions < 0 ||
+      data.spend < 0
+    ) {
+      throw new BadRequestException('All numeric fields must be non-negative');
     }
 
     // Validate logical constraints
@@ -131,7 +142,9 @@ export class CampaignAnalysisService {
     }
 
     if (data.conversions > data.clicks) {
-      throw new BadRequestException('conversions cannot be greater than clicks');
+      throw new BadRequestException(
+        'conversions cannot be greater than clicks',
+      );
     }
   }
 
@@ -166,8 +179,14 @@ export class CampaignAnalysisService {
    */
   private async generateAnalysis(
     data: CampaignData,
-    metrics: CampaignMetrics
+    metrics: CampaignMetrics,
   ): Promise<string> {
+    if (!this.client) {
+      throw new InternalServerErrorException(
+        'Anthropic API key not configured',
+      );
+    }
+
     const prompt = `Analyze the following marketing campaign performance data and provide actionable recommendations:
 
 Campaign ID: ${data.campaign_id}
@@ -193,7 +212,7 @@ Please provide:
 Format your analysis as clear, actionable bullet points.`;
 
     try {
-      const message = await Promise.race([
+      const message = (await Promise.race([
         this.client.messages.create({
           model: 'claude-3-5-sonnet-20241022',
           max_tokens: 1500,
@@ -207,13 +226,13 @@ Format your analysis as clear, actionable bullet points.`;
         new Promise((_, reject) =>
           setTimeout(
             () => reject(new Error('Claude API timeout')),
-            this.timeout
-          )
+            this.timeout,
+          ),
         ),
-      ]) as any;
+      ])) as any;
 
       const textContent = message.content.find(
-        (block: any) => block.type === 'text'
+        (block: any) => block.type === 'text',
       );
       if (!textContent || textContent.type !== 'text') {
         throw new Error('No text content in Claude response');
@@ -245,9 +264,7 @@ Format your analysis as clear, actionable bullet points.`;
       // Match lines starting with bullet points (-, •, *) or numbers (1., 2., etc)
       if (trimmed.match(/^[-•*]\s/) || trimmed.match(/^\d+\.\s/)) {
         // Remove the bullet point or number prefix
-        const cleaned = trimmed
-          .replace(/^[-•*]\s/, '')
-          .replace(/^\d+\.\s/, '');
+        const cleaned = trimmed.replace(/^[-•*]\s/, '').replace(/^\d+\.\s/, '');
         if (cleaned) {
           recommendations.push(cleaned);
         }
@@ -275,7 +292,7 @@ Format your analysis as clear, actionable bullet points.`;
     if (message.includes('API key') || message.includes('authentication')) {
       this.logger.error('API configuration error:', message);
       return new InternalServerErrorException(
-        'API configuration error. Please check ANTHROPIC_API_KEY.'
+        'API configuration error. Please check ANTHROPIC_API_KEY.',
       );
     }
 
@@ -287,7 +304,7 @@ Format your analysis as clear, actionable bullet points.`;
     ) {
       this.logger.error('Timeout error:', message);
       return new InternalServerErrorException(
-        'Request timeout - analysis took too long. Please try again.'
+        'Request timeout - analysis took too long. Please try again.',
       );
     }
 
@@ -299,14 +316,14 @@ Format your analysis as clear, actionable bullet points.`;
     ) {
       this.logger.error('Network error:', message);
       return new InternalServerErrorException(
-        'Network error - unable to connect to API'
+        'Network error - unable to connect to API',
       );
     }
 
     // Generic error
     this.logger.error('Unexpected error in campaign analysis:', error);
     return new InternalServerErrorException(
-      'Failed to analyze campaign. Please try again.'
+      'Failed to analyze campaign. Please try again.',
     );
   }
 }

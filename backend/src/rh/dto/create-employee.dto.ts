@@ -64,4 +64,36 @@ export class CreateEmployeeDto {
   @IsOptional()
   @IsString()
   status?: string;
+
+  @ApiPropertyOptional({
+    description: 'CPF do funcionário',
+    example: '123.456.789-00',
+  })
+  @IsOptional()
+  @IsString()
+  cpf?: string;
+
+  @ApiPropertyOptional({
+    description: 'Telefone do funcionário',
+    example: '(11) 98765-4321',
+  })
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @ApiPropertyOptional({
+    description: 'Cargo do funcionário',
+    example: 'Analista de RH',
+  })
+  @IsOptional()
+  @IsString()
+  position?: string;
+
+  @ApiPropertyOptional({
+    description: 'Vaga pretendida (para candidatos)',
+    example: 'Desenvolvedor Fullstack',
+  })
+  @IsOptional()
+  @IsString()
+  position_applied?: string;
 }

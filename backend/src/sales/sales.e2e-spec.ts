@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
+const request = require('supertest');
 import { AppModule } from '../app.module';
 
 describe('Sales Controller - Proposals E2E (Story 8.3)', () => {
@@ -241,9 +241,7 @@ describe('Sales Controller - Proposals E2E (Story 8.3)', () => {
 
     describe('Authentication & Authorization', () => {
       it('should return 401 when Authorization header missing', () => {
-        return request(app.getHttpServer())
-          .get('/api/sales')
-          .expect(401);
+        return request(app.getHttpServer()).get('/api/sales').expect(401);
       });
 
       it('should return 401 when Authorization header invalid', () => {

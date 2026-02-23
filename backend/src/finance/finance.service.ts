@@ -24,8 +24,8 @@ export class FinanceService {
   async getTransactions(user: any, filters: QueryFilters) {
     const { startDate, endDate, type, limit, offset } = filters;
 
-    // Extract company_id from JWT (set by RLS middleware)
-    const companyId = user.company_id;
+    // Extract company_id from JWT
+    const companyId = user?.company_id || user?.user_metadata?.company_id;
 
     if (!companyId) {
       throw new ForbiddenException('Company ID not found in user context');
@@ -38,16 +38,17 @@ export class FinanceService {
 
     // Add date filters if provided
     if (startDate && endDate) {
-      whereClause.created_at = {
+      whereClause.date = {
+        // Changed from created_at to date based on view definition
         gte: new Date(`${startDate}T00:00:00Z`),
         lte: new Date(`${endDate}T23:59:59Z`),
       };
     } else if (startDate) {
-      whereClause.created_at = {
+      whereClause.date = {
         gte: new Date(`${startDate}T00:00:00Z`),
       };
     } else if (endDate) {
-      whereClause.created_at = {
+      whereClause.date = {
         lte: new Date(`${endDate}T23:59:59Z`),
       };
     }
@@ -57,13 +58,13 @@ export class FinanceService {
       whereClause.type = type;
     }
 
-    // Get total count for pagination
-    const total = await this.prisma.financialTransaction.count({
+    // Get total count for pagination from view
+    const total = await this.prisma.transactions.count({
       where: whereClause,
     });
 
-    // Fetch transactions with pagination
-    const transactions = await this.prisma.financialTransaction.findMany({
+    // Fetch transactions with pagination from view
+    const transactions = await this.prisma.transactions.findMany({
       where: whereClause,
       orderBy: { created_at: 'desc' },
       take: limit,
@@ -94,14 +95,14 @@ export class FinanceService {
    * This resets the balance by creating a reversal entry
    */
   async zeroTransactions(user: any) {
-    const companyId = user.company_id;
+    const companyId = user?.company_id || user?.user_metadata?.company_id;
 
     if (!companyId) {
       throw new ForbiddenException('Company ID not found in user context');
     }
 
-    // Calculate total balance
-    const transactions = await this.prisma.financialTransaction.findMany({
+    // Calculate total balance from view (excludes deleted)
+    const transactions = await this.prisma.transactions.findMany({
       where: { hub_company_id: companyId },
     });
 
@@ -117,23 +118,30 @@ export class FinanceService {
     // Calculate total balance (sum all amounts)
     let totalBalance = 0;
     for (const transaction of transactions) {
-      if (transaction.type === 'income' || transaction.type === 'transfer_in') {
+      // Logic for receita/despesa
+      if (
+        transaction.type === 'receita' ||
+        transaction.type === 'transfer_in'
+      ) {
         totalBalance += parseFloat(transaction.amount.toString());
       } else {
         totalBalance -= parseFloat(transaction.amount.toString());
       }
     }
 
-    // Create reversal entry to zero out balance
+    // Create reversal entry to zero out balance on base table
     if (totalBalance !== 0) {
-      await this.prisma.financialTransaction.create({
-        data: {
-          hub_company_id: companyId,
-          type: totalBalance > 0 ? 'expense' : 'income',
-          amount: Math.abs(totalBalance),
-          description: 'System zero balance adjustment',
-          status: 'completed',
-        },
+      const adjustment = {
+        hub_company_id: companyId,
+        type: totalBalance > 0 ? 'despesa' : 'receita', // If positive balance, we need an expense to zero it
+        amount: Math.abs(totalBalance),
+        description: 'Ajuste de sistema para zerar saldo',
+        status: 'completed',
+        date: new Date(),
+      };
+
+      await this.prisma.transactions.create({
+        data: adjustment,
       });
     }
 

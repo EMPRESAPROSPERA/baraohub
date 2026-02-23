@@ -273,6 +273,9 @@ export class ProductsService {
               },
               orderBy: [{ width: 'asc' }, { thickness: 'asc' }],
             },
+            product_images: {
+              orderBy: [{ is_main: 'desc' }, { created_at: 'asc' }],
+            },
           },
         }),
         this.prisma.catalog_items.count({ where }),
@@ -335,6 +338,17 @@ export class ProductsService {
         uom: item.uom || item.units?.label || '-',
         uom_code: item.uom_code || null,
 
+        images:
+          item.product_images?.map((img: any) => ({
+            id: img.id,
+            url: img.image_url,
+            is_main: img.is_main,
+          })) || [],
+        main_image:
+          item.product_images?.find((img: any) => img.is_main)?.image_url ||
+          item.product_images?.[0]?.image_url ||
+          null,
+
         variations:
           item.product_variations?.map((v: any) => ({
             id: v.id,
@@ -379,6 +393,9 @@ export class ProductsService {
             product_variation_lengths: true,
           },
           orderBy: [{ width: 'asc' }, { thickness: 'asc' }],
+        },
+        product_images: {
+          orderBy: [{ is_main: 'desc' }, { created_at: 'asc' }],
         },
       },
     });

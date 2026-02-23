@@ -432,7 +432,7 @@ export class CatalogValidationService {
       'commercialUomCode',
     ];
 
-    for (const key of Object.keys(item)) {
+    for (const key of Object.keys(item as object)) {
       if (!validProperties.includes(key)) {
         invalidProperties.push(key);
       }

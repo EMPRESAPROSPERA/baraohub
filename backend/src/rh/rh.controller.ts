@@ -7,10 +7,13 @@ import {
   GatewayTimeoutException,
   HttpCode,
   HttpStatus,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { RhService } from './rh.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { UserPayload } from '../common/decorators/user-payload.decorator';
 
 /**
  * Controller do módulo RH
@@ -18,6 +21,7 @@ import { CreateEmployeeDto } from './dto/create-employee.dto';
  */
 @ApiTags('RH - Recursos Humanos')
 @Controller('api/rh')
+@UseGuards(JwtAuthGuard)
 export class RhController {
   constructor(private readonly rhService: RhService) {}
 
@@ -70,7 +74,10 @@ export class RhController {
       error: 'Internal Server Error',
     },
   })
-  async createEmployee(@Body() dto: CreateEmployeeDto): Promise<{
+  async createEmployee(
+    @Body() dto: CreateEmployeeDto,
+    @UserPayload() user: any,
+  ): Promise<{
     user_id: string;
     email: string;
     first_name: string;
@@ -78,7 +85,7 @@ export class RhController {
     message: string;
   }> {
     try {
-      return await this.rhService.createEmployee(dto);
+      return await this.rhService.createEmployee(dto, user);
     } catch (error) {
       // Re-throw erros já tratados pelo UserCreationService
       if (
@@ -135,7 +142,10 @@ export class RhController {
     status: 500,
     description: 'Erro no servidor',
   })
-  async createCandidate(@Body() dto: CreateEmployeeDto): Promise<{
+  async createCandidate(
+    @Body() dto: CreateEmployeeDto,
+    @UserPayload() user: any,
+  ): Promise<{
     user_id: string;
     email: string;
     first_name: string;
@@ -143,7 +153,7 @@ export class RhController {
     message: string;
   }> {
     try {
-      return await this.rhService.createCandidate(dto);
+      return await this.rhService.createCandidate(dto, user);
     } catch (error) {
       // Re-throw erros já tratados
       if (

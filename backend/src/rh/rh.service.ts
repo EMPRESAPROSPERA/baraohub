@@ -1,7 +1,13 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  Logger,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { UserCreationService } from './services/user-creation.service';
+import { ProfileType } from './enums/profile-type.enum';
 
 /**
  * Serviço principal do módulo RH
@@ -9,6 +15,8 @@ import { UserCreationService } from './services/user-creation.service';
  */
 @Injectable()
 export class RhService {
+  private readonly logger = new Logger(RhService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly userCreationService: UserCreationService,
@@ -18,7 +26,10 @@ export class RhService {
    * Criar novo funcionário com usuário de autenticação
    * Transação atômica: cria usuário Auth E registry entry
    */
-  async createEmployee(dto: CreateEmployeeDto): Promise<{
+  async createEmployee(
+    dto: CreateEmployeeDto,
+    user?: any,
+  ): Promise<{
     user_id: string;
     email: string;
     first_name: string;
@@ -32,7 +43,7 @@ export class RhService {
       );
     }
 
-    // Criar usuário no Auth via Edge Function
+    // Criar usuário no Auth via Edge Function (reaproveitado via NestJS Service)
     const userId = await this.userCreationService.createAuthUser(
       dto.email,
       dto.password,
@@ -40,19 +51,55 @@ export class RhService {
       dto.last_name,
     );
 
-    // TODO: Criar registry entry no banco de dados
-    // Exemplo:
-    // const employee = await this.prisma.employees.create({
-    //   data: {
-    //     auth_user_id: userId,
-    //     email: dto.email,
-    //     first_name: dto.first_name,
-    //     last_name: dto.last_name,
-    //     hub_company_id: companyId,
-    //     role: dto.role || 'employee',
-    //     status: dto.status || 'active',
-    //   },
-    // });
+    // Criar registro no banco de dados
+    const targetHubCompanyId =
+      dto.hub_company_id || user?.user_metadata?.company_id;
+
+    if (!targetHubCompanyId) {
+      throw new BadRequestException('hub_company_id é obrigatório');
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // 1. Criar o perfil do usuário
+        await tx.profiles.create({
+          data: {
+            user_id: userId,
+            email: dto.email,
+            first_name: dto.first_name,
+            last_name: dto.last_name,
+            hub_company_id: targetHubCompanyId,
+            profile_type: ProfileType.EMPLOYEE,
+          },
+        });
+
+        // 2. Criar o registro de funcionário
+        await tx.employees.create({
+          data: {
+            user_id: userId,
+            email: dto.email,
+            name: `${dto.first_name} ${dto.last_name}`,
+            hub_company_id: targetHubCompanyId,
+            company_id: targetHubCompanyId,
+            role: dto.role || 'colaborador',
+            is_archived: dto.status === 'inactive',
+            cpf: dto.cpf,
+            phone: dto.phone,
+            position: dto.position,
+          },
+        });
+      });
+    } catch (error) {
+      this.logger.error(
+        'Erro ao criar registro de funcionário no Prisma:',
+        error,
+      );
+      // Rollback: Remover usuário do Auth se a transação do banco falhar
+      await this.userCreationService.deleteAuthUser(userId);
+      throw new InternalServerErrorException(
+        `Falha na criação atômica do funcionário: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
 
     return {
       user_id: userId,
@@ -66,7 +113,10 @@ export class RhService {
   /**
    * Criar novo candidato com usuário de autenticação
    */
-  async createCandidate(dto: CreateEmployeeDto): Promise<{
+  async createCandidate(
+    dto: CreateEmployeeDto,
+    user?: any,
+  ): Promise<{
     user_id: string;
     email: string;
     first_name: string;
@@ -80,7 +130,7 @@ export class RhService {
       );
     }
 
-    // Criar usuário no Auth via Edge Function
+    // Criar usuário no Auth
     const userId = await this.userCreationService.createAuthUser(
       dto.email,
       dto.password,
@@ -88,18 +138,52 @@ export class RhService {
       dto.last_name,
     );
 
-    // TODO: Criar candidato no banco de dados
-    // Exemplo:
-    // const candidate = await this.prisma.candidates.create({
-    //   data: {
-    //     auth_user_id: userId,
-    //     email: dto.email,
-    //     first_name: dto.first_name,
-    //     last_name: dto.last_name,
-    //     hub_company_id: companyId,
-    //     status: 'new',
-    //   },
-    // });
+    // Criar registro no banco de dados
+    const targetHubCompanyId =
+      dto.hub_company_id || user?.user_metadata?.company_id;
+
+    if (!targetHubCompanyId) {
+      throw new BadRequestException('hub_company_id é obrigatório');
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // 1. Criar o perfil do usuário
+        await tx.profiles.create({
+          data: {
+            user_id: userId,
+            email: dto.email,
+            first_name: dto.first_name,
+            last_name: dto.last_name,
+            hub_company_id: targetHubCompanyId,
+            profile_type: ProfileType.CANDIDATE,
+          },
+        });
+
+        // 2. Criar registro de candidato
+        await tx.candidates.create({
+          data: {
+            company_id: targetHubCompanyId,
+            hub_company_id: targetHubCompanyId,
+            name: `${dto.first_name} ${dto.last_name}`,
+            email: dto.email,
+            position_applied: dto.position_applied || 'Não especificado',
+            status: dto.status || 'novo',
+            created_by: user?.sub || userId,
+          },
+        });
+      });
+    } catch (error) {
+      this.logger.error(
+        'Erro ao criar registro de candidato no Prisma:',
+        error,
+      );
+      // Rollback: Remover usuário do Auth se a transação do banco falhar
+      await this.userCreationService.deleteAuthUser(userId);
+      throw new InternalServerErrorException(
+        `Falha na criação atômica do candidato: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
 
     return {
       user_id: userId,

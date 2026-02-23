@@ -42,7 +42,7 @@ export class N8nTestService {
       baseUrl,
       apiKey,
       workflowId,
-      isJwt ? 'public' : 'rest'
+      isJwt ? 'public' : 'rest',
     );
 
     // If primary failed, try fallback
@@ -52,7 +52,7 @@ export class N8nTestService {
         baseUrl,
         apiKey,
         workflowId,
-        isJwt ? 'rest' : 'public'
+        isJwt ? 'rest' : 'public',
       );
     }
 
@@ -72,17 +72,13 @@ export class N8nTestService {
     baseUrl: string,
     apiKey: string,
     workflowId: string | undefined,
-    mode: 'public' | 'rest'
+    mode: 'public' | 'rest',
   ) {
     try {
       const isPublic = mode === 'public';
-      const endpoint = workflowId
-        ? `/workflows/${workflowId}`
-        : '/workflows';
+      const endpoint = workflowId ? `/workflows/${workflowId}` : '/workflows';
 
-      const testUrl = `${baseUrl}/${
-        isPublic ? 'api/v1' : 'rest'
-      }${endpoint}`;
+      const testUrl = `${baseUrl}/${isPublic ? 'api/v1' : 'rest'}${endpoint}`;
 
       const headers = isPublic
         ? { Authorization: `Bearer ${apiKey}` }
@@ -91,7 +87,7 @@ export class N8nTestService {
       this.logger.debug(`Attempting ${mode} auth to: ${testUrl}`);
 
       const response = await firstValueFrom(
-        this.httpService.get(testUrl, { headers })
+        this.httpService.get(testUrl, { headers }),
       );
 
       const workflows = this.countWorkflows(response.data);
@@ -136,7 +132,7 @@ export class N8nTestService {
       result.status === 401 ||
       (result.details &&
         /unauthorized|api.?key|jwt|header.*required/i.test(
-          JSON.stringify(result.details)
+          JSON.stringify(result.details),
         ))
     );
   }

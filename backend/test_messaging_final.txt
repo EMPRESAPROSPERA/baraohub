@@ -1,0 +1,85 @@
+(node:25280) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+FAIL test/messaging.e2e-spec.ts
+  ● Messaging Module (e2e) › POST /evolution/send-message › should send a text message successfully
+
+    TypeError: Cannot read properties of undefined (reading 'interceptors')
+
+    [0m [90m 22 |[39m
+     [90m 23 |[39m     [90m// Configure resilient retries[39m
+    [31m[1m>[22m[39m[90m 24 |[39m     axiosRetry([36mthis[39m[33m.[39mhttpService[33m.[39maxiosRef[33m,[39m {
+     [90m    |[39m               [31m[1m^[22m[39m
+     [90m 25 |[39m       retries[33m:[39m [35m3[39m[33m,[39m
+     [90m 26 |[39m       retryDelay[33m:[39m axiosRetry[33m.[39mexponentialDelay[33m,[39m
+     [90m 27 |[39m       retryCondition[33m:[39m (error) [33m=>[39m {[0m
+
+      at axiosRetry (../node_modules/axios-retry/dist/cjs/index.js:202:48)
+      at new ChatwootService (../src/chatwoot/chatwoot.service.ts:24:15)
+      at TestingInjector.instantiateClass (../node_modules/@nestjs/core/injector/injector.js:422:19)
+      at callback (../node_modules/@nestjs/core/injector/injector.js:70:45)
+      at TestingInjector.resolveConstructorParams (../node_modules/@nestjs/core/injector/injector.js:170:24)
+      at TestingInjector.loadInstance (../node_modules/@nestjs/core/injector/injector.js:75:13)
+      at TestingInjector.loadProvider (../node_modules/@nestjs/core/injector/injector.js:103:9)
+      at ../node_modules/@nestjs/core/injector/instance-loader.js:56:13
+          at async Promise.all (index 3)
+      at TestingInstanceLoader.createInstancesOfProviders (../node_modules/@nestjs/core/injector/instance-loader.js:55:9)
+      at ../node_modules/@nestjs/core/injector/instance-loader.js:40:13
+          at async Promise.all (index 14)
+      at TestingInstanceLoader.createInstances (../node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../node_modules/@nestjs/testing/testing-module.builder.js:118:9)
+      at TestingModuleBuilder.compile (../node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (messaging.e2e-spec.ts:65:42)
+
+  ● Messaging Module (e2e) › POST /evolution/bulk-send › should process bulk messages
+
+    TypeError: Cannot read properties of undefined (reading 'interceptors')
+
+    [0m [90m 22 |[39m
+     [90m 23 |[39m     [90m// Configure resilient retries[39m
+    [31m[1m>[22m[39m[90m 24 |[39m     axiosRetry([36mthis[39m[33m.[39mhttpService[33m.[39maxiosRef[33m,[39m {
+     [90m    |[39m               [31m[1m^[22m[39m
+     [90m 25 |[39m       retries[33m:[39m [35m3[39m[33m,[39m
+     [90m 26 |[39m       retryDelay[33m:[39m axiosRetry[33m.[39mexponentialDelay[33m,[39m
+     [90m 27 |[39m       retryCondition[33m:[39m (error) [33m=>[39m {[0m
+
+      at axiosRetry (../node_modules/axios-retry/dist/cjs/index.js:202:48)
+      at new ChatwootService (../src/chatwoot/chatwoot.service.ts:24:15)
+      at TestingInjector.instantiateClass (../node_modules/@nestjs/core/injector/injector.js:422:19)
+      at callback (../node_modules/@nestjs/core/injector/injector.js:70:45)
+      at TestingInjector.resolveConstructorParams (../node_modules/@nestjs/core/injector/injector.js:170:24)
+      at TestingInjector.loadInstance (../node_modules/@nestjs/core/injector/injector.js:75:13)
+      at TestingInjector.loadProvider (../node_modules/@nestjs/core/injector/injector.js:103:9)
+      at ../node_modules/@nestjs/core/injector/instance-loader.js:56:13
+          at async Promise.all (index 3)
+      at TestingInstanceLoader.createInstancesOfProviders (../node_modules/@nestjs/core/injector/instance-loader.js:55:9)
+      at ../node_modules/@nestjs/core/injector/instance-loader.js:40:13
+          at async Promise.all (index 14)
+      at TestingInstanceLoader.createInstances (../node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../node_modules/@nestjs/testing/testing-module.builder.js:118:9)
+      at TestingModuleBuilder.compile (../node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (messaging.e2e-spec.ts:65:42)
+
+
+  ● Test suite failed to run
+
+    TypeError: Cannot read properties of undefined (reading 'close')
+
+    [0m [90m 103 |[39m
+     [90m 104 |[39m   afterAll([36masync[39m () [33m=>[39m {
+    [31m[1m>[22m[39m[90m 105 |[39m     [36mawait[39m app[33m.[39mclose()[33m;[39m
+     [90m     |[39m               [31m[1m^[22m[39m
+     [90m 106 |[39m   })[33m;[39m
+     [90m 107 |[39m
+     [90m 108 |[39m   describe([32m'POST /evolution/send-message'[39m[33m,[39m () [33m=>[39m {[0m
+
+      at Object.<anonymous> (messaging.e2e-spec.ts:105:15)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Snapshots:   0 total
+Time:        4.075 s, estimated 5 s
+Ran all test suites matching test/messaging.e2e-spec.ts.

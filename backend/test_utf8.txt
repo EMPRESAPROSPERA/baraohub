@@ -1,0 +1,92 @@
+[31m[Nest] 20692  - [39m22/02/2026, 23:21:12 [31m  ERROR[39m [38;5;3m[StrategyAiService] [39m[31mANTHROPIC_API_KEY not configured[39m
+  console.error
+    INITIALIZATION ERROR: InternalServerErrorException: Anthropic API key not configured
+        at new StrategyAiService (D:\github\barao\baron-uni-nexus\backend\src\marketing\services\strategy-ai.service.ts:20:13)
+        at TestingInjector.instantiateClass (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\injector.js:422:19)
+        at callback (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\injector.js:70:45)
+        at TestingInjector.resolveConstructorParams (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\injector.js:170:24)
+        at TestingInjector.loadInstance (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\injector.js:75:13)
+        at TestingInjector.loadProvider (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\injector.js:103:9)
+        at D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\instance-loader.js:56:13
+        at async Promise.all (index 3)
+        at TestingInstanceLoader.createInstancesOfProviders (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\instance-loader.js:55:9)
+        at D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\instance-loader.js:40:13
+        at async Promise.all (index 22)
+        at TestingInstanceLoader.createInstances (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\instance-loader.js:39:9)
+        at TestingInstanceLoader.createInstancesOfDependencies (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\core\injector\instance-loader.js:22:13)
+        at TestingInstanceLoader.createInstancesOfDependencies (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\testing\testing-instance-loader.js:9:9)
+        at TestingModuleBuilder.createInstancesOfDependencies (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\testing\testing-module.builder.js:118:9)
+        at TestingModuleBuilder.compile (D:\github\barao\baron-uni-nexus\backend\node_modules\@nestjs\testing\testing-module.builder.js:74:9)
+        at Object.<anonymous> (D:\github\barao\baron-uni-nexus\backend\test\ping.e2e-spec.ts:16:44) {
+      response: {
+        message: 'Anthropic API key not configured',
+        error: 'Internal Server Error',
+        statusCode: 500
+      },
+      status: 500,
+      options: {}
+    }
+
+    [0m [90m 28 |[39m       [36mawait[39m app[33m.[39minit()[33m;[39m
+     [90m 29 |[39m     } [36mcatch[39m (error) {
+    [31m[1m>[22m[39m[90m 30 |[39m       console[33m.[39merror([32m'INITIALIZATION ERROR:'[39m[33m,[39m error)[33m;[39m
+     [90m    |[39m               [31m[1m^[22m[39m
+     [90m 31 |[39m       [36mthrow[39m error[33m;[39m
+     [90m 32 |[39m     }
+     [90m 33 |[39m   })[33m;[39m[0m
+
+      at Object.<anonymous> (ping.e2e-spec.ts:30:15)
+
+(node:20692) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+FAIL test/ping.e2e-spec.ts
+  ● Ping (e2e) › should respond to health check (GET /)
+
+    InternalServerErrorException: Anthropic API key not configured
+
+    [0m [90m 18 |[39m     [36mif[39m ([33m![39mapiKey) {
+     [90m 19 |[39m       [36mthis[39m[33m.[39mlogger[33m.[39merror([32m'ANTHROPIC_API_KEY not configured'[39m)[33m;[39m
+    [31m[1m>[22m[39m[90m 20 |[39m       [36mthrow[39m [36mnew[39m [33mInternalServerErrorException[39m([32m'Anthropic API key not configured'[39m)[33m;[39m
+     [90m    |[39m             [31m[1m^[22m[39m
+     [90m 21 |[39m     }
+     [90m 22 |[39m     [36mthis[39m[33m.[39manthropic [33m=[39m [36mnew[39m [33mAnthropic[39m({ apiKey })[33m;[39m
+     [90m 23 |[39m   }[0m
+
+      at new StrategyAiService (../src/marketing/services/strategy-ai.service.ts:20:13)
+      at TestingInjector.instantiateClass (../node_modules/@nestjs/core/injector/injector.js:422:19)
+      at callback (../node_modules/@nestjs/core/injector/injector.js:70:45)
+      at TestingInjector.resolveConstructorParams (../node_modules/@nestjs/core/injector/injector.js:170:24)
+      at TestingInjector.loadInstance (../node_modules/@nestjs/core/injector/injector.js:75:13)
+      at TestingInjector.loadProvider (../node_modules/@nestjs/core/injector/injector.js:103:9)
+      at ../node_modules/@nestjs/core/injector/instance-loader.js:56:13
+          at async Promise.all (index 3)
+      at TestingInstanceLoader.createInstancesOfProviders (../node_modules/@nestjs/core/injector/instance-loader.js:55:9)
+      at ../node_modules/@nestjs/core/injector/instance-loader.js:40:13
+          at async Promise.all (index 22)
+      at TestingInstanceLoader.createInstances (../node_modules/@nestjs/core/injector/instance-loader.js:39:9)
+      at TestingInstanceLoader.createInstancesOfDependencies (../node_modules/@nestjs/core/injector/instance-loader.js:22:13)
+      at TestingInstanceLoader.createInstancesOfDependencies (../node_modules/@nestjs/testing/testing-instance-loader.js:9:9)
+      at TestingModuleBuilder.createInstancesOfDependencies (../node_modules/@nestjs/testing/testing-module.builder.js:118:9)
+      at TestingModuleBuilder.compile (../node_modules/@nestjs/testing/testing-module.builder.js:74:9)
+      at Object.<anonymous> (ping.e2e-spec.ts:16:44)
+
+
+  ● Test suite failed to run
+
+    TypeError: Cannot read properties of undefined (reading 'close')
+
+    [0m [90m 34 |[39m
+     [90m 35 |[39m   afterAll([36masync[39m () [33m=>[39m {
+    [31m[1m>[22m[39m[90m 36 |[39m     [36mawait[39m app[33m.[39mclose()[33m;[39m
+     [90m    |[39m               [31m[1m^[22m[39m
+     [90m 37 |[39m   })[33m;[39m
+     [90m 38 |[39m
+     [90m 39 |[39m   it([32m'should respond to health check (GET /)'[39m[33m,[39m [36masync[39m () [33m=>[39m {[0m
+
+      at Object.<anonymous> (ping.e2e-spec.ts:36:15)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 total
+Snapshots:   0 total
+Time:        4.004 s
+Ran all test suites matching test/ping.e2e-spec.ts.

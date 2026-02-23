@@ -1,0 +1,238 @@
+﻿src/finance/finance.service.ts(62,37): error TS2339: Property 'vw_mod_finance_transactions' does not exist on type 'PrismaService'.
+src/finance/finance.service.ts(67,44): error TS2339: Property 'vw_mod_finance_transactions' does not exist on type 'PrismaService'.
+src/finance/finance.service.ts(107,44): error TS2339: Property 'vw_mod_finance_transactions' does not exist on type 'PrismaService'.
+src/marketing/marketing-strategy.e2e-spec.ts(41,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(50,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(56,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(66,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(72,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(82,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(93,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(103,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(116,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(126,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(132,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(142,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(150,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(154,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(160,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(169,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(175,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(184,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(190,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(199,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(205,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(211,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(221,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(232,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(238,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(250,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(266,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(278,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(288,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(300,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(306,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(318,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(326,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(330,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(336,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(347,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(353,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(365,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(371,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(383,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing-strategy.e2e-spec.ts(390,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing-strategy.e2e-spec.ts(396,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/marketing/marketing.e2e-spec.ts(31,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(52,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(70,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(83,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(96,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(109,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(125,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(138,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(152,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(168,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(183,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(210,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(227,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(244,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(261,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(278,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(295,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(317,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(332,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(347,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(362,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(380,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(396,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(412,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(428,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(446,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(462,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(480,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(495,32): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(514,30): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/marketing/marketing.e2e-spec.ts(523,30): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(63,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(68,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(78,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(83,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(95,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(102,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(110,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(118,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(131,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(136,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(148,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(153,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(165,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(169,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(178,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(182,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(192,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(196,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(206,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(210,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(217,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(221,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(228,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(232,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(244,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(248,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(261,25): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(270,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(274,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(284,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(293,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(300,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(311,25): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(320,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(325,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(333,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(343,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(352,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(362,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(370,20): error TS7006: Parameter 'res' implicitly has an 'any' type.
+src/sales/sales.e2e-spec.ts(379,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(387,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(400,26): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(406,26): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(415,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(422,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(431,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(438,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(447,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(454,16): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(465,14): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(479,14): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(490,31): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(498,14): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(510,31): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/sales/sales.e2e-spec.ts(518,14): error TS2349: This expression is not callable.
+  Type '{ default: SuperTestStatic; Test: typeof Test; agent: typeof TestAgent & ((app?: App | undefined, options?: AgentOptions | undefined) => TestAgent<...>); }' has no call signatures.
+src/stock/services/product-image.service.ts(37,19): error TS2694: Namespace 'global.Express' has no exported member 'Multer'.
+src/stock/stock.service.ts(153,24): error TS2339: Property 'comprimentos' does not exist on type 'PrismaService'.
+src/stock/stock.service.ts(173,24): error TS2339: Property 'comprimentos' does not exist on type 'PrismaService'.
+src/stock/stock.service.ts(491,15): error TS2353: Object literal may only specify known properties, and 'is_deleted' does not exist in type '(Without<unitsUpdateInput, unitsUncheckedUpdateInput> & unitsUncheckedUpdateInput) | (Without<...> & unitsUpdateInput)'.
+test/n8n.e2e-spec.ts(258,28): error TS2345: Argument of type '{ id: string; phone: string; hub_company_id: string; }' is not assignable to parameter of type '{ phone: string | null; status: string | null; id: string; created_at: Date | null; hub_company_id: string | null; updated_at: Date | null; name: string; email: string | null; company_name: string | null; source: string | null; user_id: string | null; related_pj_id: string | null; } | Prisma__leadsClient<...> | null'.
+  Type '{ id: string; phone: string; hub_company_id: string; }' is missing the following properties from type '{ phone: string | null; status: string | null; id: string; created_at: Date | null; hub_company_id: string | null; updated_at: Date | null; name: string; email: string | null; company_name: string | null; source: string | null; user_id: string | null; related_pj_id: string | null; }': status, created_at, updated_at, name, and 5 more.
+test/n8n.e2e-spec.ts(261,28): error TS2345: Argument of type '{ id: string; hub_company_id: string; }' is not assignable to parameter of type '{ tags: string[]; status: string | null; id: string; metadata: JsonValue; created_at: Date | null; is_global: boolean | null; effective_scope: hub_tenant_scope | null; ... 16 more ...; lead_id: string | null; } | Prisma__conversationsClient<...> | null'.
+  Type '{ id: string; hub_company_id: string; }' is missing the following properties from type '{ tags: string[]; status: string | null; id: string; metadata: JsonValue; created_at: Date | null; is_global: boolean | null; effective_scope: hub_tenant_scope | null; ... 16 more ...; lead_id: string | null; }': tags, status, metadata, created_at, and 18 more.
+test/n8n.e2e-spec.ts(264,28): error TS2345: Argument of type '{ id: string; }' is not assignable to parameter of type '{ conversation_id: string | null; is_from_me: boolean | null; status: string | null; id: string; whatsapp_message_id: string; message_type: string | null; content: string | null; ... 43 more ...; instance_id: string | null; } | Prisma__conversation_messagesClient<...>'.
+  Type '{ id: string; }' is missing the following properties from type '{ conversation_id: string | null; is_from_me: boolean | null; status: string | null; id: string; whatsapp_message_id: string; message_type: string | null; content: string | null; ... 43 more ...; instance_id: string | null; }': conversation_id, is_from_me, status, whatsapp_message_id, and 46 more.
+test/n8n.e2e-spec.ts(267,28): error TS2345: Argument of type '{ id: string; hub_company_id: string; }' is not assignable to parameter of type '{ tags: string[]; status: string | null; id: string; metadata: JsonValue; created_at: Date | null; is_global: boolean | null; effective_scope: hub_tenant_scope | null; ... 16 more ...; lead_id: string | null; } | Prisma__conversationsClient<...>'.
+  Type '{ id: string; hub_company_id: string; }' is missing the following properties from type '{ tags: string[]; status: string | null; id: string; metadata: JsonValue; created_at: Date | null; is_global: boolean | null; effective_scope: hub_tenant_scope | null; ... 16 more ...; lead_id: string | null; }': tags, status, metadata, created_at, and 18 more.

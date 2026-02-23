@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ConflictException,
 } from '@nestjs/common';
 import { StockService } from './stock.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -26,7 +27,10 @@ export class StockController {
   ) {}
 
   @Get('stats')
-  getStats(@UserPayload() user: unknown, @Query('companyId') companyId?: string) {
+  getStats(
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
     return this.stockService.getStats(user, companyId);
   }
 
@@ -91,7 +95,13 @@ export class StockController {
     // Validate schema properties before saving
     await this.catalogValidationService.validateBeforeSave(dto);
 
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId =
+      companyId || (user as any)?.user_metadata?.company_id;
     return this.stockService.createCatalogItem(targetCompanyId, dto);
+  }
+
+  @Delete('units/:code')
+  async deleteUnit(@Param('code') code: string, @UserPayload() user: any) {
+    return this.stockService.deleteUnit(code, user);
   }
 }

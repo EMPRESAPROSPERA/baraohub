@@ -1,0 +1,339 @@
+﻿node.exe : (node:15052) [DEP0040] 
+DeprecationWarning: The `punycode` module 
+is deprecated. Please use a userland 
+alternative instead.
+No C:\Program Files\nodejs\npx.ps1:29 
+caractere:3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: 
+    ((node:15052) [D...native instead.:Str  
+  ing) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommand 
+   Error
+ 
+(Use `node --trace-deprecation ...` to show 
+where the warning was created)
+FAIL test/sales.e2e-spec.ts (9.178 s)
+  Sales/Proposals Integration (e2e)
+    Authentication
+      ÔêÜ should reject request without JWT 
+(52 ms)
+    Proposal CRUD & Multi-tenancy
+      ├ù should create a proposal for 
+Bar├úo M├│veis (172 ms)
+      ├ù should list proposals for Bar├úo 
+M├│veis (12 ms)
+      ├ù should NOT list Bar├úo M├│veis 
+proposals for Bar├úo Madeiras (RLS) (10 ms)
+      ├ù should NOT allow Bar├úo Madeiras 
+to retrieve Bar├úo M├│veis proposal (11 ms)
+      ├ù should update proposal status for 
+Bar├úo M├│veis (11 ms)
+      ├ù should NOT allow Bar├úo Madeiras 
+to update Bar├úo M├│veis proposal (11 ms)
+      ├ù should delete (archive) proposal 
+for Bar├úo M├│veis (10 ms)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+create a proposal for Bar├úo M├│veis
+
+    expected 201 "Created", got 401 
+"Unauthorized"
+
+    [0m [90m 67 |[39m         [33m.[39m
+[36mset[39m([32m'Authorization'[39m[33m
+,[39m tokenBaraoMoveis)
+     [90m 68 |[39m         
+[33m.[39msend(payload)
+    [31m[1m>[22m[39m[90m 69 |[39m     
+    
+[33m.[39mexpect([35m201[39m)[33m;[39m
+     [90m    |[39m          
+[31m[1m^[22m[39m
+     [90m 70 |[39m
+     [90m 71 |[39m       
+createdProposalId [33m=[39m response[33m.
+[39mbody[33m.[39mid[33m;[39m
+     [90m 72 |[39m       expect(createdPro
+posalId)[33m.[39mtoBeDefined()[33m;[39m
+[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:69:10)
+      ----
+      at Test._assertStatus (../node_modules
+/supertest/lib/test.js:309:14)
+      at 
+../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modul
+es/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supert
+est/lib/test.js:195:23)
+      at localAssert (../node_modules/supert
+est/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules
+/supertest/lib/test.js:152:11)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+list proposals for Bar├úo M├│veis
+
+    expected 200 "OK", got 401 
+"Unauthorized"
+
+    [0m [90m 78 |[39m         
+[33m.[39m[36mget[39m([32m'/sales'[39m)
+     [90m 79 |[39m         [33m.[39m[36
+mset[39m([32m'Authorization'[39m[33m,[3
+9m tokenBaraoMoveis)
+    [31m[1m>[22m[39m[90m 80 |[39m     
+    
+[33m.[39mexpect([35m200[39m)[33m;[39m
+     [90m    |[39m          
+[31m[1m^[22m[39m
+     [90m 81 |[39m
+     [90m 82 |[39m       expect([33mArray
+[39m[33m.[39misArray(response[33m.[39mb
+ody[33m.[39mitems))[33m.[39mtoBe([36mtr
+ue[39m)[33m;[39m
+     [90m 83 |[39m       expect(response[
+33m.[39mbody[33m.[39mitems[33m.[39msome
+((p[33m:[39m any) [33m=>[39m 
+p[33m.[39mid [33m===[39m createdProposal
+Id))[33m.[39mtoBe([36mtrue[39m)[33m;[3
+9m[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:80:10)
+      ----
+      at Test._assertStatus (../node_modules
+/supertest/lib/test.js:309:14)
+      at 
+../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modul
+es/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supert
+est/lib/test.js:195:23)
+      at localAssert (../node_modules/supert
+est/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules
+/supertest/lib/test.js:152:11)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+NOT list Bar├úo M├│veis proposals for 
+Bar├úo Madeiras (RLS)
+
+    expected 200 "OK", got 401 
+"Unauthorized"
+
+    [0m [90m 88 |[39m         
+[33m.[39m[36mget[39m([32m'/sales'[39m)
+     [90m 89 |[39m         [33m.[39m[36
+mset[39m([32m'Authorization'[39m[33m,[3
+9m tokenBaraoMadeiras)
+    [31m[1m>[22m[39m[90m 90 |[39m     
+    
+[33m.[39mexpect([35m200[39m)[33m;[39m
+     [90m    |[39m          
+[31m[1m^[22m[39m
+     [90m 91 |[39m
+     [90m 92 |[39m       expect(response[
+33m.[39mbody[33m.[39mitems[33m.[39msome
+((p[33m:[39m any) [33m=>[39m 
+p[33m.[39mid [33m===[39m createdProposal
+Id))[33m.[39mtoBe([36mfalse[39m)[33m;[
+39m
+     [90m 93 |[39m     })[33m;[39m[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:90:10)
+      ----
+      at Test._assertStatus (../node_modules
+/supertest/lib/test.js:309:14)
+      at 
+../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modul
+es/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supert
+est/lib/test.js:195:23)
+      at localAssert (../node_modules/supert
+est/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules
+/supertest/lib/test.js:152:11)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+NOT allow Bar├úo Madeiras to retrieve 
+Bar├úo M├│veis proposal
+
+    expected 404 "Not Found", got 401 
+"Unauthorized"
+
+    [0m [90m  97 |[39m         [33m.[39
+m[36mget[39m([32m`/sales/${createdProposa
+lId}`[39m)
+     [90m  98 |[39m         [33m.[39m[3
+6mset[39m([32m'Authorization'[39m[33m,[
+39m tokenBaraoMadeiras)
+    [31m[1m>[22m[39m[90m  99 |[39m    
+     
+[33m.[39mexpect([35m404[39m)[33m;[39m 
+[90m// Should be 404 because RLS filters 
+it out[39m
+     [90m     |[39m          
+[31m[1m^[22m[39m
+     [90m 100 |[39m     })[33m;[39m
+     [90m 101 |[39m
+     [90m 102 |[39m     it([32m'should 
+update proposal status for Bar├úo 
+M├│veis'[39m[33m,[39m [36masync[39m () 
+[33m=>[39m {[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:99:10)
+      ----
+      at Test._assertStatus (../node_modules
+/supertest/lib/test.js:309:14)
+      at 
+../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modul
+es/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supert
+est/lib/test.js:195:23)
+      at localAssert (../node_modules/supert
+est/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules
+/supertest/lib/test.js:152:11)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+update proposal status for Bar├úo M├│veis
+
+    expected 200 "OK", got 401 
+"Unauthorized"
+
+    [0m [90m 105 |[39m         [33m.[39
+m[36mset[39m([32m'Authorization'[39m[33
+m,[39m tokenBaraoMoveis)
+     [90m 106 |[39m         
+[33m.[39msend({ status[33m:[39m 
+[32m'sent'[39m })
+    [31m[1m>[22m[39m[90m 107 |[39m    
+     
+[33m.[39mexpect([35m200[39m)[33m;[39m
+     [90m     |[39m          
+[31m[1m^[22m[39m
+     [90m 108 |[39m
+     [90m 109 |[39m       expect(response
+[33m.[39mbody[33m.[39mstatus)[33m.[39mt
+oBe([32m'sent'[39m)[33m;[39m
+     [90m 110 |[39m     })[33m;[39m[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:107:10)
+      ----
+      at Test._assertStatus (../node_modules
+/supertest/lib/test.js:309:14)
+      at 
+../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modul
+es/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supert
+est/lib/test.js:195:23)
+      at localAssert (../node_modules/supert
+est/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules
+/supertest/lib/test.js:152:11)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+NOT allow Bar├úo Madeiras to update Bar├úo 
+M├│veis proposal
+
+    expected 404 "Not Found", got 401 
+"Unauthorized"
+
+    [0m [90m 115 |[39m         [33m.[39
+m[36mset[39m([32m'Authorization'[39m[33
+m,[39m tokenBaraoMadeiras)
+     [90m 116 |[39m         
+[33m.[39msend({ status[33m:[39m 
+[32m'accepted'[39m })
+    [31m[1m>[22m[39m[90m 117 |[39m    
+     
+[33m.[39mexpect([35m404[39m)[33m;[39m
+     [90m     |[39m          
+[31m[1m^[22m[39m
+     [90m 118 |[39m     })[33m;[39m
+     [90m 119 |[39m
+     [90m 120 |[39m     it([32m'should 
+delete (archive) proposal for Bar├úo 
+M├│veis'[39m[33m,[39m [36masync[39m () 
+[33m=>[39m {[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:117:10)
+      ----
+      at Test._assertStatus (../node_modules
+/supertest/lib/test.js:309:14)
+      at 
+../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modul
+es/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supert
+est/lib/test.js:195:23)
+      at localAssert (../node_modules/supert
+est/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules
+/supertest/lib/test.js:152:11)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+delete (archive) proposal for Bar├úo M├│veis
+
+    expected 200 "OK", got 401 
+"Unauthorized"
+
+    [0m [90m 122 |[39m         [33m.[39
+m[36mdelete[39m([32m`/sales/${createdProp
+osalId}`[39m)
+     [90m 123 |[39m         [33m.[39m[3
+6mset[39m([32m'Authorization'[39m[33m,[
+39m tokenBaraoMoveis)
+    [31m[1m>[22m[39m[90m 124 |[39m    
+     
+[33m.[39mexpect([35m200[39m)[33m;[39m
+     [90m     |[39m          
+[31m[1m^[22m[39m
+     [90m 125 |[39m
+     [90m 126 |[39m       [90m// Verify 
+it's gone from active list[39m
+     [90m 127 |[39m       [36mconst[39m 
+response [33m=[39m [36mawait[39m 
+request(app[33m.[39mgetHttpServer())[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:124:10)
+      ----
+      at Test._assertStatus (../node_modules
+/supertest/lib/test.js:309:14)
+      at 
+../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modul
+es/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supert
+est/lib/test.js:195:23)
+      at localAssert (../node_modules/supert
+est/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules
+/supertest/lib/test.js:152:11)
+
+Test Suites: 1 failed, 1 total
+Tests:       7 failed, 1 passed, 8 total
+Snapshots:   0 total
+Time:        9.787 s
+Ran all test suites matching 
+test/sales.e2e-spec.ts.

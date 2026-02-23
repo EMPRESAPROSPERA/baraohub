@@ -31,7 +31,7 @@ export class N8nProxyService {
     webhookUrl: string,
     method: string = 'POST',
     headers?: Record<string, string>,
-    body?: any
+    body?: any,
   ) {
     this.logger.debug(`Proxying request to: ${webhookUrl}`);
 
@@ -65,7 +65,7 @@ export class N8nProxyService {
         this.httpService.request({
           url: webhookUrl,
           ...config,
-        })
+        }),
       );
 
       const contentType =
@@ -142,8 +142,6 @@ export class N8nProxyService {
       'application/gzip',
     ];
 
-    return binaryTypes.some((type) =>
-      contentType.toLowerCase().includes(type)
-    );
+    return binaryTypes.some((type) => contentType.toLowerCase().includes(type));
   }
 }

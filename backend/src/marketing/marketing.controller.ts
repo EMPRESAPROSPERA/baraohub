@@ -1,5 +1,10 @@
 import { Controller, Post, Body, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { StrategyAiService } from './services/strategy-ai.service';
 import { CampaignAnalysisService } from './services/campaign-analysis.service';
 import { GenerateStrategyDto } from './dto/generate-strategy.dto';

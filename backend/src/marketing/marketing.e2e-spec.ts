@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+const request = require('supertest');
 import { AppModule } from '../app.module';
 
 describe('Marketing API E2E Tests', () => {
@@ -17,7 +17,8 @@ describe('Marketing API E2E Tests', () => {
     await app.init();
 
     // Mock JWT token for testing (normally would come from auth)
-    validToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0LXVzZXIiLCJjb21wYW55X2lkIjoidGVzdC1jb21wYW55IiwiaWF0IjoxNjcxMDAwMDAwfQ.test';
+    validToken =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0LXVzZXIiLCJjb21wYW55X2lkIjoidGVzdC1jb21wYW55IiwiaWF0IjoxNjcxMDAwMDAwfQ.test';
   });
 
   afterAll(async () => {

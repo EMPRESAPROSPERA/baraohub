@@ -44,20 +44,20 @@ export class EvolutionProxyService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly httpService: HttpService
+    private readonly httpService: HttpService,
   ) {
     this.evolutionApiUrl = this.configService.get<string>(
       'EVOLUTION_API_URL',
-      'https://api.chatprospero.com.br'
+      'https://api.chatprospero.com.br',
     );
     this.evolutionApiKey = this.configService.get<string>(
       'EVOLUTION_API_KEY',
-      ''
+      '',
     );
 
     if (!this.evolutionApiKey) {
       this.logger.warn(
-        'EVOLUTION_API_KEY not configured - Evolution API calls will fail'
+        'EVOLUTION_API_KEY not configured - Evolution API calls will fail',
       );
     }
   }
@@ -75,14 +75,14 @@ export class EvolutionProxyService {
     action: string,
     instance: string,
     method: string = 'GET',
-    payload?: any
+    payload?: any,
   ) {
     this.logger.debug(`Evolution action: ${action} instance=${instance}`);
 
     // Validate credentials
     if (!this.evolutionApiKey) {
       throw new InternalServerErrorException(
-        'Evolution API key not configured'
+        'Evolution API key not configured',
       );
     }
 
@@ -91,8 +91,8 @@ export class EvolutionProxyService {
     if (!getEndpoint) {
       throw new BadRequestException(
         `Unsupported action: ${action}. Supported actions: ${Object.keys(
-          this.actionMap
-        ).join(', ')}`
+          this.actionMap,
+        ).join(', ')}`,
       );
     }
 
@@ -115,7 +115,7 @@ export class EvolutionProxyService {
 
     if (!this.evolutionApiKey) {
       throw new InternalServerErrorException(
-        'Evolution API key not configured'
+        'Evolution API key not configured',
       );
     }
 
@@ -151,7 +151,7 @@ export class EvolutionProxyService {
         this.httpService.request({
           url,
           ...config,
-        })
+        }),
       );
 
       const contentType =

@@ -1,0 +1,72 @@
+﻿node.exe : (node:24760) [DEP0040] 
+DeprecationWarning: The `punycode` module 
+is deprecated. Please use a userland 
+alternative instead.
+No C:\Program Files\nodejs\npx.ps1:29 
+caractere:3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: 
+    ((node:24760) [D...native instead.:Str  
+  ing) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommand 
+   Error
+ 
+(Use `node --trace-deprecation ...` to show 
+where the warning was created)
+FAIL test/sales.e2e-spec.ts (5.663 s)
+  Sales/Proposals Integration (e2e)
+    Authentication
+      ÔêÜ should reject request without JWT 
+(61 ms)
+    Proposal CRUD & Multi-tenancy
+      ÔêÜ should create a proposal for 
+Bar├úo M├│veis (233 ms)
+      ÔêÜ should list proposals for Bar├úo 
+M├│veis (72 ms)
+      ÔêÜ should NOT list Bar├úo M├│veis 
+proposals for Bar├úo Madeiras (RLS) (41 ms)
+      ÔêÜ should NOT allow Bar├úo Madeiras 
+to retrieve Bar├úo M├│veis proposal (31 ms)
+      ├ù should update proposal status for 
+Bar├úo M├│veis (194 ms)
+      ÔêÜ should NOT allow Bar├úo Madeiras 
+to update Bar├úo M├│veis proposal (59 ms)
+      ÔêÜ should delete (archive) proposal 
+for Bar├úo M├│veis (52 ms)
+
+  ÔùÅ Sales/Proposals Integration (e2e) ÔÇ║ 
+Proposal CRUD & Multi-tenancy ÔÇ║ should 
+update proposal status for Bar├úo M├│veis
+
+    expect(received).toBe(expected) // 
+Object.is equality
+
+    Expected: "sent"
+    Received: "draft"
+
+    [0m [90m 139 |[39m         
+[33m.[39mexpect([35m200[39m)[33m;[39m
+     [90m 140 |[39m
+    [31m[1m>[22m[39m[90m 141 |[39m    
+   expect(response[33m.[39mbody[33m.[39m
+status)[33m.[39mtoBe([32m'sent'[39m)[33
+m;[39m
+     [90m     |[39m                       
+             [31m[1m^[22m[39m
+     [90m 142 |[39m     })[33m;[39m
+     [90m 143 |[39m
+     [90m 144 |[39m     it([32m'should 
+NOT allow Bar├úo Madeiras to update Bar├úo 
+M├│veis proposal'[39m[33m,[39m 
+[36masync[39m () [33m=>[39m {[0m
+
+      at Object.<anonymous> 
+(sales.e2e-spec.ts:141:36)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 7 passed, 8 total
+Snapshots:   0 total
+Time:        6.292 s
+Ran all test suites matching 
+test/sales.e2e-spec.ts.

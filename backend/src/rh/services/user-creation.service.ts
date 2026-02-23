@@ -37,4 +37,12 @@ export class UserCreationService {
       lastName,
     );
   }
+
+  /**
+   * Remove usuário do Supabase Auth (para rollback)
+   * @param userId ID do usuário a ser removido
+   */
+  async deleteAuthUser(userId: string): Promise<void> {
+    return this.authUserCreationService.deleteAuthUser(userId);
+  }
 }

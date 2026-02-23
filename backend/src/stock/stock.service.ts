@@ -4,6 +4,7 @@ import {
   UnauthorizedException,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -149,9 +150,8 @@ export class StockService {
       throw new UnauthorizedException('Company ID is required');
     }
 
-    return this.prisma.comprimentos.findMany({
+    return this.prisma.stock_balances.findMany({
       where: targetCompanyId ? { hub_company_id: targetCompanyId } : {},
-      orderBy: { length: 'asc' },
     });
   }
 
@@ -169,12 +169,11 @@ export class StockService {
       throw new UnauthorizedException('Company ID is required');
     }
 
-    return this.prisma.comprimentos.findMany({
+    return this.prisma.stock_balances.findMany({
       where: {
         product_id: productId,
         ...(targetCompanyId ? { hub_company_id: targetCompanyId } : {}),
       },
-      orderBy: { length: 'asc' },
     });
   }
 
@@ -302,9 +301,9 @@ export class StockService {
     // 1. Validar regras de negócio
     await this.catalogValidation.validateCatalogItem({
       hubCompanyId,
-      categoryId: dto.categoryId,
-      baseMaterialId: dto.baseMaterialId ?? null,
-      commercialUomCode: dto.commercialUomCode ?? null,
+      categoryId: dto.category_id,
+      baseMaterialId: dto.base_material_id ?? null,
+      commercialUomCode: dto.commercial_uom_code ?? null,
       composition: dto.composition ?? [],
     });
 
@@ -316,13 +315,13 @@ export class StockService {
           name: dto.name,
           description: dto.description,
           sku: dto.sku,
-          base_material_id: dto.baseMaterialId,
+          base_material_id: dto.base_material_id,
           // Usar código da unidade padronizado (String)
-          commercial_unit: dto.commercialUomCode,
-          uom_code: dto.commercialUomCode,
+          commercial_unit: dto.commercial_uom_code,
+          uom_code: dto.commercial_uom_code,
 
           item_categories: {
-            create: { category_id: dto.categoryId },
+            create: { category_id: dto.category_id },
           },
           // Composição opcional
           item_materials:
@@ -362,13 +361,13 @@ export class StockService {
     if (!current) throw new NotFoundException('Item não encontrado.');
 
     const currentCategoryId = current.item_categories?.[0]?.category_id;
-    const newUomCode = dto.commercialUomCode ?? current.uom_code;
+    const newUomCode = dto.commercial_uom_code ?? current.uom_code;
 
     // 2. Validar
     await this.catalogValidation.validateCatalogItem({
       hubCompanyId,
-      categoryId: dto.categoryId ?? currentCategoryId,
-      baseMaterialId: dto.baseMaterialId ?? current.base_material_id,
+      categoryId: dto.category_id ?? currentCategoryId,
+      baseMaterialId: dto.base_material_id ?? current.base_material_id,
       commercialUomCode: newUomCode,
       composition: dto.composition ?? undefined,
     });
@@ -382,7 +381,7 @@ export class StockService {
           name: dto.name,
           description: dto.description,
           sku: dto.sku,
-          base_material_id: dto.baseMaterialId,
+          base_material_id: dto.base_material_id,
           uom_code: newUomCode,
           commercial_unit: newUomCode,
           updated_at: new Date(),
@@ -396,14 +395,14 @@ export class StockService {
       // Step B: Update Relations
       // É seguro usar ID aqui pois já validamos a ownership com updateMany acima dentro da mesma transaction
 
-      if (dto.categoryId) {
+      if (dto.category_id) {
         // Remover categorias existentes
         await tx.catalog_item_categories.deleteMany({
           where: { catalog_item_id: id },
         });
         // Adicionar nova
         await tx.catalog_item_categories.create({
-          data: { catalog_item_id: id, category_id: dto.categoryId },
+          data: { catalog_item_id: id, category_id: dto.category_id },
         });
       }
 
@@ -454,5 +453,39 @@ export class StockService {
       this.logger.error('Erro ao buscar DOF Breakdown via RPC:', error);
       throw error;
     }
+  }
+
+  /**
+   * Deleta uma unidade de medida (Soft Delete com validação de FK)
+   */
+  async deleteUnit(code: string, user: any) {
+    if (user?.role !== 'service_role' && !user?.user_metadata?.company_id) {
+      throw new UnauthorizedException('Acesso negado.');
+    }
+
+    // 1. Verificar referências ativas (FK safety)
+    // De acordo com a Story 8.27, precisamos checar catalog_items, conversions, etc.
+    const [inCatalog, inConversionsFrom, inConversionsTo] = await Promise.all([
+      this.prisma.catalog_items.count({
+        where: { uom_code: code },
+      }),
+      this.prisma.unit_conversions.count({
+        where: { from_unit: code },
+      }),
+      this.prisma.unit_conversions.count({
+        where: { to_unit: code },
+      }),
+    ]);
+
+    if (inCatalog > 0 || inConversionsFrom > 0 || inConversionsTo > 0) {
+      throw new ConflictException(
+        `A unidade '${code}' está em uso e não pode ser excluída.`,
+      );
+    }
+
+    // 2. Hard Delete
+    return this.prisma.units.delete({
+      where: { code },
+    });
   }
 }

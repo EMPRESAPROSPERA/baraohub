@@ -11,13 +11,22 @@ import { EvolutionService } from './evolution.service';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateInstanceDto } from './dto/create-instance.dto';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { EvolutionMessagingService } from './services/evolution-messaging.service';
+import { BulkSendService } from './services/bulk-send.service';
+import { SendMessageDto } from './dto/send-message.dto';
+import { BulkSendMessageDto } from './dto/bulk-send-message.dto';
+import { UserPayload } from '../common/decorators/user-payload.decorator';
 
 @ApiTags('Evolution')
 @ApiBearerAuth()
 @Controller('evolution')
 @UseGuards(AuthGuard('jwt'))
 export class EvolutionController {
-  constructor(private readonly evolutionService: EvolutionService) {}
+  constructor(
+    private readonly evolutionService: EvolutionService,
+    private readonly evolutionMessagingService: EvolutionMessagingService,
+    private readonly bulkSendService: BulkSendService,
+  ) {}
 
   @ApiOperation({ summary: 'List all Evolution instances' })
   @Get('instances')
@@ -44,5 +53,26 @@ export class EvolutionController {
   @Delete('instance/:instance')
   async deleteInstance(@Param('instance') instance: string) {
     return this.evolutionService.deleteInstance(instance);
+  }
+
+  @ApiOperation({ summary: 'Send a text message' })
+  @Post('send-message')
+  async sendMessage(@Body() sendMessageDto: SendMessageDto) {
+    return this.evolutionMessagingService.sendTextMessage(sendMessageDto);
+  }
+
+  @ApiOperation({ summary: 'Send bulk messages to leads' })
+  @Post('bulk-send')
+  async bulkSend(
+    @Body() bulkSendMessageDto: BulkSendMessageDto,
+    @UserPayload() user: any,
+  ) {
+    const hubCompanyId = user?.user_metadata?.company_id || '';
+    const userId = user?.sub || '';
+    return this.bulkSendService.processBulk(
+      bulkSendMessageDto,
+      hubCompanyId,
+      userId,
+    );
   }
 }

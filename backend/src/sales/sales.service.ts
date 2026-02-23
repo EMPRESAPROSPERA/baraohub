@@ -1,4 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import {
   CreateProposalDto,
   CreateProposalItemDto,
@@ -6,6 +11,7 @@ import {
 import { UpdateProposalDto } from './dto/update-proposal.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { QuoteStatus } from './enums/quote-status.enum';
 
 @Injectable()
 export class SalesService {
@@ -156,7 +162,7 @@ export class SalesService {
       const counts: any[] = await this.prisma.$queryRaw`
             SELECT COUNT(*)::int as count
             FROM public.vw_mod_crm_proposals
-            WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+            WHERE hub_company_id = ${targetCompanyId}::uuid
             AND (${type}::text IS NULL OR quote_type = ${type}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
         `;
@@ -166,7 +172,7 @@ export class SalesService {
       const items: any[] = await this.prisma.$queryRaw`
             SELECT *
             FROM public.vw_mod_crm_proposals
-            WHERE (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+            WHERE hub_company_id = ${targetCompanyId}::uuid
             AND (${type}::text IS NULL OR quote_type = ${type}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
             ORDER BY created_at DESC
@@ -212,23 +218,29 @@ export class SalesService {
     }
   }
 
-  async findOne(id: string, user: any, companyId?: string) {
+  async findOne(
+    id: string,
+    user: any,
+    companyId?: string,
+    tx?: Prisma.TransactionClient,
+  ) {
+    const client = tx || this.prisma;
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     // RLS: filtrado por hub_company_id do JWT
-    const proposals: any[] = await this.prisma.$queryRaw`
+    const proposals: any[] = await client.$queryRaw`
       SELECT * FROM public.vw_mod_crm_proposals
       WHERE id = ${id}::uuid
-      AND (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+      AND hub_company_id = ${targetCompanyId}::uuid
     `;
 
     if (proposals.length === 0) {
-      throw new Error('Orçamento não encontrado');
+      throw new NotFoundException('Orçamento não encontrado');
     }
 
     const proposal = proposals[0];
 
-    const items: any[] = await this.prisma.$queryRaw`
+    const items: any[] = await client.$queryRaw`
       SELECT * FROM public.vw_mod_crm_quote_items
       WHERE quote_id = ${id}::uuid
     `;
@@ -250,28 +262,77 @@ export class SalesService {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     return this.prisma.$transaction(async (tx) => {
-      // 1. Update Proposal
-      // RLS: filtrado por hub_company_id do JWT
-      await tx.$executeRaw`
-        UPDATE public.vw_mod_crm_proposals
-        SET
-          customer_id = ${dto.customer_id}::uuid,
-          status = ${dto.status},
-          notes = ${dto.notes},
-          total = ${dto.total || 0},
-          gross_amount = ${dto.gross_amount || dto.total || 0},
-          discount_amount = ${dto.discount_amount || 0},
-          payment_terms = ${dto.payment_terms},
-          payment_method_id = ${dto.payment_method_id}::uuid,
-          customer_name = ${dto.customer_name},
-          customer_phone = ${dto.customer_phone},
-          customer_email = ${dto.customer_email},
-          valid_until = ${dto.valid_until ? new Date(dto.valid_until) : null},
-          delivery_forecast = ${dto.delivery_forecast ? new Date(dto.delivery_forecast) : null},
-          salesperson_id = ${dto.salesperson_id}::uuid
-        WHERE id = ${id}::uuid
-        AND (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
-      `;
+      // 1. Update Proposal (only fields provided)
+      const updateFields: string[] = [];
+
+      if (dto.customer_id !== undefined) {
+        updateFields.push(`customer_id = '${dto.customer_id}'::uuid`);
+      }
+      if (dto.status !== undefined) {
+        updateFields.push(`status = '${dto.status}'`);
+      }
+      if (dto.notes !== undefined) {
+        updateFields.push(`notes = ${dto.notes ? `'${dto.notes}'` : 'NULL'}`);
+      }
+      if (dto.total !== undefined) {
+        updateFields.push(`total = ${dto.total}`);
+      }
+      if (dto.gross_amount !== undefined) {
+        updateFields.push(`gross_amount = ${dto.gross_amount}`);
+      }
+      if (dto.discount_amount !== undefined) {
+        updateFields.push(`discount_amount = ${dto.discount_amount}`);
+      }
+      if (dto.payment_terms !== undefined) {
+        updateFields.push(
+          `payment_terms = ${dto.payment_terms ? `'${dto.payment_terms}'` : 'NULL'}`,
+        );
+      }
+      if (dto.payment_method_id !== undefined) {
+        updateFields.push(
+          `payment_method_id = ${dto.payment_method_id ? `'${dto.payment_method_id}'::uuid` : 'NULL'}`,
+        );
+      }
+      if (dto.customer_name !== undefined) {
+        updateFields.push(
+          `customer_name = ${dto.customer_name ? `'${dto.customer_name}'` : 'NULL'}`,
+        );
+      }
+      if (dto.customer_phone !== undefined) {
+        updateFields.push(
+          `customer_phone = ${dto.customer_phone ? `'${dto.customer_phone}'` : 'NULL'}`,
+        );
+      }
+      if (dto.customer_email !== undefined) {
+        updateFields.push(
+          `customer_email = ${dto.customer_email ? `'${dto.customer_email}'` : 'NULL'}`,
+        );
+      }
+      if (dto.valid_until !== undefined) {
+        updateFields.push(
+          `valid_until = ${dto.valid_until ? `'${new Date(dto.valid_until).toISOString()}'::timestamptz` : 'NULL'}`,
+        );
+      }
+      if (dto.delivery_forecast !== undefined) {
+        updateFields.push(
+          `delivery_forecast = ${dto.delivery_forecast ? `'${new Date(dto.delivery_forecast).toISOString()}'::timestamptz` : 'NULL'}`,
+        );
+      }
+      if (dto.salesperson_id !== undefined) {
+        updateFields.push(
+          `salesperson_id = ${dto.salesperson_id ? `'${dto.salesperson_id}'::uuid` : 'NULL'}`,
+        );
+      }
+
+      if (updateFields.length > 0) {
+        const query = `
+          UPDATE public.vw_mod_crm_proposals
+          SET ${updateFields.join(', ')}
+          WHERE id = '${id}'::uuid
+          AND hub_company_id = '${targetCompanyId}'::uuid
+        `;
+        await tx.$executeRawUnsafe(query);
+      }
 
       // 2. Sync Items (Delete and Insert)
       if (dto.items) {
@@ -320,18 +381,35 @@ export class SalesService {
         }
       }
 
-      return this.findOne(id, user, targetCompanyId);
+      return this.findOne(id, user, targetCompanyId, tx);
     });
   }
 
   async remove(id: string, user: any, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
-    // RLS: filtrado por hub_company_id do JWT
+    // 1. Check status before delete
+    const proposal = await this.prisma.$queryRaw`
+      SELECT status FROM public.vw_mod_crm_proposals 
+      WHERE id = ${id}::uuid AND hub_company_id = ${targetCompanyId}::uuid
+    `;
+
+    if (!proposal || (proposal as any[]).length === 0) {
+      throw new NotFoundException('Orçamento não encontrado');
+    }
+
+    const status = (proposal as any[])[0].status;
+    if (status === QuoteStatus.ACCEPTED || status === 'IN_PAYMENT') {
+      throw new ConflictException(
+        `Não é possível excluir um orçamento com status ${status}`,
+      );
+    }
+
+    // 2. Perform delete
     const result = await this.prisma.$executeRaw`
       DELETE FROM public.vw_mod_crm_proposals
       WHERE id = ${id}::uuid
-      AND (${targetCompanyId}::uuid IS NULL OR hub_company_id = ${targetCompanyId}::uuid)
+      AND hub_company_id = ${targetCompanyId}::uuid
     `;
 
     return { success: result > 0 };

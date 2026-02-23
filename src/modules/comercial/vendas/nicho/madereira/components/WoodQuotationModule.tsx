@@ -63,6 +63,7 @@ import { QuotationViewDialog } from "./QuotationViewDialog";
 import { ModuleDataTable, ModuleTableColumn } from "@/core/ui/Layout/module-ui/ModuleDataTable";
 import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
 import { ModuleRowActions } from "@/core/ui/Layout/module-ui/ModuleRowActions";
+import { useSales } from "@/modules/comercial/vendas/nicho/madereira/hooks/useSales";
 import { DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
 
 // Helper to chunk items for pagination
@@ -130,6 +131,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
+  let companyCnpj = companyData?.cnpj || '';
 
   const { templates, isLoading: templatesLoading } = usePDFTemplates();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("default");
@@ -151,7 +153,30 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
   const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
   const [isBulkActionLoading, setIsBulkActionLoading] = useState(false);
+
+  const { useDeleteSale } = useSales(userCompany || null);
+  const deleteMutation = useDeleteSale();
+
+  const handleDeleteQuote = async (quoteId: string) => {
+    try {
+      await deleteMutation.mutateAsync(quoteId);
+      toast({
+        title: "Orçamento excluído",
+        description: "O orçamento foi removido com sucesso.",
+      });
+      refetchQuotes();
+      queryClient.invalidateQueries({ queryKey: ["quotes"] });
+    } catch (error: any) {
+      console.error("Erro ao excluir orçamento:", error);
+      toast({
+        title: "Erro ao excluir",
+        description: error.response?.data?.message || error.message || "Não foi possível excluir o orçamento.",
+        variant: "destructive" as const
+      });
+    }
+  };
 
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -213,10 +238,8 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           </div>
         );
       }
-      case "actions":
-        return (
-          <ModuleRowActions
-            actions={[
+      case "actions": {
+        const rowActions = [
               {
                 label: "Visualizar Dados",
                 icon: Eye,
@@ -293,8 +316,8 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
               {
                 label: "Excluir",
                 icon: Trash2,
-                onClick: () => window.confirm("Deseja excluir este orçamento?") && deleteQuoteMutation.mutate(quote.id),
-                variant: "destructive"
+                onClick: () => window.confirm("Deseja excluir este orçamento?") && handleDeleteQuote(quote.id),
+                variant: "destructive" as const
               },
               {
                 label: "HARD DELETE",
@@ -306,9 +329,14 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                 },
                 className: "text-red-700 font-bold"
               }
-            ]}
+            ];
+
+        return (
+          <ModuleRowActions
+            actions={rowActions.filter(a => a.show !== false).map(({ show, ...rest }) => rest)}
           />
         );
+      }
       default:
         return null;
     }
@@ -340,7 +368,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({
         title: "Erro ao atualizar",
         description: "Não foi possível atualizar os orçamentos selecionados.",
-        variant: "destructive"
+        variant: "destructive" as const
       });
     } finally {
       setIsBulkActionLoading(false);
@@ -377,7 +405,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({
         title: "Erro ao excluir",
         description: "Não foi possível excluir os orçamentos selecionados.",
-        variant: "destructive"
+        variant: "destructive" as const
       });
     } finally {
       setIsBulkActionLoading(false);
@@ -677,7 +705,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     toast({ 
       title: "Recurso em transição", 
       description: "A criação de orçamentos agora é feita via SalesQuotationDialog.",
-      variant: "destructive"
+      variant: "destructive" as const
     });
   };
 
@@ -696,7 +724,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({
         title: "Erro",
         description: "Nenhum orçamento selecionado para aprovação.",
-        variant: "destructive"
+        variant: "destructive" as const
       });
       return;
     }
@@ -714,7 +742,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({
         title: "Erro ao aprovar orçamento",
         description: error.message || error.details || "Erro desconhecido",
-        variant: "destructive"
+        variant: "destructive" as const
       });
     }
   };
@@ -753,7 +781,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({
         title: "Erro ao aprovar orçamento",
         description: error.message || error.details || "Erro desconhecido",
-        variant: "destructive"
+        variant: "destructive" as const
       });
     }
   };
@@ -765,7 +793,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({
         title: "Erro",
         description: "Orçamento não encontrado.",
-        variant: "destructive"
+        variant: "destructive" as const
       });
       return;
     }
@@ -1162,7 +1190,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
             toast({
               title: "Erro ao criar ordem de produção",
               description: prodError.message,
-              variant: "destructive"
+              variant: "destructive" as const
             });
             throw new Error(`Falha ao criar ordem de produção: ${prodError.message}`);
           }
@@ -1561,7 +1589,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({ 
         title: "LIMPEZA COMPLETA", 
         description: `${count} orçamentos e dependências removidos.`,
-        variant: "destructive"
+        variant: "destructive" as const
       });
     },
   });
@@ -1609,7 +1637,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       toast({
         title: "Erro ao criar produção",
         description: error.message,
-        variant: "destructive"
+        variant: "destructive" as const
       });
     }
   });
@@ -2193,7 +2221,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                   toast({
                     title: "Erro ao carregar preview",
                     description: "Não foi possível exibir o PDF. Tente fechar e abrir novamente.",
-                    variant: "destructive"
+                    variant: "destructive" as const
                   });
                 }}
               />
@@ -2303,7 +2331,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                   toast({
                     title: "Erro ao carregar preview",
                     description: "Não foi possível exibir o PDF. Tente fechar e abrir novamente.",
-                    variant: "destructive"
+                    variant: "destructive" as const
                   });
                 }}
               />

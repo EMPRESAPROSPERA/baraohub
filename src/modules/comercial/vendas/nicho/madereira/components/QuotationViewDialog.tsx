@@ -17,12 +17,21 @@ import {
   TableRow,
 } from "@/core/ui/library/table";
 import { 
-  FileText, Send, ExternalLink, X, Printer, Download, User, Package, Info, 
-  Phone, Wallet, Calendar, Mail, MapPin, Hash, ChevronDown, ChevronRight, Box, Edit2
+  Phone, Wallet, Calendar, Mail, MapPin, Hash, ChevronDown, ChevronRight, Box, Edit2, Trash2
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/core/ui/library/alert-dialog";
 import { generateQuotationPDF } from "./QuotationPDFGenerator";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { cn } from "@/core/ui/utils";
@@ -59,15 +68,19 @@ interface QuotationViewDialogProps {
     pdf_url?: string;
   } | null;
   onEdit?: () => void;
+  onDelete?: (id: string) => void;
+  isDeleting?: boolean;
 }
 
 export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   open,
   onOpenChange,
   generatePDF,
-  quotation,
   onEdit,
+  onDelete,
+  isDeleting = false,
 }) => {
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("geral");
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
@@ -186,6 +199,19 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                             title="Editar Orçamento"
                         >
                             <Edit2 className="h-4 w-4" />
+                        </Button>
+                    )}
+
+                    {onDelete && (
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => setShowDeleteConfirm(true)}
+                            disabled={isDeleting || quotation.status === 'approved' || quotation.status === 'won' || quotation.status === 'ACCEPTED' || quotation.status === 'IN_PAYMENT'}
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                            title="Excluir Orçamento"
+                        >
+                            <Trash2 className="h-4 w-4" />
                         </Button>
                     )}
                     <Button 
@@ -538,6 +564,31 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
           <div className="shrink-0 h-1 bg-gradient-to-t from-background/40 to-transparent pointer-events-none" />
         </Tabs>
       </DialogContent>
+
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. Isso excluirá permanentemente o orçamento
+              "{quotation.number}" e removerá todos os itens e registros vinculados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                onDelete?.(quotation.id);
+                setShowDeleteConfirm(false);
+                onOpenChange(false);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 transition-all shadow-md hover:shadow-destructive/20"
+            >
+              Confirmar Exclusão
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 };

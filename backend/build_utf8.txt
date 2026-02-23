@@ -1,0 +1,122 @@
+
+> backend@0.0.1 build
+> nest build
+
+[96msrc/finance/finance.service.ts[0m:[93m130[0m:[93m9[0m - [91merror[0m[90m TS2322: [0mType '{ hub_company_id: any; type: string; amount: number; description: string; status: string; }' is not assignable to type '(Without<FinancialTransactionCreateInput, FinancialTransactionUncheckedCreateInput> & FinancialTransactionUncheckedCreateInput) | (Without<...> & FinancialTransactionCreateInput)'.
+  Type '{ hub_company_id: any; type: string; amount: number; description: string; status: string; }' is not assignable to type 'Without<FinancialTransactionUncheckedCreateInput, FinancialTransactionCreateInput> & FinancialTransactionCreateInput'.
+    Property 'id' is missing in type '{ hub_company_id: any; type: string; amount: number; description: string; status: string; }' but required in type 'FinancialTransactionCreateInput'.
+
+[7m130[0m         data: {
+[7m   [0m [91m        ~~~~[0m
+
+  [96mnode_modules/.prisma/client/index.d.ts[0m:[93m353394[0m:[93m5[0m
+    [7m353394[0m     id: string
+    [7m      [0m [96m    ~~[0m
+    'id' is declared here.
+  [96mnode_modules/.prisma/client/index.d.ts[0m:[93m295968[0m:[93m5[0m
+    [7m295968[0m     data: XOR<FinancialTransactionCreateInput, FinancialTransactionUncheckedCreateInput>
+    [7m      [0m [96m    ~~~~[0m
+    The expected type comes from property 'data' which is declared here on type '{ select?: FinancialTransactionSelect<DefaultArgs> | null | undefined; data: (Without<FinancialTransactionCreateInput, FinancialTransactionUncheckedCreateInput> & FinancialTransactionUncheckedCreateInput) | (Without<...> & FinancialTransactionCreateInput); }'
+[96msrc/stock/stock.controller.ts[0m:[93m97[0m:[93m48[0m - [91merror[0m[90m TS2339: [0mProperty 'user_metadata' does not exist on type '{}'.
+
+[7m97[0m     const targetCompanyId = companyId || user?.user_metadata?.company_id;
+[7m  [0m [91m                                               ~~~~~~~~~~~~~[0m
+[96msrc/stock/stock.service.ts[0m:[93m305[0m:[93m23[0m - [91merror[0m[90m TS2551: [0mProperty 'categoryId' does not exist on type 'CreateCatalogItemDto'. Did you mean 'category_id'?
+
+[7m305[0m       categoryId: dto.categoryId,
+[7m   [0m [91m                      ~~~~~~~~~~[0m
+
+  [96msrc/stock/dto/create-catalog-item.dto.ts[0m:[93m66[0m:[93m3[0m
+    [7m66[0m   category_id: string;
+    [7m  [0m [96m  ~~~~~~~~~~~[0m
+    'category_id' is declared here.
+[96msrc/stock/stock.service.ts[0m:[93m306[0m:[93m27[0m - [91merror[0m[90m TS2551: [0mProperty 'baseMaterialId' does not exist on type 'CreateCatalogItemDto'. Did you mean 'base_material_id'?
+
+[7m306[0m       baseMaterialId: dto.baseMaterialId ?? null,
+[7m   [0m [91m                          ~~~~~~~~~~~~~~[0m
+
+  [96msrc/stock/dto/create-catalog-item.dto.ts[0m:[93m153[0m:[93m3[0m
+    [7m153[0m   base_material_id?: string;
+    [7m   [0m [96m  ~~~~~~~~~~~~~~~~[0m
+    'base_material_id' is declared here.
+[96msrc/stock/stock.service.ts[0m:[93m307[0m:[93m30[0m - [91merror[0m[90m TS2551: [0mProperty 'commercialUomCode' does not exist on type 'CreateCatalogItemDto'. Did you mean 'commercial_uom_code'?
+
+[7m307[0m       commercialUomCode: dto.commercialUomCode ?? null,
+[7m   [0m [91m                             ~~~~~~~~~~~~~~~~~[0m
+
+  [96msrc/stock/dto/create-catalog-item.dto.ts[0m:[93m162[0m:[93m3[0m
+    [7m162[0m   commercial_uom_code?: string;
+    [7m   [0m [96m  ~~~~~~~~~~~~~~~~~~~[0m
+    'commercial_uom_code' is declared here.
+[96msrc/stock/stock.service.ts[0m:[93m319[0m:[93m33[0m - [91merror[0m[90m TS2551: [0mProperty 'baseMaterialId' does not exist on type 'CreateCatalogItemDto'. Did you mean 'base_material_id'?
+
+[7m319[0m           base_material_id: dto.baseMaterialId,
+[7m   [0m [91m                                ~~~~~~~~~~~~~~[0m
+
+  [96msrc/stock/dto/create-catalog-item.dto.ts[0m:[93m153[0m:[93m3[0m
+    [7m153[0m   base_material_id?: string;
+    [7m   [0m [96m  ~~~~~~~~~~~~~~~~[0m
+    'base_material_id' is declared here.
+[96msrc/stock/stock.service.ts[0m:[93m321[0m:[93m32[0m - [91merror[0m[90m TS2551: [0mProperty 'commercialUomCode' does not exist on type 'CreateCatalogItemDto'. Did you mean 'commercial_uom_code'?
+
+[7m321[0m           commercial_unit: dto.commercialUomCode,
+[7m   [0m [91m                               ~~~~~~~~~~~~~~~~~[0m
+
+  [96msrc/stock/dto/create-catalog-item.dto.ts[0m:[93m162[0m:[93m3[0m
+    [7m162[0m   commercial_uom_code?: string;
+    [7m   [0m [96m  ~~~~~~~~~~~~~~~~~~~[0m
+    'commercial_uom_code' is declared here.
+[96msrc/stock/stock.service.ts[0m:[93m322[0m:[93m25[0m - [91merror[0m[90m TS2551: [0mProperty 'commercialUomCode' does not exist on type 'CreateCatalogItemDto'. Did you mean 'commercial_uom_code'?
+
+[7m322[0m           uom_code: dto.commercialUomCode,
+[7m   [0m [91m                        ~~~~~~~~~~~~~~~~~[0m
+
+  [96msrc/stock/dto/create-catalog-item.dto.ts[0m:[93m162[0m:[93m3[0m
+    [7m162[0m   commercial_uom_code?: string;
+    [7m   [0m [96m  ~~~~~~~~~~~~~~~~~~~[0m
+    'commercial_uom_code' is declared here.
+[96msrc/stock/stock.service.ts[0m:[93m325[0m:[93m40[0m - [91merror[0m[90m TS2551: [0mProperty 'categoryId' does not exist on type 'CreateCatalogItemDto'. Did you mean 'category_id'?
+
+[7m325[0m             create: { category_id: dto.categoryId },
+[7m   [0m [91m                                       ~~~~~~~~~~[0m
+
+  [96msrc/stock/dto/create-catalog-item.dto.ts[0m:[93m66[0m:[93m3[0m
+    [7m66[0m   category_id: string;
+    [7m  [0m [96m  ~~~~~~~~~~~[0m
+    'category_id' is declared here.
+[96msrc/stock/stock.service.ts[0m:[93m365[0m:[93m28[0m - [91merror[0m[90m TS2551: [0mProperty 'commercialUomCode' does not exist on type 'UpdateCatalogItemDto'. Did you mean 'commercial_uom_code'?
+
+[7m365[0m     const newUomCode = dto.commercialUomCode ?? current.uom_code;
+[7m   [0m [91m                           ~~~~~~~~~~~~~~~~~[0m
+[96msrc/stock/stock.service.ts[0m:[93m370[0m:[93m23[0m - [91merror[0m[90m TS2551: [0mProperty 'categoryId' does not exist on type 'UpdateCatalogItemDto'. Did you mean 'category_id'?
+
+[7m370[0m       categoryId: dto.categoryId ?? currentCategoryId,
+[7m   [0m [91m                      ~~~~~~~~~~[0m
+[96msrc/stock/stock.service.ts[0m:[93m371[0m:[93m27[0m - [91merror[0m[90m TS2551: [0mProperty 'baseMaterialId' does not exist on type 'UpdateCatalogItemDto'. Did you mean 'base_material_id'?
+
+[7m371[0m       baseMaterialId: dto.baseMaterialId ?? current.base_material_id,
+[7m   [0m [91m                          ~~~~~~~~~~~~~~[0m
+[96msrc/stock/stock.service.ts[0m:[93m385[0m:[93m33[0m - [91merror[0m[90m TS2551: [0mProperty 'baseMaterialId' does not exist on type 'UpdateCatalogItemDto'. Did you mean 'base_material_id'?
+
+[7m385[0m           base_material_id: dto.baseMaterialId,
+[7m   [0m [91m                                ~~~~~~~~~~~~~~[0m
+[96msrc/stock/stock.service.ts[0m:[93m399[0m:[93m15[0m - [91merror[0m[90m TS2551: [0mProperty 'categoryId' does not exist on type 'UpdateCatalogItemDto'. Did you mean 'category_id'?
+
+[7m399[0m       if (dto.categoryId) {
+[7m   [0m [91m              ~~~~~~~~~~[0m
+[96msrc/stock/stock.service.ts[0m:[93m406[0m:[93m57[0m - [91merror[0m[90m TS2551: [0mProperty 'categoryId' does not exist on type 'UpdateCatalogItemDto'. Did you mean 'category_id'?
+
+[7m406[0m           data: { catalog_item_id: id, category_id: dto.categoryId },
+[7m   [0m [91m                                                        ~~~~~~~~~~[0m
+[96msrc/stock/validation/catalog-validation.service.ts[0m:[93m435[0m:[93m35[0m - [91merror[0m[90m TS2769: [0mNo overload matches this call.
+  Overload 1 of 2, '(o: {}): string[]', gave the following error.
+    Argument of type 'unknown' is not assignable to parameter of type '{}'.
+  Overload 2 of 2, '(o: object): string[]', gave the following error.
+    Argument of type 'unknown' is not assignable to parameter of type 'object'.
+
+[7m435[0m     for (const key of Object.keys(item)) {
+[7m   [0m [91m                                  ~~~~[0m
+
+
+Found 16 error(s).
+

@@ -33,29 +33,44 @@ export class FinanceController {
     if (startDate) {
       const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       if (!dateRegex.test(startDate)) {
-        throw new BadRequestException('Invalid start_date format. Use YYYY-MM-DD');
+        throw new BadRequestException(
+          'Invalid start_date format. Use YYYY-MM-DD',
+        );
       }
     }
 
     if (endDate) {
       const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       if (!dateRegex.test(endDate)) {
-        throw new BadRequestException('Invalid end_date format. Use YYYY-MM-DD');
+        throw new BadRequestException(
+          'Invalid end_date format. Use YYYY-MM-DD',
+        );
       }
     }
 
-    // Validate type if provided
-    const validTypes = ['income', 'expense', 'transfer'];
-    if (type && !validTypes.includes(type)) {
-      throw new BadRequestException(
-        `Invalid type. Must be one of: ${validTypes.join(', ')}`,
-      );
+    // Validate type if provided and map to DB values
+    const typeMap: Record<string, string> = {
+      income: 'receita',
+      receita: 'receita',
+      expense: 'despesa',
+      despesa: 'despesa',
+      transfer: 'transfer',
+    };
+
+    let dbType = type;
+    if (type) {
+      if (!typeMap[type]) {
+        throw new BadRequestException(
+          `Invalid type. Must be one of: ${Object.keys(typeMap).join(', ')}`,
+        );
+      }
+      dbType = typeMap[type];
     }
 
     return this.financeService.getTransactions(user, {
       startDate,
       endDate,
-      type,
+      type: dbType,
       limit: limit ? parseInt(limit, 10) : 50,
       offset: offset ? parseInt(offset, 10) : 0,
     });

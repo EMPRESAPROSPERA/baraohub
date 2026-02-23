@@ -1,0 +1,40 @@
+## 📖 Contexto & Problema
+
+[CONTEXTO_AQUI - 2-3 parágrafos explicando o blocker/problema]
+
+## 🎯 Scope (IN/OUT)
+
+**IN:**
+[O que entra nesta história]
+
+**OUT:**
+[O que NÃO entra]
+
+## 📋 Acceptance Criteria
+
+**AC1 - [Criteria 1]**
+- Given: [Given]
+- When: [When]
+- Then: [Then]
+
+[AC2-AC6...]
+
+## 🚨 Riscos Identificados
+
+**Risk 1: [Risk Title] (SEVERITY)**
+- **What**: [What]
+- **Impact**: [Impact]
+- **Mitigation**: [Mitigation]
+- **Owner**: [Owner]
+
+[Risk 2-4...]
+
+## ✅ Criteria of Done
+
+- [ ] AC1-AC6 satisfied
+- [ ] Tests passing
+- [ ] Code reviewed
+- [ ] Ready for next phase
+
+## Timeline
+[TIMELINE_HERE]

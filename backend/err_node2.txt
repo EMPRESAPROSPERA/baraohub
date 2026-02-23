@@ -1,0 +1,72 @@
+﻿Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+node.exe : 
+No C:\Program Files\nodejs\npx.ps1:29 
+caractere:3
++   & $NODE_EXE $NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:S 
+   tring) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandErro 
+   r
+ 
+Prisma schema warning:
+- The `onDelete` referential action of a 
+relation should not be set to `SetNull` when a 
+referenced field is required. We recommend 
+either to choose another referential action, or 
+to make the referenced fields optional. Read 
+more at https://pris.ly/d/postgres-set-null 
+
+Error: Prisma schema validation - (validate 
+wasm)
+Error code: P1012
+[1;91merror[0m: [1mError parsing attribute 
+"@relation": The given constraint name 
+`order_installments_quote_id_fkey_66eb0f` has 
+to be unique in the following namespace: on 
+model `installments` for primary key, indexes, 
+unique constraints and foreign keys. Please 
+provide a different name using the `map` 
+argument.[0m
+  [1;94m-->[0m  
+[4mprisma\schema.prisma:3739[0m
+[1;94m   | [0m
+[1;94m3738 | [0m  orcamentos          
+orcamentos_propostas? @relation(fields: 
+[mod_quote_id], references: [id], onDelete: 
+Cascade, onUpdate: NoAction, map: 
+"order_installments_mod_quote_id_fkey_bad3c3")
+[1;94m3739 | [0m  orcamentos_legacy   
+orcamentos?           @relation(fields: 
+[quote_id], references: [id], onDelete: 
+Cascade, onUpdate: NoAction, [1;91mmap: 
+"order_installments_quote_id_fkey_66eb0f"[0m)
+[1;94m   | [0m
+[1;91merror[0m: [1mError parsing attribute 
+"@relation": The given constraint name 
+`order_installments_quote_id_fkey_66eb0f` has 
+to be unique in the following namespace: on 
+model `installments` for primary key, indexes, 
+unique constraints and foreign keys. Please 
+provide a different name using the `map` 
+argument.[0m
+  [1;94m-->[0m  
+[4mprisma\schema.prisma:3740[0m
+[1;94m   | [0m
+[1;94m3739 | [0m  orcamentos_legacy   
+orcamentos?           @relation(fields: 
+[quote_id], references: [id], onDelete: 
+Cascade, onUpdate: NoAction, map: 
+"order_installments_quote_id_fkey_66eb0f")
+[1;94m3740 | [0m  quotes_legacy       
+quotes_legacy?        @relation(fields: 
+[quote_id], references: [id], onDelete: 
+Cascade, onUpdate: NoAction, [1;91mmap: 
+"order_installments_quote_id_fkey_66eb0f"[0m)
+[1;94m   | [0m
+
+Validation Error Count: 2
+[Context: validate]
+
+Prisma CLI Version : 5.22.0

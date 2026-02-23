@@ -6,9 +6,19 @@ import { HttpModule } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
 import { ChatwootModule } from '../chatwoot/chatwoot.module';
 
+import { PrismaService } from '../prisma/prisma.service';
+import { EvolutionMessagingService } from './services/evolution-messaging.service';
+import { BulkSendService } from './services/bulk-send.service';
+
 @Module({
   imports: [HttpModule, ConfigModule, ChatwootModule],
   controllers: [EvolutionController, EvolutionWebhookController],
-  providers: [EvolutionService],
+  providers: [
+    EvolutionService,
+    EvolutionMessagingService,
+    BulkSendService,
+    PrismaService,
+  ],
+  exports: [EvolutionService, EvolutionMessagingService, BulkSendService],
 })
 export class EvolutionModule {}

@@ -194,7 +194,46 @@ export class UserCreationService {
   }
 
   /**
+   * Deletes a user from Supabase Auth (used for rollbacks)
+   * @param userId The ID of the user to delete
+   */
+  async deleteAuthUser(userId: string): Promise<void> {
+    const supabaseUrl = this.configService.get<string>('SUPABASE_URL');
+    const serviceRoleKey = this.configService.get<string>(
+      'SUPABASE_SERVICE_ROLE_KEY',
+    );
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      this.logger.error('Missing Supabase configuration during rollback');
+      return;
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+
+    try {
+      this.logger.warn(`Rolling back user creation for Auth ID: ${userId}`);
+      const { error } = await supabase.auth.admin.deleteUser(userId);
+      if (error) {
+        this.logger.error(
+          `Failed to delete user ${userId} during rollback:`,
+          error,
+        );
+      } else {
+        this.logger.log(`Successfully rolled back user ${userId}`);
+      }
+    } catch (e) {
+      this.logger.error(`Exception while deleting user ${userId}:`, e);
+    }
+  }
+
+  /**
    * Sleep helper for retry delays
+
    */
   private sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));

@@ -12,9 +12,13 @@ describe('SalesController', () => {
         {
           provide: SalesService,
           useValue: {
-            createProposal: jest.fn().mockResolvedValue({ id: '1', status: 'draft' }),
+            createProposal: jest
+              .fn()
+              .mockResolvedValue({ id: '1', status: 'draft' }),
             getProposals: jest.fn().mockResolvedValue([]),
-            updateProposal: jest.fn().mockResolvedValue({ id: '1', status: 'updated' }),
+            updateProposal: jest
+              .fn()
+              .mockResolvedValue({ id: '1', status: 'updated' }),
           },
         },
       ],

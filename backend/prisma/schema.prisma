@@ -692,6 +692,7 @@ model core_companies {
   core_visual_builder_presets          core_visual_builder_presets[]
   hub_user_access                      hub_user_access[]
   pdf_templates                        pdf_templates[]
+  profiles                             profiles[]
   reference_library                    reference_library[]
   settings_legacy_archive              settings_legacy_archive[]
   contacts                             mod_attendance_contacts[]
@@ -731,6 +732,7 @@ model core_companies {
   leads_legacy                         leads_legacy[]
   mass_campaigns_legacy_20260104132648 mass_campaigns_legacy_20260104132648[]
   strategic_goals                      strategic_goals[]
+  candidates                           candidates[]
   credential_emails                    credential_emails[]
   employee_history                     employee_history[]
   employees                            employees[]
@@ -739,13 +741,13 @@ model core_companies {
   stock_balances                       stock_balances[]
   stock_materials                      stock_materials[]
   product_dimension_balances           product_dimension_balances[]
+  product_images                       product_images[]
+  product_variations                   product_variations[]
   stock_movements                      stock_movements[]
   stock_tags                           stock_tags[]
   purchase_orders                      purchase_orders[]
   suppliers                            suppliers[]
   mod_stock_field_settings             mod_stock_field_settings?
-  product_variations                   product_variations[]
-  Product                              Product[]
 
   @@unique([org_group_id, code], map: "core_hub_companies_code_unique")
   @@unique([id, org_group_id], map: "idx_core_hub_companies_id_group")
@@ -1251,9 +1253,12 @@ model profiles {
   created_at                                                                    DateTime?                     @default(now()) @db.Timestamptz(6)
   updated_at                                                                    DateTime?                     @default(now()) @db.Timestamptz(6)
   role_id                                                                       String?                       @db.Uuid
+  hub_company_id                                                                String?                       @db.Uuid
+  profile_type                                                                  String?                       @db.VarChar(50)
   users_profiles_approved_byTousers                                             users?                        @relation("profiles_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "core_profiles_approved_by_fkey")
   user_roles                                                                    user_roles?                   @relation(fields: [role_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "core_profiles_role_id_fkey")
   users_profiles_user_idTousers                                                 users                         @relation("profiles_user_idTousers", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "core_profiles_user_id_fkey")
+  core_companies                                                                core_companies?               @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   conversations                                                                 conversations[]
   seller_assignments                                                            seller_assignments[]
   deals_deals_assigned_toToprofiles                                             deals[]                       @relation("deals_assigned_toToprofiles")
@@ -1270,6 +1275,7 @@ model profiles {
   @@index([role], map: "idx_core_profiles_role")
   @@index([role_id], map: "idx_core_profiles_role_id")
   @@index([status], map: "idx_core_profiles_status")
+  @@index([hub_company_id], map: "idx_core_profiles_hub_company_id")
   @@schema("core")
 }
 
@@ -1529,7 +1535,6 @@ model units {
   dimension_schema_id                                String?                                  @db.Uuid
   name                                               String?
   comments                                           String?
-  is_deleted                                         Boolean?                                 @default(false) @db.Boolean
   unit_conversions_unit_conversions_from_unitTounits unit_conversions[]                       @relation("unit_conversions_from_unitTounits")
   unit_conversions_unit_conversions_to_unitTounits   unit_conversions[]                       @relation("unit_conversions_to_unitTounits")
   catalog_dimension_schemas                          catalog_dimension_schemas?               @relation(fields: [dimension_schema_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -3712,27 +3717,28 @@ model fixed_expenses {
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model installments {
-  id                  String           @id(map: "order_installments_pkey_964fb9") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  company_id          String           @db.Uuid
-  quote_id            String?          @db.Uuid
+  id                  String                @id(map: "order_installments_pkey_964fb9") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id          String                @db.Uuid
+  quote_id            String?               @db.Uuid
   installment_number  Int
-  due_date            DateTime         @db.Date
-  amount              Decimal          @db.Decimal
+  due_date            DateTime              @db.Date
+  amount              Decimal               @db.Decimal
   payment_method      String?
-  payment_method_id   String?          @db.Uuid
-  received_date       DateTime?        @db.Date
-  received_amount     Decimal?         @default(0) @db.Decimal
-  fee_amount          Decimal?         @default(0) @db.Decimal
-  net_received_amount Decimal?         @default(0) @db.Decimal
-  status              String           @default("pending")
+  payment_method_id   String?               @db.Uuid
+  received_date       DateTime?             @db.Date
+  received_amount     Decimal?              @default(0) @db.Decimal
+  fee_amount          Decimal?              @default(0) @db.Decimal
+  net_received_amount Decimal?              @default(0) @db.Decimal
+  status              String                @default("pending")
   bank_account        String?
   notes               String?
-  created_at          DateTime         @default(now()) @db.Timestamptz(6)
-  updated_at          DateTime         @default(now()) @db.Timestamptz(6)
-  mod_quote_id        String?          @db.Uuid
-  companies_legacy    companies_legacy @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_installments_company_id_fkey_5ac746")
-  orcamentos          orcamentos?      @relation(fields: [mod_quote_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "order_installments_mod_quote_id_fkey_bad3c3")
-  quotes_legacy       quotes_legacy?   @relation(fields: [quote_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_installments_quote_id_fkey_66eb0f")
+  created_at          DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime              @default(now()) @db.Timestamptz(6)
+  mod_quote_id        String?               @db.Uuid
+  orcamentos          orcamentos_propostas? @relation(fields: [mod_quote_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_installments_mod_quote_id_fkey_bad3c3")
+  orcamentos_legacy   orcamentos?           @relation(fields: [quote_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_installments_quote_id_fkey_orc")
+  quotes_legacy       quotes_legacy?        @relation(fields: [quote_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_installments_quote_id_fkey_66eb0f")
+  companies_legacy    companies_legacy      @relation(fields: [company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_installments_company_id_fkey_5ac746")
 
   @@index([company_id], map: "idx_order_installments_company")
   @@index([due_date], map: "idx_order_installments_due_date")
@@ -3978,6 +3984,7 @@ model transactions {
   @@index([chart_account_id], map: "idx_mod_fin_lanc_chart_account")
   @@index([cost_center_id], map: "idx_mod_fin_lanc_cost_center")
   @@index([payment_method_id], map: "idx_mod_fin_lanc_payment_method")
+  @@index([status], map: "idx_transactions_status")
   @@schema("mod_finance")
 }
 
@@ -4015,19 +4022,6 @@ model transfers_legacy_20260104132648 {
   updated_at                                                                        DateTime      @default(now()) @db.Timestamptz(6)
   bank_accounts_transfers_legacy_20260104132648_from_bank_account_idTobank_accounts bank_accounts @relation("transfers_legacy_20260104132648_from_bank_account_idTobank_accounts", fields: [from_bank_account_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "bank_transfers_from_bank_account_id_fkey_1849a3")
   bank_accounts_transfers_legacy_20260104132648_to_bank_account_idTobank_accounts   bank_accounts @relation("transfers_legacy_20260104132648_to_bank_account_idTobank_accounts", fields: [to_bank_account_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "bank_transfers_to_bank_account_id_fkey_ad4415")
-
-  @@schema("mod_finance")
-}
-
-model vw_mod_finance_transactions {
-  id             String    @id @db.Uuid
-  hub_company_id String    @db.Uuid
-  type           String    @db.VarChar(50)
-  amount         Decimal   @db.Decimal(15, 2)
-  description    String?
-  status         String    @db.VarChar(50)
-  created_at     DateTime? @db.Timestamptz(6)
-  updated_at     DateTime? @db.Timestamptz(6)
 
   @@schema("mod_finance")
 }
@@ -4452,10 +4446,13 @@ model candidates {
   created_at              DateTime                @default(now()) @db.Timestamptz(6)
   updated_at              DateTime                @default(now()) @db.Timestamptz(6)
   resume_file_url         String?
+  hub_company_id          String?                 @db.Uuid
+  core_companies          core_companies?         @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   companies_legacy        companies_legacy        @relation(fields: [company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_candidates_company_525fac")
   profiles_legacy_archive profiles_legacy_archive @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_candidates_created_by_a08915")
   interviews              interviews[]
 
+  @@index([hub_company_id], map: "idx_mod_rh_candidates_hub_company_id")
   @@schema("mod_rh")
 }
 
@@ -4660,7 +4657,6 @@ model catalog_items {
   commercial_unit                          String?
   supplier_code                            String?
   is_active                                Boolean?                     @default(true)
-  status                                   String                       @default("published")
   created_at                               DateTime?                    @default(now()) @db.Timestamptz(6)
   updated_at                               DateTime?                    @default(now()) @db.Timestamptz(6)
   sale_price                               Decimal?                     @db.Decimal
@@ -4683,6 +4679,7 @@ model catalog_items {
   volume_l                                 Decimal?                     @db.Decimal
   sales_unit_id                            String?
   stock_unit_id                            String?
+  status                                   String?                      @default("published")
   mod_crm_quote_items                      mod_crm_quote_items[]
   catalog_fiscal_data                      catalog_fiscal_data?
   item_categories                          catalog_item_categories[]
@@ -4699,6 +4696,7 @@ model catalog_items {
   dof_items                                dof_items[]
   stock_balances                           stock_balances[]
   product_dimension_balances               product_dimension_balances[]
+  product_images                           product_images[]
   product_variation_lengths                product_variation_lengths[]
   product_variations                       product_variations[]
   stock_movements                          stock_movements[]
@@ -4864,19 +4862,6 @@ model stock_balances {
   @@schema("mod_stock")
 }
 
-/// View modelo para saldos por comprimento (Madeireira)
-model comprimentos {
-  id             String    @id @db.Uuid
-  hub_company_id String    @db.Uuid
-  product_id     String    @db.Uuid
-  length         Decimal   @db.Decimal
-  quantity       Decimal   @db.Decimal
-  updated_at     DateTime? @db.Timestamptz(6)
-
-  @@map("vw_mod_stock_balances_by_length")
-  @@schema("mod_stock")
-}
-
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model stock_movements {
   id                       String          @id(map: "new_stock_movements_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -4884,7 +4869,6 @@ model stock_movements {
   user_id                  String?         @db.Uuid
   movement_type            String?
   quantity                 Decimal?        @db.Decimal
-  supplier_id              String?         @db.Uuid
   reason                   String?
   order_reference          String?
   created_at               DateTime?       @default(now()) @db.Timestamptz(6)
@@ -4902,6 +4886,7 @@ model stock_movements {
   width                    Decimal?        @default(0) @db.Decimal(10, 2)
   thickness                Decimal?        @default(0) @db.Decimal(10, 2)
   created_by               String?         @db.Uuid
+  supplier_id              String?         @db.Uuid
   core_companies           core_companies? @relation(fields: [hub_company_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_mod_estoque_mov_company")
   mod_erp_stock_dof_cargas dof_items?      @relation(fields: [dof_carga_id], references: [id], onUpdate: NoAction, map: "fk_mod_estoque_produto_movimentacoes_dof_carga")
   catalog_items            catalog_items?  @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -5509,6 +5494,7 @@ model orcamentos_propostas {
   updated_at         DateTime?          @default(now()) @db.Timestamptz(6)
   delivery_forecast  DateTime?          @db.Date
   orcamentos_itens   orcamentos_itens[]
+  installments       installments[]
 
   @@schema("mod_comercial")
 }
@@ -5710,7 +5696,6 @@ model product_variation_lengths {
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model product_variations {
   id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id            String                      @db.Uuid
   product_id                String                      @db.Uuid
   width                     Decimal                     @db.Decimal(10, 2)
   thickness                 Decimal                     @db.Decimal(10, 2)
@@ -5720,8 +5705,11 @@ model product_variations {
   species_id                String?                     @db.Uuid
   cost_price                Decimal?                    @db.Decimal(10, 2)
   sale_price                Decimal?                    @db.Decimal(10, 2)
+  stock                     Decimal?                    @default(0) @db.Decimal
+  min_stock                 Decimal?                    @default(0) @db.Decimal
+  hub_company_id            String                      @db.Uuid
   product_variation_lengths product_variation_lengths[]
-  core_companies            core_companies?             @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  core_companies            core_companies              @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   catalog_items             catalog_items               @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   species_catalog           species_catalog?            @relation(fields: [species_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -5888,21 +5876,42 @@ model mod_erp_stock_dof_saidas {
   @@schema("public")
 }
 
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model product_images {
+  id             String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  product_id     String         @db.Uuid
+  hub_company_id String         @db.Uuid
+  image_url      String
+  storage_path   String
+  file_name      String
+  file_size      Int
+  is_main        Boolean?       @default(false)
+  created_at     DateTime       @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  updated_at     DateTime       @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamptz(6)
+  created_by     String?        @db.Uuid
+  core_companies core_companies @relation(fields: [hub_company_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "product_images_company_id_fkey")
+  catalog_items  catalog_items  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([hub_company_id], map: "idx_product_images_company_id")
+  @@index([product_id], map: "idx_product_images_product_id")
+  @@schema("mod_stock")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-// model subscription {
-//   id              BigInt                                @id(map: "pk_subscription") @default(autoincrement())
-//   subscription_id String                                @db.Uuid
-//   entity          Unsupported("regclass")
-//   filters         Unsupported("_user_defined_filter")[] @default([])
-//   claims          Json
-//   claims_role     Unsupported("regrole")                @default(dbgenerated("realtime.to_regrole((claims ->> 'role'::text))"))
-//   created_at      DateTime                              @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamp(6)
-//   action_filter   String?                               @default("*")
-// 
-//   @@unique([subscription_id, entity, filters, action_filter])
-//   @@index([entity], map: "ix_realtime_subscription_entity")
-//   @@schema("realtime")
-// }
+model subscription {
+  id              BigInt                                @id(map: "pk_subscription") @default(autoincrement())
+  subscription_id String                                @db.Uuid
+  entity          Unsupported("regclass")
+  filters         Unsupported("_user_defined_filter")[]
+  claims          Json
+  claims_role     Unsupported("regrole")                @default(dbgenerated("realtime.to_regrole((claims ->> 'role'::text))"))
+  created_at      DateTime                              @default(dbgenerated("timezone('utc'::text, now())")) @db.Timestamp(6)
+  action_filter   String?                               @default("*")
+
+  @@unique([subscription_id, entity, filters, action_filter])
+  @@index([entity], map: "ix_realtime_subscription_entity")
+  @@schema("realtime")
+}
 
 enum aal_level {
   aal1
@@ -6135,195 +6144,4 @@ enum MeasurementMetric {
   OTHER
 
   @@schema("mod_stock")
-}
-
-// ============================================
-// STORY 4.1 - RECURSIVE TAXONOMY SYSTEM
-// ============================================
-
-model CatalogNiche {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hubCompanyId      String            @db.Uuid
-
-  // Identification
-  slug              String            @unique
-  name              String
-  description       String?
-  icon              String?
-
-  // Configuration (JSON)
-  config            Json
-
-  // Relations
-  taxonomyTerms     TaxonomyTerm[]
-  productAttributes ProductAttribute[]
-  products          Product[]
-
-  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
-
-  @@index([hubCompanyId])
-  @@index([slug])
-  @@schema("public")
-}
-
-model TaxonomyTerm {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nichoId           String            @db.Uuid
-  parentTermId      String?           @db.Uuid
-
-  // Content
-  slug              String
-  name              String
-  description       String?
-  
-  // Hierarchy Metadata
-  depth             Int               @default(0)
-  path              String
-  isLeaf            Boolean           @default(true)
-  order             Int               @default(0)
-
-  // Configuration (JSON)
-  config            Json?
-
-  // Relations
-  nicho             CatalogNiche      @relation(fields: [nichoId], references: [id])
-  parent            TaxonomyTerm?     @relation("RecursiveTaxonomy", fields: [parentTermId], references: [id])
-  children          TaxonomyTerm[]    @relation("RecursiveTaxonomy")
-  
-  products          ProductTaxonomy[]
-  variations        ProductVariation[]
-
-  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
-
-  @@unique([nichoId, parentTermId, slug])
-  @@index([nichoId])
-  @@index([parentTermId])
-  @@index([path])
-  @@index([isLeaf])
-  @@schema("public")
-}
-
-model Product {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hubCompanyId      String            @db.Uuid
-  nichoId           String            @db.Uuid
-
-  // Core Data
-  sku               String?           @unique
-  name              String
-  description       String?
-  basePrice         Decimal?          @db.Decimal
-  status            String            @default("draft")
-
-  // Dynamic Content (JSONB)
-  attributes        Json
-
-  // Relations
-  company           core_companies    @relation(fields: [hubCompanyId], references: [id])
-  nicho             CatalogNiche      @relation(fields: [nichoId], references: [id])
-  
-  taxonomies        ProductTaxonomy[]
-  variations        ProductVariation[]
-
-  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
-
-  @@index([hubCompanyId])
-  @@index([nichoId])
-  @@index([status])
-  @@schema("public")
-}
-
-model ProductTaxonomy {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  productId         String            @db.Uuid
-  termId            String            @db.Uuid
-  isPrimary         Boolean           @default(false)
-
-  // Relations
-  product           Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
-  term              TaxonomyTerm      @relation(fields: [termId], references: [id], onDelete: Cascade)
-
-  @@unique([productId, termId])
-  @@index([productId])
-  @@index([termId])
-  @@schema("public")
-}
-
-model ProductVariation {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  productId         String            @db.Uuid
-  termId            String?           @db.Uuid
-
-  // Variation Data
-  sku               String?           @unique
-  name              String?
-  price             Decimal?          @db.Decimal
-  stock             Decimal?          @default(0) @db.Decimal
-
-  // Specific Attributes
-  attributes        Json
-
-  // Relations
-  product           Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
-  term              TaxonomyTerm?     @relation(fields: [termId], references: [id])
-
-  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
-
-  @@index([productId])
-  @@index([termId])
-  @@schema("public")
-}
-
-model ProductAttribute {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nichoId           String            @db.Uuid
-
-  // Definition
-  name              String
-  slug              String
-  type              String
-  isRequired        Boolean           @default(false)
-  options           Json?
-
-  // Relations
-  nicho             CatalogNiche      @relation(fields: [nichoId], references: [id])
-
-  @@unique([nichoId, slug])
-  @@schema("public")
-}
-
-model TaxonomyAudit {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  entityType        String
-  entityId          String            @db.Uuid
-  action            String
-  oldData           Json?
-  newData           Json?
-  userId            String?           @db.Uuid
-  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
-
-  @@index([entityType, entityId])
-  @@schema("public")
-}
-
-/// Financial transactions view (read-only)
-/// Maps to vw_mod_finance_transactions in mod_finance schema
-model FinancialTransaction {
-  id                String            @id @db.Uuid
-  hub_company_id    String            @db.Uuid
-  type              String            // 'income', 'expense', 'transfer', etc.
-  amount            Decimal           @db.Decimal(19, 2)
-  description       String?
-  status            String            @default("pending") // 'pending', 'completed', 'canceled'
-  created_at        DateTime          @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime          @updatedAt @db.Timestamptz(6)
-
-  @@index([hub_company_id])
-  @@index([type])
-  @@index([created_at])
-  @@schema("mod_finance")
 }
