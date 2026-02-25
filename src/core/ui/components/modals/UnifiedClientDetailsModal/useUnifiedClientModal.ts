@@ -22,13 +22,16 @@ interface UseUnifiedClientModalReturn<T = UnifiedClientData> {
   data: T | null;
   mode: 'view' | 'edit';
   isSaving: boolean;
+  isLoading: boolean;
   error: string | null;
 
   // Actions
   open_modal: (data: T) => void;
   close_modal: () => void;
+  reset_modal: () => void;
   set_mode: (mode: 'view' | 'edit') => void;
   set_data: (data: T) => void;
+  set_error: (error: string | null) => void;
 
   // Unified handlers
   handleSave: (updatedData: T) => Promise<void>;
@@ -71,6 +74,7 @@ export function useUnifiedClientModal<T extends UnifiedClientData = UnifiedClien
   const [currentData, setCurrentData] = useState<T | null>(null);
   const [currentMode, setCurrentMode] = useState<'view' | 'edit'>(options.initialMode ?? 'view');
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   /**
@@ -92,6 +96,18 @@ export function useUnifiedClientModal<T extends UnifiedClientData = UnifiedClien
       setCurrentData(null);
       setError(null);
     }, 300); // Wait for animation
+  }, []);
+
+  /**
+   * Reset modal to initial state
+   */
+  const reset_modal = useCallback(() => {
+    setIsOpen(false);
+    setCurrentData(null);
+    setCurrentMode('view');
+    setIsSaving(false);
+    setIsLoading(false);
+    setError(null);
   }, []);
 
   /**
@@ -169,6 +185,13 @@ export function useUnifiedClientModal<T extends UnifiedClientData = UnifiedClien
   }, [options]);
 
   /**
+   * Set error manually
+   */
+  const set_error = useCallback((newError: string | null) => {
+    setError(newError);
+  }, []);
+
+  /**
    * Modal props to spread
    */
   const modalProps: UseUnifiedClientModalReturn<T>['modalProps'] = {
@@ -186,6 +209,7 @@ export function useUnifiedClientModal<T extends UnifiedClientData = UnifiedClien
     onDelete: handleDelete,
     onEdit: handleEdit,
     isSaving,
+    isLoading,
     error,
   };
 
@@ -195,13 +219,16 @@ export function useUnifiedClientModal<T extends UnifiedClientData = UnifiedClien
     data: currentData,
     mode: currentMode,
     isSaving,
+    isLoading,
     error,
 
     // Actions
     open_modal,
     close_modal,
+    reset_modal,
     set_mode,
     set_data,
+    set_error,
 
     // Handlers
     handleSave,
