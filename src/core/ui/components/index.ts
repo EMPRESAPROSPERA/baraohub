@@ -17,3 +17,6 @@ export { FormInput, type FormInputProps } from '../forms/components';
 export { Skeleton, type SkeletonProps } from './loading';
 export { LoadingSpinner, type LoadingSpinnerProps } from './loading';
 export { EmptyState, type EmptyStateAction, type EmptyStateProps } from './states';
+
+// ST-9.6 Toast/Alert Component
+export { AlertBanner, type AlertBannerProps } from './feedback';
