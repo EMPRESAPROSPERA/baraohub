@@ -1,3 +1,4 @@
+import { FilterPanel } from '@/core/ui/components/filters';
 /**
  * IndicadoresFilters - Componente para filtrar indicadores por período e usuários
  * Adaptado para o design system do Baron Hub

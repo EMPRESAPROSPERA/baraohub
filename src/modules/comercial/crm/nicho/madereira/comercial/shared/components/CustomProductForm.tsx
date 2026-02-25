@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
-import { Input } from "@/core/ui/library/input";
-import { Label } from "@/core/ui/library/label";
-import { Textarea } from "@/core/ui/library/textarea";
 import { Checkbox } from "@/core/ui/library/checkbox";
+import { Label } from "@/core/ui/library/label";
+import { FormInput } from "@/core/ui/forms/components";
 import { Wrench, Package } from "lucide-react";
 import { formatCurrency } from "@/modules/plataforma/home/_base/utils/formatters";
 
@@ -94,112 +93,93 @@ export const CustomProductForm = ({ open, onOpenChange, onCreateProduct }: Custo
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Tipo de Item *</Label>
-              <Input
-                placeholder="Ex: Tábua, Viga, Móvel..."
-                value={formData.furniture_type}
-                onChange={(e) => setFormData({ ...formData, furniture_type: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Essência</Label>
-              <Input
-                placeholder="Ex: Pinus, Cedro..."
-                value={formData.essence}
-                onChange={(e) => setFormData({ ...formData, essence: e.target.value })}
-              />
-            </div>
+            <FormInput
+              label="Tipo de Item"
+              required
+              placeholder="Ex: Tábua, Viga, Móvel..."
+              value={formData.furniture_type}
+              onChange={(v) => setFormData({ ...formData, furniture_type: v as string })}
+            />
+            <FormInput
+              label="Essência"
+              placeholder="Ex: Pinus, Cedro..."
+              value={formData.essence}
+              onChange={(v) => setFormData({ ...formData, essence: v as string })}
+            />
           </div>
 
           <div className="grid grid-cols-3 gap-4">
-            <div>
-              <Label>Altura (m)</Label>
-              <Input
-                placeholder="Ex: 0.05"
-                value={formData.height}
-                onChange={(e) => setFormData({ ...formData, height: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Largura (m)</Label>
-              <Input
-                placeholder="Ex: 0.15"
-                value={formData.width}
-                onChange={(e) => setFormData({ ...formData, width: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Comprimento (m)</Label>
-              <Input
-                placeholder="Ex: 3.00"
-                value={formData.length}
-                onChange={(e) => setFormData({ ...formData, length: e.target.value })}
-              />
-            </div>
+            <FormInput
+              label="Altura (m)"
+              type="number"
+              placeholder="Ex: 0.05"
+              value={formData.height}
+              onChange={(v) => setFormData({ ...formData, height: v as string })}
+            />
+            <FormInput
+              label="Largura (m)"
+              type="number"
+              placeholder="Ex: 0.15"
+              value={formData.width}
+              onChange={(v) => setFormData({ ...formData, width: v as string })}
+            />
+            <FormInput
+              label="Comprimento (m)"
+              type="number"
+              placeholder="Ex: 3.00"
+              value={formData.length}
+              onChange={(v) => setFormData({ ...formData, length: v as string })}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Acabamento</Label>
-              <Input
-                placeholder="Ex: MDF Branco, Madeira Natural"
-                value={formData.finish}
-                onChange={(e) => setFormData({ ...formData, finish: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label>Número de Portas/Gavetas</Label>
-              <Input
-                type="number"
-                min="0"
-                value={formData.doors}
-                onChange={(e) => setFormData({ ...formData, doors: parseInt(e.target.value) || 0 })}
-              />
-            </div>
-          </div>
-
-          <div>
-            <Label>Acessórios</Label>
-            <Input
-              placeholder="Ex: Puxadores cromados, dobradiças com amortecedor"
-              value={formData.accessories}
-              onChange={(e) => setFormData({ ...formData, accessories: e.target.value })}
+            <FormInput
+              label="Acabamento"
+              placeholder="Ex: MDF Branco, Madeira Natural"
+              value={formData.finish}
+              onChange={(v) => setFormData({ ...formData, finish: v as string })}
+            />
+            <FormInput
+              label="Número de Portas/Gavetas"
+              type="number"
+              value={formData.doors}
+              onChange={(v) => setFormData({ ...formData, doors: parseInt(v as string) || 0 })}
             />
           </div>
 
-          <div>
-            <Label>Descrição Adicional</Label>
-            <Textarea
-              placeholder="Detalhes extras, observações, especificações técnicas..."
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows={3}
-            />
-          </div>
+          <FormInput
+            label="Acessórios"
+            placeholder="Ex: Puxadores cromados, dobradiças com amortecedor"
+            value={formData.accessories}
+            onChange={(v) => setFormData({ ...formData, accessories: v as string })}
+          />
+
+          <FormInput
+            label="Descrição Adicional"
+            type="textarea"
+            placeholder="Detalhes extras, observações, especificações técnicas..."
+            value={formData.description}
+            onChange={(v) => setFormData({ ...formData, description: v as string })}
+            rows={3}
+          />
 
           <div className="border-t pt-4">
             <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label>Preço Unitário *</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={formData.unit_price || ''}
-                  onChange={(e) => setFormData({ ...formData, unit_price: parseFloat(e.target.value) || 0 })}
-                />
-              </div>
-              <div>
-                <Label>Quantidade *</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={formData.quantity}
-                  onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })}
-                />
-              </div>
+              <FormInput
+                label="Preço Unitário"
+                type="number"
+                required
+                placeholder="0.00"
+                value={formData.unit_price || ''}
+                onChange={(v) => setFormData({ ...formData, unit_price: parseFloat(v as string) || 0 })}
+              />
+              <FormInput
+                label="Quantidade"
+                type="number"
+                required
+                value={formData.quantity}
+                onChange={(v) => setFormData({ ...formData, quantity: parseInt(v as string) || 1 })}
+              />
               <div>
                 <Label>Total</Label>
                 <div className="font-bold text-xl text-blue-600 dark:text-blue-400 pt-2">

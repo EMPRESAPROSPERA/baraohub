@@ -1,3 +1,4 @@
+import { FilterPanel } from '@/core/ui/components/filters';
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";

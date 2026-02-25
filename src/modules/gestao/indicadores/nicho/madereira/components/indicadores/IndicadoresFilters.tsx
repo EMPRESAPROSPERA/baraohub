@@ -1,3 +1,4 @@
+import { FilterPanel } from '@/core/ui/components/filters';
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";

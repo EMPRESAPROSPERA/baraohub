@@ -1,3 +1,4 @@
+import { FilterPanel } from '@/core/ui/components/filters';
 
 import { useState } from 'react';
 import { Button } from "@/core/ui/library/button";

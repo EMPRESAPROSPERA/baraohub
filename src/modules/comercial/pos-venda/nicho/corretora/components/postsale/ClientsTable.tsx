@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
+import { DataTable } from '@/core/ui/components/tables';
 import { Badge } from '@/core/ui/library/badge';
 import { PostSaleClient } from '../../hooks/usePostSaleClients';
 import { formatCurrency, formatDate } from '../../utils/formatters';

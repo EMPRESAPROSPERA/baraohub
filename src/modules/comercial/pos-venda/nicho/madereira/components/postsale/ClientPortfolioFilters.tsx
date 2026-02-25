@@ -1,3 +1,4 @@
+import { FilterPanel } from '@/core/ui/components/filters';
 
 import React from 'react';
 import { Card, CardContent } from "@/core/ui/library/card";
