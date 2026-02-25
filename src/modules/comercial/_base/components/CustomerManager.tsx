@@ -1,4 +1,5 @@
 /**
+import { useModalState } from '@/core/ui/hooks';
  * Customer Manager - Gerenciamento de Clientes (Base Unificada)
  */
 
@@ -42,7 +43,7 @@ export const CustomerManager = () => {
   const { data: companyData } = useCompanyScope();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Contact | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -100,12 +101,12 @@ export const CustomerManager = () => {
     setSelectedCustomer(customer);
     setEditedCustomer(customer);
     setIsEditing(false);
-    setIsDialogOpen(true);
+    open();
   };
 
   // Fechar modal
   const handleCloseDialog = () => {
-    setIsDialogOpen(false);
+    close();
     setSelectedCustomer(null);
     setEditedCustomer(null);
     setIsEditing(false);
@@ -375,7 +376,7 @@ export const CustomerManager = () => {
       </Card>
 
       {/* Dialog de Detalhes/Edição do Cliente */}
-      <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+      <Dialog open={isOpen} onOpenChange={handleCloseDialog}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between">

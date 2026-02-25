@@ -1,4 +1,5 @@
 ﻿
+import { useModalState } from '@/core/ui/hooks';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,7 +22,7 @@ const categorySchema = z.object({
 type CategoryFormData = z.infer<typeof categorySchema>;
 
 export const CategoryManager = () => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const { data: categories, isLoading } = useFinancialCategories();
   const createCategory = useCreateFinancialCategory();
 
@@ -40,7 +41,7 @@ export const CategoryManager = () => {
         is_default: false,
       });
       form.reset();
-      setIsDialogOpen(false);
+      close();
     } catch (error) {
       console.error('Erro ao criar categoria:', error);
     }
@@ -53,7 +54,7 @@ export const CategoryManager = () => {
           <Tag className="h-5 w-5" />
           <span>Categorias Financeiras</span>
         </CardTitle>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm">
               <Plus className="h-4 w-4 mr-2" />

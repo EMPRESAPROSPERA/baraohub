@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { useModalState } from '@/core/ui/hooks';
 import { Button } from "@/core/ui/library/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Textarea } from "@/core/ui/library/textarea";
@@ -28,7 +29,7 @@ export function CreativeApprovalButton({
   variant = 'default',
   disabled = false 
 }: CreativeApprovalButtonProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [approvalComments, setApprovalComments] = useState('');
   const [isApproving, setIsApproving] = useState(false);
   
@@ -59,7 +60,7 @@ export function CreativeApprovalButton({
       });
       
       toast.success('Criativo aprovado com sucesso!');
-      setIsOpen(false);
+      close();
       setApprovalComments('');
     } catch (error) {
       toast.error('Erro ao aprovar criativo');
@@ -85,7 +86,7 @@ export function CreativeApprovalButton({
       });
       
       toast.success('Criativo rejeitado - retornado para desenvolvimento');
-      setIsOpen(false);
+      close();
       setApprovalComments('');
     } catch (error) {
       toast.error('Erro ao rejeitar criativo');

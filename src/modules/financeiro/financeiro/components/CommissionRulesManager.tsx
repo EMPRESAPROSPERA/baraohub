@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useModalState } from '@/core/ui/hooks';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -26,7 +27,7 @@ interface CommissionRulesManagerProps {
 }
 
 export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProps) => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [editingRule, setEditingRule] = useState<CommissionRule | null>(null);
   const queryClient = useQueryClient();
 
@@ -99,7 +100,7 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['commission-rules', companyId] });
       toast.success(editingRule ? 'Regra atualizada' : 'Regra criada');
-      setIsDialogOpen(false);
+      close();
       setEditingRule(null);
       reset();
     },
@@ -134,7 +135,7 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
     setValue('base_commission_percent', rule.base_commission_percent);
     setValue('bonus_amount', rule.bonus_amount);
     setValue('is_active', rule.is_active);
-    setIsDialogOpen(true);
+    open();
   };
 
   const handleDelete = async (id: string) => {
@@ -151,7 +152,7 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
   };
 
   const handleCloseDialog = () => {
-    setIsDialogOpen(false);
+    close();
     setEditingRule(null);
     reset();
   };
@@ -211,7 +212,7 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
                 Criar Regras Padrão
               </Button>
             )}
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <Dialog open={isOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button onClick={() => setEditingRule(null)}>
                   <Plus className="h-4 w-4 mr-2" />

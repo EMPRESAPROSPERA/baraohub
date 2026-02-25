@@ -1,4 +1,5 @@
 ﻿
+import { useModalState } from '@/core/ui/hooks';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,7 +22,7 @@ const costCenterSchema = z.object({
 type CostCenterFormData = z.infer<typeof costCenterSchema>;
 
 export const CostCenterManager = () => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [editingCenter, setEditingCenter] = useState<CostCenter | null>(null);
   const { data: costCenters, isLoading } = useCostCenters();
   const createCostCenter = useCreateCostCenter();
@@ -51,7 +52,7 @@ export const CostCenterManager = () => {
         });
       }
       form.reset();
-      setIsDialogOpen(false);
+      close();
       setEditingCenter(null);
     } catch (error) {
       console.error('Erro ao salvar centro de custo:', error);
@@ -62,7 +63,7 @@ export const CostCenterManager = () => {
     setEditingCenter(center);
     form.setValue('name', center.name);
     form.setValue('description', center.description || '');
-    setIsDialogOpen(true);
+    open();
   };
 
   const handleDelete = async (id: string) => {
@@ -72,7 +73,7 @@ export const CostCenterManager = () => {
   };
 
   const handleCloseDialog = () => {
-    setIsDialogOpen(false);
+    close();
     setEditingCenter(null);
     form.reset({
       name: '',
@@ -87,7 +88,7 @@ export const CostCenterManager = () => {
           <Building2 className="h-5 w-5" />
           <span>Centros de Custo</span>
         </CardTitle>
-        <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+        <Dialog open={isOpen} onOpenChange={handleCloseDialog}>
           <DialogTrigger asChild>
             <Button size="sm">
               <Plus className="h-4 w-4 mr-2" />

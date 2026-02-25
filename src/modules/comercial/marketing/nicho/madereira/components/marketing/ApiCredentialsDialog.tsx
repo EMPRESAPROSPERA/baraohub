@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useModalState } from '@/core/ui/hooks';
 import { 
   Dialog, 
   DialogContent, 
@@ -18,7 +19,7 @@ import { Settings, Eye, EyeOff, ExternalLink, CheckCircle, AlertCircle, Loader2,
 import { useApiCredentials } from '@/modules/comercial/marketing/nicho/madereira/hooks/useApiCredentials';
 
 export function ApiCredentialsDialog() {
-  const [open, setOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [showSecrets, setShowSecrets] = useState({
     meta: false,
     google: false
@@ -141,7 +142,7 @@ export function ApiCredentialsDialog() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={isOpen} onOpenChange={(newOpen) => newOpen ? open() : close()}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <Settings className="h-4 w-4 mr-2" />

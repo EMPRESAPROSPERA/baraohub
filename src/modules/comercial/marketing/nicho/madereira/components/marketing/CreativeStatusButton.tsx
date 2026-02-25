@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useModalState } from '@/core/ui/hooks';
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import {
@@ -35,7 +36,7 @@ export const CreativeStatusButton = ({
   onStatusUpdate,
   variant = 'default'
 }: CreativeStatusButtonProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [newStatus, setNewStatus] = useState<CreativeStatus>(currentStatus);
   const [notes, setNotes] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -49,7 +50,7 @@ export const CreativeStatusButton = ({
     
     if (newStatus === currentStatus) {
       console.log('🔄 [STATUS BUTTON] Status não mudou, fechando modal');
-      setIsOpen(false);
+      close();
       return;
     }
 
@@ -122,7 +123,7 @@ export const CreativeStatusButton = ({
       });
       
       onStatusUpdate?.();
-      setIsOpen(false);
+      close();
     } catch (error: any) {
       console.error('❌ [STATUS BUTTON] Erro capturado:', error);
       console.error('❌ [STATUS BUTTON] Error message:', error.message);
@@ -179,7 +180,7 @@ export const CreativeStatusButton = ({
               <Button onClick={handleUpdateStatus} disabled={isLoading} className="flex-1">
                 {isLoading ? 'Atualizando...' : 'Atualizar'}
               </Button>
-              <Button variant="outline" onClick={() => setIsOpen(false)} className="flex-1">
+              <Button variant="outline" onClick={() => close()} className="flex-1">
                 Cancelar
               </Button>
             </div>
@@ -236,7 +237,7 @@ export const CreativeStatusButton = ({
             <Button onClick={handleUpdateStatus} disabled={isLoading} className="flex-1">
               {isLoading ? 'Atualizando...' : 'Atualizar Status'}
             </Button>
-            <Button variant="outline" onClick={() => setIsOpen(false)} className="flex-1">
+            <Button variant="outline" onClick={() => close()} className="flex-1">
               Cancelar
             </Button>
           </div>

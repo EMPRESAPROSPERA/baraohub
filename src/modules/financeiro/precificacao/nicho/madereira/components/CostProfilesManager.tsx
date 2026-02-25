@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useModalState } from '@/core/ui/hooks';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -23,7 +24,7 @@ export const CostProfilesManager = () => {
   const { data: companyData } = useCompanyScope();
   const { costProfiles, isLoading, createCostProfile, updateCostProfile, deleteCostProfile } = useCostProfiles(companyData?.companyId || null);
   
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [formData, setFormData] = useState({
@@ -69,7 +70,7 @@ export const CostProfilesManager = () => {
       await createCostProfile.mutateAsync(payload);
     }
 
-    setIsOpen(false);
+    close();
     resetForm();
   };
 
@@ -105,7 +106,7 @@ export const CostProfilesManager = () => {
       logistics_out_cost: profile.logistics_out_cost
     });
     setEditingId(profile.id);
-    setIsOpen(true);
+    open();
   };
 
   const filteredProfiles = costProfiles?.filter((p: any) =>
@@ -248,7 +249,7 @@ export const CostProfilesManager = () => {
                 </div>
 
                 <div className="flex gap-2 justify-end">
-                  <Button type="button" variant="outline" onClick={() => { setIsOpen(false); resetForm(); }}>Cancelar</Button>
+                  <Button type="button" variant="outline" onClick={() => { close(); resetForm(); }}>Cancelar</Button>
                   <Button type="submit">Salvar</Button>
                 </div>
               </form>

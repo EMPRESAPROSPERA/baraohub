@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useModalState } from '@/core/ui/hooks';
 import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/modules/operacional/estoque/nicho/madereira/constants/wood";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -140,7 +141,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
   
 
   
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [showPreview, setShowPreview] = useState(false);
   const [showPreviewForApproval, setShowPreviewForApproval] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
@@ -267,7 +268,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                 show: quote.status === 'draft' || quote.status === 'pending',
                 onClick: () => {
                   setQuotationToEdit(quote);
-                  setIsDialogOpen(true);
+                  open();
                 }
               },
               {
@@ -2056,7 +2057,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     {/* Dialogs logic kept for Edit/Delete actions, but New Quote is handled by parent */}
     {/* Dialogs logic kept for Edit/Delete actions, but New Quote is handled by parent */}
     <SalesQuotationDialog 
-        open={isDialogOpen} 
+        open={isOpen} 
         onOpenChange={(open) => {
             setIsDialogOpen(open);
             if (!open) setQuotationToEdit(null);
@@ -2293,7 +2294,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         onEdit={() => {
             setViewingQuote(null);
             setQuotationToEdit(viewingQuote);
-            setIsDialogOpen(true);
+            open();
         }}
       />
 

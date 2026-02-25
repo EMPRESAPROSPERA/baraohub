@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/core/ui/library/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { useToast } from "@/core/ui/hooks/useToast";
+import { useModalState } from "@/core/ui/hooks";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Eye, Phone, Mail, Edit } from "lucide-react";
@@ -42,7 +43,7 @@ interface LeadForm {
 const LeadsManager = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [leadForm, setLeadForm] = useState<LeadForm>({
     name: "",
@@ -101,7 +102,7 @@ const LeadsManager = () => {
         title: "Lead criado",
         description: "O lead foi registrado com sucesso.",
       });
-      setIsDialogOpen(false);
+      close();
       setLeadForm({
         name: "",
         email: "",
@@ -200,7 +201,7 @@ const LeadsManager = () => {
           <h2 className="text-2xl font-bold">Leads de Marketing</h2>
           <p className="text-muted-foreground">Gerencie e acompanhe seus leads capturados</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isOpen} onOpenChange={(newOpen) => newOpen ? open() : close()}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
@@ -275,7 +276,7 @@ const LeadsManager = () => {
               </div>
 
               <div className="flex justify-end space-x-2">
-                <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                <Button variant="outline" onClick={close}>
                   Cancelar
                 </Button>
                 <Button onClick={handleCreateLead} disabled={createLeadMutation.isPending}>

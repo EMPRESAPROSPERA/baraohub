@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useModalState } from '@/core/ui/hooks';
 import { type Contact } from '../types/Contact';
 import { useContacts } from '../hooks/useContacts';
 import { Search, Building2, User, X, Check } from 'lucide-react';
@@ -18,7 +19,7 @@ export const EntityRelationSelector: React.FC<EntityRelationSelectorProps> = ({
   onSelect,
   disabled = false,
 }) => {
-  const [open, setOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [search, setSearch] = useState('');
   
   // Buscar apenas empresas (PJ)
@@ -48,7 +49,7 @@ export const EntityRelationSelector: React.FC<EntityRelationSelectorProps> = ({
         )}
       </div>
 
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={isOpen} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
@@ -93,7 +94,7 @@ export const EntityRelationSelector: React.FC<EntityRelationSelectorProps> = ({
                     value={pj.id}
                     onSelect={() => {
                       onSelect(pj.id);
-                      setOpen(false);
+                      close();
                     }}
                     className="flex items-center justify-between py-3 cursor-pointer"
                   >

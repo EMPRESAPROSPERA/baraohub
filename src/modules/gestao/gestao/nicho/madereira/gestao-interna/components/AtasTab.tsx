@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useModalState } from '@/core/ui/hooks';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
@@ -33,7 +34,7 @@ export const AtasTab = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: companyScopeData } = useCompanyScope();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -131,7 +132,7 @@ export const AtasTab = () => {
         title: "Ata criada",
         description: "A ata da reunião foi registrada com sucesso",
       });
-      setIsDialogOpen(false);
+      close();
       setEditingId(null);
       setFormData({
         reuniao_id: '',
@@ -172,7 +173,7 @@ export const AtasTab = () => {
         title: "Ata atualizada",
         description: "A ata da reunião foi atualizada com sucesso",
       });
-      setIsDialogOpen(false);
+      close();
       setEditingId(null);
       setFormData({
         reuniao_id: '',
@@ -233,7 +234,7 @@ export const AtasTab = () => {
       decisoes: ata.decisoes.join('\n'),
       proximos_passos: ata.proximos_passos.join('\n')
     });
-    setIsDialogOpen(true);
+    open();
   };
 
   const handleDelete = (id: string) => {
@@ -241,7 +242,7 @@ export const AtasTab = () => {
   };
 
   const handleCloseDialog = () => {
-    setIsDialogOpen(false);
+    close();
     setEditingId(null);
     setFormData({
       reuniao_id: '',
@@ -253,7 +254,7 @@ export const AtasTab = () => {
 
   const handleOpenChange = (open: boolean) => {
     if (open) {
-      setIsDialogOpen(true);
+      open();
     } else {
       handleCloseDialog();
     }
@@ -273,7 +274,7 @@ export const AtasTab = () => {
                 Registre e acompanhe as atas das reuniões realizadas
               </CardDescription>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+            <Dialog open={isOpen} onOpenChange={handleOpenChange}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />

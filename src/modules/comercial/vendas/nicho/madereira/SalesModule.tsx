@@ -1,4 +1,5 @@
 
+import { useModalState } from '@/core/ui/hooks';
 import React from 'react';
 import QuotationModule from './components/QuotationModule';
 import { WoodQuotationModule } from './components/WoodQuotationModule';
@@ -123,7 +124,7 @@ export const SalesModule = () => {
   const headerAction = (
      <div className="hidden md:flex">
           <Button 
-            onClick={() => setIsDialogOpen(true)}
+            onClick={() => open()}
             className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide"
           >
             Novo Orçamento
@@ -224,14 +225,14 @@ export const SalesModule = () => {
                          searchTerm={searchTerm}
                          isLoading={quotesLoading}
                          viewMode={listViewMode}
-                         onAdd={() => setIsDialogOpen(true)}
+                         onAdd={() => open()}
                      />
                   ) : (
                      <WoodQuotationModule 
                          quotes={quotes} 
                          searchTerm={searchTerm} 
                          isLoading={quotesLoading}
-                         onAdd={() => setIsDialogOpen(true)}
+                         onAdd={() => open()}
                      />
                   )}
             </div>
@@ -264,12 +265,12 @@ export const SalesModule = () => {
 
       {/* Dialog Unificado para Madeira e Móveis */}
       <SalesQuotationDialog 
-          open={isDialogOpen} 
+          open={isOpen} 
           onOpenChange={setIsDialogOpen} 
           userCompany={companyScopeData?.companyId || ''}
           onSuccess={() => {
                 refetch();
-                setIsDialogOpen(false);
+                close();
           }}
       />
     </div>

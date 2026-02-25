@@ -1,4 +1,5 @@
 
+import { useModalState } from '@/core/ui/hooks';
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
@@ -20,7 +21,7 @@ export const ClientSegmentationModal: React.FC<ClientSegmentationModalProps> = (
   clientCount,
   isLoading = false
 }) => {
-  const [open, setOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [filters, setFilters] = useState<ClientFilters>({});
 
   const handleSearch = () => {
@@ -41,7 +42,7 @@ export const ClientSegmentationModal: React.FC<ClientSegmentationModalProps> = (
     }
     
     onSearch(cleanedFilters);
-    setOpen(false);
+    close();
   };
 
   const handleReset = () => {
@@ -50,7 +51,7 @@ export const ClientSegmentationModal: React.FC<ClientSegmentationModalProps> = (
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button 
           className="mp-gradient-button text-white font-semibold px-8 py-3 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"

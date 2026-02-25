@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { useModalState } from '@/core/ui/hooks';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
@@ -29,7 +30,7 @@ const campaignSchema = z.object({
 type CampaignFormData = z.infer<typeof campaignSchema>;
 
 export const CampaignManager = () => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const { isOpen, open, close } = useModalState();
   const [editingCampaign, setEditingCampaign] = useState<MarketingCampaign | null>(null);
   const { data: campaigns, isLoading } = useCampaigns();
   const createCampaign = useCreateCampaign();
@@ -69,7 +70,7 @@ export const CampaignManager = () => {
         await createCampaign.mutateAsync(campaignData);
       }
       form.reset();
-      setIsDialogOpen(false);
+      close();
       setEditingCampaign(null);
     } catch (error) {
       console.error('Erro ao salvar campanha:', error);
@@ -84,7 +85,7 @@ export const CampaignManager = () => {
     form.setValue('lead_goal', campaign.lead_goal || 0);
     form.setValue('start_date', campaign.start_date || '');
     form.setValue('end_date', campaign.end_date || '');
-    setIsDialogOpen(true);
+    open();
   };
 
   const handleDelete = async (id: string) => {
@@ -94,7 +95,7 @@ export const CampaignManager = () => {
   };
 
   const handleCloseDialog = () => {
-    setIsDialogOpen(false);
+    close();
     setEditingCampaign(null);
     form.reset({
       name: '',
@@ -128,7 +129,7 @@ export const CampaignManager = () => {
           <TrendingUp className="h-5 w-5" />
           <span>Campanhas de Marketing</span>
         </CardTitle>
-        <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+        <Dialog open={isOpen} onOpenChange={(newOpen) => newOpen ? open() : handleCloseDialog()}>
           <DialogTrigger asChild>
             <Button size="sm">
               <Plus className="h-4 w-4 mr-2" />
