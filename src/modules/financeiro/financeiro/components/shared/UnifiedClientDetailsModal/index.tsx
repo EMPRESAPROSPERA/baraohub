@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
-import { Badge } from "@/core/ui/library/badge";
-import { Button } from "@/core/ui/library/button";
-import { User, Building2, Save, X } from 'lucide-react';
+/**
+ * UnifiedClientDetailsModal - Wrapper for Financeiro Module
+ * Uses master component from @/core/ui/components/modals/UnifiedClientDetailsModal
+ * with custom renderContent for module-specific data handling
+ */
+
+import React from 'react';
+import {
+  UnifiedClientDetailsModal as MasterModal,
+  useUnifiedClientModal,
+} from '@/core/ui/components/modals/UnifiedClientDetailsModal';
 import { UnifiedCardView } from './components/UnifiedCardView';
-import { ActionButtons } from './components/ActionButtons';
-import { EditModeIndicator } from './components/EditModeIndicator';
 import { unifyData, denormalizeData, type UnifiedClientData } from './utils/dataUnifier';
 import { useUpdateNegocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocioMutations';
 import { useUpdatePropostaCliente } from './hooks/useUpdatePropostaCliente';
@@ -32,139 +36,65 @@ export const UnifiedClientDetailsModal = ({
   onStartConversation,
   onEdit,
   onDelete,
-  onSave
+  onSave,
 }: UnifiedClientDetailsModalProps) => {
-  const [unifiedData, setUnifiedData] = useState<UnifiedClientData | null>(null);
-  const [editedData, setEditedData] = useState<UnifiedClientData | null>(null);
-  const [isEditMode, setIsEditMode] = useState(mode === 'edit');
-  const [hasChanges, setHasChanges] = useState(false);
-
-  // Mutations para salvamento
   const updateNegocio = useUpdateNegocio();
   const updatePropostaCliente = useUpdatePropostaCliente();
 
-  useEffect(() => {
-    setIsEditMode(mode === 'edit');
-    if (data) {
-      const unified = unifyData(data);
-      setUnifiedData(unified);
-      setEditedData({ ...unified });
-    }
-  }, [mode, data]);
+  const modal = useUnifiedClientModal({
+    initialOpen: open,
+    initialMode: mode as 'view' | 'edit',
+    onSave: async (updatedData) => {
+      const denormalized = denormalizeData(updatedData as UnifiedClientData);
 
-  if (!data || !unifiedData) return null;
-
-  const displayTitle = unifiedData.title;
-  
-  // Para PropostaClienteData, determinar se é PF ou PJ
-  const isPF = unifiedData.tipo_pessoa === 'fisica' || unifiedData.tipo_pessoa === 'PF';
-  const isPJ = unifiedData.tipo_pessoa === 'juridica' || unifiedData.tipo_pessoa === 'PJ';
-
-  // Handlers para edição
-  const handleFieldChange = (field: string, value: any) => {
-    setEditedData((prev) => prev ? { ...prev, [field]: value } : null);
-    setHasChanges(true);
-  };
-
-  const handleSave = async () => {
-    if (!editedData || !hasChanges) return;
-
-    try {
-      // Converter dados unificados de volta para o tipo original
-      const denormalizedData = denormalizeData(editedData);
-      
-      if (unifiedData._originalType === 'negocio') {
-        await updateNegocio.mutateAsync(denormalizedData as any);
+      const unified = unifyData(data as any);
+      if (unified._originalType === 'negocio') {
+        await updateNegocio.mutateAsync(denormalized as any);
         toast.success('Negócio atualizado com sucesso!');
       } else {
-        await updatePropostaCliente.mutateAsync(denormalizedData as any);
+        await updatePropostaCliente.mutateAsync(denormalized as any);
         toast.success('Cliente atualizado com sucesso!');
       }
-      
-      setHasChanges(false);
-      setIsEditMode(false);
-      onSave?.(denormalizedData);
-    } catch (error) {
-      toast.error('Erro ao salvar alterações');
-      console.error('Erro ao salvar:', error);
-    }
-  };
+      onSave?.(denormalized);
+    },
+    onDelete: async (id) => {
+      onDelete?.(id);
+    },
+    onEdit: (data) => {
+      onEdit?.(data);
+    },
+  });
 
-  const handleCancel = () => {
-    if (unifiedData) {
-      setEditedData({ ...unifiedData });
+  React.useEffect(() => {
+    if (data && open) {
+      const unified = unifyData(data as any);
+      modal.set_data(unified as any);
     }
-    setHasChanges(false);
-    setIsEditMode(false);
-  };
+  }, [data, open]);
 
-  const handleEdit = () => {
-    setIsEditMode(true);
-    onEdit?.(data);
-  };
+  React.useEffect(() => {
+    modal.open_modal(data as any);
+  }, [open]);
+
+  const unifiedData = modal.data ? unifyData(modal.data as any) : null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {/* Ícone baseado no tipo */}
-            {isPF ? <User className="h-5 w-5" /> : <Building2 className="h-5 w-5" />}
-            
-            {/* Título dinâmico */}
-            {isEditMode ? 'Editar Cliente' : 'Detalhes do Cliente'} - {displayTitle}
-            
-            {/* Badge para tipo de pessoa */}
-            {(isPF || isPJ) && (
-              <Badge variant={isPF ? "secondary" : "default"} className="ml-2">
-                {isPF ? "Pessoa Física" : "Pessoa Jurídica"}
-              </Badge>
-            )}
-          </DialogTitle>
-        </DialogHeader>
-
-        {/* Botões de Ação */}
-        <ActionButtons
-          dataType={unifiedData._originalType}
-          data={data}
+    <MasterModal
+      {...modal.modalProps}
+      onOpenChange={onOpenChange}
+      data={unifiedData}
+      title={unifiedData?.title}
+      isPerson={unifiedData?.tipo_pessoa === 'fisica' || unifiedData?.tipo_pessoa === 'PF'}
+      isCompany={unifiedData?.tipo_pessoa === 'juridica' || unifiedData?.tipo_pessoa === 'PJ'}
+      onStartConversation={onStartConversation}
+      isSaving={updateNegocio.isPending || updatePropostaCliente.isPending}
+      renderContent={(data, isEditMode, onFieldChange) => (
+        <UnifiedCardView
+          clientData={data as UnifiedClientData}
           isEditMode={isEditMode}
-          onStartConversation={onStartConversation}
-          onEdit={handleEdit}
-          onDelete={onDelete}
+          onFieldChange={onFieldChange}
         />
-
-        {/* Botões de Salvar/Cancelar para modo de edição */}
-        {isEditMode && (
-          <div className="flex gap-2 justify-end border-t pt-4">
-            <Button
-              variant="outline"
-              onClick={handleCancel}
-              className="flex items-center gap-2"
-            >
-              <X className="h-4 w-4" />
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleSave}
-              disabled={!hasChanges || updateNegocio.isPending || updatePropostaCliente.isPending}
-              className="flex items-center gap-2"
-            >
-              <Save className="h-4 w-4" />
-              {updateNegocio.isPending || updatePropostaCliente.isPending ? 'Salvando...' : 'Salvar'}
-            </Button>
-          </div>
-        )}
-
-        {/* Indicador de Modo de Edição */}
-        {isEditMode && <EditModeIndicator dataType={unifiedData._originalType} />}
-
-        {/* Conteúdo unificado */}
-        <UnifiedCardView 
-          clientData={editedData || unifiedData}
-          isEditMode={isEditMode}
-          onFieldChange={handleFieldChange}
-        />
-      </DialogContent>
-    </Dialog>
+      )}
+    />
   );
 };
