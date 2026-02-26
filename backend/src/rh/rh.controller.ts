@@ -16,6 +16,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import { CreateEmployeeUserService } from '../auth/services/create-employee-user.service';
 import { CreateEmployeeUserDto, CreateEmployeeUserResponseDto } from '../auth/dto/create-employee-user.dto';
+import { ResendEmployeeCredentialsService } from './services/resend-employee-credentials.service';
+import { ResendEmployeeCredentialsDto, ResendEmployeeCredentialsResponseDto } from './dto/resend-employee-credentials.dto';
 
 /**
  * Controller do módulo RH
@@ -28,6 +30,7 @@ export class RhController {
   constructor(
     private readonly rhService: RhService,
     private readonly createEmployeeUserService: CreateEmployeeUserService,
+    private readonly resendCredentialsService: ResendEmployeeCredentialsService,
   ) {}
 
   /**
@@ -226,6 +229,60 @@ export class RhController {
       // Erro inesperado
       throw new InternalServerErrorException(
         `Failed to create employee user: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Reenviar credenciais de funcionário
+   * POST /api/rh/resend-credentials
+   *
+   * Gera nova senha temporária, atualiza no Supabase Auth
+   * e envia email com credenciais via Resend API (assíncrono)
+   */
+  @Post('resend-credentials')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Reenviar credenciais de funcionário',
+    description:
+      'Gera nova senha temporária para funcionário existente e reenvia credenciais via email',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Credenciais reenviadas com sucesso',
+    type: ResendEmployeeCredentialsResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos ou funcionário não encontrado',
+    example: {
+      statusCode: 400,
+      message: 'Funcionário não encontrado',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  async resendCredentials(
+    @Body() dto: ResendEmployeeCredentialsDto,
+  ): Promise<ResendEmployeeCredentialsResponseDto> {
+    try {
+      return await this.resendCredentialsService.resendCredentials(dto);
+    } catch (error) {
+      // Re-throw erros já tratados
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
+      // Erro inesperado
+      throw new InternalServerErrorException(
+        `Failed to resend credentials: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
