@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { pdf } from '@react-pdf/renderer';
+import { Document } from '@react-pdf/renderer';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -70,6 +71,8 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { useApproveAndDeductStock, StockCheckResult } from '../hooks/useApproveAndDeductStock';
 import { RejectionReasonDialog, RejectionData } from './RejectionReasonDialog';
 import { useRejectQuotation } from '../hooks/useRejectQuotation';
+import { useGenerateQuotationPDF } from '../hooks/useGenerateQuotationPDF';
+import { ApprovedQuotationPDF } from './ApprovedQuotationPDF';
 
 interface FurnitureItem {
   id: string;
@@ -169,6 +172,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const queryClient = useQueryClient();
   const { checkStock, executeDeduction, isChecking, isDeducting } = useApproveAndDeductStock(userCompany);
   const rejectQuotationMutation = useRejectQuotation(userCompany);
+  const generatePDFMutation = useGenerateQuotationPDF(userCompany);
 
   // Columns for ModuleDataTable
   const columns: ModuleTableColumn[] = useMemo(() => [
@@ -463,6 +467,40 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     }
   };
 
+  const handleGenerateApprovedPDF = async (quotation: Quotation) => {
+    try {
+      toast({ title: 'Gerando PDF...', description: 'Aguarde um momento.' });
+
+      const pdfData = await generatePDFMutation.mutateAsync(quotation.id);
+
+      const pdfElement = (
+        <ApprovedQuotationPDF data={pdfData} logoUrl="/barao-madeiras-logo.jpg" />
+      );
+      const pdfInstance = pdf(pdfElement);
+      const pdfBlob = await pdfInstance.toBlob();
+
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${pdfData.quotation_number}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 100);
+
+      toast({
+        title: 'PDF gerado com sucesso!',
+        description: `Documento: ${pdfData.quotation_number}`,
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Erro ao gerar PDF',
+        description: error.message,
+        variant: 'destructive',
+      });
+    }
+  };
+
   const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
     try {
         if (!quotation.quote_items || quotation.quote_items.length === 0) {
@@ -600,7 +638,14 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             actions={[
               { id: 'view', onClick: () => { setSelectedQuotation(quotation); setViewDialogOpen(true); } },
               { id: 'edit', onClick: () => { setQuotationToEdit(quotation); setFormDialogOpen(true); }, showInBar: quotation.status === 'draft' },
-              { id: 'pdf', label: 'PDF', icon: FileDown, onClick: () => handleGeneratePDF(quotation, 'download') },
+              {
+                id: 'pdf-approved',
+                label: 'PDF Aprovado',
+                icon: FileDown,
+                onClick: () => handleGenerateApprovedPDF(quotation),
+                showInBar: quotation.status === 'approved' || quotation.status === 'won'
+              },
+              { id: 'pdf', label: 'PDF', icon: FileDown, onClick: () => handleGeneratePDF(quotation, 'download'), showInBar: quotation.status !== 'approved' && quotation.status !== 'won' },
               {
                 id: 'send',
                 label: 'Enviar',

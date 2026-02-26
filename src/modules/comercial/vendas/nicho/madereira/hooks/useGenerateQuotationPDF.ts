@@ -1,0 +1,123 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
+
+export interface QuotationPDFData {
+  quotation_id: string;
+  quotation_number: string;
+  customer_name: string;
+  customer_email?: string;
+  customer_phone?: string;
+  customer_address?: string;
+  created_at: string;
+  total: number;
+  subtotal?: number;
+  discount?: number;
+  payment_terms?: string;
+  valid_until?: string;
+  items: Array<{
+    product_name: string;
+    quantity: number;
+    unit_price: number;
+    total_price: number;
+    unit?: string;
+  }>;
+  company_name?: string;
+  company_cnpj?: string;
+  company_logo_url?: string;
+}
+
+export function useGenerateQuotationPDF(companyId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (quoteId: string): Promise<QuotationPDFData> => {
+      if (!companyId) throw new Error('Empresa não identificada');
+
+      // Fetch quote
+      const { data: quote, error: quoteError } = await supabase
+        .from(TABLES.PROPOSALS)
+        .select('*')
+        .eq('id', quoteId)
+        .eq('hub_company_id', companyId)
+        .single();
+
+      if (quoteError || !quote) throw new Error('Orçamento não encontrado');
+
+      // If quotation_number already exists, return it
+      if (quote.document_number) {
+        return {
+          quotation_id: quoteId,
+          quotation_number: quote.document_number,
+          customer_name: quote.customer_name || '',
+          customer_email: quote.customer_email,
+          customer_phone: quote.customer_phone,
+          customer_address: quote.customer_address,
+          created_at: quote.created_at,
+          total: quote.total || 0,
+          subtotal: quote.gross_amount,
+          discount: quote.discount_amount,
+          payment_terms: quote.payment_terms,
+          valid_until: quote.valid_until,
+          items: quote.quote_items || [],
+        };
+      }
+
+      // Generate new quotation number via RPC
+      const { data: newNumber, error: rpcError } = await supabase.rpc(
+        'fn_generate_next_quotation_number',
+        {
+          p_hub_company_id: companyId,
+        }
+      );
+
+      if (rpcError || !newNumber) {
+        throw new Error(`Erro ao gerar número de documento: ${rpcError?.message}`);
+      }
+
+      // Update quote with new quotation_number
+      const { error: updateError } = await supabase
+        .from(TABLES.PROPOSALS)
+        .update({
+          document_number: newNumber,
+        })
+        .eq('id', quoteId)
+        .eq('hub_company_id', companyId);
+
+      if (updateError) throw new Error(`Erro ao salvar número: ${updateError.message}`);
+
+      // Fetch company data for PDF header
+      const { data: company } = await supabase
+        .from('vw_core_hub_companies')
+        .select('name, cnpj, metadata')
+        .eq('id', companyId)
+        .single();
+
+      return {
+        quotation_id: quoteId,
+        quotation_number: newNumber,
+        customer_name: quote.customer_name || '',
+        customer_email: quote.customer_email,
+        customer_phone: quote.customer_phone,
+        customer_address: quote.customer_address,
+        created_at: quote.created_at,
+        total: quote.total || 0,
+        subtotal: quote.gross_amount,
+        discount: quote.discount_amount,
+        payment_terms: quote.payment_terms,
+        valid_until: quote.valid_until,
+        items: quote.quote_items || [],
+        company_name: company?.name,
+        company_cnpj: company?.cnpj,
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+    },
+    onError: (error: any) => {
+      console.error('Erro ao gerar PDF:', error);
+      throw error;
+    },
+  });
+}
