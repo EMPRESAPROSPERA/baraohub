@@ -4,24 +4,37 @@ import { MarketingController } from './marketing.controller';
 import { StrategyAiService } from './services/strategy-ai.service';
 import { CampaignAnalysisService } from './services/campaign-analysis.service';
 import { MarketingAiService } from './services/marketing-ai.service';
+import { MarketingTrackerService } from './services/marketing-tracker.service';
 
 /**
  * Marketing Module
- * Manages marketing-related operations including AI strategy generation, campaign analysis, and content adaptation
+ * Manages marketing-related operations including AI strategy generation, campaign analysis, content adaptation, and event tracking
  * Moved from Supabase Edge Functions to NestJS backend
  *
  * Services:
  * - StrategyAiService: Generate marketing strategies with AI
  * - CampaignAnalysisService: Analyze campaign performance
  * - MarketingAiService: Adapt marketing hooks/headlines with AI
+ * - MarketingTrackerService: Track marketing events and create leads
  *
  * APIs refactored from Supabase Edge Functions:
  * - adapt-hook
+ * - marketing-tracker
  */
 @Module({
   imports: [ConfigModule],
   controllers: [MarketingController],
-  providers: [StrategyAiService, CampaignAnalysisService, MarketingAiService],
-  exports: [StrategyAiService, CampaignAnalysisService, MarketingAiService],
+  providers: [
+    StrategyAiService,
+    CampaignAnalysisService,
+    MarketingAiService,
+    MarketingTrackerService,
+  ],
+  exports: [
+    StrategyAiService,
+    CampaignAnalysisService,
+    MarketingAiService,
+    MarketingTrackerService,
+  ],
 })
 export class MarketingModule {}

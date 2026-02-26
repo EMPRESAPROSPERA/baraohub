@@ -5,6 +5,7 @@ import {
   UseGuards,
   Headers,
   InternalServerErrorException,
+  BadRequestException,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -17,9 +18,14 @@ import {
 import { StrategyAiService } from './services/strategy-ai.service';
 import { CampaignAnalysisService } from './services/campaign-analysis.service';
 import { MarketingAiService } from './services/marketing-ai.service';
+import { MarketingTrackerService } from './services/marketing-tracker.service';
 import { GenerateStrategyDto } from './dto/generate-strategy.dto';
 import { AnalyzeCampaignDto } from './dto/analyze-campaign.dto';
 import { AdaptHookDto, AdaptHookResponseDto } from './dto/adapt-hook.dto';
+import {
+  TrackMarketingEventDto,
+  TrackMarketingEventResponseDto,
+} from './dto/marketing-tracker.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
@@ -34,6 +40,7 @@ export class MarketingController {
     private readonly strategyAiService: StrategyAiService,
     private readonly campaignAnalysisService: CampaignAnalysisService,
     private readonly marketingAiService: MarketingAiService,
+    private readonly marketingTrackerService: MarketingTrackerService,
   ) {}
 
   /**
@@ -200,6 +207,86 @@ export class MarketingController {
 
       throw new InternalServerErrorException(
         `Failed to adapt hook: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Track marketing event
+   *
+   * Records marketing events from landing pages and campaigns.
+   * Automatically creates or updates leads from form submissions.
+   * Tracks UTM parameters and updates landing page statistics.
+   *
+   * **Event Types**: page_view, form_submit, click, etc
+   *
+   * **Form Submission Handling**:
+   * - Creates new lead if email doesn't exist
+   * - Updates existing lead with new information
+   * - Records email, name, phone, and UTM parameters
+   *
+   * **Statistics Updates**:
+   * - Increments total_visits on page_view
+   * - Increments total_conversions on form_submit
+   *
+   * @param dto Track event request
+   * @param cfConnectingIp Cloudflare IP header
+   * @param xForwardedFor X-Forwarded-For header
+   * @param xRealIp X-Real-IP header
+   * @param userAgent User-Agent header
+   * @returns Track event response with event ID and optional lead ID
+   */
+  @Post('track')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Rastrear evento de marketing',
+    description:
+      'Registra eventos de marketing (page view, form submit, etc) de landing pages e campanhas',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Evento rastreado com sucesso',
+    type: TrackMarketingEventResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos ou landing page/campaign não encontrado',
+    example: {
+      statusCode: 400,
+      message: 'Invalid landing page or campaign',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  async trackEvent(
+    @Body() dto: TrackMarketingEventDto,
+    @Headers('cf-connecting-ip') cfConnectingIp?: string,
+    @Headers('x-forwarded-for') xForwardedFor?: string,
+    @Headers('x-real-ip') xRealIp?: string,
+    @Headers('user-agent') userAgent?: string,
+  ): Promise<TrackMarketingEventResponseDto> {
+    try {
+      // Determine IP address from headers (prioritize Cloudflare)
+      const ipAddress = cfConnectingIp || xForwardedFor || xRealIp || 'unknown';
+
+      return await this.marketingTrackerService.trackEvent(
+        dto,
+        ipAddress,
+        userAgent
+      );
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to track event: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
