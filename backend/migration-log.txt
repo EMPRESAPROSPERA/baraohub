@@ -1,0 +1,10 @@
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "postgres", schemas "_finance, auth, core, extensions, graphql, logistics, mod_attendance, mod_comercial, mod_crm, mod_finance, mod_marketing, mod_rh, mod_stock, mod_supply, pg_stat_statements, pgsodium, pgtap, public, realtime, storage, supabase_migrations, vault" at "aws-1-sa-east-1.pooler.supabase.com:5432"
+
+1 migration found in prisma/migrations
+
+Error: P3005
+
+The database schema is not empty. Read more about how to baseline an existing production database: https://pris.ly/d/migrate-baseline
+

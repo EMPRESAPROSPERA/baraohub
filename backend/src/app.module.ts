@@ -21,6 +21,7 @@ import { RhModule } from './rh/rh.module';
 import { MarketingModule } from './marketing/marketing.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { AuditModule } from './audit/audit.module';
+import { MigrationsModule } from './migrations/migrations.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { AuditModule } from './audit/audit.module';
     MarketingModule,
     MessagingModule,
     AuditModule,
+    MigrationsModule,
   ],
   controllers: [AppController],
   providers: [
