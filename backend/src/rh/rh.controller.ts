@@ -18,6 +18,19 @@ import { CreateEmployeeUserService } from '../auth/services/create-employee-user
 import { CreateEmployeeUserDto, CreateEmployeeUserResponseDto } from '../auth/dto/create-employee-user.dto';
 import { ResendEmployeeCredentialsService } from './services/resend-employee-credentials.service';
 import { ResendEmployeeCredentialsDto, ResendEmployeeCredentialsResponseDto } from './dto/resend-employee-credentials.dto';
+import { UserManagementService } from './services/user-management.service';
+import {
+  ApproveUserDto,
+  ApproveUserResponseDto,
+  RejectUserDto,
+  RejectUserResponseDto,
+  CreateUserDto,
+  CreateUserResponseDto,
+  CreateUserWithPasswordDto,
+  CreateUserWithPasswordResponseDto,
+  DeleteUserDto,
+  DeleteUserResponseDto,
+} from './dto/user-management.dto';
 
 /**
  * Controller do módulo RH
@@ -31,6 +44,7 @@ export class RhController {
     private readonly rhService: RhService,
     private readonly createEmployeeUserService: CreateEmployeeUserService,
     private readonly resendCredentialsService: ResendEmployeeCredentialsService,
+    private readonly userManagementService: UserManagementService,
   ) {}
 
   /**
@@ -283,6 +297,246 @@ export class RhController {
       // Erro inesperado
       throw new InternalServerErrorException(
         `Failed to resend credentials: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Approve user
+   * POST /api/rh/users/approve
+   *
+   * Updates user status to 'approved'
+   */
+  @Post('users/approve')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Aprovar usuário',
+    description: 'Atualiza o status do usuário para aprovado',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Usuário aprovado com sucesso',
+    type: ApproveUserResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  @ApiBearerAuth()
+  async approveUser(
+    @Body() dto: ApproveUserDto,
+  ): Promise<ApproveUserResponseDto> {
+    try {
+      return await this.userManagementService.approveUser(dto);
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to approve user: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Reject user
+   * POST /api/rh/users/reject
+   *
+   * Updates user status to 'rejected'
+   */
+  @Post('users/reject')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Rejeitar usuário',
+    description: 'Atualiza o status do usuário para rejeitado',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Usuário rejeitado com sucesso',
+    type: RejectUserResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  @ApiBearerAuth()
+  async rejectUser(
+    @Body() dto: RejectUserDto,
+  ): Promise<RejectUserResponseDto> {
+    try {
+      return await this.userManagementService.rejectUser(dto);
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to reject user: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Create user
+   * POST /api/rh/users
+   *
+   * Creates new user with email duplicate handling
+   */
+  @Post('users')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Criar novo usuário',
+    description: 'Cria novo usuário com tratamento de email duplicado',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Usuário criado com sucesso',
+    type: CreateUserResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Email já cadastrado em outra empresa',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  @ApiBearerAuth()
+  async createUser(
+    @Body() dto: CreateUserDto,
+  ): Promise<CreateUserResponseDto> {
+    try {
+      return await this.userManagementService.createUser(dto);
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to create user: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Create user with password
+   * POST /api/rh/users-with-password
+   *
+   * Creates user with provided password
+   */
+  @Post('users-with-password')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Criar usuário com senha',
+    description: 'Cria novo usuário com senha fornecida',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Usuário criado com sucesso',
+    type: CreateUserWithPasswordResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  @ApiBearerAuth()
+  async createUserWithPassword(
+    @Body() dto: CreateUserWithPasswordDto,
+  ): Promise<CreateUserWithPasswordResponseDto> {
+    try {
+      return await this.userManagementService.createUserWithPassword(dto);
+    } catch (error) {
+      if (error instanceof InternalServerErrorException) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to create user: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Delete user
+   * POST /api/rh/users/delete
+   *
+   * Deletes user with cascading deletes
+   */
+  @Post('users/delete')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Deletar usuário',
+    description: 'Deleta usuário e todos os registros relacionados',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Usuário deletado com sucesso',
+    type: DeleteUserResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos ou usuário protegido',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  @ApiBearerAuth()
+  async deleteUser(
+    @Body() dto: DeleteUserDto,
+  ): Promise<DeleteUserResponseDto> {
+    try {
+      return await this.userManagementService.deleteUser(dto);
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to delete user: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
