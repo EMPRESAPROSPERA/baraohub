@@ -3,7 +3,7 @@
  * Includes caching (5 min TTL) para performance
  */
 
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 
 export interface UnitConfig {
@@ -59,9 +59,11 @@ export class UnitsValidationService {
         config,
       };
     } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       return {
         valid: false,
-        error: `Validation error: ${error.message}`,
+        error: `Validation error: ${errorMessage}`,
       };
     }
   }
@@ -118,9 +120,11 @@ export class UnitsValidationService {
         value: value * factor,
       };
     } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       return {
         success: false,
-        error: `Conversion error: ${error.message}`,
+        error: `Conversion error: ${errorMessage}`,
       };
     }
   }
@@ -172,7 +176,7 @@ export class UnitsValidationService {
     }
 
     // Query do banco de dados
-    const result = (await this.prisma.$queryRaw`
+    const result = await this.prisma.$queryRaw`
       SELECT
         id,
         material_type,
@@ -185,7 +189,7 @@ export class UnitsValidationService {
       AND hub_company_id = ${companyId}
       AND is_active = true
       LIMIT 1
-    `) as unknown as any[];
+    `;
 
     if (!result || result.length === 0) {
       return null;

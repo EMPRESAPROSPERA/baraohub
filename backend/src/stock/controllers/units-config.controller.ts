@@ -15,13 +15,21 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { UnitsConfigService } from '../services/units-config.service';
 import { CreateUnitsConfigDto } from '../dto/create-units-config.dto';
 import { UpdateUnitsConfigDto } from '../dto/update-units-config.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
-import { CompanyScope } from '@/common/decorators/company-scope.decorator';
+
+interface UserContext {
+  company_id: string;
+}
 
 @ApiTags('Units Configuration')
 @Controller('api/units-config')
@@ -36,7 +44,8 @@ export class UnitsConfigController {
   @Get()
   @ApiOperation({
     summary: 'List all units configurations',
-    description: 'Get all units configurations for the authenticated user company',
+    description:
+      'Get all units configurations for the authenticated user company',
   })
   @ApiResponse({
     status: 200,
@@ -61,7 +70,7 @@ export class UnitsConfigController {
     },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async findAll(@UserPayload() user: any) {
+  async findAll(@UserPayload() user: UserContext) {
     const hubCompanyId = user.company_id;
     return this.service.findAll(hubCompanyId);
   }
@@ -73,7 +82,7 @@ export class UnitsConfigController {
   @ApiOperation({ summary: 'Get units configuration by ID' })
   @ApiResponse({ status: 200, description: 'Units configuration' })
   @ApiResponse({ status: 404, description: 'Not found' })
-  async findOne(@Param('id') id: string, @UserPayload() user: any) {
+  async findOne(@Param('id') id: string, @UserPayload() user: UserContext) {
     return this.service.findOne(id, user.company_id);
   }
 
@@ -84,12 +93,13 @@ export class UnitsConfigController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Create new units configuration',
-    description: 'Create a new units configuration for materials in your company',
+    description:
+      'Create a new units configuration for materials in your company',
   })
   @ApiResponse({ status: 201, description: 'Configuration created' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 409, description: 'Material type already exists' })
-  async create(@Body() dto: CreateUnitsConfigDto, @UserPayload() user: any) {
+  async create(@Body() dto: CreateUnitsConfigDto, @UserPayload() user: UserContext) {
     return this.service.create(dto, user.company_id);
   }
 
@@ -104,7 +114,7 @@ export class UnitsConfigController {
   async update(
     @Param('id') id: string,
     @Body() dto: UpdateUnitsConfigDto,
-    @UserPayload() user: any,
+    @UserPayload() user: UserContext,
   ) {
     return this.service.update(id, dto, user.company_id);
   }
@@ -118,7 +128,7 @@ export class UnitsConfigController {
   @ApiResponse({ status: 204, description: 'Configuration deleted' })
   @ApiResponse({ status: 404, description: 'Not found' })
   @ApiResponse({ status: 409, description: 'Cannot delete - has linked items' })
-  async remove(@Param('id') id: string, @UserPayload() user: any) {
+  async remove(@Param('id') id: string, @UserPayload() user: UserContext) {
     await this.service.remove(id, user.company_id);
   }
 }

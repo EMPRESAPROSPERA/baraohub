@@ -2,7 +2,12 @@
  * Service para gerenciar configurações de unidades de medida
  */
 
-import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CreateUnitsConfigDto } from '../dto/create-units-config.dto';
 import { UpdateUnitsConfigDto } from '../dto/update-units-config.dto';
@@ -15,7 +20,7 @@ export class UnitsConfigService {
    * GET /api/units-config — Listar todas as configurações
    */
   async findAll(hubCompanyId: string) {
-    const configs = (await this.prisma.$queryRaw`
+    const configs = await this.prisma.$queryRaw`
       SELECT
         id,
         material_type,
@@ -30,7 +35,7 @@ export class UnitsConfigService {
       FROM mod_stock.units_configuration
       WHERE hub_company_id = ${hubCompanyId}
       ORDER BY name ASC
-    `) as unknown as any[];
+    `;
 
     return {
       data: configs || [],
@@ -45,11 +50,11 @@ export class UnitsConfigService {
    * GET /api/units-config/{id} — Obter uma configuração
    */
   async findOne(id: string, hubCompanyId: string) {
-    const config = (await this.prisma.$queryRaw`
+    const config = await this.prisma.$queryRaw`
       SELECT * FROM mod_stock.units_configuration
       WHERE id = ${id} AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as any[];
+    `;
 
     if (!config || config.length === 0) {
       throw new NotFoundException('Units configuration not found');
@@ -63,15 +68,17 @@ export class UnitsConfigService {
    */
   async create(dto: CreateUnitsConfigDto, hubCompanyId: string) {
     // Validar que material_type é único para esta company
-    const existing = (await this.prisma.$queryRaw`
+    const existing = await this.prisma.$queryRaw`
       SELECT id FROM mod_stock.units_configuration
       WHERE material_type = ${dto.material_type}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as any[];
+    `;
 
     if (existing && existing.length > 0) {
-      throw new ConflictException('Material type already exists for this company');
+      throw new ConflictException(
+        'Material type already exists for this company',
+      );
     }
 
     // Validar que default_unit está em allowed_units
@@ -168,17 +175,6 @@ export class UnitsConfigService {
     updates.push(`updated_at = NOW()`);
 
     const setClause = updates.join(', ');
-    const valueStr = Object.entries(values)
-      .map(([key, val]) => {
-        if (typeof val === 'string') {
-          return `'${val.replace(/'/g, "''")}'`;
-        }
-        if (typeof val === 'boolean') {
-          return val ? 'true' : 'false';
-        }
-        return val;
-      })
-      .join(',');
 
     await this.prisma.$executeRawUnsafe(`
       UPDATE mod_stock.units_configuration
@@ -197,12 +193,12 @@ export class UnitsConfigService {
     await this.findOne(id, hubCompanyId);
 
     // Verificar se tem items vinculados
-    const itemsUsingConfig = (await this.prisma.$queryRaw`
+    const itemsUsingConfig = await this.prisma.$queryRaw`
       SELECT COUNT(*) as count
       FROM mod_stock.stock_movements
       WHERE units_config_id = ${id}
       LIMIT 1
-    `) as unknown as any[];
+    `;
 
     if (itemsUsingConfig && itemsUsingConfig[0].count > 0) {
       throw new ConflictException(
