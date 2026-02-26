@@ -392,12 +392,10 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
             title: "Nova Categoria",
             description: "Organize seu catálogo criando departamentos e subcategorias.",
             icon: Plus,
-            onOpen: () => createForm.reset({ name: "", description: "", parentId: "null", dimensionSchema: "general", defaultUnit: "", allowedMaterials: [], allowedUnits: [] }),
-            onSubmit: createForm.handleSubmit(async (values) => saveMutation.mutateAsync({ values })),
-            isLoading: saveMutation.isPending,
+            size: 'lg',
             content: (
                 <Form {...createForm}>
-                    <CategoryForm 
+                    <CategoryForm
                         mode="create"
                         categories={rawCategories}
                         materials={materials}
@@ -407,11 +405,17 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                         categoryAllowedUnits={categoryAllowedUnits}
                     />
                 </Form>
-            )
+            ),
+            onSubmit: createForm.handleSubmit(async (values) => {
+                createForm.reset({ name: "", description: "", parentId: "null", dimensionSchema: "general", defaultUnit: "", allowedMaterials: [], allowedUnits: [] });
+                return saveMutation.mutateAsync({ values });
+            }),
+            isLoading: saveMutation.isPending,
+            submitLabel: 'Criar Categoria'
         }}
         editModal={{
-            getTitle: () => `Editar Categoria`,
-            onOpen: (item) => {
+            getTitle: (item) => `Editar Categoria: ${item.name}`,
+            getContent: (item) => {
                 let initialSchemaVal = 'general';
                 if ((item as any).dimension_schema_id) {
                     initialSchemaVal = (item as any).dimension_schema_id;
@@ -430,41 +434,41 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                     allowedMaterials: categoryAllowedMaterials.filter((r: any) => r.category_id === item.id).map((r: any) => r.material_id),
                     allowedUnits: categoryAllowedUnits.filter((r: any) => r.category_id === item.id).map((r: any) => r.uom_code)
                 });
+                return (
+                    <Form {...editForm}>
+                        <CategoryForm
+                            mode="edit"
+                            categoryId={item.id}
+                            categories={rawCategories}
+                            materials={materials}
+                            units={units}
+                            dynamicSchemas={dynamicSchemas}
+                            categoryAllowedMaterials={categoryAllowedMaterials}
+                            categoryAllowedUnits={categoryAllowedUnits}
+                        />
+                    </Form>
+                );
             },
             onSubmit: (item) => {
                  return editForm.handleSubmit(async (values) => saveMutation.mutateAsync({ id: item.id, values }))();
             },
             isLoading: saveMutation.isPending,
-            getContent: (item) => (
-                <Form {...editForm}>
-                    <CategoryForm 
-                        mode="edit"
-                        categoryId={item.id}
-                        categories={rawCategories}
-                        materials={materials}
-                        units={units}
-                        dynamicSchemas={dynamicSchemas}
-                        categoryAllowedMaterials={categoryAllowedMaterials}
-                        categoryAllowedUnits={categoryAllowedUnits}
-                    />
-                </Form>
-            )
+            size: 'lg',
+            submitLabel: 'Salvar Alterações'
         }}
         deleteConfig={{
             entityType: "categoria",
             getName: (item) => item.name,
-            onDeleteRequest: async (item) => {
-                 const count = await getLinkedItemsCount(item.id);
-                 setCategoryToDelete(item);
-                 if (count > 0) {
-                     return { warningMessage: `Existem ${count} itens nesta categoria.` };
-                 }
+            warningMessage: async (item) => {
+                const count = await getLinkedItemsCount(item.id);
+                setCategoryToDelete(item);
+                return count > 0 ? `Existem ${count} itens nesta categoria. Selecione uma categoria destino para migração.` : undefined;
             },
-            getMigrationOptions: (item) => {
-                 const descendants = getSubtreeIds(item.id, fullFlatTree);
-                 return fullFlatTree
-                    .filter(c => !descendants.includes(c.id))
-                    .map(c => ({ id: c.id, label: `${c.level > 0 ? '└ '.repeat(c.level) : ''}${c.name}` }));
+            migrationOptions: (item) => {
+                const descendants = getSubtreeIds(item.id, fullFlatTree);
+                return fullFlatTree
+                   .filter(c => !descendants.includes(c.id))
+                   .map(c => ({ id: c.id, name: `${c.level > 0 ? '└ '.repeat(c.level) : ''}${c.name}` }));
             },
             onDelete: (item, migrationTargetId) => deleteMutation.mutate({ item, migrationTargetId }),
             isLoading: deleteMutation.isPending
