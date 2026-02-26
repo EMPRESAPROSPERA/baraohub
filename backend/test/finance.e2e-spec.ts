@@ -75,7 +75,7 @@ describe('Finance Controller - Transactions (E2E)', () => {
   describe('GET /api/finance/transactions - List Transactions', () => {
     it('should return 200 with data list', async () => {
       const response = await request(app.getHttpServer())
-        .get('/finance/transactions')
+        .get('/api/finance/transactions')
         .set('Authorization', tokenBaraoMoveis)
         .expect(200);
 
@@ -86,7 +86,7 @@ describe('Finance Controller - Transactions (E2E)', () => {
 
     it('should filter by type=income', async () => {
       const response = await request(app.getHttpServer())
-        .get('/finance/transactions')
+        .get('/api/finance/transactions')
         .query({ type: 'income' }) // User sends "income"
         .set('Authorization', tokenBaraoMoveis)
         .expect(200);
@@ -100,7 +100,7 @@ describe('Finance Controller - Transactions (E2E)', () => {
 
     it('should filter by date range', async () => {
       const response = await request(app.getHttpServer())
-        .get('/finance/transactions')
+        .get('/api/finance/transactions')
         .query({ start_date: '2020-01-01', end_date: '2026-12-31' })
         .set('Authorization', tokenBaraoMoveis)
         .expect(200);
@@ -111,7 +111,7 @@ describe('Finance Controller - Transactions (E2E)', () => {
     it('should prevent cross-company access (Multi-tenancy)', async () => {
       // User from Barao Madeiras should not see Moveis data
       const response = await request(app.getHttpServer())
-        .get('/finance/transactions')
+        .get('/api/finance/transactions')
         .set('Authorization', tokenBaraoMadeiras)
         .expect(200);
 

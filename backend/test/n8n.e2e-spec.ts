@@ -139,7 +139,7 @@ describe('N8N Module (e2e)', () => {
         .mockReturnValue(of(mockResponse as AxiosResponse));
 
       const response = await request(app.getHttpServer())
-        .post('/api/n8n/test')
+        .post('/api/n8n/test-connection')
         .set('Authorization', mockToken)
         .send({
           url: 'https://n8n.example.com',
@@ -157,7 +157,7 @@ describe('N8N Module (e2e)', () => {
 
     it('should return 400 if URL or apiKey is missing', async () => {
       const response = await request(app.getHttpServer())
-        .post('/api/n8n/test')
+        .post('/api/n8n/test-connection')
         .set('Authorization', mockToken)
         .send({
           url: 'https://n8n.example.com',

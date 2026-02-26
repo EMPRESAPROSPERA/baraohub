@@ -35,7 +35,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   describe('Authentication (401 Unauthorized)', () => {
     it('should reject request without JWT', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .send({
           name: 'Mesa de Madeira',
           sku: 'MESA-001',
@@ -53,7 +53,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject request with invalid JWT', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', 'Bearer invalid.token.here')
         .send({
           name: 'Mesa de Madeira',
@@ -67,7 +67,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   describe('Valid Properties - Accept (201 Created)', () => {
     it('should accept payload with all valid properties', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Mesa de Madeira',
@@ -88,7 +88,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should accept payload with minimal valid properties', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Cadeira Simples',
@@ -101,7 +101,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should accept is_active property', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -115,7 +115,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should accept status property', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -129,7 +129,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should accept measurements property', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -143,7 +143,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should accept composition property', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -159,7 +159,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   describe('Invalid Properties - Reject (400 Bad Request)', () => {
     it('should reject invalid property: furniture_type', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Mesa',
@@ -175,7 +175,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject invalid property: finish', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Cadeira',
@@ -191,7 +191,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject invalid property: dimensions', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -207,7 +207,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject invalid property: costPrice (camelCase)', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -223,7 +223,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject invalid property: sellPrice (camelCase)', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -239,7 +239,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject invalid property: minStock (camelCase)', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -255,7 +255,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject invalid property: currentStock', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -271,7 +271,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject multiple invalid properties', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -292,7 +292,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   describe('Numeric Validation - Negative Values', () => {
     it('should handle negative price (validation behavior)', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -309,7 +309,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should handle negative cost_price (validation behavior)', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -326,7 +326,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   describe('Type Validation - Non-Numeric Values', () => {
     it('should reject non-numeric price', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -340,7 +340,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject non-numeric cost_price', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -354,7 +354,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should reject non-numeric min_stock', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -388,7 +388,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
       };
 
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           ...validPayload,
@@ -402,7 +402,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should accept sale_price (not sellPrice)', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
@@ -419,7 +419,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   describe('Edge Cases', () => {
     it('should handle empty string name', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: '',
@@ -433,7 +433,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should handle special characters in name', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto & Cia. "Especial"',
@@ -448,7 +448,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
     it('should handle very long description', async () => {
       const longDesc = 'A'.repeat(1000);
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto com Descrição Longa',
@@ -463,7 +463,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
     it('should handle zero price', async () => {
       const response = await request(app.getHttpServer())
-        .post('/stock/catalog')
+        .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto Grátis',
