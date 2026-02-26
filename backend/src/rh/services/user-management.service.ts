@@ -1,5 +1,5 @@
 import {
-  Injectable,
+  Injectable, Inject,
   BadRequestException,
   InternalServerErrorException,
   ConflictException,
@@ -36,7 +36,7 @@ export class UserManagementService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly supabaseAdmin: SupabaseClient,
+    @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {}
 
   /**

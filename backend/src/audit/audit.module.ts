@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { SupabaseModule } from '../common/supabase.module';
 import { AuditController } from './audit.controller';
 import { AuditService } from './services/audit.service';
 
@@ -14,6 +15,7 @@ import { AuditService } from './services/audit.service';
  * - audit-logger
  */
 @Module({
+  imports: [SupabaseModule],
   controllers: [AuditController],
   providers: [AuditService],
   exports: [AuditService],

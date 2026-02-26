@@ -9,6 +9,7 @@ import { EvolutionModule } from './evolution/evolution.module';
 import { ChatwootModule } from './chatwoot/chatwoot.module';
 import { N8nModule } from './n8n/n8n.module';
 import { envValidationSchema } from './common/config/env.validation';
+import { SupabaseModule } from './common/supabase.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { ProductsModule } from './products/products.module';
@@ -33,6 +34,7 @@ import { AuditModule } from './audit/audit.module';
         limit: 100,
       },
     ]),
+    SupabaseModule,
     PrismaModule,
     HealthModule,
     AuthModule,

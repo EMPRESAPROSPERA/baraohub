@@ -1,5 +1,5 @@
 import {
-  Injectable,
+  Injectable, Inject,
   BadRequestException,
   InternalServerErrorException,
   Logger,
@@ -27,7 +27,7 @@ export class MarketingAiService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly supabaseAdmin: SupabaseClient,
+    @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
     this.lovableApiKey = this.configService.get<string>('LOVABLE_API_KEY', '');
 

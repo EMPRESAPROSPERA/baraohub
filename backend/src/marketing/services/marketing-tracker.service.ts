@@ -1,5 +1,5 @@
 import {
-  Injectable,
+  Injectable, Inject,
   BadRequestException,
   InternalServerErrorException,
   Logger,
@@ -23,7 +23,7 @@ import {
 export class MarketingTrackerService {
   private readonly logger = new Logger(MarketingTrackerService.name);
 
-  constructor(private readonly supabaseAdmin: SupabaseClient) {}
+  constructor(@Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient) {}
 
   /**
    * Track marketing event

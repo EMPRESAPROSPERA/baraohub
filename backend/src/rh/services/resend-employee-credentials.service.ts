@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
@@ -39,7 +39,7 @@ export class ResendEmployeeCredentialsService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly supabaseAdmin: SupabaseClient,
+    @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
     this.resendApiKey = this.configService.get<string>('RESEND_API_KEY', '');
     this.supabaseUrl = this.configService.get<string>(

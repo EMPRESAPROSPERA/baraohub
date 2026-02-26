@@ -1,5 +1,5 @@
 import {
-  Injectable,
+  Injectable, Inject,
   BadRequestException,
   InternalServerErrorException,
   Logger,
@@ -18,7 +18,7 @@ import { LogAuditDto, LogAuditResponseDto } from '../dto/audit.dto';
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);
 
-  constructor(private readonly supabaseAdmin: SupabaseClient) {}
+  constructor(@Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient) {}
 
   /**
    * Log audit entry

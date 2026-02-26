@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { SupabaseModule } from '../common/supabase.module';
 import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RhController } from './rh.controller';
@@ -20,7 +21,7 @@ import { UserManagementService } from './services/user-management.service';
  * - UserManagementService: User management operations (approve, reject, create, delete) from user-management Edge Function
  */
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [SupabaseModule,AuthModule, PrismaModule],
   controllers: [RhController],
   providers: [
     RhService,

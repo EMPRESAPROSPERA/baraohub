@@ -3,6 +3,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
   Logger,
+  Inject,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
@@ -32,7 +33,7 @@ export class MessagingService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly supabaseAdmin: SupabaseClient,
+    @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
     this.evolutionApiUrl = this.configService.get<string>('EVOLUTION_API_URL', '');
     this.evolutionApiKey = this.configService.get<string>('EVOLUTION_API_KEY', '');

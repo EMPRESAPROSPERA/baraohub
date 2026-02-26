@@ -1,5 +1,5 @@
 import {
-  Injectable,
+  Injectable, Inject,
   BadRequestException,
   InternalServerErrorException,
   Logger,
@@ -32,7 +32,7 @@ export class FinancialAssistantService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly supabaseAdmin: SupabaseClient,
+    @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
     this.openaiApiKey = this.configService.get<string>('OPENAI_API_KEY', '');
     this.assistantId = this.configService.get<string>(

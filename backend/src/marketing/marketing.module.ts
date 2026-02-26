@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { SupabaseModule } from '../common/supabase.module';
 import { ConfigModule } from '@nestjs/config';
 import { MarketingController } from './marketing.controller';
 import { StrategyAiService } from './services/strategy-ai.service';
@@ -28,7 +29,7 @@ import { StrategyGeneratorService } from './services/strategy-generator.service'
  * - content-mining-ai
  */
 @Module({
-  imports: [ConfigModule],
+  imports: [SupabaseModule,ConfigModule],
   controllers: [MarketingController],
   providers: [
     StrategyAiService,
