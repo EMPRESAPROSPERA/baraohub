@@ -9,11 +9,13 @@ import {
   HttpStatus,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { RhService } from './rh.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
+import { CreateEmployeeUserService } from '../auth/services/create-employee-user.service';
+import { CreateEmployeeUserDto, CreateEmployeeUserResponseDto } from '../auth/dto/create-employee-user.dto';
 
 /**
  * Controller do módulo RH
@@ -23,7 +25,10 @@ import { UserPayload } from '../common/decorators/user-payload.decorator';
 @Controller('api/rh')
 @UseGuards(JwtAuthGuard)
 export class RhController {
-  constructor(private readonly rhService: RhService) {}
+  constructor(
+    private readonly rhService: RhService,
+    private readonly createEmployeeUserService: CreateEmployeeUserService,
+  ) {}
 
   /**
    * Criar novo funcionário com usuário de autenticação
@@ -167,6 +172,60 @@ export class RhController {
       // Erro inesperado
       throw new InternalServerErrorException(
         `Failed to create candidate: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Criar novo funcionário com usuário de autenticação e email
+   * POST /api/rh/employees-with-email
+   *
+   * Cria usuário no Supabase Auth, perfil no banco, atribui função e mapeia empresa
+   * Envia email de boas-vindas com credenciais temporárias via Resend API (assíncrono)
+   */
+  @Post('employees-with-email')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Criar novo funcionário com email',
+    description:
+      'Cria novo funcionário com usuário de autenticação e envia email de boas-vindas com credenciais temporárias',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Funcionário criado com sucesso',
+    type: CreateEmployeeUserResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos',
+    example: {
+      statusCode: 400,
+      message: 'Email, nome, empresa e função são obrigatórios',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  async createEmployeeWithEmail(
+    @Body() dto: CreateEmployeeUserDto,
+  ): Promise<CreateEmployeeUserResponseDto> {
+    try {
+      return await this.createEmployeeUserService.createEmployeeUser(dto);
+    } catch (error) {
+      // Re-throw erros já tratados
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
+      // Erro inesperado
+      throw new InternalServerErrorException(
+        `Failed to create employee user: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
