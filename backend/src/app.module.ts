@@ -22,6 +22,7 @@ import { MarketingModule } from './marketing/marketing.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { AuditModule } from './audit/audit.module';
 import { MigrationsModule } from './migrations/migrations.module';
+import { SuppliersModule } from './suppliers/suppliers.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { MigrationsModule } from './migrations/migrations.module';
     MessagingModule,
     AuditModule,
     MigrationsModule,
+    SuppliersModule,
   ],
   controllers: [AppController],
   providers: [
