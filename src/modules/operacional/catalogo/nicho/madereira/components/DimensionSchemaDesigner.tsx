@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popov
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 
 import { ModuleTableColumn, PanelHeader } from "@/core/ui/Layout/module-ui";
-import { CRUDManager } from "@/core/ui/components/crud";
+import { CRUDManager, StepperModal } from "@/core/ui/components/crud";
 import { useDimensionShapes } from "../hooks/useDimensionShapes";
 
 const SCHEMA_COLUMNS: ModuleTableColumn[] = [
@@ -65,6 +65,10 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
         },
         enabled: !!companyData?.companyId
     });
+
+    // Stepper state for form modal
+    const [schemaFormStep, setSchemaFormStep] = useState(1);
+    const [schemaFormDirection, setSchemaFormDirection] = useState<'forward' | 'backward'>('forward');
 
     // Form Initial State - Kept 1:1 with previous structure for mutation compatibility
     const initialFormState = {
@@ -628,16 +632,82 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                 createModal={{
                     title: "Nova Regra Dimensional",
                     size: "lg",
-                    stepperConfig: { steps: buildSteps(), height: "60vh" },
-                    onOpen: () => setFormData(initialFormState),
-                    onSubmit: () => saveMutation.mutate({ values: formData }),
-                    isLoading: saveMutation.isPending
+                    content: (
+                        <div key={`create-step-${schemaFormStep}-${schemaFormDirection}`} className="space-y-0">
+                            {(() => {
+                                const steps = buildSteps();
+                                return (
+                                    <>
+                                        {/* Step Indicator */}
+                                        <div className="w-full bg-muted/5 border-b py-4 -mx-6 px-6">
+                                            <div className="max-w-md mx-auto relative px-4">
+                                                <div className="absolute top-4 left-4 right-4 h-0.5 bg-muted-foreground/20 -z-10" />
+                                                <div className="flex items-center justify-between">
+                                                    {steps.map((_, idx) => {
+                                                        const stepNum = idx + 1;
+                                                        const isActive = stepNum === schemaFormStep;
+                                                        const isCompleted = stepNum < schemaFormStep;
+                                                        return (
+                                                            <div key={stepNum} className="flex flex-col items-center gap-1">
+                                                                <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold bg-background transition-all duration-300 ${
+                                                                    isActive ? 'bg-primary border-primary text-primary-foreground scale-110 shadow-md ring-4 ring-primary/10' : ''
+                                                                } ${
+                                                                    isCompleted ? 'bg-primary border-primary text-primary-foreground' : ''
+                                                                } ${
+                                                                    !isActive && !isCompleted ? 'border-muted-foreground/30 text-muted-foreground' : ''
+                                                                }`}>
+                                                                    {isCompleted ? <Check className="h-4 w-4" /> : stepNum}
+                                                                </div>
+                                                                <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground text-center">{steps[idx].shortLabel}</span>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {/* Step Content */}
+                                        <div className={`animate-in fade-in duration-300 ${schemaFormDirection === 'forward' ? 'slide-in-from-right-4' : 'slide-in-from-left-4'}`}>
+                                            {steps[schemaFormStep - 1].content}
+                                        </div>
+                                        {/* Step Navigation */}
+                                        <div className="flex gap-2 pt-4 border-t -mx-6 px-6">
+                                            <Button variant="ghost" onClick={() => {
+                                                if (schemaFormStep > 1) {
+                                                    setSchemaFormDirection('backward');
+                                                    setSchemaFormStep(schemaFormStep - 1);
+                                                }
+                                            }} disabled={schemaFormStep === 1}>
+                                                Voltar
+                                            </Button>
+                                            <div className="flex-1" />
+                                            {schemaFormStep < steps.length ? (
+                                                <Button onClick={async () => {
+                                                    const valid = await steps[schemaFormStep - 1].isValid();
+                                                    if (valid) {
+                                                        setSchemaFormDirection('forward');
+                                                        setSchemaFormStep(schemaFormStep + 1);
+                                                    }
+                                                }}>
+                                                    Próximo
+                                                </Button>
+                                            ) : null}
+                                        </div>
+                                    </>
+                                );
+                            })()}
+                        </div>
+                    ),
+                    onSubmit: () => {
+                        setSchemaFormStep(1);
+                        saveMutation.mutate({ values: formData });
+                    },
+                    isLoading: saveMutation.isPending,
+                    submitLabel: 'Criar Regra'
                 }}
                 editModal={{
                     getTitle: (item) => `Editar Regra: ${item.name}`,
                     size: "lg",
-                    stepperConfig: () => ({ steps: buildSteps(), height: "60vh" }),
-                    onOpen: (item) => {
+                    getContent: (item) => {
                         setFormData({
                             name: item.name,
                             shape_id: item.shape_id || null,
@@ -653,9 +723,79 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                             default_logistics_profile: item.default_logistics_profile || [],
                             is_wood_schema: item.is_wood_schema ?? false
                         });
+                        setSchemaFormStep(1);
+                        return (
+                            <div key={`edit-step-${schemaFormStep}-${schemaFormDirection}`} className="space-y-0">
+                                {(() => {
+                                    const steps = buildSteps();
+                                    return (
+                                        <>
+                                            {/* Step Indicator */}
+                                            <div className="w-full bg-muted/5 border-b py-4 -mx-6 px-6">
+                                                <div className="max-w-md mx-auto relative px-4">
+                                                    <div className="absolute top-4 left-4 right-4 h-0.5 bg-muted-foreground/20 -z-10" />
+                                                    <div className="flex items-center justify-between">
+                                                        {steps.map((_, idx) => {
+                                                            const stepNum = idx + 1;
+                                                            const isActive = stepNum === schemaFormStep;
+                                                            const isCompleted = stepNum < schemaFormStep;
+                                                            return (
+                                                                <div key={stepNum} className="flex flex-col items-center gap-1">
+                                                                    <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold bg-background transition-all duration-300 ${
+                                                                        isActive ? 'bg-primary border-primary text-primary-foreground scale-110 shadow-md ring-4 ring-primary/10' : ''
+                                                                    } ${
+                                                                        isCompleted ? 'bg-primary border-primary text-primary-foreground' : ''
+                                                                    } ${
+                                                                        !isActive && !isCompleted ? 'border-muted-foreground/30 text-muted-foreground' : ''
+                                                                    }`}>
+                                                                        {isCompleted ? <Check className="h-4 w-4" /> : stepNum}
+                                                                    </div>
+                                                                    <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground text-center">{steps[idx].shortLabel}</span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {/* Step Content */}
+                                            <div className={`animate-in fade-in duration-300 ${schemaFormDirection === 'forward' ? 'slide-in-from-right-4' : 'slide-in-from-left-4'}`}>
+                                                {steps[schemaFormStep - 1].content}
+                                            </div>
+                                            {/* Step Navigation */}
+                                            <div className="flex gap-2 pt-4 border-t -mx-6 px-6">
+                                                <Button variant="ghost" onClick={() => {
+                                                    if (schemaFormStep > 1) {
+                                                        setSchemaFormDirection('backward');
+                                                        setSchemaFormStep(schemaFormStep - 1);
+                                                    }
+                                                }} disabled={schemaFormStep === 1}>
+                                                    Voltar
+                                                </Button>
+                                                <div className="flex-1" />
+                                                {schemaFormStep < steps.length ? (
+                                                    <Button onClick={async () => {
+                                                        const valid = await steps[schemaFormStep - 1].isValid();
+                                                        if (valid) {
+                                                            setSchemaFormDirection('forward');
+                                                            setSchemaFormStep(schemaFormStep + 1);
+                                                        }
+                                                    }}>
+                                                        Próximo
+                                                    </Button>
+                                                ) : null}
+                                            </div>
+                                        </>
+                                    );
+                                })()}
+                            </div>
+                        );
                     },
-                    onSubmit: (item) => saveMutation.mutate({ id: item.id, values: formData }),
-                    isLoading: saveMutation.isPending
+                    onSubmit: (item) => {
+                        setSchemaFormStep(1);
+                        saveMutation.mutate({ id: item.id, values: formData });
+                    },
+                    isLoading: saveMutation.isPending,
+                    submitLabel: 'Salvar Alterações'
                 }}
                 deleteConfig={{
                     entityType: "regra dimensional",
