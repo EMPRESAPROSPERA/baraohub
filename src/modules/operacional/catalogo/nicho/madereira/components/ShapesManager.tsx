@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, useEffect, forwardRef, useImperativeHandle } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, AlertTriangle, ArrowUp, ArrowDown, Ruler } from "lucide-react";
+import { Copy, AlertTriangle, ArrowUp, ArrowDown, Ruler, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -17,7 +17,7 @@ import { Switch } from "@/core/ui/library/switch";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/core/ui/library/form";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
-import { CRUDManager } from "@/core/ui/components/crud";
+import { CRUDManager, StepperModal } from "@/core/ui/components/crud";
 import { DimensionShape, useDimensionShapes } from "../hooks/useDimensionShapes";
 import { ModuleTableColumn } from "@/core/ui/Layout/module-ui";
 import { cn } from "@/core/ui/utils";
@@ -260,6 +260,10 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
     }
   });
 
+  // Stepper state for shape form inside modal
+  const [shapeFormStep, setShapeFormStep] = useState(1);
+  const [shapeFormDirection, setShapeFormDirection] = useState<'forward' | 'backward'>('forward');
+
   const getActiveFieldsForStep = (stepIdx: number): (keyof ShapeFormValues)[] => {
     if (stepIdx === 0) return ['name', 'code', 'description', 'comments'];
     if (stepIdx === 1) return ['label_width', 'label_height', 'label_length', 'order_sequence'];
@@ -391,8 +395,79 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
     }
   };
 
-  // Only show results filtered by search (search handled globally by CRUDManager if we use searchConfig or manually map. CRUDManager searchConfig is simpler)
-  // Let CRUDManager do the filtering: we provide `searchConfig` for 'name'
+  // Stepper form content (without modal wrapper, since CRUDManager provides the modal)
+  const renderShapeForm = (isEditing: boolean) => {
+    const steps = [
+      { label: 'Identificação', shortLabel: 'Ident', content: <Step1Identification form={form} usageCount={usageCount} isEditing={isEditing} />, isValid: () => form.trigger(['name', 'code', 'description', 'comments']) },
+      { label: 'Dimensões', shortLabel: 'Dims', content: <Step2Dimensions form={form} />, isValid: () => form.trigger(['label_width', 'label_height', 'label_length', 'order_sequence']) },
+      { label: 'Descrições', shortLabel: 'Desc', content: <Step3Descriptions form={form} />, isValid: () => form.trigger(['description_width', 'description_height', 'description_length']) },
+      { label: 'Configuração', shortLabel: 'Config', content: <Step4Configuration form={form} />, isValid: () => form.trigger(['sort_order', 'is_active']) }
+    ];
+    const totalSteps = steps.length;
+
+    return (
+      <div className="space-y-4">
+        {/* Step Indicator */}
+        <div className="w-full bg-muted/5 border-b py-4 -mx-6 px-6">
+          <div className="max-w-md mx-auto relative px-4">
+            <div className="absolute top-4 left-4 right-4 h-0.5 bg-muted-foreground/20 -z-10" />
+            <div className="flex items-center justify-between">
+              {steps.map((_, idx) => {
+                const stepNum = idx + 1;
+                const isActive = stepNum === shapeFormStep;
+                const isCompleted = stepNum < shapeFormStep;
+                return (
+                  <div key={stepNum} className="flex flex-col items-center gap-1 relative group cursor-pointer">
+                    <div className={cn(
+                      "w-8 h-8 rounded-full border-2 flex items-center justify-center text-sm font-bold bg-background transition-all duration-300",
+                      isActive ? "bg-primary border-primary text-primary-foreground scale-110 shadow-md ring-4 ring-primary/10" : "",
+                      isCompleted ? "bg-primary border-primary text-primary-foreground" : "",
+                      !isActive && !isCompleted ? "border-muted-foreground/30 text-muted-foreground group-hover:border-primary/50" : ""
+                    )}>
+                      {isCompleted ? <Check className="h-4 w-4" /> : stepNum}
+                    </div>
+                    <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground text-center">{steps[idx].shortLabel}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Step Content */}
+        <div key={`step-${shapeFormStep}-${shapeFormDirection}`} className={cn(
+          "animate-in fade-in duration-300 min-h-[300px]",
+          shapeFormDirection === 'forward' ? "slide-in-from-right-4" : "slide-in-from-left-4"
+        )}>
+          {steps[shapeFormStep - 1].content}
+        </div>
+
+        {/* Step Navigation */}
+        <div className="flex gap-2 pt-4 border-t -mx-6 px-6">
+          <Button variant="ghost" onClick={() => {
+            if (shapeFormStep > 1) {
+              setShapeFormDirection('backward');
+              setShapeFormStep(shapeFormStep - 1);
+            }
+          }} disabled={shapeFormStep === 1}>
+            Voltar
+          </Button>
+          <div className="flex-1" />
+          {shapeFormStep < totalSteps ? (
+            <Button onClick={async () => {
+              const valid = await steps[shapeFormStep - 1].isValid();
+              if (valid) {
+                setShapeFormDirection('forward');
+                setShapeFormStep(shapeFormStep + 1);
+              }
+            }}>
+              Próximo
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col h-full p-4 gap-4 bg-background">
@@ -406,15 +481,19 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
         searchConfig={{ key: 'name', placeholder: 'Buscar formas...' }}
         createModal={{
           title: "Nova Forma",
-          onOpen: handleCreate,
-          stepperConfig: getStepperConfig(false),
-          onSubmit: () => saveMutation.mutate({ values: form.getValues() }),
-          isLoading: saveMutation.isPending
+          size: 'md',
+          content: <Form {...form}><form className="space-y-0">{renderShapeForm(false)}</form></Form>,
+          onSubmit: () => {
+            setShapeFormStep(1);
+            saveMutation.mutate({ values: form.getValues() });
+          },
+          isLoading: saveMutation.isPending,
+          submitLabel: 'Criar Forma'
         }}
         editModal={{
           getTitle: (item) => `Editar: ${item.name}`,
-          onOpen: async (item) => {
-            await loadUsageCount(item.id);
+          getContent: (item) => {
+            loadUsageCount(item.id);
             form.reset({
               name: item.name, code: item.code || "", description: item.description || "", comments: item.comments || "",
               sort_order: item.sort_order || 0, is_active: Boolean(item.is_active),
@@ -423,22 +502,27 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
               label_length: item.label_length, description_length: item.description_length || "",
               order_sequence: item.order_sequence || ["width", "height", "length"]
             });
+            setShapeFormStep(1);
+            return <Form {...form}><form className="space-y-0">{renderShapeForm(true)}</form></Form>;
           },
-          stepperConfig: () => getStepperConfig(true),
-          onSubmit: (item) => saveMutation.mutate({ id: item.id, values: form.getValues() }),
-          isLoading: saveMutation.isPending
+          onSubmit: (item) => {
+            setShapeFormStep(1);
+            saveMutation.mutate({ id: item.id, values: form.getValues() });
+          },
+          isLoading: saveMutation.isPending,
+          submitLabel: 'Salvar Alterações'
         }}
         deleteConfig={{
           entityType: "forma",
           getName: (item) => item.name,
-          onDeleteRequest: async (item) => {
+          onDelete: (item) => {
             if (item.is_standard) throw new Error("Formas padrão não podem ser excluídas.");
-            const { count } = await supabase.from(TABLES.CATALOG_DIMENSION_SCHEMAS).select('id', { count: 'exact', head: true }).eq('shape_id', item.id);
-            if (count && count > 0) throw new Error(`Esta forma está vinculada a ${count} regras dimensionais. Remova as dependências antes de excluir.`);
-            // if successful, it proceeds to the real modal
+            deleteMutation.mutate(item.id);
           },
-          onDelete: (item) => deleteMutation.mutate(item.id),
           isLoading: deleteMutation.isPending,
+          warningMessage: (item) => item.is_standard
+            ? "Formas padrão não podem ser excluídas."
+            : `Atenção: Esta forma pode estar vinculada a regras dimensionais.`
         }}
       />
     </div>
