@@ -8,6 +8,7 @@ import {
   BadRequestException,
   HttpCode,
   HttpStatus,
+  HttpException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -21,6 +22,7 @@ import { MarketingAiService } from './services/marketing-ai.service';
 import { MarketingTrackerService } from './services/marketing-tracker.service';
 import { ContentMiningService } from './services/content-mining.service';
 import { CopywriterService } from './services/copywriter.service';
+import { CreativeGeneratorService } from './services/creative-generator.service';
 import { GenerateStrategyDto } from './dto/generate-strategy.dto';
 import { AnalyzeCampaignDto } from './dto/analyze-campaign.dto';
 import { AdaptHookDto, AdaptHookResponseDto } from './dto/adapt-hook.dto';
@@ -33,6 +35,10 @@ import {
   GenerateCopyDto,
   GenerateCopyResponseDto,
 } from './dto/copywriter.dto';
+import {
+  GenerateCreativeDto,
+  GenerateCreativeResponseDto,
+} from './dto/creative-generator.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
@@ -50,6 +56,7 @@ export class MarketingController {
     private readonly marketingTrackerService: MarketingTrackerService,
     private readonly contentMiningService: ContentMiningService,
     private readonly copywriterService: CopywriterService,
+    private readonly creativeGeneratorService: CreativeGeneratorService,
   ) {}
 
   /**
@@ -457,6 +464,119 @@ export class MarketingController {
 
       throw new InternalServerErrorException(
         `Failed to generate copy: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Generate marketing creative with AI images
+   *
+   * Creates AI-generated marketing creatives with images.
+   * Supports carousel (5 slides), video thumbnails, and single images.
+   *
+   * **Features**:
+   * - Auto-generates headlines if not provided
+   * - Supports 4 formats: feed (1:1), stories (9:16), reels (9:16), landscape (16:9)
+   * - Optional base images for generation refinement
+   * - Correction mode for iterative refinement
+   * - Automatic image upload to Supabase storage
+   * - Database persistence with metadata
+   *
+   * **Creative Types**:
+   * - carousel: 5-slide carousel with images
+   * - video: Video thumbnail
+   * - single_image: Single static image
+   *
+   * @param dto Creative generation request
+   * @param user Current user payload
+   * @returns Generated creative with image URLs and metadata
+   */
+  @Post('generate-creative')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Gerar criativo de marketing com IA',
+    description:
+      'Cria criativos de marketing com imagens geradas por IA (carrossel, vídeo ou imagem única)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Creative generated and saved successfully',
+    type: GenerateCreativeResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid request data',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized',
+  })
+  @ApiResponse({
+    status: 402,
+    description: 'Insufficient credits',
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many requests',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Failed to generate creative',
+  })
+  async generateCreative(
+    @Body() dto: GenerateCreativeDto,
+    @UserPayload() user: any,
+  ): Promise<GenerateCreativeResponseDto> {
+    try {
+      const companyId =
+        user?.user_metadata?.company_id || user?.company_id;
+      const userId = user?.sub || user?.id;
+
+      if (!companyId || !userId) {
+        throw new BadRequestException(
+          'Company ID and User ID are required',
+        );
+      }
+
+      return await this.creativeGeneratorService.generateCreative(
+        dto,
+        userId,
+        companyId,
+      );
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException ||
+        error instanceof HttpException
+      ) {
+        throw error;
+      }
+
+      // Handle specific error patterns
+      if (
+        error instanceof Error &&
+        error.message.includes('Limite de requisições')
+      ) {
+        throw new HttpException(
+          'Limite de requisições atingido. Aguarde alguns instantes e tente novamente.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+
+      if (
+        error instanceof Error &&
+        error.message.includes('Créditos')
+      ) {
+        throw new HttpException(
+          'Créditos de IA esgotados. Adicione créditos em Settings → Workspace → Usage.',
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to generate creative: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
