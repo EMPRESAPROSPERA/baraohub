@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
+import { notifyN8nQuotationAsync } from '../../utils/notifyN8nQuotation';
 
 export interface StockItemCheck {
   quoteItemId: string;
@@ -228,6 +229,30 @@ export function useApproveAndDeductStock(companyId: string | undefined) {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
+
+      // Fire-and-forget: notify n8n about approval
+      const { data: quote } = await supabase
+        .from(TABLES.PROPOSALS)
+        .select('customer_name, customer_phone, customer_email, total, quote_items')
+        .eq('id', quoteId)
+        .single();
+
+      if (quote && movementsCreated > 0) {
+        notifyN8nQuotationAsync({
+          quotation_id: quoteId,
+          event: 'approved',
+          client_name: quote.customer_name || 'Cliente',
+          client_phone: quote.customer_phone,
+          client_email: quote.customer_email,
+          total_value: quote.total || 0,
+          status: 'approved',
+          items: (quote.quote_items || []).map((item: any) => ({
+            product_name: item.product_name,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+          })),
+        });
+      }
 
       return {
         success: errors.length === 0 || forceDeduct,

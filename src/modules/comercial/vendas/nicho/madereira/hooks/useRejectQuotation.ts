@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { RejectionData } from '../components/RejectionReasonDialog';
+import { notifyN8nQuotationAsync } from '../../utils/notifyN8nQuotation';
 
 export function useRejectQuotation(companyId: string | undefined) {
   const queryClient = useQueryClient();
@@ -34,10 +35,38 @@ export function useRejectQuotation(companyId: string | undefined) {
 
       return quoteId;
     },
-    onSuccess: () => {
+    onSuccess: (quoteId, variables) => {
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
+
+      // Fire-and-forget: fetch quote and notify n8n about rejection
+      (async () => {
+        const { data: quote } = await supabase
+          .from(TABLES.PROPOSALS)
+          .select('customer_name, customer_phone, customer_email, total, quote_items')
+          .eq('id', quoteId)
+          .single();
+
+        if (quote) {
+          notifyN8nQuotationAsync({
+            quotation_id: quoteId,
+            event: 'rejected',
+            client_name: quote.customer_name || 'Cliente',
+            client_phone: quote.customer_phone,
+            client_email: quote.customer_email,
+            total_value: quote.total || 0,
+            status: 'lost',
+            lost_reason: variables.reason,
+            lost_notes: variables.notes,
+            items: (quote.quote_items || []).map((item: any) => ({
+              product_name: item.product_name,
+              quantity: item.quantity,
+              unit_price: item.unit_price,
+            })),
+          });
+        }
+      })();
     },
     onError: (error: any) => {
       console.error('Erro ao rejeitar orçamento:', error);
