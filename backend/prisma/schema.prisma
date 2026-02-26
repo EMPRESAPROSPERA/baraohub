@@ -5563,6 +5563,7 @@ model catalog_dimension_schemas {
   label_length                    String?                                  @default("Comprimento")
   order_sequence                  String[]                                 @default(["width", "height", "length"])
   is_active                       Boolean?                                 @default(true)
+  is_wood_schema                  Boolean?                                 @default(false)
   created_at                      DateTime?                                @default(now()) @db.Timestamptz(6)
   updated_at                      DateTime?                                @default(now()) @db.Timestamptz(6)
   shape_id                        String?                                  @db.Uuid
