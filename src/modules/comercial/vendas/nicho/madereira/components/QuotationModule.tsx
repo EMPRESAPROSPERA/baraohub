@@ -68,6 +68,8 @@ import {
 } from "@/core/ui/library/alert-dialog";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { useApproveAndDeductStock, StockCheckResult } from '../hooks/useApproveAndDeductStock';
+import { RejectionReasonDialog, RejectionData } from './RejectionReasonDialog';
+import { useRejectQuotation } from '../hooks/useRejectQuotation';
 
 interface FurnitureItem {
   id: string;
@@ -157,6 +159,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [stockCheckResult, setStockCheckResult] = useState<StockCheckResult | null>(null);
   const [showInsufficientStockDialog, setShowInsufficientStockDialog] = useState(false);
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
+  const [showRejectionDialog, setShowRejectionDialog] = useState(false);
+  const [pendingRejectionQuoteId, setPendingRejectionQuoteId] = useState<string | null>(null);
 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
@@ -164,6 +168,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { checkStock, executeDeduction, isChecking, isDeducting } = useApproveAndDeductStock(userCompany);
+  const rejectQuotationMutation = useRejectQuotation(userCompany);
 
   // Columns for ModuleDataTable
   const columns: ModuleTableColumn[] = useMemo(() => [
@@ -427,6 +432,37 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     }
   };
 
+  const handleRejectQuotation = (quoteId: string) => {
+    setPendingRejectionQuoteId(quoteId);
+    setShowRejectionDialog(true);
+  };
+
+  const handleRejectionConfirm = async (rejectionData: RejectionData) => {
+    if (!pendingRejectionQuoteId) return;
+
+    try {
+      await rejectQuotationMutation.mutateAsync({
+        quoteId: pendingRejectionQuoteId,
+        reason: rejectionData.reason,
+        notes: rejectionData.notes,
+      });
+
+      toast({
+        title: "Orçamento rejeitado",
+        description: `Motivo registrado: ${rejectionData.reason}`,
+      });
+
+      setShowRejectionDialog(false);
+      setPendingRejectionQuoteId(null);
+    } catch (error: any) {
+      toast({
+        title: "Erro ao rejeitar orçamento",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
     try {
         if (!quotation.quote_items || quotation.quote_items.length === 0) {
@@ -584,7 +620,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 label: 'Rejeitar',
                 icon: ThumbsDown,
                 variant: 'destructive' as const,
-                onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'lost' }),
+                onClick: () => handleRejectQuotation(quotation.id),
                 showInBar: quotation.status === 'sent'
               },
               { id: 'delete', onClick: () => deleteQuotationMutation.mutate(quotation.id) },
@@ -723,6 +759,14 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Rejection Reason Dialog */}
+      <RejectionReasonDialog
+        open={showRejectionDialog}
+        onOpenChange={setShowRejectionDialog}
+        onConfirm={handleRejectionConfirm}
+        isLoading={rejectQuotationMutation.isPending}
+      />
 
       {/* Insufficient Stock Warning Dialog */}
       <AlertDialog open={showInsufficientStockDialog} onOpenChange={(open) => {
