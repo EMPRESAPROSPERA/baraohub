@@ -1,4 +1,13 @@
-import { Controller, Post, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Headers,
+  InternalServerErrorException,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -7,9 +16,12 @@ import {
 } from '@nestjs/swagger';
 import { StrategyAiService } from './services/strategy-ai.service';
 import { CampaignAnalysisService } from './services/campaign-analysis.service';
+import { MarketingAiService } from './services/marketing-ai.service';
 import { GenerateStrategyDto } from './dto/generate-strategy.dto';
 import { AnalyzeCampaignDto } from './dto/analyze-campaign.dto';
+import { AdaptHookDto, AdaptHookResponseDto } from './dto/adapt-hook.dto';
 import { AuthGuard } from '@nestjs/passport';
+import { UserPayload } from '../common/decorators/user-payload.decorator';
 
 /**
  * Marketing API endpoints
@@ -21,6 +33,7 @@ export class MarketingController {
   constructor(
     private readonly strategyAiService: StrategyAiService,
     private readonly campaignAnalysisService: CampaignAnalysisService,
+    private readonly marketingAiService: MarketingAiService,
   ) {}
 
   /**
@@ -110,5 +123,84 @@ export class MarketingController {
       status: 'success',
       ...result,
     };
+  }
+
+  /**
+   * Adapt marketing hook to company context
+   *
+   * Uses AI to adapt marketing headlines/hooks to specific company context.
+   * Automatically resolves company information from user profile.
+   *
+   * **Company Resolution**:
+   * 1. RPC function (ideal)
+   * 2. Admin check + first company (for superadmin)
+   * 3. Legacy company link table
+   *
+   * @param dto Adapt hook request
+   * @param user Current user payload
+   * @param authorization Authorization header
+   * @returns Adapted hook response
+   */
+  @Post('adapt-hook')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Adaptar hook de marketing',
+    description: 'Adapta headlines/hooks para o contexto específico da empresa usando IA',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Hook adaptado com sucesso',
+    type: AdaptHookResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados inválidos ou hook não fornecido',
+    example: {
+      statusCode: 400,
+      message: 'Hook não fornecido',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 402,
+    description: 'Créditos de IA esgotados',
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Muitas solicitações',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor',
+  })
+  async adaptHook(
+    @Body() dto: AdaptHookDto,
+    @UserPayload() user: any,
+    @Headers('authorization') authorization?: string,
+  ): Promise<AdaptHookResponseDto> {
+    try {
+      // Extract token from authorization header
+      const token = authorization?.replace('Bearer ', '');
+
+      return await this.marketingAiService.adaptHook(
+        dto,
+        user?.sub || user?.id,
+        token,
+      );
+    } catch (error) {
+      if (error instanceof InternalServerErrorException) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to adapt hook: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 }
