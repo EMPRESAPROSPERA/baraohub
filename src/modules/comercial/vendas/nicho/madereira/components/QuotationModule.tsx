@@ -29,7 +29,9 @@ import {
   Phone,
   Calendar,
   Layers,
-  CircleDollarSign
+  CircleDollarSign,
+  AlertTriangle,
+  Package
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -65,6 +67,7 @@ import {
   AlertDialogTitle,
 } from "@/core/ui/library/alert-dialog";
 import { Checkbox } from "@/core/ui/library/checkbox";
+import { useApproveAndDeductStock, StockCheckResult } from '../hooks/useApproveAndDeductStock';
 
 interface FurnitureItem {
   id: string;
@@ -151,12 +154,16 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [showPreview, setShowPreview] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [stockCheckResult, setStockCheckResult] = useState<StockCheckResult | null>(null);
+  const [showInsufficientStockDialog, setShowInsufficientStockDialog] = useState(false);
+  const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { checkStock, executeDeduction, isChecking, isDeducting } = useApproveAndDeductStock(userCompany);
 
   // Columns for ModuleDataTable
   const columns: ModuleTableColumn[] = useMemo(() => [
@@ -357,6 +364,69 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     }
   };
 
+  const handleApproveWithStockDeduction = async (quoteId: string) => {
+    try {
+      const result = await checkStock(quoteId);
+
+      if (result.alreadyProcessed) {
+        // Already processed — just update status (idempotent)
+        updateQuotationStatusMutation.mutate({ quoteId, status: 'approved' });
+        return;
+      }
+
+      if (result.insufficientItems.length > 0) {
+        setStockCheckResult(result);
+        setPendingApprovalQuoteId(quoteId);
+        setShowInsufficientStockDialog(true);
+        return;
+      }
+
+      // Sufficient stock — approve + deduct
+      await proceedWithApproval(quoteId, false);
+    } catch (error: any) {
+      toast({ title: "Erro na verificação de estoque", description: error.message, variant: "destructive" });
+    }
+  };
+
+  const proceedWithApproval = async (quoteId: string, forceDeduct: boolean) => {
+    try {
+      const deduction = await executeDeduction(quoteId, forceDeduct);
+
+      if (deduction.errors.length > 0 && !forceDeduct) {
+        toast({
+          title: "Erros na dedução de estoque",
+          description: deduction.errors.join('; '),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      updateQuotationStatusMutation.mutate({ quoteId, status: 'approved' });
+
+      if (deduction.movementsCreated > 0) {
+        toast({
+          title: "Estoque deduzido",
+          description: `${deduction.movementsCreated} saída(s) de estoque criada(s) automaticamente.`,
+        });
+      }
+
+      if (deduction.errors.length > 0) {
+        toast({
+          title: "Aprovado com observações",
+          description: deduction.errors.join('; '),
+          variant: "destructive",
+          duration: 8000,
+        });
+      }
+    } catch (error: any) {
+      toast({ title: "Erro ao deduzir estoque", description: error.message, variant: "destructive" });
+    } finally {
+      setShowInsufficientStockDialog(false);
+      setPendingApprovalQuoteId(null);
+      setStockCheckResult(null);
+    }
+  };
+
   const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
     try {
         if (!quotation.quote_items || quotation.quote_items.length === 0) {
@@ -504,9 +574,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
               },
               {
                 id: 'approve',
-                label: 'Aprovar',
+                label: isChecking || isDeducting ? 'Processando...' : 'Aprovar',
                 icon: ThumbsUp,
-                onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'approved' }),
+                onClick: () => handleApproveWithStockDeduction(quotation.id),
                 showInBar: quotation.status === 'sent'
               },
               {
@@ -650,6 +720,62 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={() => quoteToHardDelete && hardDeleteQuoteMutation.mutate(quoteToHardDelete.id)} className="bg-red-700 hover:bg-red-800">SIM, DELETAR</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Insufficient Stock Warning Dialog */}
+      <AlertDialog open={showInsufficientStockDialog} onOpenChange={(open) => {
+        if (!open) {
+          setShowInsufficientStockDialog(false);
+          setPendingApprovalQuoteId(null);
+          setStockCheckResult(null);
+        }
+      }}>
+        <AlertDialogContent className="border-amber-500 border-2 max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-amber-600 flex items-center gap-2">
+              <AlertTriangle className="h-6 w-6" />
+              Estoque Insuficiente
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3">
+                <p>Os seguintes itens possuem estoque DOF insuficiente para a quantidade solicitada:</p>
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 space-y-2">
+                  {stockCheckResult?.insufficientItems.map((item) => (
+                    <div key={item.quoteItemId} className="flex items-center gap-2 text-sm">
+                      <Package className="h-4 w-4 text-amber-600 shrink-0" />
+                      <div className="flex-1">
+                        <span className="font-medium text-foreground">{item.productName}</span>
+                        <span className="text-muted-foreground ml-2">
+                          Solicitado: <strong>{item.requestedQuantity}</strong> | Disponível: <strong>{item.availableQuantity.toFixed(2)}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Ao aprovar mesmo assim, o estoque ficará negativo (venda a descoberto). A saída será registrada sem alocação DOF FIFO completa.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeducting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => pendingApprovalQuoteId && proceedWithApproval(pendingApprovalQuoteId, true)}
+              className="bg-amber-600 hover:bg-amber-700"
+              disabled={isDeducting}
+            >
+              {isDeducting ? (
+                <span className="flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                  Processando...
+                </span>
+              ) : (
+                'Aprovar Mesmo Assim'
+              )}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
