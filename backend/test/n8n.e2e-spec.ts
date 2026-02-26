@@ -16,6 +16,8 @@ import * as jwt from 'jsonwebtoken';
 import { AuthGuard } from '@nestjs/passport';
 import { ChatwootService } from '../src/chatwoot/chatwoot.service';
 import { EvolutionMessagingService } from '../src/evolution/services/evolution-messaging.service';
+import { N8nTestConnectionService } from '../src/n8n/services/n8n-test-connection.service';
+import { N8nProxyWebhookService } from '../src/n8n/services/n8n-proxy-webhook.service';
 
 @Injectable()
 class MockSupabaseStrategy extends PassportStrategy(Strategy, 'jwt') {
@@ -107,6 +109,36 @@ describe('N8N Module (e2e)', () => {
       .useValue({
         sendMessage: jest.fn().mockResolvedValue({} as any),
       })
+      .overrideProvider(N8nTestConnectionService)
+      .useValue({
+        testConnection: jest.fn().mockResolvedValue({
+          success: true,
+          message: 'Connection to N8N established successfully',
+          status: 200,
+          authType: 'REST API',
+          workflows: 5,
+        }),
+      })
+      .overrideProvider(N8nProxyWebhookService)
+      .useValue({
+        proxyWebhook: jest.fn((input) => {
+          // Return different responses based on the webhook URL
+          if (input?.webhookUrl?.includes('pdf')) {
+            return Promise.resolve({
+              data: Buffer.from('binary-data'),
+              status: 200,
+              isFile: true,
+              contentType: 'application/pdf',
+            });
+          }
+          return Promise.resolve({
+            data: { result: 'ok' },
+            status: 200,
+            isFile: false,
+            contentType: 'application/json',
+          });
+        }),
+      })
       .overrideGuard(AuthGuard('jwt'))
       .useValue({ canActivate: () => true })
       .compile();
@@ -167,7 +199,7 @@ describe('N8N Module (e2e)', () => {
     });
   });
 
-  describe('POST /api/n8n/proxy', () => {
+  describe('POST /api/n8n/proxy-webhook', () => {
     it('should proxy request to N8N', async () => {
       const mockResponse: Partial<AxiosResponse> = {
         data: Buffer.from(JSON.stringify({ result: 'ok' })),
@@ -180,7 +212,7 @@ describe('N8N Module (e2e)', () => {
         .mockReturnValue(of(mockResponse as AxiosResponse));
 
       const response = await request(app.getHttpServer())
-        .post('/api/n8n/proxy')
+        .post('/api/n8n/proxy-webhook')
         .set('Authorization', mockToken)
         .send({
           webhookUrl: 'https://n8n.example.com/webhook/test',
@@ -189,7 +221,11 @@ describe('N8N Module (e2e)', () => {
         });
 
       expect(response.status).toBe(201);
-      expect(response.body.data).toEqual({ result: 'ok' });
+      expect(response.body).toEqual(
+        expect.objectContaining({
+          data: { result: 'ok' },
+        })
+      );
     });
 
     it('should handle binary response from N8N', async () => {
@@ -204,15 +240,15 @@ describe('N8N Module (e2e)', () => {
         .mockReturnValue(of(mockResponse as AxiosResponse));
 
       const response = await request(app.getHttpServer())
-        .post('/api/n8n/proxy')
+        .post('/api/n8n/proxy-webhook')
         .set('Authorization', mockToken)
         .send({
           webhookUrl: 'https://n8n.example.com/webhook/pdf',
         });
 
       expect(response.status).toBe(201);
-      expect(response.body.isBinary).toBe(true);
-      expect(response.body.headers['content-type']).toBe('application/pdf');
+      expect(response.body.isFile).toBe(true);
+      expect(response.body.contentType).toBe('application/pdf');
     });
   });
 

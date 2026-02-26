@@ -9,6 +9,7 @@ import {
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { JwtAuthGuard } from '../src/auth/jwt-auth.guard';
+import { PrismaService } from '../src/prisma/prisma.service';
 
 // Mock Guard to bypass real JWT signature verification but still populate req.user
 @Injectable()
@@ -60,6 +61,36 @@ describe('Sales/Proposals Integration (e2e)', () => {
     })
       .overrideGuard(JwtAuthGuard)
       .useClass(MockJwtGuard)
+      .overrideProvider(PrismaService)
+      .useValue({
+        proposals: {
+          create: jest.fn(),
+          findMany: jest.fn(),
+          findUnique: jest.fn(),
+          update: jest.fn(),
+          delete: jest.fn(),
+        },
+        $transaction: jest.fn((callback) => {
+          // Generate a unique ID for this transaction call
+          const proposalId = 'd0c83e33-25fd-4e79-a72a-' + Math.random().toString(16).slice(2, 14).padStart(12, '0');
+
+          // Mock transaction callback with queryRaw method
+          const mockTx = {
+            $queryRaw: jest.fn((query) => {
+              // For INSERT RETURNING queries, return the generated ID
+              if (typeof query[0] === 'string' && query[0].includes('RETURNING')) {
+                return Promise.resolve([{ id: proposalId }]);
+              }
+              // For other queries, return empty array
+              return Promise.resolve([]);
+            }),
+          };
+
+          return Promise.resolve(callback(mockTx));
+        }),
+        $connect: jest.fn(),
+        $disconnect: jest.fn(),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -136,14 +167,14 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
     it('should NOT allow Barão Madeiras to retrieve Barão Móveis proposal', async () => {
       await request(app.getHttpServer())
-        .get(`/sales/${createdProposalId}`)
+        .get(`/api/sales/${createdProposalId}`)
         .set('Authorization', tokenBaraoMadeiras)
         .expect(404);
     });
 
     it('should update proposal status for Barão Móveis', async () => {
       const response = await request(app.getHttpServer())
-        .patch(`/sales/${createdProposalId}`)
+        .patch(`/api/sales/${createdProposalId}`)
         .set('Authorization', tokenBaraoMoveis)
         .send({ status: 'sent' })
         .expect(200);
@@ -153,7 +184,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
     it('should NOT allow Barão Madeiras to update Barão Móveis proposal', async () => {
       await request(app.getHttpServer())
-        .patch(`/sales/${createdProposalId}`)
+        .patch(`/api/sales/${createdProposalId}`)
         .set('Authorization', tokenBaraoMadeiras)
         .send({ status: 'accepted' })
         .expect(404);
@@ -161,13 +192,13 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
     it('should delete (archive) proposal for Barão Móveis', async () => {
       await request(app.getHttpServer())
-        .delete(`/sales/${createdProposalId}`)
+        .delete(`/api/sales/${createdProposalId}`)
         .set('Authorization', tokenBaraoMoveis)
         .expect(200);
 
       // Verify it's gone from active access
       await request(app.getHttpServer())
-        .get(`/sales/${createdProposalId}`)
+        .get(`/api/sales/${createdProposalId}`)
         .set('Authorization', tokenBaraoMoveis)
         .expect(404);
     });
@@ -177,7 +208,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
       const payload = {
         customer_id: validCustomerIdMoveis,
         quote_type: 'furniture',
-        status: 'ACCEPTED',
+        status: 'accepted',
         total: 2000,
         items: [
           {
@@ -200,13 +231,13 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
       // Try to delete - should fail with 409 Conflict
       await request(app.getHttpServer())
-        .delete(`/sales/${acceptedId}`)
+        .delete(`/api/sales/${acceptedId}`)
         .set('Authorization', tokenBaraoMoveis)
         .expect(409);
 
       // Verify it still exists
       await request(app.getHttpServer())
-        .get(`/sales/${acceptedId}`)
+        .get(`/api/sales/${acceptedId}`)
         .set('Authorization', tokenBaraoMoveis)
         .expect(200);
     });

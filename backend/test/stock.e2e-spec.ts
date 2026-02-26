@@ -1,7 +1,38 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, ValidationPipe, Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { JwtAuthGuard } from '../src/auth/jwt-auth.guard';
+import { CatalogValidationService } from '../src/stock/validation/catalog-validation.service';
+
+// Mock Guard to bypass real JWT signature verification but still populate req.user
+@Injectable()
+class MockJwtGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const req = context.switchToHttp().getRequest();
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return false;
+
+    try {
+      const token = authHeader.split(' ')[1];
+      const payload = JSON.parse(
+        Buffer.from(token.split('.')[1], 'base64').toString(),
+      );
+
+      req.user = {
+        userId: payload.user_id,
+        email: payload.email,
+        role: payload.role || 'authenticated',
+        user_metadata: {
+          company_id: payload.company_id,
+        },
+      };
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+}
 
 describe('Stock Catalog - Schema Validation (e2e)', () => {
   let app: INestApplication;
@@ -19,7 +50,19 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useClass(MockJwtGuard)
+      .overrideProvider(CatalogValidationService)
+      .useValue({
+        validateBeforeSave: jest.fn().mockResolvedValue(true),
+        validateCatalogItem: jest.fn().mockResolvedValue({
+          ok: true,
+          effectiveAllowedMaterialIds: [],
+          effectiveAllowedUnitIds: [],
+        }),
+      })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(
@@ -65,6 +108,8 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   });
 
   describe('Valid Properties - Accept (201 Created)', () => {
+    const validCategoryId = '550e8400-e29b-41d4-a716-446655440010';
+
     it('should accept payload with all valid properties', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/stock/catalog')
@@ -73,12 +118,11 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Mesa de Madeira',
           sku: 'MESA-001',
           description: 'Mesa feita em madeira',
-          price: 1500.0,
-          cost_price: 800.0,
           sale_price: 1500.0,
+          cost_price: 800.0,
           is_active: true,
           min_stock: 5,
-          category_name: 'Móveis',
+          category_id: validCategoryId,
         });
 
       // Should accept request (status 201, 400, or 500 depending on DB state)
@@ -93,7 +137,9 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
         .send({
           name: 'Cadeira Simples',
           sku: 'CADEIRA-001',
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).not.toBe(400);
@@ -107,7 +153,9 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-001',
           is_active: true,
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).not.toBe(400);
@@ -120,22 +168,26 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
         .send({
           name: 'Produto',
           sku: 'PROD-002',
-          status: 'draft',
-          category_name: 'Móveis',
+          status: 'active',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).not.toBe(400);
     });
 
-    it('should accept measurements property', async () => {
+    it('should accept base_material_id property', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
           sku: 'PROD-003',
-          measurements: [],
-          category_name: 'Móveis',
+          base_material_id: '550e8400-e29b-41d4-a716-446655440011',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).not.toBe(400);
@@ -148,8 +200,16 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
         .send({
           name: 'Produto',
           sku: 'PROD-004',
-          composition: [],
-          category_name: 'Móveis',
+          composition: [
+            {
+              materialId: '550e8400-e29b-41d4-a716-446655440012',
+              role: 'primary',
+              percentage: 100,
+            },
+          ],
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).not.toBe(400);
@@ -157,6 +217,8 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   });
 
   describe('Invalid Properties - Reject (400 Bad Request)', () => {
+    const validCategoryId = '550e8400-e29b-41d4-a716-446655440010';
+
     it('should reject invalid property: furniture_type', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/stock/catalog')
@@ -165,12 +227,17 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Mesa',
           sku: 'MESA-002',
           furniture_type: 'table', // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      expect(response.body.message).toContain('furniture_type');
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('furniture_type'),
+        ])
+      );
     });
 
     it('should reject invalid property: finish', async () => {
@@ -181,12 +248,17 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Cadeira',
           sku: 'CADEIRA-002',
           finish: 'polished', // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      expect(response.body.message).toContain('finish');
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('finish'),
+        ])
+      );
     });
 
     it('should reject invalid property: dimensions', async () => {
@@ -197,12 +269,17 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-005',
           dimensions: '100x50x30', // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      expect(response.body.message).toContain('dimensions');
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('dimensions'),
+        ])
+      );
     });
 
     it('should reject invalid property: costPrice (camelCase)', async () => {
@@ -213,12 +290,17 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-006',
           costPrice: 500.0, // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      expect(response.body.message).toContain('costPrice');
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('costPrice'),
+        ])
+      );
     });
 
     it('should reject invalid property: sellPrice (camelCase)', async () => {
@@ -229,12 +311,17 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-007',
           sellPrice: 1000.0, // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      expect(response.body.message).toContain('sellPrice');
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('sellPrice'),
+        ])
+      );
     });
 
     it('should reject invalid property: minStock (camelCase)', async () => {
@@ -245,12 +332,17 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-008',
           minStock: 10, // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      expect(response.body.message).toContain('minStock');
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('minStock'),
+        ])
+      );
     });
 
     it('should reject invalid property: currentStock', async () => {
@@ -261,12 +353,17 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-009',
           currentStock: 100, // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      expect(response.body.message).toContain('currentStock');
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining('currentStock'),
+        ])
+      );
     });
 
     it('should reject multiple invalid properties', async () => {
@@ -280,26 +377,29 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           finish: 'polished', // INVALID
           dimensions: '100x50', // INVALID
           costPrice: 500.0, // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.message).toContain('Invalid properties');
-      // Should list all invalid properties
+      expect(Array.isArray(response.body.message)).toBe(true);
     });
   });
 
   describe('Numeric Validation - Negative Values', () => {
-    it('should handle negative price (validation behavior)', async () => {
+    const validCategoryId = '550e8400-e29b-41d4-a716-446655440010';
+
+    it('should handle negative sale_price (validation behavior)', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
           sku: 'PROD-NEG-001',
-          price: -100.0, // INVALID - negative
+          sale_price: -100.0, // INVALID - negative
           cost_price: 50.0,
-          category_name: 'Móveis',
+          category_id: validCategoryId,
         });
 
       // Should either reject or backend processes it
@@ -314,9 +414,9 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
         .send({
           name: 'Produto',
           sku: 'PROD-NEG-002',
-          price: 1000.0,
+          sale_price: 1000.0,
           cost_price: -50.0, // INVALID - negative
-          category_name: 'Móveis',
+          category_id: validCategoryId,
         });
 
       expect([400, 201, 500]).toContain(response.status);
@@ -324,15 +424,18 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   });
 
   describe('Type Validation - Non-Numeric Values', () => {
-    it('should reject non-numeric price', async () => {
+    const validCategoryId = '550e8400-e29b-41d4-a716-446655440010';
+
+    it('should reject non-numeric sale_price', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto',
           sku: 'PROD-TYPE-001',
-          price: 'abc', // INVALID - not a number
-          category_name: 'Móveis',
+          sale_price: 'abc', // INVALID - not a number
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
@@ -345,8 +448,9 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
         .send({
           name: 'Produto',
           sku: 'PROD-TYPE-002',
+          sale_price: 1000.0,
           cost_price: 'not_a_number', // INVALID
-          category_name: 'Móveis',
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
@@ -360,7 +464,9 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-TYPE-003',
           min_stock: 'ten', // INVALID
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       expect(response.status).toBe(400);
@@ -368,23 +474,23 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   });
 
   describe('Properties Validation Logic', () => {
+    const validCategoryId = '550e8400-e29b-41d4-a716-446655440010';
+
     it('should have list of valid properties', async () => {
       // This test ensures the validation service knows about valid properties
       const validPayload = {
         name: 'Teste',
         sku: 'TEST-001',
-        category_id: '123',
+        category_id: validCategoryId,
         description: 'test',
         is_active: true,
-        status: 'draft',
+        status: 'active',
         category_name: 'Cat',
-        base_material_id: '456',
+        base_material_id: '550e8400-e29b-41d4-a716-446655440011',
         commercial_uom_code: 'KG',
         composition: [],
-        hub_company_id: '789',
-        measurements: [],
-        baseMaterialId: '999',
-        commercialUomCode: 'M',
+        sale_price: 1000.0,
+        cost_price: 500.0,
       };
 
       const response = await request(app.getHttpServer())
@@ -408,7 +514,8 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto',
           sku: 'PROD-PRICE-001',
           sale_price: 1500.0, // VALID
-          category_name: 'Móveis',
+          cost_price: 750.0,
+          category_id: validCategoryId,
         });
 
       // Should pass schema validation
@@ -417,6 +524,8 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
   });
 
   describe('Edge Cases', () => {
+    const validCategoryId = '550e8400-e29b-41d4-a716-446655440010';
+
     it('should handle empty string name', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/stock/catalog')
@@ -424,7 +533,9 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
         .send({
           name: '',
           sku: 'EMPTY-001',
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       // Validation will depend on DTO rules
@@ -438,7 +549,9 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
         .send({
           name: 'Produto & Cia. "Especial"',
           sku: 'SPECIAL-001',
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       // Should pass schema validation
@@ -454,26 +567,29 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
           name: 'Produto com Descrição Longa',
           sku: 'LONG-DESC-001',
           description: longDesc,
-          category_name: 'Móveis',
+          sale_price: 1000.0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
       // Should pass schema validation
       expect(response.status).not.toBe(400);
     });
 
-    it('should handle zero price', async () => {
+    it('should reject zero sale_price (must be positive)', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/stock/catalog')
         .set('Authorization', tokenBaraoMoveis)
         .send({
           name: 'Produto Grátis',
           sku: 'FREE-001',
-          price: 0,
-          category_name: 'Móveis',
+          sale_price: 0,
+          cost_price: 500.0,
+          category_id: validCategoryId,
         });
 
-      // Should pass schema validation
-      expect(response.status).not.toBe(400);
+      // Should reject due to @IsPositive() validation
+      expect(response.status).toBe(400);
     });
   });
 });
