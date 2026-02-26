@@ -348,19 +348,23 @@ export function DimensionStandardsManager() {
               searchConfig={{ key: 'name', placeholder: 'Buscar por nome...' }}
               createModal={{
                 title: "Nova Unidade",
-                onOpen: () => unitForm.reset({ code: '', label: '', name: '', comments: '', sort_order: 10 }),
+                size: 'sm',
+                content: <Form {...unitForm}><form><UnitFormContent form={unitForm} isEditing={false} /></form></Form>,
                 onSubmit: unitForm.handleSubmit((values) => saveUnitMutation.mutate({ values })),
                 isLoading: saveUnitMutation.isPending,
-                content: <Form {...unitForm}><form><UnitFormContent form={unitForm} isEditing={false} /></form></Form>
+                submitLabel: 'Criar Unidade'
               }}
               editModal={{
                 getTitle: (item) => `Editar Unidade: ${item.code}`,
-                onOpen: (item) => unitForm.reset({
-                  code: item.code, label: item.label || '', name: item.name || '', comments: item.comments || '', sort_order: item.sort_order || 0
-                }),
+                getContent: (item) => {
+                  unitForm.reset({
+                    code: item.code, label: item.label || '', name: item.name || '', comments: item.comments || '', sort_order: item.sort_order || 0
+                  });
+                  return <Form {...unitForm}><form><UnitFormContent form={unitForm} isEditing={true} /></form></Form>;
+                },
                 onSubmit: unitForm.handleSubmit((values) => saveUnitMutation.mutate({ id: unitForm.getValues('code'), values })),
                 isLoading: saveUnitMutation.isPending,
-                getContent: () => <Form {...unitForm}><form><UnitFormContent form={unitForm} isEditing={true} /></form></Form>
+                submitLabel: 'Salvar Alterações'
               }}
               deleteConfig={{
                 entityType: "unidade",
@@ -406,21 +410,25 @@ export function DimensionStandardsManager() {
               }
               createModal={{
                 title: "Novo Padrão",
-                onOpen: () => standardForm.reset({ schema_id: '', label: '', dimensions: {} }),
+                size: 'sm',
+                content: <Form {...standardForm}><form><StandardFormContent form={standardForm} schemas={schemas} /></form></Form>,
                 onSubmit: standardForm.handleSubmit((values) => saveStandardMutation.mutate({ values })),
                 isLoading: saveStandardMutation.isPending,
-                content: <Form {...standardForm}><form><StandardFormContent form={standardForm} schemas={schemas} /></form></Form>
+                submitLabel: 'Criar Padrão'
               }}
               editModal={{
-                getTitle: () => `Editar Padrão`,
-                onOpen: (item) => standardForm.reset({
-                  schema_id: item.schema_type || '', label: item.label || '', dimensions: item.dimensions || {}
-                }),
+                getTitle: (item) => `Editar Padrão: ${item.label}`,
+                getContent: (item) => {
+                  standardForm.reset({
+                    schema_id: item.schema_type || '', label: item.label || '', dimensions: item.dimensions || {}
+                  });
+                  return <Form {...standardForm}><form><StandardFormContent form={standardForm} schemas={schemas} /></form></Form>;
+                },
                 onSubmit: (item) => {
                   standardForm.handleSubmit((values) => saveStandardMutation.mutate({ id: item.id, values }))();
                 },
                 isLoading: saveStandardMutation.isPending,
-                getContent: () => <Form {...standardForm}><form><StandardFormContent form={standardForm} schemas={schemas} /></form></Form>
+                submitLabel: 'Salvar Alterações'
               }}
               deleteConfig={{
                 entityType: "padrão",
