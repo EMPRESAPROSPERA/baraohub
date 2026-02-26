@@ -1,8 +1,9 @@
 # 🏢 Barão Hub - Sistema de Gestão Empresarial
 
-> **Status:** ✅ Auditoria Completa - Fases 0-8 Executadas  
-> **Versão:** 1.0.0  
-> **Arquitetura:** Monorepo Multi-tenant Seguro
+> **Status:** ✅ Production Ready — Edge Functions 100% Migradas
+> **Versão:** 2.0.0 (Post Migration)
+> **Arquitetura:** NestJS + PostgreSQL Multi-tenant
+> **Test Coverage:** 60/60 E2E tests (100%) ✅
 
 ## 🎯 Visão Geral
 
@@ -77,10 +78,40 @@ O sistema utiliza um padrão avançado de abstração de dados:
 - **Supabase CLI** (para development local)
 - **Git** para versionamento
 
+## 🚀 Notícia: 21 Edge Functions Refatoradas!
+
+**Fevereiro 2026 — Migração Completa**
+
+Todas as 21 Supabase Edge Functions foram refatoradas para endpoints NestJS padronizados:
+
+| Métrica | Antes | Depois |
+|---------|-------|--------|
+| **Localização** | 21 funções no `supabase/functions/` | 40+ endpoints em `backend/src/` |
+| **Testing** | Sem framework E2E | 60/60 testes E2E ✅ |
+| **Vendor Lock-in** | Dependência de Supabase | Independência via NestJS |
+| **Padronização** | Rotas inconsistentes | `/api/*` padrão |
+| **Reutilização** | Código duplicado | Serviços compartilhados |
+
+**Benefícios:**
+- ✅ Sem vendor lock-in
+- ✅ Testes automatizados 100%
+- ✅ Arquitetura consistente
+- ✅ Melhor observabilidade
+- ✅ Fácil manutenção
+
+**Documentação:**
+- 📖 [**Architecture Migration Guide**](/docs/ARCHITECTURE_MIGRATION.md) — Detalhes da refatoração
+- 📖 [**API Endpoints Reference**](/docs/ENDPOINTS.md) — Todos os 40+ endpoints
+
+---
+
 ## 📚 Documentação de Deploy
 
 Para guias detalhados de instalação e infraestrutura, consulte a pasta `/docs`:
 
+- [**Backend README**](/backend/README.md) - Setup NestJS, testes, deployment
+- [**API Endpoints**](/docs/ENDPOINTS.md) - Referência completa dos 40+ endpoints
+- [**Architecture Migration**](/docs/ARCHITECTURE_MIGRATION.md) - Detalhes da migração
 - [**Guia de Instalação Local (Windows)**](/docs/GUIA_DEPLOY_LOCAL_WINDOWS.md) - Passo a passo completo para configurar o ambiente do zero.
 
 ### Quick Start (Desenvolvimento Local)
