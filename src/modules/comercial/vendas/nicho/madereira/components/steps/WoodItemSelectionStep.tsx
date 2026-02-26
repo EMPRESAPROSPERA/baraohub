@@ -20,7 +20,7 @@ interface WoodItem {
   productId?: string;
   productName: string;
   quantity: number;
-  price: number; 
+  price: number;
   total: number;
   unit?: string;
   essence?: string;
@@ -41,6 +41,7 @@ interface WoodItem {
   planingSurchargePercent?: number;
   requestedLength?: number;
   is_wood?: boolean;
+  dof_required?: boolean;
 }
 
 interface CatalogItem {
@@ -125,7 +126,8 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
          width: product.width,
          height: product.thickness || product.height,
          essence: product.essence_name,
-         is_wood: product.is_wood || product.dof_required || product.unit_of_measure === 'm3'
+         is_wood: product.is_wood || product.dof_required || product.unit_of_measure === 'm3',
+         dof_required: product.dof_required
      } as any;
 
      setCurrentItem(stagingItem);
@@ -182,7 +184,8 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                   height: selectedDimensionalProduct.height,
                   essence: selectedDimensionalProduct.essence_name,
                   categoryName: selectedDimensionalProduct.category_name,
-                  code: selectedDimensionalProduct.sku
+                  code: selectedDimensionalProduct.sku,
+                  dof_required: selectedDimensionalProduct.dof_required
               });
           }
       });
