@@ -77,7 +77,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
   describe('Authentication', () => {
     it('should reject request without JWT', async () => {
-      await request(app.getHttpServer()).get('/sales').expect(403); // Our mock guard returns false, which Nest maps to 403 Forbidden or 401 depending on context
+      await request(app.getHttpServer()).get('/api/sales').expect(403); // Our mock guard returns false, which Nest maps to 403 Forbidden or 401 depending on context
     });
   });
 
@@ -102,7 +102,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
       };
 
       const response = await request(app.getHttpServer())
-        .post('/sales')
+        .post('/api/sales')
         .set('Authorization', tokenBaraoMoveis)
         .send(payload)
         .expect(201);
@@ -113,7 +113,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
     it('should list proposals for Barão Móveis', async () => {
       const response = await request(app.getHttpServer())
-        .get('/sales')
+        .get('/api/sales')
         .set('Authorization', tokenBaraoMoveis)
         .expect(200);
 
@@ -125,7 +125,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
     it('should NOT list Barão Móveis proposals for Barão Madeiras (RLS)', async () => {
       const response = await request(app.getHttpServer())
-        .get('/sales')
+        .get('/api/sales')
         .set('Authorization', tokenBaraoMadeiras)
         .expect(200);
 
@@ -191,7 +191,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
       };
 
       const createResponse = await request(app.getHttpServer())
-        .post('/sales')
+        .post('/api/sales')
         .set('Authorization', tokenBaraoMoveis)
         .send(payload)
         .expect(201);

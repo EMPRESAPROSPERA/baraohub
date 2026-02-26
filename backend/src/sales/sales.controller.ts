@@ -15,7 +15,7 @@ import { UpdateProposalDto } from './dto/update-proposal.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
-@Controller('sales')
+@Controller('api/sales')
 @UseGuards(JwtAuthGuard)
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}

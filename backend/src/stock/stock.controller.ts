@@ -18,7 +18,7 @@ import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 
-@Controller('stock')
+@Controller('api/stock')
 @UseGuards(JwtAuthGuard)
 export class StockController {
   constructor(

@@ -127,7 +127,7 @@ describe('Finance Controller - Transactions (E2E)', () => {
   describe('POST /api/finance/transactions/zero - Zero Balance', () => {
     it('should execute zero balance adjustment', async () => {
       const response = await request(app.getHttpServer())
-        .post('/finance/transactions/zero')
+        .post('/api/finance/transactions/zero')
         .set('Authorization', tokenBaraoMoveis)
         .expect(201); // Controller uses @Post, default is 201
 

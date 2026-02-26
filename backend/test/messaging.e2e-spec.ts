@@ -147,7 +147,7 @@ describe('Messaging Module (e2e)', () => {
     await app.close();
   });
 
-  describe('POST /evolution/send-message', () => {
+  describe('POST /api/messaging/send', () => {
     it('should send a text message successfully', async () => {
       const mockResult = { key: { id: 'msg-123' } };
       jest
@@ -160,7 +160,7 @@ describe('Messaging Module (e2e)', () => {
         .mockResolvedValue({ count: 1 } as any);
 
       const response = await request(app.getHttpServer())
-        .post('/evolution/send-message')
+        .post('/api/messaging/send')
         .set('Authorization', mockToken)
         .send({
           conversation_id: '550e8400-e29b-41d4-a716-446655440001',
@@ -173,7 +173,7 @@ describe('Messaging Module (e2e)', () => {
     });
   });
 
-  describe('POST /evolution/bulk-send', () => {
+  describe('POST /api/messaging/bulk-send', () => {
     it('should process bulk messages', async () => {
       const prismaService = app.get(PrismaService);
       const mockLeads = [
@@ -196,7 +196,7 @@ describe('Messaging Module (e2e)', () => {
         .mockReturnValue(of({ data: { success: true } } as AxiosResponse));
 
       const response = await request(app.getHttpServer())
-        .post('/evolution/bulk-send')
+        .post('/api/messaging/bulk-send')
         .set('Authorization', mockToken)
         .send({
           leadIds: ['550e8400-e29b-41d4-a716-446655440001'],
