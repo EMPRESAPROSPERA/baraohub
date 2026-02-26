@@ -122,6 +122,8 @@ interface Quotation {
   created_by: string;
   has_production_order?: boolean;
   has_stock_movement?: boolean;
+  sent_at?: string;
+  approved_at?: string;
 }
 
 interface QuotationModuleProps {
@@ -148,6 +150,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [quoteToHardDelete, setQuoteToHardDelete] = useState<any>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
@@ -200,7 +203,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
   const mappedSales = useMemo(() => {
      if (externalQuotes && externalQuotes.length > 0) return externalQuotes;
-     
+
      return (salesData?.items || []).map((q: any) => ({
         ...q,
         // Compatibility mapping
@@ -211,7 +214,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       }));
   }, [salesData, externalQuotes]);
 
-  const quotations = mappedSales;
+  const quotations = useMemo(() => {
+    let filtered = mappedSales;
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(q => q.status === statusFilter);
+    }
+    return filtered;
+  }, [mappedSales, statusFilter]);
 
   const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
 
@@ -481,33 +490,40 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         return getStatusBadge(quotation.status);
       case 'actions':
         return (
-          <ModuleRowActions 
+          <ModuleRowActions
             actions={[
               { id: 'view', onClick: () => { setSelectedQuotation(quotation); setViewDialogOpen(true); } },
               { id: 'edit', onClick: () => { setQuotationToEdit(quotation); setFormDialogOpen(true); }, showInBar: quotation.status === 'draft' },
               { id: 'pdf', label: 'PDF', icon: FileDown, onClick: () => handleGeneratePDF(quotation, 'download') },
-              { 
-                id: 'approve', 
-                label: 'Aprovar', 
-                icon: ThumbsUp, 
-                onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'won' }),
-                showInBar: (quotation.status === 'draft' || quotation.status === 'sent')
+              {
+                id: 'send',
+                label: 'Enviar',
+                icon: Send,
+                onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'sent' }),
+                showInBar: quotation.status === 'draft'
               },
-              { 
-                id: 'reject', 
-                label: 'Rejeitar', 
-                icon: ThumbsDown, 
+              {
+                id: 'approve',
+                label: 'Aprovar',
+                icon: ThumbsUp,
+                onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'approved' }),
+                showInBar: quotation.status === 'sent'
+              },
+              {
+                id: 'reject',
+                label: 'Rejeitar',
+                icon: ThumbsDown,
                 variant: 'destructive' as const,
                 onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'lost' }),
-                showInBar: (quotation.status === 'draft' || quotation.status === 'sent')
+                showInBar: quotation.status === 'sent'
               },
               { id: 'delete', onClick: () => deleteQuotationMutation.mutate(quotation.id) },
-              { 
-                id: 'harddelete', 
-                label: 'Exclusão Total', 
-                icon: ShieldAlert, 
-                variant: 'destructive' as const, 
-                onClick: () => { setQuoteToHardDelete(quotation); setShowHardDeleteConfirm(true); } 
+              {
+                id: 'harddelete',
+                label: 'Exclusão Total',
+                icon: ShieldAlert,
+                variant: 'destructive' as const,
+                onClick: () => { setQuoteToHardDelete(quotation); setShowHardDeleteConfirm(true); }
               }
             ].filter((a: any) => a.showInBar !== false)}
           />
@@ -536,9 +552,25 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
               />
             ) : viewMode === 'list' ? (
               <ModuleTableProvider storageKey="furniture_quotations">
-                <ModuleDataTable 
-                  columns={columns} 
-                  data={quotations} 
+                <div className="p-4 pb-0 flex items-center gap-4">
+                  <div className="flex-1" />
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-48 h-9">
+                      <SelectValue placeholder="Filtrar status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos</SelectItem>
+                      <SelectItem value="draft">Rascunho</SelectItem>
+                      <SelectItem value="sent">Enviado</SelectItem>
+                      <SelectItem value="approved">Aprovado</SelectItem>
+                      <SelectItem value="lost">Rejeitado</SelectItem>
+                      <SelectItem value="won">Ganho</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <ModuleDataTable
+                  columns={columns}
+                  data={quotations}
                   renderCell={(colId, item) => renderCell(item as Quotation, colId)}
                   selection={{
                     selectedIds,

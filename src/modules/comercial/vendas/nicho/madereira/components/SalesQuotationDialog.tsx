@@ -23,11 +23,14 @@ interface SalesQuotationDialogProps {
 export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
+
   // Ensure Module is Registered (Idempotent usually, or use a init hook)
   useEffect(() => {
       registerMadereiraModule();
   }, []);
+
+  // Detect if quotation is in non-draft status (readonly)
+  const isReadOnly = !!(props.quotationToEdit?.status && props.quotationToEdit.status !== 'draft');
 
   const config: ModuleConfig = {
       module_niche: 'madereira',
@@ -38,12 +41,12 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   const [reservedQuote, setReservedQuote] = React.useState<{ id: string; document_number: number } | null>(null);
 
   const reserveQuote = async (customerId: string, customerName: string) => {
-      // Avoid if already editing or reserved
-      if (props.quotationToEdit || reservedQuote) return;
-      
+      // Avoid if already editing (especially if readonly), or reserved
+      if (props.quotationToEdit || isReadOnly || reservedQuote) return;
+
       try {
         console.log("Reserving Quote for customer via API:", customerName);
-        
+
         const quote = await SalesRepository.create({
             customer_id: customerId,
             customer_name: customerName,
@@ -68,6 +71,11 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
 
   const updateQuoteMutation = useMutation({
     mutationFn: async (quoteData: any) => {
+        // Check if quotation is readonly
+        if (isReadOnly) {
+            throw new Error("Este orçamento não pode ser editado. Apenas orçamentos em rascunho podem ser modificados.");
+        }
+
         const quoteId = props.quotationToEdit?.id || reservedQuote?.id;
         if (!quoteId) throw new Error("ID do orçamento não encontrado (nem edição, nem reserva)");
 
@@ -95,12 +103,12 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
              total: (quoteData.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0) - (quoteData.payment?.discount || 0),
              payment_terms: quoteData.payment?.terms,
              payment_method_id: quoteData.payment?.method,
-             status: 'draft', 
+             status: 'draft',
              notes: quoteData.payment?.notes,
              discount_amount: quoteData.payment?.discount || 0,
              quote_items: mappedItems
         };
-        
+
         // Handle Dates safely
         if (quoteData.valid_date) {
             try { payload.valid_until = new Date(quoteData.valid_date.split('/').reverse().join('-')).toISOString(); } catch(e){}
