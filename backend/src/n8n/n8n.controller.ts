@@ -6,8 +6,9 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
-import { N8nTestService } from './services/n8n-test.service';
+import { N8nTestConnectionService } from './services/n8n-test-connection.service';
 import { N8nProxyService } from './services/n8n-proxy.service';
+import { N8nProxyWebhookService } from './services/n8n-proxy-webhook.service';
 import { EvolutionProxyService } from './services/evolution-proxy.service';
 import { N8nWebhookService } from './services/n8n-webhook.service';
 import { N8nMessageWebhookService } from './services/n8n-message-webhook.service';
@@ -16,6 +17,10 @@ import {
   WebhookResponseDto,
   MessagePayloadDto,
   MessageWebhookResponseDto,
+  TestN8NConnectionDto,
+  TestN8NConnectionResponseDto,
+  ProxyN8NWebhookDto,
+  ProxyN8NWebhookResponseDto,
 } from './dto/webhook-message.dto';
 
 /**
@@ -37,8 +42,9 @@ import {
 @Controller('api/n8n')
 export class N8nController {
   constructor(
-    private readonly n8nTestService: N8nTestService,
+    private readonly n8nTestConnectionService: N8nTestConnectionService,
     private readonly n8nProxyService: N8nProxyService,
+    private readonly n8nProxyWebhookService: N8nProxyWebhookService,
     private readonly evolutionProxyService: EvolutionProxyService,
     private readonly n8nWebhookService: N8nWebhookService,
     private readonly n8nMessageWebhookService: N8nMessageWebhookService,
@@ -49,76 +55,70 @@ export class N8nController {
    *
    * Tests connectivity to an N8N instance and validates API credentials.
    * Supports both JWT (Public API) and REST API authentication modes.
+   * Automatically detects the correct authentication method.
    *
-   * @param dto Test connection request
-   * @returns Connection test result
+   * @param dto Test connection request (url, apiKey, optional workflowId)
+   * @returns Connection test result with status, auth type, and workflow count
+   * @throws BadRequestException - Missing required fields
+   * @throws UnauthorizedException - Invalid credentials
+   * @throws InternalServerErrorException - Connection failed
    */
-  @Post('test')
+  @Post('test-connection')
   @UseGuards(AuthGuard('jwt'))
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Test N8N connection' })
-  @ApiResponse({ status: 200, description: 'Connection test successful' })
+  @ApiResponse({
+    status: 200,
+    description: 'Connection test successful',
+    type: TestN8NConnectionResponseDto,
+  })
   @ApiResponse({
     status: 400,
-    description: 'Invalid request or connection failed',
+    description: 'Invalid request (missing url or apiKey)',
   })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 401, description: 'Invalid N8N credentials' })
+  @ApiResponse({ status: 500, description: 'Connection failed' })
   async testConnection(
-    @Body()
-    dto: {
-      url: string;
-      apiKey: string;
-      workflowId?: string;
-    },
-  ) {
-    const result = await this.n8nTestService.testConnection(
-      dto.url,
-      dto.apiKey,
-      dto.workflowId,
-    );
+    @Body() dto: TestN8NConnectionDto,
+  ): Promise<TestN8NConnectionResponseDto> {
+    const result = await this.n8nTestConnectionService.testConnection(dto);
     return result;
   }
 
   /**
-   * Proxy request to N8N
+   * Proxy request to N8N webhook
    *
    * Forward HTTP requests to N8N webhooks or APIs.
-   * Supports JSON and binary responses.
+   * Supports all HTTP methods and handles both JSON and binary responses.
    *
-   * @param dto Proxy request
-   * @returns Response from N8N
+   * Features:
+   * - Custom HTTP methods (GET, POST, PUT, PATCH, DELETE)
+   * - Custom headers support
+   * - Binary file responses (PDF, images, etc.)
+   * - JSON/text response parsing
+   * - 60-second timeout for long-running webhooks
+   *
+   * @param dto Proxy webhook request
+   * @returns Response from N8N webhook
+   * @throws BadRequestException - Missing webhookUrl
+   * @throws InternalServerErrorException - Connection failed
    */
-  @Post('proxy')
+  @Post('proxy-webhook')
   @UseGuards(AuthGuard('jwt'))
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Proxy request to N8N' })
+  @ApiOperation({ summary: 'Proxy webhook request to N8N' })
   @ApiResponse({
     status: 200,
-    description: 'Request proxied successfully',
-    schema: {
-      properties: {
-        status: { type: 'number' },
-        data: { type: 'object' },
-      },
-    },
+    description: 'Webhook request proxied successfully',
+    type: ProxyN8NWebhookResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'Invalid request' })
+  @ApiResponse({ status: 400, description: 'Invalid request (missing webhookUrl)' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async proxyN8n(
-    @Body()
-    dto: {
-      webhookUrl: string;
-      method?: string;
-      headers?: Record<string, string>;
-      body?: any;
-    },
-  ) {
-    const result = await this.n8nProxyService.proxyRequest(
-      dto.webhookUrl,
-      dto.method,
-      dto.headers,
-      dto.body,
-    );
+  @ApiResponse({ status: 500, description: 'Proxy failed' })
+  async proxyWebhook(
+    @Body() dto: ProxyN8NWebhookDto,
+  ): Promise<ProxyN8NWebhookResponseDto> {
+    const result = await this.n8nProxyWebhookService.proxyWebhook(dto);
     return result;
   }
 

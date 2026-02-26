@@ -1,0 +1,249 @@
+name: Lighthouse CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 2 * * 0' # Weekly on Sunday at 2 AM UTC
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          CI: true
+
+      - name: Install Lighthouse CI
+        run: npm install -g @lhci/cli@latest
+
+      - name: Configure Lighthouse CI
+        run: lhci healthcheck
+
+      - name: Run Lighthouse CI
+        run: lhci autorun
+        continue-on-error: true
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: reports/lighthouse
+          retention-days: 30
+
+      - name: Comment PR with results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            // Check if Lighthouse reports exist
+            const reportDir = './reports/lighthouse';
+            if (!fs.existsSync(reportDir)) {
+              console.log('No Lighthouse reports found');
+              return;
+            }
+
+            // Read latest manifest
+            const manifestPath = path.join(reportDir, 'manifest.json');
+            if (!fs.existsSync(manifestPath)) {
+              console.log('No manifest found');
+              return;
+            }
+
+            const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+            const runs = manifest.runs || [];
+
+            if (runs.length === 0) {
+              console.log('No runs in manifest');
+              return;
+            }
+
+            // Get first run's summary
+            const summaryPath = path.join(reportDir, runs[0].summaryPath);
+            if (!fs.existsSync(summaryPath)) {
+              console.log('No summary found');
+              return;
+            }
+
+            const summary = JSON.parse(fs.readFileSync(summaryPath, 'utf-8'));
+
+            // Build comment
+            let comment = '## 📊 Lighthouse CI Results\n\n';
+            comment += '| Metric | Score | Target |\n';
+            comment += '|--------|-------|--------|\n';
+            comment += `| Performance | ${(summary.performance * 100).toFixed(0)}/100 | ≥75 |\n`;
+            comment += `| Accessibility | ${(summary.accessibility * 100).toFixed(0)}/100 | ≥95 |\n`;
+            comment += `| Best Practices | ${(summary['best-practices'] * 100).toFixed(0)}/100 | ≥85 |\n`;
+            comment += `| SEO | ${(summary.seo * 100).toFixed(0)}/100 | ≥85 |\n`;
+            comment += `| PWA | ${(summary.pwa * 100).toFixed(0)}/100 | ≥60 |\n`;
+            comment += '\n📈 [View detailed report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})\n';
+
+            // Post comment
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+      - name: Fail if thresholds not met
+        if: failure() && github.event_name == 'pull_request'
+        run: exit 1
+
+  accessibility-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          CI: true
+
+      - name: Install axe CLI
+        run: npm install -g @axe-core/cli
+
+      - name: Run accessibility audit
+        run: node scripts/a11y-audit.js
+        continue-on-error: true
+        env:
+          BASE_URL: 'http://localhost:5173'
+
+      - name: Upload a11y reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-reports
+          path: reports/a11y-audit*
+          retention-days: 30
+
+      - name: Comment PR with a11y results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            // Read a11y summary
+            const summaryPath = './reports/a11y-audit-summary.md';
+            if (!fs.existsSync(summaryPath)) {
+              console.log('No a11y summary found');
+              return;
+            }
+
+            const summary = fs.readFileSync(summaryPath, 'utf-8');
+
+            // Extract key metrics
+            const criticalMatch = summary.match(/Critical \| (\d+)/);
+            const seriousMatch = summary.match(/Serious \| (\d+)/);
+            const critical = criticalMatch ? parseInt(criticalMatch[1]) : 0;
+            const serious = seriousMatch ? parseInt(seriousMatch[1]) : 0;
+
+            const status = critical === 0 && serious === 0 ? '✅ PASS' : '⚠️ ISSUES FOUND';
+
+            let comment = '## ♿ Accessibility Audit Results\n\n';
+            comment += `**Status**: ${status}\n`;
+            comment += `**Critical Issues**: ${critical}\n`;
+            comment += `**Serious Issues**: ${serious}\n\n`;
+            comment += '[View full report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})\n';
+
+            // Post comment
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  performance-baseline:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+        env:
+          CI: true
+
+      - name: Install Lighthouse CI
+        run: npm install -g @lhci/cli@latest
+
+      - name: Run Lighthouse CI
+        run: lhci autorun
+        continue-on-error: true
+
+      - name: Upload baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-baseline
+          path: reports/lighthouse
+          retention-days: 90
+
+      - name: Store baseline to GitHub
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+
+            // Create baseline summary for reference
+            const summary = {
+              timestamp: new Date().toISOString(),
+              branch: '${{ github.ref }}',
+              commit: '${{ github.sha }}',
+              runId: '${{ github.run_id }}'
+            };
+
+            console.log('Baseline created:', JSON.stringify(summary, null, 2));

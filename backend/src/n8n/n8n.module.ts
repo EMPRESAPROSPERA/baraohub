@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
 import { N8nService } from './n8n.service';
-import { N8nTestService } from './services/n8n-test.service';
+import { N8nTestConnectionService } from './services/n8n-test-connection.service';
 import { N8nProxyService } from './services/n8n-proxy.service';
+import { N8nProxyWebhookService } from './services/n8n-proxy-webhook.service';
 import { EvolutionProxyService } from './services/evolution-proxy.service';
 import { N8nWebhookService } from './services/n8n-webhook.service';
 import { N8nMessageWebhookService } from './services/n8n-message-webhook.service';
@@ -27,16 +28,18 @@ import { N8nController } from './n8n.controller';
   controllers: [N8nController],
   providers: [
     N8nService,
-    N8nTestService,
+    N8nTestConnectionService,
     N8nProxyService,
+    N8nProxyWebhookService,
     EvolutionProxyService,
     N8nWebhookService,
     N8nMessageWebhookService,
   ],
   exports: [
     N8nService,
-    N8nTestService,
+    N8nTestConnectionService,
     N8nProxyService,
+    N8nProxyWebhookService,
     EvolutionProxyService,
     N8nWebhookService,
     N8nMessageWebhookService,

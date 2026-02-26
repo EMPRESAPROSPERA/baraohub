@@ -8,7 +8,11 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "a11y-audit": "node scripts/a11y-audit.js",
+    "lighthouse-ci": "lhci autorun",
+    "lighthouse-ci:watch": "bash scripts/run-lighthouse-ci.sh --watch",
+    "lighthouse-ci:local": "bash scripts/run-lighthouse-ci.sh"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
