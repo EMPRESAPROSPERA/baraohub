@@ -11,7 +11,7 @@ import {
 } from "@/core/ui/library/table";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Eye, Calendar, User, FileText } from "lucide-react";
+import { Eye, Calendar, User, FileText, CheckCircle2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -73,7 +73,7 @@ export const InventoryHistoryList: React.FC<InventoryHistoryListProps> = ({ comp
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-2">
-                                            <CheckCircle2Icon className="h-4 w-4 text-emerald-500" />
+                                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                                             {formatDate(cycle.closed_at)}
                                         </div>
                                     </TableCell>
@@ -121,19 +121,3 @@ export const InventoryHistoryList: React.FC<InventoryHistoryListProps> = ({ comp
     );
 };
 
-// Helper icon
-const CheckCircle2Icon = ({ className }: { className?: string }) => (
-    <svg 
-        xmlns="http://www.w3.org/2000/svg" 
-        viewBox="0 0 24 24" 
-        fill="none" 
-        stroke="currentColor" 
-        strokeWidth="2" 
-        strokeLinecap="round" 
-        strokeLinejoin="round" 
-        className={className}
-    >
-        <circle cx="12" cy="12" r="10" />
-        <path d="m9 12 2 2 4-4" />
-    </svg>
-);

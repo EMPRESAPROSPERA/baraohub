@@ -1,0 +1,88 @@
+/**
+ * Unified Icon Registry & Exports
+ * @module @/core/ui/components/icons
+ *
+ * Consolidated icon library exports all icons from the unified registry.
+ * Replaces multiple icon implementations with single lucide-react source.
+ *
+ * Usage:
+ * - Direct imports: import { Menu, CheckCircle2 } from '@/core/ui/components/icons'
+ * - Registry object: import { IconRegistry } from '@/core/ui/components/icons'
+ * - Material icons: import { MaterialIcon } from '@/core/ui/components/icons'
+ */
+
+export {
+  IconRegistry,
+  Icon,
+  MaterialIcon,
+  getMaterialIcon,
+  type IconProps,
+  type MaterialType,
+  // Re-export all lucide-react icons
+  Menu,
+  X,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
+  MoreHorizontal,
+  Home,
+  Settings,
+  HelpCircle,
+  Plus,
+  Minus,
+  Edit,
+  Trash2,
+  Copy,
+  Download,
+  Upload,
+  Send,
+  Save,
+  Eye,
+  EyeOff,
+  Lock,
+  Unlock,
+  Share2,
+  ExternalLink,
+  Search,
+  Filter,
+  Calendar,
+  Clock,
+  Check,
+  AlertCircle,
+  Info,
+  CheckCircle,
+  CheckCircle2,
+  AlertTriangle,
+  AlertOctagon,
+  BarChart3,
+  LineChart,
+  TrendingUp,
+  TrendingDown,
+  PieChart,
+  FileText,
+  File,
+  Folder,
+  Archive,
+  Trash,
+  MessageSquare,
+  MessageCircle,
+  Phone,
+  Mail,
+  Bell,
+  Users,
+  User,
+  UserPlus,
+  LogOut,
+  LogIn,
+  DollarSign,
+  ShoppingCart,
+  CreditCard,
+  Briefcase,
+  Circle,
+  Square,
+  Triangle,
+  LinkIcon,
+  ExternalLinkIcon,
+} from './IconRegistry';
