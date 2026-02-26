@@ -15,6 +15,7 @@
     "outDir": "./dist",
     "baseUrl": "./",
     "paths": {
+      "@/*": ["./src/*"],
       "@prisma/client": ["./node_modules/@prisma/client"]
     },
     "incremental": true,

@@ -5877,6 +5877,26 @@ model mod_erp_stock_dof_saidas {
   @@schema("public")
 }
 
+/// Configuration table for unit of measurement (UdM) per material type.
+/// Stores allowed units, default unit, and conversion factors per company.
+model units_configuration {
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id      String     @db.Uuid
+  material_type       String
+  name                String
+  default_unit        String
+  allowed_units       String[]   @db.VarChar
+  conversion_factors  Json       @default("{}") @db.Json
+  is_active           Boolean    @default(true)
+  created_at          DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime   @updatedAt @db.Timestamptz(6)
+
+  @@unique([hub_company_id, material_type], map: "unique_material_type_per_company")
+  @@index([hub_company_id], map: "idx_units_config_company")
+  @@index([material_type], map: "idx_units_config_material")
+  @@schema("mod_stock")
+}
+
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model product_images {
   id             String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
