@@ -12,6 +12,7 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@/core/ui/library/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useWoodStockByLength } from "../hooks/useWoodStockByLength";
+import { useDofBalance } from "../hooks/useDofBalance";
 import { cn } from "@/core/ui/utils";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
 
@@ -104,7 +105,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
 
   const { data: stockByLengthRaw } = useWoodStockByLength(selectedDimensionalProduct?.id, userCompany);
   const stockByLength = stockByLengthRaw || [];
-  
+
+  const { data: dofBalance } = useDofBalance(currentItem.productId, userCompany);
+
   const { data: dimensionBalances } = useQuery({
     queryKey: ['product-dimensions', selectedDimensionalProduct?.id, userCompany],
     queryFn: () => stockRepository.getProductDimensionBalances(userCompany, selectedDimensionalProduct?.id || ''),
@@ -200,6 +203,31 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       setIsDimensionSelectionOpen(false);
       setSelectedDimensionalProduct(null);
       setDimensionQuantities({});
+  };
+
+  // Helper function to render DOF status badge
+  const renderDofStatusBadge = () => {
+    if (!currentItem.dof_required || !dofBalance) {
+      return null;
+    }
+
+    const dofOk = dofBalance.total_remaining >= (currentItem.quantity * (currentItem.selectedLength || 1));
+
+    return (
+      <Badge variant={dofOk ? "default" : "destructive"} className="ml-2">
+        {dofOk ? (
+          <span className="flex items-center gap-1">
+            <Check className="h-3 w-3" />
+            DOF OK
+          </span>
+        ) : (
+          <span className="flex items-center gap-1">
+            <Info className="h-3 w-3" />
+            Saldo DOF Insuficiente
+          </span>
+        )}
+      </Badge>
+    );
   };
 
   return (
@@ -446,7 +474,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                <div className={cn(
+                                  "grid gap-2",
+                                  currentItem.dof_required ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2"
+                                )}>
                                     <div className="space-y-1.5">
                                         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                                             <Info className="h-2.5 w-2.5" /> Especificações
@@ -466,6 +497,31 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             </div>
                                         </div>
                                     </div>
+                                    {currentItem.dof_required && (
+                                        <div className="space-y-1.5">
+                                            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                                🌲 DOF
+                                            </div>
+                                            <div className="bg-background rounded-md border p-2 space-y-1.5 h-full flex flex-col justify-center">
+                                                <div className="text-[9px] text-muted-foreground">
+                                                    <span className="font-medium">Disponível:</span> {dofBalance?.total_remaining || 0}
+                                                </div>
+                                                {dofBalance && (
+                                                  <div className="flex items-center gap-1">
+                                                    {dofBalance.total_remaining >= (currentItem.quantity * (currentItem.selectedLength || 1)) ? (
+                                                      <Badge variant="outline" className="h-5 text-[8px] bg-green-50 text-green-700 border-green-200">
+                                                        <Check className="h-2.5 w-2.5 mr-0.5" /> DOF OK
+                                                      </Badge>
+                                                    ) : (
+                                                      <Badge variant="destructive" className="h-5 text-[8px]">
+                                                        <Info className="h-2.5 w-2.5 mr-0.5" /> Insuficiente
+                                                      </Badge>
+                                                    )}
+                                                  </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -498,11 +554,16 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             <div className="font-medium text-xs truncate text-[11px]" title={item.productName}>
                                                 {item.productName}
                                             </div>
-                                            <div className="text-[10px] text-muted-foreground flex gap-2 mt-0.5">
+                                            <div className="text-[10px] text-muted-foreground flex gap-2 mt-0.5 flex-wrap">
                                                 <span className="font-mono bg-muted/50 px-1 rounded">{item.quantity} {item.unit}</span>
                                                 <span>x R$ {item.price.toFixed(2)}</span>
                                                 {item.selectedLength && (
                                                     <span className="font-mono text-primary/70">{item.selectedLength.toFixed(2)}m</span>
+                                                )}
+                                                {item.dof_required && (
+                                                    <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                                                        🌲 Requer DOF
+                                                    </span>
                                                 )}
                                             </div>
                                         </div>
