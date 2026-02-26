@@ -12,6 +12,7 @@ import { Plus, CheckSquare, Square } from 'lucide-react';
 import { KanbanCardList } from './KanbanCardList';
 import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';
+import { mapColorToToken } from '../../utils/colorMappings';
 
 interface FunnelStage {
   id: string;
@@ -60,7 +61,7 @@ export const KanbanColumn = ({
 }: KanbanColumnProps) => {
   const negocios = stage.negocios || [];
   const totalValue = negocios.reduce((sum, negocio) => sum + (negocio.value || 0), 0);
-  const stageColor = stage.color || '#A48CF0';
+  const stageColor = stage.color ? mapColorToToken(stage.color) : mapColorToToken('#A48CF0');
 
   return (
     <Draggable 

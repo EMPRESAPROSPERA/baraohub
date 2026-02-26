@@ -11,6 +11,7 @@ import { DollarSign, Loader2, Check, Trash2, Calendar } from 'lucide-react';
 import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';
 import { getStageColor } from '../../utils/stageUtils';
+import { mapColorToToken } from '../../utils/colorMappings';
 
 interface ModernNegocioCardProps {
   negocio: Negocio;
@@ -60,8 +61,9 @@ export const ModernNegocioCard = ({
   };
 
   const getStageColorValue = (stage?: string) => {
-    if (!stage) return '#6B7280';
-    return getStageColor(stage);
+    if (!stage) return mapColorToToken('#6B7280'); // Default to muted-foreground
+    const hexColor = getStageColor(stage);
+    return mapColorToToken(hexColor);
   };
 
   const cardColor = stageColor || getStageColorValue(displayStage);

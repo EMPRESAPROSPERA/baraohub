@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/libr
 import { Type, Link, Image, Square, Download, Save } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 
 interface CreativeEditorProps {
   isOpen: boolean;
@@ -133,7 +134,7 @@ export const CreativeEditor = ({ isOpen, onClose, creative, onSave }: CreativeEd
     const rect = new Rect({
       left: 150,
       top: 150,
-      fill: "#3b82f6",
+      fill: getColorValue('--color-primary'),
       width: 200,
       height: 100,
       rx: 10,

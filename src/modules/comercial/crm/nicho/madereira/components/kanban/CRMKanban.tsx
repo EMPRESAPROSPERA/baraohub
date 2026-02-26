@@ -12,17 +12,18 @@ import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { AlertCircle } from 'lucide-react';
 import { EditLeadModal } from '../modals/EditLeadModal';
 import { CreateContactModal } from '../modals/CreateContactModal';
+import { getStageColorToken } from '../../utils/colorMappings';
 
-// Stages padrão do CRM (mapeados para status unificados)
+// Stages padrão do CRM (mapeados para status unificados com design tokens)
 const DEFAULT_STAGES: KanbanColumn[] = [
-  { id: 'prospect', name: 'Prospect', color: '#94a3b8', position: 1 },
-  { id: 'lead', name: 'Lead', color: '#3b82f6', position: 2 },
-  { id: 'qualified', name: 'Qualificado', color: '#f59e0b', position: 3 },
-  { id: 'opportunity', name: 'Oportunidade', color: '#8b5cf6', position: 4 },
-  { id: 'proposal', name: 'Proposta', color: '#06b6d4', position: 5 },
-  { id: 'negotiation', name: 'Negociação', color: '#f97316', position: 6 },
-  { id: 'customer', name: 'Cliente', color: '#10b981', position: 7 },
-  { id: 'lost', name: 'Perdido', color: '#ef4444', position: 8 }
+  { id: 'prospect', name: 'Prospect', color: getStageColorToken('prospect'), position: 1 },
+  { id: 'lead', name: 'Lead', color: getStageColorToken('lead'), position: 2 },
+  { id: 'qualified', name: 'Qualificado', color: getStageColorToken('qualified'), position: 3 },
+  { id: 'opportunity', name: 'Oportunidade', color: getStageColorToken('opportunity'), position: 4 },
+  { id: 'proposal', name: 'Proposta', color: getStageColorToken('proposal'), position: 5 },
+  { id: 'negotiation', name: 'Negociação', color: getStageColorToken('negotiation'), position: 6 },
+  { id: 'customer', name: 'Cliente', color: getStageColorToken('customer'), position: 7 },
+  { id: 'lost', name: 'Perdido', color: getStageColorToken('lost'), position: 8 }
 ];
 
 export const CRMKanban = () => {

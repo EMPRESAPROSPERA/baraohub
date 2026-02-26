@@ -6,6 +6,7 @@ import { Input } from '@/core/ui/library/input';
 import { Textarea } from '@/core/ui/library/textarea';
 import { Separator } from '@/core/ui/library/separator';
 import { cn } from '@/core/ui/utils';
+import { getColorValue } from '@/modules/comercial/crm/utils/colorMappings';
 import { AutomationEngine, AutomationFlowDefinition, AutomationNode } from '../../../../../packages/lib/automation-engine';
 import { IntegrationManager, BaseIntegrationAdapter } from '../../../../../packages/lib/integrations';
 
@@ -186,7 +187,7 @@ const AutomationBuilderPage: React.FC = () => {
                   const end = getCenter(target.position);
                   return (
                     <g key={edge.id}>
-                      <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke="#94a3b8" strokeWidth={2} markerEnd="url(#arrow)" />
+                      <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={getColorValue('--color-muted')} strokeWidth={2} markerEnd="url(#arrow)" />
                       {edge.label && (
                         <text x={(start.x + end.x) / 2} y={(start.y + end.y) / 2 - 6} className="fill-slate-500 text-xs">
                           {edge.label}
@@ -197,7 +198,7 @@ const AutomationBuilderPage: React.FC = () => {
                 })}
                 <defs>
                   <marker id="arrow" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-                    <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8" />
+                    <path d="M0,0 L10,5 L0,10 z" fill={getColorValue('--color-muted')} />
                   </marker>
                 </defs>
               </svg>

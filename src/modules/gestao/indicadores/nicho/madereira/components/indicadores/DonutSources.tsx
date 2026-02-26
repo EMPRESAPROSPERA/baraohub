@@ -1,5 +1,6 @@
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { getColorValue } from '@/modules/comercial/crm/utils/colorMappings';
 
 interface SourceData {
   name: string;
@@ -19,7 +20,7 @@ export function DonutSources({ data }: DonutSourcesProps) {
     '#8B5CF6', // violet-500 - Orgânico
     '#F59E0B', // amber-500 - Pago
     '#EF4444', // red-500 - Indicação
-    '#6B7280', // gray-500 - Outros
+    getColorValue('--color-muted-foreground'), // gray-500 - Outros
     '#EC4899', // pink-500 - Social
     '#14B8A6', // teal-500 - Email
   ];

@@ -8,6 +8,7 @@ import { FileText, TrendingUp, Users, Clock, Target, Award } from "lucide-react"
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 
 export const HRReports = () => {
   const { data: companyData } = useCompanyScope();
@@ -72,10 +73,10 @@ export const HRReports = () => {
   }, {}) || {};
 
   const classificationData = [
-    { name: 'Classe A', value: candidatesByClass.A || 0, color: '#22c55e' },
-    { name: 'Classe B', value: candidatesByClass.B || 0, color: '#3b82f6' },
-    { name: 'Classe C', value: candidatesByClass.C || 0, color: '#eab308' },
-    { name: 'Classe D', value: candidatesByClass.D || 0, color: '#ef4444' }
+    { name: 'Classe A', value: candidatesByClass.A || 0, color: getColorValue('--color-success') },
+    { name: 'Classe B', value: candidatesByClass.B || 0, color: getColorValue('--color-primary') },
+    { name: 'Classe C', value: candidatesByClass.C || 0, color: getColorValue('--color-warning') },
+    { name: 'Classe D', value: candidatesByClass.D || 0, color: getColorValue('--color-destructive') }
   ];
 
   const statusData = [
@@ -208,7 +209,7 @@ export const HRReports = () => {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="value" fill="#3b82f6" />
+                <Bar dataKey="value" fill={getColorValue('--color-primary')} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

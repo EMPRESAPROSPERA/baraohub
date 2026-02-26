@@ -21,6 +21,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { getColorValue } from '@/modules/comercial/crm/utils/colorMappings';
 
 interface AdPerformanceModalProps {
   creativeId: string;
@@ -224,8 +225,8 @@ export function AdPerformanceModal({ creativeId, onClose }: AdPerformanceModalPr
                       <XAxis dataKey="date" />
                       <YAxis />
                       <Tooltip />
-                      <Line type="monotone" dataKey="impressions" stroke="#3b82f6" strokeWidth={2} />
-                      <Line type="monotone" dataKey="clicks" stroke="#10b981" strokeWidth={2} />
+                      <Line type="monotone" dataKey="impressions" stroke={getColorValue('--color-primary')} strokeWidth={2} />
+                      <Line type="monotone" dataKey="clicks" stroke={getColorValue('--color-success')} strokeWidth={2} />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -244,8 +245,8 @@ export function AdPerformanceModal({ creativeId, onClose }: AdPerformanceModalPr
                       <XAxis dataKey="date" />
                       <YAxis />
                       <Tooltip />
-                      <Bar dataKey="impressions" fill="#3b82f6" />
-                      <Bar dataKey="clicks" fill="#10b981" />
+                      <Bar dataKey="impressions" fill={getColorValue('--color-primary')} />
+                      <Bar dataKey="clicks" fill={getColorValue('--color-success')} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>

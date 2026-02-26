@@ -4,6 +4,7 @@ import { TrendingUp, TrendingDown, DollarSign, Target, AlertTriangle, Calendar }
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
+import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 
 interface DashboardGerencialProps {
   companyId: string;
@@ -232,9 +233,9 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
                 <YAxis tickFormatter={(value) => formatCurrency(value)} />
                 <Tooltip formatter={(value) => formatCurrency(Number(value))} />
                 <Legend />
-                <Area type="monotone" dataKey="receitas" stackId="1" stroke="#10b981" fill="#10b981" fillOpacity={0.6} name="Receitas" />
-                <Area type="monotone" dataKey="despesas" stackId="2" stroke="#ef4444" fill="#ef4444" fillOpacity={0.6} name="Despesas" />
-                <Line type="monotone" dataKey="saldo" stroke="#3b82f6" strokeWidth={3} name="Saldo" />
+                <Area type="monotone" dataKey="receitas" stackId="1" stroke={getColorValue('--color-success')} fill={getColorValue('--color-success')} fillOpacity={0.6} name="Receitas" />
+                <Area type="monotone" dataKey="despesas" stackId="2" stroke={getColorValue('--color-destructive')} fill={getColorValue('--color-destructive')} fillOpacity={0.6} name="Despesas" />
+                <Line type="monotone" dataKey="saldo" stroke={getColorValue('--color-primary')} strokeWidth={3} name="Saldo" />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
@@ -282,7 +283,7 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
                 <XAxis type="number" tickFormatter={(value) => formatCurrency(value)} />
                 <YAxis dataKey="name" type="category" width={100} />
                 <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-                <Bar dataKey="value" fill="#ef4444" />
+                <Bar dataKey="value" fill={getColorValue('--color-destructive')} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

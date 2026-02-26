@@ -1,5 +1,6 @@
 import { Card } from "@/core/ui/library/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 
 interface CostBreakdownChartProps {
   percentages: {
@@ -15,20 +16,20 @@ interface CostBreakdownChartProps {
 
 export const CostBreakdownChart = ({ percentages }: CostBreakdownChartProps) => {
   const data = [
-    { 
-      name: 'Custo Direto', 
+    {
+      name: 'Custo Direto',
       value: percentages.directCostPercent,
-      color: '#ef4444' // red
+      color: getColorValue('--color-destructive') // red
     },
     { 
       name: 'Impostos', 
       value: percentages.taxesPercent,
       color: '#f97316' // orange
     },
-    { 
-      name: 'Taxas/Marketplace', 
+    {
+      name: 'Taxas/Marketplace',
       value: percentages.feesPercent,
-      color: '#f59e0b' // amber
+      color: getColorValue('--color-warning') // amber
     },
     { 
       name: 'Comissão', 
@@ -45,10 +46,10 @@ export const CostBreakdownChart = ({ percentages }: CostBreakdownChartProps) => 
       value: percentages.fixedCostPercent,
       color: '#06b6d4' // cyan
     },
-    { 
-      name: 'Lucro Líquido', 
+    {
+      name: 'Lucro Líquido',
       value: percentages.netProfitPercent,
-      color: '#10b981' // green
+      color: getColorValue('--color-success') // green
     }
   ].filter(item => item.value > 0);
 

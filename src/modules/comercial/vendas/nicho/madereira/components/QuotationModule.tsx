@@ -39,6 +39,7 @@ import { cn } from "@/core/ui/utils";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useFinancialIntegration } from "@/modules/financeiro/financeiro/hooks/useFinancialIntegration";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
+import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/gestao/comercial/nicho/madereira/components/MadereiraPDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
 import { useSales } from '../hooks/useSales';
@@ -552,7 +553,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in duration-500 p-6">
                 {quotations.map((quotation: any) => (
-                  <Card key={quotation.id} className={cn("group hover:shadow-lg transition-all border-l-4 rounded-lg overflow-hidden", selectedIds.includes(quotation.id) && "ring-2 ring-primary")} style={{ borderLeftColor: quotation.status === 'won' ? '#22c55e' : quotation.status === 'lost' ? '#ef4444' : '#3b82f6' }}>
+                  <Card key={quotation.id} className={cn("group hover:shadow-lg transition-all border-l-4 rounded-lg overflow-hidden", selectedIds.includes(quotation.id) && "ring-2 ring-primary")} style={{ borderLeftColor: quotation.status === 'won' ? getColorValue('--color-success') : quotation.status === 'lost' ? getColorValue('--color-destructive') : getColorValue('--color-primary') }}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-start">
                         <div className="flex items-center gap-2">
