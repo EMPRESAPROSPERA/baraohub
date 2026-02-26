@@ -20,6 +20,7 @@ import { CampaignAnalysisService } from './services/campaign-analysis.service';
 import { MarketingAiService } from './services/marketing-ai.service';
 import { MarketingTrackerService } from './services/marketing-tracker.service';
 import { ContentMiningService } from './services/content-mining.service';
+import { CopywriterService } from './services/copywriter.service';
 import { GenerateStrategyDto } from './dto/generate-strategy.dto';
 import { AnalyzeCampaignDto } from './dto/analyze-campaign.dto';
 import { AdaptHookDto, AdaptHookResponseDto } from './dto/adapt-hook.dto';
@@ -28,6 +29,10 @@ import {
   TrackMarketingEventResponseDto,
 } from './dto/marketing-tracker.dto';
 import { MineContentDto, MineContentResponseDto } from './dto/content-mining.dto';
+import {
+  GenerateCopyDto,
+  GenerateCopyResponseDto,
+} from './dto/copywriter.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
@@ -44,6 +49,7 @@ export class MarketingController {
     private readonly marketingAiService: MarketingAiService,
     private readonly marketingTrackerService: MarketingTrackerService,
     private readonly contentMiningService: ContentMiningService,
+    private readonly copywriterService: CopywriterService,
   ) {}
 
   /**
@@ -363,6 +369,94 @@ export class MarketingController {
 
       throw new InternalServerErrorException(
         `Failed to mine content: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Generate marketing copy variations
+   *
+   * Creates multiple marketing copy variations with AI.
+   * Generates persuasive, high-conversion messaging with mental triggers.
+   *
+   * **Output Features**:
+   * - 3 copy variations per request
+   * - Explanations for why each copy works
+   * - Mental triggers used (urgency, scarcity, social proof, etc)
+   * - Automatic saving to database for auditing
+   *
+   * **Supported Channels**:
+   * - feed: Instagram Feed posts
+   * - stories: Instagram Stories
+   * - ad: Paid ads (Meta/Google)
+   * - whatsapp: WhatsApp messages
+   * - email: Email marketing
+   *
+   * @param dto Copy generation request with type, objective, and product info
+   * @param user Current user payload
+   * @returns Generated copy variations with metadata
+   */
+  @Post('generate-copy')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Gerar variações de copy com IA',
+    description:
+      'Cria múltiplas variações de copy persuasivo e de alta conversão com gatilhos mentais',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Copy variations generated successfully',
+    type: GenerateCopyResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid request data',
+    example: {
+      statusCode: 400,
+      message: 'Invalid copyType',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor ou API de IA',
+  })
+  async generateCopy(
+    @Body() dto: GenerateCopyDto,
+    @UserPayload() user: any,
+  ): Promise<GenerateCopyResponseDto> {
+    try {
+      const companyId =
+        user?.user_metadata?.company_id || user?.company_id;
+      const userId = user?.sub || user?.id;
+
+      if (!companyId || !userId) {
+        throw new BadRequestException(
+          'Company ID and User ID are required',
+        );
+      }
+
+      return await this.copywriterService.generateCopy(
+        dto,
+        userId,
+        companyId,
+      );
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to generate copy: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

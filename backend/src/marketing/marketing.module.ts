@@ -6,6 +6,7 @@ import { CampaignAnalysisService } from './services/campaign-analysis.service';
 import { MarketingAiService } from './services/marketing-ai.service';
 import { MarketingTrackerService } from './services/marketing-tracker.service';
 import { ContentMiningService } from './services/content-mining.service';
+import { CopywriterService } from './services/copywriter.service';
 
 /**
  * Marketing Module
@@ -33,6 +34,7 @@ import { ContentMiningService } from './services/content-mining.service';
     MarketingAiService,
     MarketingTrackerService,
     ContentMiningService,
+    CopywriterService,
   ],
   exports: [
     StrategyAiService,
@@ -40,6 +42,7 @@ import { ContentMiningService } from './services/content-mining.service';
     MarketingAiService,
     MarketingTrackerService,
     ContentMiningService,
+    CopywriterService,
   ],
 })
 export class MarketingModule {}
