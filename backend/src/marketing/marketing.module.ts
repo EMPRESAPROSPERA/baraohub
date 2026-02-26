@@ -8,6 +8,7 @@ import { MarketingTrackerService } from './services/marketing-tracker.service';
 import { ContentMiningService } from './services/content-mining.service';
 import { CopywriterService } from './services/copywriter.service';
 import { CreativeGeneratorService } from './services/creative-generator.service';
+import { StrategyGeneratorService } from './services/strategy-generator.service';
 
 /**
  * Marketing Module
@@ -37,6 +38,7 @@ import { CreativeGeneratorService } from './services/creative-generator.service'
     ContentMiningService,
     CopywriterService,
     CreativeGeneratorService,
+    StrategyGeneratorService,
   ],
   exports: [
     StrategyAiService,
@@ -46,6 +48,7 @@ import { CreativeGeneratorService } from './services/creative-generator.service'
     ContentMiningService,
     CopywriterService,
     CreativeGeneratorService,
+    StrategyGeneratorService,
   ],
 })
 export class MarketingModule {}

@@ -23,6 +23,7 @@ import { MarketingTrackerService } from './services/marketing-tracker.service';
 import { ContentMiningService } from './services/content-mining.service';
 import { CopywriterService } from './services/copywriter.service';
 import { CreativeGeneratorService } from './services/creative-generator.service';
+import { StrategyGeneratorService } from './services/strategy-generator.service';
 import { GenerateStrategyDto } from './dto/generate-strategy.dto';
 import { AnalyzeCampaignDto } from './dto/analyze-campaign.dto';
 import { AdaptHookDto, AdaptHookResponseDto } from './dto/adapt-hook.dto';
@@ -39,6 +40,10 @@ import {
   GenerateCreativeDto,
   GenerateCreativeResponseDto,
 } from './dto/creative-generator.dto';
+import {
+  GenerateMarketingStrategyDto,
+  GenerateMarketingStrategyResponseDto,
+} from './dto/strategy-generator.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
@@ -57,6 +62,7 @@ export class MarketingController {
     private readonly contentMiningService: ContentMiningService,
     private readonly copywriterService: CopywriterService,
     private readonly creativeGeneratorService: CreativeGeneratorService,
+    private readonly strategyGeneratorService: StrategyGeneratorService,
   ) {}
 
   /**
@@ -577,6 +583,86 @@ export class MarketingController {
 
       throw new InternalServerErrorException(
         `Failed to generate creative: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Generate comprehensive marketing strategy
+   *
+   * Creates detailed marketing strategy with AI recommendations for:
+   * - Recommended marketing channels
+   * - Audience insights
+   * - Budget allocation by channel
+   * - Content strategy
+   * - KPIs to track
+   * - Practical next steps
+   *
+   * @param dto Strategy generation request with objective, budget, product info, duration
+   * @param user Current user payload
+   * @returns Generated marketing strategy with metadata
+   */
+  @Post('generate-strategy-full')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Gerar estratégia de marketing completa',
+    description:
+      'Cria estratégia de marketing com análise de canais, orçamento, conteúdo e KPIs',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Strategy generated successfully',
+    type: GenerateMarketingStrategyResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid request data',
+    example: {
+      statusCode: 400,
+      message: 'objective is required',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Failed to generate strategy',
+  })
+  async generateMarketingStrategy(
+    @Body() dto: GenerateMarketingStrategyDto,
+    @UserPayload() user: any,
+  ): Promise<GenerateMarketingStrategyResponseDto> {
+    try {
+      const companyId =
+        user?.user_metadata?.company_id || user?.company_id;
+      const userId = user?.sub || user?.id;
+
+      if (!companyId || !userId) {
+        throw new BadRequestException(
+          'Company ID and User ID are required',
+        );
+      }
+
+      return await this.strategyGeneratorService.generateStrategy(
+        dto,
+        userId,
+        companyId,
+      );
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to generate strategy: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
