@@ -117,4 +117,110 @@ export class EvolutionService {
       throw error;
     }
   }
+
+  /**
+   * Generic proxy to Evolution API
+   *
+   * Flexible proxy that maps common actions to Evolution API endpoints
+   * or forwards direct paths.
+   *
+   * Action Mapping:
+   * - find-chats → /chat/findChats/{instance}
+   * - find-messages → /chat/findMessages/{instance}
+   * - find-contacts → /chat/findContacts/{instance}
+   * - find-status → /chat/findStatus/{instance}
+   * - fetch-profile-picture → /chat/fetchProfilePicture/{instance}
+   * - connection-state → /instance/connectionState/{instance}
+   * - fetch-instances → /instance/fetchInstances
+   * - set-settings → /settings/set/{instance}
+   * - set-webhook → /webhook/set/{instance}
+   * - find-settings → /settings/find/{instance}
+   * - find-webhook → /webhook/find/{instance}
+   *
+   * @param action Action to perform (optional if path provided)
+   * @param instance Instance name (required for action-based routing)
+   * @param method HTTP method (GET, POST, PUT, DELETE, PATCH)
+   * @param path Direct API path (overrides action mapping)
+   * @param payload Request payload for POST/PUT/PATCH
+   * @returns Response from Evolution API
+   */
+  async proxyRequest(
+    action?: string,
+    instance?: string,
+    method: string = 'GET',
+    path?: string,
+    payload?: any,
+  ) {
+    try {
+      let endpoint = '';
+
+      // 1. If direct path provided, use it
+      if (path) {
+        endpoint = path.startsWith('/') ? path : `/${path}`;
+      } else if (action) {
+        // 2. Map action to endpoint
+        const actionMap: Record<string, string> = {
+          'find-chats': `/chat/findChats/${instance}`,
+          'find-messages': `/chat/findMessages/${instance}`,
+          'find-contacts': `/chat/findContacts/${instance}`,
+          'find-status': `/chat/findStatus/${instance}`,
+          'fetch-profile-picture': `/chat/fetchProfilePicture/${instance}`,
+          'connection-state': `/instance/connectionState/${instance}`,
+          'fetch-instances': `/instance/fetchInstances`,
+          'set-settings': `/settings/set/${instance}`,
+          'set-webhook': `/webhook/set/${instance}`,
+          'find-settings': `/settings/find/${instance}`,
+          'find-webhook': `/webhook/find/${instance}`,
+        };
+
+        endpoint = actionMap[action];
+        if (!endpoint) {
+          throw new Error(`Unsupported action: ${action}`);
+        }
+      } else {
+        throw new Error('Either action or path is required');
+      }
+
+      const apiUrl = `${this.baseUrl}${endpoint}`;
+      this.logger.log(`Proxying request: ${method} ${apiUrl}`);
+
+      const httpMethod = method.toUpperCase();
+      let response;
+
+      const headers = {
+        apikey: this.apiKey,
+        'Content-Type': 'application/json',
+      };
+
+      if (httpMethod === 'GET') {
+        response = await firstValueFrom(
+          this.httpService.get(apiUrl, { headers }),
+        );
+      } else if (httpMethod === 'POST') {
+        response = await firstValueFrom(
+          this.httpService.post(apiUrl, payload || {}, { headers }),
+        );
+      } else if (httpMethod === 'PUT') {
+        response = await firstValueFrom(
+          this.httpService.put(apiUrl, payload || {}, { headers }),
+        );
+      } else if (httpMethod === 'DELETE') {
+        response = await firstValueFrom(
+          this.httpService.delete(apiUrl, { headers }),
+        );
+      } else if (httpMethod === 'PATCH') {
+        response = await firstValueFrom(
+          this.httpService.patch(apiUrl, payload || {}, { headers }),
+        );
+      } else {
+        throw new Error(`Unsupported HTTP method: ${httpMethod}`);
+      }
+
+      this.logger.log(`Proxy response: ${response.status}`);
+      return response.data;
+    } catch (error) {
+      this.logger.error(`Proxy error: ${error.message}`);
+      throw error;
+    }
+  }
 }

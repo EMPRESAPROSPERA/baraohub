@@ -15,7 +15,12 @@ import { EvolutionMessagingService } from './services/evolution-messaging.servic
 import { BulkSendService } from './services/bulk-send.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { BulkSendMessageDto } from './dto/bulk-send-message.dto';
+import {
+  EvolutionProxyDto,
+  EvolutionProxyResponseDto,
+} from './dto/evo-proxy.dto';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
+import { HttpCode, HttpStatus } from '@nestjs/common';
 
 @ApiTags('Evolution')
 @ApiBearerAuth()
@@ -74,5 +79,48 @@ export class EvolutionController {
       hubCompanyId,
       userId,
     );
+  }
+
+  /**
+   * Generic proxy to Evolution API
+   *
+   * Flexible proxy for Evolution API with action mapping and direct path support.
+   * Maps common actions to Evolution API endpoints or forwards custom paths.
+   *
+   * Supported Actions:
+   * - find-chats, find-messages, find-contacts, find-status
+   * - fetch-profile-picture, connection-state, fetch-instances
+   * - set-settings, set-webhook, find-settings, find-webhook
+   *
+   * @param dto Proxy request with action/path and method
+   * @returns Evolution API response
+   */
+  @Post('proxy')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Evolution API proxy',
+    description:
+      'Generic proxy to Evolution API with action mapping and direct path support',
+  })
+  async proxy(@Body() dto: EvolutionProxyDto): Promise<EvolutionProxyResponseDto> {
+    try {
+      const data = await this.evolutionService.proxyRequest(
+        dto.action,
+        dto.instance,
+        dto.method || 'GET',
+        dto.path,
+        dto.payload,
+      );
+
+      return {
+        data,
+        status: 200,
+      };
+    } catch (error) {
+      return {
+        data: { error: error.message },
+        status: 400,
+      };
+    }
   }
 }
