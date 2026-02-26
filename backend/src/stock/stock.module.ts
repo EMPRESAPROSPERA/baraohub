@@ -6,6 +6,7 @@ import { CatalogValidationRepo } from './validation/catalog-validation.repo';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 import { ProductImageService } from './services/product-image.service';
 import { UnitsConfigService } from './services/units-config.service';
+import { UnitsValidationService } from './services/units-validation.service';
 import { UnitsConfigController } from './controllers/units-config.controller';
 
 @Module({
@@ -17,7 +18,14 @@ import { UnitsConfigController } from './controllers/units-config.controller';
     CatalogValidationService,
     ProductImageService,
     UnitsConfigService,
+    UnitsValidationService,
   ],
-  exports: [StockService, CatalogValidationService, ProductImageService, UnitsConfigService],
+  exports: [
+    StockService,
+    CatalogValidationService,
+    ProductImageService,
+    UnitsConfigService,
+    UnitsValidationService,
+  ],
 })
 export class StockModule {}
