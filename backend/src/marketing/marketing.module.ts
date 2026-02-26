@@ -5,10 +5,11 @@ import { StrategyAiService } from './services/strategy-ai.service';
 import { CampaignAnalysisService } from './services/campaign-analysis.service';
 import { MarketingAiService } from './services/marketing-ai.service';
 import { MarketingTrackerService } from './services/marketing-tracker.service';
+import { ContentMiningService } from './services/content-mining.service';
 
 /**
  * Marketing Module
- * Manages marketing-related operations including AI strategy generation, campaign analysis, content adaptation, and event tracking
+ * Manages marketing-related operations including AI strategy generation, campaign analysis, content adaptation, event tracking, and trend analysis
  * Moved from Supabase Edge Functions to NestJS backend
  *
  * Services:
@@ -16,10 +17,12 @@ import { MarketingTrackerService } from './services/marketing-tracker.service';
  * - CampaignAnalysisService: Analyze campaign performance
  * - MarketingAiService: Adapt marketing hooks/headlines with AI
  * - MarketingTrackerService: Track marketing events and create leads
+ * - ContentMiningService: Analyze marketing trends and content strategies
  *
  * APIs refactored from Supabase Edge Functions:
  * - adapt-hook
  * - marketing-tracker
+ * - content-mining-ai
  */
 @Module({
   imports: [ConfigModule],
@@ -29,12 +32,14 @@ import { MarketingTrackerService } from './services/marketing-tracker.service';
     CampaignAnalysisService,
     MarketingAiService,
     MarketingTrackerService,
+    ContentMiningService,
   ],
   exports: [
     StrategyAiService,
     CampaignAnalysisService,
     MarketingAiService,
     MarketingTrackerService,
+    ContentMiningService,
   ],
 })
 export class MarketingModule {}

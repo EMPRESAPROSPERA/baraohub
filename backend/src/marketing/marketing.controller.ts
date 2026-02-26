@@ -19,6 +19,7 @@ import { StrategyAiService } from './services/strategy-ai.service';
 import { CampaignAnalysisService } from './services/campaign-analysis.service';
 import { MarketingAiService } from './services/marketing-ai.service';
 import { MarketingTrackerService } from './services/marketing-tracker.service';
+import { ContentMiningService } from './services/content-mining.service';
 import { GenerateStrategyDto } from './dto/generate-strategy.dto';
 import { AnalyzeCampaignDto } from './dto/analyze-campaign.dto';
 import { AdaptHookDto, AdaptHookResponseDto } from './dto/adapt-hook.dto';
@@ -26,6 +27,7 @@ import {
   TrackMarketingEventDto,
   TrackMarketingEventResponseDto,
 } from './dto/marketing-tracker.dto';
+import { MineContentDto, MineContentResponseDto } from './dto/content-mining.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 
@@ -41,6 +43,7 @@ export class MarketingController {
     private readonly campaignAnalysisService: CampaignAnalysisService,
     private readonly marketingAiService: MarketingAiService,
     private readonly marketingTrackerService: MarketingTrackerService,
+    private readonly contentMiningService: ContentMiningService,
   ) {}
 
   /**
@@ -287,6 +290,79 @@ export class MarketingController {
 
       throw new InternalServerErrorException(
         `Failed to track event: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Mine marketing content trends
+   *
+   * Analyzes marketing trends for a specific niche using AI.
+   * Identifies successful content formats, hooks, engagement rates, and performance metrics.
+   * Saves results to database for future reference.
+   *
+   * **Output**: 3 examples of successful content strategies:
+   * - Platform (Instagram, TikTok, Meta Ads, Google Ads)
+   * - Content type (Reels, Stories, Carousel, Short Video, Ad)
+   * - Performance metrics (views, engagement rate, CTR, ROAS)
+   * - Hook/copy used
+   * - Explanation of why it works
+   * - Reference URL
+   *
+   * @param dto Mine content request with search term
+   * @param user Current user payload
+   * @returns Content mining response with trend analysis
+   */
+  @Post('mine-content')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Garimpamento de conteúdo de marketing',
+    description:
+      'Analisa tendências de marketing para um nicho específico usando IA',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Análise de tendências concluída com sucesso',
+    type: MineContentResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Termo de busca não fornecido',
+    example: {
+      statusCode: 400,
+      message: 'Search term is required',
+      error: 'Bad Request',
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Não autorizado',
+  })
+  @ApiResponse({
+    status: 500,
+    description: 'Erro no servidor ou API de IA',
+  })
+  async mineContent(
+    @Body() dto: MineContentDto,
+    @UserPayload() user: any,
+  ): Promise<MineContentResponseDto> {
+    try {
+      return await this.contentMiningService.mineContent(
+        dto,
+        user?.sub || user?.id
+      );
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException
+      ) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
+        `Failed to mine content: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
