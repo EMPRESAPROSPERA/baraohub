@@ -20,7 +20,7 @@ export class UnitsConfigService {
    * GET /api/units-config — Listar todas as configurações
    */
   async findAll(hubCompanyId: string) {
-    const configs = await this.prisma.$queryRaw`
+    const configs = await this.prisma.$queryRaw<Array<Record<string, unknown>>>`
       SELECT
         id,
         material_type,
@@ -50,7 +50,7 @@ export class UnitsConfigService {
    * GET /api/units-config/{id} — Obter uma configuração
    */
   async findOne(id: string, hubCompanyId: string) {
-    const config = await this.prisma.$queryRaw`
+    const config = await this.prisma.$queryRaw<Array<Record<string, unknown>>>`
       SELECT * FROM mod_stock.units_configuration
       WHERE id = ${id} AND hub_company_id = ${hubCompanyId}
       LIMIT 1
@@ -68,7 +68,7 @@ export class UnitsConfigService {
    */
   async create(dto: CreateUnitsConfigDto, hubCompanyId: string) {
     // Validar que material_type é único para esta company
-    const existing = await this.prisma.$queryRaw`
+    const existing = await this.prisma.$queryRaw<Array<Record<string, unknown>>>`
       SELECT id FROM mod_stock.units_configuration
       WHERE material_type = ${dto.material_type}
       AND hub_company_id = ${hubCompanyId}
@@ -193,7 +193,7 @@ export class UnitsConfigService {
     await this.findOne(id, hubCompanyId);
 
     // Verificar se tem items vinculados
-    const itemsUsingConfig = await this.prisma.$queryRaw`
+    const itemsUsingConfig = await this.prisma.$queryRaw<Array<{ count: number }>>`
       SELECT COUNT(*) as count
       FROM mod_stock.stock_movements
       WHERE units_config_id = ${id}

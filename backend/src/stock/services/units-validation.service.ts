@@ -176,7 +176,7 @@ export class UnitsValidationService {
     }
 
     // Query do banco de dados
-    const result = await this.prisma.$queryRaw`
+    const result = await this.prisma.$queryRaw<UnitConfig[]>`
       SELECT
         id,
         material_type,
@@ -195,7 +195,7 @@ export class UnitsValidationService {
       return null;
     }
 
-    const config = result[0] as UnitConfig;
+    const config = result[0];
 
     // Armazenar no cache
     this.configCache.set(cacheKey, {
