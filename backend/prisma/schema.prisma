@@ -5558,6 +5558,7 @@ model catalog_dimension_schemas {
   id                              String                                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   hub_company_id                  String                                   @db.Uuid
   name                            String
+  material_base_type              String?                                  @db.VarChar(50)
   label_width                     String?                                  @default("Largura")
   label_height                    String?                                  @default("Altura")
   label_length                    String?                                  @default("Comprimento")

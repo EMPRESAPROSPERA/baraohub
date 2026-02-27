@@ -16,6 +16,7 @@ import { UserPayload } from '../common/decorators/user-payload.decorator';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
+import { CreateDimensionSchemaDto } from './dto/create-dimension-schema.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 
 @Controller('api/stock')
@@ -144,5 +145,43 @@ export class StockController {
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
     await this.stockService.unlinkSupplier(catalogItemId, supplierId, targetCompanyId);
+  }
+
+  /**
+   * POST /api/stock/dimension-schemas — Criar novo schema de dimensões
+   */
+  @Post('dimension-schemas')
+  async createDimensionSchema(
+    @Body() dto: CreateDimensionSchemaDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.createDimensionSchema(user, targetCompanyId, dto);
+  }
+
+  /**
+   * GET /api/stock/dimension-schemas — Listar schemas de dimensões
+   */
+  @Get('dimension-schemas')
+  async getDimensionSchemas(
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.getDimensionSchemas(user, targetCompanyId);
+  }
+
+  /**
+   * GET /api/stock/dimension-schemas/:id — Obter schema de dimensões específico
+   */
+  @Get('dimension-schemas/:id')
+  async getDimensionSchemaById(
+    @Param('id') schemaId: string,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.getDimensionSchemaById(user, targetCompanyId, schemaId);
   }
 }

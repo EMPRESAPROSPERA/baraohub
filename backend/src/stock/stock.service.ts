@@ -643,4 +643,103 @@ export class StockService {
       AND hub_company_id = '${hubCompanyId}'
     `);
   }
+
+  /**
+   * Cria um novo schema de dimensões
+   */
+  async createDimensionSchema(
+    user: any,
+    companyId: string,
+    dto: any,
+  ): Promise<any> {
+    this.logger.log(`Creating dimension schema for company: ${companyId}`);
+
+    // Validar material_base_type
+    const validTypes = ['LUMBER', 'FURNITURE'];
+    if (dto.material_base_type && !validTypes.includes(dto.material_base_type)) {
+      throw new BadRequestException(
+        `Invalid material_base_type. Must be one of: ${validTypes.join(', ')}`,
+      );
+    }
+
+    try {
+      const schema = await this.prisma.catalog_dimension_schemas.create({
+        data: {
+          hub_company_id: companyId,
+          name: dto.name,
+          material_base_type: dto.material_base_type || 'LUMBER',
+          label_width: dto.label_width || 'Largura',
+          label_height: dto.label_height || 'Altura',
+          label_length: dto.label_length || 'Comprimento',
+          is_wood_schema: dto.is_wood_schema || false,
+          is_active: dto.is_active !== false,
+        },
+      });
+
+      this.logger.log(`Dimension schema created: ${schema.id}`);
+      return schema;
+    } catch (error) {
+      if (error.code === 'P2002') {
+        throw new ConflictException(
+          'A dimension schema with this name already exists for your company',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Obtém todos os schemas de dimensões da empresa
+   */
+  async getDimensionSchemas(user: any, companyId: string): Promise<any[]> {
+    this.logger.log(`Fetching dimension schemas for company: ${companyId}`);
+
+    return await this.prisma.catalog_dimension_schemas.findMany({
+      where: {
+        hub_company_id: companyId,
+      },
+      include: {
+        allowed_units: {
+          include: {
+            units: true,
+          },
+        },
+      },
+      orderBy: {
+        created_at: 'desc',
+      },
+    });
+  }
+
+  /**
+   * Obtém um schema de dimensões específico
+   */
+  async getDimensionSchemaById(
+    user: any,
+    companyId: string,
+    schemaId: string,
+  ): Promise<any> {
+    this.logger.log(
+      `Fetching dimension schema ${schemaId} for company: ${companyId}`,
+    );
+
+    const schema = await this.prisma.catalog_dimension_schemas.findUnique({
+      where: {
+        id: schemaId,
+      },
+      include: {
+        allowed_units: {
+          include: {
+            units: true,
+          },
+        },
+      },
+    });
+
+    if (!schema || schema.hub_company_id !== companyId) {
+      throw new NotFoundException('Dimension schema not found or access denied');
+    }
+
+    return schema;
+  }
 }
