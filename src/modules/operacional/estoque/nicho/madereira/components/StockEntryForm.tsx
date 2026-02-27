@@ -16,7 +16,7 @@ import { useStock } from '../hooks/useStock';
 import { useSuppliers } from '../hooks/useSuppliers';
 import { useProductVariations } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations';
 import { DofLoteSelector } from './dof/DofLoteSelector';
-import { CreateDofLoteDialogRefactored } from './dof/CreateDofLoteDialogRefactored';
+import { DofRequiredAlert } from './dof/DofRequiredAlert';
 
 interface StockEntryItem {
   id: string;
@@ -51,7 +51,6 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
   const [dofLoteId, setDofLoteId] = useState<string | null>(null);
   const [dofNumber, setDofNumber] = useState<string | null>(null);
   const [dofSelectorOpen, setDofSelectorOpen] = useState(false);
-  const [createDofOpen, setCreateDofOpen] = useState(false);
 
   // --- NF / Supplier State (Story 2.3) ---
   const [nfNumber, setNfNumber] = useState('');
@@ -519,20 +518,10 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
             </div>
           ) : (
             <>
-              <Alert variant="destructive" className="border-amber-300 bg-amber-100/50 dark:border-amber-700 dark:bg-amber-950/30 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertDescription className="text-amber-800 dark:text-amber-300 text-sm">
-                  Este produto requer DOF. Selecione ou crie um lote DOF para continuar.
-                </AlertDescription>
-              </Alert>
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setDofSelectorOpen(true)}>
-                  <Search className="h-4 w-4" /> Selecionar Lote DOF
-                </Button>
-                <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setCreateDofOpen(true)}>
-                  <Plus className="h-4 w-4" /> Novo Lote DOF
-                </Button>
-              </div>
+              <DofRequiredAlert />
+              <Button type="button" variant="outline" size="sm" className="gap-2 w-full" onClick={() => setDofSelectorOpen(true)}>
+                <Search className="h-4 w-4" /> Selecionar Lote DOF
+              </Button>
             </>
           )}
         </div>
@@ -727,7 +716,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
         <Button
           type="submit"
           className="flex-1"
-          disabled={isLoadingProducts}
+          disabled={isLoadingProducts || (dofRequired && !dofLoteId)}
         >
           Revisar e Confirmar
         </Button>
@@ -735,26 +724,19 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
 
       {/* ═══ Dialogs DOF (Story 2.2) ═══ */}
       {selectedProduct && (
-        <>
-          <DofLoteSelector
-            productId={formData.product_id}
-            open={dofSelectorOpen}
-            onOpenChange={setDofSelectorOpen}
-            onSelect={(allocations) => {
-              if (allocations.length > 0) {
-                setDofLoteId(allocations[0].dof_lote_id);
-                setDofNumber(allocations[0].dof_number);
-              }
-            }}
-            requiredQuantity={totalQuantity}
-            unit={selectedProduct.unit_of_measure || 'un'}
-          />
-          <CreateDofLoteDialogRefactored
-            open={createDofOpen}
-            onOpenChange={setCreateDofOpen}
-            companyId={companyId}
-          />
-        </>
+        <DofLoteSelector
+          productId={formData.product_id}
+          open={dofSelectorOpen}
+          onOpenChange={setDofSelectorOpen}
+          onSelect={(allocations) => {
+            if (allocations.length > 0) {
+              setDofLoteId(allocations[0].dof_lote_id);
+              setDofNumber(allocations[0].dof_number);
+            }
+          }}
+          requiredQuantity={totalQuantity}
+          unit={selectedProduct.unit_of_measure || 'un'}
+        />
       )}
     </form>
     )}
