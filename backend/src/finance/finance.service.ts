@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { JwtPayload } from '../common/types/jwt-payload.type';
 
 interface QueryFilters {
   startDate?: string;
@@ -21,18 +22,18 @@ export class FinanceService {
    * Get financial transactions for authenticated user's company
    * Applies RLS via company_id filtering
    */
-  async getTransactions(user: unknown, filters: QueryFilters) {
+  async getTransactions(user: JwtPayload | undefined, filters: QueryFilters) {
     const { startDate, endDate, type, limit, offset } = filters;
 
     // Extract company_id from JWT
-    const companyId = user?.company_id || user?.user_metadata?.company_id;
+    const companyId = user?.company_id || (user?.user_metadata as Record<string, unknown>)?.company_id;
 
     if (!companyId) {
       throw new ForbiddenException('Company ID not found in user context');
     }
 
     // Build dynamic query with filters
-    const whereClause: unknown = {
+    const whereClause: Record<string, any> = {
       hub_company_id: companyId,
     };
 
@@ -60,12 +61,12 @@ export class FinanceService {
 
     // Get total count for pagination from view
     const total = await this.prisma.transactions.count({
-      where: whereClause,
+      where: whereClause as any,
     });
 
     // Fetch transactions with pagination from view
     const transactions = await this.prisma.transactions.findMany({
-      where: whereClause,
+      where: whereClause as any,
       orderBy: { created_at: 'desc' },
       take: limit,
       skip: offset,

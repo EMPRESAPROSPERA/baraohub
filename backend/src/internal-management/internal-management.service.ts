@@ -22,10 +22,7 @@ export class InternalManagementService {
    * Story 8.23: Criar reunião com participantes
    * POST /api/internal-management/meetings
    */
-  async createMeeting(
-    dto: CreateMeetingDto,
-    companyId: string,
-  ): Promise<any> {
+  async createMeeting(dto: CreateMeetingDto, companyId: string): Promise<any> {
     this.logger.log(
       `Creating meeting: "${dto.title}", company: ${companyId}, participants: ${dto.participant_ids.length}`,
     );
@@ -66,15 +63,14 @@ export class InternalManagementService {
         });
 
         // 3. Criar relacionamentos participante
-        const meetingParticipants = await tx.internal_management_meeting_participants.createMany(
-          {
+        const meetingParticipants =
+          await tx.internal_management_meeting_participants.createMany({
             data: dto.participant_ids.map((employeeId) => ({
               meeting_id: meeting.id,
               employee_id: employeeId,
               hub_company_id: companyId,
             })),
-          },
-        );
+          });
 
         this.logger.log(
           `Meeting created: ${meeting.id}, participants: ${meetingParticipants.count}`,

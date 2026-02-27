@@ -240,14 +240,14 @@ export class RhService {
       where: {
         interviewer_id: dto.interviewer_id,
         scheduled_date: dto.scheduled_date,
-        status: { in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS] },
+        status: {
+          in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS],
+        },
       },
     });
 
     if (conflict) {
-      throw new ConflictException(
-        'Interviewer has a conflict at this time',
-      );
+      throw new ConflictException('Interviewer has a conflict at this time');
     }
 
     return await (this.prisma as any).interview_schedules.create({
@@ -266,8 +266,13 @@ export class RhService {
     query: ListInterviewSchedulesQueryDto,
     companyId: string,
   ): Promise<any> {
-    const { page = 1, limit = 20, candidate_id, interviewer_id, status } =
-      query;
+    const {
+      page = 1,
+      limit = 20,
+      candidate_id,
+      interviewer_id,
+      status,
+    } = query;
     const skip = (page - 1) * limit;
 
     this.logger.log(
@@ -380,20 +385,26 @@ export class RhService {
 
     // Verificar conflito se mudando data/horário
     if (dto.scheduled_date || dto.interviewer_id) {
-      const current = await (this.prisma as any).interview_schedules.findUnique({
-        where: { id },
-      });
+      const current = await (this.prisma as any).interview_schedules.findUnique(
+        {
+          where: { id },
+        },
+      );
 
       if (current) {
         const interviewerId = dto.interviewer_id || current.interviewer_id;
         const scheduledDate = dto.scheduled_date || current.scheduled_date;
 
-        const conflict = await (this.prisma as any).interview_schedules.findFirst({
+        const conflict = await (
+          this.prisma as any
+        ).interview_schedules.findFirst({
           where: {
             interviewer_id: interviewerId,
             scheduled_date: scheduledDate,
             id: { not: id },
-            status: { in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS] },
+            status: {
+              in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS],
+            },
           },
         });
 
@@ -414,10 +425,7 @@ export class RhService {
   /**
    * Deleta um agendamento de entrevista
    */
-  async deleteInterviewSchedule(
-    id: string,
-    companyId: string,
-  ): Promise<void> {
+  async deleteInterviewSchedule(id: string, companyId: string): Promise<void> {
     this.logger.log(
       `Deleting interview schedule ${id} for company: ${companyId}`,
     );

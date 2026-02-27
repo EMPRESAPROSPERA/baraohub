@@ -189,7 +189,7 @@ export class ProductsService {
     }
   }
 
-  async findAll(query: unknown, user?: unknown) {
+  async findAll(query: Record<string, unknown>, user?: unknown) {
     const { companyId, page, pageSize, search, qrCode, onlyDof } = query;
 
     const pageNum = Math.max(1, Number(page) || 1);

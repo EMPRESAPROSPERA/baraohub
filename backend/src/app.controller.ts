@@ -1,4 +1,5 @@
-import { Controller, Get, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, UseGuards, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { AppService } from './app.service';
 import { AuthGuard } from '@nestjs/passport';
 
@@ -13,7 +14,7 @@ export class AppController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get('protected')
-  getProtected(@Request() req: unknown): unknown {
+  getProtected(@Req() req: any): unknown {
     return { message: 'Authenticated', user: req.user };
   }
 }

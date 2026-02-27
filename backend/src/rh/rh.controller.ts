@@ -24,6 +24,8 @@ import { RhService } from './rh.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
+import type { JwtPayload } from '../common/types/jwt-payload.type';
+import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 import { CreateEmployeeUserService } from '../auth/services/create-employee-user.service';
 import {
   CreateEmployeeUserDto,
@@ -117,7 +119,7 @@ export class RhController {
   })
   async createEmployee(
     @Body() dto: CreateEmployeeDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<{
     user_id: string;
     email: string;
@@ -185,7 +187,7 @@ export class RhController {
   })
   async createCandidate(
     @Body() dto: CreateEmployeeDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<{
     user_id: string;
     email: string;
@@ -561,7 +563,7 @@ export class RhController {
   @HttpCode(201)
   async createInterviewSchedule(
     @Body() dto: CreateInterviewScheduleDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -574,7 +576,7 @@ export class RhController {
   @Get('interview-schedules')
   async listInterviewSchedules(
     @Query() query: ListInterviewSchedulesQueryDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -587,7 +589,7 @@ export class RhController {
   @Get('interview-schedules/:id')
   async getInterviewSchedule(
     @Param('id') id: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -601,7 +603,7 @@ export class RhController {
   async updateInterviewSchedule(
     @Param('id') id: string,
     @Body() dto: UpdateInterviewScheduleDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -615,7 +617,7 @@ export class RhController {
   @HttpCode(204)
   async deleteInterviewSchedule(
     @Param('id') id: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;

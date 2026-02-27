@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { JwtPayload } from '../common/types/jwt-payload.type';
 import {
   CreateStockMovementDto,
   MovementType,
@@ -33,14 +34,14 @@ export class StockService {
   /**
    * Obtém estatísticas do dashboard de estoque
    */
-  async getStats(user: unknown, companyId?: string) {
+  async getStats(user: JwtPayload | undefined, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
       throw new UnauthorizedException('Company ID is required');
     }
 
-    const where: unknown = targetCompanyId
+    const where: Record<string, unknown> = targetCompanyId
       ? { hub_company_id: targetCompanyId }
       : {};
 
@@ -93,7 +94,7 @@ export class StockService {
   /**
    * Lista todas as movimentações de estoque
    */
-  async findAllMovements(user: unknown, companyId?: string, query?: unknown) {
+  async findAllMovements(user: JwtPayload | undefined, companyId?: string, query?: unknown) {
     const { page = 1, pageSize = 50, search = '', type = '' } = query || {};
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
@@ -147,7 +148,7 @@ export class StockService {
   /**
    * Busca todos os saldos por comprimento para uma empresa
    */
-  async findAllBalances(user: unknown, companyId?: string) {
+  async findAllBalances(user: JwtPayload | undefined, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -164,7 +165,7 @@ export class StockService {
    */
   async findBalancesByProduct(
     productId: string,
-    user: unknown,
+    user: JwtPayload | undefined,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -186,7 +187,7 @@ export class StockService {
    */
   async createMovement(
     dto: CreateStockMovementDto,
-    user: unknown,
+    user: JwtPayload | undefined,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -198,7 +199,7 @@ export class StockService {
     const product = await this.prisma.catalog_items.findFirst({
       where: {
         id: dto.product_id,
-        hub_company_id: targetCompanyId,
+        hub_company_id: targetCompanyId as any,
       },
     });
 
@@ -248,7 +249,7 @@ export class StockService {
             : null,
           cost_center: dto.cost_center,
           location: dto.location,
-          hub_company_id: targetCompanyId,
+          hub_company_id: targetCompanyId as any,
           supplier_id: dto.supplier_id,
           length: dto.length ? new Prisma.Decimal(dto.length) : 0,
           width: dto.width ? new Prisma.Decimal(dto.width) : 0,
@@ -275,7 +276,7 @@ export class StockService {
    */
   async adjustStock(
     dto: StockAdjustmentDto,
-    user: unknown,
+    user: JwtPayload | undefined,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -443,7 +444,7 @@ export class StockService {
   /**
    * Obtém o detalhamento de DOF por essência via RPC
    */
-  async getDofBreakdown(user: unknown, companyId?: string) {
+  async getDofBreakdown(user: JwtPayload | undefined, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -466,7 +467,7 @@ export class StockService {
   /**
    * Deleta uma unidade de medida (Soft Delete com validação de FK)
    */
-  async deleteUnit(code: string, user: unknown) {
+  async deleteUnit(code: string, user: JwtPayload | undefined) {
     if (user?.role !== 'service_role' && !user?.user_metadata?.company_id) {
       throw new UnauthorizedException('Acesso negado.');
     }
@@ -1148,7 +1149,7 @@ export class StockService {
   async reverseMovement(
     movementId: string,
     dto: ReverseStockMovementDto,
-    user: unknown,
+    user: JwtPayload | undefined,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -1162,7 +1163,7 @@ export class StockService {
       const originalMovement = await tx.stock_movements.findFirst({
         where: {
           id: movementId,
-          hub_company_id: targetCompanyId,
+          hub_company_id: targetCompanyId as any,
         },
       });
 
@@ -1177,13 +1178,11 @@ export class StockService {
           user_id: user.sub || user.id,
           movement_type: MovementType.AJUSTE,
           quantity: new Prisma.Decimal(-Number(originalMovement.quantity)),
-          reason:
-            dto.reversal_reason ||
-            `Reversal of movement ${movementId}`,
+          reason: dto.reversal_reason || `Reversal of movement ${movementId}`,
           order_reference: dto.reversal_reference || null,
           location: originalMovement.location,
           cost_center: originalMovement.cost_center,
-          hub_company_id: targetCompanyId,
+          hub_company_id: targetCompanyId as any,
           created_at: new Date(),
         },
       });

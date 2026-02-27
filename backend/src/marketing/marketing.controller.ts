@@ -46,6 +46,8 @@ import {
 } from './dto/strategy-generator.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
+import type { JwtPayload } from '../common/types/jwt-payload.type';
+import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 
 /**
  * Marketing API endpoints
@@ -211,7 +213,7 @@ export class MarketingController {
   })
   async adaptHook(
     @Body() dto: AdaptHookDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Headers('authorization') authorization?: string,
   ): Promise<AdaptHookResponseDto> {
     try {
@@ -366,7 +368,7 @@ export class MarketingController {
   })
   async mineContent(
     @Body() dto: MineContentDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<MineContentResponseDto> {
     try {
       return await this.contentMiningService.mineContent(
@@ -443,7 +445,7 @@ export class MarketingController {
   })
   async generateCopy(
     @Body() dto: GenerateCopyDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateCopyResponseDto> {
     try {
       const companyId = user?.user_metadata?.company_id || user?.company_id;
@@ -527,7 +529,7 @@ export class MarketingController {
   })
   async generateCreative(
     @Body() dto: GenerateCreativeDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateCreativeResponseDto> {
     try {
       const companyId = user?.user_metadata?.company_id || user?.company_id;
@@ -623,7 +625,7 @@ export class MarketingController {
   })
   async generateMarketingStrategy(
     @Body() dto: GenerateMarketingStrategyDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateMarketingStrategyResponseDto> {
     try {
       const companyId = user?.user_metadata?.company_id || user?.company_id;

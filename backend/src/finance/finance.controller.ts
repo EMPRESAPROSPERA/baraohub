@@ -27,6 +27,7 @@ import {
 } from './dto/financial-assistant.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
+import type { JwtPayload } from '../common/types/jwt-payload.type';
 
 @ApiTags('Finance')
 @Controller('api/finance')
@@ -46,7 +47,7 @@ export class FinanceController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List financial transactions' })
   async getTransactions(
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('start_date') startDate?: string,
     @Query('end_date') endDate?: string,
     @Query('type') type?: string,
@@ -107,7 +108,7 @@ export class FinanceController {
   @Post('transactions/zero')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Reset financial transactions' })
-  async zeroTransactions(@UserPayload() user: unknown) {
+  async zeroTransactions(@UserPayload() user: JwtPayload | undefined) {
     return this.financeService.zeroTransactions(user);
   }
 
@@ -147,7 +148,7 @@ export class FinanceController {
   })
   async createThread(
     @Body() dto: CreateThreadDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<CreateThreadResponseDto> {
     try {
       if (dto.action !== FinancialAssistantAction.CREATE_THREAD) {
@@ -208,7 +209,7 @@ export class FinanceController {
   })
   async sendMessage(
     @Body() dto: SendMessageDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<SendMessageResponseDto> {
     try {
       if (dto.action !== FinancialAssistantAction.SEND_MESSAGE) {

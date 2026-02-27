@@ -14,6 +14,8 @@ import {
 import { StockService } from './stock.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
+import type { JwtPayload } from '../common/types/jwt-payload.type';
+import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
@@ -35,7 +37,7 @@ export class StockController {
 
   @Get('stats')
   getStats(
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.getStats(user, companyId);
@@ -43,7 +45,7 @@ export class StockController {
 
   @Get('movements')
   findAllMovements(
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
     @Query() query?: unknown,
   ) {
@@ -52,7 +54,7 @@ export class StockController {
 
   @Get('balances')
   findAllBalances(
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.findAllBalances(user, companyId);
@@ -61,7 +63,7 @@ export class StockController {
   @Get('balances/:productId')
   findBalancesByProduct(
     @Param('productId') productId: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.findBalancesByProduct(productId, user, companyId);
@@ -70,7 +72,7 @@ export class StockController {
   @Post('movements')
   createMovement(
     @Body() dto: CreateStockMovementDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.createMovement(dto, user, companyId);
@@ -81,7 +83,7 @@ export class StockController {
   reverseMovement(
     @Param('id') movementId: string,
     @Body() dto: ReverseStockMovementDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.reverseMovement(movementId, dto, user, companyId);
@@ -90,7 +92,7 @@ export class StockController {
   @Post('adjust')
   adjustStock(
     @Body() dto: StockAdjustmentDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.adjustStock(dto, user, companyId);
@@ -98,7 +100,7 @@ export class StockController {
 
   @Get('dof-breakdown')
   getDofBreakdown(
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.getDofBreakdown(user, companyId);
@@ -107,7 +109,7 @@ export class StockController {
   @Get('catalog')
   async listCatalogItems(
     @Query() query: ListProductsQueryDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -117,7 +119,7 @@ export class StockController {
   @Get('catalog/:id')
   async getCatalogItem(
     @Param('id') id: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -127,7 +129,7 @@ export class StockController {
   @Post('catalog')
   async createCatalogItem(
     @Body() dto: CreateCatalogItemDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     // Validate schema properties before saving
@@ -138,7 +140,7 @@ export class StockController {
   }
 
   @Delete('units/:code')
-  async deleteUnit(@Param('code') code: string, @UserPayload() user: unknown) {
+  async deleteUnit(@Param('code') code: string, @UserPayload() user: JwtPayload | undefined) {
     return this.stockService.deleteUnit(code, user);
   }
 
@@ -148,7 +150,7 @@ export class StockController {
   @Get('catalog-items/:id/suppliers')
   async getSuppliers(
     @Param('id') catalogItemId: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -162,7 +164,7 @@ export class StockController {
   async linkSupplier(
     @Param('id') catalogItemId: string,
     @Body('supplier_id') supplierId: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -180,7 +182,7 @@ export class StockController {
   async unlinkSupplier(
     @Param('id') catalogItemId: string,
     @Param('supplierId') supplierId: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -197,7 +199,7 @@ export class StockController {
   @Post('dimension-schemas')
   async createDimensionSchema(
     @Body() dto: CreateDimensionSchemaDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -209,7 +211,7 @@ export class StockController {
    */
   @Get('dimension-schemas')
   async getDimensionSchemas(
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -222,7 +224,7 @@ export class StockController {
   @Get('dimension-schemas/:id')
   async getDimensionSchemaById(
     @Param('id') schemaId: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -240,7 +242,7 @@ export class StockController {
   @HttpCode(201)
   async createMaterial(
     @Body() dto: CreateMaterialDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -253,7 +255,7 @@ export class StockController {
   @Get('materials')
   async listMaterials(
     @Query() query: ListMaterialsQueryDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -266,7 +268,7 @@ export class StockController {
   @Get('materials/:id')
   async getMaterial(
     @Param('id') id: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -280,7 +282,7 @@ export class StockController {
   async updateMaterial(
     @Param('id') id: string,
     @Body() dto: UpdateMaterialDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -294,7 +296,7 @@ export class StockController {
   @HttpCode(204)
   async deleteMaterial(
     @Param('id') id: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;

@@ -13,14 +13,14 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: unknown) {
+  validate(payload: Record<string, unknown>): Record<string, unknown> {
     // Supabase JWT payload contains sub (userId), email, role, and metadata
     return {
       userId: payload.sub,
       email: payload.email,
       role: payload.role,
-      user_metadata: payload.user_metadata || {},
-      app_metadata: payload.app_metadata || {},
+      user_metadata: (payload.user_metadata as Record<string, unknown>) || {},
+      app_metadata: (payload.app_metadata as Record<string, unknown>) || {},
     };
   }
 }

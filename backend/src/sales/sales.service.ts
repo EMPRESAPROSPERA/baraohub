@@ -136,7 +136,7 @@ export class SalesService {
     });
   }
 
-  async findAll(query: unknown, user?: unknown) {
+  async findAll(query: Record<string, unknown>, user?: unknown) {
     const { companyId, page = 1, pageSize = 20, search, type } = query;
     const skip = (Number(page) - 1) * Number(Number(pageSize));
     const take = Number(pageSize);

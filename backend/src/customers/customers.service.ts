@@ -3,6 +3,7 @@ import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { JwtPayload } from '../common/types/jwt-payload.type';
 
 @Injectable()
 export class CustomersService {
@@ -10,8 +11,8 @@ export class CustomersService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateCustomerDto, user: unknown, companyId?: string) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+  async create(dto: CreateCustomerDto, user: JwtPayload | undefined, companyId?: string) {
+    const targetCompanyId = companyId || (user?.user_metadata as Record<string, unknown>)?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
       throw new UnauthorizedException('Company ID is required');
@@ -32,14 +33,14 @@ export class CustomersService {
         state: dto.state,
         complement: dto.complement,
         is_active: dto.is_active !== undefined ? dto.is_active : true,
-        hub_company_id: targetCompanyId,
+        hub_company_id: targetCompanyId as any,
         company_id: targetCompanyId, // Supporting both legacy and new multi-tenancy
       },
     });
   }
 
-  async findAll(query: unknown, user?: unknown) {
-    const { companyId, page = 1, pageSize = 20, search } = query;
+  async findAll(query: Record<string, unknown>, user?: JwtPayload) {
+    const { companyId, page = 1, pageSize = 20, search } = query as any;
     this.logger.log(`Buscando clientes no backend...`, {
       companyId,
       page,
@@ -52,7 +53,7 @@ export class CustomersService {
     const take = Number(pageSize);
 
     // Multi-Tenancy Enforcement
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = companyId || (user?.user_metadata as Record<string, unknown>)?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
       // In production, we should probably return empty or throw unauthorized
@@ -120,8 +121,8 @@ export class CustomersService {
     return { items: formattedItems, total };
   }
 
-  findOne(id: string, user: unknown, companyId?: string) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+  findOne(id: string, user: JwtPayload | undefined, companyId?: string) {
+    const targetCompanyId = companyId || (user?.user_metadata as Record<string, unknown>)?.company_id;
 
     return this.prisma.customers.findFirst({
       where: {
@@ -134,10 +135,10 @@ export class CustomersService {
   async update(
     id: string,
     dto: UpdateCustomerDto,
-    user: unknown,
+    user: JwtPayload | undefined,
     companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = companyId || (user?.user_metadata as Record<string, unknown>)?.company_id;
 
     // Verify ownership before update
     const existing = await this.prisma.customers.findFirst({
@@ -172,8 +173,8 @@ export class CustomersService {
     });
   }
 
-  async remove(id: string, user: unknown, companyId?: string) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+  async remove(id: string, user: JwtPayload | undefined, companyId?: string) {
+    const targetCompanyId = companyId || (user?.user_metadata as Record<string, unknown>)?.company_id;
 
     // Verify ownership before delete
     const existing = await this.prisma.customers.findFirst({

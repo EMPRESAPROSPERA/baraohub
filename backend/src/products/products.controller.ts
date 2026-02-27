@@ -29,6 +29,8 @@ import {
 } from './dto/pricing-analysis.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
+import type { JwtPayload } from '../common/types/jwt-payload.type';
+import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 
 @ApiTags('Products')
 @Controller('api/products')
@@ -42,7 +44,7 @@ export class ProductsController {
   @Post()
   create(
     @Body() createProductDto: CreateProductDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!createProductDto.hub_company_id && user?.user_metadata?.company_id) {
@@ -52,7 +54,7 @@ export class ProductsController {
   }
 
   @Get()
-  findAll(@Query() query: unknown, @UserPayload() user: unknown) {
+  findAll(@Query() query: Record<string, unknown>, @UserPayload() user: JwtPayload | undefined) {
     return this.productsService.findAll(query, user);
   }
 
@@ -65,7 +67,7 @@ export class ProductsController {
   update(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!updateProductDto.hub_company_id && user?.user_metadata?.company_id) {
@@ -104,7 +106,7 @@ export class ProductsController {
   setInitialStock(
     @Param('id') productId: string,
     @Body() body: { entries: unknown[] },
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ) {
     return this.productsService.setInitialStock(productId, body.entries, user);
   }
@@ -160,7 +162,7 @@ export class ProductsController {
   })
   async analyzePricing(
     @Body() dto: PricingAnalysisDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ): Promise<PricingAnalysisResponseDto> {
     try {
       return await this.pricingAnalysisService.analyzePricing(dto);

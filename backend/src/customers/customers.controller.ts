@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CustomersService } from './customers.service';
@@ -15,10 +16,9 @@ import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
-
+import type { JwtPayload } from '../common/types/jwt-payload.type';
 import { CompanyScope } from '../common/decorators/company-scope.decorator';
 import { CompanyScopeInterceptor } from '../common/interceptors/company-scope.interceptor';
-import { UseInterceptors } from '@nestjs/common';
 
 @ApiTags('customers')
 @Controller('customers')
@@ -39,21 +39,21 @@ export class CustomersController {
   })
   create(
     @Body() createCustomerDto: CreateCustomerDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
   ) {
     // Note: hub_company_id is now injected into createCustomerDto by CompanyScopeInterceptor
     return this.customersService.create(createCustomerDto, user);
   }
 
   @Get()
-  findAll(@Query() query: unknown, @UserPayload() user: unknown) {
+  findAll(@Query() query: Record<string, unknown>, @UserPayload() user: JwtPayload | undefined) {
     return this.customersService.findAll(query, user);
   }
 
   @Get(':id')
   findOne(
     @Param('id') id: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.customersService.findOne(id, user, companyId);
@@ -63,7 +63,7 @@ export class CustomersController {
   update(
     @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.customersService.update(id, updateCustomerDto, user, companyId);
@@ -72,7 +72,7 @@ export class CustomersController {
   @Delete(':id')
   remove(
     @Param('id') id: string,
-    @UserPayload() user: unknown,
+    @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
     return this.customersService.remove(id, user, companyId);

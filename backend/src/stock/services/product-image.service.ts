@@ -8,6 +8,13 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseClient, createClient } from '@supabase/supabase-js';
 
+interface UploadFile {
+  mimetype: string;
+  size: number;
+  originalname: string;
+  buffer: Buffer;
+}
+
 @Injectable()
 export class ProductImageService {
   private readonly logger = new Logger(ProductImageService.name);
@@ -34,7 +41,7 @@ export class ProductImageService {
    */
   async uploadProductImage(
     productId: string,
-    file: unknown, // Multer.File
+    file: UploadFile,
     companyId: string,
     userId?: string,
   ) {

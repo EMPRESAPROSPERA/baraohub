@@ -52,10 +52,7 @@ export class InternalManagementController {
     status: 404,
     description: 'Participant not found',
   })
-  async createMeeting(
-    @Body() dto: CreateMeetingDto,
-    @UserPayload() user: any,
-  ) {
+  async createMeeting(@Body() dto: CreateMeetingDto, @UserPayload() user: any) {
     const companyId = user.company_id;
     return this.internalManagementService.createMeeting(dto, companyId);
   }

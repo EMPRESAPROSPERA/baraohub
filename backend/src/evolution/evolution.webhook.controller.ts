@@ -26,12 +26,13 @@ export class EvolutionWebhookController {
     const eventType = payload.event;
 
     if (eventType === 'messages.upsert') {
-      const messageData = payload.data;
+      const messageData = payload.data as Record<string, unknown>;
 
       // Basic extraction (Adapt based on real Evolution Payload)
       // Evolution v2 usually gives: data: { key: { remoteJid }, message: { conversation: "text" }, pushName }
-      const remoteJid = messageData.key?.remoteJid;
-      const fromMe = messageData.key?.fromMe;
+      const messageDataKey = messageData.key as Record<string, unknown>;
+      const remoteJid = messageDataKey?.remoteJid as string | undefined;
+      const fromMe = messageDataKey?.fromMe as boolean | undefined;
 
       if (fromMe) {
         return { status: 'ignored_me' };
@@ -41,14 +42,16 @@ export class EvolutionWebhookController {
       const phoneNumber = remoteJid
         ? remoteJid.substring(0, phoneIndex)
         : 'unknown';
-      const pushName = messageData.pushName || phoneNumber;
+      const pushName = (messageData.pushName as string) || phoneNumber;
 
       // Extract text content
       let content = '';
-      if (messageData.message?.conversation) {
-        content = messageData.message.conversation;
-      } else if (messageData.message?.extendedTextMessage?.text) {
-        content = messageData.message.extendedTextMessage.text;
+      const message = messageData.message as Record<string, unknown>;
+      if (message?.conversation) {
+        content = message.conversation as string;
+      } else if (message?.extendedTextMessage) {
+        const extMessage = message.extendedTextMessage as Record<string, unknown>;
+        content = (extMessage?.text as string) || '';
       }
       // TODO: Handle media
 
