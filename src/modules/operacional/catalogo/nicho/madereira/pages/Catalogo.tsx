@@ -28,6 +28,7 @@ import { useProductMutation } from "../../../comum/hooks/useProductMutation";
 import { registerCatalogModule } from "../registerCatalogModule"; 
 import { FeatureBundle } from "@/core/registry/ModuleRegistry"; 
 import { CatalogList } from "../components/CatalogList";
+import { ProductList } from "../components/ProductList";
 import { CatalogFilters, CatalogFiltersData } from "../components/CatalogFilters";
 import { ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
 import { DEFAULT_CATALOG_COLUMNS, FULL_CATALOG_COLUMNS } from "../constants/column-defaults";
@@ -87,7 +88,8 @@ const Catalogo = () => {
     setCurrentModuleTab('catalogo');
 
     // Default matchers
-    if (path.includes('/materiais/materiais-lista')) setActiveSection('materiais');
+    if (path.includes('/produtos-api')) setActiveSection('produtos-api');
+    else if (path.includes('/materiais/materiais-lista')) setActiveSection('materiais');
     else if (path.includes('/materiais/categorias')) setActiveSection('categorias');
     else if (path.includes('/materiais/tags')) setActiveSection('tags');
     else if (path.includes('/materiais/padroes')) setActiveSection('padroes');
@@ -402,6 +404,7 @@ const Catalogo = () => {
       title: "Cadastros",
       items: [
         { id: 'produtos', label: 'Produtos', icon: Box, path: '/produtos/catalogo/produtos' },
+        { id: 'produtos-api', label: 'Produtos (API)', icon: Package, path: '/produtos/catalogo/produtos-api' },
         { id: 'materiais', label: 'Materiais', icon: Layers, path: '/produtos/catalogo/materiais/materiais-lista' },
         ...(isMadereira ? [{ id: 'especies', label: 'Espécies', icon: Sprout, path: '/produtos/catalogo/madeiras' }] : [])
       ]
@@ -592,6 +595,23 @@ const Catalogo = () => {
                                     onBulkDelete={handleBulkDelete}
                                 />
                              </div>
+                        )}
+
+                        {activeSection === 'produtos-api' && (
+                            <div className="flex-1 overflow-y-auto p-6 animate-in fade-in zoom-in-95 duration-200">
+                                <ProductList
+                                    companyId={effectiveCompanyId}
+                                    onEdit={(productId) => {
+                                        console.log('Edit product:', productId);
+                                    }}
+                                    onView={(productId) => {
+                                        console.log('View product:', productId);
+                                    }}
+                                    onDelete={(productId) => {
+                                        console.log('Delete product:', productId);
+                                    }}
+                                />
+                            </div>
                         )}
 
                         {activeSection === 'materiais' && (
