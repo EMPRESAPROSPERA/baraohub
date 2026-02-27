@@ -10,6 +10,7 @@
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
+    "allowJs": true,
     "target": "ES2023",
     "sourceMap": true,
     "outDir": "./dist",
@@ -26,11 +27,14 @@
     "strictFunctionTypes": false,
     "strictPropertyInitialization": false,
     "noImplicitThis": false,
+    "noImplicitAnyIndexingWithUnknown": false,
     "exactOptionalPropertyTypes": false,
     "forceConsistentCasingInFileNames": false,
     "noFallthroughCasesInSwitch": false,
     "noImplicitReturns": false,
     "noImplicitOverride": false,
-    "suppressImplicitAnyIndexErrors": true
+    "noPropertyAccessFromIndexSignature": false,
+    "suppressImplicitAnyIndexErrors": true,
+    "suppressPropertyInitializationNotMetError": true
   }
 }
