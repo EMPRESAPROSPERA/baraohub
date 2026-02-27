@@ -15,6 +15,9 @@ import {
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
 import { UpdateCatalogItemDto } from './dto/update-catalog-item.dto';
+import { CreateMaterialDto } from './dto/create-material.dto';
+import { UpdateMaterialDto } from './dto/update-material.dto';
+import { ListMaterialsQueryDto } from './dto/list-materials-query.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 
 @Injectable()
@@ -269,7 +272,11 @@ export class StockService {
   /**
    * Realiza um ajuste de inventário via RPC
    */
-  async adjustStock(dto: StockAdjustmentDto, user: unknown, companyId?: string) {
+  async adjustStock(
+    dto: StockAdjustmentDto,
+    user: unknown,
+    companyId?: string,
+  ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -505,8 +512,7 @@ export class StockService {
       throw new NotFoundException('Catalog item not found or access denied');
     }
 
-     
-    const suppliers = (await this.prisma.$queryRaw`
+    const suppliers = await this.prisma.$queryRaw`
       SELECT
         s.id as supplier_id,
         s.name,
@@ -520,7 +526,7 @@ export class StockService {
       WHERE sm.catalog_item_id = ${catalogItemId}
       AND s.hub_company_id = ${hubCompanyId}
       ORDER BY s.name ASC
-    `) as unknown as unknown[];
+    `;
 
     return {
       data: suppliers || [],
@@ -550,31 +556,29 @@ export class StockService {
 
     // Verificar se supplier existe e é da mesma company (delegado ao suppliers.service.findOne)
     // Para agora, vamos apenas verificar com query simples
-     
-    const supplier = (await this.prisma.$queryRaw`
+
+    const supplier = await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.suppliers
       WHERE id = ${supplierId}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
     if (!supplier || supplier.length === 0) {
       throw new NotFoundException('Supplier not found or access denied');
     }
 
     // Verificar se já está linkado
-     
-    const existing = (await this.prisma.$queryRaw`
+
+    const existing = await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.supplier_materials
       WHERE supplier_id = ${supplierId}
       AND catalog_item_id = ${catalogItemId}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
     if (existing && existing.length > 0) {
-      throw new ConflictException(
-        'Supplier already linked to this material',
-      );
+      throw new ConflictException('Supplier already linked to this material');
     }
 
     // Inserir relação
@@ -622,14 +626,14 @@ export class StockService {
     }
 
     // Verificar se link existe
-     
-    const relation = (await this.prisma.$queryRaw`
+
+    const relation = await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.supplier_materials
       WHERE supplier_id = ${supplierId}
       AND catalog_item_id = ${catalogItemId}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
     if (!relation || relation.length === 0) {
       throw new NotFoundException('Link not found');
@@ -711,7 +715,13 @@ export class StockService {
 
     // Build order by clause
     const orderBy: any = {};
-    const validSortFields = ['name', 'price', 'created_at', 'updated_at', 'sku'];
+    const validSortFields = [
+      'name',
+      'price',
+      'created_at',
+      'updated_at',
+      'sku',
+    ];
     const sortField = validSortFields.includes(sortBy) ? sortBy : 'name';
 
     // Map frontend field names to schema field names
@@ -798,7 +808,9 @@ export class StockService {
    * Obtém um item do catálogo por ID (para edição)
    */
   async getCatalogItem(productId: string, companyId: string): Promise<any> {
-    this.logger.log(`Fetching catalog item ${productId} for company: ${companyId}`);
+    this.logger.log(
+      `Fetching catalog item ${productId} for company: ${companyId}`,
+    );
 
     const product = await this.prisma.catalog_items.findFirst({
       where: {
@@ -867,7 +879,10 @@ export class StockService {
 
     // Validar material_base_type
     const validTypes = ['LUMBER', 'FURNITURE'];
-    if (dto.material_base_type && !validTypes.includes(dto.material_base_type)) {
+    if (
+      dto.material_base_type &&
+      !validTypes.includes(dto.material_base_type)
+    ) {
       throw new BadRequestException(
         `Invalid material_base_type. Must be one of: ${validTypes.join(', ')}`,
       );
@@ -948,9 +963,179 @@ export class StockService {
     });
 
     if (!schema || schema.hub_company_id !== companyId) {
-      throw new NotFoundException('Dimension schema not found or access denied');
+      throw new NotFoundException(
+        'Dimension schema not found or access denied',
+      );
     }
 
     return schema;
+  }
+
+  /**
+   * Cria novo material
+   */
+  async createMaterial(
+    dto: CreateMaterialDto,
+    companyId: string,
+  ): Promise<any> {
+    this.logger.log(`Creating material: ${dto.name} for company: ${companyId}`);
+
+    // Validar unicidade de nome na empresa
+    const existing = await this.prisma.stock_materials.findFirst({
+      where: {
+        name: dto.name,
+        hub_company_id: companyId,
+      },
+    });
+
+    if (existing) {
+      throw new ConflictException(
+        `Material "${dto.name}" já existe nesta empresa`,
+      );
+    }
+
+    return await this.prisma.stock_materials.create({
+      data: {
+        ...dto,
+        hub_company_id: companyId,
+      },
+    });
+  }
+
+  /**
+   * Lista materiais da empresa com filtros e paginação
+   */
+  async listMaterials(
+    query: ListMaterialsQueryDto,
+    companyId: string,
+  ): Promise<any> {
+    const { page = 1, limit = 20, material_type, supplier_id, search } = query;
+    const skip = (page - 1) * limit;
+
+    this.logger.log(
+      `Listing materials for company: ${companyId}, page: ${page}, limit: ${limit}`,
+    );
+
+    const where: Prisma.stock_materialsWhereInput = {
+      hub_company_id: companyId,
+    };
+
+    if (material_type) {
+      where.material_type = material_type;
+    }
+
+    if (supplier_id) {
+      where.supplier_id = supplier_id;
+    }
+
+    if (search) {
+      where.name = {
+        contains: search,
+        mode: 'insensitive',
+      };
+    }
+
+    const [items, total] = await Promise.all([
+      this.prisma.stock_materials.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+      }),
+      this.prisma.stock_materials.count({ where }),
+    ]);
+
+    return {
+      data: items,
+      meta: {
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit),
+        hasNextPage: page < Math.ceil(total / limit),
+        hasPreviousPage: page > 1,
+      },
+    };
+  }
+
+  /**
+   * Obtém detalhe de um material
+   */
+  async getMaterial(id: string, companyId: string): Promise<any> {
+    this.logger.log(`Fetching material ${id} for company: ${companyId}`);
+
+    const material = await this.prisma.stock_materials.findFirst({
+      where: {
+        id,
+        hub_company_id: companyId,
+      },
+    });
+
+    if (!material) {
+      throw new NotFoundException('Material não encontrado');
+    }
+
+    return material;
+  }
+
+  /**
+   * Atualiza um material existente
+   */
+  async updateMaterial(
+    id: string,
+    dto: UpdateMaterialDto,
+    companyId: string,
+  ): Promise<any> {
+    this.logger.log(`Updating material ${id} for company: ${companyId}`);
+
+    // Verificar se material existe e pertence à empresa
+    await this.getMaterial(id, companyId);
+
+    // Se está mudando o nome, validar unicidade
+    if (dto.name) {
+      const existing = await this.prisma.stock_materials.findFirst({
+        where: {
+          name: dto.name,
+          hub_company_id: companyId,
+          id: { not: id },
+        },
+      });
+
+      if (existing) {
+        throw new ConflictException(
+          'Material com este nome já existe nesta empresa',
+        );
+      }
+    }
+
+    return await this.prisma.stock_materials.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  /**
+   * Deleta um material
+   */
+  async deleteMaterial(id: string, companyId: string): Promise<void> {
+    this.logger.log(`Deleting material ${id} for company: ${companyId}`);
+
+    // Verificar se material existe e pertence à empresa
+    await this.getMaterial(id, companyId);
+
+    // Verificar se tem referências em product_variations
+    const references = await this.prisma.catalog_product_variations.count({
+      where: { material_id: id },
+    });
+
+    if (references > 0) {
+      throw new ConflictException(
+        `Não é possível deletar material: em uso por ${references} variação(ões)`,
+      );
+    }
+
+    await this.prisma.stock_materials.delete({
+      where: { id },
+    });
   }
 }

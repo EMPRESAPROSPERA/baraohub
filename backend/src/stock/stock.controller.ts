@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   UseGuards,
+  HttpCode,
 } from '@nestjs/common';
 import { StockService } from './stock.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -18,6 +19,9 @@ import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
 import { CreateDimensionSchemaDto } from './dto/create-dimension-schema.dto';
 import { ListProductsQueryDto } from './dto/list-products-query.dto';
+import { CreateMaterialDto } from './dto/create-material.dto';
+import { UpdateMaterialDto } from './dto/update-material.dto';
+import { ListMaterialsQueryDto } from './dto/list-materials-query.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 
 @Controller('api/stock')
@@ -94,8 +98,7 @@ export class StockController {
     @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId =
-      companyId || (user as unknown)?.user_metadata?.company_id;
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
     return this.stockService.listProducts(query, targetCompanyId);
   }
 
@@ -105,8 +108,7 @@ export class StockController {
     @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId =
-      companyId || (user as unknown)?.user_metadata?.company_id;
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
     return this.stockService.getCatalogItem(id, targetCompanyId);
   }
 
@@ -119,8 +121,7 @@ export class StockController {
     // Validate schema properties before saving
     await this.catalogValidationService.validateBeforeSave(dto);
 
-    const targetCompanyId =
-      companyId || (user as unknown)?.user_metadata?.company_id;
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
     return this.stockService.createCatalogItem(targetCompanyId, dto);
   }
 
@@ -153,7 +154,11 @@ export class StockController {
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
-    return this.stockService.linkSupplier(catalogItemId, supplierId, targetCompanyId);
+    return this.stockService.linkSupplier(
+      catalogItemId,
+      supplierId,
+      targetCompanyId,
+    );
   }
 
   /**
@@ -167,7 +172,11 @@ export class StockController {
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
-    await this.stockService.unlinkSupplier(catalogItemId, supplierId, targetCompanyId);
+    await this.stockService.unlinkSupplier(
+      catalogItemId,
+      supplierId,
+      targetCompanyId,
+    );
   }
 
   /**
@@ -205,6 +214,78 @@ export class StockController {
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
-    return this.stockService.getDimensionSchemaById(user, targetCompanyId, schemaId);
+    return this.stockService.getDimensionSchemaById(
+      user,
+      targetCompanyId,
+      schemaId,
+    );
+  }
+
+  /**
+   * POST /api/stock/materials — Criar novo material
+   */
+  @Post('materials')
+  @HttpCode(201)
+  async createMaterial(
+    @Body() dto: CreateMaterialDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.createMaterial(dto, targetCompanyId);
+  }
+
+  /**
+   * GET /api/stock/materials — Listar materiais com filtros e paginação
+   */
+  @Get('materials')
+  async listMaterials(
+    @Query() query: ListMaterialsQueryDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.listMaterials(query, targetCompanyId);
+  }
+
+  /**
+   * GET /api/stock/materials/:id — Obter detalhe de um material
+   */
+  @Get('materials/:id')
+  async getMaterial(
+    @Param('id') id: string,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.getMaterial(id, targetCompanyId);
+  }
+
+  /**
+   * PUT /api/stock/materials/:id — Atualizar material existente
+   */
+  @Patch('materials/:id')
+  async updateMaterial(
+    @Param('id') id: string,
+    @Body() dto: UpdateMaterialDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.updateMaterial(id, dto, targetCompanyId);
+  }
+
+  /**
+   * DELETE /api/stock/materials/:id — Deletar material
+   */
+  @Delete('materials/:id')
+  @HttpCode(204)
+  async deleteMaterial(
+    @Param('id') id: string,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    await this.stockService.deleteMaterial(id, targetCompanyId);
   }
 }
