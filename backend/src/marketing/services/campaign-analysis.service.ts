@@ -212,7 +212,7 @@ Please provide:
 Format your analysis as clear, actionable bullet points.`;
 
     try {
-      const message = await Promise.race([
+      const message = (await Promise.race([
         this.client.messages.create({
           model: 'claude-3-5-sonnet-20241022',
           max_tokens: 1500,
@@ -229,18 +229,22 @@ Format your analysis as clear, actionable bullet points.`;
             this.timeout,
           ),
         ),
-      ]);
+      ])) as any;
 
       const textContent = message.content.find(
-        (block: unknown) => block.type === 'text',
+        (block: unknown) => {
+          const blockData = block as any;
+          return blockData.type === 'text';
+        },
       );
-      if (!textContent || textContent.type !== 'text') {
+      if (!textContent || (textContent as any).type !== 'text') {
         throw new Error('No text content in Claude response');
       }
 
-      return textContent.text;
+      return (textContent as any).text;
     } catch (error) {
-      if (error.message === 'Claude API timeout') {
+      const err = error as any;
+      if (err.message === 'Claude API timeout') {
         throw new Error('Claude API request timeout after 60 seconds');
       }
       throw error;
@@ -286,7 +290,8 @@ Format your analysis as clear, actionable bullet points.`;
       return error;
     }
 
-    const message = error?.message || 'Unknown error';
+    const err = error as any;
+    const message = err?.message || 'Unknown error';
 
     // API configuration errors
     if (message.includes('API key') || message.includes('authentication')) {

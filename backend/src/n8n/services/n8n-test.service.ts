@@ -128,11 +128,12 @@ export class N8nTestService {
    * @returns True if fallback should be attempted
    */
   private shouldTryFallback(result: unknown): boolean {
+    const res = result as any;
     return (
-      result.status === 401 ||
-      (result.details &&
+      res.status === 401 ||
+      (res.details &&
         /unauthorized|api.?key|jwt|header.*required/i.test(
-          JSON.stringify(result.details),
+          JSON.stringify(res.details),
         ))
     );
   }
@@ -147,10 +148,11 @@ export class N8nTestService {
     if (Array.isArray(data)) {
       return data.length;
     }
-    if (Array.isArray(data?.data)) {
-      return data.data.length;
+    const dataObj = data as any;
+    if (Array.isArray(dataObj?.data)) {
+      return dataObj.data.length;
     }
-    if (data?.id) {
+    if (dataObj?.id) {
       return 1;
     }
     return 0;

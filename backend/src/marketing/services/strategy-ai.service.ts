@@ -77,14 +77,13 @@ export class StrategyAiService {
       const timeoutId = setTimeout(() => controller.abort(), this.timeoutMs);
 
       try {
-        const message = await this.anthropic.messages.create(
-          {
-            model: 'claude-3-5-sonnet-20241022',
-            max_tokens: 2048,
-            messages: [
-              {
-                role: 'user',
-                content: `Generate a detailed marketing strategy for:
+        const message = await this.anthropic.messages.create({
+          model: 'claude-3-5-sonnet-20241022',
+          max_tokens: 2048,
+          messages: [
+            {
+              role: 'user',
+              content: `Generate a detailed marketing strategy for:
 Product Type: ${productType}
 Market Segment: ${marketSegment}
 Company ID: ${companyId}
@@ -102,9 +101,7 @@ Include the following sections in your response:
 Format your response as clear, actionable recommendations suitable for implementation.`,
               },
             ],
-          },
-          { signal: controller.signal as unknown },
-        );
+        });
 
         clearTimeout(timeoutId);
 

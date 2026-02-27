@@ -59,7 +59,7 @@ export class ProductsService {
       // Build Prisma-ready data directly from DTO
       // (bypasses DDD Factory/Entity/Mapper which produced NaN for missing prices
       //  and stripped fields like uom_code and base_material_id)
-      const productData: unknown = {
+      const productData: any = {
         name: data.name,
         sku: data.sku || null,
         hub_company_id: data.hub_company_id,
@@ -163,7 +163,7 @@ export class ProductsService {
 
         // Handle Measurements (Multi-Role)
         if (measurements && measurements.length > 0) {
-          await (tx as unknown).catalog_item_measurements.createMany({
+          await (tx as any).catalog_item_measurements.createMany({
             data: measurements.map((m) => ({
               hub_company_id: productData.hub_company_id,
               catalog_item_id: product.id,
@@ -181,10 +181,11 @@ export class ProductsService {
         return product;
       });
     } catch (error: unknown) {
-      this.logger.error(`[CREATE] Failed: ${error.message}`, error.stack);
+      const err = error as any;
+      this.logger.error(`[CREATE] Failed: ${err.message}`, err.stack);
       throw new HttpException(
-        `Product creation failed: ${error.message}`,
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+        `Product creation failed: ${err.message}`,
+        err.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
@@ -199,29 +200,30 @@ export class ProductsService {
     const skip = isShowAll ? 0 : (pageNum - 1) * pageSizeNum;
     const take = isShowAll ? undefined : pageSizeNum;
 
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
     const isValidUuid = (uuid: string) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         uuid,
       );
 
+    const searchStr = search ? String(search) : '';
     const where: Prisma.catalog_itemsWhereInput = {
       ...(targetCompanyId && isValidUuid(targetCompanyId)
         ? { hub_company_id: targetCompanyId }
         : { hub_company_id: '00000000-0000-0000-0000-000000000000' }),
       ...(qrCode ? { qr_code: qrCode } : {}),
-      ...(search
+      ...(searchStr
         ? {
             OR: [
               {
                 name: {
-                  contains: search,
+                  contains: searchStr,
                   mode: 'insensitive' as Prisma.QueryMode,
                 },
               },
               {
                 sku: {
-                  contains: search,
+                  contains: searchStr,
                   mode: 'insensitive' as Prisma.QueryMode,
                 },
               },
@@ -281,90 +283,120 @@ export class ProductsService {
         this.prisma.catalog_items.count({ where }),
       ]);
 
-      const formattedItems = items.map((item: unknown) => ({
-        ...item,
-        category_name: item.item_categories?.[0]?.categories?.name || '-',
-        category_list:
-          item.item_categories
-            ?.map((ic: unknown) => ic.categories?.name)
-            .filter(Boolean) || [],
-        category_ids:
-          item.item_categories
-            ?.map((ic: unknown) => ic.category_id)
-            .filter(Boolean) || [],
-        wood_essence: item.species_catalog?.popular_name || null,
+      const formattedItems = items.map((item: unknown) => {
+        const itemData = item as any;
+        return {
+          ...itemData,
+          category_name: itemData.item_categories?.[0]?.categories?.name || '-',
+          category_list:
+            itemData.item_categories
+              ?.map((ic: unknown) => {
+                const icData = ic as any;
+                return icData.categories?.name;
+              })
+              .filter(Boolean) || [],
+          category_ids:
+            itemData.item_categories
+              ?.map((ic: unknown) => {
+                const icData = ic as any;
+                return icData.category_id;
+              })
+              .filter(Boolean) || [],
+          wood_essence: itemData.species_catalog?.popular_name || null,
 
-        material:
-          item.item_materials
-            ?.map((im: unknown) => im.material?.name)
-            .filter(Boolean)
-            .join(', ') ||
-          (item.species_catalog ? item.species_catalog.popular_name : null),
-        material_list:
-          item.item_materials
-            ?.map((im: unknown) => im.material?.name)
-            .filter(Boolean) || [],
+          material:
+            itemData.item_materials
+              ?.map((im: unknown) => {
+                const imData = im as any;
+                return imData.material?.name;
+              })
+              .filter(Boolean)
+              .join(', ') ||
+            (itemData.species_catalog ? itemData.species_catalog.popular_name : null),
+          material_list:
+            itemData.item_materials
+              ?.map((im: unknown) => {
+                const imData = im as any;
+                return imData.material?.name;
+              })
+              .filter(Boolean) || [],
 
-        current_quantity: item.stock_balances?.[0]?.quantity
-          ? Number(item.stock_balances[0].quantity)
-          : item.stock_quantity
-            ? Number(item.stock_quantity)
+          current_quantity: itemData.stock_balances?.[0]?.quantity
+            ? Number(itemData.stock_balances[0].quantity)
+            : itemData.stock_quantity
+              ? Number(itemData.stock_quantity)
+              : 0,
+          height: itemData.height ? Number(itemData.height) : 0,
+          width: itemData.width ? Number(itemData.width) : 0,
+          thickness: itemData.thickness ? Number(itemData.thickness) : 0,
+          length: itemData.length ? Number(itemData.length) : 0,
+
+          sellPrice: itemData.sale_price ? Number(itemData.sale_price) : 0,
+          costPrice: itemData.cost_price ? Number(itemData.cost_price) : 0,
+          planing_surcharge_percent: itemData.planing_surcharge_percent
+            ? Number(itemData.planing_surcharge_percent)
             : 0,
-        height: item.height ? Number(item.height) : 0,
-        width: item.width ? Number(item.width) : 0,
-        thickness: item.thickness ? Number(item.thickness) : 0,
-        length: item.length ? Number(item.length) : 0,
 
-        sellPrice: item.sale_price ? Number(item.sale_price) : 0,
-        costPrice: item.cost_price ? Number(item.cost_price) : 0,
-        planing_surcharge_percent: item.planing_surcharge_percent
-          ? Number(item.planing_surcharge_percent)
-          : 0,
+          dof_required:
+            itemData.dof_required || itemData.catalog_fiscal_data?.dof_required || false,
+          ncm: itemData.ncm || itemData.catalog_fiscal_data?.ncm || '',
 
-        dof_required:
-          item.dof_required || item.catalog_fiscal_data?.dof_required || false,
-        ncm: item.ncm || item.catalog_fiscal_data?.ncm || '',
+          species_id: itemData.species_id || null,
+          tags:
+            itemData.item_tags
+              ?.map((it: unknown) => {
+                const itData = it as any;
+                return itData.stock_tags?.name;
+              })
+              .filter(Boolean) || [],
+          dimension_schema:
+            itemData.item_categories?.[0]?.categories?.dimension_schema || 'general',
+          is_wood: itemData.is_wood || false,
 
-        species_id: item.species_id || null,
-        tags:
-          item.item_tags
-            ?.map((it: unknown) => it.stock_tags?.name)
-            .filter(Boolean) || [],
-        dimension_schema:
-          item.item_categories?.[0]?.categories?.dimension_schema || 'general',
-        is_wood: item.is_wood || false,
+          unit_of_measure: itemData.uom || itemData.units?.label || '-',
+          uom: itemData.uom || itemData.units?.label || '-',
+          uom_code: itemData.uom_code || null,
 
-        unit_of_measure: item.uom || item.units?.label || '-',
-        uom: item.uom || item.units?.label || '-',
-        uom_code: item.uom_code || null,
+          images:
+            itemData.product_images?.map((img: unknown) => {
+              const imgData = img as any;
+              return {
+                id: imgData.id,
+                url: imgData.image_url,
+                is_main: imgData.is_main,
+              };
+            }) || [],
+          main_image:
+            itemData.product_images?.find((img: unknown) => {
+              const imgData = img as any;
+              return imgData.is_main;
+            })?.image_url ||
+            itemData.product_images?.[0]?.image_url ||
+            null,
 
-        images:
-          item.product_images?.map((img: unknown) => ({
-            id: img.id,
-            url: img.image_url,
-            is_main: img.is_main,
-          })) || [],
-        main_image:
-          item.product_images?.find((img: unknown) => img.is_main)?.image_url ||
-          item.product_images?.[0]?.image_url ||
-          null,
-
-        variations:
-          item.product_variations?.map((v: unknown) => ({
-            id: v.id,
-            width: Number(v.width),
-            thickness: Number(v.thickness),
-            sale_price: v.sale_price ? Number(v.sale_price) : null,
-            cost_price: v.cost_price ? Number(v.cost_price) : null,
-            species_id: v.species_id,
-            allow_dynamic_lengths: v.allow_dynamic_lengths,
-            lengths:
-              v.product_variation_lengths?.map((l: unknown) => ({
-                id: l.id,
-                length: Number(l.length),
-              })) ?? [],
-          })) ?? [],
-      }));
+          variations:
+            itemData.product_variations?.map((v: unknown) => {
+              const vData = v as any;
+              return {
+                id: vData.id,
+                width: Number(vData.width),
+                thickness: Number(vData.thickness),
+                sale_price: vData.sale_price ? Number(vData.sale_price) : null,
+                cost_price: vData.cost_price ? Number(vData.cost_price) : null,
+                species_id: vData.species_id,
+                allow_dynamic_lengths: vData.allow_dynamic_lengths,
+                lengths:
+                  vData.product_variation_lengths?.map((l: unknown) => {
+                    const lData = l as any;
+                    return {
+                      id: lData.id,
+                      length: Number(lData.length),
+                    };
+                  }) ?? [],
+              };
+            }) ?? [],
+        };
+      });
 
       return { items: formattedItems, total };
     } catch (error) {
@@ -413,7 +445,7 @@ export class ProductsService {
       categories,
       measurements,
       ...data
-    } = updateProductDto as unknown;
+    } = updateProductDto as any;
 
     const existingProduct = await this.prisma.catalog_items.findUnique({
       where: { id },
@@ -434,10 +466,13 @@ export class ProductsService {
         hubCompanyId: existingProduct.hub_company_id,
         categoryId,
         status,
-        measurements: measurements?.map((m: unknown) => ({
-          ...m,
-          metric: m.metric ?? 'DEFAULT',
-        })),
+        measurements: measurements?.map((m: unknown) => {
+          const mData = m as any;
+          return {
+            ...mData,
+            metric: mData.metric ?? 'DEFAULT',
+          };
+        }),
         is_wood: data.is_wood || existingProduct.is_wood,
       });
     }

@@ -321,8 +321,8 @@ export class MessagingService {
     campaignId: string,
     companyId: string,
   ): Promise<BulkSendResultDto> {
+    const leadData = lead as any;
     try {
-      const leadData = lead as any;
       // Step 1: Find or create conversation
       let { data: conversation } = await this.supabaseAdmin
         .from('conversations')

@@ -122,7 +122,7 @@ export class SalesService {
       const proposals: unknown[] = await tx.$queryRaw`
         SELECT * FROM public.vw_mod_crm_proposals WHERE id = ${proposalId}::uuid
       `;
-      const proposal = proposals[0];
+      const proposal = proposals[0] as any;
 
       const items: unknown[] = await tx.$queryRaw`
         SELECT * FROM public.vw_mod_crm_quote_items WHERE quote_id = ${proposalId}::uuid
@@ -166,7 +166,8 @@ export class SalesService {
             AND (${type}::text IS NULL OR quote_type = ${type}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
         `;
-      const total = counts[0]?.count || 0;
+      const countsData = counts[0] as any;
+      const total = countsData?.count || 0;
 
       // RLS: filtrado por hub_company_id do JWT
       const items: unknown[] = await this.prisma.$queryRaw`
@@ -183,7 +184,10 @@ export class SalesService {
         return { items: [], total: 0 };
       }
 
-      const quoteIds = items.map((q) => q.id);
+      const quoteIds = items.map((q) => {
+        const qData = q as any;
+        return qData.id;
+      });
 
       const allItems: unknown[] = await this.prisma.$queryRaw`
             SELECT * FROM public.vw_mod_crm_quote_items
@@ -191,25 +195,29 @@ export class SalesService {
         `;
 
       const itemsMap = allItems.reduce((acc, item) => {
-        const qId = item.quote_id;
+        const itemData = item as any;
+        const qId = itemData.quote_id;
         if (!acc[qId]) acc[qId] = [];
-        acc[qId].push(item);
+        acc[qId].push(itemData);
         return acc;
-      }, {});
+      }, {} as Record<string, any[]>);
 
-      const formattedItems = items.map((item) => ({
-        ...item,
-        number:
-          item.document_number ||
-          `ORC-${new Date(item.created_at).getFullYear()}-${item.id.slice(0, 4).toUpperCase()}`,
-        customer_name: item.customer_name || 'Cliente (Não identificado)',
-        quote_items: itemsMap[item.id] || [],
-        subtotal: Number(item.gross_amount || item.total || 0),
-        total: Number(item.total || 0),
-        discount: Number(item.discount_amount || 0),
-        status: item.status || 'draft',
-        created_at: item.created_at || new Date().toISOString(),
-      }));
+      const formattedItems = items.map((item) => {
+        const itemData = item as any;
+        return {
+          ...itemData,
+          number:
+            itemData.document_number ||
+            `ORC-${new Date(itemData.created_at).getFullYear()}-${itemData.id.slice(0, 4).toUpperCase()}`,
+          customer_name: itemData.customer_name || 'Cliente (Não identificado)',
+          quote_items: itemsMap[itemData.id] || [],
+          subtotal: Number(itemData.gross_amount || itemData.total || 0),
+          total: Number(itemData.total || 0),
+          discount: Number(itemData.discount_amount || 0),
+          status: itemData.status || 'draft',
+          created_at: itemData.created_at || new Date().toISOString(),
+        };
+      });
 
       return { items: formattedItems, total };
     } catch (e) {

@@ -223,11 +223,14 @@ Retorne apenas o array JSON com as 3 variações.`;
         const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
         const parsedData = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
 
-        variations = parsedData.map((item: unknown) => ({
-          text: item.text,
-          explanation: item.explanation,
-          triggers: Array.isArray(item.triggers) ? item.triggers : [],
-        }));
+        variations = parsedData.map((item: unknown) => {
+          const itemData = item as any;
+          return {
+            text: itemData.text,
+            explanation: itemData.explanation,
+            triggers: Array.isArray(itemData.triggers) ? itemData.triggers : [],
+          };
+        });
       } catch (parseError) {
         this.logger.warn(`Failed to parse AI response, using fallback`);
         variations = [

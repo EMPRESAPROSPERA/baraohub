@@ -100,27 +100,28 @@ export class N8nProxyService {
         isBinary: false,
       };
     } catch (error: unknown) {
-      this.logger.error(`Proxy error: ${error.message}`);
+      const err = error as any;
+      this.logger.error(`Proxy error: ${err.message}`);
 
       let errorMessage = 'Proxy request failed';
-      if (error.code === 'ECONNREFUSED') {
+      if (err.code === 'ECONNREFUSED') {
         errorMessage = 'Could not connect to webhook URL';
-      } else if (error.code === 'ENOTFOUND') {
+      } else if (err.code === 'ENOTFOUND') {
         errorMessage = 'Webhook URL not found';
-      } else if (error.response?.status === 401) {
+      } else if (err.response?.status === 401) {
         errorMessage = 'Unauthorized - check API credentials';
-      } else if (error.response?.status === 403) {
+      } else if (err.response?.status === 403) {
         errorMessage = 'Forbidden - access denied';
-      } else if (error.response?.status === 404) {
+      } else if (err.response?.status === 404) {
         errorMessage = 'Webhook URL not found';
-      } else if (error.response?.status === 429) {
+      } else if (err.response?.status === 429) {
         errorMessage = 'Rate limit exceeded';
       }
 
       throw new BadRequestException({
         error: errorMessage,
-        details: error.message,
-        status: error.response?.status || 500,
+        details: err.message,
+        status: err.response?.status || 500,
       });
     }
   }

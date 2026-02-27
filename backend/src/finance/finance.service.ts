@@ -96,7 +96,7 @@ export class FinanceService {
    * This resets the balance by creating a reversal entry
    */
   async zeroTransactions(user: JwtPayload | undefined) {
-    const companyId = user?.company_id || (user?.user_metadata as Record<string, unknown>)?.company_id;
+    const companyId = String(user?.company_id || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
 
     if (!companyId) {
       throw new ForbiddenException('Company ID not found in user context');
@@ -132,7 +132,7 @@ export class FinanceService {
 
     // Create reversal entry to zero out balance on base table
     if (totalBalance !== 0) {
-      const adjustment = {
+      const adjustment: any = {
         hub_company_id: companyId,
         type: totalBalance > 0 ? 'despesa' : 'receita', // If positive balance, we need an expense to zero it
         amount: Math.abs(totalBalance),

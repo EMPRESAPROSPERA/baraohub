@@ -283,10 +283,11 @@ export class N8nTestConnectionService {
     }
 
     if (data && typeof data === 'object') {
-      if (Array.isArray(data.data)) {
-        return data.data.length;
+      const dataObj = data as any;
+      if (Array.isArray(dataObj.data)) {
+        return dataObj.data.length;
       }
-      if (data.id) {
+      if (dataObj.id) {
         return 1;
       }
     }
