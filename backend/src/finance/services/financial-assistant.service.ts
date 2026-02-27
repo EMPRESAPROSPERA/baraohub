@@ -246,27 +246,19 @@ export class FinancialAssistantService {
         const entry = castAs<FinancialEntry>(e);
         return entry.type === 'in';
       });
-      const expenses = thisMonthEntries.filter(
-        (e: unknown) => {
-          const entry = castAs<FinancialEntry>(e);
-          return entry.type === 'out';
-        },
-      );
+      const expenses = thisMonthEntries.filter((e: unknown) => {
+        const entry = castAs<FinancialEntry>(e);
+        return entry.type === 'out';
+      });
 
-      const totalRevenue = revenues.reduce(
-        (sum: number, e: unknown) => {
-          const entry = castAs<FinancialEntry>(e);
-          return sum + parseFloat(String(entry.amount || '0'));
-        },
-        0,
-      );
-      const totalExpenses = expenses.reduce(
-        (sum: number, e: unknown) => {
-          const entry = castAs<FinancialEntry>(e);
-          return sum + parseFloat(String(entry.amount || '0'));
-        },
-        0,
-      );
+      const totalRevenue = revenues.reduce((sum: number, e: unknown) => {
+        const entry = castAs<FinancialEntry>(e);
+        return sum + parseFloat(String(entry.amount || '0'));
+      }, 0);
+      const totalExpenses = expenses.reduce((sum: number, e: unknown) => {
+        const entry = castAs<FinancialEntry>(e);
+        return sum + parseFloat(String(entry.amount || '0'));
+      }, 0);
       const balance = totalRevenue - totalExpenses;
       const totalBankBalance = bankAccounts.reduce(
         (sum: number, acc: unknown) => {

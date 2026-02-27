@@ -20,7 +20,9 @@ export class SalesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateProposalDto, user: unknown, companyId?: string) {
-    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
+    const targetCompanyId = String(
+      companyId || (user as any)?.user_metadata?.company_id || '',
+    );
 
     if (!targetCompanyId && (user as any)?.role !== 'service_role') {
       throw new Error('Company ID is required');
@@ -141,7 +143,9 @@ export class SalesService {
     const skip = (Number(page) - 1) * Number(Number(pageSize));
     const take = Number(pageSize);
 
-    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
+    const targetCompanyId = String(
+      companyId || (user as any)?.user_metadata?.company_id || '',
+    );
 
     if (!targetCompanyId && (user as any)?.role !== 'service_role') {
       throw new Error('Company ID is required');
@@ -194,13 +198,16 @@ export class SalesService {
             WHERE quote_id = ANY(${quoteIds}::uuid[])
         `;
 
-      const itemsMap = allItems.reduce((acc, item) => {
-        const itemData = item as any;
-        const qId = itemData.quote_id;
-        if (!acc[qId]) acc[qId] = [];
-        acc[qId].push(itemData);
-        return acc;
-      }, {} as Record<string, any[]>);
+      const itemsMap = allItems.reduce(
+        (acc, item) => {
+          const itemData = item as any;
+          const qId = itemData.quote_id;
+          if (!acc[qId]) acc[qId] = [];
+          acc[qId].push(itemData);
+          return acc;
+        },
+        {} as Record<string, any[]>,
+      );
 
       const formattedItems = items.map((item) => {
         const itemData = item as any;
@@ -233,7 +240,9 @@ export class SalesService {
     tx?: Prisma.TransactionClient,
   ) {
     const client = tx || this.prisma;
-    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
+    const targetCompanyId = String(
+      companyId || (user as any)?.user_metadata?.company_id || '',
+    );
 
     // RLS: filtrado por hub_company_id do JWT
     const proposals: unknown[] = await client.$queryRaw`
@@ -267,13 +276,15 @@ export class SalesService {
     user: unknown,
     companyId?: string,
   ) {
-    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
+    const targetCompanyId = String(
+      companyId || (user as any)?.user_metadata?.company_id || '',
+    );
 
     return this.prisma.$transaction(async (tx) => {
       // 0. Validate status transition if status is being changed
       if (dto.status !== undefined) {
         const current = await this.findOne(id, user, targetCompanyId);
-        const currentStatus = (current as any)?.status;
+        const currentStatus = current?.status;
         const validTransitions: Record<string, string[]> = {
           draft: ['sent', 'cancelled'],
           sent: ['accepted', 'cancelled'],
@@ -413,7 +424,9 @@ export class SalesService {
   }
 
   async remove(id: string, user: unknown, companyId?: string) {
-    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
+    const targetCompanyId = String(
+      companyId || (user as any)?.user_metadata?.company_id || '',
+    );
 
     // 1. Check status before delete
     const proposal = await this.prisma.$queryRaw`

@@ -99,8 +99,8 @@ Include the following sections in your response:
 8. Risk Mitigation Strategies
 
 Format your response as clear, actionable recommendations suitable for implementation.`,
-              },
-            ],
+            },
+          ],
         });
 
         clearTimeout(timeoutId);

@@ -53,7 +53,10 @@ export class ProductsController {
   }
 
   @Get()
-  findAll(@Query() query: Record<string, unknown>, @UserPayload() user: JwtPayload | undefined) {
+  findAll(
+    @Query() query: Record<string, unknown>,
+    @UserPayload() user: JwtPayload | undefined,
+  ) {
     return this.productsService.findAll(query, user);
   }
 
@@ -70,8 +73,9 @@ export class ProductsController {
   ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!updateProductDto.hub_company_id && user?.user_metadata?.company_id) {
-      (updateProductDto as any).hub_company_id =
-        String(user.user_metadata.company_id);
+      (updateProductDto as any).hub_company_id = String(
+        user.user_metadata.company_id,
+      );
     }
     return this.productsService.update(id, updateProductDto);
   }

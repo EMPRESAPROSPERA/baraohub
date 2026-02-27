@@ -200,7 +200,9 @@ export class ProductsService {
     const skip = isShowAll ? 0 : (pageNum - 1) * pageSizeNum;
     const take = isShowAll ? undefined : pageSizeNum;
 
-    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
+    const targetCompanyId = String(
+      companyId || (user as any)?.user_metadata?.company_id || '',
+    );
     const isValidUuid = (uuid: string) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         uuid,
@@ -312,7 +314,9 @@ export class ProductsService {
               })
               .filter(Boolean)
               .join(', ') ||
-            (itemData.species_catalog ? itemData.species_catalog.popular_name : null),
+            (itemData.species_catalog
+              ? itemData.species_catalog.popular_name
+              : null),
           material_list:
             itemData.item_materials
               ?.map((im: unknown) => {
@@ -338,7 +342,9 @@ export class ProductsService {
             : 0,
 
           dof_required:
-            itemData.dof_required || itemData.catalog_fiscal_data?.dof_required || false,
+            itemData.dof_required ||
+            itemData.catalog_fiscal_data?.dof_required ||
+            false,
           ncm: itemData.ncm || itemData.catalog_fiscal_data?.ncm || '',
 
           species_id: itemData.species_id || null,
@@ -350,7 +356,8 @@ export class ProductsService {
               })
               .filter(Boolean) || [],
           dimension_schema:
-            itemData.item_categories?.[0]?.categories?.dimension_schema || 'general',
+            itemData.item_categories?.[0]?.categories?.dimension_schema ||
+            'general',
           is_wood: itemData.is_wood || false,
 
           unit_of_measure: itemData.uom || itemData.units?.label || '-',
@@ -724,7 +731,9 @@ export class ProductsService {
           length: Number(entryData.length),
           width: Number(variation.width),
           thickness: Number(variation.thickness),
-          unit_price: entryData.unit_price ? Number(entryData.unit_price) : null,
+          unit_price: entryData.unit_price
+            ? Number(entryData.unit_price)
+            : null,
           reason: 'Estoque inicial',
         },
       });

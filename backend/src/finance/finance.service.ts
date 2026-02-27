@@ -26,7 +26,7 @@ export class FinanceService {
     const { startDate, endDate, type, limit, offset } = filters;
 
     // Extract company_id from JWT
-    const companyId = user?.company_id || (user?.user_metadata as Record<string, unknown>)?.company_id;
+    const companyId = user?.company_id || user?.user_metadata?.company_id;
 
     if (!companyId) {
       throw new ForbiddenException('Company ID not found in user context');
@@ -96,7 +96,9 @@ export class FinanceService {
    * This resets the balance by creating a reversal entry
    */
   async zeroTransactions(user: JwtPayload | undefined) {
-    const companyId = String(user?.company_id || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
+    const companyId = String(
+      user?.company_id || user?.user_metadata?.company_id || '',
+    );
 
     if (!companyId) {
       throw new ForbiddenException('Company ID not found in user context');

@@ -172,7 +172,7 @@ export class UnitsValidationService {
 
     // Verificar cache
     if (this.isCacheValid(cacheKey)) {
-      return this.configCache.get(cacheKey)!.config;
+      return this.configCache.get(cacheKey).config;
     }
 
     // Query do banco de dados

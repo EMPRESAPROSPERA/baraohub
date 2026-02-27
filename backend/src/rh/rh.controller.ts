@@ -565,7 +565,9 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
     return this.rhService.createInterviewSchedule(dto, targetCompanyId);
   }
 
@@ -578,7 +580,9 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
     return this.rhService.listInterviewSchedules(query, targetCompanyId);
   }
 
@@ -591,7 +595,9 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
     return this.rhService.getInterviewSchedule(id, targetCompanyId);
   }
 
@@ -605,7 +611,9 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
     return this.rhService.updateInterviewSchedule(id, dto, targetCompanyId);
   }
 
@@ -619,7 +627,9 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
     await this.rhService.deleteInterviewSchedule(id, targetCompanyId);
   }
 }

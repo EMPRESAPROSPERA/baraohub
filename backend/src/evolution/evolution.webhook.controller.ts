@@ -50,7 +50,10 @@ export class EvolutionWebhookController {
       if (message?.conversation) {
         content = message.conversation as string;
       } else if (message?.extendedTextMessage) {
-        const extMessage = message.extendedTextMessage as Record<string, unknown>;
+        const extMessage = message.extendedTextMessage as Record<
+          string,
+          unknown
+        >;
         content = (extMessage?.text as string) || '';
       }
       // TODO: Handle media

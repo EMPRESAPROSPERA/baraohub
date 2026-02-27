@@ -31,7 +31,10 @@ export class SalesController {
   }
 
   @Get()
-  findAll(@Query() query: Record<string, unknown>, @UserPayload() user: JwtPayload | undefined) {
+  findAll(
+    @Query() query: Record<string, unknown>,
+    @UserPayload() user: JwtPayload | undefined,
+  ) {
     return this.salesService.findAll(query, user);
   }
 

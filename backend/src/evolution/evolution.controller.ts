@@ -73,7 +73,9 @@ export class EvolutionController {
     @Body() bulkSendMessageDto: BulkSendMessageDto,
     @UserPayload() user: JwtPayload | undefined,
   ) {
-    const hubCompanyId = String((user?.user_metadata as Record<string, unknown>)?.company_id || user?.company_id || '');
+    const hubCompanyId = String(
+      user?.user_metadata?.company_id || user?.company_id || '',
+    );
     const userId = String(user?.sub || user?.id || '');
     return this.bulkSendService.processBulk(
       bulkSendMessageDto,

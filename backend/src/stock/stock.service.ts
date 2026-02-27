@@ -97,10 +97,14 @@ export class StockService {
   /**
    * Lista todas as movimentações de estoque
    */
-  async findAllMovements(user: JwtPayload | undefined, companyId?: string, query?: unknown) {
+  async findAllMovements(
+    user: JwtPayload | undefined,
+    companyId?: string,
+    query?: unknown,
+  ) {
     const q = castAs<DataObject>(query || {});
     const { page = 1, pageSize = 50, search = '', type = '' } = q as any;
-    const targetCompanyId = companyId || (user?.user_metadata as Record<string, unknown>)?.company_id;
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
       throw new UnauthorizedException('Company ID is required');
@@ -550,7 +554,10 @@ export class StockService {
       ORDER BY s.name ASC
     `;
 
-    const supplierList = (Array.isArray(suppliers) ? suppliers : []) as Record<string, unknown>[];
+    const supplierList = (Array.isArray(suppliers) ? suppliers : []) as Record<
+      string,
+      unknown
+    >[];
 
     return {
       data: supplierList,
@@ -588,7 +595,7 @@ export class StockService {
       LIMIT 1
     `;
 
-    const supplierData = (Array.isArray(supplier) ? supplier : []);
+    const supplierData = Array.isArray(supplier) ? supplier : [];
     if (!supplier || supplierData.length === 0) {
       throw new NotFoundException('Supplier not found or access denied');
     }
@@ -602,7 +609,7 @@ export class StockService {
       LIMIT 1
     `;
 
-    const existingData = (Array.isArray(existing) ? existing : []);
+    const existingData = Array.isArray(existing) ? existing : [];
     if (existing && existingData.length > 0) {
       throw new ConflictException('Supplier already linked to this material');
     }
@@ -661,7 +668,7 @@ export class StockService {
       LIMIT 1
     `;
 
-    const relationData = (Array.isArray(relation) ? relation : []);
+    const relationData = Array.isArray(relation) ? relation : [];
     if (!relation || relationData.length === 0) {
       throw new NotFoundException('Link not found');
     }

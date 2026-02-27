@@ -231,19 +231,17 @@ Format your analysis as clear, actionable bullet points.`;
         ),
       ])) as any;
 
-      const textContent = message.content.find(
-        (block: unknown) => {
-          const blockData = block as any;
-          return blockData.type === 'text';
-        },
-      );
-      if (!textContent || (textContent as any).type !== 'text') {
+      const textContent = message.content.find((block: unknown) => {
+        const blockData = block as any;
+        return blockData.type === 'text';
+      });
+      if (!textContent || textContent.type !== 'text') {
         throw new Error('No text content in Claude response');
       }
 
-      return (textContent as any).text;
+      return textContent.text;
     } catch (error) {
-      const err = error as any;
+      const err = error;
       if (err.message === 'Claude API timeout') {
         throw new Error('Claude API request timeout after 60 seconds');
       }

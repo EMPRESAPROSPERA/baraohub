@@ -447,7 +447,9 @@ export class MarketingController {
     @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateCopyResponseDto> {
     try {
-      const companyId = String((user?.user_metadata?.company_id) || user?.company_id || '');
+      const companyId = String(
+        user?.user_metadata?.company_id || user?.company_id || '',
+      );
       const userId = String(user?.sub || user?.id || '');
 
       if (!companyId || !userId) {
@@ -531,7 +533,9 @@ export class MarketingController {
     @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateCreativeResponseDto> {
     try {
-      const companyId = String((user?.user_metadata?.company_id) || user?.company_id || '');
+      const companyId = String(
+        user?.user_metadata?.company_id || user?.company_id || '',
+      );
       const userId = String(user?.sub || user?.id || '');
 
       if (!companyId || !userId) {
@@ -627,7 +631,9 @@ export class MarketingController {
     @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateMarketingStrategyResponseDto> {
     try {
-      const companyId = String((user?.user_metadata?.company_id) || user?.company_id || '');
+      const companyId = String(
+        user?.user_metadata?.company_id || user?.company_id || '',
+      );
       const userId = String(user?.sub || user?.id || '');
 
       if (!companyId || !userId) {

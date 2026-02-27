@@ -5,7 +5,9 @@ import { ProductType } from './product.entity';
 export class ProductMapper {
   static toDomain(raw: unknown): Product {
     const rawData = raw as any;
-    const type = rawData.is_wood ? ProductType.DIMENSIONAL : ProductType.UNITARY;
+    const type = rawData.is_wood
+      ? ProductType.DIMENSIONAL
+      : ProductType.UNITARY;
 
     return ProductFactory.create({
       ...rawData,

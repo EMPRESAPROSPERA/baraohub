@@ -138,7 +138,9 @@ export class CreativeGeneratorService {
         generatedHeadline: !dto.headline ? finalHeadline : undefined,
       };
 
-      this.logger.log(`Creative generated successfully: ${savedCreativeData.id}`);
+      this.logger.log(
+        `Creative generated successfully: ${savedCreativeData.id}`,
+      );
       return response;
     } catch (error) {
       this.logger.error(

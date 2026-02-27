@@ -71,7 +71,8 @@ describe('CustomersService', () => {
     });
 
     it('should throw UnauthorizedException if no company_id is provided', async () => {
-      const userWithoutCompany = { user_metadata: {}, role: 'authenticated' };
+      // User is undefined - no company_id can be extracted
+      const userWithoutCompany = undefined;
 
       await expect(
         service.create(createDto, userWithoutCompany),

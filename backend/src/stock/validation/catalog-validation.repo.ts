@@ -52,7 +52,7 @@ export class CatalogValidationRepo {
     const map = new Map<string, string[]>();
     for (const r of rows) {
       if (!map.has(r.category_id)) map.set(r.category_id, []);
-      map.get(r.category_id)!.push(r.material_id);
+      map.get(r.category_id).push(r.material_id);
     }
     return map;
   }
@@ -71,7 +71,7 @@ export class CatalogValidationRepo {
     const map = new Map<string, string[]>();
     for (const r of rows) {
       if (!map.has(r.category_id)) map.set(r.category_id, []);
-      map.get(r.category_id)!.push(r.uom_code);
+      map.get(r.category_id).push(r.uom_code);
     }
     return map;
   }
