@@ -4,47 +4,48 @@ import { UnitaryProduct } from './unitary-product.entity';
 
 export class ProductFactory {
   static create(data: unknown): Product {
-    if (!data.type) {
+    const d = data as any;
+    if (!d.type) {
       // Fallback or inference if type is missing?
       // For legacy data, we might infer based on fields.
-      if (data.is_wood || (data.width && data.length)) {
-        data.type = ProductType.DIMENSIONAL;
+      if (d.is_wood || (d.width && d.length)) {
+        d.type = ProductType.DIMENSIONAL;
       } else {
-        data.type = ProductType.UNITARY;
+        d.type = ProductType.UNITARY;
       }
     }
 
-    switch (data.type) {
+    switch (d.type) {
       case ProductType.DIMENSIONAL:
         return new DimensionalProduct({
-          ...data,
-          width: data.width != null ? Number(data.width) : undefined,
+          ...d,
+          width: d.width != null ? Number(d.width) : undefined,
           height:
-            data.height != null
-              ? Number(data.height)
-              : data.thickness != null
-                ? Number(data.thickness)
+            d.height != null
+              ? Number(d.height)
+              : d.thickness != null
+                ? Number(d.thickness)
                 : undefined,
-          length: data.length != null ? Number(data.length) : undefined,
-          materialType: data.material_type,
+          length: d.length != null ? Number(d.length) : undefined,
+          materialType: d.material_type,
           planingSurchargePercent:
-            data.planing_surcharge_percent != null
-              ? Number(data.planing_surcharge_percent)
+            d.planing_surcharge_percent != null
+              ? Number(d.planing_surcharge_percent)
               : undefined,
-          tags: data.tags,
-          materials: data.materials,
-          categories: data.categories,
+          tags: d.tags,
+          materials: d.materials,
+          categories: d.categories,
         });
       case ProductType.UNITARY:
         return new UnitaryProduct({
-          ...data,
-          uom: data.commercialUomCode || data.uom_code || data.uom || 'UN',
-          tags: data.tags,
-          materials: data.materials,
-          categories: data.categories,
+          ...d,
+          uom: d.commercialUomCode || d.uom_code || d.uom || 'UN',
+          tags: d.tags,
+          materials: d.materials,
+          categories: d.categories,
         });
       default:
-        throw new Error(`Invalid product type: ${data.type}`);
+        throw new Error(`Invalid product type: ${d.type}`);
     }
   }
 }

@@ -95,8 +95,8 @@ export class FinanceService {
    * Zero out all financial transactions for user's company
    * This resets the balance by creating a reversal entry
    */
-  async zeroTransactions(user: unknown) {
-    const companyId = user?.company_id || user?.user_metadata?.company_id;
+  async zeroTransactions(user: JwtPayload | undefined) {
+    const companyId = user?.company_id || (user?.user_metadata as Record<string, unknown>)?.company_id;
 
     if (!companyId) {
       throw new ForbiddenException('Company ID not found in user context');

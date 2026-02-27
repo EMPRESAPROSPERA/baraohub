@@ -59,7 +59,7 @@ export class RhService {
 
     // Criar registro no banco de dados
     const targetHubCompanyId =
-      dto.hub_company_id || user?.user_metadata?.company_id;
+      dto.hub_company_id || (user as any)?.user_metadata?.company_id;
 
     if (!targetHubCompanyId) {
       throw new BadRequestException('hub_company_id é obrigatório');
@@ -146,7 +146,7 @@ export class RhService {
 
     // Criar registro no banco de dados
     const targetHubCompanyId =
-      dto.hub_company_id || user?.user_metadata?.company_id;
+      dto.hub_company_id || (user as any)?.user_metadata?.company_id;
 
     if (!targetHubCompanyId) {
       throw new BadRequestException('hub_company_id é obrigatório');
@@ -175,7 +175,7 @@ export class RhService {
             email: dto.email,
             position_applied: dto.position_applied || 'Não especificado',
             status: dto.status || 'novo',
-            created_by: user?.sub || userId,
+            created_by: (user as any)?.sub || userId,
           },
         });
       });

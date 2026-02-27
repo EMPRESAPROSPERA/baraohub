@@ -258,16 +258,17 @@ export class UserManagementService {
           authData = data;
         }
       } catch (authErr: unknown) {
-        this.logger.error(`Auth creation error: ${authErr.message}`);
+        this.logger.error(`Auth creation error: ${(authErr as any).message}`);
         throw authErr;
       }
 
-      if (!authData?.user?.id) {
+      const authDataTyped = authData as any;
+      if (!authDataTyped?.user?.id) {
         throw new InternalServerErrorException('Failed to obtain user ID');
       }
 
       // Step 2: Sanitize additional data
-      const sanitizedData: unknown = {};
+      const sanitizedData: Record<string, any> = {};
       for (const [key, value] of Object.entries(additionalData)) {
         if (value === '' || value === null || value === undefined) {
           sanitizedData[key] = null;
@@ -289,7 +290,7 @@ export class UserManagementService {
           status,
           ...sanitizedData,
         })
-        .eq('user_id', authData.user.id);
+        .eq('user_id', authDataTyped.user.id);
 
       if (profileError) {
         this.logger.error(`Profile update failed: ${profileError.message}`);
@@ -303,7 +304,7 @@ export class UserManagementService {
         .from('user_roles')
         .upsert(
           {
-            user_id: authData.user.id,
+            user_id: authDataTyped.user.id,
             role: role,
           },
           { onConflict: 'user_id,role' },
@@ -316,12 +317,12 @@ export class UserManagementService {
       }
 
       this.logger.log(
-        `User created successfully: ${email} (${authData.user.id})`,
+        `User created successfully: ${email} (${authDataTyped.user.id})`,
       );
 
       return {
         success: true,
-        userId: authData.user.id,
+        userId: authDataTyped.user.id,
         email,
         name,
         message: 'Usuário criado com sucesso',
@@ -374,6 +375,8 @@ export class UserManagementService {
         );
       }
 
+      const authDataTyped = authData as any;
+
       // Step 2: Update profile with additional data
       const { error: profileError } = await this.supabaseAdmin
         .from('profiles')
@@ -383,7 +386,7 @@ export class UserManagementService {
           role,
           status,
         })
-        .eq('user_id', authData.user.id);
+        .eq('user_id', authDataTyped.user.id);
 
       if (profileError) {
         throw new InternalServerErrorException(
@@ -396,7 +399,7 @@ export class UserManagementService {
         .from('user_roles')
         .upsert(
           {
-            user_id: authData.user.id,
+            user_id: authDataTyped.user.id,
             role: role,
           },
           { onConflict: 'user_id,role' },
@@ -409,12 +412,12 @@ export class UserManagementService {
       }
 
       this.logger.log(
-        `User created successfully: ${email} (${authData.user.id})`,
+        `User created successfully: ${email} (${authDataTyped.user.id})`,
       );
 
       return {
         success: true,
-        userId: authData.user.id,
+        userId: authDataTyped.user.id,
         email,
         name,
         message: 'Usuário criado com sucesso',

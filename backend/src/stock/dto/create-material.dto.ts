@@ -4,9 +4,9 @@ import {
   IsNumber,
   IsUUID,
   IsOptional,
-  Type,
   Min,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { MaterialType } from '../enums/material-type.enum';
 

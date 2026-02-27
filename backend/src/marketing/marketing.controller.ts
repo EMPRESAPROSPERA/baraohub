@@ -47,7 +47,6 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import type { JwtPayload } from '../common/types/jwt-payload.type';
-import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 
 /**
  * Marketing API endpoints
@@ -448,8 +447,8 @@ export class MarketingController {
     @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateCopyResponseDto> {
     try {
-      const companyId = user?.user_metadata?.company_id || user?.company_id;
-      const userId = user?.sub || user?.id;
+      const companyId = String((user?.user_metadata?.company_id) || user?.company_id || '');
+      const userId = String(user?.sub || user?.id || '');
 
       if (!companyId || !userId) {
         throw new BadRequestException('Company ID and User ID are required');
@@ -532,8 +531,8 @@ export class MarketingController {
     @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateCreativeResponseDto> {
     try {
-      const companyId = user?.user_metadata?.company_id || user?.company_id;
-      const userId = user?.sub || user?.id;
+      const companyId = String((user?.user_metadata?.company_id) || user?.company_id || '');
+      const userId = String(user?.sub || user?.id || '');
 
       if (!companyId || !userId) {
         throw new BadRequestException('Company ID and User ID are required');
@@ -628,8 +627,8 @@ export class MarketingController {
     @UserPayload() user: JwtPayload | undefined,
   ): Promise<GenerateMarketingStrategyResponseDto> {
     try {
-      const companyId = user?.user_metadata?.company_id || user?.company_id;
-      const userId = user?.sub || user?.id;
+      const companyId = String((user?.user_metadata?.company_id) || user?.company_id || '');
+      const userId = String(user?.sub || user?.id || '');
 
       if (!companyId || !userId) {
         throw new BadRequestException('Company ID and User ID are required');

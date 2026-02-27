@@ -142,7 +142,7 @@ export class EvolutionProxyService {
       };
 
       if (!['GET', 'HEAD', 'DELETE'].includes(method.toUpperCase())) {
-        config.data = payload;
+        (config as any).data = payload;
       }
 
       this.logger.debug(`Forwarding to: ${url} (${method})`);
@@ -150,7 +150,7 @@ export class EvolutionProxyService {
       const response = await firstValueFrom(
         this.httpService.request({
           url,
-          ...config,
+          ...(config as any),
         }),
       );
 
@@ -176,14 +176,15 @@ export class EvolutionProxyService {
         data: responseData,
       };
     } catch (error: unknown) {
-      this.logger.error(`Evolution API error: ${error.message}`);
+      const err = error as any;
+      this.logger.error(`Evolution API error: ${err.message}`);
 
-      const statusCode = error.response?.status || 500;
+      const statusCode = err.response?.status || 500;
       let errorMessage = 'Evolution API request failed';
 
-      if (error.code === 'ECONNREFUSED') {
+      if (err.code === 'ECONNREFUSED') {
         errorMessage = 'Could not connect to Evolution API';
-      } else if (error.code === 'ENOTFOUND') {
+      } else if (err.code === 'ENOTFOUND') {
         errorMessage = 'Evolution API URL not found';
       } else if (statusCode === 401) {
         errorMessage = 'Invalid API key for Evolution API';
@@ -197,7 +198,7 @@ export class EvolutionProxyService {
 
       throw new BadRequestException({
         error: errorMessage,
-        details: error.response?.data || error.message,
+        details: err.response?.data || err.message,
         status: statusCode,
       });
     }

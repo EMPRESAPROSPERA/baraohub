@@ -12,7 +12,7 @@ export class CustomersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateCustomerDto, user: JwtPayload | undefined, companyId?: string) {
-    const targetCompanyId = companyId || (user?.user_metadata as Record<string, unknown>)?.company_id;
+    const targetCompanyId = companyId || (String((user?.user_metadata as Record<string, unknown>)?.company_id) || undefined);
 
     if (!targetCompanyId && user?.role !== 'service_role') {
       throw new UnauthorizedException('Company ID is required');
@@ -33,7 +33,7 @@ export class CustomersService {
         state: dto.state,
         complement: dto.complement,
         is_active: dto.is_active !== undefined ? dto.is_active : true,
-        hub_company_id: targetCompanyId as any,
+        hub_company_id: targetCompanyId as string,
         company_id: targetCompanyId, // Supporting both legacy and new multi-tenancy
       },
     });

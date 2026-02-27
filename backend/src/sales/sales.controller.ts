@@ -15,7 +15,6 @@ import { UpdateProposalDto } from './dto/update-proposal.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import type { JwtPayload } from '../common/types/jwt-payload.type';
-import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 
 @Controller('api/sales')
 @UseGuards(JwtAuthGuard)

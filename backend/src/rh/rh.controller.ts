@@ -25,7 +25,6 @@ import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import type { JwtPayload } from '../common/types/jwt-payload.type';
-import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 import { CreateEmployeeUserService } from '../auth/services/create-employee-user.service';
 import {
   CreateEmployeeUserDto,
@@ -566,7 +565,7 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.rhService.createInterviewSchedule(dto, targetCompanyId);
   }
 
@@ -579,7 +578,7 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.rhService.listInterviewSchedules(query, targetCompanyId);
   }
 
@@ -592,7 +591,7 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.rhService.getInterviewSchedule(id, targetCompanyId);
   }
 
@@ -606,7 +605,7 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.rhService.updateInterviewSchedule(id, dto, targetCompanyId);
   }
 
@@ -620,7 +619,7 @@ export class RhController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     await this.rhService.deleteInterviewSchedule(id, targetCompanyId);
   }
 }

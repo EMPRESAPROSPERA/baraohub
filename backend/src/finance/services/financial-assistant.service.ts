@@ -14,6 +14,7 @@ import {
   SendMessageDto,
   SendMessageResponseDto,
 } from '../dto/financial-assistant.dto';
+import { FinancialEntry, castAs } from '../../common/types/data-shape';
 
 /**
  * Financial Assistant Service
@@ -233,30 +234,45 @@ export class FinancialAssistantService {
       const currentYear = new Date().getFullYear();
 
       const thisMonthEntries = cashEntries.filter((entry: unknown) => {
-        const entryDate = new Date(entry.date);
+        const e = castAs<FinancialEntry>(entry);
+        const entryDate = new Date(e.date || '');
         return (
           entryDate.getMonth() + 1 === currentMonth &&
           entryDate.getFullYear() === currentYear
         );
       });
 
-      const revenues = thisMonthEntries.filter((e: unknown) => e.type === 'in');
+      const revenues = thisMonthEntries.filter((e: unknown) => {
+        const entry = castAs<FinancialEntry>(e);
+        return entry.type === 'in';
+      });
       const expenses = thisMonthEntries.filter(
-        (e: unknown) => e.type === 'out',
+        (e: unknown) => {
+          const entry = castAs<FinancialEntry>(e);
+          return entry.type === 'out';
+        },
       );
 
       const totalRevenue = revenues.reduce(
-        (sum: number, e: unknown) => sum + parseFloat(String(e.amount || '0')),
+        (sum: number, e: unknown) => {
+          const entry = castAs<FinancialEntry>(e);
+          return sum + parseFloat(String(entry.amount || '0'));
+        },
         0,
       );
       const totalExpenses = expenses.reduce(
-        (sum: number, e: unknown) => sum + parseFloat(String(e.amount || '0')),
+        (sum: number, e: unknown) => {
+          const entry = castAs<FinancialEntry>(e);
+          return sum + parseFloat(String(entry.amount || '0'));
+        },
         0,
       );
       const balance = totalRevenue - totalExpenses;
       const totalBankBalance = bankAccounts.reduce(
-        (sum: number, acc: unknown) =>
-          sum + parseFloat(String(acc.current_balance || '0')),
+        (sum: number, acc: unknown) => {
+          const account = castAs<FinancialEntry>(acc);
+          return sum + parseFloat(String(account.current_balance || '0'));
+        },
         0,
       );
 

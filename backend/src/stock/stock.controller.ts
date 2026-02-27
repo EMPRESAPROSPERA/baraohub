@@ -15,7 +15,6 @@ import { StockService } from './stock.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import type { JwtPayload } from '../common/types/jwt-payload.type';
-import { UserPayloadDummy } from '../common/decorators/user-payload.decorator';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
@@ -112,7 +111,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.listProducts(query, targetCompanyId);
   }
 
@@ -122,7 +121,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.getCatalogItem(id, targetCompanyId);
   }
 
@@ -135,7 +134,7 @@ export class StockController {
     // Validate schema properties before saving
     await this.catalogValidationService.validateBeforeSave(dto);
 
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.createCatalogItem(targetCompanyId, dto);
   }
 
@@ -153,7 +152,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.getSuppliers(catalogItemId, targetCompanyId);
   }
 
@@ -167,7 +166,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.linkSupplier(
       catalogItemId,
       supplierId,
@@ -185,7 +184,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     await this.stockService.unlinkSupplier(
       catalogItemId,
       supplierId,
@@ -202,7 +201,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.createDimensionSchema(user, targetCompanyId, dto);
   }
 
@@ -214,7 +213,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.getDimensionSchemas(user, targetCompanyId);
   }
 
@@ -227,7 +226,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.getDimensionSchemaById(
       user,
       targetCompanyId,
@@ -245,7 +244,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.createMaterial(dto, targetCompanyId);
   }
 
@@ -258,7 +257,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.listMaterials(query, targetCompanyId);
   }
 
@@ -271,7 +270,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.getMaterial(id, targetCompanyId);
   }
 
@@ -285,7 +284,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     return this.stockService.updateMaterial(id, dto, targetCompanyId);
   }
 
@@ -299,7 +298,7 @@ export class StockController {
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user?.user_metadata as Record<string, unknown>)?.company_id || '');
     await this.stockService.deleteMaterial(id, targetCompanyId);
   }
 }

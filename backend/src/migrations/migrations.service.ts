@@ -161,7 +161,7 @@ export class MigrationsService {
         data: validation[0],
       });
     } catch (error: unknown) {
-      this.logger.error(`⚠️ Validation query failed: ${error.message}`);
+      this.logger.error(`⚠️ Validation query failed: ${(error as any).message}`);
     }
 
     const isSuccess = errorCount === 0;

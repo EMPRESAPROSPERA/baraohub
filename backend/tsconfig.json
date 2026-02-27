@@ -34,7 +34,6 @@
     "noImplicitReturns": false,
     "noImplicitOverride": false,
     "noPropertyAccessFromIndexSignature": false,
-    "suppressImplicitAnyIndexErrors": true,
     "suppressPropertyInitializationNotMetError": true
   }
 }

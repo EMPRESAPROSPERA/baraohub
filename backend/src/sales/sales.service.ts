@@ -20,9 +20,9 @@ export class SalesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateProposalDto, user: unknown, companyId?: string) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
 
-    if (!targetCompanyId && user?.role !== 'service_role') {
+    if (!targetCompanyId && (user as any)?.role !== 'service_role') {
       throw new Error('Company ID is required');
     }
 
@@ -76,7 +76,7 @@ export class SalesService {
         ) RETURNING id;
       `;
 
-      const proposalId = result[0].id;
+      const proposalId = (result[0] as any).id;
 
       // 2. Create Items if provided
       if (dto.items && dto.items.length > 0) {
@@ -141,9 +141,9 @@ export class SalesService {
     const skip = (Number(page) - 1) * Number(Number(pageSize));
     const take = Number(pageSize);
 
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
 
-    if (!targetCompanyId && user?.role !== 'service_role') {
+    if (!targetCompanyId && (user as any)?.role !== 'service_role') {
       throw new Error('Company ID is required');
     }
 
@@ -225,7 +225,7 @@ export class SalesService {
     tx?: Prisma.TransactionClient,
   ) {
     const client = tx || this.prisma;
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
 
     // RLS: filtrado por hub_company_id do JWT
     const proposals: unknown[] = await client.$queryRaw`
@@ -238,7 +238,7 @@ export class SalesService {
       throw new NotFoundException('Orçamento não encontrado');
     }
 
-    const proposal = proposals[0];
+    const proposal = proposals[0] as any;
 
     const items: unknown[] = await client.$queryRaw`
       SELECT * FROM public.vw_mod_crm_quote_items
@@ -259,7 +259,7 @@ export class SalesService {
     user: unknown,
     companyId?: string,
   ) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
 
     return this.prisma.$transaction(async (tx) => {
       // 1. Update Proposal (only fields provided)
@@ -386,7 +386,7 @@ export class SalesService {
   }
 
   async remove(id: string, user: unknown, companyId?: string) {
-    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
 
     // 1. Check status before delete
     const proposal = await this.prisma.$queryRaw`
@@ -398,7 +398,7 @@ export class SalesService {
       throw new NotFoundException('Orçamento não encontrado');
     }
 
-    const status = (proposal as unknown[])[0].status;
+    const status = (proposal as any).status;
     if (status === QuoteStatus.ACCEPTED || status === 'IN_PAYMENT') {
       throw new ConflictException(
         `Não é possível excluir um orçamento com status ${status}`,

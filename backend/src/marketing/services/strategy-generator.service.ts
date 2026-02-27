@@ -88,17 +88,18 @@ export class StrategyGeneratorService {
         strategyContent,
       );
 
-      this.logger.log(`Strategy generated and saved: ${savedStrategy.id}`);
+      const strategy = savedStrategy as any;
+      this.logger.log(`Strategy generated and saved: ${strategy.id}`);
 
       return {
-        id: savedStrategy.id,
+        id: strategy.id,
         objective: dto.objective,
         budget: dto.budget,
         productInfo: dto.productInfo,
         duration: dto.duration,
         targetAudience: dto.targetAudience || 'Não especificado',
         strategyContent,
-        createdAt: savedStrategy.created_at,
+        createdAt: strategy.created_at,
       };
     } catch (error) {
       this.logger.error(

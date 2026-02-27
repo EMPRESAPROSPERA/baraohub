@@ -56,8 +56,6 @@ export class InternalManagementService {
             title: dto.title,
             description: dto.description || null,
             meeting_date: new Date(dto.meeting_date),
-            location: dto.location || null,
-            notes: dto.notes || null,
             hub_company_id: companyId,
           },
         });
@@ -82,15 +80,10 @@ export class InternalManagementService {
             where: { id: meeting.id },
             include: {
               participants: {
-                include: {
-                  employee: {
-                    select: {
-                      id: true,
-                      first_name: true,
-                      last_name: true,
-                      email: true,
-                    },
-                  },
+                select: {
+                  id: true,
+                  employee_id: true,
+                  hub_company_id: true,
                 },
               },
             },
@@ -156,14 +149,10 @@ export class InternalManagementService {
       where: { hub_company_id: companyId },
       include: {
         participants: {
-          include: {
-            employee: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true,
-              },
-            },
+          select: {
+            id: true,
+            employee_id: true,
+            hub_company_id: true,
           },
         },
       },
@@ -180,15 +169,10 @@ export class InternalManagementService {
       where: { id, hub_company_id: companyId },
       include: {
         participants: {
-          include: {
-            employee: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true,
-                email: true,
-              },
-            },
+          select: {
+            id: true,
+            employee_id: true,
+            hub_company_id: true,
           },
         },
       },

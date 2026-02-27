@@ -21,7 +21,7 @@ import {
 } from './dto/evo-proxy.dto';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import { HttpCode, HttpStatus } from '@nestjs/common';
-import { JwtPayload } from '../common/types/jwt-payload.type';
+import type { JwtPayload } from '../common/types/jwt-payload.type';
 
 @ApiTags('Evolution')
 @ApiBearerAuth()
@@ -73,8 +73,8 @@ export class EvolutionController {
     @Body() bulkSendMessageDto: BulkSendMessageDto,
     @UserPayload() user: JwtPayload | undefined,
   ) {
-    const hubCompanyId = (user?.user_metadata as Record<string, unknown>)?.company_id || '';
-    const userId = user?.sub || '';
+    const hubCompanyId = String((user?.user_metadata as Record<string, unknown>)?.company_id || user?.company_id || '');
+    const userId = String(user?.sub || user?.id || '');
     return this.bulkSendService.processBulk(
       bulkSendMessageDto,
       hubCompanyId,

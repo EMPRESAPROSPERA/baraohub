@@ -553,7 +553,7 @@ export class ProductsService {
         // Assumimos que o frontend validou ou que implementaremos validação completa de update depois.
         // Aqui, apenas persistimos.
 
-        await (tx as unknown).catalog_item_measurements.deleteMany({
+        await (tx as any).catalog_item_measurements.deleteMany({
           where: { catalog_item_id: id },
         });
 
@@ -561,19 +561,21 @@ export class ProductsService {
           // Retrieve hub_company_id from product if not in data?
           // product variable is available in scope (const product = await tx.catalog_items.update...)
 
-          await (tx as unknown).catalog_item_measurements.createMany({
-            data: measurements.map((m: unknown) => ({
-              // m explicit any if needed
-              hub_company_id: product.hub_company_id,
-              catalog_item_id: id,
-              role: m.role,
-              metric: m.metric || 'DEFAULT',
-              schema_id: m.schemaId,
-              uom_code: m.uomCode,
-              dim_1: m.dim1,
-              dim_2: m.dim2,
-              dim_3: m.dim3,
-            })),
+          await (tx as any).catalog_item_measurements.createMany({
+            data: measurements.map((m: unknown) => {
+              const mData = m as any;
+              return {
+                hub_company_id: product.hub_company_id,
+                catalog_item_id: id,
+                role: mData.role,
+                metric: mData.metric || 'DEFAULT',
+                schema_id: mData.schemaId,
+                uom_code: mData.uomCode,
+                dim_1: mData.dim1,
+                dim_2: mData.dim2,
+                dim_3: mData.dim3,
+              };
+            }),
           });
         }
       }
@@ -612,16 +614,17 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
+    const dtoData = dto as any;
     return this.prisma.product_variations.create({
       data: {
         product_id: productId,
         hub_company_id: product.hub_company_id,
-        width: Number(dto.width),
-        thickness: Number(dto.thickness),
-        species_id: dto.species_id || null,
-        sale_price: dto.sale_price ? Number(dto.sale_price) : null,
-        cost_price: dto.cost_price ? Number(dto.cost_price) : null,
-        allow_dynamic_lengths: dto.allow_dynamic_lengths ?? true,
+        width: Number(dtoData.width),
+        thickness: Number(dtoData.thickness),
+        species_id: dtoData.species_id || null,
+        sale_price: dtoData.sale_price ? Number(dtoData.sale_price) : null,
+        cost_price: dtoData.cost_price ? Number(dtoData.cost_price) : null,
+        allow_dynamic_lengths: dtoData.allow_dynamic_lengths ?? true,
       },
       include: { product_variation_lengths: true },
     });
@@ -641,7 +644,7 @@ export class ProductsService {
   }
 
   async setInitialStock(productId: string, entries: unknown[], user?: unknown) {
-    const companyId = user?.user_metadata?.company_id;
+    const companyId = (user as any)?.user_metadata?.company_id;
 
     if (!companyId) {
       throw new HttpException(
@@ -661,17 +664,18 @@ export class ProductsService {
     const results = [];
 
     for (const entry of entries) {
-      if (!entry.quantity || entry.quantity <= 0) {
+      const entryData = entry as any;
+      if (!entryData.quantity || entryData.quantity <= 0) {
         continue; // Skip entries with no quantity
       }
 
       const variation = await this.prisma.product_variations.findUnique({
-        where: { id: entry.variation_id },
+        where: { id: entryData.variation_id },
       });
 
       if (!variation) {
         throw new NotFoundException(
-          `Variation ${entry.variation_id} not found`,
+          `Variation ${entryData.variation_id} not found`,
         );
       }
 
@@ -681,11 +685,11 @@ export class ProductsService {
           hub_company_id: companyId,
           product_id: productId,
           movement_type: 'entrada',
-          quantity: Number(entry.quantity),
-          length: Number(entry.length),
+          quantity: Number(entryData.quantity),
+          length: Number(entryData.length),
           width: Number(variation.width),
           thickness: Number(variation.thickness),
-          unit_price: entry.unit_price ? Number(entry.unit_price) : null,
+          unit_price: entryData.unit_price ? Number(entryData.unit_price) : null,
           reason: 'Estoque inicial',
         },
       });

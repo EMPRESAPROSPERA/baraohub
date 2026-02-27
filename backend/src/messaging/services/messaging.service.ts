@@ -14,6 +14,7 @@ import {
   SendMessageDto,
   SendMessageResponseDto,
 } from '../dto/send-message.dto';
+import { castAs, UserData } from '../../common/types/data-shape';
 
 /**
  * Messaging Service
@@ -321,25 +322,26 @@ export class MessagingService {
     companyId: string,
   ): Promise<BulkSendResultDto> {
     try {
+      const leadData = lead as any;
       // Step 1: Find or create conversation
       let { data: conversation } = await this.supabaseAdmin
         .from('conversations')
         .select('id')
-        .eq('lead_id', lead.id)
-        .eq('hub_company_id', lead.hub_company_id)
+        .eq('lead_id', leadData.id)
+        .eq('hub_company_id', leadData.hub_company_id)
         .maybeSingle();
 
       if (!conversation) {
-        this.logger.debug(`Creating new conversation for lead: ${lead.id}`);
+        this.logger.debug(`Creating new conversation for lead: ${leadData.id}`);
 
         const { data: newConv, error: convError } = await this.supabaseAdmin
           .from('conversations')
           .insert({
-            lead_id: lead.id,
-            hub_company_id: lead.hub_company_id,
-            contact_phone: lead.phone,
+            lead_id: leadData.id,
+            hub_company_id: leadData.hub_company_id,
+            contact_phone: leadData.phone,
             status: 'open',
-            whatsapp_id: `${lead.id}_${Date.now()}`,
+            whatsapp_id: `${leadData.id}_${Date.now()}`,
           })
           .select('id')
           .single();
@@ -357,12 +359,12 @@ export class MessagingService {
       const { data: messageData, error: msgError } = await this.supabaseAdmin
         .from('conversation_messages')
         .insert({
-          conversation_id: conversation.id,
+          conversation_id: (conversation as any).id,
           content: message,
           message_type: 'text',
           is_from_me: true,
           sender_is_agent: true,
-          hub_company_id: lead.hub_company_id,
+          hub_company_id: leadData.hub_company_id,
           metadata: {
             campaign_id: campaignId,
             bulk_send: true,
@@ -378,30 +380,30 @@ export class MessagingService {
 
       // Step 3: Send via Evolution API (non-blocking)
       this.sendViaEvolutionAsync(
-        lead.phone,
+        leadData.phone,
         message,
         conversation.id,
-        lead.name,
+        leadData.name,
       ).catch((error) => {
         this.logger.warn(
-          `Failed to send via Evolution for lead ${lead.id}: ${error.message}`,
+          `Failed to send via Evolution for lead ${leadData.id}: ${error.message}`,
         );
       });
 
       return {
-        leadId: lead.id,
-        phone: lead.phone,
+        leadId: leadData.id,
+        phone: leadData.phone,
         status: 'sent',
         messageId: messageData.id,
       };
     } catch (error) {
       this.logger.error(
-        `Error processing lead ${lead.id}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Error processing lead ${leadData.id}: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
 
       return {
-        leadId: lead.id,
-        phone: lead.phone,
+        leadId: leadData.id,
+        phone: leadData.phone,
         status: 'failed',
         error: error instanceof Error ? error.message : 'Unknown error',
       };

@@ -99,7 +99,7 @@ export class N8nMessageWebhookService {
           is_from_me: dto.direction === 'outbound',
           sender_is_agent: dto.direction === 'outbound',
           hub_company_id: conversation.hub_company_id,
-          metadata: messageMetadata,
+          metadata: messageMetadata as any,
           whatsapp_message_id: `${dto.conversation_id}_${Date.now()}`,
         },
       });
