@@ -29,6 +29,7 @@ import { registerCatalogModule } from "../registerCatalogModule";
 import { FeatureBundle } from "@/core/registry/ModuleRegistry"; 
 import { CatalogList } from "../components/CatalogList";
 import { ProductList } from "../components/ProductList";
+import { ProductDetail } from "../components/ProductDetail";
 import { CatalogFilters, CatalogFiltersData } from "../components/CatalogFilters";
 import { ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
 import { DEFAULT_CATALOG_COLUMNS, FULL_CATALOG_COLUMNS } from "../constants/column-defaults";
@@ -64,6 +65,8 @@ const Catalogo = () => {
 
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isProductViewOpen, setIsProductViewOpen] = useState(false);
+  const [isProductDetailOpen, setIsProductDetailOpen] = useState(false);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<unknown>(null);
   const [viewingProduct, setViewingProduct] = useState<unknown>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
@@ -602,13 +605,15 @@ const Catalogo = () => {
                                 <ProductList
                                     companyId={effectiveCompanyId}
                                     onEdit={(productId) => {
-                                        console.log('Edit product:', productId);
+                                        setSelectedProductId(productId);
+                                        setIsProductDetailOpen(true);
                                     }}
                                     onView={(productId) => {
-                                        console.log('View product:', productId);
+                                        setSelectedProductId(productId);
+                                        setIsProductDetailOpen(true);
                                     }}
                                     onDelete={(productId) => {
-                                        console.log('Delete product:', productId);
+                                        handleDelete(productId, false);
                                     }}
                                 />
                             </div>
@@ -687,6 +692,16 @@ const Catalogo = () => {
             handleDelete(id, false);
           }}
           companyId={effectiveCompanyId}
+        />
+
+        <ProductDetail
+          productId={selectedProductId}
+          companyId={effectiveCompanyId}
+          isOpen={isProductDetailOpen}
+          onClose={() => {
+            setIsProductDetailOpen(false);
+            setSelectedProductId(null);
+          }}
         />
       </ModuleContainer>
       </ModularLayout>
