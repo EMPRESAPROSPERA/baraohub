@@ -11,7 +11,7 @@ import { Calendar, Check, DollarSign, Loader2, Trash2 } from 'lucide-react';
 import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';
 import { getStageColor } from '../../utils/stageUtils';
-import { mapColorToToken } from '../../utils/colorMappings';
+import { mapColorToToken } from '@/modules/comercial/crm/utils/colorMappings';
 
 interface ModernNegocioCardProps {
   negocio: Negocio;

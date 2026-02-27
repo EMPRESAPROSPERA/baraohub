@@ -12,7 +12,7 @@ import { CheckSquare, Plus, Square } from 'lucide-react';
 import { KanbanCardList } from './KanbanCardList';
 import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';
-import { mapColorToToken } from '../../utils/colorMappings';
+import { mapColorToToken } from '@/modules/comercial/crm/utils/colorMappings';
 
 interface FunnelStage {
   id: string;
