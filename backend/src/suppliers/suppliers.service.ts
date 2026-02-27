@@ -271,4 +271,62 @@ export class SuppliersService {
       AND hub_company_id = '${hubCompanyId}'
     `);
   }
+
+  /**
+   * GET /api/suppliers/{id}/materials — Listar materiais de um fornecedor
+   */
+  async findMaterials(supplierId: string, hubCompanyId: string) {
+    // Verificar se supplier existe
+    await this.findOne(supplierId, hubCompanyId);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const materials = (await this.prisma.$queryRaw`
+      SELECT
+        sm.catalog_item_id,
+        ci.name,
+        ci.uom_code as unit,
+        sm.created_at as linked_at
+      FROM mod_suppliers.supplier_materials sm
+      JOIN mod_stock.catalog_items ci ON sm.catalog_item_id = ci.id
+      WHERE sm.supplier_id = ${supplierId}
+      AND sm.hub_company_id = ${hubCompanyId}
+      ORDER BY ci.name ASC
+    `) as unknown as any[];
+
+    return {
+      data: materials || [],
+      meta: {
+        total: (materials || []).length,
+        supplier_id: supplierId,
+      },
+    };
+  }
+
+  /**
+   * GET /api/suppliers/search?material_name={name} — Buscar fornecedores por material
+   */
+  async searchByMaterial(materialName: string, hubCompanyId: string) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const results = (await this.prisma.$queryRaw`
+      SELECT DISTINCT
+        s.id as supplier_id,
+        s.name,
+        array_agg(ci.name) as materials,
+        count(ci.id) as total_materials
+      FROM mod_suppliers.suppliers s
+      LEFT JOIN mod_suppliers.supplier_materials sm ON s.id = sm.supplier_id
+      LEFT JOIN mod_stock.catalog_items ci ON sm.catalog_item_id = ci.id
+      WHERE s.hub_company_id = ${hubCompanyId}
+      AND LOWER(ci.name) LIKE LOWER(${'%' + materialName + '%'})
+      GROUP BY s.id, s.name
+      ORDER BY s.name ASC
+    `) as unknown as any[];
+
+    return {
+      data: results || [],
+      meta: {
+        total: (results || []).length,
+      },
+    };
+  }
 }

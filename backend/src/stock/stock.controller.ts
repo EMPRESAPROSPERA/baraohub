@@ -104,4 +104,45 @@ export class StockController {
   async deleteUnit(@Param('code') code: string, @UserPayload() user: any) {
     return this.stockService.deleteUnit(code, user);
   }
+
+  /**
+   * GET /api/stock/catalog-items/:id/suppliers — Listar fornecedores de um material
+   */
+  @Get('catalog-items/:id/suppliers')
+  async getSuppliers(
+    @Param('id') catalogItemId: string,
+    @UserPayload() user: any,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.getSuppliers(catalogItemId, targetCompanyId);
+  }
+
+  /**
+   * POST /api/stock/catalog-items/:id/suppliers — Linkar fornecedor a material
+   */
+  @Post('catalog-items/:id/suppliers')
+  async linkSupplier(
+    @Param('id') catalogItemId: string,
+    @Body('supplier_id') supplierId: string,
+    @UserPayload() user: any,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.stockService.linkSupplier(catalogItemId, supplierId, targetCompanyId);
+  }
+
+  /**
+   * DELETE /api/stock/catalog-items/:id/suppliers/:supplierId — Deslinkar fornecedor
+   */
+  @Delete('catalog-items/:id/suppliers/:supplierId')
+  async unlinkSupplier(
+    @Param('id') catalogItemId: string,
+    @Param('supplierId') supplierId: string,
+    @UserPayload() user: any,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    await this.stockService.unlinkSupplier(catalogItemId, supplierId, targetCompanyId);
+  }
 }

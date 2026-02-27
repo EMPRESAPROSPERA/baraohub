@@ -11,6 +11,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -163,5 +164,35 @@ export class SuppliersController {
     @UserPayload() user: UserContext,
   ) {
     await this.service.unlinkMaterial(supplierId, catalogItemId, user.company_id);
+  }
+
+  /**
+   * GET /api/suppliers/:id/materials — Listar materiais de um fornecedor
+   */
+  @Get(':id/materials')
+  @ApiOperation({ summary: 'Get materials linked to supplier' })
+  @ApiResponse({ status: 200, description: 'List of materials' })
+  @ApiResponse({ status: 404, description: 'Supplier not found' })
+  async findMaterials(
+    @Param('id') supplierId: string,
+    @UserPayload() user: UserContext,
+  ) {
+    return this.service.findMaterials(supplierId, user.company_id);
+  }
+
+  /**
+   * GET /api/suppliers/search?material_name={name} — Buscar fornecedores por material
+   */
+  @Get('search')
+  @ApiOperation({ summary: 'Search suppliers by material name' })
+  @ApiResponse({ status: 200, description: 'List of suppliers with matching materials' })
+  async searchByMaterial(
+    @Query('material_name') materialName: string,
+    @UserPayload() user: UserContext,
+  ) {
+    if (!materialName || materialName.trim().length === 0) {
+      return { data: [], meta: { total: 0 } };
+    }
+    return this.service.searchByMaterial(materialName, user.company_id);
   }
 }

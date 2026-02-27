@@ -488,4 +488,159 @@ export class StockService {
       where: { code },
     });
   }
+
+  /**
+   * GET /api/catalog/catalog-items/:id/suppliers — Listar fornecedores de um material
+   */
+  async getSuppliers(catalogItemId: string, hubCompanyId: string) {
+    // Verificar se material existe
+    const material = await this.prisma.catalog_items.findFirst({
+      where: {
+        id: catalogItemId,
+        hub_company_id: hubCompanyId,
+      },
+    });
+
+    if (!material) {
+      throw new NotFoundException('Catalog item not found or access denied');
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const suppliers = (await this.prisma.$queryRaw`
+      SELECT
+        s.id as supplier_id,
+        s.name,
+        (s.contact_info->>'email') as contact_email,
+        (s.contact_info->>'phone') as phone,
+        s.payment_terms,
+        s.status,
+        sm.created_at as linked_at
+      FROM mod_suppliers.suppliers s
+      JOIN mod_suppliers.supplier_materials sm ON s.id = sm.supplier_id
+      WHERE sm.catalog_item_id = ${catalogItemId}
+      AND s.hub_company_id = ${hubCompanyId}
+      ORDER BY s.name ASC
+    `) as unknown as any[];
+
+    return {
+      data: suppliers || [],
+      meta: { total: (suppliers || []).length },
+    };
+  }
+
+  /**
+   * POST /api/catalog/catalog-items/:id/suppliers — Linkar fornecedor a material
+   */
+  async linkSupplier(
+    catalogItemId: string,
+    supplierId: string,
+    hubCompanyId: string,
+  ) {
+    // Verificar se material existe
+    const material = await this.prisma.catalog_items.findFirst({
+      where: {
+        id: catalogItemId,
+        hub_company_id: hubCompanyId,
+      },
+    });
+
+    if (!material) {
+      throw new NotFoundException('Catalog item not found or access denied');
+    }
+
+    // Verificar se supplier existe e é da mesma company (delegado ao suppliers.service.findOne)
+    // Para agora, vamos apenas verificar com query simples
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const supplier = (await this.prisma.$queryRaw`
+      SELECT id FROM mod_suppliers.suppliers
+      WHERE id = ${supplierId}
+      AND hub_company_id = ${hubCompanyId}
+      LIMIT 1
+    `) as unknown as any[];
+
+    if (!supplier || supplier.length === 0) {
+      throw new NotFoundException('Supplier not found or access denied');
+    }
+
+    // Verificar se já está linkado
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const existing = (await this.prisma.$queryRaw`
+      SELECT id FROM mod_suppliers.supplier_materials
+      WHERE supplier_id = ${supplierId}
+      AND catalog_item_id = ${catalogItemId}
+      LIMIT 1
+    `) as unknown as any[];
+
+    if (existing && existing.length > 0) {
+      throw new ConflictException(
+        'Supplier already linked to this material',
+      );
+    }
+
+    // Inserir relação
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    await this.prisma.$executeRawUnsafe(`
+      INSERT INTO mod_suppliers.supplier_materials
+      (id, supplier_id, catalog_item_id, hub_company_id, created_at)
+      VALUES (
+        '${id}',
+        '${supplierId}',
+        '${catalogItemId}',
+        '${hubCompanyId}',
+        '${now}'
+      )
+    `);
+
+    return {
+      id,
+      catalog_item_id: catalogItemId,
+      supplier_id: supplierId,
+      linked_at: now,
+    };
+  }
+
+  /**
+   * DELETE /api/catalog/catalog-items/:id/suppliers/:supplierId — Deslinkar fornecedor
+   */
+  async unlinkSupplier(
+    catalogItemId: string,
+    supplierId: string,
+    hubCompanyId: string,
+  ) {
+    // Verificar se material existe
+    const material = await this.prisma.catalog_items.findFirst({
+      where: {
+        id: catalogItemId,
+        hub_company_id: hubCompanyId,
+      },
+    });
+
+    if (!material) {
+      throw new NotFoundException('Catalog item not found or access denied');
+    }
+
+    // Verificar se link existe
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const relation = (await this.prisma.$queryRaw`
+      SELECT id FROM mod_suppliers.supplier_materials
+      WHERE supplier_id = ${supplierId}
+      AND catalog_item_id = ${catalogItemId}
+      AND hub_company_id = ${hubCompanyId}
+      LIMIT 1
+    `) as unknown as any[];
+
+    if (!relation || relation.length === 0) {
+      throw new NotFoundException('Link not found');
+    }
+
+    // Deletar
+    await this.prisma.$executeRawUnsafe(`
+      DELETE FROM mod_suppliers.supplier_materials
+      WHERE supplier_id = '${supplierId}'
+      AND catalog_item_id = '${catalogItemId}'
+      AND hub_company_id = '${hubCompanyId}'
+    `);
+  }
 }
