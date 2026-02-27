@@ -27,13 +27,11 @@
     "strictFunctionTypes": false,
     "strictPropertyInitialization": false,
     "noImplicitThis": false,
-    "noImplicitAnyIndexingWithUnknown": false,
     "exactOptionalPropertyTypes": false,
     "forceConsistentCasingInFileNames": false,
     "noFallthroughCasesInSwitch": false,
     "noImplicitReturns": false,
     "noImplicitOverride": false,
-    "noPropertyAccessFromIndexSignature": false,
-    "suppressPropertyInitializationNotMetError": true
+    "noPropertyAccessFromIndexSignature": false
   }
 }
