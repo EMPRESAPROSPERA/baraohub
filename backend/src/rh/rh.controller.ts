@@ -2,22 +2,38 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   GatewayTimeoutException,
+  Get,
   HttpCode,
   HttpStatus,
   InternalServerErrorException,
+  Param,
+  Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { RhService } from './rh.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
 import { CreateEmployeeUserService } from '../auth/services/create-employee-user.service';
-import { CreateEmployeeUserDto, CreateEmployeeUserResponseDto } from '../auth/dto/create-employee-user.dto';
+import {
+  CreateEmployeeUserDto,
+  CreateEmployeeUserResponseDto,
+} from '../auth/dto/create-employee-user.dto';
 import { ResendEmployeeCredentialsService } from './services/resend-employee-credentials.service';
-import { ResendEmployeeCredentialsDto, ResendEmployeeCredentialsResponseDto } from './dto/resend-employee-credentials.dto';
+import {
+  ResendEmployeeCredentialsDto,
+  ResendEmployeeCredentialsResponseDto,
+} from './dto/resend-employee-credentials.dto';
 import { UserManagementService } from './services/user-management.service';
 import {
   ApproveUserDto,
@@ -31,6 +47,9 @@ import {
   RejectUserDto,
   RejectUserResponseDto,
 } from './dto/user-management.dto';
+import { CreateInterviewScheduleDto } from './dto/create-interview-schedule.dto';
+import { UpdateInterviewScheduleDto } from './dto/update-interview-schedule.dto';
+import { ListInterviewSchedulesQueryDto } from './dto/list-interview-schedules-query.dto';
 
 /**
  * Controller do módulo RH
@@ -377,9 +396,7 @@ export class RhController {
     description: 'Erro no servidor',
   })
   @ApiBearerAuth()
-  async rejectUser(
-    @Body() dto: RejectUserDto,
-  ): Promise<RejectUserResponseDto> {
+  async rejectUser(@Body() dto: RejectUserDto): Promise<RejectUserResponseDto> {
     try {
       return await this.userManagementService.rejectUser(dto);
     } catch (error) {
@@ -427,9 +444,7 @@ export class RhController {
     description: 'Erro no servidor',
   })
   @ApiBearerAuth()
-  async createUser(
-    @Body() dto: CreateUserDto,
-  ): Promise<CreateUserResponseDto> {
+  async createUser(@Body() dto: CreateUserDto): Promise<CreateUserResponseDto> {
     try {
       return await this.userManagementService.createUser(dto);
     } catch (error) {
@@ -522,9 +537,7 @@ export class RhController {
     description: 'Erro no servidor',
   })
   @ApiBearerAuth()
-  async deleteUser(
-    @Body() dto: DeleteUserDto,
-  ): Promise<DeleteUserResponseDto> {
+  async deleteUser(@Body() dto: DeleteUserDto): Promise<DeleteUserResponseDto> {
     try {
       return await this.userManagementService.deleteUser(dto);
     } catch (error) {
@@ -539,5 +552,73 @@ export class RhController {
         `Failed to delete user: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  /**
+   * POST /api/rh/interview-schedules — Criar novo agendamento
+   */
+  @Post('interview-schedules')
+  @HttpCode(201)
+  async createInterviewSchedule(
+    @Body() dto: CreateInterviewScheduleDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.rhService.createInterviewSchedule(dto, targetCompanyId);
+  }
+
+  /**
+   * GET /api/rh/interview-schedules — Listar agendamentos
+   */
+  @Get('interview-schedules')
+  async listInterviewSchedules(
+    @Query() query: ListInterviewSchedulesQueryDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.rhService.listInterviewSchedules(query, targetCompanyId);
+  }
+
+  /**
+   * GET /api/rh/interview-schedules/:id — Obter detalhe
+   */
+  @Get('interview-schedules/:id')
+  async getInterviewSchedule(
+    @Param('id') id: string,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.rhService.getInterviewSchedule(id, targetCompanyId);
+  }
+
+  /**
+   * PATCH /api/rh/interview-schedules/:id — Atualizar agendamento
+   */
+  @Patch('interview-schedules/:id')
+  async updateInterviewSchedule(
+    @Param('id') id: string,
+    @Body() dto: UpdateInterviewScheduleDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    return this.rhService.updateInterviewSchedule(id, dto, targetCompanyId);
+  }
+
+  /**
+   * DELETE /api/rh/interview-schedules/:id — Deletar agendamento
+   */
+  @Delete('interview-schedules/:id')
+  @HttpCode(204)
+  async deleteInterviewSchedule(
+    @Param('id') id: string,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+    await this.rhService.deleteInterviewSchedule(id, targetCompanyId);
   }
 }

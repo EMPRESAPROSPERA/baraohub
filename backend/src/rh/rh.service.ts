@@ -1,13 +1,19 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { UserCreationService } from './services/user-creation.service';
 import { ProfileType } from './enums/profile-type.enum';
+import { CreateInterviewScheduleDto } from './dto/create-interview-schedule.dto';
+import { UpdateInterviewScheduleDto } from './dto/update-interview-schedule.dto';
+import { ListInterviewSchedulesQueryDto } from './dto/list-interview-schedules-query.dto';
+import { InterviewStatus } from './enums/interview-status.enum';
 
 /**
  * Serviço principal do módulo RH
@@ -192,5 +198,245 @@ export class RhService {
       last_name: dto.last_name,
       message: 'Candidate created successfully',
     };
+  }
+
+  /**
+   * Cria novo agendamento de entrevista
+   */
+  async createInterviewSchedule(
+    dto: CreateInterviewScheduleDto,
+    companyId: string,
+  ): Promise<any> {
+    this.logger.log(
+      `Creating interview schedule for candidate: ${dto.candidate_id}, company: ${companyId}`,
+    );
+
+    // Validar candidato existe
+    const candidate = await (this.prisma as any).candidates.findFirst({
+      where: {
+        id: dto.candidate_id,
+        hub_company_id: companyId,
+      },
+    });
+
+    if (!candidate) {
+      throw new NotFoundException('Candidate not found');
+    }
+
+    // Validar entrevistador existe
+    const interviewer = await (this.prisma as any).employees.findFirst({
+      where: {
+        id: dto.interviewer_id,
+        hub_company_id: companyId,
+      },
+    });
+
+    if (!interviewer) {
+      throw new NotFoundException('Interviewer not found');
+    }
+
+    // Verificar conflito de horário (mesmo entrevistador no mesmo horário)
+    const conflict = await (this.prisma as any).interview_schedules.findFirst({
+      where: {
+        interviewer_id: dto.interviewer_id,
+        scheduled_date: dto.scheduled_date,
+        status: { in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS] },
+      },
+    });
+
+    if (conflict) {
+      throw new ConflictException(
+        'Interviewer has a conflict at this time',
+      );
+    }
+
+    return await (this.prisma as any).interview_schedules.create({
+      data: {
+        ...dto,
+        status: InterviewStatus.SCHEDULED,
+        hub_company_id: companyId,
+      },
+    });
+  }
+
+  /**
+   * Lista agendamentos de entrevista com filtros
+   */
+  async listInterviewSchedules(
+    query: ListInterviewSchedulesQueryDto,
+    companyId: string,
+  ): Promise<any> {
+    const { page = 1, limit = 20, candidate_id, interviewer_id, status } =
+      query;
+    const skip = (page - 1) * limit;
+
+    this.logger.log(
+      `Listing interview schedules for company: ${companyId}, page: ${page}`,
+    );
+
+    const where: any = {
+      hub_company_id: companyId,
+    };
+
+    if (candidate_id) {
+      where.candidate_id = candidate_id;
+    }
+
+    if (interviewer_id) {
+      where.interviewer_id = interviewer_id;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    const [items, total] = await Promise.all([
+      (this.prisma as any).interview_schedules.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { scheduled_date: 'asc' },
+      }),
+      (this.prisma as any).interview_schedules.count({ where }),
+    ]);
+
+    return {
+      data: items,
+      meta: {
+        total,
+        page,
+        limit,
+        pages: Math.ceil(total / limit),
+        hasNextPage: page < Math.ceil(total / limit),
+        hasPreviousPage: page > 1,
+      },
+    };
+  }
+
+  /**
+   * Obtém detalhe de um agendamento
+   */
+  async getInterviewSchedule(id: string, companyId: string): Promise<any> {
+    this.logger.log(
+      `Fetching interview schedule ${id} for company: ${companyId}`,
+    );
+
+    const schedule = await (this.prisma as any).interview_schedules.findFirst({
+      where: {
+        id,
+        hub_company_id: companyId,
+      },
+    });
+
+    if (!schedule) {
+      throw new NotFoundException('Interview schedule not found');
+    }
+
+    return schedule;
+  }
+
+  /**
+   * Atualiza um agendamento de entrevista
+   */
+  async updateInterviewSchedule(
+    id: string,
+    dto: UpdateInterviewScheduleDto,
+    companyId: string,
+  ): Promise<any> {
+    this.logger.log(
+      `Updating interview schedule ${id} for company: ${companyId}`,
+    );
+
+    // Verificar se existe
+    await this.getInterviewSchedule(id, companyId);
+
+    // Validar novo candidato se informado
+    if (dto.candidate_id) {
+      const candidate = await (this.prisma as any).candidates.findFirst({
+        where: {
+          id: dto.candidate_id,
+          hub_company_id: companyId,
+        },
+      });
+
+      if (!candidate) {
+        throw new NotFoundException('Candidate not found');
+      }
+    }
+
+    // Validar novo entrevistador se informado
+    if (dto.interviewer_id) {
+      const interviewer = await (this.prisma as any).employees.findFirst({
+        where: {
+          id: dto.interviewer_id,
+          hub_company_id: companyId,
+        },
+      });
+
+      if (!interviewer) {
+        throw new NotFoundException('Interviewer not found');
+      }
+    }
+
+    // Verificar conflito se mudando data/horário
+    if (dto.scheduled_date || dto.interviewer_id) {
+      const current = await (this.prisma as any).interview_schedules.findUnique({
+        where: { id },
+      });
+
+      if (current) {
+        const interviewerId = dto.interviewer_id || current.interviewer_id;
+        const scheduledDate = dto.scheduled_date || current.scheduled_date;
+
+        const conflict = await (this.prisma as any).interview_schedules.findFirst({
+          where: {
+            interviewer_id: interviewerId,
+            scheduled_date: scheduledDate,
+            id: { not: id },
+            status: { in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS] },
+          },
+        });
+
+        if (conflict) {
+          throw new ConflictException(
+            'Interviewer has a conflict at this time',
+          );
+        }
+      }
+    }
+
+    return await (this.prisma as any).interview_schedules.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  /**
+   * Deleta um agendamento de entrevista
+   */
+  async deleteInterviewSchedule(
+    id: string,
+    companyId: string,
+  ): Promise<void> {
+    this.logger.log(
+      `Deleting interview schedule ${id} for company: ${companyId}`,
+    );
+
+    // Verificar se existe
+    const schedule = await this.getInterviewSchedule(id, companyId);
+
+    // Validar status: só pode deletar se SCHEDULED ou CANCELLED
+    if (
+      schedule.status !== InterviewStatus.SCHEDULED &&
+      schedule.status !== InterviewStatus.CANCELLED
+    ) {
+      throw new ConflictException(
+        `Cannot delete interview with status: ${schedule.status}`,
+      );
+    }
+
+    await (this.prisma as any).interview_schedules.delete({
+      where: { id },
+    });
   }
 }
