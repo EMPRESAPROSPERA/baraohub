@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, IsUUID, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  IsUUID,
+  MinLength,
+} from 'class-validator';
 
 /**
  * Create Employee User Request DTO
@@ -60,7 +66,8 @@ export class CreateEmployeeUserDto {
   @IsNotEmpty({ message: 'Função é obrigatória' })
   @MinLength(2, { message: 'Função deve ter pelo menos 2 caracteres' })
   @ApiProperty({
-    description: 'Employee role/position (e.g., "vendedor", "gerente", "supervisor")',
+    description:
+      'Employee role/position (e.g., "vendedor", "gerente", "supervisor")',
     example: 'vendedor',
   })
   role: string;
@@ -114,7 +121,8 @@ export class CreateEmployeeUserResponseDto {
    */
   @ApiProperty({
     description: 'Success message (in Portuguese)',
-    example: 'Usuário criado com sucesso. Email de boas-vindas será enviado em breve.',
+    example:
+      'Usuário criado com sucesso. Email de boas-vindas será enviado em breve.',
   })
   message: string;
 
@@ -126,7 +134,8 @@ export class CreateEmployeeUserResponseDto {
    * The employee MUST change this password on first login.
    */
   @ApiProperty({
-    description: 'Temporary password for first login (must be changed on first access)',
+    description:
+      'Temporary password for first login (must be changed on first access)',
     example: 'TempA1b2C3d4!',
     required: false,
   })

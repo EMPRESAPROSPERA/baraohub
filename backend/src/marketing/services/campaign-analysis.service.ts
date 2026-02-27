@@ -212,7 +212,7 @@ Please provide:
 Format your analysis as clear, actionable bullet points.`;
 
     try {
-      const message = (await Promise.race([
+      const message = await Promise.race([
         this.client.messages.create({
           model: 'claude-3-5-sonnet-20241022',
           max_tokens: 1500,
@@ -229,7 +229,7 @@ Format your analysis as clear, actionable bullet points.`;
             this.timeout,
           ),
         ),
-      ])) as unknown;
+      ]);
 
       const textContent = message.content.find(
         (block: unknown) => block.type === 'text',

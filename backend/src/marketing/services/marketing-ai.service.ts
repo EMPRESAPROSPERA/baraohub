@@ -1,5 +1,6 @@
 import {
-  BadRequestException, ForbiddenException,
+  BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Inject,
@@ -9,7 +10,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { AdaptHookDto, AdaptHookResponseDto, CompanyContextDto } from '../dto/adapt-hook.dto';
+import {
+  AdaptHookDto,
+  AdaptHookResponseDto,
+  CompanyContextDto,
+} from '../dto/adapt-hook.dto';
 
 /**
  * Marketing AI Service
@@ -23,7 +28,8 @@ import { AdaptHookDto, AdaptHookResponseDto, CompanyContextDto } from '../dto/ad
 export class MarketingAiService {
   private readonly logger = new Logger(MarketingAiService.name);
   private readonly lovableApiKey: string;
-  private readonly lovableApiUrl = 'https://ai.gateway.lovable.dev/v1/chat/completions';
+  private readonly lovableApiUrl =
+    'https://ai.gateway.lovable.dev/v1/chat/completions';
 
   constructor(
     private readonly configService: ConfigService,
@@ -32,7 +38,9 @@ export class MarketingAiService {
     this.lovableApiKey = this.configService.get<string>('LOVABLE_API_KEY', '');
 
     if (!this.lovableApiKey) {
-      this.logger.warn('⚠️ LOVABLE_API_KEY not configured - AI features disabled');
+      this.logger.warn(
+        '⚠️ LOVABLE_API_KEY not configured - AI features disabled',
+      );
     }
   }
 
@@ -68,7 +76,7 @@ export class MarketingAiService {
 
       if (!this.lovableApiKey) {
         throw new InternalServerErrorException(
-          'Serviço temporariamente indisponível. Entre em contato com o suporte.'
+          'Serviço temporariamente indisponível. Entre em contato com o suporte.',
         );
       }
 
@@ -77,7 +85,7 @@ export class MarketingAiService {
 
       if (!companyId) {
         throw new ForbiddenException(
-          'Não foi possível identificar sua empresa. Verifique suas permissões.'
+          'Não foi possível identificar sua empresa. Verifique suas permissões.',
         );
       }
 
@@ -129,13 +137,16 @@ export class MarketingAiService {
    * @param authToken Auth token
    * @returns Company ID or null
    */
-  private async resolveCompanyId(userId: string, authToken?: string): Promise<string | null> {
+  private async resolveCompanyId(
+    userId: string,
+    authToken?: string,
+  ): Promise<string | null> {
     try {
       // Step 1: Try RPC function (ideal)
       this.logger.debug('Attempting to resolve company via RPC...');
 
       const { data: rpcId, error: rpcError } = await this.supabaseAdmin.rpc(
-        'get_current_user_company_id'
+        'get_current_user_company_id',
       );
 
       if (!rpcError && rpcId) {
@@ -152,7 +163,9 @@ export class MarketingAiService {
         .eq('user_id', userId)
         .maybeSingle();
 
-      if (['superadmin', 'admin', 'admin_grupo'].includes(profile?.role || '')) {
+      if (
+        ['superadmin', 'admin', 'admin_grupo'].includes(profile?.role || '')
+      ) {
         this.logger.debug('User is admin, fetching first active company...');
 
         const { data: anyCompany } = await this.supabaseAdmin
@@ -179,7 +192,9 @@ export class MarketingAiService {
         .maybeSingle();
 
       if (linkCompany) {
-        this.logger.debug(`Company ID resolved via legacy link: ${linkCompany.company_id}`);
+        this.logger.debug(
+          `Company ID resolved via legacy link: ${linkCompany.company_id}`,
+        );
         return linkCompany.company_id;
       }
 
@@ -187,7 +202,7 @@ export class MarketingAiService {
       return null;
     } catch (error) {
       this.logger.error(
-        `Error resolving company ID: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Error resolving company ID: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       return null;
     }
@@ -199,7 +214,9 @@ export class MarketingAiService {
    * @param companyId Company ID
    * @returns Company context or null
    */
-  private async fetchCompanyContext(companyId: string): Promise<CompanyContextDto | null> {
+  private async fetchCompanyContext(
+    companyId: string,
+  ): Promise<CompanyContextDto | null> {
     try {
       const { data: companyData, error } = await this.supabaseAdmin
         .from('core_hub_companies')
@@ -208,19 +225,22 @@ export class MarketingAiService {
         .maybeSingle();
 
       if (error || !companyData) {
-        this.logger.warn(`Could not fetch company context: ${error?.message || 'Not found'}`);
+        this.logger.warn(
+          `Could not fetch company context: ${error?.message || 'Not found'}`,
+        );
         return null;
       }
 
       return {
         legalName: companyData.legal_name || 'Empresa',
-        tradeName: companyData.trade_name || companyData.legal_name || 'Empresa',
+        tradeName:
+          companyData.trade_name || companyData.legal_name || 'Empresa',
         segment: companyData.metadata?.segment || 'não especificado',
         description: companyData.metadata?.description || 'não especificada',
       };
     } catch (error) {
       this.logger.error(
-        `Error fetching company context: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Error fetching company context: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       return null;
     }
@@ -235,7 +255,7 @@ export class MarketingAiService {
    */
   private async callLovableAi(
     hook: string,
-    context: CompanyContextDto | null
+    context: CompanyContextDto | null,
   ): Promise<string> {
     try {
       this.logger.debug('Calling Lovable AI API...');
@@ -284,7 +304,7 @@ INSTRUÇÕES:
       if (response.status === 429) {
         throw new HttpException(
           'Muitas solicitações. Por favor, aguarde alguns instantes e tente novamente.',
-          HttpStatus.TOO_MANY_REQUESTS
+          HttpStatus.TOO_MANY_REQUESTS,
         );
       }
 
@@ -292,15 +312,17 @@ INSTRUÇÕES:
       if (response.status === 402) {
         throw new HttpException(
           'Créditos de IA esgotados. Entre em contato com o suporte.',
-          HttpStatus.PAYMENT_REQUIRED
+          HttpStatus.PAYMENT_REQUIRED,
         );
       }
 
       if (!response.ok) {
         const errorData = await response.text();
-        this.logger.error(`Lovable API error: ${response.status} - ${errorData}`);
+        this.logger.error(
+          `Lovable API error: ${response.status} - ${errorData}`,
+        );
         throw new InternalServerErrorException(
-          'Erro ao processar adaptação. Tente novamente em alguns minutos.'
+          'Erro ao processar adaptação. Tente novamente em alguns minutos.',
         );
       }
 
@@ -309,7 +331,7 @@ INSTRUÇÕES:
 
       if (!adaptedHook) {
         throw new InternalServerErrorException(
-          'API returned empty response. Try again later.'
+          'API returned empty response. Try again later.',
         );
       }
 
@@ -317,7 +339,7 @@ INSTRUÇÕES:
       return adaptedHook;
     } catch (error) {
       this.logger.error(
-        `Lovable AI error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Lovable AI error: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
 
       // Re-throw known exceptions
@@ -329,7 +351,7 @@ INSTRUÇÕES:
       }
 
       throw new InternalServerErrorException(
-        `Erro ao adaptar hook: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Erro ao adaptar hook: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }

@@ -126,8 +126,7 @@ export class SendMessageResponseDto {
 
   @ApiProperty({
     description: 'Assistant response message',
-    example:
-      'Analisando os dados do mês atual e histórico bancário...',
+    example: 'Analisando os dados do mês atual e histórico bancário...',
   })
   message: string;
 }

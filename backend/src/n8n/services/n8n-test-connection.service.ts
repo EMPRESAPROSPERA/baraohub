@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 
 /**
@@ -45,12 +50,12 @@ export class N8nTestConnectionService {
    * @throws UnauthorizedException - Invalid credentials
    * @throws InternalServerErrorException - Connection failed
    */
-  async testConnection(payload: N8NTestConnectionDto): Promise<N8NConnectionResult> {
+  async testConnection(
+    payload: N8NTestConnectionDto,
+  ): Promise<N8NConnectionResult> {
     // Validate input
     if (!payload.url || !payload.apiKey) {
-      throw new BadRequestException(
-        'URL e API Key são obrigatórios'
-      );
+      throw new BadRequestException('URL e API Key são obrigatórios');
     }
 
     const baseUrl = String(payload.url).replace(/\/$/, '');
@@ -59,12 +64,19 @@ export class N8nTestConnectionService {
     try {
       // Detect authentication type based on API key format
       // JWT tokens have 3 parts separated by dots: header.payload.signature
-      const looksLikeJwt = apiKey.includes('.') && apiKey.split('.').length === 3;
+      const looksLikeJwt =
+        apiKey.includes('.') && apiKey.split('.').length === 3;
       const primaryMode: N8NAuthMode = looksLikeJwt ? 'public' : 'rest';
-      const secondaryMode: N8NAuthMode = primaryMode === 'public' ? 'rest' : 'public';
+      const secondaryMode: N8NAuthMode =
+        primaryMode === 'public' ? 'rest' : 'public';
 
       // Try primary authentication mode
-      const result = await this.attemptConnection(baseUrl, apiKey, primaryMode, workflowId);
+      const result = await this.attemptConnection(
+        baseUrl,
+        apiKey,
+        primaryMode,
+        workflowId,
+      );
 
       // Check if we should fallback to secondary mode
       if (!result.success && this.shouldFallback(result)) {
@@ -75,7 +87,7 @@ export class N8nTestConnectionService {
           baseUrl,
           apiKey,
           secondaryMode,
-          workflowId
+          workflowId,
         );
 
         if (fallbackResult.success) {
@@ -91,7 +103,11 @@ export class N8nTestConnectionService {
         // Both attempts failed
         return {
           success: false,
-          error: this.getErrorMessage(fallbackResult.statusCode, secondaryMode, workflowId),
+          error: this.getErrorMessage(
+            fallbackResult.statusCode,
+            secondaryMode,
+            workflowId,
+          ),
           status: fallbackResult.statusCode,
           authTypeTried: [
             this.getAuthTypeLabel(primaryMode),
@@ -126,7 +142,7 @@ export class N8nTestConnectionService {
       if (error instanceof AxiosError) {
         if (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED') {
           throw new InternalServerErrorException(
-            'Não foi possível conectar com a URL fornecida. Verifique se a URL está correta e acessível.'
+            'Não foi possível conectar com a URL fornecida. Verifique se a URL está correta e acessível.',
           );
         }
         if (error.response?.status === 401) {
@@ -135,7 +151,9 @@ export class N8nTestConnectionService {
       }
 
       throw new InternalServerErrorException(
-        error instanceof Error ? error.message : 'Erro desconhecido ao testar conexão N8N'
+        error instanceof Error
+          ? error.message
+          : 'Erro desconhecido ao testar conexão N8N',
       );
     }
   }
@@ -147,7 +165,7 @@ export class N8nTestConnectionService {
     baseUrl: string,
     apiKey: string,
     mode: N8NAuthMode,
-    workflowId?: string
+    workflowId?: string,
   ): Promise<{
     success: boolean;
     statusCode: number;
@@ -191,7 +209,11 @@ export class N8nTestConnectionService {
   /**
    * Build N8N test endpoint URL
    */
-  private buildTestUrl(baseUrl: string, mode: N8NAuthMode, workflowId?: string): string {
+  private buildTestUrl(
+    baseUrl: string,
+    mode: N8NAuthMode,
+    workflowId?: string,
+  ): string {
     if (mode === 'public') {
       return workflowId
         ? `${baseUrl}/api/v1/workflows/${workflowId}`
@@ -206,7 +228,10 @@ export class N8nTestConnectionService {
   /**
    * Build request headers for N8N API
    */
-  private buildHeaders(apiKey: string, mode: N8NAuthMode): Record<string, string> {
+  private buildHeaders(
+    apiKey: string,
+    mode: N8NAuthMode,
+  ): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
@@ -223,7 +248,10 @@ export class N8nTestConnectionService {
   /**
    * Determine if fallback should be attempted
    */
-  private shouldFallback(result: { statusCode: number; details?: string }): boolean {
+  private shouldFallback(result: {
+    statusCode: number;
+    details?: string;
+  }): boolean {
     if (result.statusCode === 401) return true;
 
     const details = result.details?.toLowerCase() || '';
@@ -279,7 +307,7 @@ export class N8nTestConnectionService {
   private getErrorMessage(
     statusCode: number,
     mode: N8NAuthMode,
-    workflowId?: string
+    workflowId?: string,
   ): string {
     if (statusCode === 401) {
       if (mode === 'public') {

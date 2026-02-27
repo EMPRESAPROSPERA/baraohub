@@ -1,5 +1,6 @@
 import {
-  BadRequestException, Inject,
+  BadRequestException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -41,7 +42,9 @@ export class FinancialAssistantService {
     );
 
     if (!this.openaiApiKey) {
-      this.logger.warn('⚠️ OPENAI_API_KEY not configured - AI features disabled');
+      this.logger.warn(
+        '⚠️ OPENAI_API_KEY not configured - AI features disabled',
+      );
     }
 
     if (!this.assistantId) {
@@ -77,13 +80,9 @@ export class FinancialAssistantService {
    * @param dto Create thread request
    * @returns Thread ID and metadata
    */
-  async createThread(
-    dto: CreateThreadDto,
-  ): Promise<CreateThreadResponseDto> {
+  async createThread(dto: CreateThreadDto): Promise<CreateThreadResponseDto> {
     if (!this.openaiApiKey) {
-      throw new InternalServerErrorException(
-        'OpenAI API key not configured',
-      );
+      throw new InternalServerErrorException('OpenAI API key not configured');
     }
 
     try {
@@ -134,9 +133,7 @@ export class FinancialAssistantService {
    */
   async sendMessage(dto: SendMessageDto): Promise<SendMessageResponseDto> {
     if (!this.openaiApiKey) {
-      throw new InternalServerErrorException(
-        'OpenAI API key not configured',
-      );
+      throw new InternalServerErrorException('OpenAI API key not configured');
     }
 
     try {
@@ -157,9 +154,7 @@ export class FinancialAssistantService {
       await this.addMessageToThread(dto.threadId, contextualMessage);
 
       // Step 4: Execute assistant and wait for completion
-      const response = await this.executeAssistantAndWait(
-        dto.threadId,
-      );
+      const response = await this.executeAssistantAndWait(dto.threadId);
 
       // Step 5: Get and return the response
       const messageResponse = await this.getThreadMessages(dto.threadId);
@@ -170,7 +165,9 @@ export class FinancialAssistantService {
         );
       }
 
-      this.logger.log(`Message processed successfully for thread: ${dto.threadId}`);
+      this.logger.log(
+        `Message processed successfully for thread: ${dto.threadId}`,
+      );
 
       return {
         success: true,
@@ -185,9 +182,7 @@ export class FinancialAssistantService {
         throw error;
       }
 
-      throw new InternalServerErrorException(
-        'Failed to process message',
-      );
+      throw new InternalServerErrorException('Failed to process message');
     }
   }
 
@@ -246,7 +241,9 @@ export class FinancialAssistantService {
       });
 
       const revenues = thisMonthEntries.filter((e: unknown) => e.type === 'in');
-      const expenses = thisMonthEntries.filter((e: unknown) => e.type === 'out');
+      const expenses = thisMonthEntries.filter(
+        (e: unknown) => e.type === 'out',
+      );
 
       const totalRevenue = revenues.reduce(
         (sum: number, e: unknown) => sum + parseFloat(String(e.amount || '0')),

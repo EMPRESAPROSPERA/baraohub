@@ -112,7 +112,10 @@ export class N8nController {
     description: 'Webhook request proxied successfully',
     type: ProxyN8NWebhookResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'Invalid request (missing webhookUrl)' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid request (missing webhookUrl)',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 500, description: 'Proxy failed' })
   async proxyWebhook(

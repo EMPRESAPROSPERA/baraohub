@@ -224,7 +224,7 @@ describe('N8N Module (e2e)', () => {
       expect(response.body).toEqual(
         expect.objectContaining({
           data: { result: 'ok' },
-        })
+        }),
       );
     });
 

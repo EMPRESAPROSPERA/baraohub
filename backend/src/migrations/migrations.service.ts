@@ -17,7 +17,9 @@ export class MigrationsService {
    * Execute Story 7.2: Add hub_company_id to product_variations for multi-tenancy
    */
   async executeStory72() {
-    this.logger.log('🚀 Iniciando Story 7.2 - Add hub_company_id to product_variations');
+    this.logger.log(
+      '🚀 Iniciando Story 7.2 - Add hub_company_id to product_variations',
+    );
 
     const steps: MigrationStep[] = [
       {

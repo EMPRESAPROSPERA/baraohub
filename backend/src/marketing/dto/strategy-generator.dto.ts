@@ -96,7 +96,11 @@ export class StrategyContent {
 
   @ApiProperty({
     description: 'Next steps to implement',
-    example: ['Create ad creatives', 'Set up pixel tracking', 'Launch A/B tests'],
+    example: [
+      'Create ad creatives',
+      'Set up pixel tracking',
+      'Launch A/B tests',
+    ],
     type: [String],
   })
   nextSteps?: string[];
@@ -145,7 +149,8 @@ export class GenerateMarketingStrategyResponseDto {
   targetAudience: string;
 
   @ApiProperty({
-    description: 'Generated strategy content with channels, insights, budget allocation, etc',
+    description:
+      'Generated strategy content with channels, insights, budget allocation, etc',
     type: StrategyContent,
   })
   strategyContent: StrategyContent;

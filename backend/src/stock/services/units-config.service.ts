@@ -68,7 +68,9 @@ export class UnitsConfigService {
    */
   async create(dto: CreateUnitsConfigDto, hubCompanyId: string) {
     // Validar que material_type é único para esta company
-    const existing = await this.prisma.$queryRaw<Array<Record<string, unknown>>>`
+    const existing = await this.prisma.$queryRaw<
+      Array<Record<string, unknown>>
+    >`
       SELECT id FROM mod_stock.units_configuration
       WHERE material_type = ${dto.material_type}
       AND hub_company_id = ${hubCompanyId}
@@ -126,7 +128,8 @@ export class UnitsConfigService {
 
     // Validar default_unit se alterado
     if (dto.default_unit || dto.allowed_units) {
-      const allowedUnits = dto.allowed_units || (existing.allowed_units as string[]);
+      const allowedUnits =
+        dto.allowed_units || (existing.allowed_units as string[]);
       const defaultUnit = dto.default_unit || (existing.default_unit as string);
 
       if (!allowedUnits.includes(defaultUnit)) {
@@ -193,7 +196,9 @@ export class UnitsConfigService {
     await this.findOne(id, hubCompanyId);
 
     // Verificar se tem items vinculados
-    const itemsUsingConfig = await this.prisma.$queryRaw<Array<{ count: number }>>`
+    const itemsUsingConfig = await this.prisma.$queryRaw<
+      Array<{ count: number }>
+    >`
       SELECT COUNT(*) as count
       FROM mod_stock.stock_movements
       WHERE units_config_id = ${id}

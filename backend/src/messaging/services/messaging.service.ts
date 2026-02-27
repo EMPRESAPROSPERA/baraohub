@@ -35,14 +35,24 @@ export class MessagingService {
     private readonly configService: ConfigService,
     @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
-    this.evolutionApiUrl = this.configService.get<string>('EVOLUTION_API_URL', '');
-    this.evolutionApiKey = this.configService.get<string>('EVOLUTION_API_KEY', '');
+    this.evolutionApiUrl = this.configService.get<string>(
+      'EVOLUTION_API_URL',
+      '',
+    );
+    this.evolutionApiKey = this.configService.get<string>(
+      'EVOLUTION_API_KEY',
+      '',
+    );
     this.evolutionInstance = this.configService.get<string>(
       'EVOLUTION_INSTANCE_NAME',
-      ''
+      '',
     );
 
-    if (!this.evolutionApiUrl || !this.evolutionApiKey || !this.evolutionInstance) {
+    if (
+      !this.evolutionApiUrl ||
+      !this.evolutionApiKey ||
+      !this.evolutionInstance
+    ) {
       this.logger.warn('⚠️ Evolution API configuration incomplete');
     }
   }
@@ -59,9 +69,13 @@ export class MessagingService {
     try {
       this.logger.log(`Sending message to conversation: ${conversationId}`);
 
-      if (!this.evolutionApiUrl || !this.evolutionApiKey || !this.evolutionInstance) {
+      if (
+        !this.evolutionApiUrl ||
+        !this.evolutionApiKey ||
+        !this.evolutionInstance
+      ) {
         throw new InternalServerErrorException(
-          'Evolution API configuration missing'
+          'Evolution API configuration missing',
         );
       }
 
@@ -91,18 +105,20 @@ export class MessagingService {
             apikey: this.evolutionApiKey,
           },
           body: JSON.stringify(evolutionPayload),
-        }
+        },
       );
 
       const evolutionResult = await evolutionResponse.json();
 
       if (!evolutionResponse.ok) {
         throw new InternalServerErrorException(
-          `Evolution API error: ${evolutionResult.message || evolutionResponse.status}`
+          `Evolution API error: ${evolutionResult.message || evolutionResponse.status}`,
         );
       }
 
-      this.logger.log(`Message sent via Evolution API: ${evolutionResult.key?.id}`);
+      this.logger.log(
+        `Message sent via Evolution API: ${evolutionResult.key?.id}`,
+      );
 
       // Update message in database with Evolution message ID
       if (evolutionResult.key?.id) {
@@ -121,7 +137,7 @@ export class MessagingService {
             .limit(1);
         } catch (error) {
           this.logger.warn(
-            `Failed to update message metadata: ${error instanceof Error ? error.message : 'Unknown error'}`
+            `Failed to update message metadata: ${error instanceof Error ? error.message : 'Unknown error'}`,
           );
         }
       }
@@ -137,7 +153,7 @@ export class MessagingService {
           .eq('id', conversationId);
       } catch (error) {
         this.logger.warn(
-          `Failed to update conversation: ${error instanceof Error ? error.message : 'Unknown error'}`
+          `Failed to update conversation: ${error instanceof Error ? error.message : 'Unknown error'}`,
         );
       }
 
@@ -154,7 +170,7 @@ export class MessagingService {
       }
 
       throw new InternalServerErrorException(
-        `Failed to send message: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to send message: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
@@ -169,7 +185,7 @@ export class MessagingService {
    * @returns Bulk send response with detailed results
    */
   async bulkSendMessages(
-    dto: BulkSendMessagesDto
+    dto: BulkSendMessagesDto,
   ): Promise<BulkSendMessagesResponseDto> {
     const { campaignName, message, targetLeads, companyId, scheduledAt } = dto;
 
@@ -181,7 +197,9 @@ export class MessagingService {
       }
 
       // Step 1: Fetch lead data
-      this.logger.debug(`Fetching ${targetLeads.length} leads from database...`);
+      this.logger.debug(
+        `Fetching ${targetLeads.length} leads from database...`,
+      );
 
       const { data: leads, error: leadsError } = await this.supabaseAdmin
         .from('commercial_leads')
@@ -191,7 +209,7 @@ export class MessagingService {
 
       if (leadsError) {
         throw new InternalServerErrorException(
-          `Failed to fetch leads: ${leadsError.message}`
+          `Failed to fetch leads: ${leadsError.message}`,
         );
       }
 
@@ -237,12 +255,12 @@ export class MessagingService {
         const batch = leads.slice(i, i + this.batchSize);
         this.logger.debug(
           `Processing batch ${Math.floor(i / this.batchSize) + 1} of ${Math.ceil(
-            leads.length / this.batchSize
-          )}`
+            leads.length / this.batchSize,
+          )}`,
         );
 
         const batchPromises = batch.map((lead) =>
-          this.processSingleLead(lead, message, campaignId, companyId)
+          this.processSingleLead(lead, message, campaignId, companyId),
         );
 
         const batchResults = await Promise.all(batchPromises);
@@ -259,7 +277,7 @@ export class MessagingService {
       const failedCount = results.filter((r) => r.status === 'failed').length;
 
       this.logger.log(
-        `Bulk send completed: ${sentCount} sent, ${failedCount} failed out of ${leads.length}`
+        `Bulk send completed: ${sentCount} sent, ${failedCount} failed out of ${leads.length}`,
       );
 
       return {
@@ -282,7 +300,7 @@ export class MessagingService {
       }
 
       throw new InternalServerErrorException(
-        `Failed to send bulk messages: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to send bulk messages: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
@@ -300,7 +318,7 @@ export class MessagingService {
     lead: unknown,
     message: string,
     campaignId: string,
-    companyId: string
+    companyId: string,
   ): Promise<BulkSendResultDto> {
     try {
       // Step 1: Find or create conversation
@@ -327,7 +345,9 @@ export class MessagingService {
           .single();
 
         if (convError) {
-          throw new Error(`Failed to create conversation: ${convError.message}`);
+          throw new Error(
+            `Failed to create conversation: ${convError.message}`,
+          );
         }
 
         conversation = newConv;
@@ -361,10 +381,10 @@ export class MessagingService {
         lead.phone,
         message,
         conversation.id,
-        lead.name
+        lead.name,
       ).catch((error) => {
         this.logger.warn(
-          `Failed to send via Evolution for lead ${lead.id}: ${error.message}`
+          `Failed to send via Evolution for lead ${lead.id}: ${error.message}`,
         );
       });
 
@@ -376,7 +396,7 @@ export class MessagingService {
       };
     } catch (error) {
       this.logger.error(
-        `Error processing lead ${lead.id}: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Error processing lead ${lead.id}: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
 
       return {
@@ -395,7 +415,7 @@ export class MessagingService {
     phone: string,
     message: string,
     conversationId: string,
-    leadName?: string
+    leadName?: string,
   ): Promise<void> {
     try {
       if (!this.evolutionApiUrl || !this.evolutionApiKey) {
@@ -424,20 +444,20 @@ export class MessagingService {
             apikey: this.evolutionApiKey,
           },
           body: JSON.stringify(evolutionPayload),
-        }
+        },
       );
 
       if (!evolutionResponse.ok) {
         const errorData = await evolutionResponse.json();
         throw new Error(
-          `Evolution API error: ${errorData.message || evolutionResponse.status}`
+          `Evolution API error: ${errorData.message || evolutionResponse.status}`,
         );
       }
 
       this.logger.debug(`Message sent via Evolution: ${conversationId}`);
     } catch (error) {
       this.logger.error(
-        `Evolution API send error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Evolution API send error: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       throw error;
     }

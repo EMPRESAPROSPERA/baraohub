@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 
 /**
@@ -66,7 +70,8 @@ export class N8nProxyWebhookService {
 
       // Make the request
       const response = await axios(config);
-      const contentType = response.headers['content-type'] || 'application/json';
+      const contentType =
+        response.headers['content-type'] || 'application/json';
 
       // Check if response is a file (binary)
       if (this.isFileResponse(contentType)) {
@@ -101,29 +106,29 @@ export class N8nProxyWebhookService {
       if (error instanceof AxiosError) {
         if (error.code === 'ENOTFOUND') {
           throw new InternalServerErrorException(
-            'N8N webhook URL não encontrado. Verifique a URL.'
+            'N8N webhook URL não encontrado. Verifique a URL.',
           );
         }
         if (error.code === 'ECONNREFUSED') {
           throw new InternalServerErrorException(
-            'Conexão recusada com N8N. Verifique se N8N está acessível.'
+            'Conexão recusada com N8N. Verifique se N8N está acessível.',
           );
         }
         if (error.code === 'ECONNABORTED') {
           throw new InternalServerErrorException(
-            'Timeout ao conectar com N8N webhook (60s)'
+            'Timeout ao conectar com N8N webhook (60s)',
           );
         }
       }
 
       if (error instanceof Error) {
         throw new InternalServerErrorException(
-          `Erro ao proxiar webhook: ${error.message}`
+          `Erro ao proxiar webhook: ${error.message}`,
         );
       }
 
       throw new InternalServerErrorException(
-        'Erro desconhecido ao proxiar webhook'
+        'Erro desconhecido ao proxiar webhook',
       );
     }
   }
@@ -163,7 +168,7 @@ export class N8nProxyWebhookService {
       throw new InternalServerErrorException(
         `Erro ao proxiar webhook: ${
           error instanceof Error ? error.message : 'Erro desconhecido'
-        }`
+        }`,
       );
     }
   }
@@ -224,7 +229,7 @@ export class N8nProxyWebhookService {
   buildHeaders(
     customHeaders?: Record<string, string>,
     apiKey?: string,
-    bearerToken?: string
+    bearerToken?: string,
   ): Record<string, string> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

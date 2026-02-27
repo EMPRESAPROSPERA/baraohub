@@ -82,7 +82,8 @@ export class GenerateCopyDto {
 
   @ApiProperty({
     description: 'Product or offer information',
-    example: 'Handcrafted wooden chairs, sustainable materials, premium quality',
+    example:
+      'Handcrafted wooden chairs, sustainable materials, premium quality',
   })
   @IsString()
   @IsNotEmpty()

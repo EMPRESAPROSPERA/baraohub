@@ -29,7 +29,7 @@ import { StrategyGeneratorService } from './services/strategy-generator.service'
  * - content-mining-ai
  */
 @Module({
-  imports: [SupabaseModule,ConfigModule],
+  imports: [SupabaseModule, ConfigModule],
   controllers: [MarketingController],
   providers: [
     StrategyAiService,

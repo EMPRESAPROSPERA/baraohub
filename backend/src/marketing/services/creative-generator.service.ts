@@ -1,5 +1,6 @@
 import {
-  BadRequestException, HttpException,
+  BadRequestException,
+  HttpException,
   HttpStatus,
   Inject,
   Injectable,
@@ -47,13 +48,12 @@ export class CreativeGeneratorService {
     private readonly configService: ConfigService,
     @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
-    this.lovableApiKey = this.configService.get<string>(
-      'LOVABLE_API_KEY',
-      '',
-    );
+    this.lovableApiKey = this.configService.get<string>('LOVABLE_API_KEY', '');
 
     if (!this.lovableApiKey) {
-      this.logger.warn('⚠️ LOVABLE_API_KEY not configured - AI features disabled');
+      this.logger.warn(
+        '⚠️ LOVABLE_API_KEY not configured - AI features disabled',
+      );
     }
   }
 
@@ -175,7 +175,9 @@ export class CreativeGeneratorService {
     }
 
     if (dto.description.trim().length < 3) {
-      throw new BadRequestException('description must be at least 3 characters');
+      throw new BadRequestException(
+        'description must be at least 3 characters',
+      );
     }
   }
 
@@ -213,9 +215,7 @@ export class CreativeGeneratorService {
       });
 
       if (!response.ok) {
-        this.logger.warn(
-          `Failed to generate headline, using fallback`,
-        );
+        this.logger.warn(`Failed to generate headline, using fallback`);
         return 'Premium Quality Creative';
       }
 
@@ -272,15 +272,9 @@ export class CreativeGeneratorService {
         `Slide ${i + 1}`,
       );
 
-      const baseImage = this.selectBaseImage(
-        dto,
-        i,
-      );
+      const baseImage = this.selectBaseImage(dto, i);
 
-      const response = await this.callLovableAiForImage(
-        slidePrompt,
-        baseImage,
-      );
+      const response = await this.callLovableAiForImage(slidePrompt, baseImage);
 
       if (!response.ok) {
         this.logger.warn(`Failed to generate slide ${i + 1}`);
@@ -288,8 +282,7 @@ export class CreativeGeneratorService {
       }
 
       const data = await response.json();
-      const imageUrl =
-        data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
       if (imageUrl) {
         carouselImages.push(imageUrl);
@@ -317,10 +310,7 @@ export class CreativeGeneratorService {
     const prompt = this.buildImagePrompt(dto, headline, 'Video thumbnail');
     const baseImage = this.selectBaseImage(dto, 0);
 
-    const response = await this.callLovableAiForImage(
-      prompt,
-      baseImage,
-    );
+    const response = await this.callLovableAiForImage(prompt, baseImage);
 
     if (!response.ok) {
       const errorData = await response.text();
@@ -332,8 +322,7 @@ export class CreativeGeneratorService {
     }
 
     const data = await response.json();
-    const imageUrl =
-      data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!imageUrl) {
       throw new InternalServerErrorException(
@@ -353,17 +342,10 @@ export class CreativeGeneratorService {
   ): Promise<{ imageUrl: string }> {
     this.logger.debug(`Generating single image...`);
 
-    const prompt = this.buildImagePrompt(
-      dto,
-      headline,
-      'Social media post',
-    );
+    const prompt = this.buildImagePrompt(dto, headline, 'Social media post');
     const baseImage = this.selectBaseImage(dto, 0);
 
-    const response = await this.callLovableAiForImage(
-      prompt,
-      baseImage,
-    );
+    const response = await this.callLovableAiForImage(prompt, baseImage);
 
     if (!response.ok) {
       throw new HttpException(
@@ -373,13 +355,10 @@ export class CreativeGeneratorService {
     }
 
     const data = await response.json();
-    const imageUrl =
-      data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!imageUrl) {
-      throw new InternalServerErrorException(
-        'Failed to generate image',
-      );
+      throw new InternalServerErrorException('Failed to generate image');
     }
 
     return { imageUrl };
@@ -497,8 +476,13 @@ Professional, high quality, optimized for social media.`;
     };
 
     try {
-      if (creativeData.carouselImages && creativeData.carouselImages.length > 0) {
-        this.logger.debug(`Uploading ${creativeData.carouselImages.length} carousel images...`);
+      if (
+        creativeData.carouselImages &&
+        creativeData.carouselImages.length > 0
+      ) {
+        this.logger.debug(
+          `Uploading ${creativeData.carouselImages.length} carousel images...`,
+        );
         const uploadedUrls: string[] = [];
 
         for (let i = 0; i < creativeData.carouselImages.length; i++) {

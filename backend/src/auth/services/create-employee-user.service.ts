@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
@@ -48,13 +54,14 @@ export class CreateEmployeeUserService {
     @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
     this.resendApiKey = this.configService.get<string>('RESEND_API_KEY', '');
-    this.systemUrl = this.configService.get<string>(
-      'SUPABASE_URL',
-      'https://seu-projeto.lovableproject.com'
-    ).replace('/rest/v1', '');
+    this.systemUrl = this.configService
+      .get<string>('SUPABASE_URL', 'https://seu-projeto.lovableproject.com')
+      .replace('/rest/v1', '');
 
     if (!this.resendApiKey) {
-      this.logger.warn('⚠️ RESEND_API_KEY not configured - welcome emails will not be sent');
+      this.logger.warn(
+        '⚠️ RESEND_API_KEY not configured - welcome emails will not be sent',
+      );
     }
   }
 
@@ -81,7 +88,7 @@ export class CreateEmployeeUserService {
     // Validate input
     if (!email || !name || !companyId || !role) {
       throw new BadRequestException(
-        'Email, nome, empresa e função são obrigatórios'
+        'Email, nome, empresa e função são obrigatórios',
       );
     }
 
@@ -104,13 +111,13 @@ export class CreateEmployeeUserService {
       if (authError) {
         this.logger.error(`Auth creation error: ${authError.message}`);
         throw new BadRequestException(
-          `Erro ao criar usuário: ${authError.message}`
+          `Erro ao criar usuário: ${authError.message}`,
         );
       }
 
       if (!authData?.user?.id) {
         throw new InternalServerErrorException(
-          'Falha ao obter ID do usuário criado'
+          'Falha ao obter ID do usuário criado',
         );
       }
 
@@ -147,7 +154,7 @@ export class CreateEmployeeUserService {
           },
           {
             onConflict: 'user_id,role',
-          }
+          },
         );
 
       if (roleError) {
@@ -166,7 +173,7 @@ export class CreateEmployeeUserService {
           },
           {
             onConflict: 'user_id,company_id',
-          }
+          },
         );
 
       if (companyError) {
@@ -184,7 +191,7 @@ export class CreateEmployeeUserService {
           systemUrl: this.systemUrl,
         },
         userId,
-        companyId
+        companyId,
       ).catch((error) => {
         this.logger.error(`Failed to send welcome email: ${error.message}`);
       });
@@ -196,7 +203,8 @@ export class CreateEmployeeUserService {
         userId,
         email,
         name,
-        message: 'Usuário criado com sucesso. Email de boas-vindas será enviado em breve.',
+        message:
+          'Usuário criado com sucesso. Email de boas-vindas será enviado em breve.',
         tempPassword, // Include for immediate use
       };
     } catch (error) {
@@ -209,7 +217,7 @@ export class CreateEmployeeUserService {
       throw new InternalServerErrorException(
         error instanceof Error
           ? `Erro ao criar usuário: ${error.message}`
-          : 'Erro desconhecido ao criar usuário'
+          : 'Erro desconhecido ao criar usuário',
       );
     }
   }
@@ -242,18 +250,16 @@ export class CreateEmployeeUserService {
           .single();
 
         if (hrEmployee) {
-          await this.supabaseAdmin
-            .from('employee_credential_emails')
-            .insert({
-              employee_id: hrEmployee.id,
-              employee_email: emailPayload.email,
-              employee_name: emailPayload.name,
-              status: emailSent ? 'sent' : 'failed',
-              resend_count: 0,
-              company_id: companyId,
-              hub_company_id: companyId,
-              created_by: userId,
-            });
+          await this.supabaseAdmin.from('employee_credential_emails').insert({
+            employee_id: hrEmployee.id,
+            employee_email: emailPayload.email,
+            employee_name: emailPayload.name,
+            status: emailSent ? 'sent' : 'failed',
+            resend_count: 0,
+            company_id: companyId,
+            hub_company_id: companyId,
+            created_by: userId,
+          });
 
           if (emailSent) {
             this.logger.log(`Welcome email sent to: ${emailPayload.email}`);
@@ -266,7 +272,7 @@ export class CreateEmployeeUserService {
       }
     } catch (error) {
       this.logger.error(
-        `Async email send error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Async email send error: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
@@ -274,7 +280,9 @@ export class CreateEmployeeUserService {
   /**
    * Send welcome email via Resend
    */
-  private async sendWelcomeEmail(payload: WelcomeEmailPayload): Promise<boolean> {
+  private async sendWelcomeEmail(
+    payload: WelcomeEmailPayload,
+  ): Promise<boolean> {
     try {
       if (!this.resendApiKey) {
         this.logger.warn('RESEND_API_KEY not configured, skipping email');
@@ -299,7 +307,7 @@ export class CreateEmployeeUserService {
       return true;
     } catch (error) {
       this.logger.error(
-        `Welcome email service error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Welcome email service error: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       return false;
     }
@@ -388,7 +396,8 @@ export class CreateEmployeeUserService {
    * Generate secure temporary password
    */
   private generateTemporaryPassword(): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
+    const chars =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
     let password = 'Temp';
 
     for (let i = 0; i < 12; i++) {

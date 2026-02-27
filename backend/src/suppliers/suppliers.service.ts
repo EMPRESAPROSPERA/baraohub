@@ -20,8 +20,7 @@ export class SuppliersService {
    * GET /api/suppliers — Listar todos os fornecedores
    */
   async findAll(hubCompanyId: string) {
-     
-    const suppliers = (await this.prisma.$queryRaw`
+    const suppliers = await this.prisma.$queryRaw`
       SELECT
         id,
         name,
@@ -34,7 +33,7 @@ export class SuppliersService {
       FROM mod_suppliers.suppliers
       WHERE hub_company_id = ${hubCompanyId}
       ORDER BY name ASC
-    `) as unknown as unknown[];
+    `;
 
     return {
       data: suppliers || [],
@@ -49,18 +48,16 @@ export class SuppliersService {
    * GET /api/suppliers/{id} — Obter um fornecedor
    */
   async findOne(id: string, hubCompanyId: string) {
-     
-    const supplier = (await this.prisma.$queryRaw`
+    const supplier = await this.prisma.$queryRaw`
       SELECT * FROM mod_suppliers.suppliers
       WHERE id = ${id} AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
     if (!supplier || supplier.length === 0) {
       throw new NotFoundException('Supplier not found');
     }
 
-     
     return supplier[0];
   }
 
@@ -69,13 +66,13 @@ export class SuppliersService {
    */
   async create(dto: CreateSupplierDto, hubCompanyId: string) {
     // Validar que email é único para esta empresa
-     
-    const existing = (await this.prisma.$queryRaw`
+
+    const existing = await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.suppliers
       WHERE (contact_info->>'email') = ${dto.contact_info.email}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
     if (existing && existing.length > 0) {
       throw new ConflictException(
@@ -157,18 +154,16 @@ export class SuppliersService {
     await this.findOne(id, hubCompanyId);
 
     // Verificar se tem pedidos vinculados
-     
-    const ordersLinked = (await this.prisma.$queryRaw`
+
+    const ordersLinked = await this.prisma.$queryRaw`
       SELECT COUNT(*) as count
       FROM mod_supply.purchase_orders
       WHERE supplier_id = ${id}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
-     
     if (ordersLinked && ordersLinked[0].count > 0) {
       throw new ConflictException(
-         
         `Cannot delete - ${ordersLinked[0].count} purchase orders linked`,
       );
     }
@@ -204,13 +199,13 @@ export class SuppliersService {
     }
 
     // Verificar se já está linkado
-     
-    const existing = (await this.prisma.$queryRaw`
+
+    const existing = await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.supplier_materials
       WHERE supplier_id = ${supplierId}
       AND catalog_item_id = ${catalogItemId}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
     if (existing && existing.length > 0) {
       throw new ConflictException('Material already linked to this supplier');
@@ -250,14 +245,14 @@ export class SuppliersService {
     hubCompanyId: string,
   ) {
     // Verificar se relação existe
-     
-    const relation = (await this.prisma.$queryRaw`
+
+    const relation = await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.supplier_materials
       WHERE supplier_id = ${supplierId}
       AND catalog_item_id = ${catalogItemId}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as unknown[];
+    `;
 
     if (!relation || relation.length === 0) {
       throw new NotFoundException('Material link not found');
@@ -279,8 +274,7 @@ export class SuppliersService {
     // Verificar se supplier existe
     await this.findOne(supplierId, hubCompanyId);
 
-     
-    const materials = (await this.prisma.$queryRaw`
+    const materials = await this.prisma.$queryRaw`
       SELECT
         sm.catalog_item_id,
         ci.name,
@@ -291,7 +285,7 @@ export class SuppliersService {
       WHERE sm.supplier_id = ${supplierId}
       AND sm.hub_company_id = ${hubCompanyId}
       ORDER BY ci.name ASC
-    `) as unknown as unknown[];
+    `;
 
     return {
       data: materials || [],
@@ -306,8 +300,7 @@ export class SuppliersService {
    * GET /api/suppliers/search?material_name={name} — Buscar fornecedores por material
    */
   async searchByMaterial(materialName: string, hubCompanyId: string) {
-     
-    const results = (await this.prisma.$queryRaw`
+    const results = await this.prisma.$queryRaw`
       SELECT DISTINCT
         s.id as supplier_id,
         s.name,
@@ -320,7 +313,7 @@ export class SuppliersService {
       AND LOWER(ci.name) LIKE LOWER(${'%' + materialName + '%'})
       GROUP BY s.id, s.name
       ORDER BY s.name ASC
-    `) as unknown as unknown[];
+    `;
 
     return {
       data: results || [],

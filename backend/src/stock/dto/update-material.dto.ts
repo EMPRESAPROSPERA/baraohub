@@ -1,4 +1,12 @@
-import { IsString, IsEnum, IsNumber, IsUUID, IsOptional, Type, Min } from 'class-validator';
+import {
+  IsString,
+  IsEnum,
+  IsNumber,
+  IsUUID,
+  IsOptional,
+  Type,
+  Min,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { MaterialType } from '../enums/material-type.enum';
 
@@ -37,7 +45,7 @@ export class UpdateMaterialDto {
 
   @ApiProperty({
     description: 'Custo por unidade',
-    example: 150.50,
+    example: 150.5,
     required: false,
   })
   @IsOptional()

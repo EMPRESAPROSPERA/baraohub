@@ -21,7 +21,7 @@ import { UserManagementService } from './services/user-management.service';
  * - UserManagementService: User management operations (approve, reject, create, delete) from user-management Edge Function
  */
 @Module({
-  imports: [SupabaseModule,AuthModule, PrismaModule],
+  imports: [SupabaseModule, AuthModule, PrismaModule],
   controllers: [RhController],
   providers: [
     RhService,

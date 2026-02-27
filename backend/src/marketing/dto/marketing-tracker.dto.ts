@@ -113,7 +113,7 @@ export class TrackMarketingEventDto {
 
   @ApiPropertyOptional({
     description: 'Conversion value',
-    example: 100.50,
+    example: 100.5,
   })
   @IsOptional()
   @IsNumber()

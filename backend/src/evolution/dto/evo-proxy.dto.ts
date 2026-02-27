@@ -1,11 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsEnum,
-  IsIn,
-  IsObject,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { IsEnum, IsIn, IsObject, IsOptional, IsString } from 'class-validator';
 
 /**
  * Evolution API Actions (Common Endpoints)

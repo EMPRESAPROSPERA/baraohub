@@ -1,5 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CanActivate, ExecutionContext, INestApplication, Injectable, ValidationPipe } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  INestApplication,
+  Injectable,
+  ValidationPipe,
+} from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { HttpService } from '@nestjs/axios';
@@ -172,7 +178,9 @@ describe('Messaging Module (e2e)', () => {
           totalLeads: 1,
           sentCount: 1,
           failedCount: 0,
-          results: [{ leadId: 'lead-1', phone: '5511987654321', status: 'sent' }],
+          results: [
+            { leadId: 'lead-1', phone: '5511987654321', status: 'sent' },
+          ],
         }),
       })
       .overrideGuard(JwtAuthGuard)

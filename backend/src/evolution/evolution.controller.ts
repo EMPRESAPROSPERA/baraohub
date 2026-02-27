@@ -102,7 +102,9 @@ export class EvolutionController {
     description:
       'Generic proxy to Evolution API with action mapping and direct path support',
   })
-  async proxy(@Body() dto: EvolutionProxyDto): Promise<EvolutionProxyResponseDto> {
+  async proxy(
+    @Body() dto: EvolutionProxyDto,
+  ): Promise<EvolutionProxyResponseDto> {
     try {
       const data = await this.evolutionService.proxyRequest(
         dto.action,

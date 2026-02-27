@@ -1,5 +1,6 @@
 import {
-  BadRequestException, Inject,
+  BadRequestException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -25,7 +26,8 @@ import {
 export class ContentMiningService {
   private readonly logger = new Logger(ContentMiningService.name);
   private readonly lovableApiKey: string;
-  private readonly lovableApiUrl = 'https://ai.gateway.lovable.dev/v1/chat/completions';
+  private readonly lovableApiUrl =
+    'https://ai.gateway.lovable.dev/v1/chat/completions';
 
   constructor(
     private readonly configService: ConfigService,
@@ -34,7 +36,9 @@ export class ContentMiningService {
     this.lovableApiKey = this.configService.get<string>('LOVABLE_API_KEY', '');
 
     if (!this.lovableApiKey) {
-      this.logger.warn('⚠️ LOVABLE_API_KEY not configured - AI features disabled');
+      this.logger.warn(
+        '⚠️ LOVABLE_API_KEY not configured - AI features disabled',
+      );
     }
   }
 
@@ -51,7 +55,7 @@ export class ContentMiningService {
    */
   async mineContent(
     dto: MineContentDto,
-    userId: string
+    userId: string,
   ): Promise<MineContentResponseDto> {
     const { searchTerm } = dto;
 
@@ -64,7 +68,7 @@ export class ContentMiningService {
 
       if (!this.lovableApiKey) {
         throw new InternalServerErrorException(
-          'Serviço temporariamente indisponível. Entre em contato com o suporte.'
+          'Serviço temporariamente indisponível. Entre em contato com o suporte.',
         );
       }
 
@@ -84,8 +88,10 @@ export class ContentMiningService {
       if (companyId) {
         this.saveResultsAsync(searchTerm, userId, companyId, results).catch(
           (error) => {
-            this.logger.warn(`Failed to save content mining results: ${error.message}`);
-          }
+            this.logger.warn(
+              `Failed to save content mining results: ${error.message}`,
+            );
+          },
         );
       }
 
@@ -109,7 +115,7 @@ export class ContentMiningService {
       }
 
       throw new InternalServerErrorException(
-        `Failed to mine content: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to mine content: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
@@ -121,7 +127,7 @@ export class ContentMiningService {
    * @returns Array of content mining results
    */
   private async analyzeTrendsWithAi(
-    searchTerm: string
+    searchTerm: string,
   ): Promise<ContentMiningResultDto[]> {
     try {
       this.logger.debug(`Calling Lovable AI for trend analysis...`);
@@ -162,9 +168,11 @@ Retorne apenas o array JSON com os 3 resultados.`,
 
       if (!response.ok) {
         const errorData = await response.text();
-        this.logger.error(`Lovable AI error: ${response.status} - ${errorData}`);
+        this.logger.error(
+          `Lovable AI error: ${response.status} - ${errorData}`,
+        );
         throw new InternalServerErrorException(
-          `Failed to analyze trends: ${response.status}`
+          `Failed to analyze trends: ${response.status}`,
         );
       }
 
@@ -173,7 +181,7 @@ Retorne apenas o array JSON com os 3 resultados.`,
 
       if (!aiResponse) {
         throw new InternalServerErrorException(
-          'API returned empty response. Try again later.'
+          'API returned empty response. Try again later.',
         );
       }
 
@@ -197,7 +205,9 @@ Retorne apenas o array JSON com os 3 resultados.`,
           referenceUrl: item.reference_url,
         }));
       } catch (parseError) {
-        this.logger.warn(`Failed to parse AI response, returning empty results`);
+        this.logger.warn(
+          `Failed to parse AI response, returning empty results`,
+        );
         results = [];
       }
 
@@ -205,7 +215,7 @@ Retorne apenas o array JSON com os 3 resultados.`,
       return results;
     } catch (error) {
       this.logger.error(
-        `AI analysis error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `AI analysis error: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
 
       if (error instanceof InternalServerErrorException) {
@@ -213,7 +223,7 @@ Retorne apenas o array JSON com os 3 resultados.`,
       }
 
       throw new InternalServerErrorException(
-        `Failed to analyze trends: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to analyze trends: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
@@ -230,7 +240,7 @@ Retorne apenas o array JSON com os 3 resultados.`,
     searchTerm: string,
     userId: string,
     companyId: string,
-    results: ContentMiningResultDto[]
+    results: ContentMiningResultDto[],
   ): Promise<void> {
     try {
       this.logger.debug(`Saving content mining results to database...`);
@@ -252,7 +262,7 @@ Retorne apenas o array JSON com os 3 resultados.`,
       this.logger.log(`Results saved successfully`);
     } catch (error) {
       this.logger.error(
-        `Error saving results: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Error saving results: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       throw error;
     }

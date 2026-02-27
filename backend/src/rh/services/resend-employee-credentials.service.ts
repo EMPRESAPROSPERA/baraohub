@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
@@ -42,13 +48,14 @@ export class ResendEmployeeCredentialsService {
     @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
     this.resendApiKey = this.configService.get<string>('RESEND_API_KEY', '');
-    this.supabaseUrl = this.configService.get<string>(
-      'SUPABASE_URL',
-      'https://seu-projeto.lovableproject.com'
-    ).replace('/rest/v1', '');
+    this.supabaseUrl = this.configService
+      .get<string>('SUPABASE_URL', 'https://seu-projeto.lovableproject.com')
+      .replace('/rest/v1', '');
 
     if (!this.resendApiKey) {
-      this.logger.warn('⚠️ RESEND_API_KEY not configured - credential emails will not be sent');
+      this.logger.warn(
+        '⚠️ RESEND_API_KEY not configured - credential emails will not be sent',
+      );
     }
   }
 
@@ -60,7 +67,9 @@ export class ResendEmployeeCredentialsService {
    * @throws BadRequestException - Missing fields or employee not found
    * @throws InternalServerErrorException - Password update or email send failed
    */
-  async resendCredentials(payload: ResendCredentialsRequest): Promise<ResendCredentialsResponse> {
+  async resendCredentials(
+    payload: ResendCredentialsRequest,
+  ): Promise<ResendCredentialsResponse> {
     const { employeeId, companyId } = payload;
 
     // Validate input
@@ -86,11 +95,15 @@ export class ResendEmployeeCredentialsService {
       }
 
       if (!employee.email) {
-        throw new BadRequestException('Funcionário não possui e-mail cadastrado');
+        throw new BadRequestException(
+          'Funcionário não possui e-mail cadastrado',
+        );
       }
 
       if (!employee.user_id) {
-        throw new BadRequestException('Funcionário não possui acesso ao sistema');
+        throw new BadRequestException(
+          'Funcionário não possui acesso ao sistema',
+        );
       }
 
       this.logger.log(`Employee found: ${employee.name} (${employee.email})`);
@@ -100,14 +113,18 @@ export class ResendEmployeeCredentialsService {
 
       // Step 3: Update password in Supabase Auth
       this.logger.debug('Updating password in Supabase Auth...');
-      const { error: updatePasswordError } = await this.supabaseAdmin.auth.admin.updateUserById(
-        employee.user_id,
-        { password: tempPassword },
-      );
+      const { error: updatePasswordError } =
+        await this.supabaseAdmin.auth.admin.updateUserById(employee.user_id, {
+          password: tempPassword,
+        });
 
       if (updatePasswordError) {
-        this.logger.error(`Failed to update password: ${updatePasswordError.message}`);
-        throw new InternalServerErrorException('Erro ao atualizar senha do usuário');
+        this.logger.error(
+          `Failed to update password: ${updatePasswordError.message}`,
+        );
+        throw new InternalServerErrorException(
+          'Erro ao atualizar senha do usuário',
+        );
       }
 
       this.logger.log('Password updated successfully');
@@ -141,7 +158,9 @@ export class ResendEmployeeCredentialsService {
 
       const resendCount = (lastLog?.resend_count || 0) + 1;
 
-      this.logger.log(`Credentials resent successfully. Resend count: ${resendCount}`);
+      this.logger.log(
+        `Credentials resent successfully. Resend count: ${resendCount}`,
+      );
 
       return {
         success: true,
@@ -158,7 +177,7 @@ export class ResendEmployeeCredentialsService {
       throw new InternalServerErrorException(
         error instanceof Error
           ? `Erro ao reenviar credenciais: ${error.message}`
-          : 'Erro desconhecido ao reenviar credenciais'
+          : 'Erro desconhecido ao reenviar credenciais',
       );
     }
   }
@@ -216,11 +235,13 @@ export class ResendEmployeeCredentialsService {
           this.logger.warn(`Credential email failed for: ${payload.email}`);
         }
       } catch (logError) {
-        this.logger.warn(`Failed to log credential email send: ${logError.message}`);
+        this.logger.warn(
+          `Failed to log credential email send: ${logError.message}`,
+        );
       }
     } catch (error) {
       this.logger.error(
-        `Async credential email send error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Async credential email send error: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
@@ -259,7 +280,7 @@ export class ResendEmployeeCredentialsService {
       return true;
     } catch (error) {
       this.logger.error(
-        `Credential email service error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Credential email service error: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       return false;
     }
@@ -351,7 +372,8 @@ export class ResendEmployeeCredentialsService {
    * Generate secure temporary password
    */
   private generateTemporaryPassword(): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
+    const chars =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
     let password = 'Temp';
 
     for (let i = 0; i < 12; i++) {

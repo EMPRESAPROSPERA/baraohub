@@ -8,7 +8,12 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AuditService } from './services/audit.service';
 import { LogAuditDto, LogAuditResponseDto } from './dto/audit.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -46,7 +51,8 @@ export class AuditController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Registrar entrada de auditoria',
-    description: 'Registra mudanças em registros do banco de dados para auditoria',
+    description:
+      'Registra mudanças em registros do banco de dados para auditoria',
   })
   @ApiResponse({
     status: 200,

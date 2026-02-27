@@ -99,7 +99,10 @@ export class UnitsConfigController {
   @ApiResponse({ status: 201, description: 'Configuration created' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 409, description: 'Material type already exists' })
-  async create(@Body() dto: CreateUnitsConfigDto, @UserPayload() user: UserContext) {
+  async create(
+    @Body() dto: CreateUnitsConfigDto,
+    @UserPayload() user: UserContext,
+  ) {
     return this.service.create(dto, user.company_id);
   }
 

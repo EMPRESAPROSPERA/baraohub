@@ -7,7 +7,7 @@ import { FinancialAssistantService } from './services/financial-assistant.servic
 import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
-  imports: [SupabaseModule,ConfigModule],
+  imports: [SupabaseModule, ConfigModule],
   controllers: [FinanceController],
   providers: [FinanceService, FinancialAssistantService, PrismaService],
   exports: [FinanceService, FinancialAssistantService],

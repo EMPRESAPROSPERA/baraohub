@@ -1,5 +1,6 @@
 import {
-  BadRequestException, Inject,
+  BadRequestException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -32,13 +33,12 @@ export class StrategyGeneratorService {
     private readonly configService: ConfigService,
     @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
-    this.lovableApiKey = this.configService.get<string>(
-      'LOVABLE_API_KEY',
-      '',
-    );
+    this.lovableApiKey = this.configService.get<string>('LOVABLE_API_KEY', '');
 
     if (!this.lovableApiKey) {
-      this.logger.warn('⚠️ LOVABLE_API_KEY not configured - AI features disabled');
+      this.logger.warn(
+        '⚠️ LOVABLE_API_KEY not configured - AI features disabled',
+      );
     }
   }
 
@@ -188,7 +188,9 @@ Retorne uma estratégia em formato JSON com:
 
       if (!response.ok) {
         const errorData = await response.text();
-        this.logger.error(`Lovable AI error: ${response.status} - ${errorData}`);
+        this.logger.error(
+          `Lovable AI error: ${response.status} - ${errorData}`,
+        );
         throw new InternalServerErrorException(
           `Failed to generate strategy: ${response.status}`,
         );

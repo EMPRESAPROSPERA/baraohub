@@ -1,5 +1,6 @@
 import {
-  BadRequestException, Inject,
+  BadRequestException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -44,13 +45,12 @@ export class CopywriterService {
     private readonly configService: ConfigService,
     @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
   ) {
-    this.lovableApiKey = this.configService.get<string>(
-      'LOVABLE_API_KEY',
-      '',
-    );
+    this.lovableApiKey = this.configService.get<string>('LOVABLE_API_KEY', '');
 
     if (!this.lovableApiKey) {
-      this.logger.warn('⚠️ LOVABLE_API_KEY not configured - AI features disabled');
+      this.logger.warn(
+        '⚠️ LOVABLE_API_KEY not configured - AI features disabled',
+      );
     }
   }
 
@@ -198,7 +198,9 @@ Retorne apenas o array JSON com as 3 variações.`;
 
       if (!response.ok) {
         const errorData = await response.text();
-        this.logger.error(`Lovable AI error: ${response.status} - ${errorData}`);
+        this.logger.error(
+          `Lovable AI error: ${response.status} - ${errorData}`,
+        );
         throw new InternalServerErrorException(
           `Failed to generate copy: ${response.status}`,
         );
@@ -297,9 +299,7 @@ Retorne apenas o array JSON com as 3 variações.`;
           .single();
 
         if (error) {
-          this.logger.warn(
-            `Failed to save copy variation: ${error.message}`,
-          );
+          this.logger.warn(`Failed to save copy variation: ${error.message}`);
           continue;
         }
 
@@ -314,7 +314,9 @@ Retorne apenas o array JSON com as 3 variações.`;
         }
       }
 
-      this.logger.log(`Saved ${savedCopies.length} copy variations to database`);
+      this.logger.log(
+        `Saved ${savedCopies.length} copy variations to database`,
+      );
       return savedCopies;
     } catch (error) {
       this.logger.warn(

@@ -29,13 +29,12 @@ export class PricingAnalysisService {
     'https://ai.gateway.lovable.dev/v1/chat/completions';
 
   constructor(private readonly configService: ConfigService) {
-    this.lovableApiKey = this.configService.get<string>(
-      'LOVABLE_API_KEY',
-      '',
-    );
+    this.lovableApiKey = this.configService.get<string>('LOVABLE_API_KEY', '');
 
     if (!this.lovableApiKey) {
-      this.logger.warn('⚠️ LOVABLE_API_KEY not configured - AI features disabled');
+      this.logger.warn(
+        '⚠️ LOVABLE_API_KEY not configured - AI features disabled',
+      );
     }
   }
 
@@ -73,9 +72,7 @@ export class PricingAnalysisService {
         analyzedAt: new Date().toISOString(),
       };
 
-      this.logger.log(
-        `Pricing analysis completed for: ${dto.productName}`,
-      );
+      this.logger.log(`Pricing analysis completed for: ${dto.productName}`);
       return response;
     } catch (error) {
       this.logger.error(
@@ -129,10 +126,7 @@ export class PricingAnalysisService {
       throw new BadRequestException('mcPercent must be a non-negative number');
     }
 
-    if (
-      netProfitPercent === undefined ||
-      netProfitPercent < 0
-    ) {
+    if (netProfitPercent === undefined || netProfitPercent < 0) {
       throw new BadRequestException(
         'netProfitPercent must be a non-negative number',
       );

@@ -1,5 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CanActivate, ExecutionContext, INestApplication, Injectable, ValidationPipe } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  INestApplication,
+  Injectable,
+  ValidationPipe,
+} from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { JwtAuthGuard } from '../src/auth/jwt-auth.guard';
@@ -234,9 +240,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('furniture_type'),
-        ])
+        expect.arrayContaining([expect.stringContaining('furniture_type')]),
       );
     });
 
@@ -255,9 +259,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('finish'),
-        ])
+        expect.arrayContaining([expect.stringContaining('finish')]),
       );
     });
 
@@ -276,9 +278,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('dimensions'),
-        ])
+        expect.arrayContaining([expect.stringContaining('dimensions')]),
       );
     });
 
@@ -297,9 +297,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('costPrice'),
-        ])
+        expect.arrayContaining([expect.stringContaining('costPrice')]),
       );
     });
 
@@ -318,9 +316,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('sellPrice'),
-        ])
+        expect.arrayContaining([expect.stringContaining('sellPrice')]),
       );
     });
 
@@ -339,9 +335,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('minStock'),
-        ])
+        expect.arrayContaining([expect.stringContaining('minStock')]),
       );
     });
 
@@ -360,9 +354,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toEqual(
-        expect.arrayContaining([
-          expect.stringContaining('currentStock'),
-        ])
+        expect.arrayContaining([expect.stringContaining('currentStock')]),
       );
     });
 

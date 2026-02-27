@@ -15,7 +15,7 @@ import { Type } from 'class-transformer';
 export class PricingCalculation {
   @ApiProperty({
     description: 'Product price in BRL',
-    example: 99.90,
+    example: 99.9,
     type: 'number',
   })
   @IsNumber()
@@ -24,7 +24,7 @@ export class PricingCalculation {
 
   @ApiProperty({
     description: 'Total cost (direct + variable + fixed)',
-    example: 45.50,
+    example: 45.5,
     type: 'number',
   })
   @IsNumber()
@@ -42,7 +42,7 @@ export class PricingCalculation {
 
   @ApiProperty({
     description: 'Net profit percentage',
-    example: 54.20,
+    example: 54.2,
     type: 'number',
   })
   @IsNumber()
@@ -83,7 +83,7 @@ export class PricingAnalysisDto {
 
   @ApiProperty({
     description: 'Monthly fixed expenses for context',
-    example: 5000.00,
+    example: 5000.0,
     required: false,
   })
   @IsNumber()

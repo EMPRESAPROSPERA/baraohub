@@ -1,5 +1,6 @@
 import {
-  BadRequestException, Inject,
+  BadRequestException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -23,7 +24,9 @@ import {
 export class MarketingTrackerService {
   private readonly logger = new Logger(MarketingTrackerService.name);
 
-  constructor(@Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient) {}
+  constructor(
+    @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
+  ) {}
 
   /**
    * Track marketing event
@@ -113,7 +116,7 @@ export class MarketingTrackerService {
           utmContent,
           utmTerm,
           conversionValue,
-          source
+          source,
         );
       }
 
@@ -149,7 +152,7 @@ export class MarketingTrackerService {
 
       if (eventError) {
         throw new InternalServerErrorException(
-          `Failed to track event: ${eventError.message}`
+          `Failed to track event: ${eventError.message}`,
         );
       }
 
@@ -177,7 +180,7 @@ export class MarketingTrackerService {
       }
 
       throw new InternalServerErrorException(
-        `Failed to track event: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to track event: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
@@ -215,7 +218,7 @@ export class MarketingTrackerService {
     utmContent: string | undefined,
     utmTerm: string | undefined,
     conversionValue: number,
-    source: string | undefined
+    source: string | undefined,
   ): Promise<string | null> {
     try {
       // Check if lead already exists
@@ -283,7 +286,7 @@ export class MarketingTrackerService {
       }
     } catch (error) {
       this.logger.error(
-        `Error processing form submission: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Error processing form submission: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       return null;
     }
@@ -299,11 +302,13 @@ export class MarketingTrackerService {
    */
   private async updateLandingPageStats(
     landingPageId: string,
-    eventType: string
+    eventType: string,
   ): Promise<void> {
     try {
       if (eventType === 'page_view') {
-        this.logger.debug(`Incrementing visits for landing page: ${landingPageId}`);
+        this.logger.debug(
+          `Incrementing visits for landing page: ${landingPageId}`,
+        );
 
         const { data: landingPage } = await this.supabaseAdmin
           .from('marketing_landing_pages')
@@ -321,7 +326,9 @@ export class MarketingTrackerService {
             .eq('id', landingPageId);
         }
       } else if (eventType === 'form_submit') {
-        this.logger.debug(`Incrementing conversions for landing page: ${landingPageId}`);
+        this.logger.debug(
+          `Incrementing conversions for landing page: ${landingPageId}`,
+        );
 
         const { data: landingPage } = await this.supabaseAdmin
           .from('marketing_landing_pages')
@@ -341,7 +348,7 @@ export class MarketingTrackerService {
       }
     } catch (error) {
       this.logger.warn(
-        `Failed to update landing page stats: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to update landing page stats: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
       // Don't throw - non-critical operation
     }

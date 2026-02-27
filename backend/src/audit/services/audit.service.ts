@@ -1,5 +1,6 @@
 import {
-  BadRequestException, Inject,
+  BadRequestException,
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -18,7 +19,9 @@ import { LogAuditDto, LogAuditResponseDto } from '../dto/audit.dto';
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);
 
-  constructor(@Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient) {}
+  constructor(
+    @Inject('SupabaseClient') private readonly supabaseAdmin: SupabaseClient,
+  ) {}
 
   /**
    * Log audit entry
@@ -40,7 +43,7 @@ export class AuditService {
 
     try {
       this.logger.log(
-        `Logging audit entry: ${action} on ${tableName} for record ${recordId}`
+        `Logging audit entry: ${action} on ${tableName} for record ${recordId}`,
       );
 
       // Prepare audit log entry
@@ -65,12 +68,12 @@ export class AuditService {
 
       if (error) {
         throw new InternalServerErrorException(
-          `Failed to create audit log: ${error.message}`
+          `Failed to create audit log: ${error.message}`,
         );
       }
 
       this.logger.log(
-        `Audit log created: ${action} on ${tableName} by user ${userId}`
+        `Audit log created: ${action} on ${tableName} by user ${userId}`,
       );
 
       return {
@@ -94,7 +97,7 @@ export class AuditService {
       }
 
       throw new InternalServerErrorException(
-        `Failed to log audit entry: ${error instanceof Error ? error.message : 'Unknown error'}`
+        `Failed to log audit entry: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }

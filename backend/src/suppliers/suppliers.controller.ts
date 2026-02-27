@@ -100,7 +100,10 @@ export class SuppliersController {
   @ApiResponse({ status: 201, description: 'Supplier created' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 409, description: 'Email already exists' })
-  async create(@Body() dto: CreateSupplierDto, @UserPayload() user: UserContext) {
+  async create(
+    @Body() dto: CreateSupplierDto,
+    @UserPayload() user: UserContext,
+  ) {
     return this.service.create(dto, user.company_id);
   }
 
@@ -147,7 +150,11 @@ export class SuppliersController {
     @Body('catalog_item_id') catalogItemId: string,
     @UserPayload() user: UserContext,
   ) {
-    return this.service.linkMaterial(supplierId, catalogItemId, user.company_id);
+    return this.service.linkMaterial(
+      supplierId,
+      catalogItemId,
+      user.company_id,
+    );
   }
 
   /**
@@ -163,7 +170,11 @@ export class SuppliersController {
     @Param('catalogItemId') catalogItemId: string,
     @UserPayload() user: UserContext,
   ) {
-    await this.service.unlinkMaterial(supplierId, catalogItemId, user.company_id);
+    await this.service.unlinkMaterial(
+      supplierId,
+      catalogItemId,
+      user.company_id,
+    );
   }
 
   /**
@@ -185,7 +196,10 @@ export class SuppliersController {
    */
   @Get('search')
   @ApiOperation({ summary: 'Search suppliers by material name' })
-  @ApiResponse({ status: 200, description: 'List of suppliers with matching materials' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of suppliers with matching materials',
+  })
   async searchByMaterial(
     @Query('material_name') materialName: string,
     @UserPayload() user: UserContext,

@@ -31,11 +31,11 @@ import {
   TrackMarketingEventDto,
   TrackMarketingEventResponseDto,
 } from './dto/marketing-tracker.dto';
-import { MineContentDto, MineContentResponseDto } from './dto/content-mining.dto';
 import {
-  GenerateCopyDto,
-  GenerateCopyResponseDto,
-} from './dto/copywriter.dto';
+  MineContentDto,
+  MineContentResponseDto,
+} from './dto/content-mining.dto';
+import { GenerateCopyDto, GenerateCopyResponseDto } from './dto/copywriter.dto';
 import {
   GenerateCreativeDto,
   GenerateCreativeResponseDto,
@@ -176,7 +176,8 @@ export class MarketingController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Adaptar hook de marketing',
-    description: 'Adapta headlines/hooks para o contexto específico da empresa usando IA',
+    description:
+      'Adapta headlines/hooks para o contexto específico da empresa usando IA',
   })
   @ApiResponse({
     status: 200,
@@ -297,7 +298,7 @@ export class MarketingController {
       return await this.marketingTrackerService.trackEvent(
         dto,
         ipAddress,
-        userAgent
+        userAgent,
       );
     } catch (error) {
       if (
@@ -370,7 +371,7 @@ export class MarketingController {
     try {
       return await this.contentMiningService.mineContent(
         dto,
-        user?.sub || user?.id
+        user?.sub || user?.id,
       );
     } catch (error) {
       if (
@@ -445,21 +446,14 @@ export class MarketingController {
     @UserPayload() user: unknown,
   ): Promise<GenerateCopyResponseDto> {
     try {
-      const companyId =
-        user?.user_metadata?.company_id || user?.company_id;
+      const companyId = user?.user_metadata?.company_id || user?.company_id;
       const userId = user?.sub || user?.id;
 
       if (!companyId || !userId) {
-        throw new BadRequestException(
-          'Company ID and User ID are required',
-        );
+        throw new BadRequestException('Company ID and User ID are required');
       }
 
-      return await this.copywriterService.generateCopy(
-        dto,
-        userId,
-        companyId,
-      );
+      return await this.copywriterService.generateCopy(dto, userId, companyId);
     } catch (error) {
       if (
         error instanceof BadRequestException ||
@@ -536,14 +530,11 @@ export class MarketingController {
     @UserPayload() user: unknown,
   ): Promise<GenerateCreativeResponseDto> {
     try {
-      const companyId =
-        user?.user_metadata?.company_id || user?.company_id;
+      const companyId = user?.user_metadata?.company_id || user?.company_id;
       const userId = user?.sub || user?.id;
 
       if (!companyId || !userId) {
-        throw new BadRequestException(
-          'Company ID and User ID are required',
-        );
+        throw new BadRequestException('Company ID and User ID are required');
       }
 
       return await this.creativeGeneratorService.generateCreative(
@@ -571,10 +562,7 @@ export class MarketingController {
         );
       }
 
-      if (
-        error instanceof Error &&
-        error.message.includes('Créditos')
-      ) {
+      if (error instanceof Error && error.message.includes('Créditos')) {
         throw new HttpException(
           'Créditos de IA esgotados. Adicione créditos em Settings → Workspace → Usage.',
           HttpStatus.PAYMENT_REQUIRED,
@@ -638,14 +626,11 @@ export class MarketingController {
     @UserPayload() user: unknown,
   ): Promise<GenerateMarketingStrategyResponseDto> {
     try {
-      const companyId =
-        user?.user_metadata?.company_id || user?.company_id;
+      const companyId = user?.user_metadata?.company_id || user?.company_id;
       const userId = user?.sub || user?.id;
 
       if (!companyId || !userId) {
-        throw new BadRequestException(
-          'Company ID and User ID are required',
-        );
+        throw new BadRequestException('Company ID and User ID are required');
       }
 
       return await this.strategyGeneratorService.generateStrategy(

@@ -82,7 +82,8 @@ describe('Sales/Proposals Integration (e2e)', () => {
         // Store a stub proposal
         const statusVal = values.length >= 4 ? values[3] : 'draft';
         const companyVal = values.length >= 2 ? values[1] : baraoMoveis;
-        const customerVal = values.length >= 1 ? values[0] : validCustomerIdMoveis;
+        const customerVal =
+          values.length >= 1 ? values[0] : validCustomerIdMoveis;
 
         proposalStore.set(newId, {
           id: newId,
@@ -188,7 +189,10 @@ describe('Sales/Proposals Integration (e2e)', () => {
         : String(templateOrStr);
 
       // ── DELETE FROM vw_mod_crm_proposals ──
-      if (queryStr.includes('DELETE') && queryStr.includes('vw_mod_crm_proposals')) {
+      if (
+        queryStr.includes('DELETE') &&
+        queryStr.includes('vw_mod_crm_proposals')
+      ) {
         const proposalId = values[0];
         if (proposalStore.has(proposalId)) {
           proposalStore.delete(proposalId);
@@ -198,12 +202,18 @@ describe('Sales/Proposals Integration (e2e)', () => {
       }
 
       // ── DELETE FROM vw_mod_crm_quote_items ──
-      if (queryStr.includes('DELETE') && queryStr.includes('vw_mod_crm_quote_items')) {
+      if (
+        queryStr.includes('DELETE') &&
+        queryStr.includes('vw_mod_crm_quote_items')
+      ) {
         return Promise.resolve(0);
       }
 
       // ── INSERT INTO vw_mod_crm_quote_items ──
-      if (queryStr.includes('INSERT') && queryStr.includes('vw_mod_crm_quote_items')) {
+      if (
+        queryStr.includes('INSERT') &&
+        queryStr.includes('vw_mod_crm_quote_items')
+      ) {
         return Promise.resolve(1);
       }
 
@@ -224,7 +234,10 @@ describe('Sales/Proposals Integration (e2e)', () => {
           const companyId = companyMatch ? companyMatch[1] : null;
           const proposal = proposalStore.get(proposalId);
 
-          if (proposal && (!companyId || proposal.hub_company_id === companyId)) {
+          if (
+            proposal &&
+            (!companyId || proposal.hub_company_id === companyId)
+          ) {
             // Extract status update
             const statusMatch = query.match(/status = '([^']+)'/);
             if (statusMatch) {

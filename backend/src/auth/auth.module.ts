@@ -6,7 +6,7 @@ import { ConfigModule } from '@nestjs/config';
 import { UserCreationService } from './services/user-creation.service';
 
 @Module({
-  imports: [SupabaseModule,PassportModule, ConfigModule],
+  imports: [SupabaseModule, PassportModule, ConfigModule],
   providers: [SupabaseStrategy, UserCreationService],
   exports: [PassportModule, UserCreationService],
 })

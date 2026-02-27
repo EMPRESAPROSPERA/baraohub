@@ -40,7 +40,10 @@ export class ProductsController {
   ) {}
 
   @Post()
-  create(@Body() createProductDto: CreateProductDto, @UserPayload() user: unknown) {
+  create(
+    @Body() createProductDto: CreateProductDto,
+    @UserPayload() user: unknown,
+  ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!createProductDto.hub_company_id && user?.user_metadata?.company_id) {
       createProductDto.hub_company_id = user.user_metadata.company_id;
@@ -66,7 +69,8 @@ export class ProductsController {
   ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!updateProductDto.hub_company_id && user?.user_metadata?.company_id) {
-      (updateProductDto as unknown).hub_company_id = user.user_metadata.company_id;
+      (updateProductDto as unknown).hub_company_id =
+        user.user_metadata.company_id;
     }
     return this.productsService.update(id, updateProductDto);
   }

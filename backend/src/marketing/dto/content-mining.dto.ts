@@ -28,7 +28,8 @@ export class ContentMiningResultDto {
   platform: string;
 
   @ApiProperty({
-    description: 'Content type (Reels, Stories, Carrossel, Vídeo Curto, Anúncio)',
+    description:
+      'Content type (Reels, Stories, Carrossel, Vídeo Curto, Anúncio)',
     example: 'Reels',
   })
   type: string;
@@ -59,7 +60,8 @@ export class ContentMiningResultDto {
 
   @ApiProperty({
     description: 'Why this format works',
-    example: 'Emotional connection with transformation story. Visual proof drives conversions.',
+    example:
+      'Emotional connection with transformation story. Visual proof drives conversions.',
   })
   whyWorks: string;
 

@@ -1,5 +1,6 @@
 import {
-  BadRequestException, ConflictException,
+  BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -148,7 +149,14 @@ export class UserManagementService {
    * @returns Create user response
    */
   async createUser(dto: CreateUserDto): Promise<CreateUserResponseDto> {
-    const { email, name, companyId, role, status = 'approved', additionalData = {} } = dto;
+    const {
+      email,
+      name,
+      companyId,
+      role,
+      status = 'approved',
+      additionalData = {},
+    } = dto;
 
     try {
       this.logger.log(`Creating user: ${email}`);
@@ -160,21 +168,26 @@ export class UserManagementService {
 
       // Step 1: Try to create auth user, handle email_exists
       try {
-        const { data, error: authError } = await this.supabaseAdmin.auth.admin.createUser({
-          email,
-          password: tempPassword,
-          email_confirm: true,
-          user_metadata: { name },
-        });
+        const { data, error: authError } =
+          await this.supabaseAdmin.auth.admin.createUser({
+            email,
+            password: tempPassword,
+            email_confirm: true,
+            user_metadata: { name },
+          });
 
         if (authError) {
           // Handle email already exists
           if (
-            authError.message?.includes('email address has already been registered') ||
+            authError.message?.includes(
+              'email address has already been registered',
+            ) ||
             authError.message?.includes('email_exists') ||
             authError.status === 422
           ) {
-            this.logger.debug(`Email already exists: ${email}, finding existing profile...`);
+            this.logger.debug(
+              `Email already exists: ${email}, finding existing profile...`,
+            );
 
             // Fetch existing profile by email
             const { data: existingProfile } = await this.supabaseAdmin
@@ -219,7 +232,9 @@ export class UserManagementService {
               // Case 2: Same company - reuse
               else if (existingProfile.company_id === companyId) {
                 authData = { user: { id: existingProfile.user_id } };
-                this.logger.log(`Reusing user from same company: ${existingProfile.user_id}`);
+                this.logger.log(
+                  `Reusing user from same company: ${existingProfile.user_id}`,
+                );
               }
               // Case 3: Different company - deny
               else {
@@ -295,10 +310,14 @@ export class UserManagementService {
         );
 
       if (roleError) {
-        this.logger.warn(`Failed to sync role to user_roles: ${roleError.message}`);
+        this.logger.warn(
+          `Failed to sync role to user_roles: ${roleError.message}`,
+        );
       }
 
-      this.logger.log(`User created successfully: ${email} (${authData.user.id})`);
+      this.logger.log(
+        `User created successfully: ${email} (${authData.user.id})`,
+      );
 
       return {
         success: true,
@@ -384,10 +403,14 @@ export class UserManagementService {
         );
 
       if (roleError) {
-        this.logger.warn(`Failed to sync role to user_roles: ${roleError.message}`);
+        this.logger.warn(
+          `Failed to sync role to user_roles: ${roleError.message}`,
+        );
       }
 
-      this.logger.log(`User created successfully: ${email} (${authData.user.id})`);
+      this.logger.log(
+        `User created successfully: ${email} (${authData.user.id})`,
+      );
 
       return {
         success: true,
@@ -478,14 +501,12 @@ export class UserManagementService {
 
       // Step 6: Delete profile
       this.logger.debug('Deleting profile...');
-      await this.supabaseAdmin
-        .from('profiles')
-        .delete()
-        .eq('user_id', userId);
+      await this.supabaseAdmin.from('profiles').delete().eq('user_id', userId);
 
       // Step 7: Delete auth user
       this.logger.debug('Deleting auth user...');
-      const { error: deleteError } = await this.supabaseAdmin.auth.admin.deleteUser(userId);
+      const { error: deleteError } =
+        await this.supabaseAdmin.auth.admin.deleteUser(userId);
 
       if (deleteError) {
         throw new InternalServerErrorException(
@@ -493,7 +514,9 @@ export class UserManagementService {
         );
       }
 
-      this.logger.log(`User ${userId} deleted successfully with all dependencies cleaned`);
+      this.logger.log(
+        `User ${userId} deleted successfully with all dependencies cleaned`,
+      );
 
       return {
         success: true,
@@ -524,7 +547,8 @@ export class UserManagementService {
    * Generate secure temporary password
    */
   private generateTemporaryPassword(): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
+    const chars =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%';
     let password = 'Temp';
 
     for (let i = 0; i < 12; i++) {
