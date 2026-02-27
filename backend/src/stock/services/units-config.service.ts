@@ -126,8 +126,8 @@ export class UnitsConfigService {
 
     // Validar default_unit se alterado
     if (dto.default_unit || dto.allowed_units) {
-      const allowedUnits = dto.allowed_units || existing.allowed_units;
-      const defaultUnit = dto.default_unit || existing.default_unit;
+      const allowedUnits = dto.allowed_units || (existing.allowed_units as string[]);
+      const defaultUnit = dto.default_unit || (existing.default_unit as string);
 
       if (!allowedUnits.includes(defaultUnit)) {
         throw new BadRequestException('default_unit must be in allowed_units');
