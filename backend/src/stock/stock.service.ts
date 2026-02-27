@@ -21,6 +21,7 @@ import { CreateMaterialDto } from './dto/create-material.dto';
 import { UpdateMaterialDto } from './dto/update-material.dto';
 import { ListMaterialsQueryDto } from './dto/list-materials-query.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
+import { UnitsValidationService } from './services/units-validation.service';
 import { castAs, DataObject } from '../common/types/data-shape';
 
 @Injectable()
@@ -30,6 +31,7 @@ export class StockService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly catalogValidation: CatalogValidationService,
+    private readonly unitsValidation: UnitsValidationService,
   ) {}
 
   /**
@@ -207,6 +209,21 @@ export class StockService {
 
     if (!product) {
       throw new NotFoundException('Product not found or access denied');
+    }
+
+    // Validate unit of measure via UnitsValidationService
+    const productData = product as any;
+    if (productData.commercial_uom_code && productData.material_type) {
+      const result = await this.unitsValidation.validateUnit(
+        productData.material_type,
+        productData.commercial_uom_code,
+        targetCompanyId as string,
+      );
+      if (!result.valid) {
+        this.logger.warn(
+          `Unit validation warning for product ${dto.product_id}: ${result.error}`,
+        );
+      }
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -1131,10 +1148,19 @@ export class StockService {
     // Verificar se material existe e pertence à empresa
     await this.getMaterial(id, companyId);
 
-    // Verificar se tem referências em product_variations
-    // Note: product_variations uses species_id, not material_id
-    // To check references properly would require joining through catalog_items -> species_catalog
-    // For now, this check is skipped. Consider implementing proper reference check through species relationship.
+    // Verificar se tem referências em catalog_items via base_material_id
+    const referencingItems = await this.prisma.catalog_items.count({
+      where: {
+        base_material_id: id,
+        hub_company_id: companyId,
+      },
+    });
+
+    if (referencingItems > 0) {
+      throw new ConflictException(
+        `Cannot delete material: ${referencingItems} catalog item(s) reference this material`,
+      );
+    }
 
     await this.prisma.stock_materials.delete({
       where: { id },

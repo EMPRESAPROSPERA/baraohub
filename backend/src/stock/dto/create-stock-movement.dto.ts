@@ -14,6 +14,7 @@ export enum MovementType {
   ENTRADA = 'entrada',
   SAIDA = 'saida',
   AJUSTE = 'ajuste',
+  DEVOLUCAO = 'devolucao',
   QR_CODE_DEDUCTION = 'qr_code_deduction',
 }
 
