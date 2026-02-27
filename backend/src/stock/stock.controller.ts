@@ -22,6 +22,7 @@ import { ListProductsQueryDto } from './dto/list-products-query.dto';
 import { CreateMaterialDto } from './dto/create-material.dto';
 import { UpdateMaterialDto } from './dto/update-material.dto';
 import { ListMaterialsQueryDto } from './dto/list-materials-query.dto';
+import { ReverseStockMovementDto } from './dto/reverse-stock-movement.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 
 @Controller('api/stock')
@@ -73,6 +74,17 @@ export class StockController {
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.createMovement(dto, user, companyId);
+  }
+
+  @Delete('movements/:id')
+  @HttpCode(201)
+  reverseMovement(
+    @Param('id') movementId: string,
+    @Body() dto: ReverseStockMovementDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    return this.stockService.reverseMovement(movementId, dto, user, companyId);
   }
 
   @Post('adjust')

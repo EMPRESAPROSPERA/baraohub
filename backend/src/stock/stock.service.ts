@@ -12,6 +12,7 @@ import {
   CreateStockMovementDto,
   MovementType,
 } from './dto/create-stock-movement.dto';
+import { ReverseStockMovementDto } from './dto/reverse-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
 import { UpdateCatalogItemDto } from './dto/update-catalog-item.dto';
@@ -1136,6 +1137,72 @@ export class StockService {
 
     await this.prisma.stock_materials.delete({
       where: { id },
+    });
+  }
+
+  /**
+   * Reversa um movimento de estoque criando um movimento inverso
+   * Implementa soft delete: não deleta a movimentação original,
+   * mas cria uma movimentação reversa (AJUSTE com quantidade oposta)
+   */
+  async reverseMovement(
+    movementId: string,
+    dto: ReverseStockMovementDto,
+    user: unknown,
+    companyId?: string,
+  ) {
+    const targetCompanyId = companyId || user?.user_metadata?.company_id;
+
+    if (!targetCompanyId && user?.role !== 'service_role') {
+      throw new UnauthorizedException('Company ID is required');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Verificar se movimento original existe
+      const originalMovement = await tx.stock_movements.findFirst({
+        where: {
+          id: movementId,
+          hub_company_id: targetCompanyId,
+        },
+      });
+
+      if (!originalMovement) {
+        throw new NotFoundException('Movement not found or access denied');
+      }
+
+      // Criar movimento reverso (AJUSTE com quantidade oposta)
+      const reverseMovement = await tx.stock_movements.create({
+        data: {
+          product_id: originalMovement.product_id,
+          user_id: user.sub || user.id,
+          movement_type: MovementType.AJUSTE,
+          quantity: new Prisma.Decimal(-Number(originalMovement.quantity)),
+          reason:
+            dto.reversal_reason ||
+            `Reversal of movement ${movementId}`,
+          order_reference: dto.reversal_reference || null,
+          location: originalMovement.location,
+          cost_center: originalMovement.cost_center,
+          hub_company_id: targetCompanyId,
+          created_at: new Date(),
+        },
+      });
+
+      // Marcar o movimento original como reversado (se houver campo is_reversed)
+      // Nota: Se o schema não tiver is_reversed, será implementado em próxima migração
+      try {
+        await tx.stock_movements.update({
+          where: { id: movementId },
+          data: {
+            // is_reversed: true, // Campo futuro
+          },
+        });
+      } catch {
+        // Campo pode não existir ainda, continuar de qualquer forma
+        this.logger.warn(`Could not mark movement ${movementId} as reversed`);
+      }
+
+      return reverseMovement;
     });
   }
 }
