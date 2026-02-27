@@ -645,6 +645,156 @@ export class StockService {
   }
 
   /**
+   * Lista produtos do catálogo com paginação, filtros e ordenação
+   */
+  async listProducts(query: any, companyId: string): Promise<any> {
+    this.logger.log(
+      `Listing products for company: ${companyId} with query: ${JSON.stringify(query)}`,
+    );
+
+    const page = query.page || 1;
+    const limit = Math.min(query.limit || 20, 1000);
+    const skip = (page - 1) * limit;
+    const sortBy = query.sort_by || 'name';
+    const sortOrder = (query.sort_order || 'ASC').toUpperCase();
+
+    // Build where clause for filters
+    const where: any = {
+      hub_company_id: companyId,
+    };
+
+    // Category filter
+    if (query.category) {
+      where.item_categories = {
+        some: {
+          category: {
+            name: {
+              contains: query.category,
+              mode: 'insensitive',
+            },
+          },
+        },
+      };
+    }
+
+    // Active status filter
+    if (query.is_active !== undefined) {
+      where.is_active = query.is_active;
+    }
+
+    // SKU filter
+    if (query.sku) {
+      where.sku = {
+        contains: query.sku,
+        mode: 'insensitive',
+      };
+    }
+
+    // Search filter (by name)
+    if (query.search) {
+      where.name = {
+        contains: query.search,
+        mode: 'insensitive',
+      };
+    }
+
+    // Price range filter
+    if (query.min_price !== undefined || query.max_price !== undefined) {
+      where.sale_price = {};
+      if (query.min_price !== undefined) {
+        where.sale_price.gte = query.min_price;
+      }
+      if (query.max_price !== undefined) {
+        where.sale_price.lte = query.max_price;
+      }
+    }
+
+    // Build order by clause
+    const orderBy: any = {};
+    const validSortFields = ['name', 'price', 'created_at', 'updated_at', 'sku'];
+    const sortField = validSortFields.includes(sortBy) ? sortBy : 'name';
+
+    // Map frontend field names to schema field names
+    const fieldMapping: any = {
+      price: 'sale_price',
+      name: 'name',
+      created_at: 'created_at',
+      updated_at: 'updated_at',
+      sku: 'sku',
+    };
+
+    orderBy[fieldMapping[sortField]] = sortOrder === 'DESC' ? 'desc' : 'asc';
+
+    try {
+      // Get total count
+      const total = await this.prisma.catalog_items.count({ where });
+
+      // Get paginated results
+      const products = await this.prisma.catalog_items.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          description: true,
+          sale_price: true,
+          cost_price: true,
+          min_stock: true,
+          is_active: true,
+          created_at: true,
+          updated_at: true,
+          item_categories: {
+            select: {
+              category: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy,
+        skip,
+        take: limit,
+      });
+
+      // Transform response
+      const data = products.map((product: any) => ({
+        id: product.id,
+        name: product.name,
+        sku: product.sku,
+        description: product.description,
+        price: product.sale_price ? Number(product.sale_price) : null,
+        cost_price: product.cost_price ? Number(product.cost_price) : null,
+        sale_price: product.sale_price ? Number(product.sale_price) : null,
+        min_stock: product.min_stock ? Number(product.min_stock) : null,
+        is_active: product.is_active,
+        category_name:
+          product.item_categories?.[0]?.category?.name || 'Uncategorized',
+        created_at: product.created_at,
+        updated_at: product.updated_at,
+      }));
+
+      const totalPages = Math.ceil(total / limit);
+
+      return {
+        data,
+        meta: {
+          total,
+          page,
+          limit,
+          pages: totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1,
+        },
+      };
+    } catch (error) {
+      this.logger.error(`Error listing products: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
    * Obtém um item do catálogo por ID (para edição)
    */
   async getCatalogItem(productId: string, companyId: string): Promise<any> {

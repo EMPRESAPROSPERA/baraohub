@@ -17,6 +17,7 @@ import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { StockAdjustmentDto } from './dto/stock-adjustment.dto';
 import { CreateCatalogItemDto } from './dto/create-catalog-item.dto';
 import { CreateDimensionSchemaDto } from './dto/create-dimension-schema.dto';
+import { ListProductsQueryDto } from './dto/list-products-query.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 
 @Controller('api/stock')
@@ -85,6 +86,17 @@ export class StockController {
     @Query('companyId') companyId?: string,
   ) {
     return this.stockService.getDofBreakdown(user, companyId);
+  }
+
+  @Get('catalog')
+  async listCatalogItems(
+    @Query() query: ListProductsQueryDto,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId =
+      companyId || (user as unknown)?.user_metadata?.company_id;
+    return this.stockService.listProducts(query, targetCompanyId);
   }
 
   @Get('catalog/:id')
