@@ -4,6 +4,7 @@
  */
 
 export { UnifiedClientDetailsModal } from './UnifiedClientDetailsModal';
+export { useUnifiedClientModal } from './useUnifiedClientModal';
 export type {
   UnifiedClientDetailsModalProps,
   UnifiedClientData,
