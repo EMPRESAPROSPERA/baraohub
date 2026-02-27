@@ -87,6 +87,17 @@ export class StockController {
     return this.stockService.getDofBreakdown(user, companyId);
   }
 
+  @Get('catalog/:id')
+  async getCatalogItem(
+    @Param('id') id: string,
+    @UserPayload() user: unknown,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId =
+      companyId || (user as unknown)?.user_metadata?.company_id;
+    return this.stockService.getCatalogItem(id, targetCompanyId);
+  }
+
   @Post('catalog')
   async createCatalogItem(
     @Body() dto: CreateCatalogItemDto,

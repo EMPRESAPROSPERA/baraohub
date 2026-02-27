@@ -645,6 +645,67 @@ export class StockService {
   }
 
   /**
+   * Obtém um item do catálogo por ID (para edição)
+   */
+  async getCatalogItem(productId: string, companyId: string): Promise<any> {
+    this.logger.log(`Fetching catalog item ${productId} for company: ${companyId}`);
+
+    const product = await this.prisma.catalog_items.findFirst({
+      where: {
+        id: productId,
+        hub_company_id: companyId,
+      },
+      select: {
+        id: true,
+        name: true,
+        sku: true,
+        description: true,
+        sale_price: true,
+        cost_price: true,
+        min_stock: true,
+        is_active: true,
+        is_wood: true,
+        is_finished_product: true,
+        dof_required: true,
+        weight_kg: true,
+        volume_l: true,
+        height: true,
+        width: true,
+        length: true,
+        thickness: true,
+        uom_code: true,
+        commercial_unit: true,
+        inventory_type: true,
+        material: true,
+        base_material_id: true,
+        ncm: true,
+        status: true,
+        created_at: true,
+        updated_at: true,
+        hub_company_id: true,
+      },
+    });
+
+    if (!product) {
+      throw new NotFoundException('Catalog item not found or access denied');
+    }
+
+    // Garantir que valores numéricos são números, não strings
+    return {
+      ...product,
+      sale_price: product.sale_price ? Number(product.sale_price) : null,
+      cost_price: product.cost_price ? Number(product.cost_price) : null,
+      min_stock: product.min_stock ? Number(product.min_stock) : null,
+      weight_kg: product.weight_kg ? Number(product.weight_kg) : null,
+      volume_l: product.volume_l ? Number(product.volume_l) : null,
+      height: product.height ? Number(product.height) : null,
+      width: product.width ? Number(product.width) : null,
+      length: product.length ? Number(product.length) : null,
+      thickness: product.thickness ? Number(product.thickness) : null,
+    };
+  }
+
+  /**
    * Cria um novo schema de dimensões
    */
   async createDimensionSchema(
