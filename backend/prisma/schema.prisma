@@ -7,7 +7,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  schemas  = ["_finance", "auth", "core", "extensions", "graphql", "logistics", "mod_attendance", "mod_comercial", "mod_crm", "mod_finance", "mod_marketing", "mod_rh", "mod_stock", "mod_supply", "pg_stat_statements", "pgsodium", "pgtap", "public", "realtime", "storage", "supabase_migrations", "vault"]
+  schemas  = ["_finance", "auth", "core", "extensions", "graphql", "logistics", "mod_attendance", "mod_comercial", "mod_crm", "mod_finance", "mod_internal_management", "mod_marketing", "mod_rh", "mod_stock", "mod_supply", "pg_stat_statements", "pgsodium", "pgtap", "public", "realtime", "storage", "supabase_migrations", "vault"]
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -6148,6 +6148,57 @@ enum buckettype {
   VECTOR
 
   @@schema("storage")
+}
+
+/// Internal Management Module - Meetings
+model internal_management_meetings {
+  id                String                                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id    String                                    @db.Uuid
+  title             String
+  description       String?
+  meeting_date      DateTime                                  @db.Timestamptz(6)
+  created_at        DateTime                                  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime                                  @updatedAt @db.Timestamptz(6)
+  participants      internal_management_meeting_participants[]
+
+  @@index([hub_company_id], map: "idx_internal_meetings_company")
+  @@index([meeting_date], map: "idx_internal_meetings_date")
+  @@schema("mod_internal_management")
+}
+
+/// Internal Management Module - Meeting Participants
+model internal_management_meeting_participants {
+  id                String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  meeting_id        String                          @db.Uuid
+  employee_id       String                          @db.Uuid
+  hub_company_id    String                          @db.Uuid
+  created_at        DateTime                        @default(now()) @db.Timestamptz(6)
+  meeting           internal_management_meetings    @relation(fields: [meeting_id], references: [id], onDelete: Cascade)
+
+  @@unique([meeting_id, employee_id], map: "unique_meeting_participant")
+  @@index([hub_company_id], map: "idx_meeting_participants_company")
+  @@index([employee_id], map: "idx_meeting_participants_employee")
+  @@schema("mod_internal_management")
+}
+
+/// Internal Management Module - 5W2H Plans
+model internal_management_5w2h_plans {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hub_company_id String   @db.Uuid
+  title          String
+  description    String?
+  who            String?
+  what           String?
+  when           String?
+  where          String?
+  why            String?
+  how            String?
+  how_much       String?
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([hub_company_id], map: "idx_5w2h_plans_company")
+  @@schema("mod_internal_management")
 }
 
 /// Enums for Multi-Role Measurement

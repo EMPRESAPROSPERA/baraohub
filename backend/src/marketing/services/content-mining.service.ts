@@ -194,16 +194,19 @@ Retorne apenas o array JSON com os 3 resultados.`,
         const parsedData = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
 
         // Map snake_case from AI to camelCase
-        results = parsedData.map((item: unknown) => ({
-          platform: item.platform,
-          type: item.type,
-          description: item.description,
-          performance: item.performance,
-          engagement: item.engagement,
-          hook: item.hook,
-          whyWorks: item.why_works,
-          referenceUrl: item.reference_url,
-        }));
+        results = parsedData.map((item: unknown) => {
+          const data = item as Record<string, unknown>;
+          return {
+            platform: data.platform,
+            type: data.type,
+            description: data.description,
+            performance: data.performance,
+            engagement: data.engagement,
+            hook: data.hook,
+            whyWorks: data.why_works,
+            referenceUrl: data.reference_url,
+          };
+        });
       } catch (parseError) {
         this.logger.warn(
           `Failed to parse AI response, returning empty results`,

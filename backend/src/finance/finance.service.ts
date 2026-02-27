@@ -33,7 +33,7 @@ export class FinanceService {
     }
 
     // Build dynamic query with filters
-    const whereClause: Record<string, any> = {
+    const whereClause: Record<string, unknown> = {
       hub_company_id: companyId,
     };
 

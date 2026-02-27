@@ -1126,7 +1126,7 @@ export class StockService {
     await this.getMaterial(id, companyId);
 
     // Verificar se tem referências em product_variations
-    const references = await this.prisma.catalog_product_variations.count({
+    const references = await this.prisma.product_variations.count({
       where: { material_id: id },
     });
 
