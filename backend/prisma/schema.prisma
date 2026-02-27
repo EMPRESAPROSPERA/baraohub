@@ -4700,14 +4700,10 @@ model catalog_items {
   product_variation_lengths                product_variation_lengths[]
   product_variations                       product_variations[]
   stock_movements                          stock_movements[]
-  nicho_id                                 String?                      @db.Uuid
-  nicho                                    catalog_niches?              @relation(fields: [nicho_id], references: [id])
-  product_taxonomy                         product_taxonomy[]
 
   @@index([name], map: "idx_catalogo_name")
   @@index([sku], map: "idx_catalogo_sku")
   @@index([material], map: "idx_stock_items_material")
-  @@index([nicho_id])
   @@schema("mod_stock")
 }
 
@@ -6151,106 +6147,6 @@ enum buckettype {
   VECTOR
 
   @@schema("storage")
-}
-
-// ── TAXONOMY SYSTEM (Story 4.1) ─────────────────────────────────────
-
-model catalog_niches {
-  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id  String               @db.Uuid
-  slug            String               @unique
-  name            String
-  description     String?
-  icon            String?
-  config          Json                 @default("{}")
-  taxonomy_terms  taxonomy_terms[]
-  product_attrs   product_attributes[]
-  catalog_items   catalog_items[]
-  created_at      DateTime?            @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime?            @default(now()) @db.Timestamptz(6)
-
-  @@index([hub_company_id])
-  @@index([slug])
-  @@schema("mod_stock")
-}
-
-model taxonomy_terms {
-  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id   String              @db.Uuid
-  nicho_id         String              @db.Uuid
-  parent_term_id   String?             @db.Uuid
-  name             String
-  slug             String
-  description      String?
-  icon             String?
-  level            Int
-  is_leaf          Boolean             @default(false)
-  position         Int                 @default(0)
-  metadata         Json?
-  parent_term      taxonomy_terms?     @relation("TermHierarchy", fields: [parent_term_id], references: [id], onDelete: Cascade)
-  child_terms      taxonomy_terms[]    @relation("TermHierarchy")
-  nicho            catalog_niches      @relation(fields: [nicho_id], references: [id], onDelete: Cascade)
-  product_taxonomy product_taxonomy[]
-  created_at       DateTime?           @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?           @default(now()) @db.Timestamptz(6)
-
-  @@unique([nicho_id, slug, parent_term_id])
-  @@index([nicho_id])
-  @@index([parent_term_id])
-  @@index([is_leaf])
-  @@schema("mod_stock")
-}
-
-model product_taxonomy {
-  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  product_id       String         @db.Uuid
-  taxonomy_term_id String         @db.Uuid
-  term_level       Int
-  product          catalog_items  @relation(fields: [product_id], references: [id], onDelete: Cascade)
-  taxonomy_term    taxonomy_terms @relation(fields: [taxonomy_term_id], references: [id], onDelete: Cascade)
-  created_at       DateTime?      @default(now()) @db.Timestamptz(6)
-
-  @@unique([product_id, taxonomy_term_id])
-  @@index([product_id])
-  @@index([taxonomy_term_id])
-  @@schema("mod_stock")
-}
-
-model product_attributes {
-  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id  String         @db.Uuid
-  nicho_id        String         @db.Uuid
-  name            String
-  slug            String
-  description     String?
-  type            String
-  is_required     Boolean        @default(false)
-  options         Json?
-  validation      Json?
-  position        Int            @default(0)
-  metadata        Json?
-  nicho           catalog_niches @relation(fields: [nicho_id], references: [id], onDelete: Cascade)
-  created_at      DateTime?      @default(now()) @db.Timestamptz(6)
-  updated_at      DateTime?      @default(now()) @db.Timestamptz(6)
-
-  @@unique([nicho_id, slug])
-  @@index([nicho_id])
-  @@schema("mod_stock")
-}
-
-model taxonomy_audit {
-  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  hub_company_id  String    @db.Uuid
-  entity_type     String
-  entity_id       String    @db.Uuid
-  action          String
-  changes         Json      @default("{}")
-  user_id         String?   @db.Uuid
-  created_at      DateTime? @default(now()) @db.Timestamptz(6)
-
-  @@index([hub_company_id])
-  @@index([entity_type, entity_id])
-  @@schema("mod_stock")
 }
 
 /// Enums for Multi-Role Measurement
