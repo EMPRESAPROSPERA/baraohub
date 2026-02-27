@@ -270,6 +270,25 @@ export class SalesService {
     const targetCompanyId = String(companyId || (user as any)?.user_metadata?.company_id || '');
 
     return this.prisma.$transaction(async (tx) => {
+      // 0. Validate status transition if status is being changed
+      if (dto.status !== undefined) {
+        const current = await this.findOne(id, user, targetCompanyId);
+        const currentStatus = (current as any)?.status;
+        const validTransitions: Record<string, string[]> = {
+          draft: ['sent', 'cancelled'],
+          sent: ['accepted', 'cancelled'],
+          accepted: ['completed', 'cancelled'],
+          completed: [],
+          cancelled: [],
+        };
+        const allowed = validTransitions[currentStatus] || [];
+        if (!allowed.includes(dto.status)) {
+          throw new ConflictException(
+            `Invalid status transition: ${currentStatus} → ${dto.status}. Allowed: ${allowed.join(', ') || 'none'}`,
+          );
+        }
+      }
+
       // 1. Update Proposal (only fields provided)
       const updateFields: string[] = [];
 

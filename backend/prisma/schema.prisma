@@ -1535,6 +1535,7 @@ model units {
   dimension_schema_id                                String?                                  @db.Uuid
   name                                               String?
   comments                                           String?
+  is_deleted                                         Boolean?                                 @default(false)
   unit_conversions_unit_conversions_from_unitTounits unit_conversions[]                       @relation("unit_conversions_from_unitTounits")
   unit_conversions_unit_conversions_to_unitTounits   unit_conversions[]                       @relation("unit_conversions_to_unitTounits")
   catalog_dimension_schemas                          catalog_dimension_schemas?               @relation(fields: [dimension_schema_id], references: [id], onDelete: NoAction, onUpdate: NoAction)

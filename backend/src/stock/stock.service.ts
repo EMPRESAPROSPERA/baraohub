@@ -511,9 +511,10 @@ export class StockService {
       );
     }
 
-    // 2. Hard Delete
-    return this.prisma.units.delete({
+    // 2. Soft Delete (mark as deleted instead of removing)
+    return this.prisma.units.update({
       where: { code },
+      data: { is_deleted: true },
     });
   }
 

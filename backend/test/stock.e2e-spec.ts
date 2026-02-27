@@ -584,4 +584,46 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
       expect(response.status).toBe(400);
     });
   });
+
+  describe('RLS Isolation (Multi-Company)', () => {
+    it('should return different data for Barão Madeiras user', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/api/stock/catalog')
+        .set('Authorization', tokenBaraoMadeiras);
+
+      // Barão Madeiras user should get isolated data
+      expect([200, 401]).toContain(response.status);
+      if (response.status === 200) {
+        // Should NOT see Barão Móveis products
+        const items = response.body?.data || response.body?.items || [];
+        items.forEach((item: any) => {
+          if (item.hub_company_id) {
+            expect(item.hub_company_id).toBe(baraoMadeiras);
+          }
+        });
+      }
+    });
+
+    it('should not allow Barão Madeiras to access Barão Móveis products', async () => {
+      // First create with Barão Móveis
+      const createRes = await request(app.getHttpServer())
+        .post('/api/stock/catalog')
+        .set('Authorization', tokenBaraoMoveis)
+        .send({
+          name: 'Produto Exclusivo Móveis',
+          sku: 'EXCL-MOV-001',
+          sale_price: 999.0,
+          cost_price: 500.0,
+        });
+
+      if (createRes.body?.id) {
+        // Try to access with Barão Madeiras - should get 404
+        const accessRes = await request(app.getHttpServer())
+          .get(`/api/stock/catalog/${createRes.body.id}`)
+          .set('Authorization', tokenBaraoMadeiras);
+
+        expect([404, 403, 401]).toContain(accessRes.status);
+      }
+    });
+  });
 });

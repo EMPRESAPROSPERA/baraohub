@@ -1,17 +1,16 @@
 import {
   IsString,
   IsEnum,
-  IsNumber,
+  IsBoolean,
   IsUUID,
   IsOptional,
-  Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { MaterialType } from '../enums/material-type.enum';
 
 /**
  * DTO para criação de material
+ * Alinhado com Prisma model stock_materials (schema mod_stock)
  */
 export class CreateMaterialDto {
   @ApiProperty({
@@ -40,27 +39,46 @@ export class CreateMaterialDto {
   description?: string;
 
   @ApiProperty({
-    description: 'Custo por unidade',
-    example: 150.5,
-  })
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  cost_per_unit: number;
-
-  @ApiProperty({
-    description: 'Unidade de medida',
-    example: 'M³',
-  })
-  @IsString()
-  unit_of_measure: string;
-
-  @ApiProperty({
-    description: 'ID do fornecedor',
-    example: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+    description: 'É material base para composição',
+    example: false,
     required: false,
   })
   @IsOptional()
-  @IsUUID('4')
-  supplier_id?: string;
+  @IsBoolean()
+  is_base_material?: boolean;
+
+  @ApiProperty({
+    description: 'Requer DOF (Documento de Origem Florestal)',
+    example: true,
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  requires_dof?: boolean;
+
+  @ApiProperty({
+    description: 'Unidade de medida padrão (código)',
+    example: 'M3',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  default_unit?: string;
+
+  @ApiProperty({
+    description: 'ID da unidade de medida padrão',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  default_unit_id?: string;
+
+  @ApiProperty({
+    description: 'Ícone do material',
+    example: 'wood',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  icon?: string;
 }

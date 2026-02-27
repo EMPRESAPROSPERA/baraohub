@@ -235,11 +235,19 @@ export class RhService {
       throw new NotFoundException('Interviewer not found');
     }
 
-    // Verificar conflito de horário (mesmo entrevistador no mesmo horário)
+    // Verificar conflito de horário com margem de 15 minutos
+    const scheduledDate = new Date(dto.scheduled_date);
+    const bufferMs = 15 * 60 * 1000; // 15 minutes
+    const windowStart = new Date(scheduledDate.getTime() - bufferMs);
+    const windowEnd = new Date(scheduledDate.getTime() + bufferMs);
+
     const conflict = await (this.prisma as any).interview_schedules.findFirst({
       where: {
         interviewer_id: dto.interviewer_id,
-        scheduled_date: dto.scheduled_date,
+        scheduled_date: {
+          gte: windowStart,
+          lte: windowEnd,
+        },
         status: {
           in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS],
         },
@@ -247,7 +255,9 @@ export class RhService {
     });
 
     if (conflict) {
-      throw new ConflictException('Interviewer has a conflict at this time');
+      throw new ConflictException(
+        'Interviewer has a conflict within 15 minutes of this time',
+      );
     }
 
     return await (this.prisma as any).interview_schedules.create({
