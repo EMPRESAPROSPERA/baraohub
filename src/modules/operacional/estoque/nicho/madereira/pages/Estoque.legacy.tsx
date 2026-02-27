@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { 
-  Plus, Boxes, LayoutDashboard, ClipboardList, TreePine, X, Package, BookOpen
+  BookOpen, Boxes, ClipboardList, LayoutDashboard, Package, Plus, TreePine, X
 } from "lucide-react";
 
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -10,12 +10,12 @@ import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { 
   ModuleContainer, 
   ModuleHeader, 
-  ModuleTabList, 
-  ModuleTabTrigger, 
   ModuleSecondaryHeader, 
-  ModuleSecondaryTabTrigger,
-  ModuleTabsContent,
-  ModuleTableProvider
+  ModuleSecondaryTabTrigger, 
+  ModuleTabList, 
+  ModuleTabTrigger,
+  ModuleTableProvider,
+  ModuleTabsContent
 } from "@/core/ui/Layout/module-ui";
 
 import { StockDashboard } from "../components/StockDashboard";

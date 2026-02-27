@@ -3,7 +3,7 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -77,7 +77,7 @@ export const useCreateMassCampaign = () => {
         description: "Campanha criada com sucesso!",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: error.message || "Erro ao criar campanha",
@@ -110,7 +110,7 @@ export const useUpdateMassCampaign = () => {
         description: "Campanha atualizada com sucesso!",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: error.message || "Erro ao atualizar campanha",

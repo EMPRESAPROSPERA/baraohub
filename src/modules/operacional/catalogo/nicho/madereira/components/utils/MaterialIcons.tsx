@@ -1,15 +1,15 @@
 import React from 'react';
 import { 
-    Trees, 
-    Layers, 
-    Settings, 
-    Gem, 
-    Scissors, 
-    Paintbrush, 
+    Box, 
     FlaskConical, 
-    Package,
-    Box,
-    LucideIcon
+    Gem, 
+    Layers, 
+    LucideIcon, 
+    Package, 
+    Paintbrush, 
+    Scissors,
+    Settings,
+    Trees
 } from 'lucide-react';
 
 export type MaterialType = 'wood' | 'board' | 'metal' | 'glass' | 'fabric' | 'finish' | 'chemical' | 'other';

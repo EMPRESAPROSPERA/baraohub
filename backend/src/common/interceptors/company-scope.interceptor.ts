@@ -1,10 +1,10 @@
 import {
+  BadRequestException,
+  CallHandler,
+  ExecutionContext,
   Injectable,
   NestInterceptor,
-  ExecutionContext,
-  CallHandler,
   UnauthorizedException,
-  BadRequestException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
@@ -14,7 +14,7 @@ import { COMPANY_SCOPE_KEY } from '../decorators/company-scope.decorator';
 export class CompanyScopeInterceptor implements NestInterceptor {
   constructor(private reflector: Reflector) {}
 
-  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const isCompanyScoped = this.reflector.getAllAndOverride<boolean>(
       COMPANY_SCOPE_KEY,
       [context.getHandler(), context.getClass()],

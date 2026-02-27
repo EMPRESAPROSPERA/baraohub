@@ -1,22 +1,22 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  Query,
-  UseGuards,
-  InternalServerErrorException,
+  Get,
   HttpCode,
   HttpStatus,
+  InternalServerErrorException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
-  ApiTags,
-  ApiOperation,
   ApiBearerAuth,
+  ApiOperation,
   ApiResponse,
+  ApiTags,
 } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { PricingAnalysisService } from './services/pricing-analysis.service';
@@ -40,7 +40,7 @@ export class ProductsController {
   ) {}
 
   @Post()
-  create(@Body() createProductDto: CreateProductDto, @UserPayload() user: any) {
+  create(@Body() createProductDto: CreateProductDto, @UserPayload() user: unknown) {
     // Inject hub_company_id from JWT if not provided in body
     if (!createProductDto.hub_company_id && user?.user_metadata?.company_id) {
       createProductDto.hub_company_id = user.user_metadata.company_id;
@@ -49,7 +49,7 @@ export class ProductsController {
   }
 
   @Get()
-  findAll(@Query() query: any, @UserPayload() user: any) {
+  findAll(@Query() query: unknown, @UserPayload() user: unknown) {
     return this.productsService.findAll(query, user);
   }
 
@@ -62,11 +62,11 @@ export class ProductsController {
   update(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!updateProductDto.hub_company_id && user?.user_metadata?.company_id) {
-      (updateProductDto as any).hub_company_id = user.user_metadata.company_id;
+      (updateProductDto as unknown).hub_company_id = user.user_metadata.company_id;
     }
     return this.productsService.update(id, updateProductDto);
   }
@@ -99,8 +99,8 @@ export class ProductsController {
   @Post(':id/initial-stock')
   setInitialStock(
     @Param('id') productId: string,
-    @Body() body: { entries: any[] },
-    @UserPayload() user: any,
+    @Body() body: { entries: unknown[] },
+    @UserPayload() user: unknown,
   ) {
     return this.productsService.setInitialStock(productId, body.entries, user);
   }
@@ -156,7 +156,7 @@ export class ProductsController {
   })
   async analyzePricing(
     @Body() dto: PricingAnalysisDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<PricingAnalysisResponseDto> {
     try {
       return await this.pricingAnalysisService.analyzePricing(dto);

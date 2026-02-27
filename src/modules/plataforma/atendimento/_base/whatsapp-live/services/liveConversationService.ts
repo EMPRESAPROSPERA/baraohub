@@ -177,7 +177,7 @@ export class LiveConversationService {
       const validMessageIds = new Set(metadata.messageIds || []);
       
       // Filtrar apenas mensagens que pertencem a esta instância
-      return messages.filter((msg: any) => {
+      return messages.filter((msg: unknown) => {
         const msgId = msg.msgId || msg.id;
         return !msgId || validMessageIds.has(msgId);
       });
@@ -197,7 +197,7 @@ export class LiveConversationService {
       const metadata = existingMetadata ? JSON.parse(existingMetadata) : { messageIds: [] };
       
       // Adicionar IDs das novas mensagens
-      const newMessageIds = messages.map((msg: any) => msg.msgId || msg.id).filter(Boolean);
+      const newMessageIds = messages.map((msg: unknown) => msg.msgId || msg.id).filter(Boolean);
       const allMessageIds = [...new Set([...metadata.messageIds, ...newMessageIds])];
       
       // Limitar a 10000 IDs para evitar crescimento excessivo
@@ -528,7 +528,7 @@ export class LiveConversationService {
       // Usar JID puro para buscar no IndexedDB (a separação por instância será implementada futuramente)
       const cached = await getByJidDesc(jid, 2000);
       const chronological = sortMessagesChronologically(cached as LiveMsg[]);
-      const older = chronological.filter((m: any) => {
+      const older = chronological.filter((m: unknown) => {
         const ts = m.waTs || m.timestamp || 0;
         const ms = typeof ts === 'number' ? ts : new Date(ts || 0).getTime();
         return ms < beforeTimestampMs;

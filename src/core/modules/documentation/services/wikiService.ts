@@ -4,7 +4,7 @@
  * Serviço para descobrir, carregar e gerenciar documentos Markdown
  */
 
-import type { WikiDocument, DocumentCategory } from '../types';
+import type { DocumentCategory, WikiDocument } from '../types';
 
 export class WikiService {
   /**
@@ -116,7 +116,7 @@ export class WikiService {
     tags?: string[];
     date?: Date;
   } {
-    const metadata: any = {};
+    const metadata: unknown = {};
     
     // Tentar extrair # Título (primeira linha)
     const titleMatch = content.match(/^#\s+(.+)$/m);

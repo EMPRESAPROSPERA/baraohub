@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useIndicadoresData } from '../hooks/useIndicadoresData';
 import { IndicadoresFilters as IndicadoresFiltersComponent } from '../components/indicadores/IndicadoresFilters';
 import { KpiCard } from '../components/indicadores/KpiCard';
@@ -14,25 +14,25 @@ import { Button } from "@/core/ui/library/button";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { useTheme } from '@/core/ui/context/ThemeProvider';
 import { 
-  MessageSquare, 
-  Users, 
+  AlertCircle, 
+  CheckCircle, 
   Clock, 
-  TrendingUp, 
-  Target, 
-  CheckCircle,
-  XCircle,
-  FileText,
-  DollarSign,
-  AlertCircle,
-  Settings,
+  DollarSign, 
+  FileText, 
   Kanban,
-  MessageCircle,
   Megaphone,
-  Sun,
-  Moon,
+  MessageCircle,
+  MessageSquare,
   Monitor,
+  Moon,
   PauseCircle,
-  PlayCircle
+  PlayCircle,
+  Settings,
+  Sun,
+  Target,
+  TrendingUp,
+  Users,
+  XCircle
 } from 'lucide-react';
 
 export interface IndicadoresFiltersType {

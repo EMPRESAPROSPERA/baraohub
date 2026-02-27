@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AutomationEngine, AutomationFlowDefinition } from './index';
-import { IntegrationManager, BaseIntegrationAdapter } from '../integrations';
+import { BaseIntegrationAdapter, IntegrationManager } from '../integrations';
 
 class EchoIntegrationAdapter extends BaseIntegrationAdapter {
-  async send(payload: any) {
+  async send(payload: unknown) {
     return { delivered: true, payload };
   }
 }

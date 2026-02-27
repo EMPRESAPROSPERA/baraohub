@@ -31,7 +31,7 @@ import { Button } from '@/core/ui/library/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Checkbox } from '@/core/ui/library/checkbox';
 import { Label } from '@/core/ui/library/label';
-import { X, ChevronDown } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { cn } from '@/core/ui/utils';
 
 export interface FilterOption {
@@ -46,7 +46,7 @@ export interface FilterDefinition {
   placeholder?: string;
   options?: FilterOption[];
   defaultValue?: string | string[];
-  render?: (value: any, onChange: (val: any) => void) => React.ReactNode;
+  render?: (value: unknown, onChange: (val: unknown) => void) => React.ReactNode;
 }
 
 export interface FilterPanelProps {
@@ -54,10 +54,10 @@ export interface FilterPanelProps {
   filters: FilterDefinition[];
 
   /** Current filter values */
-  values: Record<string, any>;
+  values: Record<string, unknown>;
 
   /** Filter change handler */
-  onChange: (values: Record<string, any>) => void;
+  onChange: (values: Record<string, unknown>) => void;
 
   /** Reset handler */
   onReset?: () => void;
@@ -81,7 +81,7 @@ export function FilterPanel({
   inline = false,
   className
 }: FilterPanelProps) {
-  const handleChange = (key: string, value: any) => {
+  const handleChange = (key: string, value: unknown) => {
     onChange({
       ...values,
       [key]: value

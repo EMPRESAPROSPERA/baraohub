@@ -50,7 +50,7 @@ export function useMadeirasParaDof() {
       }
 
       // Mapear para interface esperada e adicionar campos faltantes com defaults
-      return (data || []).map((item: any) => ({
+      return (data || []).map((item: unknown) => ({
         id: item.id,
         nome_popular: item.nome_popular,
         nome_cientifico: item.nome_cientifico,

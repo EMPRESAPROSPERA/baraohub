@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { Users, Phone, Mail, DollarSign, TrendingUp } from 'lucide-react';
+import { DollarSign, Mail, Phone, TrendingUp, Users } from 'lucide-react';
 import { useReferrals, useUpdateReferralStatus } from '../../hooks/useReferrals';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -39,7 +39,7 @@ export const ReferralTable = () => {
   const { data: referrals, isLoading } = useReferrals();
   const updateStatus = useUpdateReferralStatus();
 
-  const handleStatusUpdate = (id: string, status: any) => {
+  const handleStatusUpdate = (id: string, status: unknown) => {
     const conversionDate = status === 'converted' ? new Date().toISOString().split('T')[0] : undefined;
     updateStatus.mutate({ id, status, conversionDate });
   };

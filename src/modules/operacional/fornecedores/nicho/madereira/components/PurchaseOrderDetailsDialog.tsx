@@ -6,7 +6,7 @@ import { Label } from "@/core/ui/library/label";
 import { Separator } from "@/core/ui/library/separator";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { FileText, Package, DollarSign, Calendar, Hash, Truck } from "lucide-react";
+import { Calendar, DollarSign, FileText, Hash, Package, Truck } from "lucide-react";
 import { formatDateLocal } from "@/core/utils/formatters";
 
 interface PurchaseItem {

@@ -1,19 +1,19 @@
 import {
-  Injectable, Inject,
-  BadRequestException,
+  BadRequestException, HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
   InternalServerErrorException,
   Logger,
-  HttpException,
-  HttpStatus,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import {
+  CreativeType,
   GenerateCreativeDto,
   GenerateCreativeResponseDto,
   GeneratedCreative,
-  CreativeType,
 } from '../dto/creative-generator.dto';
 
 /**
@@ -589,7 +589,7 @@ Professional, high quality, optimized for social media.`;
     dto: GenerateCreativeDto,
     headline: string,
     uploadedUrls: { imageUrl: string; carouselUrls?: string[] },
-  ): Promise<any> {
+  ): Promise<unknown> {
     try {
       this.logger.debug(`Saving creative to database...`);
 

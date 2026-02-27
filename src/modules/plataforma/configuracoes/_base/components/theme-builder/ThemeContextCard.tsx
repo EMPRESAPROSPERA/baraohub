@@ -1,7 +1,7 @@
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/core/ui/library/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
-import { Plus, Trash2, Globe, Layout, FileWarning, Eye } from 'lucide-react';
+import { Eye, FileWarning, Globe, Layout, Plus, Trash2 } from 'lucide-react';
 import { Badge } from '@/core/ui/library/badge';
 
 interface ThemeContextCardProps {

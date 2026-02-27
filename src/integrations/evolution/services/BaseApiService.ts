@@ -4,7 +4,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import type { ApiResponse, PaginatedResponse, BaseFilters } from "@/core/types/shared";
+import type { ApiResponse, BaseFilters, PaginatedResponse } from "@/core/types/shared";
 
 export abstract class BaseApiService {
   protected tableName: string;
@@ -17,7 +17,7 @@ export abstract class BaseApiService {
    * Cria query builder básico - para ser usado pelas subclasses
    */
   protected createQuery() {
-    return (supabase as any).from(this.tableName);
+    return (supabase as unknown).from(this.tableName);
 
   }
 
@@ -49,7 +49,7 @@ export abstract class BaseApiService {
   /**
    * Cria um novo registro
    */
-  protected async create<T>(data: any): Promise<ApiResponse<T>> {
+  protected async create<T>(data: unknown): Promise<ApiResponse<T>> {
     try {
       const { data: result, error } = await this.createQuery()
         .insert(data)
@@ -74,7 +74,7 @@ export abstract class BaseApiService {
   /**
    * Atualiza um registro
    */
-  protected async update<T>(id: string, data: any): Promise<ApiResponse<T>> {
+  protected async update<T>(id: string, data: unknown): Promise<ApiResponse<T>> {
     try {
       const { data: result, error } = await this.createQuery()
         .update(data)

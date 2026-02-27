@@ -3,15 +3,15 @@ import { SalesService } from './sales.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateProposalDto,
-  QuoteType,
   ProposalStatus,
+  QuoteType,
 } from './dto/create-proposal.dto';
 
 describe('SalesService', () => {
   let service: SalesService;
   let prisma: PrismaService;
 
-  const mockPrismaService: any = {
+  const mockPrismaService: unknown = {
     $transaction: jest.fn((callback) => callback(mockPrismaService)),
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),

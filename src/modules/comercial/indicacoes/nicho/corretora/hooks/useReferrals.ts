@@ -3,7 +3,7 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -132,7 +132,7 @@ export const useUpdateReferralStatus = () => {
       status: Referral['status']; 
       conversionDate?: string 
     }) => {
-      const updateData: any = { status };
+      const updateData: unknown = { status };
       if (conversionDate) {
         updateData.conversion_date = conversionDate;
       }

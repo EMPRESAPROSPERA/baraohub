@@ -1,12 +1,12 @@
 
 import { 
-  FileText, 
-  Edit, 
-  Palette, 
-  Eye, 
   CheckCircle, 
-  Rocket,
-  LucideIcon
+  Edit, 
+  Eye, 
+  FileText, 
+  LucideIcon, 
+  Palette,
+  Rocket
 } from 'lucide-react';
 
 export type WorkflowStatus = 'planejamento' | 'pronto_para_desenvolvimento' | 'em_desenvolvimento' | 'pronto_para_aprovacao' | 'aprovado_marketing' | 'publicado';

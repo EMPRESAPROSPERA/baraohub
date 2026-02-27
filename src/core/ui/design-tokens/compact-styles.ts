@@ -3,7 +3,7 @@
  * Classes CSS combinadas para layout compacto e otimizado
  */
 
-import { TYPOGRAPHY, ICON_SIZES } from './typography-system';
+import { ICON_SIZES, TYPOGRAPHY } from './typography-system';
 import { SPACING } from './spacing-system';
 import { GRADIENT_CLASSES } from './modern-gradients';
 

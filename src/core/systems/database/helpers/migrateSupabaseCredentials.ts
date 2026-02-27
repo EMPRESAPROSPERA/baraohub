@@ -49,7 +49,7 @@ export async function migrateSupabaseCredentialsFromSettings(): Promise<{
       };
     }
 
-    const config = settingsData.value as any;
+    const config = settingsData.value as unknown;
 
     // Verificar se tem dados válidos
     if (!config.url || !config.anon_key) {
@@ -98,7 +98,7 @@ export async function migrateSupabaseCredentialsFromSettings(): Promise<{
       migrated: true,
       message: 'Credenciais migradas com sucesso de core_settings para core_supabase_credentials'
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[migrateSupabaseCredentials] Erro:', error);
     return {
       success: false,
@@ -157,7 +157,7 @@ export async function checkMigrationNeeded(): Promise<{
       hasCredentialsData,
       message
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       needsMigration: false,
       hasSettingsData: false,

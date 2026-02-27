@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { AlertCircle, Package, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -100,7 +100,7 @@ const InitialStockForm = ({ productId }: { productId: string }) => {
             await api.post(`/products/${productId}/initial-stock`, { entries });
             toast({ title: "Sucesso", description: `${entries.length} entrada(s) de estoque registrada(s).` });
             setQuantities({}); // Clear form
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Error registering initial stock:', err);
             toast({
                 title: "Erro",

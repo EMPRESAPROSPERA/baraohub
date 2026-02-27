@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { SettingsCard } from "@/core/ui/library/settings-card";
 import { Separator } from "@/core/ui/library/separator";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Button } from "@/core/ui/library/button";
-import { Loader2, Save, FileText, Hash, Receipt, Settings2 } from "lucide-react";
-import { useSequences, EntityType } from '@/modules/comercial/_base/hooks/useSequences';
+import { FileText, Hash, Loader2, Receipt, Save, Settings2 } from "lucide-react";
+import { EntityType, useSequences } from '@/modules/comercial/_base/hooks/useSequences';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 

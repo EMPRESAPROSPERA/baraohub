@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsUUID, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 
 /**
  * Log Audit Entry Request DTO
@@ -44,14 +44,14 @@ export class LogAuditDto {
     example: { status: 'pending', name: 'João' },
   })
   @IsOptional()
-  oldValues?: Record<string, any>;
+  oldValues?: Record<string, unknown>;
 
   @ApiPropertyOptional({
     description: 'New values after change',
     example: { status: 'approved', name: 'João Silva' },
   })
   @IsOptional()
-  newValues?: Record<string, any>;
+  newValues?: Record<string, unknown>;
 }
 
 /**
@@ -84,5 +84,5 @@ export class LogAuditResponseDto {
       timestamp: '2024-02-26T10:00:00Z',
     },
   })
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }

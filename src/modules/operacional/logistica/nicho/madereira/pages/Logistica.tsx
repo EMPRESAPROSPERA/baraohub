@@ -7,7 +7,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Truck, ArrowLeft, Package, LayoutGrid, List, ArrowUpDown, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, LayoutGrid, List, Package, Trash2, Truck } from "lucide-react";
 import { DeliveryCard } from "@/modules/operacional/logistica/nicho/madereira/components/DeliveryCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -65,7 +65,7 @@ const Logistica = () => {
       // Enriquecer com dados completos
       const enrichedDeliveries = await Promise.all(
         uniqueDeliveries.map(async (delivery) => {
-          let enrichedDelivery: any = { ...delivery };
+          const enrichedDelivery: unknown = { ...delivery };
 
           // Buscar dados do cliente (priorizar mod_customer_id, depois customer_id legado)
           const customerId = delivery.mod_customer_id || delivery.customer_id;
@@ -200,7 +200,7 @@ const Logistica = () => {
 
       // Recarregar dados
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao excluir entrega:', error);
       toast({
         title: "Erro ao excluir",

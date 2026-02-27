@@ -47,12 +47,12 @@ export const UnifiedClientDetailsModal = ({
     onSave: async (updatedData) => {
       const denormalized = denormalizeData(updatedData as UnifiedClientData);
 
-      const unified = unifyData(data as any);
+      const unified = unifyData(data as unknown);
       if (unified._originalType === 'negocio') {
-        await updateNegocio.mutateAsync(denormalized as any);
+        await updateNegocio.mutateAsync(denormalized as unknown);
         toast.success('Negócio atualizado com sucesso!');
       } else {
-        await updatePropostaCliente.mutateAsync(denormalized as any);
+        await updatePropostaCliente.mutateAsync(denormalized as unknown);
         toast.success('Cliente atualizado com sucesso!');
       }
       onSave?.(denormalized);
@@ -67,16 +67,16 @@ export const UnifiedClientDetailsModal = ({
 
   React.useEffect(() => {
     if (data && open) {
-      const unified = unifyData(data as any);
-      modal.set_data(unified as any);
+      const unified = unifyData(data as unknown);
+      modal.set_data(unified as unknown);
     }
   }, [data, open]);
 
   React.useEffect(() => {
-    modal.open_modal(data as any);
+    modal.open_modal(data as unknown);
   }, [open]);
 
-  const unifiedData = modal.data ? unifyData(modal.data as any) : null;
+  const unifiedData = modal.data ? unifyData(modal.data as unknown) : null;
 
   return (
     <MasterModal

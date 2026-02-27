@@ -7,22 +7,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Label } from "@/core/ui/library/label";
 import { 
-  TrendingUp, 
-  Eye, 
-  MousePointer, 
+  AlertCircle, 
+  Calendar, 
+  CheckCircle, 
   DollarSign, 
-  Users, 
-  Calendar,
+  ExternalLink, 
+  Eye,
+  MousePointer,
   RefreshCw,
-  ExternalLink,
-  AlertCircle,
-  CheckCircle
+  TrendingUp,
+  Users
 } from 'lucide-react';
 import { useCreativeInsights, useCreativeSyncLogs, useSyncCreativeFromMeta } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCampaignCreatives';
 import { WorkflowStatusBadge } from './WorkflowStatusBadge';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 interface CreativePerformanceModalProps {
   creativeId: string;

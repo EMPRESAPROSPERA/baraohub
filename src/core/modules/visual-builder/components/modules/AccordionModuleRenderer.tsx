@@ -2,8 +2,8 @@ import React from 'react';
 import * as Accordion from '@radix-ui/react-accordion';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
-import { Plus, Minus, ChevronDown } from 'lucide-react';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
+import { ChevronDown, Minus, Plus } from 'lucide-react';
 
 interface AccordionModuleRendererProps {
   node: BuilderNode;
@@ -13,7 +13,7 @@ interface AccordionModuleRendererProps {
 export const AccordionModuleRenderer: React.FC<AccordionModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const items = settings.items || [
     { id: '1', title: 'What is the Visual Builder?', content: '<p>The Visual Builder allows you to design your pages in real-time with a live preview of your changes.</p>' },
@@ -31,7 +31,7 @@ export const AccordionModuleRenderer: React.FC<AccordionModuleRendererProps> = (
         className="space-y-2"
         defaultValue={items[0]?.id}
       >
-        {items.map((item: any) => (
+        {items.map((item: unknown) => (
           <Accordion.Item 
             key={item.id} 
             value={item.id}

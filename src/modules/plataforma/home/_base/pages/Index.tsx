@@ -6,11 +6,11 @@ import { MetricCard } from "../components/dashboard/MetricCard";
 import { RecentActivity } from "../components/dashboard/RecentActivity";
 import { formatCurrency } from "../utils/formatters";
 import { 
-  TrendingUp, 
+  Building, 
   DollarSign, 
   Target, 
+  TrendingUp,
   Users,
-  Building,
   Zap
 } from "lucide-react";
 

@@ -59,7 +59,7 @@ export function useRejectQuotation(companyId: string | undefined) {
             status: 'lost',
             lost_reason: variables.reason,
             lost_notes: variables.notes,
-            items: (quote.quote_items || []).map((item: any) => ({
+            items: (quote.quote_items || []).map((item: unknown) => ({
               product_name: item.product_name,
               quantity: item.quantity,
               unit_price: item.unit_price,
@@ -68,7 +68,7 @@ export function useRejectQuotation(companyId: string | undefined) {
         }
       })();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao rejeitar orçamento:', error);
       throw error;
     },

@@ -8,8 +8,8 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/core/ui/library/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Phone, Mail, MessageSquare, Search, Loader2, User, Calendar, Users, Filter, X, UserPlus, Server, ChevronLeft, ChevronRight, Grid3x3, List } from 'lucide-react';
-import { useState, useMemo, useEffect } from 'react';
+import { Calendar, ChevronLeft, ChevronRight, Filter, Grid3x3, List, Loader2, Mail, MessageSquare, Phone, Search, Server, User, UserPlus, Users, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -17,7 +17,7 @@ import { TABLES } from '@/core/utils/supabase-tables';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { CreateContactFromWhatsAppDialog } from './CreateContactFromWhatsAppDialog';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, PaginationEllipsis } from '@/core/ui/library/pagination';
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/core/ui/library/pagination';
 import { ScrollArea } from '@/core/ui/library/scroll-area';
 
 interface WhatsAppContact {
@@ -322,7 +322,7 @@ export const WhatsAppContactsList = () => {
             </SelectContent>
           </Select>
 
-          <Select value={filterType} onValueChange={(value: any) => setFilterType(value)}>
+          <Select value={filterType} onValueChange={(value: unknown) => setFilterType(value)}>
             <SelectTrigger className="w-[180px]">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue placeholder="Tipo" />
@@ -334,7 +334,7 @@ export const WhatsAppContactsList = () => {
             </SelectContent>
           </Select>
           
-          <Select value={filterStatus} onValueChange={(value: any) => setFilterStatus(value)}>
+          <Select value={filterStatus} onValueChange={(value: unknown) => setFilterStatus(value)}>
             <SelectTrigger className="w-[150px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>

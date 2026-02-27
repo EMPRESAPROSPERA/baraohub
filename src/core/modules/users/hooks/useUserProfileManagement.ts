@@ -62,7 +62,7 @@ export const useUpdateUserProfile = () => {
       queryClient.invalidateQueries({ queryKey: ['user-history', variables.userId] });
       toast.success('Perfil atualizado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       debug.permissions('❌ Erro ao atualizar perfil:', error);
       toast.error(error.message || 'Erro ao atualizar perfil');
     }
@@ -116,7 +116,7 @@ export const useUploadAvatar = () => {
       queryClient.invalidateQueries({ queryKey: ['all-users'] });
       toast.success('Avatar atualizado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       debug.permissions('❌ Erro no upload de avatar:', error);
       toast.error(error.message || 'Erro ao fazer upload do avatar');
     }
@@ -162,7 +162,7 @@ export const useDeleteAvatar = () => {
       queryClient.invalidateQueries({ queryKey: ['all-users'] });
       toast.success('Avatar removido com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       debug.permissions('❌ Erro ao deletar avatar:', error);
       toast.error(error.message || 'Erro ao remover avatar');
     }

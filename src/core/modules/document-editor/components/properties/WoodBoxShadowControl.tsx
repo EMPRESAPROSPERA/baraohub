@@ -4,15 +4,15 @@ import { Slider } from "@/core/ui/library/slider";
 import { ColorControl, SelectControl } from './StyleControls';
 
 interface BoxShadowProps {
-    attrs: any;
-    updateAttributes: (attrs: any) => void;
+    attrs: unknown;
+    updateAttributes: (attrs: unknown) => void;
 }
 
 export const WoodBoxShadowControl = ({ attrs, updateAttributes }: BoxShadowProps) => {
     const getVal = (key: string, def: number | string) => (attrs.layout && attrs.layout[key] !== undefined) ? attrs.layout[key] : def;
     const styles = attrs.layout || {};
     
-    const update = (key: string, value: any) => {
+    const update = (key: string, value: unknown) => {
         updateAttributes({
             ...attrs,
             layout: { ...styles, [key]: value }
@@ -21,7 +21,7 @@ export const WoodBoxShadowControl = ({ attrs, updateAttributes }: BoxShadowProps
 
     const applyPreset = (preset: number) => {
         // Divi-like presets
-        const presets: any = {
+        const presets: unknown = {
             0: { boxShadowBlur: 0, boxShadowSpread: 0, boxShadowVertical: 0, boxShadowHorizontal: 0, boxShadowColor: 'rgba(0,0,0,0)' },
             1: { boxShadowBlur: 5, boxShadowSpread: 0, boxShadowVertical: 2, boxShadowHorizontal: 0, boxShadowColor: 'rgba(0,0,0,0.1)' }, // Soft Card
             2: { boxShadowBlur: 10, boxShadowSpread: 0, boxShadowVertical: 5, boxShadowHorizontal: 0, boxShadowColor: 'rgba(0,0,0,0.15)' }, // Floating

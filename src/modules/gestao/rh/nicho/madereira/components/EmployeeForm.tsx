@@ -24,7 +24,7 @@ interface EmployeeFormData {
 }
 
 interface EmployeeFormProps {
-  employee?: any;
+  employee?: unknown;
   currentCompanyId: string;
   onSuccess: () => void;
   onCancel: () => void;
@@ -48,7 +48,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
 
       if (employee) {
         // Update existing employee in mod_rh_funcionarios
-        const updateData: any = {
+        const updateData: unknown = {
           name: data.name,
           cpf: data.cpf,
           phone: data.phone,
@@ -75,7 +75,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         if (error) throw error;
       } else {
         // Create new employee
-        const employeeData: any = {
+        const employeeData: unknown = {
           name: data.name,
           company_id: currentCompanyId, // Legacy
           hub_company_id: currentCompanyId, // New Standard

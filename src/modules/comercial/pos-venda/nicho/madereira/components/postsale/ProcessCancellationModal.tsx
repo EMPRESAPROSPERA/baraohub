@@ -26,9 +26,9 @@ export const ProcessCancellationModal = ({ open, onOpenChange, request }: Proces
     e.preventDefault();
     if (!request || !status) return;
 
-    const updateData: any = {
+    const updateData: unknown = {
       id: request.id,
-      status: status as any,
+      status: status as unknown,
       processing_notes: notes,
     };
 

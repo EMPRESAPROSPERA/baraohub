@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -16,7 +16,7 @@ export type EvolutionApiConfig = z.infer<typeof evolutionApiSchema>;
 interface IntegrationConfig {
   id?: string;
   integration_type: string;
-  config_data: Record<string, any>;
+  config_data: Record<string, unknown>;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -50,7 +50,7 @@ export const useIntegrationConfig = (integrationType: string) => {
 
   // Mutation para salvar configuração
   const saveConfigMutation = useMutation({
-    mutationFn: async (configData: Record<string, any>) => {
+    mutationFn: async (configData: Record<string, unknown>) => {
       if (!companyId) throw new Error('Company not found');
 
       // Validação específica para Evolution API
@@ -104,7 +104,7 @@ export const useIntegrationConfig = (integrationType: string) => {
         description: `As configurações da ${integrationType === 'evolution_api' ? 'Evolution API' : integrationType} foram salvas com sucesso.`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Error saving integration config:', error);
       
       let errorMessage = 'Erro ao salvar configurações.';
@@ -154,7 +154,7 @@ export const useIntegrationConfig = (integrationType: string) => {
         description: `Conexão com a Evolution API estabelecida. Status: ${result.state || 'conectado'}`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Error testing Evolution API:', error);
       
       let errorMessage = 'Erro ao testar conexão com a Evolution API.';

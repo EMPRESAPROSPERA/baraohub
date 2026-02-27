@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Editor } from '@tiptap/react';
-import { X, Layers, HelpCircle, Search, Undo, Redo, Check } from 'lucide-react';
+import { Check, HelpCircle, Layers, Redo, Search, Undo, X } from 'lucide-react';
 import { DiviIcon } from '../icons/DiviIcon';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Accordion } from "@/core/ui/library/accordion";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Button } from "@/core/ui/library/button";
@@ -10,8 +10,8 @@ import { Input } from "@/core/ui/library/input";
 
 // Import existing layout/styling controls
 import { 
-    BackgroundStyling, SpacingStyling, BorderStyling, 
-    ShadowStyling, LayoutStyling, CustomCssStyling, AttributesStyling
+    AttributesStyling, BackgroundStyling, BorderStyling, 
+    CustomCssStyling, LayoutStyling, ShadowStyling, SpacingStyling
 } from '../properties/StylingSections';
 
 import { WoodTypographyControl } from '../properties/WoodTypographyControl';
@@ -77,14 +77,14 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
         return node?.attrs || {};
     };
 
-    const updateAttributes = (newAttrs: any) => {
+    const updateAttributes = (newAttrs: unknown) => {
         editor.chain().focus().updateAttributes(editor.state.selection.$from.node().type.name, newAttrs).run();
     };
     
     // Determine Color & Title based on activePanel
     let headerColor = 'bg-[#6c2eb9]'; // Default Purple (Divi)
     let title = 'Configurações';
-    let icon = null;
+    const icon = null;
 
     const isLayers = activePanel === 'wood-layers';
 
@@ -108,7 +108,7 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
     const attrs = activePanel === 'wood-doc' ? (editor.state.doc.attrs || {}) : getAttributes();
     const isDoc = activePanel === 'wood-doc';
 
-    const handleDocUpdate = (newAttrs: any) => {
+    const handleDocUpdate = (newAttrs: unknown) => {
         const newLayout = { ...(attrs.layout || {}), ...newAttrs };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);

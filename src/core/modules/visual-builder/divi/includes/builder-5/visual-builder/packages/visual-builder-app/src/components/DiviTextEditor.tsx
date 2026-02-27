@@ -1,5 +1,5 @@
 import React from 'react';
-import { EditorContent, Editor } from '@tiptap/react';
+import { Editor, EditorContent } from '@tiptap/react';
 // import '../styles/text-editor.css'; // Global styles used instead
 
 interface DiviTextEditorProps {

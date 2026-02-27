@@ -1,7 +1,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/core/ui/library/button";
-import { ArrowLeft, Settings, User, Zap, Shield, Users, Database } from "lucide-react";
+import { ArrowLeft, Database, Settings, Shield, User, Users, Zap } from "lucide-react";
 import { PageLayout } from "@/modules/plataforma/configuracoes/_base/components/PageLayout";
 import { UserSettingsTab } from "@/modules/plataforma/configuracoes/_base/components/UserSettingsTab";
 import { CompanySettingsTab } from "@/modules/plataforma/configuracoes/_base/components/CompanySettingsTab";

@@ -12,9 +12,9 @@ export const createLibraryPayload = (
     type: 'layout' | 'section' | 'row' | 'module',
     options: {
         width?: string; // "fullwidth" or ""
-        presets?: Record<string, any>;
-        globalColors?: Record<string, any>;
-        images?: Record<string, any>;
+        presets?: Record<string, unknown>;
+        globalColors?: Record<string, unknown>;
+        images?: Record<string, unknown>;
         categories?: number[];
         tags?: number[];
         thumbnailId?: number | string;

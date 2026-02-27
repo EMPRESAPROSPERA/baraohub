@@ -1,8 +1,8 @@
 import {
-  Injectable,
   BadRequestException,
-  Logger,
+  Injectable,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
@@ -28,7 +28,7 @@ export class RhService {
    */
   async createEmployee(
     dto: CreateEmployeeDto,
-    user?: any,
+    user?: unknown,
   ): Promise<{
     user_id: string;
     email: string;
@@ -115,7 +115,7 @@ export class RhService {
    */
   async createCandidate(
     dto: CreateEmployeeDto,
-    user?: any,
+    user?: unknown,
   ): Promise<{
     user_id: string;
     email: string;

@@ -4,7 +4,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Button } from "@/core/ui/library/button";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { Calculator, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, Calculator, CheckCircle2 } from 'lucide-react';
 
 interface DiscountCalculatorProps {
   basePrice: number;

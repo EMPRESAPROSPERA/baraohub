@@ -1,7 +1,7 @@
 /**
  * Hook privado para gerenciar lead conversation
  */
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
@@ -61,7 +61,7 @@ export const useLeadConversation = (
     try {
       // Buscar todas as conversas e filtrar no cliente para evitar erros 400
       // Ou buscar filtrando por colunas que sabemos que existem
-      let query = supabase
+      const query = supabase
         .from(TABLES.CHAT_CONVERSATIONS)
         .select('*');
 
@@ -77,11 +77,11 @@ export const useLeadConversation = (
       }
       
       // Filtrar no cliente - tentar múltiplas variações de campos
-      let found: any = null;
+      let found: unknown = null;
       
       // Prioridade 1: Buscar por conversationId
       if (liveSelection.conversationId) {
-        found = allData.find((c: any) => c.id === liveSelection.conversationId);
+        found = allData.find((c: unknown) => c.id === liveSelection.conversationId);
         if (found) {
           console.log('✅ [useLeadConversation] Refresh: Encontrada por conversationId:', found.id);
         }
@@ -97,7 +97,7 @@ export const useLeadConversation = (
         const searchJid = normalizeJid(liveSelection.jid);
         const searchInstance = (liveSelection.instance || '').toLowerCase();
         
-        found = allData.find((c: any) => {
+        found = allData.find((c: unknown) => {
           const cJid = normalizeJid(
             c.whatsapp_id || 
             c.contact_phone || 
@@ -123,7 +123,7 @@ export const useLeadConversation = (
         const searchLid = (liveSelection.lid || '').toLowerCase().trim();
         const searchInstance = (liveSelection.instance || '').toLowerCase();
         
-        found = allData.find((c: any) => {
+        found = allData.find((c: unknown) => {
           const cLid = (c.lid || c.wa_remote_lid || c.remote_lid || '').toLowerCase().trim();
           const cInstance = (c.instance_id || c.wa_instance_name || c.whatsapp_instance_name || '').toLowerCase();
           
@@ -185,7 +185,7 @@ export const useLeadConversation = (
             return;
           }
           
-          let found: any = null;
+          let found: unknown = null;
           
           // Log para debug
           if (process.env.NODE_ENV === 'development') {
@@ -198,7 +198,7 @@ export const useLeadConversation = (
           
           // Prioridade 1: Buscar por conversationId (UUID)
           if (liveSelection.conversationId) {
-            found = allData.find((c: any) => c.id === liveSelection.conversationId);
+            found = allData.find((c: unknown) => c.id === liveSelection.conversationId);
             if (found) {
               console.log('✅ [useLeadConversation] Encontrada por conversationId:', found.id);
             } else {
@@ -217,7 +217,7 @@ export const useLeadConversation = (
             const searchInstance = (liveSelection.instance || '').toLowerCase();
             
             // Tentar múltiplos campos possíveis para JID
-            found = allData.find((c: any) => {
+            found = allData.find((c: unknown) => {
               const cJid = normalizeJid(
                 c.whatsapp_id || 
                 c.contact_phone || 
@@ -255,7 +255,7 @@ export const useLeadConversation = (
             const searchLid = (liveSelection.lid || '').toLowerCase().trim();
             const searchInstance = (liveSelection.instance || '').toLowerCase();
             
-            found = allData.find((c: any) => {
+            found = allData.find((c: unknown) => {
               const cLid = (c.lid || c.wa_remote_lid || c.remote_lid || '').toLowerCase().trim();
               const cInstance = (c.instance_id || c.wa_instance_name || c.whatsapp_instance_name || '').toLowerCase();
               
@@ -272,7 +272,7 @@ export const useLeadConversation = (
           
           // Se não achou e temos um ID que parece UUID no jid (caso estranho), tentar buscar por ID
           if (!found && liveSelection.jid && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(liveSelection.jid)) {
-            found = allData.find((c: any) => c.id === liveSelection.jid);
+            found = allData.find((c: unknown) => c.id === liveSelection.jid);
             if (found) {
               console.log('✅ [useLeadConversation] Encontrada por JID como UUID:', found.id);
             }
@@ -309,11 +309,11 @@ export const useLeadConversation = (
         schema: 'public',
         table: TABLES.CHAT_CONVERSATIONS, // Nome correto da tabela
         filter: `id=eq.${leadConversation.id}`
-      }, (payload: any) => {
+      }, (payload: unknown) => {
         try {
           const updated = payload?.new || payload?.record;
           if (updated?.id === leadConversation.id) {
-            setLeadFromDb(updated as any);
+            setLeadFromDb(updated as unknown);
           }
         } catch {}
       })

@@ -6,7 +6,7 @@
 
 import { useCallback } from 'react';
 import { useTheme } from './useTheme';
-import { getSemanticColor, getSemanticClasses } from '../semantic-colors';
+import { getSemanticClasses, getSemanticColor } from '../semantic-colors';
 
 export interface UseSemanticColorReturn {
   // Obter cor por contexto

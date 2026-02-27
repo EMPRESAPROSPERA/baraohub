@@ -3,15 +3,15 @@
  * Reduz duplicação de lógica de modal em componentes
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
-export interface UseModalOptions<T = any> {
+export interface UseModalOptions<T = unknown> {
   onOpen?: (data?: T) => void;
   onClose?: () => void;
   resetOnClose?: boolean;
 }
 
-export const useModal = <T = any>({ onOpen, onClose, resetOnClose = true }: UseModalOptions<T> = {}) => {
+export const useModal = <T = unknown>({ onOpen, onClose, resetOnClose = true }: UseModalOptions<T> = {}) => {
   const [isOpen, setIsOpen] = useState(false);
   const [modalData, setModalData] = useState<T | null>(null);
 

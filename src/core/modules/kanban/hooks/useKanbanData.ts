@@ -1,6 +1,6 @@
 // Hook para gerenciamento de dados do Kanban
-import { useState, useEffect, useCallback } from 'react';
-import { KanbanItem, KanbanColumn } from '../types';
+import { useCallback, useEffect, useState } from 'react';
+import { KanbanColumn, KanbanItem } from '../types';
 
 export interface UseKanbanDataOptions<T = KanbanItem, C = KanbanColumn> {
   // Funções de busca de dados

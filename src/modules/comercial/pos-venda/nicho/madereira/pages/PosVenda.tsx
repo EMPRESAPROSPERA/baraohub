@@ -1,5 +1,5 @@
 ﻿
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
@@ -13,8 +13,8 @@ import { ClientPortfolioFilters } from '../components/postsale/ClientPortfolioFi
 import { PostSaleImportModal } from '../components/postsale/PostSaleImportModal';
 import { RealPostSaleImportModal } from '../components/postsale/RealPostSaleImportModal';
 import { IniciarAtendimentoModal } from '../components/postsale/IniciarAtendimentoModal';
-import { Calendar, FileX, BarChart3, Users, Upload, Kanban, Table, FileSpreadsheet, RefreshCw } from 'lucide-react';
-import { usePostSaleClients, ClientFilters } from '../hooks/usePostSaleClients';
+import { BarChart3, Calendar, FileSpreadsheet, FileX, Kanban, RefreshCw, Table, Upload, Users } from 'lucide-react';
+import { ClientFilters, usePostSaleClients } from '../hooks/usePostSaleClients';
 
 const PosVenda = () => {
   const [activeTab, setActiveTab] = useState('portfolio');
@@ -25,7 +25,7 @@ const PosVenda = () => {
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
   const [refreshKey, setRefreshKey] = useState(0);
   const [isAtendimentoModalOpen, setIsAtendimentoModalOpen] = useState(false);
-  const [selectedClient, setSelectedClient] = useState<any>(null);
+  const [selectedClient, setSelectedClient] = useState<unknown>(null);
 
   // Buscar TODOS os clientes com a solução definitiva
   const { data: clients, isLoading, refetch, error } = usePostSaleClients();

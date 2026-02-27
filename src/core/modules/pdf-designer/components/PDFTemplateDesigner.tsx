@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Canvas as FabricCanvas, FabricText, Rect, Circle, Line, Textbox, FabricImage, Group as FabricGroup, Point, loadSVGFromURL, util } from "fabric";
+import { Circle, Canvas as FabricCanvas, Group as FabricGroup, FabricImage, FabricText, Line, Point, Rect, Textbox, loadSVGFromURL, util } from "fabric";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -9,27 +9,27 @@ import { Separator } from "@/core/ui/library/separator";
 import { Card, CardContent } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  Save, X, Type, Square, Minus, ImageIcon, Table as TableIcon, 
-  Trash2, Copy, Move, AlignLeft, AlignRight, AlignCenter as CenterHorizontal, 
-  AlignJustify as CenterVertical, ChevronUp, ChevronDown, 
-  Eye, EyeOff, Lock, Unlock, Group, Ungroup, Bold, Italic,
-  AlignVerticalJustifyStart as AlignTop,
-  AlignVerticalJustifyEnd as AlignBottom,
-  Plus, Layers, ZoomIn, ZoomOut, Maximize, Hand, Files,
-  ArrowLeft, Circle as CircleIcon, Star, MousePointer, ChevronRight, Settings2, FileUp,
-  Folder, FolderPlus, FolderCheck, MoreVertical, Link2, Link2Off,
-  GripVertical, FileText
+  AlignVerticalJustifyEnd as AlignBottom, AlignLeft, AlignRight, AlignVerticalJustifyStart as AlignTop, ArrowLeft, Bold, AlignCenter as CenterHorizontal, 
+  AlignJustify as CenterVertical, ChevronDown, ChevronRight, ChevronUp, Circle as CircleIcon, Copy, 
+  Eye, EyeOff, FileText, 
+  FileUp, Files, Folder, FolderCheck, FolderPlus, GripVertical, Group, Hand,
+  ImageIcon,
+  Italic,
+  Layers, Link2, Link2Off, Lock, Maximize, Minus, MoreVertical,
+  MousePointer, Move, Plus, Save, Settings2, Square, Star,
+  Table as TableIcon, Trash2, Type, Ungroup, Unlock, X,
+  ZoomIn, ZoomOut
 } from "lucide-react";
-import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
+import { DragDropContext, Draggable, DropResult, Droppable } from "@hello-pangea/dnd";
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
 import baraoMoveisLogo from '@/assets/barao-moveis-logo.png';
 import baraoHubLogo from '@/assets/barao-hub-logo.png';
 import { 
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogHeader,
     DialogTitle,
-    DialogDescription,
 } from "@/core/ui/library/dialog";
 import {
     Select,
@@ -48,8 +48,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popov
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import type { PDFTemplate, PDFElement, PDFPage } from "../utils/PDFRendererEngine";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import type { PDFElement, PDFPage, PDFTemplate } from "../utils/PDFRendererEngine";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { generatePDFFromTemplate } from "../utils/PDFRendererEngine";
 import * as pdfjs from 'pdfjs-dist';
 import { PDFVectorParser } from '../utils/PDFVectorParser';
@@ -58,7 +58,7 @@ import { PDFVectorParser } from '../utils/PDFVectorParser';
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
 import { Switch } from "@/core/ui/library/switch";
-import { PlusCircle, Trash, RefreshCw } from "lucide-react";
+import { PlusCircle, RefreshCw, Trash } from "lucide-react";
 import { DEFAULT_WOOD_ORDER_TEMPLATE } from "../../../../modules/comercial/vendas/nicho/madereira/components/WoodDefaultTemplates";
 
 // Constants
@@ -70,7 +70,7 @@ const MM_TO_PT = 2.83465; // 1mm = 2.83pt
 const ptToPx = (pt: number) => pt * (1 / MM_TO_PT) * SCALE_FACTOR;
 const pxToPt = (px: number) => (px / SCALE_FACTOR) * MM_TO_PT;
 
-const toHex = (color: string | any) => {
+const toHex = (color: string | unknown) => {
     if (!color || typeof color !== 'string') return '#000000';
     if (color.startsWith('#')) return color;
     if (color.startsWith('rgb')) {
@@ -102,9 +102,9 @@ const AVAILABLE_VARIABLES = [
 ];
 
 const LayerItem = ({ obj, depth, selectedObject, fabricCanvas, onRefresh, expandedFolders, toggleFolder }: { 
-    obj: any, 
+    obj: unknown, 
     depth: number, 
-    selectedObject: any, 
+    selectedObject: unknown, 
     fabricCanvas: FabricCanvas, 
     onRefresh: () => void,
     expandedFolders: Set<string>,
@@ -184,7 +184,7 @@ const LayerItem = ({ obj, depth, selectedObject, fabricCanvas, onRefresh, expand
 
                     {isFolder && isExpanded && (
                         <div className="flex flex-col border-l border-white/5 ml-3">
-                            {obj.getObjects().map((child: any, idx: number) => (
+                            {obj.getObjects().map((child: unknown, idx: number) => (
                                 <LayerItem 
                                     key={child.data?.id || `${id}-child-${idx}`} 
                                     obj={child} 
@@ -210,7 +210,7 @@ export const PDFTemplateDesigner = () => {
   const location = useLocation();
   const [fabricCanvas, setFabricCanvas] = useState<FabricCanvas | null>(null);
   const fabricCanvasRef = useRef<FabricCanvas | null>(null);
-  const [selectedObject, setSelectedObject] = useState<any>(null);
+  const [selectedObject, setSelectedObject] = useState<unknown>(null);
   const [templateName, setTemplateName] = useState("Novo Template");
   const { data: userCompany, isLoading: isScopeLoading, isCompanyScopeReady: isScopeReady } = useCompanyScope();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -240,7 +240,7 @@ export const PDFTemplateDesigner = () => {
   const pdfInputRef = useRef<HTMLInputElement>(null);
 
   const [activeColor, setActiveColor] = useState("#000000");
-  const [layers, setLayers] = useState<any[]>([]);
+  const [layers, setLayers] = useState<unknown[]>([]);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   
   const toggleFolder = (id: string) => {
@@ -268,7 +268,7 @@ export const PDFTemplateDesigner = () => {
     layerUpdateTimeout.current = setTimeout(() => {
         if (!fabricCanvasRef.current) return;
         const objs = fabricCanvasRef.current.getObjects()
-            .filter(o => (o as any).data?.type !== 'system-paper-bg')
+            .filter(o => (o as unknown).data?.type !== 'system-paper-bg')
             .reverse();
         setLayers(objs);
     }, 50);
@@ -302,7 +302,7 @@ export const PDFTemplateDesigner = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
         const isEditingText = document.activeElement?.tagName === 'INPUT' || 
                              document.activeElement?.tagName === 'TEXTAREA' ||
-                             (fabricCanvasRef.current?.getActiveObject() as any)?.isEditing;
+                             (fabricCanvasRef.current?.getActiveObject() as unknown)?.isEditing;
         
         if (isEditingText) return;
 
@@ -384,11 +384,11 @@ export const PDFTemplateDesigner = () => {
 
   const renderPaperBackground = (canvas: FabricCanvas, orient: string, size: string, cw: number, ch: number, bgImage?: string) => {
     return new Promise<void>((resolve) => {
-        canvas.getObjects().forEach(obj => { if ((obj as any).data?.type === 'system-paper-bg' || (obj as any).data?.type === 'system-page-image') canvas.remove(obj); });
-        const dims = getDimensions(orient as any, size as any, cw, ch);
+        canvas.getObjects().forEach(obj => { if ((obj as unknown).data?.type === 'system-paper-bg' || (obj as unknown).data?.type === 'system-page-image') canvas.remove(obj); });
+        const dims = getDimensions(orient as unknown, size as unknown, cw, ch);
         const paperBG = new Rect({
             left: 0, top: 0, width: dims.width, height: dims.height, fill: "#ffffff",
-            selectable: false, evented: false, shadow: { color: 'rgba(0,0,0,0.3)', blur: 20, offsetX: 0, offsetY: 0 } as any,
+            selectable: false, evented: false, shadow: { color: 'rgba(0,0,0,0.3)', blur: 20, offsetX: 0, offsetY: 0 } as unknown,
             data: { type: 'system-paper-bg' }
         });
         canvas.add(paperBG);
@@ -444,7 +444,7 @@ export const PDFTemplateDesigner = () => {
 
             const refreshLayers = () => {
                 if (!canvasInstance) return;
-                setLayers([...canvasInstance.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+                setLayers([...canvasInstance.getObjects()].filter(o => (o as unknown).data?.type !== 'system-paper-bg').reverse());
             };
 
             canvasInstance.on('selection:created', (e) => setSelectedObject(e.selected?.[0]));
@@ -518,7 +518,7 @@ export const PDFTemplateDesigner = () => {
   }, [fabricCanvas, orientation, pageSize, customWidth, customHeight, pages[currentPageIndex]?.bgImage]);
 
   const loadElementsToCanvas = async (elements: PDFElement[], canvas: FabricCanvas, parent?: FabricGroup) => {
-    const elementsToAdd: any[] = [];
+    const elementsToAdd: unknown[] = [];
     const imagePromises: Promise<void>[] = [];
 
     for (const el of elements) {
@@ -527,7 +527,7 @@ export const PDFTemplateDesigner = () => {
         const width = (el.width ?? (el.type === 'text' ? 150 : 20)) * SCALE_FACTOR;
         const height = (el.height ?? (el.type === 'text' ? 10 : 20)) * SCALE_FACTOR;
 
-        let obj: any;
+        let obj: unknown;
         if (el.type === 'text') {
             const fontFam = el.fontFamily?.includes('Times') ? 'serif' : (el.fontFamily || 'Helvetica');
             obj = new Textbox(el.content || '', {
@@ -545,8 +545,8 @@ export const PDFTemplateDesigner = () => {
                 fill: el.color || "#cccccc", 
                 stroke: el.stroke || "#000000", 
                 strokeWidth: (el.strokeWidth || 0) * SCALE_FACTOR, 
-                rx: ((el as any).borderRadius || 0) * SCALE_FACTOR,
-                ry: ((el as any).borderRadius || 0) * SCALE_FACTOR,
+                rx: ((el as unknown).borderRadius || 0) * SCALE_FACTOR,
+                ry: ((el as unknown).borderRadius || 0) * SCALE_FACTOR,
                 data: { type: 'rect', id: el.id, name: el.name } 
             });
         } else if (el.type === 'circle') {
@@ -577,13 +577,13 @@ export const PDFTemplateDesigner = () => {
             obj = new Rect({ 
                 left, top, width: (el.width || 180) * SCALE_FACTOR, height: 40 * SCALE_FACTOR, 
                 fill: "rgba(34, 139, 34, 0.1)", stroke: "#228b22", strokeWidth: 2, strokeDashArray: [5, 5], 
-                rx: ((el as any).borderRadius || 0) * SCALE_FACTOR,
-                ry: ((el as any).borderRadius || 0) * SCALE_FACTOR,
+                rx: ((el as unknown).borderRadius || 0) * SCALE_FACTOR,
+                ry: ((el as unknown).borderRadius || 0) * SCALE_FACTOR,
                 data: { type: 'table', id: el.id, name: el.name, cols: el.cols, showHeader: el.showHeader } 
             });
         } else if ((el.type === 'group' || el.type === 'folder') && el.objects) {
             // Nested Grouping
-            const groupObjects: any[] = [];
+            const groupObjects: unknown[] = [];
             // We need a dummy canvas or similar to coordinate? 
             // Actually we can just load them then group them.
             // But for simplicity, we recursion here.
@@ -683,7 +683,7 @@ export const PDFTemplateDesigner = () => {
   };
 
   // --- Helper: Render Background Image ---
-  const renderPageImage = async (page: any, viewport: any): Promise<string> => {
+  const renderPageImage = async (page: unknown, viewport: unknown): Promise<string> => {
      const canvasEl = document.createElement('canvas');
      const context = canvasEl.getContext('2d');
      canvasEl.height = viewport.height;
@@ -695,7 +695,7 @@ export const PDFTemplateDesigner = () => {
   };
 
   // --- Helper: Extract Text ---
-  const extractPageText = async (page: any, pageIndex: number): Promise<PDFElement[]> => {
+  const extractPageText = async (page: unknown, pageIndex: number): Promise<PDFElement[]> => {
       console.log(`[SmartImport] Starting text extraction for page ${pageIndex}...`);
       const elements: PDFElement[] = [];
       
@@ -723,7 +723,7 @@ export const PDFTemplateDesigner = () => {
                    
                    // Font Size Calculation (PDF Points)
                    // tx[0] is scaleX, tx[3] is scaleY. Usually equal.
-                   let fontSizePt = Math.sqrt(tx[0] * tx[0] + tx[1] * tx[1]);
+                   const fontSizePt = Math.sqrt(tx[0] * tx[0] + tx[1] * tx[1]);
                    
                    // Font Family Resolution
                    let fontFamily = 'Helvetica';
@@ -778,7 +778,7 @@ export const PDFTemplateDesigner = () => {
 
   // --- Helper: Extract Vectors (SVG) ---
   // --- Helper: Extract Vectors (Custom Parser) ---
-  const extractPageVectors = async (page: any, pageIndex: number): Promise<PDFElement[]> => {
+  const extractPageVectors = async (page: unknown, pageIndex: number): Promise<PDFElement[]> => {
       console.log(`[SmartImport] Starting VECTOR extraction for page ${pageIndex}...`);
       
       try {
@@ -794,7 +794,7 @@ export const PDFTemplateDesigner = () => {
           const parser = new PDFVectorParser(viewport.height, page, textContent.styles);
           
           // Note: (pdfjs as any).OPS provides the operator mapping
-          const elements = parser.parse(opList, pageIndex, (pdfjs as any).OPS);
+          const elements = parser.parse(opList, pageIndex, (pdfjs as unknown).OPS);
 
           console.log(`[SmartImport] Page ${pageIndex}: extracted ${elements.length} vector elements.`);
           return elements;
@@ -916,7 +916,7 @@ export const PDFTemplateDesigner = () => {
         if (file.type === 'image/svg+xml') {
             loadSVGFromURL(dataUrl).then(results => {
                 const { objects, options } = results;
-                const obj = util.groupSVGElements(objects as any, options as any);
+                const obj = util.groupSVGElements(objects as unknown, options as unknown);
                 const pos = getPlacementPos();
                 obj.set({ left: pos.left, top: pos.top, data: { type: 'image', id: `svg-${Date.now()}`, src: dataUrl } });
                 canvas.add(obj); canvas.setActiveObject(obj); canvas.renderAll();
@@ -933,7 +933,7 @@ export const PDFTemplateDesigner = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleImportPDF = async (e: any) => {
+  const handleImportPDF = async (e: unknown) => {
     const file = e.target.files?.[0]; 
     if (file) {
         setPendingFile(file);
@@ -942,7 +942,7 @@ export const PDFTemplateDesigner = () => {
     }
   };
 
-  const handleImageUpload = (e: any) => {
+  const handleImageUpload = (e: unknown) => {
     const file = e.target.files?.[0]; 
     if (file) {
         processImage(file);
@@ -1073,13 +1073,13 @@ export const PDFTemplateDesigner = () => {
     }
   };
 
-  const getElementsFromCanvas = (objects?: any[]): PDFElement[] => {
+  const getElementsFromCanvas = (objects?: unknown[]): PDFElement[] => {
       const canvas = fabricCanvasRef.current;
       if (!canvas) return [];
       
-      const targetObjects = objects || canvas.getObjects().filter(obj => (obj as any).data?.type && (obj as any).data.type !== 'system-paper-bg');
+      const targetObjects = objects || canvas.getObjects().filter(obj => (obj as unknown).data?.type && (obj as unknown).data.type !== 'system-paper-bg');
       
-      return targetObjects.map((obj: any) => {
+      return targetObjects.map((obj: unknown) => {
           const el: PDFElement = {
               id: obj.data?.id || `el-${Date.now()}-${Math.random()}`,
               name: obj.data?.name || (obj.data?.type || obj.type),
@@ -1100,13 +1100,13 @@ export const PDFTemplateDesigner = () => {
           if (el.type === 'text' && obj instanceof Textbox) {
               el.content = obj.text;
               el.fontSize = pxToPt(obj.fontSize || 16);
-              el.textAlign = obj.textAlign as any;
+              el.textAlign = obj.textAlign as unknown;
               el.fontFamily = obj.fontFamily;
               let style = 'normal';
               if (obj.fontWeight === 'bold' && obj.fontStyle === 'italic') style = 'bolditalic';
               else if (obj.fontWeight === 'bold') style = 'bold';
               else if (obj.fontStyle === 'italic') style = 'italic';
-              el.fontStyle = (style + (obj.underline ? 'underline' : '')) as any;
+              el.fontStyle = (style + (obj.underline ? 'underline' : '')) as unknown;
           }
           
           if (el.type === 'image') el.src = obj.data?.src;
@@ -1153,7 +1153,7 @@ export const PDFTemplateDesigner = () => {
       const mockData = { customer: { name: "Cliente Teste", phone: "(11) 99999-9999" }, quote: { number: "2025-001", total: "R$ 1.500,00" }, items: [] };
       try {
           const pdfBytes = await generatePDFFromTemplate(templateData, mockData);
-          const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
+          const blob = new Blob([pdfBytes as unknown], { type: 'application/pdf' });
           const url = URL.createObjectURL(blob);
           setPreviewUrl(url);
           setPreviewDialogOpen(true);
@@ -1180,7 +1180,7 @@ export const PDFTemplateDesigner = () => {
         pageSize, orientation, unit: 'mm' 
     };
     
-    const payload = { name: templateName, content: templateData as any, updated_at: new Date().toISOString() };
+    const payload = { name: templateName, content: templateData as unknown, updated_at: new Date().toISOString() };
     
     if (templateId && templateId !== 'new') {
         const { error } = await supabase.from('mod_comercial_pdf_templates').update(payload).eq('id', templateId).eq('hub_company_id', userCompany.companyId);
@@ -1191,7 +1191,7 @@ export const PDFTemplateDesigner = () => {
     }
   };
 
-  const updateSelectedProperty = (property: string, value: any) => {
+  const updateSelectedProperty = (property: string, value: unknown) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
     const activeObject = canvas.getActiveObject();
@@ -1236,14 +1236,14 @@ export const PDFTemplateDesigner = () => {
     else if (property === 'fontFamily') activeObject.set('fontFamily', value);
     else if (property === 'stroke') activeObject.set('stroke', value);
     else if (property === 'strokeWidth') activeObject.set('strokeWidth', value * SCALE_FACTOR);
-    else if (property === 'underline') (activeObject as any).set('underline', value);
+    else if (property === 'underline') (activeObject as unknown).set('underline', value);
     
     activeObject.setCoords(); 
     canvas.renderAll();
     updateLayerList();
   };
 
-  const updateSelectedData = (key: string, value: any) => {
+  const updateSelectedData = (key: string, value: unknown) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
     const activeObject = canvas.getActiveObject();
@@ -1262,14 +1262,14 @@ export const PDFTemplateDesigner = () => {
   // Force update helper
   const [, forceUpdate] = useState({});
   const [columnsDialogOpen, setColumnsDialogOpen] = useState(false);
-  const [editingColumns, setEditingColumns] = useState<any[]>([]);
+  const [editingColumns, setEditingColumns] = useState<unknown[]>([]);
 
   const handleEditColumns = () => {
     const canvas = fabricCanvasRef.current;
     const activeObject = canvas?.getActiveObject();
-    if (!activeObject || (activeObject as any).data?.type !== 'table') return;
+    if (!activeObject || (activeObject as unknown).data?.type !== 'table') return;
 
-    setEditingColumns((activeObject as any).data?.cols || [{ label: "Col 1", width: 50 }]);
+    setEditingColumns((activeObject as unknown).data?.cols || [{ label: "Col 1", width: 50 }]);
     setColumnsDialogOpen(true);
   };
 
@@ -1292,7 +1292,7 @@ export const PDFTemplateDesigner = () => {
         const obj = canvas.getActiveObject();
         if (obj) { 
             canvas.sendObjectToBack(obj);
-            const bg = canvas.getObjects().find(o => (o as any).data?.type === 'system-paper-bg');
+            const bg = canvas.getObjects().find(o => (o as unknown).data?.type === 'system-paper-bg');
             if (bg) canvas.sendObjectToBack(bg);
             canvas.renderAll(); 
         }
@@ -1353,7 +1353,7 @@ export const PDFTemplateDesigner = () => {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
-    activeObject.clone().then((cloned: any) => {
+    activeObject.clone().then((cloned: unknown) => {
         canvas.discardActiveObject();
         cloned.set({
             left: cloned.left + 10,
@@ -1362,7 +1362,7 @@ export const PDFTemplateDesigner = () => {
         });
         if (cloned.type === 'activeSelection') {
             cloned.canvas = canvas;
-            cloned.forEachObject((obj: any) => canvas.add(obj));
+            cloned.forEachObject((obj: unknown) => canvas.add(obj));
             cloned.setCoords();
         } else {
             canvas.add(cloned);
@@ -1394,22 +1394,22 @@ export const PDFTemplateDesigner = () => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
     const activeSelection = canvas.getActiveObject();
-    if (!activeSelection || !(activeSelection as any).getObjects) {
+    if (!activeSelection || !(activeSelection as unknown).getObjects) {
         toast({ title: "Selecione múltiplos objetos", description: "Use Shift + Click para selecionar vários." });
         return;
     }
     
-    const objects = (activeSelection as any).getObjects();
+    const objects = (activeSelection as unknown).getObjects();
     canvas.discardActiveObject();
-    objects.forEach((obj: any) => canvas.remove(obj));
+    objects.forEach((obj: unknown) => canvas.remove(obj));
     
     const group = new FabricGroup(objects);
-    (group as any).data = { type: 'folder', id: `folder-${Date.now()}`, name: 'Nova Pasta' };
+    (group as unknown).data = { type: 'folder', id: `folder-${Date.now()}`, name: 'Nova Pasta' };
     
     canvas.add(group);
     canvas.setActiveObject(group);
     canvas.renderAll();
-    setLayers([...canvas.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+    setLayers([...canvas.getObjects()].filter(o => (o as unknown).data?.type !== 'system-paper-bg').reverse());
   };
 
   const ungroupObjects = () => {
@@ -1420,7 +1420,7 @@ export const PDFTemplateDesigner = () => {
     
     const objects = activeObject.getObjects();
     canvas.remove(activeObject);
-    objects.forEach((obj: any) => {
+    objects.forEach((obj: unknown) => {
         // Calculate absolute position before adding back to canvas
         const pos = util.transformPoint(new Point(obj.left, obj.top), activeObject.calcTransformMatrix());
         obj.set({ left: pos.x, top: pos.y });
@@ -1428,10 +1428,10 @@ export const PDFTemplateDesigner = () => {
     });
     
     canvas.renderAll();
-    setLayers([...canvas.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+    setLayers([...canvas.getObjects()].filter(o => (o as unknown).data?.type !== 'system-paper-bg').reverse());
   };
 
-  const toggleLock = (obj: any) => {
+  const toggleLock = (obj: unknown) => {
     obj.set({
         selectable: !obj.selectable,
         evented: !obj.selectable,
@@ -1442,7 +1442,7 @@ export const PDFTemplateDesigner = () => {
         lockScalingY: !obj.selectable
     });
     fabricCanvasRef.current?.renderAll();
-    setLayers([...fabricCanvasRef.current!.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+    setLayers([...fabricCanvasRef.current!.getObjects()].filter(o => (o as unknown).data?.type !== 'system-paper-bg').reverse());
   };
 
   const getPlacementPos = () => {
@@ -1683,7 +1683,7 @@ export const PDFTemplateDesigner = () => {
                         <div className="flex items-center gap-1 bg-zinc-950/50 p-0.5 rounded border border-white/5">
                             <Button variant="ghost" size="icon" className={`h-5 w-5 ${selectedObject.fontWeight === 'bold' ? 'text-emerald-400 bg-white/5' : 'text-zinc-600'}`} onClick={() => updateSelectedProperty('fontWeight', selectedObject.fontWeight === 'bold' ? 'normal' : 'bold')}><Bold className="h-3 w-3" /></Button>
                             <Button variant="ghost" size="icon" className={`h-5 w-5 ${selectedObject.fontStyle === 'italic' ? 'text-emerald-400 bg-white/5' : 'text-zinc-600'}`} onClick={() => updateSelectedProperty('fontStyle', selectedObject.fontStyle === 'italic' ? 'normal' : 'italic')}><Italic className="h-3 w-3" /></Button>
-                            <Button variant="ghost" size="icon" className={`h-5 w-5 ${(selectedObject as any).underline ? 'text-emerald-400 bg-white/5' : 'text-zinc-600'}`} onClick={() => updateSelectedProperty('underline', !(selectedObject as any).underline)}><Type className="h-3 w-3 underline" /></Button>
+                            <Button variant="ghost" size="icon" className={`h-5 w-5 ${(selectedObject as unknown).underline ? 'text-emerald-400 bg-white/5' : 'text-zinc-600'}`} onClick={() => updateSelectedProperty('underline', !(selectedObject as unknown).underline)}><Type className="h-3 w-3 underline" /></Button>
                         </div>
                     </div>
                 )}
@@ -1902,14 +1902,14 @@ export const PDFTemplateDesigner = () => {
                                         </section>
 
                                         {/* Table Properties */}
-                                        {(selectedObject as any).data?.type === 'table' && (
+                                        {(selectedObject as unknown).data?.type === 'table' && (
                                             <section className="space-y-4">
                                                 <Label className="text-[10px] uppercase text-zinc-500 font-extrabold tracking-widest flex items-center justify-between underline underline-offset-4 decoration-emerald-500/30">Tabela <TableIcon className="h-3 w-3 opacity-30" /></Label>
                                                 <div className="p-3 bg-zinc-950/30 rounded-xl border border-white/5 space-y-4 shadow-inner">
                                                     <div className="flex items-center justify-between">
                                                         <Label className="text-[9px] text-zinc-500 uppercase font-mono tracking-wider">Mostrar Cabeçalho</Label>
                                                         <Switch 
-                                                            checked={(selectedObject as any).data.showHeader !== false} 
+                                                            checked={(selectedObject as unknown).data.showHeader !== false} 
                                                             onCheckedChange={(checked) => updateSelectedData('showHeader', checked)} 
                                                             className="data-[state=checked]:bg-emerald-500"
                                                         />
@@ -1958,7 +1958,7 @@ export const PDFTemplateDesigner = () => {
                                                         <Button variant={selectedObject.textAlign === 'left' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'left')}><AlignLeft className="h-3 w-3" /></Button>
                                                         <Button variant={selectedObject.textAlign === 'center' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'center')}><CenterHorizontal className="h-3 w-3" /></Button>
                                                         <Button variant={selectedObject.textAlign === 'right' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-full" onClick={() => updateSelectedProperty('textAlign', 'right')}><AlignRight className="h-3 w-3" /></Button>
-                                                        <Button variant={(selectedObject as any).underline ? 'secondary' : 'ghost'} size="icon" title="Sublinhado" className="h-7 w-full" onClick={() => updateSelectedProperty('underline', !(selectedObject as any).underline)}><Type className="h-3 w-3 underline" /></Button>
+                                                        <Button variant={(selectedObject as unknown).underline ? 'secondary' : 'ghost'} size="icon" title="Sublinhado" className="h-7 w-full" onClick={() => updateSelectedProperty('underline', !(selectedObject as unknown).underline)}><Type className="h-3 w-3 underline" /></Button>
                                                     </div>
                                                     
                                                      <div className="space-y-2 pt-2 border-t border-white/5">
@@ -2027,7 +2027,7 @@ export const PDFTemplateDesigner = () => {
                                         activeObjs.forEach(o => c.remove(o));
                                         c.discardActiveObject();
                                         c.requestRenderAll();
-                                        setLayers([...c.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse());
+                                        setLayers([...c.getObjects()].filter(o => (o as unknown).data?.type !== 'system-paper-bg').reverse());
                                     } 
                                 }} title="Excluir Selecionados"><Trash2 className="h-3 w-3" /></Button>
                             </div>
@@ -2046,7 +2046,7 @@ export const PDFTemplateDesigner = () => {
                                                         depth={0} 
                                                         selectedObject={selectedObject}
                                                         fabricCanvas={fabricCanvasRef.current!}
-                                                        onRefresh={() => setLayers([...fabricCanvasRef.current!.getObjects()].filter(o => (o as any).data?.type !== 'system-paper-bg').reverse())}
+                                                        onRefresh={() => setLayers([...fabricCanvasRef.current!.getObjects()].filter(o => (o as unknown).data?.type !== 'system-paper-bg').reverse())}
                                                         expandedFolders={expandedFolders}
                                                         toggleFolder={toggleFolder}
                                                     />

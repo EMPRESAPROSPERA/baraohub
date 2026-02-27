@@ -1,11 +1,11 @@
 // Cliente Supabase Dinâmico - Busca credenciais da nova tabela core_supabase_credentials
 // Fallback para core_settings (compatibilidade) e depois para hardcoded
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { staticClient, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './staticClient';
+import { SupabaseClient, createClient } from '@supabase/supabase-js';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, staticClient } from './staticClient';
 import { SupabaseCredentialsService } from '@/core/systems/database/services/supabaseCredentialsService';
 
 // Estado do cliente dinâmico
-let dynamicClientInstance: SupabaseClient<any> | null = null;
+let dynamicClientInstance: SupabaseClient<unknown> | null = null;
 let configLoaded = false;
 let usingCustomConfig = false;
 
@@ -51,7 +51,7 @@ export async function initializeDynamicClient(): Promise<void> {
         console.log('✅ Usando credenciais da tabela core_supabase_credentials');
         console.log(`   URL: ${config.url}`);
         
-        dynamicClientInstance = createClient<any>(config.url, config.anon_key, {
+        dynamicClientInstance = createClient<unknown>(config.url, config.anon_key, {
           auth: {
             storage: localStorage,
             persistSession: true,
@@ -82,7 +82,7 @@ export async function initializeDynamicClient(): Promise<void> {
       return;
     }
 
-    const config = data.value as any;
+    const config = data.value as unknown;
 
     // Verificar se está habilitado
     if (config.enabled === false) {
@@ -109,7 +109,7 @@ export async function initializeDynamicClient(): Promise<void> {
     console.log('✅ Usando credenciais personalizadas da tabela core_settings (legacy)');
     console.log(`   URL: ${config.url}`);
     
-    dynamicClientInstance = createClient<any>(config.url, config.anon_key, {
+    dynamicClientInstance = createClient<unknown>(config.url, config.anon_key, {
       auth: {
         storage: localStorage,
         persistSession: true,
@@ -130,7 +130,7 @@ export async function initializeDynamicClient(): Promise<void> {
 /**
  * Retorna o cliente apropriado (dinâmico se disponível, senão estático)
  */
-export function getActiveClient(): SupabaseClient<any> {
+export function getActiveClient(): SupabaseClient<unknown> {
   return (usingCustomConfig && dynamicClientInstance) ? dynamicClientInstance : staticClient;
 }
 

@@ -18,13 +18,13 @@ import {
 } from "@/core/ui/library/accordion";
 import { Badge } from "@/core/ui/library/badge";
 import {
-  Database,
-  Shield,
   Code,
-  Type,
-  ListOrdered,
-  Zap,
+  Database,
   FileKey,
+  ListOrdered,
+  Shield,
+  Type,
+  Zap,
 } from 'lucide-react';
 import type { VerificationResult } from './types';
 

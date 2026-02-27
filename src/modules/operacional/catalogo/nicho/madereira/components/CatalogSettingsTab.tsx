@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Switch } from "@/core/ui/library/switch";
 import { Label } from "@/core/ui/library/label";
@@ -12,25 +12,25 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 import { Badge } from "@/core/ui/library/badge";
 import { 
-    Loader2, 
-    Save, 
-    LayoutTemplate, 
-    Ruler, 
-    DollarSign, 
-    Tags, 
-    RotateCcw,
-    Type,
-    AlertCircle,
+    AlertCircle, 
+    AlignCenter, 
+    AlignJustify, 
+    AlignLeft, 
+    AlignRight, 
+    Bold, 
     Boxes,
-    GripVertical,
+    CaseUpper,
     Database,
-    Table,
-    Webhook,
-    Settings2,
-    AlignLeft, AlignCenter, AlignRight, AlignJustify, Bold, Italic, Underline, CaseUpper
+    DollarSign,
+    GripVertical,
+    Italic,
+    LayoutTemplate,
+    Loader2,
+    RotateCcw,
+    Ruler, Save, Settings2, Table, Tags, Type, Underline, Webhook
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
+import { DragDropContext, Draggable, DropResult, Droppable } from "@hello-pangea/dnd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/core/ui/library/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -148,7 +148,7 @@ export function CatalogSettingsTab({ onSettingsChange, activeTab }: CatalogSetti
     setHasChanges(true);
   };
 
-  const handleStyleChange = (id: string, scope: 'header' | 'cell', property: keyof ColumnStyle, value: any) => {
+  const handleStyleChange = (id: string, scope: 'header' | 'cell', property: keyof ColumnStyle, value: unknown) => {
       setColumns(prev => prev.map(col => {
           if (col.id !== id) return col;
           
@@ -212,7 +212,7 @@ export function CatalogSettingsTab({ onSettingsChange, activeTab }: CatalogSetti
     // Let's keep it simple: Reorder the array by moving the item to the new index relative to the whole array? 
     // No, relative to enabled items.
     
-    let newIndex = destinationIndex;
+    const newIndex = destinationIndex;
     if (result.destination.index > result.source.index) {
         // Dragged down. The destinationIndex found above is the index of the item *displacing*.
         // Since we removed the source item, indices shifting might be tricky.
@@ -380,7 +380,7 @@ export function CatalogSettingsTab({ onSettingsChange, activeTab }: CatalogSetti
     </div>
   );
 
-  const getFieldIcon = (id: string, defaultIcon: any) => {
+  const getFieldIcon = (id: string, defaultIcon: unknown) => {
     switch (id) {
       case 'sku': return <Type className="h-4 w-4" />;
       case 'name': return <LayoutTemplate className="h-4 w-4" />;

@@ -1,11 +1,11 @@
 import {
-  IsString,
-  IsOptional,
-  IsUUID,
   IsArray,
-  IsNumber,
   IsBoolean,
+  IsNumber,
+  IsOptional,
   IsPositive,
+  IsString,
+  IsUUID,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';

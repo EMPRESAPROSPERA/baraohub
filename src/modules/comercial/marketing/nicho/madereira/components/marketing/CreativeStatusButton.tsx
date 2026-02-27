@@ -19,7 +19,7 @@ import {
 } from "@/core/ui/library/select";
 import { Textarea } from "@/core/ui/library/textarea";
 import { RefreshCw } from 'lucide-react';
-import { CreativeStatus, STATUS_LABELS, STATUS_COLORS } from "../../types/creative";
+import { CreativeStatus, STATUS_COLORS, STATUS_LABELS } from "../../types/creative";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 
@@ -124,7 +124,7 @@ export const CreativeStatusButton = ({
       
       onStatusUpdate?.();
       close();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ [STATUS BUTTON] Erro capturado:', error);
       console.error('❌ [STATUS BUTTON] Error message:', error.message);
       console.error('❌ [STATUS BUTTON] Error stack:', error.stack);

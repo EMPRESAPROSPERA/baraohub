@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface SliderModuleRendererProps {
@@ -13,7 +13,7 @@ interface SliderModuleRendererProps {
 export const SliderModuleRenderer: React.FC<SliderModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
     loop: true,
@@ -64,7 +64,7 @@ export const SliderModuleRenderer: React.FC<SliderModuleRendererProps> = ({ node
     <div className={`relative group/slider overflow-hidden ${isActive ? 'ring-2 ring-blue-500/50' : ''}`} style={designStyles}>
       <div className="embla" ref={emblaRef}>
         <div className="embla__container flex">
-          {slides.map((slide: any, index: number) => (
+          {slides.map((slide: unknown, index: number) => (
             <div key={slide.id || index} className="embla__slide flex-[0_0_100%] min-w-0 relative">
                <div 
                  className="h-[500px] flex items-center justify-center text-white px-10 relative overflow-hidden"
@@ -116,7 +116,7 @@ export const SliderModuleRenderer: React.FC<SliderModuleRendererProps> = ({ node
 
       {/* Dots Integration */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-          {slides.map((_: any, index: number) => (
+          {slides.map((_: unknown, index: number) => (
               <button 
                 key={index}
                 onClick={() => emblaApi?.scrollTo(index)}

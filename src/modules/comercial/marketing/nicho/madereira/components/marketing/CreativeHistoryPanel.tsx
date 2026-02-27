@@ -3,17 +3,17 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  Clock, 
-  User, 
-  CheckCircle, 
   AlertCircle, 
+  ArrowRight, 
+  CheckCircle, 
+  Clock, 
   Edit, 
-  ArrowRight,
-  MessageSquare
+  MessageSquare,
+  User
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { getWorkflowStatusConfig, WorkflowStatus } from '../../utils/workflowStatusUtils';
+import { WorkflowStatus, getWorkflowStatusConfig } from '../../utils/workflowStatusUtils';
 
 interface CreativeHistoryPanelProps {
   creativeId: string;

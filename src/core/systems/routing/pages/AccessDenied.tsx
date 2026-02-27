@@ -3,10 +3,10 @@
  * Exibida quando usuário tenta acessar módulo sem permissão
  */
 
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Card } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
-import { ShieldAlert, Home, ArrowLeft, Mail } from 'lucide-react';
+import { ArrowLeft, Home, Mail, ShieldAlert } from 'lucide-react';
 
 export function AccessDenied() {
   const navigate = useNavigate();

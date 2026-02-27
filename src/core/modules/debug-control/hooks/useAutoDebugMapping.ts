@@ -5,7 +5,7 @@
  * @location src/modules/debug-control/hooks/useAutoDebugMapping.ts
  */
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { autoMappingManager } from '../utils/autoMapping';
 import { RealMenuIntegrator } from '../utils/realMenuIntegration';
 import type { 

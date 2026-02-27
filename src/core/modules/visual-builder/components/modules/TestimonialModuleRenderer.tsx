@@ -1,7 +1,7 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 import { Quote } from 'lucide-react';
 
 interface TestimonialModuleRendererProps {

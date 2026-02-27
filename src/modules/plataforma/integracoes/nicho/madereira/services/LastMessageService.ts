@@ -4,7 +4,7 @@ import { format, isToday, isYesterday } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 // Helpers
-const findLastMessage = (messages: any[]) => {
+const findLastMessage = (messages: unknown[]) => {
   if (!messages || messages.length === 0) return null;
   // Ordenar por timestamp decrescente
   return messages.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
@@ -131,7 +131,7 @@ export class LastMessageService {
       }
 
       // Buscar todos os contatos usando paginação para evitar limite de 1000
-      let allContacts: any[] = [];
+      let allContacts: unknown[] = [];
       let page = 0;
       const pageSize = 1000;
       let hasMore = true;
@@ -433,7 +433,7 @@ export class LastMessageService {
             }
 
             // Preparar dados para update (remover campos undefined/null)
-            const updateData: any = {};
+            const updateData: unknown = {};
             
             // Campos obrigatórios
             if (update.last_message_at) updateData.last_message_at = update.last_message_at;
@@ -559,7 +559,7 @@ export class LastMessageService {
     
     try {
       // Buscar todos os contatos usando paginação para evitar limite de 1000
-      let allContacts: any[] = [];
+      let allContacts: unknown[] = [];
       let page = 0;
       const pageSize = 1000;
       let hasMore = true;

@@ -2,14 +2,14 @@
  * Dialog para criar contato comercial a partir de um contato WhatsApp
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
@@ -20,8 +20,8 @@ import { useCreateContactFromWhatsApp } from '@/modules/comercial/_base/hooks';
 import { useWhatsAppIntelligence } from '@/modules/comercial/_base/hooks/useWhatsAppIntelligence';
 import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
 import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
-import { Loader2, UserPlus, Sparkles, Building2, Check, ExternalLink, Info } from 'lucide-react';
-import type { ContactStatus, ContactAttribute, EntityType } from '@/modules/comercial/_base/types/Contact';
+import { Building2, Check, ExternalLink, Info, Loader2, Sparkles, UserPlus } from 'lucide-react';
+import type { ContactAttribute, ContactStatus, EntityType } from '@/modules/comercial/_base/types/Contact';
 import { Badge } from '@/core/ui/library/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/core/ui/library/alert';
 
@@ -114,7 +114,7 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
       budget_range: formData.budget_range || undefined,
       entity_type: formData.entity_type,
       related_pj_id: formData.related_pj_id || undefined,
-      attributes: formData.attributes as any,
+      attributes: formData.attributes as unknown,
     }, {
       onSuccess: () => {
         handleClose();
@@ -178,7 +178,7 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
                     VINCULAR A UMA EMPRESA EXISTENTE?
                   </p>
                   <div className="grid gap-2">
-                    {suggestions.slice(0, 2).map((suggestion: any) => (
+                    {suggestions.slice(0, 2).map((suggestion: unknown) => (
                       <button
                         key={suggestion.id}
                         type="button"
@@ -212,7 +212,7 @@ export const CreateContactFromWhatsAppDialog: React.FC<CreateContactFromWhatsApp
             <Label htmlFor="entity_type">Tipo de Entidade</Label>
             <Select
               value={formData.entity_type}
-              onValueChange={(value) => setFormData({ ...formData, entity_type: value as any })}
+              onValueChange={(value) => setFormData({ ...formData, entity_type: value as unknown })}
             >
               <SelectTrigger id="entity_type">
                 <SelectValue />

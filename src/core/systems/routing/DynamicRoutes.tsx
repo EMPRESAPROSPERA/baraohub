@@ -9,7 +9,7 @@ import { useModules } from '@/core/systems/module-loader/hooks/useModules';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingSpinner } from '@/core/ui/components/LoadingSpinner';
 import { ModularLayout } from '@/core/ui/Layout/ModularLayout';
-import type { RouteConfig, ModuleConfig } from '@/core/systems/module-loader/types';
+import type { ModuleConfig, RouteConfig } from '@/core/systems/module-loader/types';
 
 /**
  * Hook que retorna rotas dinâmicas com base nos módulos

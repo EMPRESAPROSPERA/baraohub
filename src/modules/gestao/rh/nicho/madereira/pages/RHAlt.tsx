@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Input } from "@/core/ui/library/input";
@@ -12,9 +12,9 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { UserCheck, Plus, Clock, Users, CheckCircle, AlertCircle, ArrowLeft, Edit, Archive, Trash2, Building2, Mail } from "lucide-react";
+import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, Mail, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import { TalentPool } from "@/modules/gestao/rh/nicho/madereira/rh/components/TalentPool";
 import { InterviewManager } from "@/modules/gestao/rh/nicho/madereira/rh/components/InterviewManager";
 import { SelectionProcess } from "@/modules/gestao/rh/nicho/madereira/rh/components/SelectionProcess";
@@ -64,7 +64,7 @@ const RH = () => {
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [viewMode, setViewMode] = useState<'list' | 'form' | 'details'>('list');
-  const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<unknown>(null);
   
   // Get effective company ID for proper scoping
   const companyScope = useCompanyScope();
@@ -758,7 +758,7 @@ const RH = () => {
                                   title: "Credenciais reenviadas",
                                   description: "Email enviado com sucesso.",
                                 });
-                              } catch (error: any) {
+                              } catch (error: unknown) {
                                 toast({
                                   title: "Erro ao reenviar",
                                   description: error.message,

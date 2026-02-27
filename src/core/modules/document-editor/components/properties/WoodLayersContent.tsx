@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Editor } from '@tiptap/react';
-import { ChevronRight, ChevronDown, Search, Layout, Columns, Box, Rows } from 'lucide-react'; // Keep Chevrons for now or use Divi arrows
+import { Box, ChevronDown, ChevronRight, Columns, Layout, Rows, Search } from 'lucide-react'; // Keep Chevrons for now or use Divi arrows
 import { DiviIcon } from '../icons/DiviIcon';
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Input } from "@/core/ui/library/input";
@@ -12,7 +12,7 @@ interface WoodLayersContentProps {
 export const WoodLayersContent = ({ editor }: WoodLayersContentProps) => {
     const [searchTerm, setSearchTerm] = useState("");
     const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({});
-    const [structure, setStructure] = useState<any[]>([]);
+    const [structure, setStructure] = useState<unknown[]>([]);
 
     // Function to parse document into tree structure
     useEffect(() => {
@@ -20,10 +20,10 @@ export const WoodLayersContent = ({ editor }: WoodLayersContentProps) => {
 
         const parseStructure = () => {
             const json = editor.getJSON();
-            const nodes: any[] = [];
+            const nodes: unknown[] = [];
             
             // Recursive parser
-            const traverse = (content: any[], parentId: string) => {
+            const traverse = (content: unknown[], parentId: string) => {
                 return content.map((node, index) => {
                     const id = `node-${parentId}-${index}`;
                     const type = node.type;
@@ -62,7 +62,7 @@ export const WoodLayersContent = ({ editor }: WoodLayersContentProps) => {
         setExpandedNodes(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
-    const LayerItem = ({ node, depth = 0 }: { node: any, depth?: number }) => {
+    const LayerItem = ({ node, depth = 0 }: { node: unknown, depth?: number }) => {
         const isExpanded = expandedNodes[node.id] ?? true; // Default expanded
         
         let IconComponent = Box;
@@ -98,7 +98,7 @@ export const WoodLayersContent = ({ editor }: WoodLayersContentProps) => {
                 
                 {isExpanded && node.children.length > 0 && (
                     <div className="border-l border-zinc-200 ml-4">
-                        {node.children.map((child: any) => (
+                        {node.children.map((child: unknown) => (
                             <LayerItem key={child.id} node={child} depth={depth + 1} />
                         ))}
                     </div>

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Editor } from '@tiptap/react';
 import { 
-    Settings, FileText, Minimize, StickyNote, 
-    Link, Link2Off, Palette, Layers, Type, 
-    Eye, EyeOff 
+    Eye, EyeOff, FileText, Layers, 
+    Link, Link2Off, Minimize, Palette, Settings, 
+    StickyNote, Type 
 } from 'lucide-react';
 import { Separator } from "@/core/ui/library/separator";
 import { Label } from "@/core/ui/library/label";
@@ -38,7 +38,7 @@ export const WoodDocumentProperties = ({ editor }: Props) => {
       watermarkOpacity: 10,
   };
 
-  const updateLayout = (updates: any) => {
+  const updateLayout = (updates: unknown) => {
       try {
           const currentLayout = editor.state.doc.attrs.layout || {};
           const newLayout = { ...currentLayout, ...updates };

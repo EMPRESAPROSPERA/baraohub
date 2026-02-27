@@ -82,14 +82,14 @@ export function waitFor(ms: number = 0): Promise<void> {
  * @param status - HTTP status code
  * @returns Mock Response object
  */
-export function createMockResponse(data: any, status: number = 200): Response {
+export function createMockResponse(data: unknown, status: number = 200): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
     statusText: status === 200 ? 'OK' : 'Error',
     json: vi.fn().mockResolvedValue(data),
     text: vi.fn().mockResolvedValue(JSON.stringify(data)),
-  } as any;
+  } as unknown;
 }
 
 /**

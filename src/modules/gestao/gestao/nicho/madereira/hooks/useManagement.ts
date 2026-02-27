@@ -1,5 +1,5 @@
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { toast } from 'sonner';
@@ -11,7 +11,7 @@ export interface BIReport {
   report_type: 'financial' | 'commercial' | 'operational' | 'strategic';
   description?: string;
   sql_query?: string;
-  chart_config?: any;
+  chart_config?: unknown;
   schedule_frequency?: 'daily' | 'weekly' | 'monthly' | 'quarterly';
   is_active: boolean;
   last_generated?: string;

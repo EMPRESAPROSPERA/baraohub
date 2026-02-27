@@ -1,11 +1,11 @@
 import {
+  Body,
   Controller,
+  Delete,
   Get,
   Param,
-  UseGuards,
   Post,
-  Body,
-  Delete,
+  UseGuards,
 } from '@nestjs/common';
 import { EvolutionService } from './evolution.service';
 import { AuthGuard } from '@nestjs/passport';
@@ -70,7 +70,7 @@ export class EvolutionController {
   @Post('bulk-send')
   async bulkSend(
     @Body() bulkSendMessageDto: BulkSendMessageDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ) {
     const hubCompanyId = user?.user_metadata?.company_id || '';
     const userId = user?.sub || '';

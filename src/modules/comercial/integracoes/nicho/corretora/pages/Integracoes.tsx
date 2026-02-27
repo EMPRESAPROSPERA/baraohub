@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
 import { WhatsAppIntegrationConfig } from '../components/integrations/WhatsAppIntegrationConfig';
-import { MessageCircle, Settings, Users, Plus, RefreshCw, Webhook, Key } from 'lucide-react';
+import { Key, MessageCircle, Plus, RefreshCw, Settings, Users, Webhook } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 

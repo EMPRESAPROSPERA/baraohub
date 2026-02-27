@@ -76,7 +76,7 @@ export function subscribeLive(onMessage: OnMessage, onStatusChange?: OnStatusCha
       table: TABLES.CHAT_MESSAGES
     },
     (payload) => {
-      const record = (payload.new || payload.old) as any;
+      const record = (payload.new || payload.old) as unknown;
       if (!record) return;
 
       debug.realtime(`📨 Live message received (DB ${payload.eventType})`, { 

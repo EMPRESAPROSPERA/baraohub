@@ -47,7 +47,7 @@ export interface DatabaseCredentials {
   ssl?: boolean;
   
   /** Credenciais extras específicas */
-  extra?: Record<string, any>;
+  extra?: Record<string, unknown>;
 }
 
 /**

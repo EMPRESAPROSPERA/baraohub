@@ -2,11 +2,11 @@
  * Hook para gerenciar contatos (CRUD)
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useToast } from '@/core/ui/hooks/useToast';
-import type { Contact, CreateContactData, UpdateContactData, ContactFilters } from '../types/Contact';
+import type { Contact, ContactFilters, CreateContactData, UpdateContactData } from '../types/Contact';
 import { TABLES } from '@/core/utils/supabase-tables';
 
 export const useContacts = (filters?: ContactFilters) => {
@@ -148,8 +148,8 @@ export const useCreateContact = () => {
       const createdContact = data as unknown as Contact;
 
       // Se houver atributos dinâmicos, salvá-los
-      if (contactData.attributes && (contactData.attributes as any[]).length > 0) {
-        const attributesToInsert = (contactData.attributes as any[]).map(attr => ({
+      if (contactData.attributes && (contactData.attributes as unknown[]).length > 0) {
+        const attributesToInsert = (contactData.attributes as unknown[]).map(attr => ({
           contact_id: createdContact.id,
           attr_type: attr.attr_type,
           attr_label: attr.attr_label,
@@ -199,9 +199,9 @@ export const useUpdateContact = () => {
       const { id, ...updateData } = contactData;
 
       // Remover campos undefined
-      const cleanData: any = {};
+      const cleanData: unknown = {};
       Object.keys(updateData).forEach(key => {
-        const value = (updateData as any)[key];
+        const value = (updateData as unknown)[key];
         if (value !== undefined) {
           if (typeof value === 'string') {
             cleanData[key] = value.trim() || null;

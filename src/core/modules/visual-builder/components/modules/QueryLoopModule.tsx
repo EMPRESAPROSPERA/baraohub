@@ -1,12 +1,12 @@
 import React from 'react';
-import { ModuleProps, BuilderNode } from '../../types';
+import { BuilderNode, ModuleProps } from '../../types';
 import { GenericModuleRenderer } from '../GenericModuleRenderer';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ModuleWrapper } from '../canvas/ModuleWrapper';
 import { SortableItem } from '../canvas/SortableItem';
 import { useBuilderStore } from '../../store/useBuilderStore';
 import { generateNode } from '../../utils/node-factory';
-import { Plus, Database, ListFilter, RefreshCw } from 'lucide-react';
+import { Database, ListFilter, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { cn } from "@/core/ui/utils";
 import { createPortal } from 'react-dom';
@@ -65,7 +65,7 @@ export const QueryLoopModule = ({ node, activeViewport }: ModuleProps) => {
     return (
       <div className="p-6 bg-red-50 text-red-600 rounded-xl border border-red-100 text-sm flex flex-col items-center gap-2">
         <span className="font-bold">Query Loop Error</span>
-        <p className="opacity-80">{(error as any).message}</p>
+        <p className="opacity-80">{(error as unknown).message}</p>
         <code className="text-[10px] bg-red-100 px-2 py-1 rounded">Source: {table}</code>
       </div>
     );

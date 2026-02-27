@@ -6,10 +6,10 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { 
-  DiviElementBase, 
   DiviDocumentState, 
-  ElementType,
-  DiviElementAttrs 
+  DiviElementAttrs, 
+  DiviElementBase,
+  ElementType 
 } from '../types/divi-types';
 import { createDefaultElement, getModuleSchema } from '../types/module-registry';
 

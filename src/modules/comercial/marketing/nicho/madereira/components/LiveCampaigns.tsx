@@ -1,9 +1,9 @@
-import { useMemo, useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
-import { Megaphone, Play, Pause, Settings, TrendingUp, Plus } from "lucide-react";
+import { Megaphone, Pause, Play, Plus, Settings, TrendingUp } from "lucide-react";
 import { useMarketingCampaigns } from "@/modules/comercial/marketing/nicho/madereira/hooks/useMarketingCampaigns";
 import { MarketingCampaignForm } from "./marketing/MarketingCampaignForm";
 

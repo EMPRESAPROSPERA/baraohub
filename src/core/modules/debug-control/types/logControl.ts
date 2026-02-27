@@ -341,15 +341,15 @@ export interface DebugMappingRule {
  */
 export interface AutoFeatureDetection {
   /** Detecta automaticamente o tipo de funcionalidade */
-  detectType: (menuItem: any) => 'page' | 'integration' | 'feature' | 'subsystem';
+  detectType: (menuItem: unknown) => 'page' | 'integration' | 'feature' | 'subsystem';
   /** Mapeia automaticamente controles de debug */
-  mapDebugControls: (menuItem: any, depth: number) => {
+  mapDebugControls: (menuItem: unknown, depth: number) => {
     categories: string[];
     subcategories: string[];
     thirdLevel: string[];
   };
   /** Gera regras de mapeamento automático */
-  generateMappingRules: (menuItem: any) => DebugMappingRule[];
+  generateMappingRules: (menuItem: unknown) => DebugMappingRule[];
 }
 
 /**

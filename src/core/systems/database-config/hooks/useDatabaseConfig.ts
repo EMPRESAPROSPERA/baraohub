@@ -3,13 +3,13 @@
  * useDatabaseConfig - Hook genérico para configurar banco de dados
  */
 
-import { useState, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
-  DatabaseConfig, 
-  DatabaseCredentials, 
+  ConnectionStatus, 
   ConnectionTestResult, 
-  ConnectionStatus,
+  DatabaseConfig, 
+  DatabaseCredentials,
   UseDatabaseConfigResult 
 } from '../types';
 import { supabase } from '@/core/lib/supabase';

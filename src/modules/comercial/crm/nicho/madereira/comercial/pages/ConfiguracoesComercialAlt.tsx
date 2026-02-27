@@ -9,20 +9,20 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Switch } from "@/core/ui/library/switch";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  Settings, 
-  Webhook, 
+  ArrowLeft, 
   BarChart3, 
-  Save, 
-  TestTube, 
   Check, 
-  X,
-  ArrowLeft,
-  Plus,
-  Edit,
-  Trash2
+  Edit, 
+  Plus, 
+  Save, 
+  Settings,
+  TestTube,
+  Trash2,
+  Webhook,
+  X
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import FunnelManager from '@/modules/comercial/crm/nicho/madereira/components/FunnelManager';
@@ -88,7 +88,7 @@ const ConfiguracoesComercialContent: React.FC = () => {
 
   // Mutation para salvar configurações
   const saveConfigMutation = useMutation({
-    mutationFn: async (config: any) => {
+    mutationFn: async (config: unknown) => {
       // Simular salvamento - implementar com Supabase depois
       console.log('Salvando configurações:', config);
       return config;

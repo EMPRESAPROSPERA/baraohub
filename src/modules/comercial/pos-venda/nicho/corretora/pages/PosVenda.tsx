@@ -7,10 +7,10 @@ import React, { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Calendar, FileX, BarChart3, Users, Kanban, Table, RefreshCw } from 'lucide-react';
+import { BarChart3, Calendar, FileX, Kanban, RefreshCw, Table, Users } from 'lucide-react';
 import { ClientPortfolioKanban } from '../components/postsale/ClientPortfolioKanban';
 import { ClientsTable } from '../components/postsale/ClientsTable';
-import { usePostSaleClients, ClientFilters } from '../hooks/usePostSaleClients';
+import { ClientFilters, usePostSaleClients } from '../hooks/usePostSaleClients';
 
 const PosVenda = () => {
   const [activeTab, setActiveTab] = useState('portfolio');

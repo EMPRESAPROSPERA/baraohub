@@ -3,13 +3,13 @@
  * Integração com API backend
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import type {
-  UnitsConfig,
   CreateUnitsConfigDTO,
-  UpdateUnitsConfigDTO,
+  UnitsConfig,
   UnitsConfigResponse,
+  UpdateUnitsConfigDTO,
 } from '../types/units.types';
 
 const UNITS_CONFIG_API = '/api/units-config';

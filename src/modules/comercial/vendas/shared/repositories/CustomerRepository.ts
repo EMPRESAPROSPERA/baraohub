@@ -1,5 +1,5 @@
 import { api } from "@/services/api";
-import { PaginationParams, PaginatedResponse } from "@/core/types/api";
+import { PaginatedResponse, PaginationParams } from "@/core/types/api";
 
 export interface Customer {
   id: string;

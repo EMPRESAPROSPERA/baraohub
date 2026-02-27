@@ -3,7 +3,7 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 

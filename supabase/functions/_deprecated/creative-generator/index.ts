@@ -185,7 +185,7 @@ serve(async (req) => {
     };
 
     // Ajustar lógica baseado no tipo de criativo
-    let responseData: any = {};
+    const responseData: unknown = {};
     
     if (creative_type === 'carousel') {
       // Gerar múltiplas imagens para carrossel (3-5 slides)
@@ -557,7 +557,7 @@ Professional, high quality, optimized for social media.`;
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     );
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Erro ao gerar criativo:', error);
     
     // Mensagens amigáveis baseadas no tipo de erro

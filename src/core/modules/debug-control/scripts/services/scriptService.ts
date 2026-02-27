@@ -178,7 +178,7 @@ export class ScriptService {
   /**
    * Executar script JavaScript no browser
    */
-  static async executeScript(script: Script): Promise<{ success: boolean; output: any }> {
+  static async executeScript(script: Script): Promise<{ success: boolean; output: unknown }> {
     if (!script.is_safe_to_execute) {
       return {
         success: false,

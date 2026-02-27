@@ -11,7 +11,7 @@ import {
 } from "@/core/ui/library/table";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Eye, Calendar, User, FileText, CheckCircle2 } from "lucide-react";
+import { Calendar, CheckCircle2, Eye, FileText, User } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {

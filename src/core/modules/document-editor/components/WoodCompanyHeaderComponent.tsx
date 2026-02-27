@@ -1,4 +1,4 @@
-import { NodeViewWrapper, NodeViewProps } from '@tiptap/react';
+import { NodeViewProps, NodeViewWrapper } from '@tiptap/react';
 import { WoodBlockWrapper } from './WoodBlockWrapper';
 import React from 'react';
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
@@ -7,7 +7,7 @@ export const WoodCompanyHeaderComponent = (props: NodeViewProps) => {
   const { node, editor } = props;
   const config = node.attrs.config || {};
   
-  const getFontStyle = (style: any) => ({
+  const getFontStyle = (style: unknown) => ({
       fontSize: style?.fontSize || 'inherit',
       fontWeight: style?.fontWeight || 'normal',
       color: style?.color || 'inherit',

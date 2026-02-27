@@ -1,11 +1,11 @@
 ﻿
-import React, { useState, useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Badge } from "@/core/ui/library/badge";
 import { usePostSaleImport } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSaleImport';
-import { Upload, FileSpreadsheet, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface PostSaleImportModalProps {
@@ -27,7 +27,7 @@ interface PostSaleImportData {
 export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostSaleImportModalProps) => {
   const [importStep, setImportStep] = useState<'upload' | 'preview' | 'importing' | 'results'>('upload');
   const [processedData, setProcessedData] = useState<PostSaleImportData[]>([]);
-  const [importResult, setImportResult] = useState<any>(null);
+  const [importResult, setImportResult] = useState<unknown>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { mutateAsync: importClients, isPending: isImporting } = usePostSaleImport();
@@ -45,7 +45,7 @@ export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostS
       const worksheet = workbook.Sheets[sheetName];
       
       // Converter para JSON
-      const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as unknown[][];
       
       if (jsonData.length < 2) {
         throw new Error('Planilha deve ter pelo menos 2 linhas (cabeçalho + dados)');
@@ -58,7 +58,7 @@ export const PostSaleImportModal = ({ isOpen, onClose, onImportComplete }: PostS
       // Mapear dados
       const mappedData: PostSaleImportData[] = rows
         .map(row => {
-          const obj: any = {};
+          const obj: unknown = {};
           headers.forEach((header, index) => {
             obj[header] = row[index] || '';
           });

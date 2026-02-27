@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/core/ui/library/dropdown-menu';
-import { Search, Filter, Download, Plus, TreePine, MoreVertical, List, LayoutGrid, ChevronLeft, ChevronRight, AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Download, Filter, LayoutGrid, List, MoreVertical, Plus, RefreshCw, Search, TreePine } from 'lucide-react';
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';

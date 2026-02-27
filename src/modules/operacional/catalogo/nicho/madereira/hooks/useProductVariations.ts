@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { api } from "@/services/api";
-import { ProductVariation, CreateProductVariationDTO, CreateProductVariationLengthDTO } from "../types/product-variations.types";
+import { CreateProductVariationDTO, CreateProductVariationLengthDTO, ProductVariation } from "../types/product-variations.types";
 
 export const useProductVariations = (productId: string | undefined) => {
   const queryClient = useQueryClient();

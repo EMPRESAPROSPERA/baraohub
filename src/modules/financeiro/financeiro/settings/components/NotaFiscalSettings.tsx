@@ -1,10 +1,10 @@
 import React from 'react';
-import { Save, TestTube, FileText } from 'lucide-react';
+import { FileText, Save, TestTube } from 'lucide-react';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Card, CardContent } from "@/core/ui/library/card";
-import { useSettings, useSaveSetting } from '@/modules/plataforma/integracoes/nicho/madereira/hooks/useSettings';
+import { useSaveSetting, useSettings } from '@/modules/plataforma/integracoes/nicho/madereira/hooks/useSettings';
 import { useForm } from 'react-hook-form';
 import { useToast } from "@/core/ui/hooks/useToast";
 

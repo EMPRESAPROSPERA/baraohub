@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 
 interface TabsModuleRendererProps {
   node: BuilderNode;
@@ -12,7 +12,7 @@ interface TabsModuleRendererProps {
 export const TabsModuleRenderer: React.FC<TabsModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const items = settings.items || [
     { id: 'tab1', title: 'Tab 1', content: '<p>Content for Tab 1. Click to edit.</p>' },
@@ -36,7 +36,7 @@ export const TabsModuleRenderer: React.FC<TabsModuleRendererProps> = ({ node, is
         className="flex flex-col w-full"
       >
         <Tabs.List className="flex border-b border-gray-200" aria-label="Tabs">
-          {items.map((item: any) => (
+          {items.map((item: unknown) => (
             <Tabs.Trigger
               key={item.id}
               value={item.id}
@@ -66,7 +66,7 @@ export const TabsModuleRenderer: React.FC<TabsModuleRendererProps> = ({ node, is
         </Tabs.List>
         
         <div className="p-6 bg-white border border-t-0 border-gray-100 shadow-sm rounded-b-sm">
-             {items.map((item: any) => (
+             {items.map((item: unknown) => (
                 <Tabs.Content key={item.id} value={item.id} className="outline-none">
                     <div 
                         className="prose prose-sm max-w-none text-[#666]"

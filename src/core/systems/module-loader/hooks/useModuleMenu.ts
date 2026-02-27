@@ -2,7 +2,7 @@
  * Hook para carregar itens de menu dos módulos
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 import { getMenuItems } from '../moduleLoader';
 import { MenuItemConfig } from '../types';

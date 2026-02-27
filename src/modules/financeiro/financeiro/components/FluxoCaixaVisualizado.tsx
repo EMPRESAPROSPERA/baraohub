@@ -7,8 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { TrendingUp, TrendingDown, Calendar, Download, Droplet } from "lucide-react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, subMonths, addDays } from "date-fns";
+import { Calendar, Download, Droplet, TrendingDown, TrendingUp } from "lucide-react";
+import { addDays, eachDayOfInterval, endOfMonth, format, startOfMonth, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 interface FluxoCaixaVisualizadoProps {

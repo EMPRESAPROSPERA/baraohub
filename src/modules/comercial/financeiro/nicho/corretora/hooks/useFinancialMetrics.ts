@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
-import { startOfMonth, endOfMonth, format } from 'date-fns';
+import { endOfMonth, format, startOfMonth } from 'date-fns';
 
 export interface FinancialMetrics {
   totalReceita: number;

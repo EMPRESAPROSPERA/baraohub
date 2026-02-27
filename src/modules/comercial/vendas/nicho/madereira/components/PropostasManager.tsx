@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { Eye, User, Building, Calendar, Phone, Mail } from 'lucide-react';
+import { Building, Calendar, Eye, Mail, Phone, User } from 'lucide-react';
 import { usePropostaCliente } from '@/modules/comercial/crm/nicho/madereira/hooks/usePropostaCliente';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

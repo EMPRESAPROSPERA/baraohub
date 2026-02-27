@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { usePartnerClients } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartnerClients';
 import { formatCurrency } from '../../utils/formatters';
-import { TrendingUp, Users, DollarSign, Target } from 'lucide-react';
+import { DollarSign, Target, TrendingUp, Users } from 'lucide-react';
 
 export const PartnerCommissionDashboard = () => {
   const { data: clients = [], isLoading } = usePartnerClients();

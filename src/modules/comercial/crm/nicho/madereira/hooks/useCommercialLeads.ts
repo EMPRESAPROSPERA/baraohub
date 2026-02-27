@@ -3,7 +3,7 @@
  * @deprecated Use useContacts from @/modules/comercial/_base/hooks instead
  */
 
-import { useContacts, type Contact } from '@/modules/comercial/_base/hooks';
+import { type Contact, useContacts } from '@/modules/comercial/_base/hooks';
 
 /**
  * @deprecated Use Contact from @/modules/comercial/_base/hooks
@@ -17,7 +17,7 @@ export interface CommercialLead {
   priority: string | null;
   assigned_to: string;
   company_id: string | null;
-  client_data: any | null;
+  client_data: unknown | null;
   created_at: string | null;
   updated_at: string | null;
   created_by: string;

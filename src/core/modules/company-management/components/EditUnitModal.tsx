@@ -2,8 +2,8 @@
  * Modal para Editar Unidade de Negócio
  */
 
-import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/core/ui/library/dialog";
+import React, { useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -64,7 +64,7 @@ export function EditUnitModal({ unit, isOpen, onClose, onSuccess }: EditUnitModa
       toast.success('Unidade atualizada com sucesso!');
       onSuccess();
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao atualizar unidade:', error);
       toast.error(error.message || 'Erro ao atualizar unidade');
     } finally {

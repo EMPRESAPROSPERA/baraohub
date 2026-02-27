@@ -48,7 +48,7 @@ serve(async (req) => {
       console.log('Testing N8N connection attempt:', { url: testUrl, authType });
       const response = await fetch(testUrl, { method: 'GET', headers });
       let text = '';
-      let data: any = null;
+      let data: unknown = null;
       if (response.headers.get('content-type')?.includes('application/json')) {
         data = await response.json().catch(() => null);
       } else {
@@ -61,7 +61,7 @@ serve(async (req) => {
     const primaryMode: Mode = looksLikeJwt ? 'public' : 'rest';
     const secondaryMode: Mode = primaryMode === 'public' ? 'rest' : 'public';
 
-    let res = await attempt(primaryMode);
+    const res = await attempt(primaryMode);
 
     // Heurística de fallback: 401 / cabeçalho exigido / unauthorized
     const shouldFallback = res.response.status === 401 ||

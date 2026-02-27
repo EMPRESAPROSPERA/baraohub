@@ -12,7 +12,7 @@ describe('LeadDetailsPanel', () => {
     status: 'open',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-  } as any;
+  } as unknown;
 
   it('should render without crashing', () => {
     // TODO: Adicionar mocks necessários

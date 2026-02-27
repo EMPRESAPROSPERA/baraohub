@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 
 /**
@@ -64,7 +64,7 @@ export class N8nTestConnectionService {
       const secondaryMode: N8NAuthMode = primaryMode === 'public' ? 'rest' : 'public';
 
       // Try primary authentication mode
-      let result = await this.attemptConnection(baseUrl, apiKey, primaryMode, workflowId);
+      const result = await this.attemptConnection(baseUrl, apiKey, primaryMode, workflowId);
 
       // Check if we should fallback to secondary mode
       if (!result.success && this.shouldFallback(result)) {
@@ -249,7 +249,7 @@ export class N8nTestConnectionService {
   /**
    * Extract workflow count from API response
    */
-  private extractWorkflowCount(data: any): number {
+  private extractWorkflowCount(data: unknown): number {
     if (Array.isArray(data)) {
       return data.length;
     }

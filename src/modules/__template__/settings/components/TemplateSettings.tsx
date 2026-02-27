@@ -37,7 +37,7 @@ export function TemplateSettings() {
   
   const [hasChanges, setHasChanges] = useState(false);
 
-  const handleChange = (field: keyof TemplateConfig, value: any) => {
+  const handleChange = (field: keyof TemplateConfig, value: unknown) => {
     setConfig(prev => ({ ...prev, [field]: value }));
     setHasChanges(true);
   };

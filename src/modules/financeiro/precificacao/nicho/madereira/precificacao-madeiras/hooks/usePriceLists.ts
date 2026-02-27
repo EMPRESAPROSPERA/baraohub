@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
@@ -19,7 +19,7 @@ export interface PriceListItem {
   product_id: string;
   sell_unit: string;
   suggested_price: number;
-  calc_snapshot: any;
+  calc_snapshot: unknown;
   created_at: string;
   updated_at: string;
   products?: {
@@ -65,7 +65,7 @@ export const usePriceLists = (companyId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['price_lists', companyId] });
       toast.success('Lista de preços criada');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao criar lista: ${error.message}`);
     }
   });
@@ -86,7 +86,7 @@ export const usePriceLists = (companyId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['price_lists', companyId] });
       toast.success('Lista atualizada');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao atualizar: ${error.message}`);
     }
   });
@@ -104,7 +104,7 @@ export const usePriceLists = (companyId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['price_lists', companyId] });
       toast.success('Lista excluída');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao excluir: ${error.message}`);
     }
   });
@@ -148,7 +148,7 @@ export const usePriceListItems = (priceListId: string | null) => {
       priceListId: string;
       productId: string;
       sellUnit: string;
-      snapshot: any;
+      snapshot: unknown;
     }) => {
       const { data, error } = await supabase.rpc('fn_save_price_snapshot', {
         p_price_list: priceListId,
@@ -164,7 +164,7 @@ export const usePriceListItems = (priceListId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['price_list_items', priceListId] });
       toast.success('Preço calculado e salvo');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao salvar preço: ${error.message}`);
     }
   });
@@ -182,7 +182,7 @@ export const usePriceListItems = (priceListId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['price_list_items', priceListId] });
       toast.success('Item removido');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao remover: ${error.message}`);
     }
   });

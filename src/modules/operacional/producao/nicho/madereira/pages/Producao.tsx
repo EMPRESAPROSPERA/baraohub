@@ -6,9 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/core/ui/library/label";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Factory, ArrowLeft, CheckCircle, AlertTriangle, Package, History } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle, Factory, History, Package } from "lucide-react";
 import { ProductionOrderCard } from "@/modules/operacional/producao/nicho/madereira/components/ProductionOrderCard";
 import { QualityControlCard } from "@/modules/operacional/producao/nicho/madereira/components/QualityControlCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -84,7 +84,7 @@ const Producao = () => {
   // Mutation para atualizar status da ordem
   const updateOrderStatusMutation = useMutation({
     mutationFn: async ({ orderId, status, notes }: { orderId: string; status: string; notes?: string }) => {
-      const updateData: any = { 
+      const updateData: unknown = { 
         status,
         updated_at: new Date().toISOString()
       };
@@ -466,8 +466,8 @@ const Producao = () => {
                         </div>
                       ) : (
                         <div className="space-y-3">
-                          {productionHistory.map((entry: any) => {
-                            const order = productionOrders?.find((o: any) => o.id === entry.production_order_id);
+                          {productionHistory.map((entry: unknown) => {
+                            const order = productionOrders?.find((o: unknown) => o.id === entry.production_order_id);
                             const productName = order?.product_name || 'Produto removido';
                             
                             return (

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { TrendingUp, TrendingDown, DollarSign, UserCheck, Calendar } from 'lucide-react';
+import { Calendar, DollarSign, TrendingDown, TrendingUp, UserCheck } from 'lucide-react';
 import { usePartnerPerformance } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartners';
 
 interface PartnerPerformanceMetricsProps {

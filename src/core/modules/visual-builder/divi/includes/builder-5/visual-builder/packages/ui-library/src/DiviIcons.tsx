@@ -15,7 +15,7 @@ export type DiviIconElement = {
     r?: string | number;
     transform?: string;
     children?: DiviIconElement[];
-    [key: string]: any;
+    [key: string]: unknown;
 };
 
 export type DiviIconDefinition = {

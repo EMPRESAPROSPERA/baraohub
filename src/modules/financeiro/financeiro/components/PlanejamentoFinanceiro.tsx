@@ -6,8 +6,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, Area, AreaChart } from 'recharts';
-import { Brain, TrendingUp, TrendingDown, Target, FileText, Download, Calendar, Zap } from "lucide-react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Brain, Calendar, Download, FileText, Target, TrendingDown, TrendingUp, Zap } from "lucide-react";
 import { AssistenteFinanceiro } from './AssistenteFinanceiro';
 import { TABLES } from "@/core/utils/supabase-tables";
 

@@ -5,7 +5,7 @@ import { DiviAddButton } from './DiviAddButton';
 
 interface DiviModuleProps {
     type: string; // e.g., 'et_pb_text', 'et_pb_image'
-    attrs?: Record<string, any>;
+    attrs?: Record<string, unknown>;
     title?: string;
     children?: React.ReactNode;
 }

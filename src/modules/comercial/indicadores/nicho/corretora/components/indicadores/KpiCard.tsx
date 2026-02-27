@@ -6,7 +6,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from "@/core/ui/utils";
 
 interface KpiCardProps {

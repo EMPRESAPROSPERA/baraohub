@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useModalState } from '@/core/ui/hooks';
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
-import { FileText, Plus, Calendar, Users, CheckCircle, Pencil, Trash2 } from "lucide-react";
+import { Calendar, CheckCircle, FileText, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";

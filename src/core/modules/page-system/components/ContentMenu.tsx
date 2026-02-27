@@ -1,14 +1,14 @@
 ﻿import React, { useState } from 'react';
 import { cn } from "@/core/ui/utils";
-import { ChevronRight, ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 // Tipos para itens do menu
 export interface ContentMenuItem {
   id: string;
   label: string;
   icon?: React.ReactNode;
-  component: React.ComponentType<any>;
-  props?: Record<string, any>;
+  component: React.ComponentType<unknown>;
+  props?: Record<string, unknown>;
   description?: string;
   badge?: string | number;
   disabled?: boolean;

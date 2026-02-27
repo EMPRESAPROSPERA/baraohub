@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { Copy, ExternalLink, Info, CheckCircle } from 'lucide-react';
+import { CheckCircle, Copy, ExternalLink, Info } from 'lucide-react';
 import { MIGRATIONS } from './migrations';
 
 interface Migration {
@@ -14,8 +14,8 @@ interface Migration {
 }
 
 interface ManualInstallationGuideProps {
-  migrations?: Migration[]; // Array de migrations customizado (padrão: MIGRATIONS do Core)
-  moduleName?: string; // Nome do módulo/sistema (padrão: "Core Database")
+  migrations?: Migration[]; // Array de migrations customizado (padrï¿½o: MIGRATIONS do Core)
+  moduleName?: string; // Nome do mï¿½dulo/sistema (padrï¿½o: "Core Database")
 }
 
 export function ManualInstallationGuide({ 
@@ -42,14 +42,14 @@ export function ManualInstallationGuide({
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary-gradient flex items-center justify-center shadow-md flex-shrink-0">
               <ExternalLink className="h-5 w-5 text-white" />
             </div>
-            Instalação Manual via SQL Editor
+            Instalaï¿½ï¿½o Manual via SQL Editor
           </CardTitle>
           <CardDescription className="text-sm text-muted-foreground dark:text-muted-foreground/80 mt-2">
             Copie e execute cada migration no Supabase SQL Editor na ordem apresentada
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-6 space-y-6 w-full min-w-0">
-        {/* Alert com instruções */}
+        {/* Alert com instruï¿½ï¿½es */}
         <Alert className="border-border/60 dark:border-border/40 bg-muted/30 dark:bg-muted/20">
           <Info className="h-4 w-4 text-primary dark:text-primary" />
           <AlertDescription className="text-foreground dark:text-foreground/90 text-sm">
@@ -58,9 +58,9 @@ export function ManualInstallationGuide({
               <li>Abra o <strong>Supabase Dashboard</strong> ? <strong>SQL Editor</strong></li>
               <li>Para cada migration abaixo, clique em "Copiar SQL"</li>
               <li>Cole o SQL no editor e clique em "Run"</li>
-              <li>Aguarde a confirmação de sucesso</li>
-              <li>Repita para a próxima migration</li>
-              <li>Após executar todas, volte à aba "Verificar Status" e clique em "Verificar"</li>
+              <li>Aguarde a confirmaï¿½ï¿½o de sucesso</li>
+              <li>Repita para a prï¿½xima migration</li>
+              <li>Apï¿½s executar todas, volte ï¿½ aba "Verificar Status" e clique em "Verificar"</li>
             </ol>
           </AlertDescription>
         </Alert>
@@ -139,8 +139,8 @@ export function ManualInstallationGuide({
           <Alert className="border-orange-200 dark:border-orange-800/50 bg-orange-50 dark:bg-orange-950/30">
             <Info className="h-4 w-4 text-orange-600 dark:text-orange-500" />
             <AlertDescription className="text-orange-800 dark:text-orange-300 text-xs font-medium">
-              <strong className="font-bold">?? Importante:</strong> Execute as migrations na ordem numérica. 
-              Não pule nenhuma, pois elas têm dependências entre si.
+              <strong className="font-bold">?? Importante:</strong> Execute as migrations na ordem numï¿½rica. 
+              Nï¿½o pule nenhuma, pois elas tï¿½m dependï¿½ncias entre si.
             </AlertDescription>
           </Alert>
         </CardContent>

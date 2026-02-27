@@ -4,7 +4,7 @@ import { Button } from "@/core/ui/library/button";
 import { WhatsAppIntegrationConfig } from '../components/whatsapp/WhatsAppIntegrationConfig';
 import { UnifiedEvolutionConfig } from '../components/evolution/UnifiedEvolutionConfig';
 import { SellerAssignmentManager } from '../components/sellers/SellerAssignmentManager';
-import { MessageCircle, Settings, Users, Plus, RefreshCw } from 'lucide-react';
+import { MessageCircle, Plus, RefreshCw, Settings, Users } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSellerAssignments } from '../hooks/useSellerAssignments';
 import { toast } from 'sonner';

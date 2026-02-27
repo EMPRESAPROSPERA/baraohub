@@ -1,10 +1,10 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/core/ui/library/chart";
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, BarChart, Bar, ReferenceLine } from 'recharts';
+import { Bar, BarChart, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { useCashFlowReports } from '@/modules/financeiro/financeiro/hooks/useFinancialReports';
 import { formatCurrency } from '../../utils/formatters';
-import { Loader2, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { DollarSign, Loader2, TrendingDown, TrendingUp } from 'lucide-react';
 
 interface CashFlowChartProps {
   startDate?: string;

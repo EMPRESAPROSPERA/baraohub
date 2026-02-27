@@ -21,7 +21,7 @@ export const measurePerformance = async <T>(
 /**
  * Debounce function para limitar execuções
  */
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: any[]) => unknown>(
   func: T,
   wait: number
 ): (...args: Parameters<T>) => void {
@@ -43,7 +43,7 @@ export function debounce<T extends (...args: any[]) => any>(
 /**
  * Throttle function para controlar taxa de execução
  */
-export function throttle<T extends (...args: any[]) => any>(
+export function throttle<T extends (...args: any[]) => unknown>(
   func: T,
   limit: number
 ): (...args: Parameters<T>) => void {
@@ -85,7 +85,7 @@ export const reportWebVitals = () => {
     // First Input Delay (FID)
     const fidObserver = new PerformanceObserver((list) => {
       const entries = list.getEntries();
-      entries.forEach((entry: any) => {
+      entries.forEach((entry: unknown) => {
         console.log('[Web Vitals] FID:', entry.processingStart - entry.startTime);
       });
     });
@@ -95,7 +95,7 @@ export const reportWebVitals = () => {
     let clsScore = 0;
     const clsObserver = new PerformanceObserver((list) => {
       const entries = list.getEntries();
-      entries.forEach((entry: any) => {
+      entries.forEach((entry: unknown) => {
         if (!entry.hadRecentInput) {
           clsScore += entry.value;
         }

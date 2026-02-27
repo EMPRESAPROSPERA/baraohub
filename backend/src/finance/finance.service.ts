@@ -1,7 +1,7 @@
 import {
+  ForbiddenException,
   Injectable,
   NotFoundException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -21,7 +21,7 @@ export class FinanceService {
    * Get financial transactions for authenticated user's company
    * Applies RLS via company_id filtering
    */
-  async getTransactions(user: any, filters: QueryFilters) {
+  async getTransactions(user: unknown, filters: QueryFilters) {
     const { startDate, endDate, type, limit, offset } = filters;
 
     // Extract company_id from JWT
@@ -32,7 +32,7 @@ export class FinanceService {
     }
 
     // Build dynamic query with filters
-    const whereClause: any = {
+    const whereClause: unknown = {
       hub_company_id: companyId,
     };
 
@@ -94,7 +94,7 @@ export class FinanceService {
    * Zero out all financial transactions for user's company
    * This resets the balance by creating a reversal entry
    */
-  async zeroTransactions(user: any) {
+  async zeroTransactions(user: unknown) {
     const companyId = user?.company_id || user?.user_metadata?.company_id;
 
     if (!companyId) {

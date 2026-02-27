@@ -1,7 +1,7 @@
-import { useRef, useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { X, Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 
 interface SignaturePadProps {
   onSave: (signatureData: string) => void;

@@ -2,7 +2,7 @@
  * WikiHomePage - Página inicial da Wiki
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WikiSidebar } from '../components/WikiSidebar';
 import { WikiSearch } from '../components/WikiSearch';
@@ -11,7 +11,7 @@ import { useWikiDocuments } from '../hooks/useWikiDocuments';
 import { WikiService } from '../services/wikiService';
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { BookOpen, AlertCircle } from 'lucide-react';
+import { AlertCircle, BookOpen } from 'lucide-react';
 
 export const WikiHomePage: React.FC = () => {
   const navigate = useNavigate();

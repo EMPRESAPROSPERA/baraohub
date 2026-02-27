@@ -3,14 +3,14 @@
  */
 
 import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { WikiViewer } from '../components/WikiViewer';
 import { useWikiDocument } from '../hooks/useWikiDocuments';
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { ArrowLeft, BookOpen, Calendar, Tag, FolderOpen } from 'lucide-react';
+import { ArrowLeft, BookOpen, Calendar, FolderOpen, Tag } from 'lucide-react';
 
 export const WikiDocumentPage: React.FC = () => {
   const { docId } = useParams<{ docId: string }>();

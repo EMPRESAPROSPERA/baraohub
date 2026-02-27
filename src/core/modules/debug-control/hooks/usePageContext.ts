@@ -5,7 +5,7 @@
  * @location src/modules/debug-control/hooks/usePageContext.ts
  */
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { LogContextFilter } from '../types/logControl';
 

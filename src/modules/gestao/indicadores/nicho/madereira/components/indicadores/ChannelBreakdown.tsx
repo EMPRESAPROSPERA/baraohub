@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge } from "@/core/ui/library/badge";
-import { MessageSquare, Globe, Phone, Mail } from 'lucide-react';
+import { Globe, Mail, MessageSquare, Phone } from 'lucide-react';
 
 interface Channel {
   name: string;

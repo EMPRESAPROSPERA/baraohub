@@ -3,7 +3,7 @@
  */
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
-import { Settings, Database, Shield } from 'lucide-react';
+import { Database, Settings, Shield } from 'lucide-react';
 
 export const sistemaMenuConfig: MenuItemConfig[] = [
   // Menu items podem ser adicionados aqui no futuro

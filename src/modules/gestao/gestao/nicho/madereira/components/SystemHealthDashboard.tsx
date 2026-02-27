@@ -9,13 +9,13 @@ import {
   AlertTriangle, 
   CheckCircle, 
   Database, 
-  Users, 
+  Download, 
   MessageSquare, 
-  Smartphone,
-  RefreshCw,
-  Download,
+  Pause,
   Play,
-  Pause
+  RefreshCw,
+  Smartphone,
+  Users
 } from 'lucide-react';
 
 /**

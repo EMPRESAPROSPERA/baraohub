@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useDiviStore } from '../../../data-store/src/document-store';
 import { Icon } from '../../../icon-library/src/Icon';
-import { Text, Select, Range, ColorPicker, Upload } from '../../../field-library/src';
+import { ColorPicker, Range, Select, Text, Upload } from '../../../field-library/src';
 
 
 export const SettingsPanel: React.FC = () => {

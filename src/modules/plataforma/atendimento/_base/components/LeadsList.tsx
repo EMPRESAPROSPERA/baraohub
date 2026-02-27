@@ -8,14 +8,14 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/core/ui/library/avatar";
-import { Phone, Mail, Search, Loader2, User, Calendar, DollarSign, Tag, Filter, X, UserPlus, Plus, FileSpreadsheet } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { Calendar, DollarSign, FileSpreadsheet, Filter, Loader2, Mail, Phone, Plus, Search, Tag, User, UserPlus, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useContacts, useContactStats, type Contact, type ContactStatus } from '@/modules/comercial/_base/hooks';
+import { type Contact, type ContactStatus, useContactStats, useContacts } from '@/modules/comercial/_base/hooks';
 import { CreateLeadDialog } from './CreateLeadDialog';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
 

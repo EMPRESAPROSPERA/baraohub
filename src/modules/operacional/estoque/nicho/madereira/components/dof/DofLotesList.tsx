@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
-import { Eye, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { Eye, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { useDofLotes } from '../../hooks/useDofLotes';
 import { useDeleteDofLote } from '../../hooks/useDeleteDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -26,8 +26,8 @@ export function DofLotesList() {
   const { data: lotes, isLoading } = useDofLotes();
   const deleteMutation = useDeleteDofLote(companyId);
   
-  const [editingLote, setEditingLote] = useState<any>(null);
-  const [viewingLote, setViewingLote] = useState<any>(null);
+  const [editingLote, setEditingLote] = useState<unknown>(null);
+  const [viewingLote, setViewingLote] = useState<unknown>(null);
   const [deletingLote, setDeletingLote] = useState<string | null>(null);
 
   const getColorTagInfo = (value: string) => {

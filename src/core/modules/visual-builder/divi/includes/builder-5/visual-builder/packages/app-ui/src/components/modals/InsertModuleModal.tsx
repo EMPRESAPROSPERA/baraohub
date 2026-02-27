@@ -48,7 +48,7 @@ export const InsertModuleModal: React.FC<InsertModuleModalProps> = ({ parentId, 
     // OR I can use `updateElement` immediately after add.
     
     // Let's use the store's addElement as it is robust.
-    const newId = addElement(type as any, parentId, index);
+    const newId = addElement(type as unknown, parentId, index);
 
     // If it's a text module, we might want to set initial content if the registry doesn't.
     // Assuming createDefaultElement handles it, or we update it here.

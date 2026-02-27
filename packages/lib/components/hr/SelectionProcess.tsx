@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { Users, Target, TrendingUp, Filter } from "lucide-react";
+import { Filter, Target, TrendingUp, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type ProcessData = {
@@ -50,16 +50,16 @@ export const SelectionProcess = () => {
       if (error) throw error;
 
       // Process the data to create a pipeline view
-      return data.map((candidate: any) => {
+      return data.map((candidate: unknown) => {
         const interviews = candidate.interviews || [];
-        const completedInterviews = interviews.filter((i: any) => i.status === 'realizada');
+        const completedInterviews = interviews.filter((i: unknown) => i.status === 'realizada');
         const averageScore = completedInterviews.length > 0 
-          ? completedInterviews.reduce((sum: number, i: any) => sum + (i.score || 0), 0) / completedInterviews.length 
+          ? completedInterviews.reduce((sum: number, i: unknown) => sum + (i.score || 0), 0) / completedInterviews.length 
           : 0;
 
         // Determine next step based on completed interviews
         const interviewTypes = ['triagem', 'tecnica', 'comportamental', 'final'];
-        const completedTypes = completedInterviews.map((i: any) => i.interview_type);
+        const completedTypes = completedInterviews.map((i: unknown) => i.interview_type);
         const nextType = interviewTypes.find(type => !completedTypes.includes(type));
 
         return {

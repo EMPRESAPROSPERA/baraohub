@@ -1,8 +1,8 @@
 import React from 'react';
 import { Editor } from '@tiptap/react';
-import { X, HelpCircle, Layers, Search, Undo, Redo, Check } from 'lucide-react';
+import { Check, HelpCircle, Layers, Redo, Search, Undo, X } from 'lucide-react';
 import { DiviIcon } from '../icons/DiviIcon';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Accordion } from "@/core/ui/library/accordion";
 import { Button } from "@/core/ui/library/button";
@@ -13,8 +13,8 @@ import { WoodLayersContent } from '../properties/WoodLayersContent';
 
 // Import Styling Controls
 import { 
-    BackgroundStyling, SpacingStyling, BorderStyling, 
-    ShadowStyling, LayoutStyling, CustomCssStyling, AttributesStyling
+    AttributesStyling, BackgroundStyling, BorderStyling, 
+    CustomCssStyling, LayoutStyling, ShadowStyling, SpacingStyling
 } from '../properties/StylingSections';
 
 interface WoodPropertiesPanelProps {
@@ -33,14 +33,14 @@ export const WoodPropertiesPanel: React.FC<WoodPropertiesPanelProps> = ({ editor
         return node?.attrs || {};
     };
 
-    const updateAttributes = (newAttrs: any) => {
+    const updateAttributes = (newAttrs: unknown) => {
         editor.chain().focus().updateAttributes(editor.state.selection.$from.node().type.name, newAttrs).run();
     };
 
     const isDoc = activePanel === 'wood-doc';
     const attrs = isDoc ? (editor.state.doc.attrs || {}) : getAttributes();
 
-    const handleDocUpdate = (newAttrs: any) => {
+    const handleDocUpdate = (newAttrs: unknown) => {
         const newLayout = { ...(attrs.layout || {}), ...newAttrs };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);

@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
@@ -14,7 +14,7 @@ export interface EmployeeHistoryEntry {
   severity?: 'baixa' | 'media' | 'alta' | 'critica';
   event_date: string;
   attachments?: string[];
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -27,7 +27,7 @@ export interface EmployeeHistoryFormData {
   severity?: EmployeeHistoryEntry['severity'];
   event_date: string;
   attachments?: string[];
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export const useEmployeeHistory = (employeeId: string, companyId: string) => {
@@ -100,7 +100,7 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
       queryClient.invalidateQueries({ queryKey: ['employee-history', employeeId] });
       toast.success('Entrada adicionada ao histórico');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao adicionar entrada: ' + error.message);
     },
   });
@@ -122,7 +122,7 @@ export const useUpdateEmployeeHistory = (employeeId: string) => {
       queryClient.invalidateQueries({ queryKey: ['employee-history', employeeId] });
       toast.success('Entrada atualizada');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao atualizar entrada: ' + error.message);
     },
   });
@@ -144,7 +144,7 @@ export const useDeleteEmployeeHistory = (employeeId: string) => {
       queryClient.invalidateQueries({ queryKey: ['employee-history', employeeId] });
       toast.success('Entrada removida do histórico');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao remover entrada: ' + error.message);
     },
   });

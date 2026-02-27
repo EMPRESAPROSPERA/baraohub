@@ -9,18 +9,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMultipleFilters } from "@/core/hooks/useOptimizedFilter";
 import { 
-  Users, 
+  AlertTriangle, 
   Building, 
-  UserCheck, 
-  UserX, 
+  CheckCircle, 
   Edit, 
+  Search, 
   Shield,
-  AlertTriangle,
-  CheckCircle,
-  Search
+  UserCheck,
+  UserX,
+  Users
 } from "lucide-react";
 
 interface UserProfile {
@@ -102,7 +102,7 @@ const CompanyUserManager = () => {
 
   // Update user mutation
   const updateUserMutation = useMutation({
-    mutationFn: async ({ userId, updates }: { userId: string; updates: any }) => {
+    mutationFn: async ({ userId, updates }: { userId: string; updates: unknown }) => {
       const { error } = await supabase
         .schema('core')
         .from('vw_core_profiles')

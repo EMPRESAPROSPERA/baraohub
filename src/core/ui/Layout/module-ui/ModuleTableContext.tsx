@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { ModuleColumnConfig, ModuleTableSettings } from './ModuleColumnSettings';
 
 interface ModuleTableContextType {
@@ -48,12 +48,12 @@ export function ModuleTableProvider({ children, storageKey }: { children: React.
           if (savedCols) {
             // Merge saved visibility/order with current columns
             finalColumns = initialDefaults.map(def => {
-              const savedCol = savedCols.find((sc: any) => sc.id === def.id);
+              const savedCol = savedCols.find((sc: unknown) => sc.id === def.id);
               return savedCol ? { ...def, ...savedCol } : def;
             });
             
             // Reorder based on saved order
-            const savedOrder = savedCols.map((sc: any) => sc.id);
+            const savedOrder = savedCols.map((sc: unknown) => sc.id);
             finalColumns.sort((a, b) => {
               const idxA = savedOrder.indexOf(a.id);
               const idxB = savedOrder.indexOf(b.id);

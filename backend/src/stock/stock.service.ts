@@ -1,10 +1,10 @@
 import {
-  Injectable,
-  Logger,
-  UnauthorizedException,
-  NotFoundException,
   BadRequestException,
   ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -29,14 +29,14 @@ export class StockService {
   /**
    * Obtém estatísticas do dashboard de estoque
    */
-  async getStats(user: any, companyId?: string) {
+  async getStats(user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
       throw new UnauthorizedException('Company ID is required');
     }
 
-    const where: any = targetCompanyId
+    const where: unknown = targetCompanyId
       ? { hub_company_id: targetCompanyId }
       : {};
 
@@ -89,7 +89,7 @@ export class StockService {
   /**
    * Lista todas as movimentações de estoque
    */
-  async findAllMovements(user: any, companyId?: string, query?: any) {
+  async findAllMovements(user: unknown, companyId?: string, query?: unknown) {
     const { page = 1, pageSize = 50, search = '', type = '' } = query || {};
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
@@ -143,7 +143,7 @@ export class StockService {
   /**
    * Busca todos os saldos por comprimento para uma empresa
    */
-  async findAllBalances(user: any, companyId?: string) {
+  async findAllBalances(user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -160,7 +160,7 @@ export class StockService {
    */
   async findBalancesByProduct(
     productId: string,
-    user: any,
+    user: unknown,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -182,7 +182,7 @@ export class StockService {
    */
   async createMovement(
     dto: CreateStockMovementDto,
-    user: any,
+    user: unknown,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -269,7 +269,7 @@ export class StockService {
   /**
    * Realiza um ajuste de inventário via RPC
    */
-  async adjustStock(dto: StockAdjustmentDto, user: any, companyId?: string) {
+  async adjustStock(dto: StockAdjustmentDto, user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -435,7 +435,7 @@ export class StockService {
   /**
    * Obtém o detalhamento de DOF por essência via RPC
    */
-  async getDofBreakdown(user: any, companyId?: string) {
+  async getDofBreakdown(user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -443,7 +443,7 @@ export class StockService {
     }
 
     try {
-      const data: any = await this.prisma.$queryRawUnsafe(
+      const data: unknown = await this.prisma.$queryRawUnsafe(
         'SELECT * FROM mod_stock.get_company_dof_breakdown($1::uuid)',
         targetCompanyId,
       );
@@ -458,7 +458,7 @@ export class StockService {
   /**
    * Deleta uma unidade de medida (Soft Delete com validação de FK)
    */
-  async deleteUnit(code: string, user: any) {
+  async deleteUnit(code: string, user: unknown) {
     if (user?.role !== 'service_role' && !user?.user_metadata?.company_id) {
       throw new UnauthorizedException('Acesso negado.');
     }
@@ -505,7 +505,7 @@ export class StockService {
       throw new NotFoundException('Catalog item not found or access denied');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+     
     const suppliers = (await this.prisma.$queryRaw`
       SELECT
         s.id as supplier_id,
@@ -520,7 +520,7 @@ export class StockService {
       WHERE sm.catalog_item_id = ${catalogItemId}
       AND s.hub_company_id = ${hubCompanyId}
       ORDER BY s.name ASC
-    `) as unknown as any[];
+    `) as unknown as unknown[];
 
     return {
       data: suppliers || [],
@@ -550,26 +550,26 @@ export class StockService {
 
     // Verificar se supplier existe e é da mesma company (delegado ao suppliers.service.findOne)
     // Para agora, vamos apenas verificar com query simples
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+     
     const supplier = (await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.suppliers
       WHERE id = ${supplierId}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as any[];
+    `) as unknown as unknown[];
 
     if (!supplier || supplier.length === 0) {
       throw new NotFoundException('Supplier not found or access denied');
     }
 
     // Verificar se já está linkado
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+     
     const existing = (await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.supplier_materials
       WHERE supplier_id = ${supplierId}
       AND catalog_item_id = ${catalogItemId}
       LIMIT 1
-    `) as unknown as any[];
+    `) as unknown as unknown[];
 
     if (existing && existing.length > 0) {
       throw new ConflictException(
@@ -622,14 +622,14 @@ export class StockService {
     }
 
     // Verificar se link existe
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+     
     const relation = (await this.prisma.$queryRaw`
       SELECT id FROM mod_suppliers.supplier_materials
       WHERE supplier_id = ${supplierId}
       AND catalog_item_id = ${catalogItemId}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown as any[];
+    `) as unknown as unknown[];
 
     if (!relation || relation.length === 0) {
       throw new NotFoundException('Link not found');

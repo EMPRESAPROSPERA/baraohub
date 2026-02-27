@@ -6,7 +6,7 @@
  * para o novo formato unificado de contatos.
  */
 
-import { useCreateContact, type CreateContactData, type ContactStatus } from '@/modules/comercial/_base/hooks';
+import { type ContactStatus, type CreateContactData, useCreateContact } from '@/modules/comercial/_base/hooks';
 
 export interface CreateLeadData {
   name: string; // OBRIGATÓRIO
@@ -65,7 +65,7 @@ export const useCreateLead = () => {
         name: leadData.name,
         email: leadData.email,
         phone: leadData.phone,
-        source: mapSource(leadData.source) as any,
+        source: mapSource(leadData.source) as unknown,
         status: mapOldStatusToNew(leadData.status),
         interest: leadData.interest,
         budget_range: leadData.budget_range,

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { ProductType, CategoryTypeConfig, CATEGORY_TYPE_REGISTRY } from '../config/category-registry';
+import { CATEGORY_TYPE_REGISTRY, CategoryTypeConfig, ProductType } from '../config/category-registry';
 
 export interface UseCategoryTypeReturn {
   productType: ProductType;

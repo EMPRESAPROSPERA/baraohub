@@ -50,8 +50,8 @@ export class CommunicationProviderManager {
 
     if (!data) return null;
 
-    const providerDefaults = data.provider as any; // Cast for safety if types are complex join types
-    const rawConfig = data.config as any;
+    const providerDefaults = data.provider as unknown; // Cast for safety if types are complex join types
+    const rawConfig = data.config as unknown;
 
     return {
       api_access_token: rawConfig.api_access_token,

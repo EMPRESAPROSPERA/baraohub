@@ -1,16 +1,16 @@
 import {
-  Injectable,
-  Logger,
   BadRequestException,
+  Injectable,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   MessagePayloadDto,
-  MessageWebhookResponseDto,
   MessageType,
+  MessageWebhookResponseDto,
 } from '../dto/webhook-message.dto';
 
 /**
@@ -175,8 +175,8 @@ export class N8nMessageWebhookService {
     messageType: MessageType,
     mediaUrl?: string,
     audioTranscription?: string,
-    metadata?: Record<string, any>,
-  ): { processedContent: string; messageMetadata: Record<string, any> } {
+    metadata?: Record<string, unknown>,
+  ): { processedContent: string; messageMetadata: Record<string, unknown> } {
     let processedContent = content;
     let messageMetadata = metadata || {};
 
@@ -228,7 +228,7 @@ export class N8nMessageWebhookService {
    * @private
    */
   private async triggerN8NAutomation(
-    payload: Record<string, any>,
+    payload: Record<string, unknown>,
   ): Promise<void> {
     const n8nWebhookUrl = this.configService.get<string>('N8N_WEBHOOK_URL');
 

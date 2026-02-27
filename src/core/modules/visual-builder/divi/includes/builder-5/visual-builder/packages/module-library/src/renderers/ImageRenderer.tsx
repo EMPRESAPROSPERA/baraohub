@@ -72,10 +72,10 @@ export const DiviImageRenderer: React.FC<ImageRendererProps> = ({
 
       {/* Image content */}
       <span className="et_pb_image_wrap">
-        {(imageAttrs as any).src ? (
+        {(imageAttrs as unknown).src ? (
           <img
-            src={(imageAttrs as any).src}
-            alt={(imageAttrs as any).alt || ''}
+            src={(imageAttrs as unknown).src}
+            alt={(imageAttrs as unknown).alt || ''}
             style={{ ...imageStyles, maxWidth: '100%', height: 'auto' }}
           />
         ) : (

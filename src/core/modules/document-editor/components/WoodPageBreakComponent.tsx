@@ -1,6 +1,6 @@
 import React from 'react';
-import { NodeViewWrapper, NodeViewProps } from '@tiptap/react';
-import { Scissors, FilePlus } from 'lucide-react';
+import { NodeViewProps, NodeViewWrapper } from '@tiptap/react';
+import { FilePlus, Scissors } from 'lucide-react';
 
 export const WoodPageBreakComponent = (props: NodeViewProps) => {
     return (

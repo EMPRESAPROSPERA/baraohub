@@ -3,15 +3,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { useEnhancedDashboardMetrics } from '../../hooks/useEnhancedDashboardMetrics';
 import { formatCurrency, formatPercentage } from '../../utils/formatters';
 import { 
-  TrendingUp, 
-  TrendingDown, 
+  ArrowDownRight, 
+  ArrowUpRight, 
   DollarSign, 
+  Loader2, 
   Target, 
-  Users, 
-  Zap,
-  ArrowUpRight,
-  ArrowDownRight,
-  Loader2
+  TrendingDown,
+  TrendingUp,
+  Users,
+  Zap
 } from 'lucide-react';
 
 interface MetricCardProps {

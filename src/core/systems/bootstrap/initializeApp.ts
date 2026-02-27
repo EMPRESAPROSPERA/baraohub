@@ -17,7 +17,7 @@ export interface AppInitConfig {
   /** Habilitar auto-discovery de módulos */
   autoDiscovery?: boolean;
   /** Módulos a serem registrados manualmente */
-  manualModules?: any[];
+  manualModules?: unknown[];
   /** Callback após inicialização */
   onInitialized?: () => void;
 }

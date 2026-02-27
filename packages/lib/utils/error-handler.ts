@@ -15,7 +15,7 @@ export enum ErrorType {
 export interface AppError {
   type: ErrorType;
   message: string;
-  details?: any;
+  details?: unknown;
   stack?: string;
   timestamp: string;
   userId?: string;
@@ -32,7 +32,7 @@ export class ErrorHandler {
   static createError(
     type: ErrorType,
     message: string,
-    details?: any
+    details?: unknown
   ): AppError {
     return {
       type,
@@ -65,7 +65,7 @@ export class ErrorHandler {
    * @param error - Raw error
    * @returns User-friendly error message
    */
-  static handleError(error: any): string {
+  static handleError(error: unknown): string {
     let appError: AppError;
 
     if (error.message?.includes('auth')) {

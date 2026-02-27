@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
@@ -56,7 +56,7 @@ export const useCostProfiles = (companyId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['cost_profiles', companyId] });
       toast.success('Perfil de custo criado com sucesso');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao criar perfil: ${error.message}`);
     }
   });
@@ -77,7 +77,7 @@ export const useCostProfiles = (companyId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['cost_profiles', companyId] });
       toast.success('Perfil de custo atualizado');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao atualizar: ${error.message}`);
     }
   });
@@ -95,7 +95,7 @@ export const useCostProfiles = (companyId: string | null) => {
       queryClient.invalidateQueries({ queryKey: ['cost_profiles', companyId] });
       toast.success('Perfil de custo excluído');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao excluir: ${error.message}`);
     }
   });

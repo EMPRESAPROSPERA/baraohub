@@ -1,10 +1,10 @@
 
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ModuleRegistry } from "@/core/registry/ModuleRegistry";
 import { ModuleConfig } from "@/core/registry/ModuleConfig";
 import { 
-  Plus, Boxes, LayoutDashboard, ClipboardList, TreePine, X, Package, BookOpen
+  BookOpen, Boxes, ClipboardList, LayoutDashboard, Package, Plus, TreePine, X
 } from "lucide-react";
 
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -12,12 +12,12 @@ import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { 
   ModuleContainer, 
   ModuleHeader, 
-  ModuleTabList, 
-  ModuleTabTrigger, 
   ModuleSecondaryHeader, 
-  ModuleSecondaryTabTrigger,
-  ModuleTabsContent,
-  ModuleTableProvider
+  ModuleSecondaryTabTrigger, 
+  ModuleTabList, 
+  ModuleTabTrigger,
+  ModuleTableProvider,
+  ModuleTabsContent
 } from "@/core/ui/Layout/module-ui";
 import { Button } from "@/core/ui/library/button";
 import { Tabs, TabsContent } from "@/core/ui/library/tabs";

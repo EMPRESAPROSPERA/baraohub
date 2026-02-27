@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Search, Filter, X } from 'lucide-react';
+import { Filter, Search, X } from 'lucide-react';
 import { ClientFilters } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSaleClients';
 
 interface ClientPortfolioFiltersProps {

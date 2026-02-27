@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Monitor, Tablet, Smartphone } from 'lucide-react';
+import { Monitor, Smartphone, Tablet } from 'lucide-react';
 
 export type ResponsiveValue<T> = T | {
   desktop?: T;
@@ -15,7 +15,7 @@ interface ResponsiveFieldProps<T> {
   onReset?: () => void;
 }
 
-export const ResponsiveField = <T extends any>({ 
+export const ResponsiveField = <T extends unknown>({ 
   label, 
   value, 
   onChange, 

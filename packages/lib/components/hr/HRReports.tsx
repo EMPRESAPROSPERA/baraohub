@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { FileText, TrendingUp, Users, Clock, Target, Award } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Award, Clock, FileText, Target, TrendingUp, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const HRReports = () => {
@@ -49,17 +49,17 @@ export const HRReports = () => {
   });
 
   // Process data for charts
-  const candidatesByClass = reportData?.candidates.reduce((acc: any, candidate: any) => {
+  const candidatesByClass = reportData?.candidates.reduce((acc: unknown, candidate: unknown) => {
     acc[candidate.classification] = (acc[candidate.classification] || 0) + 1;
     return acc;
   }, {}) || {};
 
-  const candidatesByStatus = reportData?.candidates.reduce((acc: any, candidate: any) => {
+  const candidatesByStatus = reportData?.candidates.reduce((acc: unknown, candidate: unknown) => {
     acc[candidate.status] = (acc[candidate.status] || 0) + 1;
     return acc;
   }, {}) || {};
 
-  const interviewsByType = reportData?.interviews.reduce((acc: any, interview: any) => {
+  const interviewsByType = reportData?.interviews.reduce((acc: unknown, interview: unknown) => {
     acc[interview.interview_type] = (acc[interview.interview_type] || 0) + 1;
     return acc;
   }, {}) || {};
@@ -284,7 +284,7 @@ export const HRReports = () => {
             <TableBody>
               {/* Group candidates by position */}
               {Object.entries(
-                reportData?.candidates.reduce((acc: any, candidate: any) => {
+                reportData?.candidates.reduce((acc: unknown, candidate: unknown) => {
                   const pos = candidate.position_applied;
                   if (!acc[pos]) {
                     acc[pos] = {
@@ -297,13 +297,13 @@ export const HRReports = () => {
                   if (candidate.status === 'contratado') acc[pos].hired++;
                   return acc;
                 }, {}) || {}
-              ).map(([position, data]: [string, any]) => (
+              ).map(([position, data]: [string, unknown]) => (
                 <TableRow key={position}>
                   <TableCell className="font-medium">{position}</TableCell>
                   <TableCell>{data.candidates}</TableCell>
                   <TableCell>
-                    {reportData?.interviews.filter((i: any) => 
-                      reportData.candidates.find((c: any) => 
+                    {reportData?.interviews.filter((i: unknown) => 
+                      reportData.candidates.find((c: unknown) => 
                         c.id === i.candidate_id && c.position_applied === position
                       )
                     ).length || 0}

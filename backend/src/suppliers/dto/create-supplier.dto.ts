@@ -1,12 +1,12 @@
 import {
-  IsString,
-  IsNotEmpty,
   IsEmail,
-  IsPhoneNumber,
-  IsOptional,
   IsEnum,
-  ValidateNested,
+  IsNotEmpty,
   IsObject,
+  IsOptional,
+  IsPhoneNumber,
+  IsString,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';

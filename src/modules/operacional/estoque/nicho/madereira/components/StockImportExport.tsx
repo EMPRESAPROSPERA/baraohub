@@ -1,5 +1,5 @@
 import { Button } from "@/core/ui/library/button";
-import { Download, Upload, MoreVertical, Settings2 } from "lucide-react";
+import { Download, MoreVertical, Settings2, Upload } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
@@ -10,15 +10,15 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/core/ui/library/dropdown-menu";
 
 interface StockImportExportProps {
   companyId: string;
   companyCode?: string | null;
-  products: any[];
+  products: unknown[];
   onConfigureColumns?: () => void;
   hasActiveChanges?: boolean;
 }
@@ -32,9 +32,9 @@ export const StockImportExport = ({ companyId, companyCode, products, onConfigur
   const isMoveis = companyCode === 'MOVEIS';
 
   const handleDownloadTemplate = () => {
-    let templateData: any[];
+    let templateData: unknown[];
     let fileName: string;
-    let columnWidths: any[];
+    let columnWidths: unknown[];
 
     if (isMoveis) {
       // Template específico para Barão dos Móveis
@@ -219,7 +219,7 @@ export const StockImportExport = ({ companyId, companyCode, products, onConfigur
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet);
+      const jsonData: unknown[] = XLSX.utils.sheet_to_json(worksheet);
 
       let successCount = 0;
       let errorCount = 0;
@@ -328,7 +328,7 @@ export const StockImportExport = ({ companyId, companyCode, products, onConfigur
           }
           
           // Preparar dados base
-          const productData: any = {
+          const productData: unknown = {
             hub_company_id: companyId, // ✅ CRÍTICO: Multi-tenant (sistema novo)
             sku: row['SKU'] ? String(row['SKU']).trim() : generateSKU(productName),
             name: productName.trim(),

@@ -1,11 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsUUID,
-  IsString,
   IsEnum,
   IsNotEmpty,
-  IsOptional,
   IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
 } from 'class-validator';
 
 /**
@@ -336,7 +336,7 @@ export class MessagePayloadDto {
     example: { custom_field: 'value' },
     required: false,
   })
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 /**
@@ -593,7 +593,7 @@ export class ProxyN8NWebhookDto {
     example: { lead_id: '550e8400-e29b-41d4-a716-446655440001', name: 'João Silva' },
     required: false,
   })
-  body?: any;
+  body?: unknown;
 }
 
 /**
@@ -616,7 +616,7 @@ export class ProxyN8NWebhookResponseDto {
     description: 'Response data from N8N (JSON, text, or file)',
     example: { success: true, message: 'Webhook processed' },
   })
-  data: any;
+  data: unknown;
 
   /**
    * Content type of the response

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/libr
 interface FurnitureInventoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelect?: (item: any) => void;
+  onSelect?: (item: unknown) => void;
 }
 
 export const FurnitureInventoryModal = ({ open, onOpenChange, onSelect }: FurnitureInventoryModalProps) => {

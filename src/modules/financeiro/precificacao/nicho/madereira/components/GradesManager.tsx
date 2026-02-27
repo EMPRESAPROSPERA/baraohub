@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
@@ -8,7 +8,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Switch } from "@/core/ui/library/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { COMPANY_IDS } from "@/core/constants/companies";
 
@@ -84,7 +84,7 @@ export const GradesManager = () => {
     setEditingId(null);
   };
 
-  const handleEdit = (item: any) => {
+  const handleEdit = (item: unknown) => {
     setFormData({
       name: item.name,
       description: item.description || "",

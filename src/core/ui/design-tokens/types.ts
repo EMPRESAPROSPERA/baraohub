@@ -82,7 +82,7 @@ export interface DesignPreset {
   slug: string;
   description?: string;
   preset_type: PresetType;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
   thumbnail_url?: string;
   is_system: boolean;
   is_active: boolean;
@@ -134,7 +134,7 @@ export interface UserThemePreferences {
   company_theme_id?: string;
   preset_mode: 'light' | 'dark' | 'auto';
   preset_density: 'compact' | 'default' | 'comfortable';
-  custom_overrides: Record<string, any>;
+  custom_overrides: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -146,7 +146,7 @@ export interface UserThemePreferences {
 export interface DesignSystemSettings {
   id: string;
   setting_key: string;
-  setting_value: Record<string, any>;
+  setting_value: Record<string, unknown>;
   description?: string;
   category?: string;
   created_at: string;

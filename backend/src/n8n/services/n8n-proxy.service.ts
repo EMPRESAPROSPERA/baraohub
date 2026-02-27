@@ -1,4 +1,4 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { AxiosRequestConfig } from 'axios';
@@ -31,7 +31,7 @@ export class N8nProxyService {
     webhookUrl: string,
     method: string = 'POST',
     headers?: Record<string, string>,
-    body?: any,
+    body?: unknown,
   ) {
     this.logger.debug(`Proxying request to: ${webhookUrl}`);
 
@@ -83,7 +83,7 @@ export class N8nProxyService {
       }
 
       // Handle text/JSON content
-      let responseData: any;
+      let responseData: unknown;
       try {
         const text = Buffer.from(response.data).toString('utf-8');
         responseData = JSON.parse(text);
@@ -99,7 +99,7 @@ export class N8nProxyService {
         data: responseData,
         isBinary: false,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.logger.error(`Proxy error: ${error.message}`);
 
       let errorMessage = 'Proxy request failed';

@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export interface DataContext {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface DynamicTag {

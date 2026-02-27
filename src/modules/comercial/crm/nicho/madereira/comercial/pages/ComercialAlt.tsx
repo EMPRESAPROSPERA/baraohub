@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { PageLayout } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/components/PageLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
@@ -6,11 +6,11 @@ import { useNavigate } from 'react-router-dom';
 import { 
   BarChart3, 
   MessageSquare, 
-  Users, 
-  Target, 
-  Send,
-  Settings,
-  UserPlus
+  Send, 
+  Settings, 
+  Target,
+  UserPlus,
+  Users
 } from 'lucide-react';
 import { CRMKanban } from '@/modules/comercial/crm/nicho/madereira/components/kanban/CRMKanban';
 import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/components/CommercialIndicators';

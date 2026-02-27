@@ -7,7 +7,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Truck, ArrowLeft, Package } from "lucide-react";
+import { ArrowLeft, Package, Truck } from "lucide-react";
 import { DeliveryCard } from "@/modules/operacional/logistica/nicho/madereira/components/DeliveryCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -41,7 +41,7 @@ const Logistica = () => {
       // Enriquecer com dados completos
       const enrichedDeliveries = await Promise.all(
         (deliveriesData || []).map(async (delivery) => {
-          let enrichedDelivery: any = { ...delivery };
+          const enrichedDelivery: unknown = { ...delivery };
 
           // Buscar dados do cliente
           if (delivery.customer_id) {

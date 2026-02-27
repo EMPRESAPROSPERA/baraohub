@@ -71,12 +71,12 @@ export const useWhatsAppRealtime = () => ({
 
 // ----- Stubs mínimos com métodos corretos
 export class DispatchService {
-  static async dispatchCampaign(..._args: any[]): Promise<any> { return Promise.resolve(null); }
-  static async saveDispatchHistory(..._args: any[]): Promise<any> { return Promise.resolve(null); }
+  static async dispatchCampaign(..._args: any[]): Promise<unknown> { return Promise.resolve(null); }
+  static async saveDispatchHistory(..._args: any[]): Promise<unknown> { return Promise.resolve(null); }
 }
 
 export class ExcelService {
-  static async processExcelFile(..._args: any[]): Promise<{success: boolean; data: any[]; error?: string}> { 
+  static async processExcelFile(..._args: any[]): Promise<{success: boolean; data: unknown[]; error?: string}> { 
     return Promise.resolve({success: true, data: []}); 
   }
   static async validateExcelData(..._args: any[]): Promise<string[]> { 

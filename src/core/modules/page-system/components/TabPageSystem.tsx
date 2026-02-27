@@ -1,6 +1,6 @@
 ﻿import React, { useState } from 'react';
 import { cn } from "@/core/ui/utils";
-import { ChevronRight, ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 // ============================================================================
 // TIPOS PARA SISTEMA DE ABAS PADRONIZADO

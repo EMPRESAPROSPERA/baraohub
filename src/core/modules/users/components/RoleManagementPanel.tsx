@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { Plus, Search, Shield, Grid3x3, Columns } from 'lucide-react';
+import { Columns, Grid3x3, Plus, Search, Shield } from 'lucide-react';
 import { RoleCard } from './RoleCard';
 import { RoleFormDialog } from './RoleFormDialog';
 import { RoleKanbanView } from './RoleKanbanView';
-import { useAllRoles, useDeleteRole, useUpdateRole, CustomRole } from '../hooks/useRoleManagement';
+import { CustomRole, useAllRoles, useDeleteRole, useUpdateRole } from '../hooks/useRoleManagement';
 import { useAllUsers } from '../hooks/useUserPermissions';
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { DropResult } from '@hello-pangea/dnd';
@@ -43,7 +43,7 @@ export const RoleManagementPanel = () => {
 
   const handleDelete = async (role: CustomRole) => {
     const confirmed = window.confirm(
-      `Tem certeza que deseja deletar o role "${role.name}"?\nEsta ação não pode ser desfeita.`
+      `Tem certeza que deseja deletar o role "${role.name}"?\nEsta aï¿½ï¿½o nï¿½o pode ser desfeita.`
     );
     
     if (!confirmed) return;
@@ -74,7 +74,7 @@ export const RoleManagementPanel = () => {
 
     const draggedRole = roles?.find(r => r.id === result.draggableId);
     if (!draggedRole || draggedRole.is_system) {
-      toast.error('Roles do sistema não podem ser movidos');
+      toast.error('Roles do sistema nï¿½o podem ser movidos');
       return;
     }
 
@@ -83,7 +83,7 @@ export const RoleManagementPanel = () => {
         id: draggedRole.id,
         access_level: destLevel
       });
-      toast.success(`Role movido para nível ${destLevel}`);
+      toast.success(`Role movido para nï¿½vel ${destLevel}`);
     } catch (error) {
       toast.error('Erro ao mover role');
     }
@@ -114,9 +114,9 @@ export const RoleManagementPanel = () => {
             <Shield className="h-7 w-7 text-white" />
           </div>
           <div>
-            <h2 className="text-3xl font-bold">Gestão de Roles</h2>
+            <h2 className="text-3xl font-bold">Gestï¿½o de Roles</h2>
             <p className="text-muted-foreground">
-              Crie funções personalizadas e configure permissões
+              Crie funï¿½ï¿½es personalizadas e configure permissï¿½es
             </p>
           </div>
         </div>
@@ -137,7 +137,7 @@ export const RoleManagementPanel = () => {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar roles por nome ou descrição..."
+            placeholder="Buscar roles por nome ou descriï¿½ï¿½o..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-9"

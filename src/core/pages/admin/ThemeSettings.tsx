@@ -1,13 +1,13 @@
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
 import { Input } from "@/core/ui/library/input";
 import { toast } from 'sonner';
-import { themeRepository, CompanyThemeSettings } from '@/core/repositories/ThemeRepository';
+import { CompanyThemeSettings, themeRepository } from '@/core/repositories/ThemeRepository';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { Loader2, Save, Palette, Check } from 'lucide-react';
+import { Check, Loader2, Palette, Save } from 'lucide-react';
 
 export default function ThemeSettings() {
   const { data: companyData } = useCompanyScope();

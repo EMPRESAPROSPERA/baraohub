@@ -5,13 +5,13 @@ import { Badge } from "@/core/ui/library/badge";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
-import { CheckCircle, X, AlertTriangle, Eye } from "lucide-react";
+import { AlertTriangle, CheckCircle, Eye, X } from "lucide-react";
 import { WorkOrderDialog } from "./WorkOrderDialog";
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 
 interface QualityControlCardProps {
-  productionOrder: any;
-  qualityCheck?: any;
+  productionOrder: unknown;
+  qualityCheck?: unknown;
   onApprove: (notes: string) => void;
   onReject: (notes: string, issues: string) => void;
   onRevision: (notes: string, issues: string) => void;

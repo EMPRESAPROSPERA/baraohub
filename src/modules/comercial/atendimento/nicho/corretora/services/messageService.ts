@@ -17,7 +17,7 @@ export interface ConversationMessage {
   ts_read: string | null;
   delivery_channel: string;
   msg_type: string;
-  msg_attachments: any;
+  msg_attachments: unknown;
   wa_timestamp: number | null;
   wa_message_id: string | null;
 }
@@ -26,13 +26,13 @@ export interface SendMessageParams {
   conversationId: string;
   message: string;
   senderType?: 'client' | 'agent';
-  attachments?: any;
+  attachments?: unknown;
 }
 
 /**
  * Mapeia os dados da tabela do banco para a interface ConversationMessage
  */
-function mapMessageData(row: any): ConversationMessage {
+function mapMessageData(row: unknown): ConversationMessage {
   // Tratar content null, undefined ou string vazia
   let msgContent = row.content;
   if (msgContent === null || msgContent === undefined || msgContent === '') {

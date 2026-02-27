@@ -1,7 +1,7 @@
 /**
  * Hook privado para gerenciar modal de transferência
  */
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 
 interface TransferModalState {

@@ -5,9 +5,9 @@ import {
   DragOverlay, 
   DragStartEvent, 
   PointerSensor, 
-  useSensor, 
-  useSensors,
-  closestCorners
+  closestCorners, 
+  useSensor,
+  useSensors
 } from '@dnd-kit/core';
 import { useBuilderStore } from '../../store/useBuilderStore';
 import { SectionComponent } from './SectionComponent';
@@ -17,7 +17,7 @@ import { FloatingActionMenu } from './FloatingActionMenu';
 const ModalManager = React.lazy(() => import('../modals/ModalManager').then(m => ({ default: m.ModalManager })));
 import { ContextMenu } from './ContextMenu';
 import { generateNode } from '../../utils/node-factory';
-import { Plus, Cloud, CloudOff, Loader2 } from 'lucide-react';
+import { Cloud, CloudOff, Loader2, Plus } from 'lucide-react';
 import { PageService } from '../../services/PageService';
 import { PresetService } from '../../services/PresetService';
 import { BuilderThemeProvider } from '../shared/BuilderThemeProvider';

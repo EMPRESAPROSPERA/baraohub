@@ -1,4 +1,4 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
@@ -127,7 +127,7 @@ export class N8nTestService {
    * @param result Previous connection attempt result
    * @returns True if fallback should be attempted
    */
-  private shouldTryFallback(result: any): boolean {
+  private shouldTryFallback(result: unknown): boolean {
     return (
       result.status === 401 ||
       (result.details &&
@@ -143,7 +143,7 @@ export class N8nTestService {
    * @param data Response data from N8N
    * @returns Number of workflows
    */
-  private countWorkflows(data: any): number {
+  private countWorkflows(data: unknown): number {
     if (Array.isArray(data)) {
       return data.length;
     }

@@ -34,7 +34,7 @@ export function useConversations() {
   const allInstances = integrations?.map(i => i.instance_name) || [];
   const connectedInstances = integrations?.filter(i => i.is_connected).map(i => i.instance_name) || [];
 
-  const applyCompanyFilter = (queryBuilder: any) => {
+  const applyCompanyFilter = (queryBuilder: unknown) => {
     if (!companyId) return queryBuilder;
     // Prefer hub_company_id; fallback to legacy company_id only when hub_company_id is null.
     // The migration added hub_company_id to the table.
@@ -90,16 +90,16 @@ export function useConversations() {
       
       // Debug: verificar hub_company_id das conversas retornadas
       if (data && data.length > 0) {
-        const companyIds = [...new Set(data.map((conv: any) => conv.hub_company_id))];
+        const companyIds = [...new Set(data.map((conv: unknown) => conv.hub_company_id))];
         console.log('🔍 [useConversations] hub_company_id encontrados nas conversas:', companyIds);
         console.log('🔍 [useConversations] Esperado:', companyId);
         
         // Verificar se há conversas com hub_company_id diferente
-        const wrongCompany = data.filter((conv: any) => conv.hub_company_id && conv.hub_company_id !== companyId);
+        const wrongCompany = data.filter((conv: unknown) => conv.hub_company_id && conv.hub_company_id !== companyId);
         if (wrongCompany.length > 0) {
           console.warn('⚠️ [useConversations] ATENÇÃO: Encontradas conversas com hub_company_id diferente!', {
             esperado: companyId,
-            encontrados: wrongCompany.map((c: any) => ({ id: c.id, hub_company_id: c.hub_company_id }))
+            encontrados: wrongCompany.map((c: unknown) => ({ id: c.id, hub_company_id: c.hub_company_id }))
           });
         }
       } else {
@@ -115,7 +115,7 @@ export function useConversations() {
       // Filtrar por instâncias no código (se necessário)
       let filteredData = data || [];
       if (allInstances.length > 0 && filteredData.length > 0) {
-        filteredData = filteredData.filter((conv: any) => {
+        filteredData = filteredData.filter((conv: unknown) => {
           const instanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
           return !instanceName || allInstances.includes(instanceName);
         });
@@ -123,7 +123,7 @@ export function useConversations() {
       }
       
       // Ordenar conversas por data da última mensagem ou criação
-      const sortedData = filteredData.sort((a: any, b: any) => {
+      const sortedData = filteredData.sort((a: unknown, b: unknown) => {
         const dateA = new Date(a.conv_last_message_at || a.last_message_at || a.conv_created_at || a.created_at || 0).getTime();
         const dateB = new Date(b.conv_last_message_at || b.last_message_at || b.conv_created_at || b.created_at || 0).getTime();
         return dateB - dateA;
@@ -172,7 +172,7 @@ export function useConversations() {
       // Filtrar por instâncias
       let filteredData = data;
       if (allInstances.length > 0) {
-        filteredData = filteredData.filter((conv: any) => {
+        filteredData = filteredData.filter((conv: unknown) => {
           const instanceName = conv.wa_instance_name || conv.whatsapp_instance_name;
           return !instanceName || allInstances.includes(instanceName);
         });
@@ -189,7 +189,7 @@ export function useConversations() {
           );
           
           // Reordenar por data
-          const sorted = unique.sort((a: any, b: any) => {
+          const sorted = unique.sort((a: unknown, b: unknown) => {
             const dateA = new Date(a.conv_last_message_at || a.last_message_at || a.conv_created_at || a.created_at || 0).getTime();
             const dateB = new Date(b.conv_last_message_at || b.last_message_at || b.conv_created_at || b.created_at || 0).getTime();
             return dateB - dateA;

@@ -40,7 +40,7 @@ export async function getN8nIntegration(companyId?: string): Promise<N8nIntegrat
 
     // 2. Fallback: Tabela legada (Company N8N Integrations)
     console.log('[getN8nIntegration] Tentando fallback para tabela legada...');
-    let legacyQuery = supabase
+    const legacyQuery = supabase
       .from('vw_core_company_n8n_integrations')
       .select('*')
       .eq('is_active', true);
@@ -61,7 +61,7 @@ export async function getN8nIntegration(companyId?: string): Promise<N8nIntegrat
       .maybeSingle();
 
     if (!atendimentoError && atendimentoData?.config_data) {
-      const cd = atendimentoData.config_data as any;
+      const cd = atendimentoData.config_data as unknown;
       return {
         id: 'atendimento-config',
         n8n_url: cd.url || '',

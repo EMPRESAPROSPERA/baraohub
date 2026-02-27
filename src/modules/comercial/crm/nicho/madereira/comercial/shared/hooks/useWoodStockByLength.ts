@@ -15,7 +15,7 @@ export const useWoodStockByLength = (productId: string, companyId: string) => {
         params: { companyId }
       });
       
-      return response.data.map((d: any) => ({
+      return response.data.map((d: unknown) => ({
         length: parseFloat(d.length.toString()),
         quantity: d.quantity
       })) as StockByLength[];

@@ -6,7 +6,7 @@
 /**
  * Verifica se a resposta é JSON antes de fazer parse
  */
-export async function safeJsonParse<T = any>(response: Response): Promise<T> {
+export async function safeJsonParse<T = unknown>(response: Response): Promise<T> {
   const contentType = response.headers.get('content-type') || '';
   const isJson = contentType.includes('application/json');
 

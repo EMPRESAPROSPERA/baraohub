@@ -12,7 +12,7 @@ export enum LogLevel {
 export interface LogEntry {
   level: LogLevel;
   message: string;
-  data?: any;
+  data?: unknown;
   timestamp: string;
   source?: string;
   userId?: string;
@@ -36,7 +36,7 @@ export class Logger {
    * @param data - Additional data
    * @param source - Source of the log
    */
-  static error(message: string, data?: any, source?: string): void {
+  static error(message: string, data?: unknown, source?: string): void {
     Logger.getInstance().log(LogLevel.ERROR, message, data, source);
   }
 
@@ -46,7 +46,7 @@ export class Logger {
    * @param data - Additional data
    * @param source - Source of the log
    */
-  static warn(message: string, data?: any, source?: string): void {
+  static warn(message: string, data?: unknown, source?: string): void {
     Logger.getInstance().log(LogLevel.WARN, message, data, source);
   }
 
@@ -56,7 +56,7 @@ export class Logger {
    * @param data - Additional data
    * @param source - Source of the log
    */
-  static info(message: string, data?: any, source?: string): void {
+  static info(message: string, data?: unknown, source?: string): void {
     Logger.getInstance().log(LogLevel.INFO, message, data, source);
   }
 
@@ -66,13 +66,13 @@ export class Logger {
    * @param data - Additional data
    * @param source - Source of the log
    */
-  static debug(message: string, data?: any, source?: string): void {
+  static debug(message: string, data?: unknown, source?: string): void {
     if (process.env.NODE_ENV === 'development') {
       Logger.getInstance().log(LogLevel.DEBUG, message, data, source);
     }
   }
 
-  private log(level: LogLevel, message: string, data?: any, source?: string): void {
+  private log(level: LogLevel, message: string, data?: unknown, source?: string): void {
     const entry: LogEntry = {
       level,
       message,

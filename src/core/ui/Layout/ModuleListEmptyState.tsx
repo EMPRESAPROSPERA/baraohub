@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
-import { Plus, LucideIcon, FileText } from "lucide-react";
+import { FileText, LucideIcon, Plus } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 
 interface ModuleListEmptyStateProps {

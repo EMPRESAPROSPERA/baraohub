@@ -2,22 +2,22 @@ import React, { useState } from 'react';
 import { Editor } from '@tiptap/react';
 import { Accordion } from "@/core/ui/library/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { Settings, Image as ImageIcon, Type, LayoutTemplate } from 'lucide-react';
+import { Image as ImageIcon, LayoutTemplate, Settings, Type } from 'lucide-react';
 import { 
     BackgroundStyling, 
-    SpacingStyling, 
-    SizingStyling, 
     BorderStyling, 
-    ShadowStyling, 
+    CustomCssStyling, 
+    DividerStyling, 
     FilterStyling, 
-    TransformStyling,
+    IdClassesStyling, 
     LayoutStyling,
-    CustomCssStyling,
+    PositionStyling,
+    ShadowStyling,
+    SizingStyling,
+    SpacingStyling,
+    TransformStyling,
     TypographyStyling,
-    IdClassesStyling,
-    VisibilityStyling,
-    DividerStyling,
-    PositionStyling
+    VisibilityStyling
 } from './StylingSections';
 
 interface WoodModulePropertiesProps {
@@ -57,7 +57,7 @@ export const WoodModuleProperties = ({ editor }: WoodModulePropertiesProps) => {
 
     const attributes = editor.getAttributes(nodeType);
 
-    const updateAttributes = (attrs: any) => {
+    const updateAttributes = (attrs: unknown) => {
         editor.chain().focus().updateAttributes(nodeType, attrs).run();
     };
 

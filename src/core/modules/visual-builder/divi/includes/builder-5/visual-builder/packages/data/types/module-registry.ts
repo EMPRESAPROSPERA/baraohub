@@ -1,5 +1,5 @@
 import moduleMetadata from '@/lib/divi/module-metadata.json';
-import { ElementType, DiviElementBase } from './divi-types';
+import { DiviElementBase, ElementType } from './divi-types';
 
 console.log('[ModuleRegistry] 📦 Carregando metadados de módulos...', Object.keys(moduleMetadata).length, 'módulos encontrados.');
 
@@ -16,16 +16,16 @@ export interface DiviModuleDefinition {
   childrenName?: string[];
   attributes?: Record<string, DiviModuleAttribute>;
   settings?: DiviModuleSettings;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface DiviModuleAttribute {
   type?: string;
   selector?: string;
-  styleProps?: Record<string, any>;
-  settings?: Record<string, any>;
-  default?: any;
-  [key: string]: any;
+  styleProps?: Record<string, unknown>;
+  settings?: Record<string, unknown>;
+  default?: unknown;
+  [key: string]: unknown;
 }
 
 export interface DiviModuleSettings {
@@ -33,7 +33,7 @@ export interface DiviModuleSettings {
   design?: string | 'auto';
   advanced?: string | 'auto';
   groups?: Record<string, DiviModuleGroup>;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface DiviModuleGroup {
@@ -42,13 +42,13 @@ export interface DiviModuleGroup {
   groupName: string;
   component?: {
     name: string;
-    props?: Record<string, any>;
+    props?: Record<string, unknown>;
   };
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 // The raw data from the JSON file
-export const rawModuleMetadata: Record<string, DiviModuleDefinition> = moduleMetadata as any;
+export const rawModuleMetadata: Record<string, DiviModuleDefinition> = moduleMetadata as unknown;
 
 /**
  * Registry class to access module definitions.

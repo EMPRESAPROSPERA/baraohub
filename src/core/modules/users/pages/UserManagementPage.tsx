@@ -4,7 +4,7 @@ import { UserPermissionsPanel } from '../components/UserPermissionsPanel';
 import { RoleManagementPanel } from '../components/RoleManagementPanel';
 import { AccessConfigurationTab } from '../components/AccessConfigurationTab';
 import { PermissionGuard } from '@/core/systems/permissions/components/PermissionGuard';
-import { Users, Shield, History, BarChart3, UserPlus, Activity, TrendingUp, Clock, Settings } from 'lucide-react';
+import { Activity, BarChart3, Clock, History, Settings, Shield, TrendingUp, UserPlus, Users } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { useRecentChanges } from '../hooks/useUserHistory';
 import { useAllUsers } from '../hooks/useUserPermissions';
@@ -45,26 +45,26 @@ const RecentChangesTab = () => {
           <History className="h-6 w-6 text-white" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold">Histórico de Alterações</h2>
-          <p className="text-muted-foreground">Últimas 30 mudanças no sistema</p>
+          <h2 className="text-2xl font-bold">Histï¿½rico de Alteraï¿½ï¿½es</h2>
+          <p className="text-muted-foreground">ï¿½ltimas 30 mudanï¿½as no sistema</p>
         </div>
       </div>
 
-      {/* Timeline de mudanças */}
+      {/* Timeline de mudanï¿½as */}
       {changes && changes.length > 0 ? (
         <div className="space-y-3">
-          {changes.map((change: any) => (
+          {changes.map((change: unknown) => (
             <Card key={change.id} className="hover:shadow-md transition-shadow">
               <CardContent className="p-4">
                 <div className="flex items-start gap-4">
-                  {/* Avatar do usuário */}
+                  {/* Avatar do usuï¿½rio */}
                   <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0">
                     <span className="text-white font-semibold text-sm">
                       {change.user?.first_name?.[0] || 'U'}
                     </span>
                   </div>
 
-                  {/* Conteúdo */}
+                  {/* Conteï¿½do */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <span className="text-sm font-medium">
@@ -110,7 +110,7 @@ const RecentChangesTab = () => {
               <History className="h-8 w-8 text-gray-400" />
             </div>
             <p className="text-muted-foreground text-center">
-              Nenhuma mudança registrada ainda
+              Nenhuma mudanï¿½a registrada ainda
             </p>
           </CardContent>
         </Card>
@@ -135,13 +135,13 @@ const OverviewTab = () => {
       {/* Hero Section */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-purple-600 to-pink-600 p-8 text-white">
         <div className="relative z-10">
-          <h1 className="text-3xl font-bold mb-2">Gestão de Usuários e Permissões</h1>
+          <h1 className="text-3xl font-bold mb-2">Gestï¿½o de Usuï¿½rios e Permissï¿½es</h1>
           <p className="text-blue-100 text-lg mb-6">
-            Sistema completo de gerenciamento com níveis hierárquicos e audit log
+            Sistema completo de gerenciamento com nï¿½veis hierï¿½rquicos e audit log
           </p>
           <div className="flex flex-wrap gap-3">
             <Badge className="bg-white/20 hover:bg-white/30 text-white border-white/30">
-              Sistema de Níveis 0-7
+              Sistema de Nï¿½veis 0-7
             </Badge>
             <Badge className="bg-white/20 hover:bg-white/30 text-white border-white/30">
               Roles Customizados
@@ -169,7 +169,7 @@ const OverviewTab = () => {
                 <div className="text-3xl font-bold text-blue-600">{totalUsers}</div>
               )}
             </div>
-            <h3 className="font-semibold text-sm text-muted-foreground">Total de Usuários</h3>
+            <h3 className="font-semibold text-sm text-muted-foreground">Total de Usuï¿½rios</h3>
             <p className="text-xs text-muted-foreground mt-1">Registrados no sistema</p>
           </CardContent>
         </Card>
@@ -186,7 +186,7 @@ const OverviewTab = () => {
                 <div className="text-3xl font-bold text-green-600">{activeUsers}</div>
               )}
             </div>
-            <h3 className="font-semibold text-sm text-muted-foreground">Usuários Ativos</h3>
+            <h3 className="font-semibold text-sm text-muted-foreground">Usuï¿½rios Ativos</h3>
             <p className="text-xs text-muted-foreground mt-1">Aprovados e ativos</p>
           </CardContent>
         </Card>
@@ -204,7 +204,7 @@ const OverviewTab = () => {
               )}
             </div>
             <h3 className="font-semibold text-sm text-muted-foreground">Pendentes</h3>
-            <p className="text-xs text-muted-foreground mt-1">Aguardando aprovação</p>
+            <p className="text-xs text-muted-foreground mt-1">Aguardando aprovaï¿½ï¿½o</p>
           </CardContent>
         </Card>
 
@@ -221,7 +221,7 @@ const OverviewTab = () => {
               )}
             </div>
             <h3 className="font-semibold text-sm text-muted-foreground">Roles Customizados</h3>
-            <p className="text-xs text-muted-foreground mt-1">Funções criadas</p>
+            <p className="text-xs text-muted-foreground mt-1">Funï¿½ï¿½es criadas</p>
           </CardContent>
         </Card>
       </div>
@@ -235,7 +235,7 @@ const OverviewTab = () => {
                 <Users className="h-6 w-6 text-white" />
               </div>
               <div>
-                <CardTitle>Gestão de Usuários</CardTitle>
+                <CardTitle>Gestï¿½o de Usuï¿½rios</CardTitle>
                 <CardDescription>Controle total dos perfis</CardDescription>
               </div>
             </div>
@@ -244,15 +244,15 @@ const OverviewTab = () => {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-blue-500"></div>
-                Edição completa de perfis e avatares
+                Ediï¿½ï¿½o completa de perfis e avatares
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-blue-500"></div>
-                Controle de permissões individuais
+                Controle de permissï¿½es individuais
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-blue-500"></div>
-                Aprovação e gestão de novos usuários
+                Aprovaï¿½ï¿½o e gestï¿½o de novos usuï¿½rios
               </li>
             </ul>
           </CardContent>
@@ -265,7 +265,7 @@ const OverviewTab = () => {
                 <Shield className="h-6 w-6 text-white" />
               </div>
               <div>
-                <CardTitle>Roles e Funções</CardTitle>
+                <CardTitle>Roles e Funï¿½ï¿½es</CardTitle>
                 <CardDescription>Personalize acessos</CardDescription>
               </div>
             </div>
@@ -274,11 +274,11 @@ const OverviewTab = () => {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-purple-500"></div>
-                Criação de roles customizados
+                Criaï¿½ï¿½o de roles customizados
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-purple-500"></div>
-                Níveis hierárquicos (0-7)
+                Nï¿½veis hierï¿½rquicos (0-7)
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-purple-500"></div>
@@ -304,15 +304,15 @@ const OverviewTab = () => {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-green-500"></div>
-                Histórico de todas as mudanças
+                Histï¿½rico de todas as mudanï¿½as
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-green-500"></div>
-                Rastreamento de quem fez cada ação
+                Rastreamento de quem fez cada aï¿½ï¿½o
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-green-500"></div>
-                Timeline detalhada de alterações
+                Timeline detalhada de alteraï¿½ï¿½es
               </li>
             </ul>
           </CardContent>
@@ -325,7 +325,7 @@ const OverviewTab = () => {
                 <TrendingUp className="h-6 w-6 text-white" />
               </div>
               <div>
-                <CardTitle>Sistema de Níveis</CardTitle>
+                <CardTitle>Sistema de Nï¿½veis</CardTitle>
                 <CardDescription>Hierarquia inteligente</CardDescription>
               </div>
             </div>
@@ -334,15 +334,15 @@ const OverviewTab = () => {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-orange-500"></div>
-                8 níveis hierárquicos (0-7)
+                8 nï¿½veis hierï¿½rquicos (0-7)
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-orange-500"></div>
-                Permissões granulares por nível
+                Permissï¿½es granulares por nï¿½vel
               </li>
               <li className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-orange-500"></div>
-                Override manual por usuário
+                Override manual por usuï¿½rio
               </li>
             </ul>
           </CardContent>
@@ -360,10 +360,10 @@ const UserManagement = () => {
         <div className="flex-shrink-0 px-6 py-4 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-accent/20 dark:from-accent/10 via-background dark:via-background to-accent/20 dark:to-accent/10">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Gestão de Usuários e Permissões
+              Gestï¿½o de Usuï¿½rios e Permissï¿½es
             </h1>
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-              Sistema completo de gerenciamento de usuários, roles, permissões e níveis de acesso
+              Sistema completo de gerenciamento de usuï¿½rios, roles, permissï¿½es e nï¿½veis de acesso
             </p>
           </div>
         </div>
@@ -377,7 +377,7 @@ const UserManagement = () => {
                 className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
               >
                 <BarChart3 className="h-3 w-3" />
-                <span className="hidden sm:inline">Visão Geral</span>
+                <span className="hidden sm:inline">Visï¿½o Geral</span>
                 <span className="sm:hidden">Geral</span>
               </TabsTrigger>
               <TabsTrigger 
@@ -385,7 +385,7 @@ const UserManagement = () => {
                 className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
               >
                 <Users className="h-3 w-3" />
-                <span className="hidden sm:inline">Usuários</span>
+                <span className="hidden sm:inline">Usuï¿½rios</span>
                 <span className="sm:hidden">Users</span>
               </TabsTrigger>
               <TabsTrigger 
@@ -409,7 +409,7 @@ const UserManagement = () => {
                 className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
               >
                 <History className="h-3 w-3" />
-                <span className="hidden sm:inline">Histórico</span>
+                <span className="hidden sm:inline">Histï¿½rico</span>
                 <span className="sm:hidden">Log</span>
               </TabsTrigger>
             </TabsList>

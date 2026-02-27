@@ -4,9 +4,9 @@
  */
 
 import React, { useMemo } from 'react';
-import { DiviElementBase, ElementType, isSection, isRow, isColumn } from '../../data-store/types/divi-types';
+import { DiviElementBase, ElementType, isColumn, isRow, isSection } from '../../data-store/types/divi-types';
 import { useDiviStore } from '../../data-store/src/document-store';
-import { generateElementStyles, generateClassName, getColumnWidth, getResponsiveValue } from '../../support/src/style-generator';
+import { generateClassName, generateElementStyles, getColumnWidth, getResponsiveValue } from '../../support/src/style-generator';
 import { Icon } from '../../icon-library/src/Icon';
 import { getContextMenuOptions } from '../../app-ui/src/utils/ContextMenuUtils'; // Import context menu generator
 // ... imports ...
@@ -22,7 +22,7 @@ import { DiviPlaceholderRenderer } from './renderers/PlaceholderRenderer';
 import { DiviWireframeRenderer } from './DiviWireframeRenderer';
 import { SortableItem } from './components/dnd/SortableItem'; // Updated import
 
-const MODULE_RENDERERS: any = {
+const MODULE_RENDERERS: unknown = {
   section: DiviSectionRenderer,
   row: DiviRowRenderer,
   column: DiviColumnRenderer,
@@ -35,7 +35,7 @@ const MODULE_RENDERERS: any = {
 };
 
 // Recursive component to render children by ID
-const ConnectedElementRenderer: React.FC<{ id: string; index: number; viewMode: any; isWireframe: boolean }> = ({ id, index, viewMode, isWireframe }) => {
+const ConnectedElementRenderer: React.FC<{ id: string; index: number; viewMode: unknown; isWireframe: boolean }> = ({ id, index, viewMode, isWireframe }) => {
   const element = useDiviStore((state) => state.elements[id]);
   const selectedId = useDiviStore((state) => state.selectedId);
   const hoveredId = useDiviStore((state) => state.hoveredId);

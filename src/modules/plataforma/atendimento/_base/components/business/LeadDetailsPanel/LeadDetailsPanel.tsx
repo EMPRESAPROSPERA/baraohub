@@ -24,9 +24,9 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 
-import { User, Building2, MessageCircle, BarChart3, DollarSign, FileText } from 'lucide-react';
+import { BarChart3, Building2, DollarSign, FileText, MessageCircle, User } from 'lucide-react';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';

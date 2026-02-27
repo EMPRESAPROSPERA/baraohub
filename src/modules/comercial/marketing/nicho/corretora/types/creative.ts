@@ -27,7 +27,7 @@ export interface CampaignCreative {
   midia_status: MidiaStatus;
   publication_status: PublicationStatus;
   is_active: boolean;
-  performance_data?: any;
+  performance_data?: unknown;
   meta_campaign_id?: string | null;
   meta_adset_id?: string | null;
   meta_creative_id?: string | null;

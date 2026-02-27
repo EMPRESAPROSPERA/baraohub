@@ -8,12 +8,12 @@
  */
 
 import { 
-  mapLegacyRoleToOfficial, 
-  mapOfficialRoleToCoreRole,
-  mapCoreRoleToOfficialRole,
-  isValidRole, 
+  type CoreRoleType, 
   type OfficialRoleType,
-  type CoreRoleType
+  isValidRole,
+  mapCoreRoleToOfficialRole, 
+  mapLegacyRoleToOfficial,
+  mapOfficialRoleToCoreRole
 } from '../types/officialRoles';
 
 /**

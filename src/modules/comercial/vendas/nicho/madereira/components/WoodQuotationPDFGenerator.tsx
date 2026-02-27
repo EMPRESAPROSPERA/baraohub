@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
+import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
 import { formatDateLocal } from '@/core/utils/formatters';
 
@@ -52,7 +52,7 @@ export const generateWoodQuotationPDF = async (
   const white = rgb(1, 1, 1);
   const lightGreen = rgb(232/255, 245/255, 233/255); // Background color
 
-  let yPosition = pageHeight - 40; // pdf-lib y starts from bottom? No, standard is bottom-left (0,0). 
+  const yPosition = pageHeight - 40; // pdf-lib y starts from bottom? No, standard is bottom-left (0,0). 
   // Wait, pdf-lib default coordinate system: (0,0) is bottom-left. 
   // To draw from top, we need to calculate: y = pageHeight - yFromTop.
 
@@ -217,7 +217,7 @@ export const generateWoodQuotationPDF = async (
   const totalTableWidth = colWidthsPt.reduce((a, b) => a + b, 0); // ~510pt
 
   // Draw Header Row
-  let currentX = marginPt;
+  const currentX = marginPt;
   const headerHeight = 20;
 
   page.drawRectangle({

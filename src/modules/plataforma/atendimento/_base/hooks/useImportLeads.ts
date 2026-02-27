@@ -12,7 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useToast } from '@/core/ui/hooks/useToast';
 import * as XLSX from 'xlsx';
-import { useCreateContact, type CreateContactData } from '@/modules/comercial/_base/hooks';
+import { type CreateContactData, useCreateContact } from '@/modules/comercial/_base/hooks';
 
 export interface ImportLeadRow {
   name: string; // OBRIGATÓRIO
@@ -55,7 +55,7 @@ export const useImportLeads = () => {
       }
 
       // Validar e processar dados
-      const leadsToInsert: any[] = [];
+      const leadsToInsert: unknown[] = [];
       const errorDetails: string[] = [];
       let successCount = 0;
       let errorCount = 0;
@@ -104,8 +104,8 @@ export const useImportLeads = () => {
           name: String(name).trim(),
           email: email ? String(email).trim() : null,
           phone: phone ? String(phone).trim() : null,
-          source: (source ? String(source).trim() : 'import') as any,
-          status: (statusMap[normalizedStatus] || 'prospect') as any,
+          source: (source ? String(source).trim() : 'import') as unknown,
+          status: (statusMap[normalizedStatus] || 'prospect') as unknown,
           interest: interest ? String(interest).trim() : null,
           budget_range: budget_range ? String(budget_range).trim() : null,
           notes: notes ? String(notes).trim() : null,

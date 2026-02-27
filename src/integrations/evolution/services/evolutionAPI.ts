@@ -50,7 +50,7 @@ class EvolutionAPIService {
         .maybeSingle();
 
       if (data && data.value) {
-        const config = data.value as any;
+        const config = data.value as unknown;
         if (config.enabled && config.api_url && config.api_key) {
           this.baseUrl = config.api_url;
           this.apiKey = config.api_key;
@@ -95,7 +95,7 @@ class EvolutionAPIService {
 
       console.log(`✅ Evolution API Response:`, data);
       return data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(`❌ Erro na requisição via Proxy:`, error);
       throw error;
     }
@@ -411,7 +411,7 @@ export async function updateEvolutionConfig(
   evolutionSettings?: EvolutionSettings, 
   webhookConfig?: WebhookConfig
 ) {
-  const updateData: any = { updated_at: new Date().toISOString() };
+  const updateData: unknown = { updated_at: new Date().toISOString() };
   
   if (evolutionSettings) {
     updateData.evolution_settings = evolutionSettings;

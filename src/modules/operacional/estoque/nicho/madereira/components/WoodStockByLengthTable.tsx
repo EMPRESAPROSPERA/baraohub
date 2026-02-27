@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
-import { Save, ChevronDown } from "lucide-react";
+import { ChevronDown, Save } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { useWoodStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
@@ -105,7 +105,7 @@ export const WoodStockByLengthTable = ({ productId, companyId, readonly = false 
         });
       }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao salvar estoque:', error);
       toast({
         title: "Erro",

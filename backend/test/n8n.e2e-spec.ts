@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe, Injectable } from '@nestjs/common';
+import { INestApplication, Injectable, ValidationPipe } from '@nestjs/common';
 
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -95,7 +95,7 @@ describe('N8N Module (e2e)', () => {
           findFirst: jest.fn(),
           create: jest.fn(),
           update: jest.fn(),
-          findUnique: jest.fn().mockResolvedValue({} as any),
+          findUnique: jest.fn().mockResolvedValue({} as unknown),
         },
         conversation_messages: { create: jest.fn() },
         $connect: jest.fn(),
@@ -107,7 +107,7 @@ describe('N8N Module (e2e)', () => {
       .useClass(MockSupabaseStrategy)
       .overrideProvider(EvolutionMessagingService)
       .useValue({
-        sendMessage: jest.fn().mockResolvedValue({} as any),
+        sendMessage: jest.fn().mockResolvedValue({} as unknown),
       })
       .overrideProvider(N8nTestConnectionService)
       .useValue({
@@ -163,7 +163,7 @@ describe('N8N Module (e2e)', () => {
         status: 200,
         statusText: 'OK',
         headers: {},
-        config: { headers: {} as any },
+        config: { headers: {} as unknown },
       };
 
       jest
@@ -295,7 +295,7 @@ describe('N8N Module (e2e)', () => {
         .mockResolvedValue(mockConversation);
       jest
         .spyOn(app.get(PrismaService).conversation_messages, 'create')
-        .mockResolvedValue({} as any);
+        .mockResolvedValue({} as unknown);
       jest
         .spyOn(app.get(PrismaService).conversations, 'update')
         .mockResolvedValue(mockConversation);

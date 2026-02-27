@@ -1,5 +1,6 @@
 import type { Config } from "tailwindcss";
-import { TAILWIND_TOKENS } from "@/core/ui/design-tokens/design-tokens";
+import { TAILWIND_TOKENS } from "./src/core/ui/design-tokens/design-tokens";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 /**
  * Tailwind CSS Configuration with Design Tokens Integration
@@ -190,5 +191,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;

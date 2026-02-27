@@ -3,12 +3,12 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub com design tokens
  */
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Droppable, Draggable } from '@hello-pangea/dnd';
+import React, { useEffect, useRef, useState } from 'react';
+import { Draggable, Droppable } from '@hello-pangea/dnd';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
-import { Plus, CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Plus, Square } from 'lucide-react';
 import { KanbanCardList } from './KanbanCardList';
 import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';

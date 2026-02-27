@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Button } from "@/core/ui/library/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Loader2, Save, CalendarClock, Truck, Calendar, Webhook } from "lucide-react";
+import { Calendar, CalendarClock, Loader2, Save, Truck, Webhook } from "lucide-react";
 import { addDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 

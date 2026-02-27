@@ -9,8 +9,8 @@ import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { Calendar, Flag, Plus, Info } from 'lucide-react';
-import { useStrategicGoals, useMilestones } from '../../hooks/usePlanning';
+import { Calendar, Flag, Info, Plus } from 'lucide-react';
+import { useMilestones, useStrategicGoals } from '../../hooks/usePlanning';
 
 const statusLabels = {
   pending: 'Pendente',

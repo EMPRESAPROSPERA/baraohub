@@ -16,7 +16,7 @@ import { DualConfigDisplay } from './DualConfigDisplay';
 import { Card, CardContent } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Save, TestTube, RefreshCw, Sparkles, Settings2, Database } from 'lucide-react';
+import { Database, RefreshCw, Save, Settings2, Sparkles, TestTube } from 'lucide-react';
 
 interface GenericSettingsPageProps {
   config: SettingConfig;

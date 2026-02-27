@@ -1,16 +1,16 @@
 import {
-  IsString,
   IsEmail,
-  IsPhoneNumber,
-  IsOptional,
   IsEnum,
-  ValidateNested,
   IsObject,
+  IsOptional,
+  IsPhoneNumber,
+  IsString,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PartialType } from '@nestjs/mapped-types';
 import { ApiProperty } from '@nestjs/swagger';
-import { CreateSupplierDto, ContactInfoDto } from './create-supplier.dto';
+import { ContactInfoDto, CreateSupplierDto } from './create-supplier.dto';
 
 export class UpdateSupplierDto extends PartialType(CreateSupplierDto) {
   @IsString()

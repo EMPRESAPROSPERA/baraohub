@@ -26,7 +26,7 @@ export const PERMISSION_LEVELS: Record<PermissionKey, AccessLevel> = {
 };
 
 // Cache de níveis do banco
-let levelsCache: any[] | null = null;
+let levelsCache: unknown[] | null = null;
 let levelsCacheTimestamp: number = 0;
 const LEVELS_CACHE_TTL = 60000; // 60 segundos
 
@@ -37,7 +37,7 @@ let permissionsCacheTimestamp: number = 0;
 /**
  * Busca níveis do banco (com cache)
  */
-async function getLevelsFromDB(): Promise<any[]> {
+async function getLevelsFromDB(): Promise<unknown[]> {
   const now = Date.now();
   
   // Se cache válido, retorna
@@ -183,7 +183,7 @@ export class AccessLevelService {
     }
 
     // Fallback: usar lógica hardcoded
-    const permissions: Record<PermissionKey, boolean> = {} as any;
+    const permissions: Record<PermissionKey, boolean> = {} as unknown;
     
     (Object.keys(PERMISSION_LEVELS) as PermissionKey[]).forEach(key => {
       permissions[key] = this.hasPermissionByLevel(userLevel, key);
@@ -198,7 +198,7 @@ export class AccessLevelService {
    * @returns Objeto com permissões padrão
    */
   static getDefaultPermissionsByLevelSync(userLevel: AccessLevel): Record<PermissionKey, boolean> {
-    const permissions: Record<PermissionKey, boolean> = {} as any;
+    const permissions: Record<PermissionKey, boolean> = {} as unknown;
     
     (Object.keys(PERMISSION_LEVELS) as PermissionKey[]).forEach(key => {
       permissions[key] = this.hasPermissionByLevel(userLevel, key);
@@ -245,7 +245,7 @@ export class AccessLevelService {
    * Buscar todos os níveis ativos
    * @returns Array de níveis do banco
    */
-  static async getAllLevels(): Promise<any[]> {
+  static async getAllLevels(): Promise<unknown[]> {
     return getLevelsFromDB();
   }
 
@@ -254,7 +254,7 @@ export class AccessLevelService {
    * @param levelId - ID do nível
    * @returns Nível ou null
    */
-  static async getLevelById(levelId: number): Promise<any | null> {
+  static async getLevelById(levelId: number): Promise<unknown | null> {
     const levels = await getLevelsFromDB();
     return levels.find(l => l.id === levelId) || null;
   }

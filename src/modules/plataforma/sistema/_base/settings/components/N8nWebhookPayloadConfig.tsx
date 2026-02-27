@@ -7,8 +7,8 @@
  * Acesso restrito a Super Admin apenas.
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
@@ -26,26 +26,26 @@ import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { Separator } from '@/core/ui/library/separator';
 import { Switch } from '@/core/ui/library/switch';
 import { 
-  Loader2, 
-  Save, 
-  RefreshCw, 
-  Database, 
+  AlertCircle, 
+  CheckCircle2, 
+  ChevronDown, 
+  ChevronRight, 
   Code, 
-  Eye, 
-  Plus, 
-  Trash2, 
-  Copy,
-  CheckCircle2,
-  AlertCircle,
+  Copy, 
+  Database, 
+  Edit, 
+  Eye,
   Info,
+  Loader2,
   Lock,
-  ChevronDown,
-  ChevronRight,
+  Plus,
+  RefreshCw,
+  Save,
   Settings,
-  X,
+  Tag,
+  Trash2,
   Variable,
-  Edit,
-  Tag
+  X
 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/core/ui/library/alert-dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/core/ui/library/collapsible';
@@ -58,7 +58,7 @@ type FieldValueType = 'fixed' | 'variable' | 'database' | 'nested';
 interface FieldConfig {
   key: string;
   valueType: FieldValueType;
-  fixedValue?: any;
+  fixedValue?: unknown;
   variableName?: string;
   databaseTable?: string;
   databaseColumn?: string;
@@ -100,7 +100,7 @@ interface N8nVariable {
   display_name: string;
   description?: string;
   variable_type: 'fixed' | 'computed' | 'database' | 'function';
-  value_config: Record<string, any>;
+  value_config: Record<string, unknown>;
   category?: string;
   tags?: string[];
   is_active: boolean;
@@ -277,7 +277,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         throw error;
       }
 
-      return (data || []).map((config: any) => {
+      return (data || []).map((config: unknown) => {
         try {
           return {
             ...config,
@@ -359,7 +359,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
   const saveMutation = useMutation({
     mutationFn: async (config: SavedConfig) => {
       // Construir payload base
-      const payload: any = {
+      const payload: unknown = {
         action_type: config.action_type,
         payload_template: {}, // Campo obrigatório (NOT NULL) - mantido para compatibilidade
         description: config.description || null,
@@ -426,7 +426,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
         description: 'Configuração salva com sucesso!',
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: 'Erro',
         description: error.message || 'Erro ao salvar configuração',
@@ -504,7 +504,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
 
   // Gerar preview do envelope
   const generatePreview = useMemo(() => {
-    const preview: any = {
+    const preview: unknown = {
       action_type: selectedAction,
       schema_version: envelopeTemplate.schema_version,
     };
@@ -512,11 +512,11 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
     envelopeTemplate.sections.forEach(section => {
       if (!section.enabled) return;
 
-      const sectionValue: any = {};
+      const sectionValue: unknown = {};
       section.fields.forEach(field => {
         if (!field.enabled || !field.key) return;
 
-        let value: any;
+        let value: unknown;
         switch (field.valueType) {
           case 'fixed':
             value = field.fixedValue;
@@ -571,7 +571,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
       });
       setDeleteDialogOpen(false);
       setConfigToDelete(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: 'Erro',
         description: error.message || 'Erro ao excluir configuração',
@@ -1145,7 +1145,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
                             }
 
                             try {
-                              const payload: any = {
+                              const payload: unknown = {
                                 variable_name: variableForm.variable_name,
                                 display_name: variableForm.display_name,
                                 description: variableForm.description || null,
@@ -1187,7 +1187,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
                                 is_active: true,
                                 is_global: false,
                               });
-                            } catch (error: any) {
+                            } catch (error: unknown) {
                               toast({
                                 title: 'Erro',
                                 description: error.message || 'Erro ao salvar variável',
@@ -1318,7 +1318,7 @@ export const N8nWebhookPayloadConfig: React.FC = () => {
                                                 title: 'Sucesso',
                                                 description: 'Variável excluída com sucesso!',
                                               });
-                                            } catch (error: any) {
+                                            } catch (error: unknown) {
                                               toast({
                                                 title: 'Erro',
                                                 description: error.message || 'Erro ao excluir variável',

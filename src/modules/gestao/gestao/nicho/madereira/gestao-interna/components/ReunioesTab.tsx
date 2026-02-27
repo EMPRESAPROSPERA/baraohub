@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -7,7 +7,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { Calendar, Clock, Plus, Users, Video, Edit, Trash2 } from "lucide-react";
+import { Calendar, Clock, Edit, Plus, Trash2, Users, Video } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -331,7 +331,7 @@ export const ReunioesTab = () => {
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, any> = {
+    const variants: Record<string, unknown> = {
       'agendada': 'default',
       'em-andamento': 'secondary',
       'concluida': 'success',
@@ -412,7 +412,7 @@ export const ReunioesTab = () => {
                       <Label htmlFor="tipo">Tipo de Reunião</Label>
                       <Select
                         value={formData.tipo}
-                        onValueChange={(value: any) => setFormData({ ...formData, tipo: value })}
+                        onValueChange={(value: unknown) => setFormData({ ...formData, tipo: value })}
                       >
                         <SelectTrigger>
                           <SelectValue />

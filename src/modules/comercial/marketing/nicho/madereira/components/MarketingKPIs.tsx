@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { AreaChart, TrendingUp, TrendingDown, Target, DollarSign, Users, MousePointer } from "lucide-react";
+import { AreaChart, DollarSign, MousePointer, Target, TrendingDown, TrendingUp, Users } from "lucide-react";
 import { useMarketingCampaigns } from "@/modules/comercial/marketing/nicho/madereira/hooks/useMarketingCampaigns";
 
 const MarketingKPIs = () => {

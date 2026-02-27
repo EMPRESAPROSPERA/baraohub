@@ -13,7 +13,7 @@ export class ExcelService {
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const rawData = XLSX.utils.sheet_to_json(worksheet);
 
-      const processedData = rawData.map((row: any, index: number) => ({
+      const processedData = rawData.map((row: unknown, index: number) => ({
         id: `lead-${Date.now()}-${index}`,
         NOME: row.NOME || '',
         TELEFONE: row.TELEFONE || '',
@@ -33,7 +33,7 @@ export class ExcelService {
         data: processedData, 
         success: true 
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('ExcelService: Erro ao processar:', error);
       return { 
         data: [], 

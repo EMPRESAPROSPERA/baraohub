@@ -149,7 +149,7 @@ export class EvolutionService {
     instance?: string,
     method: string = 'GET',
     path?: string,
-    payload?: any,
+    payload?: unknown,
   ) {
     try {
       let endpoint = '';

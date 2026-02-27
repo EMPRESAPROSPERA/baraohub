@@ -6,12 +6,12 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { 
-  DiviElementBase, 
   DiviDocumentState, 
+  DiviElementAttrs, 
+  DiviElementBase,
   ElementType,
-  DiviElementAttrs,
-  ViewMode,
-  HoverMode
+  HoverMode,
+  ViewMode
 } from '../types/divi-types';
 import { createDefaultElement, getModuleSchema } from '../types/module-registry';
 
@@ -51,7 +51,7 @@ interface DiviDocumentActions {
   setZoom: (zoom: number) => void;
   toggleWireframe: () => void;
   toggleGrid: () => void;
-  updateSetting: (key: string, value: any) => void;
+  updateSetting: (key: string, value: unknown) => void;
   
   // Document
   loadDocument: (elements: Record<string, DiviElementBase>, rootIds: string[]) => void;
@@ -67,7 +67,7 @@ interface DiviDocumentActions {
   toggleModal: (modalName: string) => void;
 
   // Right Click
-  openContextMenu: (position: { x: number; y: number }, ownerId: string, ownerType: 'module' | 'section' | 'row' | 'unknown', options?: any[]) => void;
+  openContextMenu: (position: { x: number; y: number }, ownerId: string, ownerType: 'module' | 'section' | 'row' | 'unknown', options?: unknown[]) => void;
   closeContextMenu: () => void;
 
   // Insertion

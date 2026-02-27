@@ -5,16 +5,16 @@ import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { 
-  User, 
+  Briefcase, 
   Building2, 
-  Mail, 
-  Phone, 
-  MapPin, 
+  Calendar, 
+  CreditCard, 
   DollarSign, 
-  Calendar,
-  CreditCard,
-  Users,
-  Briefcase
+  Mail, 
+  MapPin,
+  Phone,
+  User,
+  Users
 } from 'lucide-react';
 import { formatCurrency } from '@/modules/comercial/indicacoes/_base/utils/formatters';
 import type { PropostaClienteData } from '@/modules/comercial/indicacoes/_base/types/PropostaClienteData';
@@ -24,7 +24,7 @@ interface PropostaViewProps {
   isPF: boolean;
   isPJ: boolean;
   isEditMode?: boolean;
-  onFieldChange?: (field: string, value: any) => void;
+  onFieldChange?: (field: string, value: unknown) => void;
 }
 
 export const PropostaView: React.FC<PropostaViewProps> = ({ 
@@ -372,7 +372,7 @@ export const PropostaView: React.FC<PropostaViewProps> = ({
           </CardHeader>
           <CardContent className="space-y-4">
             {Array.isArray(clientData.socios) ? (
-              clientData.socios.map((socio: any, index: number) => (
+              clientData.socios.map((socio: unknown, index: number) => (
                 <div key={index} className="border-l-4 border-blue-200 pl-4">
                   <h4 className="font-medium text-sm text-foreground dark:text-foreground mb-2">S�cio {index + 1}</h4>
                   <div className="space-y-2 text-sm">

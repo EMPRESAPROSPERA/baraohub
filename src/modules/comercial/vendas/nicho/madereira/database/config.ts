@@ -6,7 +6,7 @@
  */
 
 import { DatabaseConfig } from '@/core/systems/module-loader/types';
-import { getTableNames, type ModuleNamingConfig } from '@/core/systems/database/helpers/tableNaming';
+import { type ModuleNamingConfig, getTableNames } from '@/core/systems/database/helpers/tableNaming';
 
 // Importar SQL files como texto
 import MIGRATION_001 from './migrations/001_vendas_schema.sql?raw';

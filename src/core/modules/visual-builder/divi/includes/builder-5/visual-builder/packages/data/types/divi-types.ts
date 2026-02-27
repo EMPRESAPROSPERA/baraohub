@@ -1,7 +1,7 @@
 export type ElementType = 'section' | 'row' | 'row-inner' | 'column' | 'column-inner' | 'module' | 'text' | 'image' | 'button' | 'blurb' | 'divider' | 'code';
 
 export interface DiviElementAttrs {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface DiviElementBase {

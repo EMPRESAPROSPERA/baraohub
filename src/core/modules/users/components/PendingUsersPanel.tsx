@@ -6,19 +6,19 @@ import { Badge } from "@/core/ui/library/badge";
 import { usePendingUsers } from '../hooks/useUserPermissions';
 import { UserApprovalModal } from './UserApprovalModal';
 import { Skeleton } from "@/core/ui/library/skeleton";
-import { Users, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, Clock, Users, XCircle } from 'lucide-react';
 
 export const PendingUsersPanel = () => {
   const { data: pendingUsers, isLoading } = usePendingUsers();
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<unknown>(null);
   const [modalAction, setModalAction] = useState<'approve' | 'reject' | null>(null);
 
-  const handleApprove = (user: any) => {
+  const handleApprove = (user: unknown) => {
     setSelectedUser(user);
     setModalAction('approve');
   };
 
-  const handleReject = (user: any) => {
+  const handleReject = (user: unknown) => {
     setSelectedUser(user);
     setModalAction('reject');
   };
@@ -64,9 +64,9 @@ export const PendingUsersPanel = () => {
               <Clock className="h-5 w-5 text-yellow-600" />
             </div>
             <div>
-              <CardTitle className="text-xl">Usuários Pendentes de Aprovação</CardTitle>
+              <CardTitle className="text-xl">Usuï¿½rios Pendentes de Aprovaï¿½ï¿½o</CardTitle>
               <CardDescription>
-                {pendingUsers?.length || 0} usuários aguardando aprovação para acessar o sistema
+                {pendingUsers?.length || 0} usuï¿½rios aguardando aprovaï¿½ï¿½o para acessar o sistema
               </CardDescription>
             </div>
           </div>
@@ -76,8 +76,8 @@ export const PendingUsersPanel = () => {
           {!pendingUsers?.length ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-muted-foreground dark:text-muted-foreground/70 text-lg">Nenhum usuário pendente de aprovação</p>
-              <p className="text-gray-400 text-sm">Novos cadastros aparecerão aqui para aprovação</p>
+              <p className="text-muted-foreground dark:text-muted-foreground/70 text-lg">Nenhum usuï¿½rio pendente de aprovaï¿½ï¿½o</p>
+              <p className="text-gray-400 text-sm">Novos cadastros aparecerï¿½o aqui para aprovaï¿½ï¿½o</p>
             </div>
           ) : (
             <div className="space-y-4">

@@ -8,9 +8,9 @@ import React from 'react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";

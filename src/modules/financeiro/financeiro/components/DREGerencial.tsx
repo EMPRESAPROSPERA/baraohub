@@ -6,8 +6,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { TrendingUp, TrendingDown, DollarSign, Percent, FileText, Download } from "lucide-react";
-import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
+import { DollarSign, Download, FileText, Percent, TrendingDown, TrendingUp } from "lucide-react";
+import { endOfMonth, format, startOfMonth, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 interface DREGerencialProps {
@@ -48,7 +48,7 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
 
       // Initialize DRE buckets
       let receitaBruta = 0;
-      let deducoesReceita = 0;
+      const deducoesReceita = 0;
       let custosMercadoria = 0; // CMV
       let custosMOD = 0;
       let despesasAdministrativas = 0;
@@ -57,10 +57,10 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
       let receitasFinanceiras = 0;
       let despesasFinanceiras = 0;
       let impostos = 0;
-      let outrasDespesas = 0;
+      const outrasDespesas = 0;
       const porCentroCusto: Record<string, number> = {};
 
-      transactions?.forEach((t: any) => {
+      transactions?.forEach((t: unknown) => {
         const amount = parseFloat(t.amount || 0);
         // Access nested JSON relation. Note: PostgREST View embedding might return array or object depending on relation type.
         // In our view, we used lateral join returning a single JSON object per relation column.
@@ -308,8 +308,8 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {dreData?.porCentroCusto && Object.entries(dreData.porCentroCusto).map(([centro, valor]: [string, any]) => {
-              const total = Object.values(dreData.porCentroCusto).reduce((sum: number, v: any) => sum + v, 0) as number;
+            {dreData?.porCentroCusto && Object.entries(dreData.porCentroCusto).map(([centro, valor]: [string, unknown]) => {
+              const total = Object.values(dreData.porCentroCusto).reduce((sum: number, v: unknown) => sum + v, 0) as number;
               const percentual = total > 0 ? (valor / total) * 100 : 0;
               
               return (

@@ -1,12 +1,12 @@
 import {
-  Injectable,
-  Logger,
   BadRequestException,
+  Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { SupabaseClient, createClient } from '@supabase/supabase-js';
 
 @Injectable()
 export class ProductImageService {
@@ -34,7 +34,7 @@ export class ProductImageService {
    */
   async uploadProductImage(
     productId: string,
-    file: any, // Multer.File
+    file: unknown, // Multer.File
     companyId: string,
     userId?: string,
   ) {

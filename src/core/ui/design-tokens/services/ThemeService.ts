@@ -7,14 +7,14 @@
 
 import { supabase } from '@/core/lib/supabase';
 import type {
+  ComputedTheme,
+  DesignComponent,
+  DesignPreset,
   DesignTheme,
   DesignToken,
-  DesignPreset,
-  DesignComponent,
-  UserThemePreferences,
-  ComputedTheme,
   ThemeQueryFilters,
   TokenQueryFilters,
+  UserThemePreferences,
 } from '../types';
 
 export class ThemeService {

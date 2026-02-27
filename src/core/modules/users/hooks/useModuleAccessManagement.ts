@@ -3,13 +3,13 @@
  * CRUD de module_access_rules e preview de acesso
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 import {
-  getModuleTenantConfig,
   type ModuleTenantDomain,
   type ModuleTenantScope,
+  getModuleTenantConfig,
 } from '@/modules/_meta/module-tenancy';
 import { UserPermissions } from '../types';
 

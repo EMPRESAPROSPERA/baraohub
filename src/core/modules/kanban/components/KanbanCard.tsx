@@ -4,7 +4,7 @@ import { Draggable } from '@hello-pangea/dnd';
 import { Card } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { DollarSign, User, Check, Phone, Calendar, Tag } from 'lucide-react';
+import { Calendar, Check, DollarSign, Phone, Tag, User } from 'lucide-react';
 import { KanbanItem } from '../types';
 
 export interface KanbanCardProps {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDiviStore } from '../../../data-store/src/document-store';
 import { DiviElementBase as DiviElement } from '../../../data-store/types/divi-types';
 import { generateModuleStyles, getDefaultStyles } from '../../../support/src/style-generator';

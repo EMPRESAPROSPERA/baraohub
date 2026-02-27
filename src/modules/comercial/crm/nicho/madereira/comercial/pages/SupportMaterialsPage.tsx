@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -11,19 +11,19 @@ import { Badge } from "@/core/ui/library/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { 
-  Plus, 
-  Upload, 
-  FileText, 
-  Image, 
-  Video, 
-  Music, 
   Archive, 
   Download, 
   Edit, 
-  Trash2,
+  FileText, 
+  Filter, 
+  FolderOpen, 
+  Image, 
+  Music, 
+  Plus, 
   Search,
-  Filter,
-  FolderOpen
+  Trash2,
+  Upload,
+  Video
 } from 'lucide-react';
 
 interface SupportMaterial {
@@ -82,7 +82,7 @@ const SupportMaterialsPage: React.FC = () => {
         description: "O material foi removido com sucesso.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: error.msg_content || "Erro ao remover material",
@@ -371,7 +371,7 @@ const MaterialUploadForm: React.FC<{
       });
 
       onSuccess();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro",
         description: error.msg_content || "Erro ao adicionar material",

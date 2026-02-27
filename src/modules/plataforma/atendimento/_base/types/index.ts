@@ -31,7 +31,7 @@ export interface ChatConversation {
   wa_remote_jid: string | null;
   wa_remote_lid?: string | null;
   wa_push_name?: string | null;
-  metadata?: any;
+  metadata?: unknown;
   moved_to_crm: boolean;
   moved_to_crm_at: string | null;
   conversation_type: 'individual' | 'group';
@@ -63,7 +63,7 @@ export interface ConversationMessage {
   read_at: string | null;
   sent_via: string;
   message_type: string;
-  attachments: any;
+  attachments: unknown;
   wa_timestamp: number | null;
   msg_content?: string;
 }

@@ -1,7 +1,7 @@
 import type { 
   EvolutionAPIConfig, 
-  WhatsAppMessage, 
-  EvolutionAPIResponse 
+  EvolutionAPIResponse, 
+  WhatsAppMessage 
 } from '../types';
 import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';
 

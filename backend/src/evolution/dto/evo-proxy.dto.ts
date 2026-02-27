@@ -1,10 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsString,
   IsEnum,
-  IsOptional,
-  IsObject,
   IsIn,
+  IsObject,
+  IsOptional,
+  IsString,
 } from 'class-validator';
 
 /**
@@ -74,7 +74,7 @@ export class EvolutionProxyDto {
   })
   @IsObject()
   @IsOptional()
-  payload?: any;
+  payload?: unknown;
 }
 
 /**
@@ -85,7 +85,7 @@ export class EvolutionProxyResponseDto {
     description: 'Response data from Evolution API',
     example: { success: true, data: {} },
   })
-  data: any;
+  data: unknown;
 
   @ApiProperty({
     description: 'HTTP status code',

@@ -8,7 +8,7 @@ export const OnScreenLogger: React.FC = () => {
         const originalError = console.error;
         const originalWarn = console.warn;
 
-        const addLog = (type: string, args: any[]) => {
+        const addLog = (type: string, args: unknown[]) => {
             const message = args.map(arg => 
                 typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
             ).join(' ');

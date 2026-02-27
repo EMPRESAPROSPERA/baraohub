@@ -9,7 +9,7 @@ describe('AttendanceInfo', () => {
     channel: 'whatsapp',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-  } as any;
+  } as unknown;
 
   const mockProps = {
     conversation: mockConversation,

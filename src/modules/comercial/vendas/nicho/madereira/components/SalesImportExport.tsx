@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 
 interface SalesImportExportProps {
-  quotes: any[];
+  quotes: unknown[];
   onConfigureColumns?: () => void;
 }
 

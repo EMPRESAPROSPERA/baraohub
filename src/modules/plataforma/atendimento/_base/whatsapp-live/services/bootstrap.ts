@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 
 // Função auxiliar para mapear mensagens do banco para o formato LiveMsg
-function mapDbMessageToLiveMsg(msg: any): LiveMsg {
+function mapDbMessageToLiveMsg(msg: unknown): LiveMsg {
   return {
     instance: msg.instance_id, // Ajuste conforme necessário
     msgId: msg.whatsapp_message_id || msg.id,
@@ -646,17 +646,17 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: unk
     instance,
     requestedJid,
     sampleItem: items[0] ? {
-      hasKey: !!(items[0] as any).key,
-      hasMessage: !!(items[0] as any).message,
-      keyStructure: (items[0] as any).key ? Object.keys((items[0] as any).key) : null,
-      messageStructure: (items[0] as any).message ? Object.keys((items[0] as any).message) : null,
-      messageContent: (items[0] as any).message?.conversation?.substring(0, 50) || (items[0] as any).message?.extendedTextMessage?.text?.substring(0, 50) || 'sem conteúdo',
-      hasConversation: !!(items[0] as any).message?.conversation,
-      hasExtendedText: !!(items[0] as any).message?.extendedTextMessage
+      hasKey: !!(items[0] as unknown).key,
+      hasMessage: !!(items[0] as unknown).message,
+      keyStructure: (items[0] as unknown).key ? Object.keys((items[0] as unknown).key) : null,
+      messageStructure: (items[0] as unknown).message ? Object.keys((items[0] as unknown).message) : null,
+      messageContent: (items[0] as unknown).message?.conversation?.substring(0, 50) || (items[0] as unknown).message?.extendedTextMessage?.text?.substring(0, 50) || 'sem conteúdo',
+      hasConversation: !!(items[0] as unknown).message?.conversation,
+      hasExtendedText: !!(items[0] as unknown).message?.extendedTextMessage
     } : null
   });
   
-  return items.map((m: any, index: number) => {
+  return items.map((m: unknown, index: number) => {
     const tsSec = m?.messageTimestamp ?? m?.timestamp ?? m?.ts ?? Date.now()/1000;
     const msgId = m?.key?.id ?? m?.id ?? crypto.randomUUID();
     const fromMe = m?.key?.fromMe ?? false;
@@ -701,7 +701,7 @@ export function mapToLiveMsgs(instance: string, requestedJid: string, items: unk
   });
 }
 
-function detectType(m: any): LiveMsg["messageType"] {
+function detectType(m: unknown): LiveMsg["messageType"] {
   const msg = m?.message ?? {};
   
   if (msg.imageMessage) return "image";
@@ -710,14 +710,14 @@ function detectType(m: any): LiveMsg["messageType"] {
   if (msg.documentMessage) return "document";
   if (msg.conversation || msg.extendedTextMessage?.text) return "text";
   
-  if (msg.stickerMessage) return "sticker" as any;
-  if (msg.locationMessage) return "location" as any;
-  if (msg.contactMessage) return "contact" as any;
+  if (msg.stickerMessage) return "sticker" as unknown;
+  if (msg.locationMessage) return "location" as unknown;
+  if (msg.contactMessage) return "contact" as unknown;
   
   return "unknown";
 }
 
-function extractText(m: any) {
+function extractText(m: unknown) {
   const msg = m?.message ?? {};
   
   const text = msg.extendedTextMessage?.text ?? 
@@ -742,7 +742,7 @@ function extractText(m: any) {
   return text;
 }
 
-function extractMediaUrl(m: any) {
+function extractMediaUrl(m: unknown) {
   const msg = m?.message ?? {};
   
   if (msg.imageMessage) return msg.imageMessage.url;

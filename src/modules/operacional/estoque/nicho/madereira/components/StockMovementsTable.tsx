@@ -6,10 +6,10 @@ import { Badge } from "@/core/ui/library/badge";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ArrowUp, ArrowDown, RotateCw, MoreVertical, Eye, ShieldAlert, Pencil, Trash2, Shield, FileText } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, FileText, MoreVertical, Pencil, RotateCw, Shield, ShieldAlert, Trash2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
 import { Button } from "@/core/ui/library/button";
-import { ModuleDataTable, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
+import { type ModuleAction, ModuleDataTable, ModuleRowActions } from "@/core/ui/Layout/module-ui";
 import { STOCK_MOVEMENTS_COLUMNS } from "./StockMovementsColumns";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useStock } from "../hooks/useStock";
@@ -83,7 +83,7 @@ export const StockMovementsTable = ({
     sortDirection
   });
 
-  const movements = (movementsResult.items || []).map((m: any) => ({
+  const movements = (movementsResult.items || []).map((m: unknown) => ({
     ...m,
     product: m.catalog_items || (m.product_name ? {
       id: m.product_id,
@@ -93,11 +93,11 @@ export const StockMovementsTable = ({
     } : null)
   }));
 
-  const getMovementType = (movement: any): string => {
+  const getMovementType = (movement: unknown): string => {
     return movement.movement_type || movement.type || 'unknown';
   };
 
-  const getMovementTypeLabel = (movement: any): string => {
+  const getMovementTypeLabel = (movement: unknown): string => {
     const type = getMovementType(movement);
     const labels: Record<string, string> = {
       'entrada': 'Entrada',
@@ -111,7 +111,7 @@ export const StockMovementsTable = ({
     return labels[type] || type;
   };
 
-  const getMovementTypeBadge = (movement: any) => {
+  const getMovementTypeBadge = (movement: unknown) => {
     const type = getMovementType(movement);
     const isEntry = type === 'entrada' || type === 'in';
     const isExit = type === 'saida' || type === 'out' || type === 'qr_code_deduction';
@@ -127,7 +127,7 @@ export const StockMovementsTable = ({
     return <Badge variant="outline">{getMovementTypeLabel(movement)}</Badge>;
   };
 
-  const renderCell = (colId: string, item: any) => {
+  const renderCell = (colId: string, item: unknown) => {
     switch (colId) {
       case "created_at":
         return <span className="text-xs">{format(new Date(item.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</span>;

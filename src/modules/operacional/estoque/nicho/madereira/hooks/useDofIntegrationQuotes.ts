@@ -94,7 +94,7 @@ export function useProcessQuoteConversionWithDof() {
       for (const item of quoteItems || []) {
         if (!item.dof_lote_id) continue;
 
-        const product = (item as any).product_data;
+        const product = (item as unknown).product_data;
         if (!product) continue;
 
         // Verificar saldo do lote
@@ -152,7 +152,7 @@ export function useProcessQuoteConversionWithDof() {
         );
       }
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao processar baixa DOF:', error);
       toast.error(error.message || 'Erro ao processar baixa de estoque DOF');
     },
@@ -196,7 +196,7 @@ export async function checkProductRequiresDof(productId: string): Promise<boolea
   }
 
   // Se é madeira nativa, requer DOF
-  const madeira = (data as any).madeira;
+  const madeira = (data as unknown).madeira;
   if (madeira && madeira.tipo_origem === 'nativa') {
     return true;
   }

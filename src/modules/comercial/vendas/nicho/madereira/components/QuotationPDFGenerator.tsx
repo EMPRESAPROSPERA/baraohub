@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
+import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
 import movesRusticosLogo from '@/assets/barao-moveis-rusticos-logo.jpg';
 
 interface QuoteItem {
@@ -205,7 +205,7 @@ export const generateQuotationPDF = async (
       const cols = [
           (item.product_name || '-').substring(0, 30),
           (item.description || '-').substring(0, 35),
-          `${item.quantity} ${(item as any).unit || 'un'}`,
+          `${item.quantity} ${(item as unknown).unit || 'un'}`,
           `R$ ${item.unit_price.toFixed(2)}`,
           `R$ ${item.total_price.toFixed(2)}`
       ];
@@ -244,7 +244,7 @@ export const generateQuotationPDF = async (
   page.drawRectangle({ x: marginPt, y: topY(currentY + 8), width: pageWidth - marginPt*2, height: 8, color: lightBlue });
   page.drawText('CONDIÇÕES DE PAGAMENTO', { x: marginPt + 5, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryBlue });
   currentY += 15;
-  const paymentText = (quotation as any).payment_terms_description || quotation.payment_terms || 'A combinar';
+  const paymentText = (quotation as unknown).payment_terms_description || quotation.payment_terms || 'A combinar';
   page.drawText(paymentText.substring(0, 100), { x: marginPt, y: topY(currentY), size: 10, font: paymentText === 'A combinar' ? fontItalic : font, color: paymentText === 'A combinar' ? rgb(0.6,0.6,0.6) : darkGray });
   currentY += 14;
 

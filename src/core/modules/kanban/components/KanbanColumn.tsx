@@ -1,12 +1,12 @@
 // Componente de coluna do Kanban
-import React, { useState, useEffect, useRef } from 'react';
-import { Droppable, Draggable } from '@hello-pangea/dnd';
+import React, { useEffect, useRef, useState } from 'react';
+import { Draggable, Droppable } from '@hello-pangea/dnd';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Plus, CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Plus, Square } from 'lucide-react';
 import { KanbanCard } from './KanbanCard';
-import { KanbanItem, KanbanColumn as KanbanColumnType, KanbanConfig } from '../types';
+import { KanbanColumn as KanbanColumnType, KanbanConfig, KanbanItem } from '../types';
 
 export interface KanbanColumnProps {
   column: KanbanColumnType;

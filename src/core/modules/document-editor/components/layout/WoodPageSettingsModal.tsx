@@ -1,15 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Editor } from '@tiptap/react';
-import { X, Check, HelpCircle, Undo, Redo, Image as ImageIcon, Layout, FileText, Code } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
+import { Check, Code, FileText, HelpCircle, Image as ImageIcon, Layout, Redo, Undo, X } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { RangeControl, ColorControl } from '../properties/StyleControls';
+import { ColorControl, RangeControl } from '../properties/StyleControls';
 
 // Reuse styling components
-import { BackgroundStyling, SpacingStyling, CustomCssStyling } from '../properties/StylingSections';
+import { BackgroundStyling, CustomCssStyling, SpacingStyling } from '../properties/StylingSections';
 
 interface WoodPageSettingsModalProps {
     editor: Editor;
@@ -50,7 +50,7 @@ export const WoodPageSettingsModal = ({ editor, onClose }: WoodPageSettingsModal
     // Let's use `doc.attrs.layout` as the primary store for page-level CSS
     const attrs = editor.state.doc.attrs.layout || {};
 
-    const updateDoc = (key: string, val: any) => {
+    const updateDoc = (key: string, val: unknown) => {
         const newLayout = { ...(attrs || {}), [key]: val };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);
@@ -58,7 +58,7 @@ export const WoodPageSettingsModal = ({ editor, onClose }: WoodPageSettingsModal
         }).run();
     };
 
-    const updateAttributes = (newAttrs: any) => {
+    const updateAttributes = (newAttrs: unknown) => {
          // Merge into layout
          const merged = { ...attrs, ...newAttrs };
          editor.chain().command(({ tr }) => {

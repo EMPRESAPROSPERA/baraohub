@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
-  INestApplication,
-  Injectable,
   CanActivate,
   ExecutionContext,
+  INestApplication,
+  Injectable,
   ValidationPipe,
 } from '@nestjs/common';
 import { AppModule } from '../src/app.module';
@@ -151,7 +151,7 @@ describe('RH Controller - Employees and Candidates E2E (Stories 8.17, 8.20)', ()
           .set('Authorization', userA.token)
           .send(employeeData)
           .expect(201)
-          .expect((res: any) => {
+          .expect((res: unknown) => {
             expect(res.body.user_id).toBeDefined();
             expect(res.body.email).toBe(employeeData.email);
             expect(res.body.first_name).toBe(employeeData.first_name);
@@ -165,7 +165,7 @@ describe('RH Controller - Employees and Candidates E2E (Stories 8.17, 8.20)', ()
         return request(app.getHttpServer())
           .post('/api/rh/employees')
           .send(employeeData)
-          .expect((res: any) => {
+          .expect((res: unknown) => {
             expect([401, 403]).toContain(res.status);
           });
       });
@@ -213,7 +213,7 @@ describe('RH Controller - Employees and Candidates E2E (Stories 8.17, 8.20)', ()
             email: `test.candidate.b.${Date.now()}@barao.com`,
           })
           .expect(201)
-          .expect((res: any) => {
+          .expect((res: unknown) => {
             expect(res.body.user_id).toBeDefined();
             expect(res.body.email).toBeDefined();
             expect(res.body.first_name).toBe(candidateData.first_name);

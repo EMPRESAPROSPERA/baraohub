@@ -118,7 +118,7 @@ export const useImportLeads = () => {
         description: `${data.length} leads foram importados.`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('useImportLeads: Erro na mutação de importação:', error);
       toast({
         title: "Erro ao importar leads",

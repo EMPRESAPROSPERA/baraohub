@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Label } from "@/core/ui/library/label";
 import { Input } from "@/core/ui/library/input";
 import { cn } from "@/core/ui/utils";
-import { Box as BoxIcon, DollarSign, Calculator } from "lucide-react";
+import { Box as BoxIcon, Calculator, DollarSign } from "lucide-react";
 
 interface ProductPricingSectionProps {
   // Dimensions

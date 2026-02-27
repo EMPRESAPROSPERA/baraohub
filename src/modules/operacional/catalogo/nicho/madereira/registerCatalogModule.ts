@@ -1,6 +1,6 @@
-import { ModuleRegistry, FeatureDefinition } from "@/core/registry/ModuleRegistry";
+import { FeatureDefinition, ModuleRegistry } from "@/core/registry/ModuleRegistry";
 import { StandardProfile } from '@/core/registry/DesignProfiles';
-import { Package, Ruler, DollarSign, Layers, FileText } from "lucide-react";
+import { DollarSign, FileText, Layers, Package, Ruler } from "lucide-react";
 import { IdentificationStep } from "./components/steps/IdentificationStep";
 import { AttributesStep } from "./components/steps/AttributesStep";
 import { PricingStep } from "./components/steps/PricingStep";

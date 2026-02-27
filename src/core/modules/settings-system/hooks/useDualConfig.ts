@@ -4,7 +4,7 @@
  * Gerencia switch entre configurações Lovable e customizadas
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 
@@ -16,13 +16,13 @@ export interface UseDualConfigResult {
   setActiveMode: (mode: 'lovable' | 'custom') => Promise<void>;
   
   /** Valores do Lovable */
-  lovableValues: Record<string, any>;
+  lovableValues: Record<string, unknown>;
   
   /** Valores customizados */
-  customValues: Record<string, any>;
+  customValues: Record<string, unknown>;
   
   /** Atualizar valor customizado */
-  setCustomValue: (name: string, value: any) => void;
+  setCustomValue: (name: string, value: unknown) => void;
   
   /** Salvar valores customizados */
   saveCustomValues: () => Promise<void>;
@@ -57,12 +57,12 @@ export interface UseDualConfigResult {
  */
 export function useDualConfig(
   configId: string,
-  lovableValues: Record<string, any> = {},
-  defaultCustomValues: Record<string, any> = {}
+  lovableValues: Record<string, unknown> = {},
+  defaultCustomValues: Record<string, unknown> = {}
 ): UseDualConfigResult {
   const [activeMode, setActiveModeState] = useState<'lovable' | 'custom'>('lovable');
-  const [customValues, setCustomValues] = useState<Record<string, any>>(defaultCustomValues);
-  const [savedCustomValues, setSavedCustomValues] = useState<Record<string, any>>(defaultCustomValues);
+  const [customValues, setCustomValues] = useState<Record<string, unknown>>(defaultCustomValues);
+  const [savedCustomValues, setSavedCustomValues] = useState<Record<string, unknown>>(defaultCustomValues);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
@@ -153,7 +153,7 @@ export function useDualConfig(
   /**
    * Atualizar um valor customizado (local)
    */
-  const setCustomValue = useCallback((name: string, value: any) => {
+  const setCustomValue = useCallback((name: string, value: unknown) => {
     setCustomValues(prev => ({
       ...prev,
       [name]: value

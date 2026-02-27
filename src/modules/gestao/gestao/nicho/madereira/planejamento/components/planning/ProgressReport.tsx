@@ -1,7 +1,7 @@
 ﻿import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Progress } from "@/core/ui/library/progress";
-import { TrendingUp, Target, CheckCircle, AlertTriangle, Calendar } from 'lucide-react';
+import { AlertTriangle, Calendar, CheckCircle, Target, TrendingUp } from 'lucide-react';
 import { useStrategicGoals } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 
 export const ProgressReport = () => {
@@ -34,7 +34,7 @@ export const ProgressReport = () => {
   const metrics = calculateMetrics();
   const activeGoals = goals?.filter(g => g.status === 'active') || [];
 
-  const getGoalProgress = (goal: any) => {
+  const getGoalProgress = (goal: unknown) => {
     if (!goal.target_value || goal.target_value === 0) return 0;
     return Math.min((goal.current_value / goal.target_value) * 100, 100);
   };

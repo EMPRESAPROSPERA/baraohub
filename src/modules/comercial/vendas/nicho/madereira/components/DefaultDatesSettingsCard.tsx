@@ -1,6 +1,6 @@
 
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { SettingsCard } from "@/core/ui/library/settings-card";
 import { Separator } from "@/core/ui/library/separator";
 import { Input } from "@/core/ui/library/input";
@@ -9,7 +9,7 @@ import { Button } from "@/core/ui/library/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Loader2, Save, Calendar } from "lucide-react";
+import { Calendar, Loader2, Save } from "lucide-react";
 import { addDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 

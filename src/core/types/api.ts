@@ -2,7 +2,7 @@ export interface PaginationParams {
   page: number;
   pageSize: number;
   search?: string;
-  filters?: Record<string, any>;
+  filters?: Record<string, unknown>;
 }
 
 export interface PaginatedResponse<T> {

@@ -2,8 +2,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
-import { Map, Calendar, Target, Flag } from 'lucide-react';
-import { useStrategicGoals, useMilestones } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
+import { Calendar, Flag, Map, Target } from 'lucide-react';
+import { useMilestones, useStrategicGoals } from '@/modules/gestao/gestao/nicho/madereira/planejamento/hooks/usePlanning';
 
 const categoryColors = {
   financial: 'bg-green-500',
@@ -35,7 +35,7 @@ export const StrategicRoadmap = () => {
     return dateA.getTime() - dateB.getTime();
   });
 
-  const getGoalProgress = (goal: any) => {
+  const getGoalProgress = (goal: unknown) => {
     if (!goal.target_value || goal.target_value === 0) return 0;
     return Math.min((goal.current_value / goal.target_value) * 100, 100);
   };

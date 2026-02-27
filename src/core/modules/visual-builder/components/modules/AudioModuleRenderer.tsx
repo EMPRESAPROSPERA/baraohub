@@ -1,6 +1,6 @@
 import React from 'react';
 import { ModuleProps } from '../../types';
-import { Music, Play, Pause } from 'lucide-react';
+import { Music, Pause, Play } from 'lucide-react';
 
 export const AudioModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
   const {

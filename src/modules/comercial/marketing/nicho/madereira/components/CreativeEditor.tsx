@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Canvas as FabricCanvas, FabricText, FabricImage, Rect } from "fabric";
+import { Canvas as FabricCanvas, FabricImage, FabricText, Rect } from "fabric";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
-import { Type, Link, Image, Square, Download, Save } from "lucide-react";
+import { Download, Image, Link, Save, Square, Type } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
@@ -24,7 +24,7 @@ interface CreativeEditorProps {
 export const CreativeEditor = ({ isOpen, onClose, creative, onSave }: CreativeEditorProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fabricCanvas, setFabricCanvas] = useState<FabricCanvas | null>(null);
-  const [selectedObject, setSelectedObject] = useState<any>(null);
+  const [selectedObject, setSelectedObject] = useState<unknown>(null);
   const [linkUrl, setLinkUrl] = useState("");
   const { toast } = useToast();
 
@@ -191,7 +191,7 @@ export const CreativeEditor = ({ isOpen, onClose, creative, onSave }: CreativeEd
 
       onSave(publicUrl);
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao salvar criativo:', error);
       toast({
         title: "Erro ao salvar",

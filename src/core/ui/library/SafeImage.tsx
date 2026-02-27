@@ -3,7 +3,7 @@
  * Bloqueia automaticamente URLs do WhatsApp CDN que causam erro 403
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { cn } from "@/core/ui/utils";
 import { debug } from '@/core/modules/debug-control';
 
@@ -13,7 +13,7 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   whatsappFallback?: React.ReactNode;
 }
 
-// Verificar se é URL do WhatsApp
+// Verificar se ï¿½ URL do WhatsApp
 const isWhatsAppMediaUrl = (url: string): boolean => {
   try {
     const hostname = new URL(url).hostname.toLowerCase();
@@ -36,13 +36,13 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    // Verificar se é URL do WhatsApp
+    // Verificar se ï¿½ URL do WhatsApp
     if (isWhatsAppMediaUrl(src)) {
       debug.api('?? Bloqueando imagem WhatsApp CDN', { 
         url: src.slice(0, 80) + '...',
         reason: 'Evitando erro 403'
       });
-      setCurrentSrc(null); // Não definir src
+      setCurrentSrc(null); // Nï¿½o definir src
       setHasError(false);
       return;
     }
@@ -60,7 +60,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     onError?.(e);
   };
 
-  // Se é URL do WhatsApp, mostrar fallback customizado
+  // Se ï¿½ URL do WhatsApp, mostrar fallback customizado
   if (isWhatsAppMediaUrl(src)) {
     if (whatsappFallback) {
       return <>{whatsappFallback}</>;
@@ -73,14 +73,14 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       )}>
         <div className="text-muted-foreground dark:text-muted-foreground/70">
           <div className="text-sm font-medium mb-1">?? Imagem</div>
-          <div className="text-xs">Prévia não disponível</div>
+          <div className="text-xs">Prï¿½via nï¿½o disponï¿½vel</div>
           <div className="text-xs text-gray-400 mt-1">Use "Visualizar" para ver</div>
         </div>
       </div>
     );
   }
 
-  // Mostrar imagem normal se tem src válido
+  // Mostrar imagem normal se tem src vï¿½lido
   if (currentSrc) {
     return (
       <img
@@ -94,13 +94,13 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     );
   }
 
-  // Fallback se não tem src
+  // Fallback se nï¿½o tem src
   return (
     <div className={cn(
       "flex items-center justify-center bg-muted/50 dark:bg-muted/30 border border-border/60 dark:border-border/40 rounded-lg p-4",
       className
     )}>
-      <span className="text-muted-foreground dark:text-muted-foreground/70 text-sm">Imagem não disponível</span>
+      <span className="text-muted-foreground dark:text-muted-foreground/70 text-sm">Imagem nï¿½o disponï¿½vel</span>
     </div>
   );
 };

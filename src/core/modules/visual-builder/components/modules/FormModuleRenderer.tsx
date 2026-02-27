@@ -1,7 +1,7 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 
 interface FormModuleRendererProps {
   node: BuilderNode;
@@ -11,7 +11,7 @@ interface FormModuleRendererProps {
 export const FormModuleRenderer: React.FC<FormModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const title = settings.title || 'Get In Touch';
   const buttonText = settings.buttonText || 'Submit';
@@ -43,7 +43,7 @@ export const FormModuleRenderer: React.FC<FormModuleRendererProps> = ({ node, is
       )}
       
       <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-          {fields.map((field: any) => (
+          {fields.map((field: unknown) => (
               <div key={field.id} className="space-y-1">
                   {field.type === 'textarea' ? (
                       <textarea 

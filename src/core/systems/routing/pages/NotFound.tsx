@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { AlertCircle, Home, ArrowLeft, Settings } from "lucide-react";
+import { AlertCircle, ArrowLeft, Home, Settings } from "lucide-react";
 
 const NotFound = () => {
   const location = useLocation();

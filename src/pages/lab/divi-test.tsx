@@ -47,14 +47,14 @@ const DiviTest = () => {
 };
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode, fallback: React.ReactNode }, { hasError: boolean }> {
-    constructor(props: any) {
+    constructor(props: unknown) {
         super(props);
         this.state = { hasError: false };
     }
     static getDerivedStateFromError() {
         return { hasError: true };
     }
-    componentDidCatch(error: any, errorInfo: any) {
+    componentDidCatch(error: unknown, errorInfo: unknown) {
         console.error('[ErrorBoundary] Caught error:', error, errorInfo);
     }
     render() {

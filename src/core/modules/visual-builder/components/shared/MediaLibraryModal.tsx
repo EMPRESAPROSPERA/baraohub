@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -86,7 +86,7 @@ export const MediaLibraryModal: React.FC<MediaLibraryModalProps> = ({ isOpen, on
         
         setImages(prev => [{ name: fileName, url: publicUrlData.publicUrl }, ...prev]);
         toast.success('Image uploaded!');
-    } catch (error: any) {
+    } catch (error: unknown) {
         toast.error('Error uploading image: ' + error.message);
     } finally {
         setUploading(false);

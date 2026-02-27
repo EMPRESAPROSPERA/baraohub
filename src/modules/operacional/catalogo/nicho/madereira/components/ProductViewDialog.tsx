@@ -2,25 +2,25 @@ import { useState } from "react";
 import { 
   Dialog, 
   DialogContent, 
-  DialogHeader, 
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
+  DialogDescription, 
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
 } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  Plus,
+  BookOpen,
   Download,
   Eye,
-  BookOpen,
   Info,
-  Pencil,
-  Trash2,
-  Tag,
+  Layers,
   Maximize2,
   Package,
-  Layers
+  Pencil,
+  Plus,
+  Tag,
+  Trash2
 } from "lucide-react";
 import { QRCodeSVG } from 'qrcode.react';
 import { cn } from "@/core/ui/utils";

@@ -9,7 +9,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
-import { MessageCircle, Plus, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, MessageCircle, Plus, RefreshCw, XCircle } from 'lucide-react';
 import { useSettings, useUpdateSetting } from '../../hooks/useSettings';
 
 export const WhatsAppIntegrationConfig = () => {

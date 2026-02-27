@@ -3,7 +3,7 @@ import { DimensionalProduct } from './dimensional-product.entity';
 import { UnitaryProduct } from './unitary-product.entity';
 
 export class ProductFactory {
-  static create(data: any): Product {
+  static create(data: unknown): Product {
     if (!data.type) {
       // Fallback or inference if type is missing?
       // For legacy data, we might infer based on fields.

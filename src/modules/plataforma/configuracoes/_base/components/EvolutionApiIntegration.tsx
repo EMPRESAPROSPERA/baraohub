@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { Save, TestTube, CheckCircle, AlertCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, Save, TestTube } from 'lucide-react';
 import { useIntegrationConfig } from "@/modules/plataforma/integracoes/nicho/madereira/hooks/useIntegrationConfig";
 import type { EvolutionApiConfig } from "@/modules/plataforma/integracoes/nicho/madereira/hooks/useIntegrationConfig";
 import { Badge } from "@/core/ui/library/badge";

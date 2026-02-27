@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
-import { Upload, FileText, X, Check } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Check, FileText, Upload, X } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Label } from '@/core/ui/library/label';
 import { supabase } from '@/integrations/supabase/client';
@@ -70,7 +70,7 @@ export function DofFileUploadInline({
       setUploaded(true);
       onFileUploaded(publicUrl);
       toast.success(`${label} enviado com sucesso!`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro upload:', error);
       toast.error(`Erro ao enviar ${label}: ${error.message || 'Falha no upload'}`);
       setUploaded(false);

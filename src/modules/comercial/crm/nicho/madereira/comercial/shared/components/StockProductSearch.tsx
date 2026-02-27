@@ -4,7 +4,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
-import { Search, Package, AlertCircle, Plus } from "lucide-react";
+import { AlertCircle, Package, Plus, Search } from "lucide-react";
 import { useCurrentCompany } from "@/core/hooks/useCurrentCompany";
 import { useCompanyProducts } from "@/modules/operacional/estoque/nicho/madereira/hooks/useCompanyProducts";
 import { formatCurrency } from "@/modules/plataforma/home/_base/utils/formatters";
@@ -13,12 +13,12 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 interface StockProductSearchProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelectProduct: (product: any, quantity: number) => void;
+  onSelectProduct: (product: unknown, quantity: number) => void;
 }
 
 export const StockProductSearch = ({ open, onOpenChange, onSelectProduct }: StockProductSearchProps) => {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [selectedProduct, setSelectedProduct] = useState<unknown>(null);
   const [quantity, setQuantity] = useState(1);
 
   const { data: companyData } = useCurrentCompany();

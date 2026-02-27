@@ -1,4 +1,4 @@
-import React, { useState, useRef, useLayoutEffect } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { NodeViewWrapper } from '@tiptap/react';
 // import { DiviToolbar, DiviAddButton } from '@/core/modules/visual-builder/divi';
 import { WoodModulePicker } from './WoodModulePicker';
@@ -12,7 +12,7 @@ interface WoodBlockWrapperProps {
     node: ProseMirrorNode;
     selected: boolean;
     getPos: () => number;
-    updateAttributes: (attrs: Record<string, any>) => void;
+    updateAttributes: (attrs: Record<string, unknown>) => void;
     deleteNode: () => void;
     children: React.ReactNode;
     className?: string; // Additional classes
@@ -23,7 +23,7 @@ interface WoodBlockWrapperProps {
 // In a real implementation this would read from a global ViewMode context
 const getViewMode = () => 'desktop'; 
 
-const resolve = (val: any) => {
+const resolve = (val: unknown) => {
     if (val === undefined || val === null) return undefined;
     if (typeof val !== 'object') return val;
     // It's a complex object
@@ -62,7 +62,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
     const activeColor = isSection ? SECTION_COLOR : (isRow ? ROW_COLOR : MODULE_COLOR);
 
     // Resolve all attributes to their current view values
-    const P = (key: string, fallback?: any) => resolve(attrs[key]) ?? fallback;
+    const P = (key: string, fallback?: unknown) => resolve(attrs[key]) ?? fallback;
     // Special handling for legacy layout fallback
     const S = (key: string, layoutKey: string, fallback: number) => resolve(attrs[key]) ?? resolve(attrs.layout?.[layoutKey]) ?? fallback;
 
@@ -125,7 +125,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         backgroundSize: P('backgroundSize'),
         backgroundPosition: P('backgroundPosition'),
         backgroundRepeat: P('backgroundRepeat'),
-        backgroundBlendMode: P('backgroundBlend') as any,
+        backgroundBlendMode: P('backgroundBlend') as unknown,
         borderRadius: `${P('radiusTopLeft') ?? 0}px ${P('radiusTopRight') ?? 0}px ${P('radiusBottomRight') ?? 0}px ${P('radiusBottomLeft') ?? 0}px`, // Radius applies to bg
     };
 
@@ -163,7 +163,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         ...contentStyles,
         // Filters
         filter: (P('filterOpacity') !== undefined || P('filterBlur') !== undefined) ? `hue-rotate(${P('filterHueRotate') ?? 0}deg) saturate(${P('filterSaturate') ?? 100}%) brightness(${P('filterBrightness') ?? 100}%) contrast(${P('filterContrast') ?? 100}%) invert(${P('filterInvert') ?? 0}%) sepia(${P('filterSepia') ?? 0}%) opacity(${P('filterOpacity') ?? 100}%) blur(${P('filterBlur') ?? 0}px)` : undefined,
-        mixBlendMode: (P('mixBlendMode') || P('filterBlendMode')) as any,
+        mixBlendMode: (P('mixBlendMode') || P('filterBlendMode')) as unknown,
 
         // Transform
         transform: hasTransform ? `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY}) rotate(${rotate}deg) skew(${skewX}deg, ${skewY}deg)` : undefined,
@@ -176,9 +176,9 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         lineHeight: P('bodyLineHeight'),
         letterSpacing: P('bodyLetterSpacing'),
         fontWeight: P('bodyFontWeight'),
-        textAlign: P('textOrientation') as any,
-        fontStyle: P('bodyFontStyle') as any,
-        textDecoration: P('bodyTextDecoration') as any,
+        textAlign: P('textOrientation') as unknown,
+        fontStyle: P('bodyFontStyle') as unknown,
+        textDecoration: P('bodyTextDecoration') as unknown,
     };
 
     // Apply Custom CSS

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 interface ActionButtonProps {
   label?: string;
   workflowId?: string;
-  settings?: any;
+  settings?: unknown;
 }
 
 export const ActionButton: React.FC<ActionButtonProps> = ({ 

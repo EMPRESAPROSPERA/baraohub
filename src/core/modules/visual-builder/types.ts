@@ -5,8 +5,8 @@ export interface BuilderNode {
   type: NodeType;
   moduleType?: string; // e.g., 'divi/text', 'divi/button' (only for modules)
   children: BuilderNode[];
-  settings: Record<string, any>;
-  metadata?: any; // Extra metadata if needed
+  settings: Record<string, unknown>;
+  metadata?: unknown; // Extra metadata if needed
   expanded?: boolean; // For layer view
   globalPresetId?: string; // ID of the global preset if this is a global module
 }
@@ -22,6 +22,6 @@ export interface ModuleProps {
     node: BuilderNode;
     isActive?: boolean;
     activeViewport?: 'desktop' | 'tablet' | 'mobile';
-    content?: any;
-    style?: any;
+    content?: unknown;
+    style?: unknown;
 }

@@ -1,10 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
-  INestApplication,
-  ValidationPipe,
-  Injectable,
   CanActivate,
   ExecutionContext,
+  INestApplication,
+  Injectable,
+  ValidationPipe,
 } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -56,7 +56,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
   const validProductIdMoveis = '8221f0d8-3a9e-4c67-8456-dd5222efb490';
 
   // ── In-memory proposal store (simulates database) ──
-  const proposalStore = new Map<string, any>();
+  const proposalStore = new Map<string, unknown>();
   let idCounter = 0;
 
   function generateId(): string {
@@ -70,7 +70,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
    * The function receives (TemplateStringsArray, ...interpolatedValues)
    */
   function createQueryRawHandler() {
-    return (templateOrStr: any, ...values: any[]) => {
+    return (templateOrStr: unknown, ...values: any[]) => {
       const queryStr = Array.isArray(templateOrStr)
         ? templateOrStr.join('?')
         : String(templateOrStr);
@@ -182,7 +182,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
   }
 
   function createExecuteRawHandler() {
-    return (templateOrStr: any, ...values: any[]) => {
+    return (templateOrStr: unknown, ...values: any[]) => {
       const queryStr = Array.isArray(templateOrStr)
         ? templateOrStr.join('?')
         : String(templateOrStr);
@@ -264,7 +264,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
         $executeRawUnsafe: executeRawUnsafeHandler,
 
         // Transaction support (used by create, update)
-        $transaction: (callback: any) => {
+        $transaction: (callback: unknown) => {
           const mockTx = {
             $queryRaw: queryRawHandler,
             $executeRaw: executeRawHandler,
@@ -335,7 +335,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
 
       expect(Array.isArray(response.body.items)).toBe(true);
       expect(
-        response.body.items.some((p: any) => p.id === createdProposalId),
+        response.body.items.some((p: unknown) => p.id === createdProposalId),
       ).toBe(true);
     });
 
@@ -346,7 +346,7 @@ describe('Sales/Proposals Integration (e2e)', () => {
         .expect(200);
 
       expect(
-        response.body.items.some((p: any) => p.id === createdProposalId),
+        response.body.items.some((p: unknown) => p.id === createdProposalId),
       ).toBe(false);
     });
 

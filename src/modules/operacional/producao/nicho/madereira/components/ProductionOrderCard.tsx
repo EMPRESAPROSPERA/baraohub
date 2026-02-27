@@ -16,17 +16,17 @@ import {
   AlertDialogTitle,
 } from "@/core/ui/library/alert-dialog";
 import { 
-  Eye, 
   AlertTriangle, 
   CheckCircle2, 
   Clock, 
-  Package, 
+  Eye, 
+  History, 
   Loader2, 
-  Trash2, 
-  Play, 
+  Package, 
   Pause, 
+  Play, 
   StopCircle,
-  History
+  Trash2
 } from "lucide-react";
 import { WorkOrderDialog } from "./WorkOrderDialog";
 import { ProductionPauseDialog } from "./ProductionPauseDialog";
@@ -38,7 +38,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/l
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 
 interface ProductionOrderCardProps {
-  order: any;
+  order: unknown;
   onStatusUpdate: (orderId: string, status: string, notes?: string) => void;
   onQualityAction: (orderId: string, action: 'approve' | 'reject', notes: string) => void;
   onDelete: (orderId: string) => void;
@@ -57,7 +57,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
   const { toast } = useToast();
 
   const getStatusConfig = (status: string) => {
-    const configs: Record<string, { label: string; variant: any; icon: any; color: string }> = {
+    const configs: Record<string, { label: string; variant: unknown; icon: unknown; color: string }> = {
       aguardando: { label: "Aguardando", variant: "secondary", icon: Clock, color: "text-muted-foreground" },
       pending: { label: "Aguardando", variant: "secondary", icon: Clock, color: "text-muted-foreground" },
       separacao: { label: "Separação", variant: "outline", icon: Package, color: "text-blue-600" },

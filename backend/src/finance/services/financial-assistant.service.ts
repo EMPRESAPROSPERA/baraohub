@@ -1,6 +1,6 @@
 import {
-  Injectable, Inject,
-  BadRequestException,
+  BadRequestException, Inject,
+  Injectable,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
@@ -9,9 +9,9 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
+  FinancialAssistantAction,
   SendMessageDto,
   SendMessageResponseDto,
-  FinancialAssistantAction,
 } from '../dto/financial-assistant.dto';
 
 /**
@@ -237,7 +237,7 @@ export class FinancialAssistantService {
       const currentMonth = new Date().getMonth() + 1;
       const currentYear = new Date().getFullYear();
 
-      const thisMonthEntries = cashEntries.filter((entry: any) => {
+      const thisMonthEntries = cashEntries.filter((entry: unknown) => {
         const entryDate = new Date(entry.date);
         return (
           entryDate.getMonth() + 1 === currentMonth &&
@@ -245,20 +245,20 @@ export class FinancialAssistantService {
         );
       });
 
-      const revenues = thisMonthEntries.filter((e: any) => e.type === 'in');
-      const expenses = thisMonthEntries.filter((e: any) => e.type === 'out');
+      const revenues = thisMonthEntries.filter((e: unknown) => e.type === 'in');
+      const expenses = thisMonthEntries.filter((e: unknown) => e.type === 'out');
 
       const totalRevenue = revenues.reduce(
-        (sum: number, e: any) => sum + parseFloat(String(e.amount || '0')),
+        (sum: number, e: unknown) => sum + parseFloat(String(e.amount || '0')),
         0,
       );
       const totalExpenses = expenses.reduce(
-        (sum: number, e: any) => sum + parseFloat(String(e.amount || '0')),
+        (sum: number, e: unknown) => sum + parseFloat(String(e.amount || '0')),
         0,
       );
       const balance = totalRevenue - totalExpenses;
       const totalBankBalance = bankAccounts.reduce(
-        (sum: number, acc: any) =>
+        (sum: number, acc: unknown) =>
           sum + parseFloat(String(acc.current_balance || '0')),
         0,
       );
@@ -335,7 +335,7 @@ Use esses dados reais para suas análises e recomendações.
    * @param threadId Thread ID
    * @returns Run status
    */
-  private async executeAssistantAndWait(threadId: string): Promise<any> {
+  private async executeAssistantAndWait(threadId: string): Promise<unknown> {
     try {
       // Start the assistant run
       const runResponse = await fetch(

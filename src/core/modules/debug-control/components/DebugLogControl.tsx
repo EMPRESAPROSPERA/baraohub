@@ -1,45 +1,45 @@
-import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { 
-  Settings, 
-  Eye, 
-  EyeOff, 
-  MessageSquare, 
-  Users, 
-  Wifi, 
-  Gauge,
-  ChevronDown,
+  Activity, 
+  AlertCircle, 
+  BarChart3, 
+  Briefcase, 
+  CheckCircle, 
+  ChevronDown, 
   ChevronRight,
-  Globe,
-  Database,
-  MousePointer,
-  RefreshCw,
-  Activity,
-  Zap,
-  BarChart3,
-  Image,
-  TrendingUp,
-  Briefcase,
-  UserCheck,
-  Shield,
-  AlertCircle,
-  CheckCircle,
-  Edit,
-  Trash2,
   Clock,
-  Filter,
-  Search,
+  Database,
   Download,
+  Edit,
+  Eye,
+  EyeOff,
+  Filter,
+  Gauge,
+  Globe,
+  Image,
+  Info,
   List,
-  Navigation,
+  MessageSquare,
+  MousePointer,
   Move,
+  Navigation,
   Plus,
+  RefreshCw,
+  Search,
+  Settings,
+  Shield,
+  Target,
+  Trash2,
+  TrendingUp,
+  UserCheck,
+  Users,
   Video,
   Volume2,
-  Target,
-  Info
+  Wifi,
+  Zap
 } from 'lucide-react';
 import { useLogControl } from '../hooks/useLogControl';
-import { SidebarContainer, InfoPopup } from '@/core/modules/page-system';
+import { InfoPopup, SidebarContainer } from '@/core/modules/page-system';
 import { SearchLogControls } from './SearchLogControls';
 import { ContextFilters } from './ContextFilters';
 import { LOG_CONTEXTS, searchLogControls } from '../config/logContexts';
@@ -49,15 +49,15 @@ import { cn } from "@/core/ui/utils";
 
 /**
  * =============================================================================
- * SISTEMA DE CONTROLE DE LOGS DE DEBUG - DOCUMENTAÇÃO COMPLETA
+ * SISTEMA DE CONTROLE DE LOGS DE DEBUG - DOCUMENTAï¿½ï¿½O COMPLETA
  * =============================================================================
  * 
- * Este componente implementa um sistema hierárquico de controle de logs de debug
- * com 3 níveis de organização e popups informativos para cada categoria.
+ * Este componente implementa um sistema hierï¿½rquico de controle de logs de debug
+ * com 3 nï¿½veis de organizaï¿½ï¿½o e popups informativos para cada categoria.
  * 
- * ?? ESTRUTURA HIERÁRQUICA:
+ * ?? ESTRUTURA HIERï¿½RQUICA:
  * 
- * 1?? NÍVEL 1 - CATEGORIAS PRINCIPAIS (Category)
+ * 1?? Nï¿½VEL 1 - CATEGORIAS PRINCIPAIS (Category)
  *    +-- ?? Mensagens & API (green)
  *    +-- ?? Conversas (purple)  
  *    +-- ?? Real-time (orange)
@@ -65,67 +65,67 @@ import { cn } from "@/core/ui/utils";
  *    +-- ?? Business Logic (blue)
  *    +-- ?? Sistema Core (blue)
  * 
- * 2?? NÍVEL 2 - SUBCATEGORIAS (Subcategory)
+ * 2?? Nï¿½VEL 2 - SUBCATEGORIAS (Subcategory)
  *    +-- Chamadas da API
  *    +-- Respostas da API
- *    +-- Operações de Cache
- *    +-- Envio de Áudio
- *    +-- Conversão de Formato
+ *    +-- Operaï¿½ï¿½es de Cache
+ *    +-- Envio de ï¿½udio
+ *    +-- Conversï¿½o de Formato
  *    +-- ...outras subcategorias
  * 
- * 3?? NÍVEL 3 - CONTROLES ESPECÍFICOS (ThirdLevel)
+ * 3?? Nï¿½VEL 3 - CONTROLES ESPECï¿½FICOS (ThirdLevel)
  *    +-- Headers HTTP
- *    +-- Parâmetros de Requisição
+ *    +-- Parï¿½metros de Requisiï¿½ï¿½o
  *    +-- Status Codes
- *    +-- ...controles específicos
+ *    +-- ...controles especï¿½ficos
  * 
  * ?? COMO ADICIONAR NOVOS CONTROLES DE LOG:
  * 
  * 1. ADICIONAR ESTADO NO HOOK (useLogControl):
  *    +-- Adicionar propriedade booleana no DEFAULT_LOG_STATE
  *    +-- Adicionar no tipo LogControlState
- *    +-- Criar função toggle correspondente
- *    +-- Atualizar função shouldLog se necessário
+ *    +-- Criar funï¿½ï¿½o toggle correspondente
+ *    +-- Atualizar funï¿½ï¿½o shouldLog se necessï¿½rio
  * 
- * 2. ESCOLHER O NÍVEL HIERÁRQUICO:
- *    +-- Nível 1: Nova categoria principal (ex: "?? Segurança")
- *    +-- Nível 2: Nova subcategoria em categoria existente
- *    +-- Nível 3: Novo controle específico em subcategoria existente
+ * 2. ESCOLHER O Nï¿½VEL HIERï¿½RQUICO:
+ *    +-- Nï¿½vel 1: Nova categoria principal (ex: "?? Seguranï¿½a")
+ *    +-- Nï¿½vel 2: Nova subcategoria em categoria existente
+ *    +-- Nï¿½vel 3: Novo controle especï¿½fico em subcategoria existente
  * 
  * 3. IMPLEMENTAR O COMPONENTE:
  * 
- *    ?? PARA NÍVEL 1 (Category):
- *    Exemplo de implementação:
+ *    ?? PARA Nï¿½VEL 1 (Category):
+ *    Exemplo de implementaï¿½ï¿½o:
  *    - title: Nome da categoria
- *    - icon: Ícone do lucide-react
+ *    - icon: ï¿½cone do lucide-react
  *    - isEnabled: Estado do toggle (do hook)
- *    - onToggle: Função para alternar (do hook)
+ *    - onToggle: Funï¿½ï¿½o para alternar (do hook)
  *    - color: Cor da categoria (red, blue, green, etc.)
- *    - onToggleAll: Função "toggle all" (do hook)
+ *    - onToggleAll: Funï¿½ï¿½o "toggle all" (do hook)
  *    - allEnabled: Estado do "toggle all" (do hook)
- *    - description: Descrição para o popup
+ *    - description: Descriï¿½ï¿½o para o popup
  * 
- *    ?? PARA NÍVEL 2 (Subcategory):
- *    Exemplo de implementação:
+ *    ?? PARA Nï¿½VEL 2 (Subcategory):
+ *    Exemplo de implementaï¿½ï¿½o:
  *    - title: Nome da subcategoria
- *    - icon: Ícone menor (h-3 w-3)
+ *    - icon: ï¿½cone menor (h-3 w-3)
  *    - isEnabled: Estado do toggle
- *    - onToggle: Função para alternar
- *    - description: Descrição curta
- *    - onToggleAll: Função "toggle all" (se tiver filhos)
+ *    - onToggle: Funï¿½ï¿½o para alternar
+ *    - description: Descriï¿½ï¿½o curta
+ *    - onToggleAll: Funï¿½ï¿½o "toggle all" (se tiver filhos)
  *    - allEnabled: Estado do "toggle all"
  *    - color: Mesma cor da categoria pai
- *    - detailedDescription: Descrição completa para popup
+ *    - detailedDescription: Descriï¿½ï¿½o completa para popup
  * 
- *    ?? PARA NÍVEL 3 (ThirdLevel):
- *    Exemplo de implementação:
- *    - title: Nome do controle específico
- *    - icon: Ícone pequeno (h-2.5 w-2.5)
+ *    ?? PARA Nï¿½VEL 3 (ThirdLevel):
+ *    Exemplo de implementaï¿½ï¿½o:
+ *    - title: Nome do controle especï¿½fico
+ *    - icon: ï¿½cone pequeno (h-2.5 w-2.5)
  *    - isEnabled: Estado do toggle
- *    - onToggle: Função para alternar
- *    - description: Descrição curta
+ *    - onToggle: Funï¿½ï¿½o para alternar
+ *    - description: Descriï¿½ï¿½o curta
  *    - color: Mesma cor da categoria pai
- *    - detailedDescription: Descrição completa para popup
+ *    - detailedDescription: Descriï¿½ï¿½o completa para popup
  * 
  * 4. CONFIGURAR CORES POR CATEGORIA:
  *    +-- green: Mensagens & API
@@ -135,31 +135,31 @@ import { cn } from "@/core/ui/utils";
  *    +-- blue: Business Logic, Sistema Core
  *    +-- Outras cores: yellow, indigo, pink, gray
  * 
- * 5. ADICIONAR DESCRIÇÕES INFORMATIVAS:
- *    +-- description: Descrição curta para o título
- *    +-- detailedDescription: Descrição completa para o popup
+ * 5. ADICIONAR DESCRIï¿½ï¿½ES INFORMATIVAS:
+ *    +-- description: Descriï¿½ï¿½o curta para o tï¿½tulo
+ *    +-- detailedDescription: Descriï¿½ï¿½o completa para o popup
  * 
  * ?? FUNCIONALIDADES IMPLEMENTADAS:
  * 
- * ? Toggle hierárquico (ativar/desativar categorias)
+ * ? Toggle hierï¿½rquico (ativar/desativar categorias)
  * ? "Ligar Todos" por categoria e subcategoria
  * ? Indicadores visuais de status ativo/inativo
  * ? Popups informativos com InfoPopup component
- * ? Expansão/contração de seções
+ * ? Expansï¿½o/contraï¿½ï¿½o de seï¿½ï¿½es
  * ? Cores diferenciadas por categoria
  * ? Responsividade e acessibilidade
- * ? Persistência via localStorage
+ * ? Persistï¿½ncia via localStorage
  * 
- * ?? PADRÃO DE TOGGLE ALL:
+ * ?? PADRï¿½O DE TOGGLE ALL:
  * 
- * Cada nível pode ter um "toggle all" que afeta todos os sub-níveis:
+ * Cada nï¿½vel pode ter um "toggle all" que afeta todos os sub-nï¿½veis:
  * +-- toggleAllApi ? afeta todas as subcategorias de API
  * +-- toggleAllApiDetails ? afeta todos os controles de API
  * +-- toggleAllConversationDetails ? afeta todos os controles de Conversas
  * 
- * ?? EXEMPLO DE IMPLEMENTAÇÃO COMPLETA:
+ * ?? EXEMPLO DE IMPLEMENTAï¿½ï¿½O COMPLETA:
  * 
- * Para adicionar uma nova categoria "?? Segurança":
+ * Para adicionar uma nova categoria "?? Seguranï¿½a":
  * 
  * 1. useLogControl.ts:
  *    - securityDebugEnabled: false
@@ -169,36 +169,36 @@ import { cn } from "@/core/ui/utils";
  * 
  * 2. DebugLogControl.tsx:
  *    - Adicionar <Category> com subcategorias
- *    - Implementar <Subcategory> para autenticação
+ *    - Implementar <Subcategory> para autenticaï¿½ï¿½o
  *    - Implementar <ThirdLevel> para JWT, OAuth, etc.
  * 
  * 3. shouldLog function:
- *    - Adicionar condições para os novos logs
- *    - Considerar hierarquia de ativação
+ *    - Adicionar condiï¿½ï¿½es para os novos logs
+ *    - Considerar hierarquia de ativaï¿½ï¿½o
  * 
  * ??  IMPORTANTE:
  * 
- * - Sempre testar a hierarquia completa após mudanças
+ * - Sempre testar a hierarquia completa apï¿½s mudanï¿½as
  * - Verificar se o "toggle all" funciona corretamente
- * - Adicionar descrições informativas nos popups
- * - Manter consistência visual entre níveis
- * - Documentar novos logs no README do módulo
+ * - Adicionar descriï¿½ï¿½es informativas nos popups
+ * - Manter consistï¿½ncia visual entre nï¿½veis
+ * - Documentar novos logs no README do mï¿½dulo
  * 
  * ?? COMPONENT TREE:
  * 
  * DebugLogControl
  * +-- SidebarContainer (trigger + sidebar)
- * +-- Category (Nível 1)
- * ¦   +-- InfoPopup (se description existir)
- * ¦   +-- Toggle Switch
- * ¦   +-- "Ligar Todos" switch
- * ¦   +-- Subcategory (Nível 2)
- * ¦       +-- InfoPopup (se detailedDescription existir)
- * ¦       +-- Toggle Switch  
- * ¦       +-- "Ligar Todos" switch (se tiver filhos)
- * ¦       +-- ThirdLevel (Nível 3)
- * ¦           +-- InfoPopup (se detailedDescription existir)
- * ¦           +-- Toggle Switch
+ * +-- Category (Nï¿½vel 1)
+ * ï¿½   +-- InfoPopup (se description existir)
+ * ï¿½   +-- Toggle Switch
+ * ï¿½   +-- "Ligar Todos" switch
+ * ï¿½   +-- Subcategory (Nï¿½vel 2)
+ * ï¿½       +-- InfoPopup (se detailedDescription existir)
+ * ï¿½       +-- Toggle Switch  
+ * ï¿½       +-- "Ligar Todos" switch (se tiver filhos)
+ * ï¿½       +-- ThirdLevel (Nï¿½vel 3)
+ * ï¿½           +-- InfoPopup (se detailedDescription existir)
+ * ï¿½           +-- Toggle Switch
  * +-- Footer com status global
  * 
  * =============================================================================
@@ -220,7 +220,7 @@ const Category = ({ title, icon, isEnabled, onToggle, children, color = "blue", 
   const [isExpanded, setIsExpanded] = useState(false);
   
   // Check if any subcategories are active
-  const hasActiveSubcategories = children ? React.Children.toArray(children).some((child: any) => 
+  const hasActiveSubcategories = children ? React.Children.toArray(children).some((child: unknown) => 
     child?.props?.isEnabled
   ) : false;
   
@@ -323,14 +323,14 @@ const Category = ({ title, icon, isEnabled, onToggle, children, color = "blue", 
               <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">Switch Todos:</span>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">
-                  {allEnabled ? 'Forçar Todos' : 'Individual'}
+                  {allEnabled ? 'Forï¿½ar Todos' : 'Individual'}
                 </span>
                 <button
                   onClick={onToggleAll}
                   className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
                     allEnabled ? colors.bg : 'bg-gray-300'
                   }`}
-                  title={allEnabled ? 'Desativar "Todos" e voltar controles individuais' : 'Ativar "Todos" - força todos ativos'}
+                  title={allEnabled ? 'Desativar "Todos" e voltar controles individuais' : 'Ativar "Todos" - forï¿½a todos ativos'}
                 >
                   <span
                     className={`inline-block h-3 w-3 transform rounded-full bg-background dark:bg-background transition-transform ${
@@ -454,20 +454,20 @@ const Subcategory = ({ title, icon, isEnabled, onToggle, description, isLocked =
       {/* Third Level */}
       {children && isExpanded && (
         <div className="bg-background dark:bg-background">
-          {/* Switch "Todos" do Terceiro Nível */}
+          {/* Switch "Todos" do Terceiro Nï¿½vel */}
           {onToggleAll && (
             <div className="flex items-center justify-between p-1.5 border-b border-border/60 dark:border-border/40 bg-muted/50 dark:bg-muted/30">
-              <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">Switch Todos (Terceiro Nível):</span>
+              <span className="text-xs font-medium text-muted-foreground dark:text-muted-foreground/80">Switch Todos (Terceiro Nï¿½vel):</span>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground dark:text-muted-foreground/80">
-                  {allEnabled ? 'Forçar Todos' : 'Individual'}
+                  {allEnabled ? 'Forï¿½ar Todos' : 'Individual'}
                 </span>
                 <button
                   onClick={onToggleAll}
                   className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors cursor-pointer ${
                     allEnabled ? 'bg-blue-500' : 'bg-gray-300'
                   }`}
-                  title={allEnabled ? 'Desativar "Todos" e voltar controles individuais' : 'Ativar "Todos" - força todos ativos'}
+                  title={allEnabled ? 'Desativar "Todos" e voltar controles individuais' : 'Ativar "Todos" - forï¿½a todos ativos'}
                 >
                   <span
                     className={`inline-block h-2.5 w-2.5 transform rounded-full bg-background dark:bg-background transition-transform ${
@@ -612,11 +612,11 @@ export const DebugLogControl = () => {
     const sidebarContainer = document.querySelector('[data-sidebar]') || document.body;
     const sidebarRect = sidebarContainer.getBoundingClientRect();
     
-    // Ajustar posição para ficar dentro da área do sidebar, alinhado à margem esquerda
-    let x = sidebarRect.left + 16; // 16px de margem da esquerda
+    // Ajustar posiï¿½ï¿½o para ficar dentro da ï¿½rea do sidebar, alinhado ï¿½ margem esquerda
+    const x = sidebarRect.left + 16; // 16px de margem da esquerda
     let y = rect.bottom + 8;
     
-    // Se o popup sair da tela verticalmente, colocá-lo acima do botão
+    // Se o popup sair da tela verticalmente, colocï¿½-lo acima do botï¿½o
     if (y + 200 > window.innerHeight) { // Estimativa de altura do popup
       y = rect.top - 200 - 8;
     }
@@ -689,14 +689,14 @@ export const DebugLogControl = () => {
     toggleViteConnection,
     toggleAuthState,
     toggleUserProfile,
-    // "Todos" toggles com lógica inteligente (Segundo Nível)
+    // "Todos" toggles com lï¿½gica inteligente (Segundo Nï¿½vel)
     toggleAllApi,
     toggleAllConversation,
     toggleAllRealtime,
     toggleAllPerformance,
     toggleAllBusiness,
     toggleAllCore,
-    // "Todos" toggles com lógica inteligente (Terceiro Nível)
+    // "Todos" toggles com lï¿½gica inteligente (Terceiro Nï¿½vel)
     toggleAllApiDetails,
     toggleAllAudioSendDetails,
     toggleAllAudioConversionDetails,
@@ -714,14 +714,14 @@ export const DebugLogControl = () => {
     getActiveCoreCount,
   } = useLogControl();
 
-  // ?? SISTEMA DE MAPEAMENTO AUTOMÁTICO
-  // Mock dos itens do menu para demonstração (simulando estrutura real da sua aplicação)
+  // ?? SISTEMA DE MAPEAMENTO AUTOMï¿½TICO
+  // Mock dos itens do menu para demonstraï¿½ï¿½o (simulando estrutura real da sua aplicaï¿½ï¿½o)
   const mockMenuItems = useMemo(() => [
     {
       id: 'dashboard',
       label: 'Dashboard',
       component: () => null,
-      description: 'Página inicial com indicadores gerais'
+      description: 'Pï¿½gina inicial com indicadores gerais'
     },
     {
       id: 'comercial',
@@ -733,13 +733,13 @@ export const DebugLogControl = () => {
           id: 'indicadores',
           label: 'Indicadores',
           component: () => null,
-          description: 'Métricas de vendas e performance'
+          description: 'Mï¿½tricas de vendas e performance'
         },
         {
           id: 'crm',
           label: 'CRM',
           component: () => null,
-          description: 'Gestão de relacionamento com clientes'
+          description: 'Gestï¿½o de relacionamento com clientes'
         },
         {
           id: 'disparo',
@@ -757,57 +757,57 @@ export const DebugLogControl = () => {
     },
     {
       id: 'configuracoes',
-      label: 'Configurações',
+      label: 'Configuraï¿½ï¿½es',
       component: () => null,
-      description: 'Configurações do sistema',
+      description: 'Configuraï¿½ï¿½es do sistema',
       children: [
         {
           id: 'integracoes',
-          label: 'Integrações',
+          label: 'Integraï¿½ï¿½es',
           component: () => null,
-          description: 'Integrações com sistemas externos',
+          description: 'Integraï¿½ï¿½es com sistemas externos',
           children: [
             { 
               id: 'whatsapp-evolution', 
               label: 'WhatsApp Evolution API', 
               component: () => null,
-              description: 'Integração com WhatsApp Business API'
+              description: 'Integraï¿½ï¿½o com WhatsApp Business API'
             },
             { 
               id: 'gestao-vendedores', 
-              label: 'Gestão de Vendedores', 
+              label: 'Gestï¿½o de Vendedores', 
               component: () => null,
-              description: 'Sistema de gestão de equipe comercial'
+              description: 'Sistema de gestï¿½o de equipe comercial'
             },
             { 
               id: 'chaves-api', 
               label: 'Chaves API', 
               component: () => null,
-              description: 'Gestão de chaves de API'
+              description: 'Gestï¿½o de chaves de API'
             },
             { 
               id: 'outras-integracoes', 
-              label: 'Outras Integrações', 
+              label: 'Outras Integraï¿½ï¿½es', 
               component: () => null,
-              description: 'Outras integrações disponíveis'
+              description: 'Outras integraï¿½ï¿½es disponï¿½veis'
             }
           ]
         },
         { 
           id: 'permissoes', 
-          label: 'Permissões de Usuário', 
+          label: 'Permissï¿½es de Usuï¿½rio', 
           component: () => null,
-          description: 'Gestão de permissões e roles'
+          description: 'Gestï¿½o de permissï¿½es e roles'
         },
         { 
           id: 'sistema', 
-          label: 'Configurações do Sistema', 
+          label: 'Configuraï¿½ï¿½es do Sistema', 
           component: () => null,
-          description: 'Configurações gerais do sistema'
+          description: 'Configuraï¿½ï¿½es gerais do sistema'
         }
       ]
     }
-  ], []); // ? Dependências vazias = não recria a cada render
+  ], []); // ? Dependï¿½ncias vazias = nï¿½o recria a cada render
 
   const {
     autoMappings,
@@ -819,7 +819,7 @@ export const DebugLogControl = () => {
     regenerateMappings
   } = useAutoDebugMapping(mockMenuItems);
 
-  // ?? HOOK DE CONTEXTO DE PÁGINA AUTOMÁTICO
+  // ?? HOOK DE CONTEXTO DE Pï¿½GINA AUTOMï¿½TICO
   const {
     currentPage,
     currentContext,
@@ -835,7 +835,7 @@ export const DebugLogControl = () => {
     setSearchResults([]);
   };
 
-  // ?? Funções para gerenciar múltiplos contextos
+  // ?? Funï¿½ï¿½es para gerenciar mï¿½ltiplos contextos
   const toggleContext = (contextId: string) => {
     if (contextId === 'all') {
       setSelectedContexts(['all']);
@@ -847,7 +847,7 @@ export const DebugLogControl = () => {
       const withoutAll = prev.filter(id => id !== 'all');
       
       if (withoutAll.includes(contextId)) {
-        // Remove o contexto se já estiver selecionado
+        // Remove o contexto se jï¿½ estiver selecionado
         const newContexts = withoutAll.filter(id => id !== contextId);
         return newContexts.length === 0 ? ['all'] : newContexts;
       } else {
@@ -866,21 +866,21 @@ export const DebugLogControl = () => {
     setIsFiltersVisible(!isFiltersVisible);
   };
 
-  // ?? Filtrar categorias baseado na busca e contextos múltiplos
+  // ?? Filtrar categorias baseado na busca e contextos mï¿½ltiplos
   const filteredCategories = useMemo(() => {
-    // Se não há filtros, mostrar todas
+    // Se nï¿½o hï¿½ filtros, mostrar todas
     if (!searchTerm && selectedContexts.includes('all')) {
       return true; // true = mostrar todas
     }
 
-    // Se há busca ou contexto, aplicar filtros
+    // Se hï¿½ busca ou contexto, aplicar filtros
     const firstContext = selectedContexts[0] || 'all';
     const results = searchLogControls(searchTerm, firstContext);
     
     return results.length > 0 ? results : [];
   }, [searchTerm, selectedContexts]);
 
-  // ? CORRIGIDO: Move a atualização de estado para useEffect
+  // ? CORRIGIDO: Move a atualizaï¿½ï¿½o de estado para useEffect
   useEffect(() => {
     if (!searchTerm && selectedContexts.includes('all')) {
       setSearchResults([]);
@@ -892,9 +892,9 @@ export const DebugLogControl = () => {
     setSearchResults(results);
   }, [searchTerm, selectedContexts]);
 
-  // ?? Verificar se uma categoria deve ser mostrada baseada nos contextos múltiplos E página atual
+  // ?? Verificar se uma categoria deve ser mostrada baseada nos contextos mï¿½ltiplos E pï¿½gina atual
   const shouldShowCategory = useCallback((categoryId: string) => {
-    // Se há contexto de página ativo, usar ele primeiro
+    // Se hï¿½ contexto de pï¿½gina ativo, usar ele primeiro
     if (currentContext && relevantControls.categories.length > 0) {
       return relevantControls.categories.includes(categoryId);
     }
@@ -902,16 +902,16 @@ export const DebugLogControl = () => {
     // Fallback para filtros manuais
     if (selectedContexts.includes('all')) return true;
     
-    // Verificar se a categoria está relacionada a pelo menos um dos contextos selecionados
+    // Verificar se a categoria estï¿½ relacionada a pelo menos um dos contextos selecionados
     return selectedContexts.some(contextId => {
       const context = LOG_CONTEXTS.find(c => c.id === contextId);
       return context?.relevantCategories.includes(categoryId);
     });
   }, [selectedContexts, currentContext, relevantControls.categories]);
 
-  // ?? Verificar se uma subcategoria deve ser mostrada baseada nos contextos múltiplos E página atual
+  // ?? Verificar se uma subcategoria deve ser mostrada baseada nos contextos mï¿½ltiplos E pï¿½gina atual
   const shouldShowSubcategory = useCallback((subcategoryId: string) => {
-    // Se há contexto de página ativo, usar ele primeiro
+    // Se hï¿½ contexto de pï¿½gina ativo, usar ele primeiro
     if (currentContext && relevantControls.subcategories.length > 0) {
       return relevantControls.subcategories.includes(subcategoryId);
     }
@@ -919,16 +919,16 @@ export const DebugLogControl = () => {
     // Fallback para filtros manuais
     if (selectedContexts.includes('all')) return true;
     
-    // Verificar se a subcategoria está relacionada a pelo menos um dos contextos selecionados
+    // Verificar se a subcategoria estï¿½ relacionada a pelo menos um dos contextos selecionados
     return selectedContexts.some(contextId => {
       const context = LOG_CONTEXTS.find(c => c.id === contextId);
       return context?.relevantSubcategories.includes(subcategoryId);
     });
   }, [selectedContexts, currentContext, relevantControls.subcategories]);
 
-  // ?? Verificar se um terceiro nível deve ser mostrado baseado nos contextos múltiplos
+  // ?? Verificar se um terceiro nï¿½vel deve ser mostrado baseado nos contextos mï¿½ltiplos
   const shouldShowThirdLevel = useCallback((thirdLevelId: string) => {
-    // Se há contexto de página ativo, usar ele primeiro
+    // Se hï¿½ contexto de pï¿½gina ativo, usar ele primeiro
     if (currentContext && relevantControls.thirdLevel.length > 0) {
       return relevantControls.thirdLevel.includes(thirdLevelId);
     }
@@ -936,7 +936,7 @@ export const DebugLogControl = () => {
     // Fallback para filtros manuais
     if (selectedContexts.includes('all')) return true;
     
-    // Verificar se o terceiro nível está relacionado a pelo menos um dos contextos selecionados
+    // Verificar se o terceiro nï¿½vel estï¿½ relacionado a pelo menos um dos contextos selecionados
     return selectedContexts.some(contextId => {
       const context = LOG_CONTEXTS.find(c => c.id === contextId);
       return context?.relevantThirdLevel.includes(thirdLevelId);
@@ -977,7 +977,7 @@ export const DebugLogControl = () => {
               isFiltersVisible={isFiltersVisible}
             />
 
-            {/* ?? Filtros de Contexto - OCULTÁVEIS pelo botão Filtros */}
+            {/* ?? Filtros de Contexto - OCULTï¿½VEIS pelo botï¿½o Filtros */}
             {isFiltersVisible && (
             <ContextFilters
               selectedContexts={selectedContexts}
@@ -988,7 +988,7 @@ export const DebugLogControl = () => {
             />
             )}
 
-            {/* ?? Contexto Ativo Detalhado - SEMPRE VISÍVEL quando não for apenas 'all' */}
+            {/* ?? Contexto Ativo Detalhado - SEMPRE VISï¿½VEL quando nï¿½o for apenas 'all' */}
             {(!selectedContexts.includes('all') || selectedContexts.length > 1) && (
               <div className="mt-4">
                 <ContextFilters
@@ -1031,7 +1031,7 @@ export const DebugLogControl = () => {
               color="green"
               onToggleAll={toggleAllApi}
               allEnabled={logState.allApiEnabled}
-              description="Controla todos os logs relacionados a chamadas de API, respostas e operações de cache. Útil para debugar problemas de comunicação com o backend e performance de cache."
+              description="Controla todos os logs relacionados a chamadas de API, respostas e operaï¿½ï¿½es de cache. ï¿½til para debugar problemas de comunicaï¿½ï¿½o com o backend e performance de cache."
 
             >
               <Subcategory
@@ -1039,23 +1039,23 @@ export const DebugLogControl = () => {
                 icon={<Globe className="h-3 w-3" />}
                 isEnabled={logState.apiCallsEnabled}
                 onToggle={toggleApiCalls}
-                description="Requisições para Evolution API"
+                description="Requisiï¿½ï¿½es para Evolution API"
                 onToggleAll={toggleAllApiDetails}
                 allEnabled={logState.allApiDetailsEnabled}
                 color="green"
-                detailedDescription="Monitora todas as requisições HTTP enviadas para a Evolution API, incluindo detalhes de URL, métodos, parâmetros, headers e timing. Essencial para debugar problemas de comunicação e performance."
+                detailedDescription="Monitora todas as requisiï¿½ï¿½es HTTP enviadas para a Evolution API, incluindo detalhes de URL, mï¿½todos, parï¿½metros, headers e timing. Essencial para debugar problemas de comunicaï¿½ï¿½o e performance."
               >
                 <ThirdLevel
-                  title="Detalhes das Requisições"
+                  title="Detalhes das Requisiï¿½ï¿½es"
                   icon={<Activity className="h-2 w-2" />}
                   isEnabled={logState.apiCallsDetailsEnabled}
                   onToggle={() => {}}
-                  description="URLs, métodos, parâmetros"
+                  description="URLs, mï¿½todos, parï¿½metros"
                   color="green"
-                  detailedDescription="Registra URLs completas, métodos HTTP (GET, POST, PUT, DELETE), parâmetros de query e body das requisições. Útil para verificar se as chamadas estão sendo feitas corretamente."
+                  detailedDescription="Registra URLs completas, mï¿½todos HTTP (GET, POST, PUT, DELETE), parï¿½metros de query e body das requisiï¿½ï¿½es. ï¿½til para verificar se as chamadas estï¿½o sendo feitas corretamente."
                 />
                 <ThirdLevel
-                  title="Headers das Requisições"
+                  title="Headers das Requisiï¿½ï¿½es"
                   icon={<Shield className="h-2 w-2" />}
                   isEnabled={logState.apiCallsHeadersEnabled}
                   onToggle={() => {}}
@@ -1063,11 +1063,11 @@ export const DebugLogControl = () => {
                   color="green"
                 />
                 <ThirdLevel
-                  title="Timing das Requisições"
+                  title="Timing das Requisiï¿½ï¿½es"
                   icon={<Gauge className="h-2 w-2" />}
                   isEnabled={logState.apiCallsTimingEnabled}
                   onToggle={() => {}}
-                  description="Tempo de resposta, latência"
+                  description="Tempo de resposta, latï¿½ncia"
                   color="green"
                 />
               </Subcategory>
@@ -1080,7 +1080,7 @@ export const DebugLogControl = () => {
                 onToggleAll={toggleAllApiDetails}
                 allEnabled={logState.allApiDetailsEnabled}
                 color="green"
-                detailedDescription="Monitora todas as respostas recebidas da Evolution API, incluindo dados retornados, códigos de status HTTP, headers de resposta e mensagens de erro. Fundamental para debugar problemas de dados e validação."
+                detailedDescription="Monitora todas as respostas recebidas da Evolution API, incluindo dados retornados, cï¿½digos de status HTTP, headers de resposta e mensagens de erro. Fundamental para debugar problemas de dados e validaï¿½ï¿½o."
               >
                 <ThirdLevel
                   title="Dados das Respostas"
@@ -1089,7 +1089,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Payload, estrutura dos dados"
                   color="green"
-                  detailedDescription="Registra o conteúdo completo das respostas da API, incluindo payload, estrutura dos dados retornados e formato das informações. Essencial para verificar se os dados estão sendo processados corretamente."
+                  detailedDescription="Registra o conteï¿½do completo das respostas da API, incluindo payload, estrutura dos dados retornados e formato das informaï¿½ï¿½es. Essencial para verificar se os dados estï¿½o sendo processados corretamente."
                 />
                 <ThirdLevel
                   title="Erros da API"
@@ -1098,7 +1098,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Status codes, mensagens de erro"
                   color="green"
-                  detailedDescription="Monitora todos os erros retornados pela API, incluindo códigos de status HTTP, mensagens de erro detalhadas e stack traces. Fundamental para identificar e corrigir problemas de comunicação."
+                  detailedDescription="Monitora todos os erros retornados pela API, incluindo cï¿½digos de status HTTP, mensagens de erro detalhadas e stack traces. Fundamental para identificar e corrigir problemas de comunicaï¿½ï¿½o."
                 />
                 <ThirdLevel
                   title="Status das Respostas"
@@ -1107,11 +1107,11 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="HTTP status, headers de resposta"
                   color="green"
-                  detailedDescription="Registra códigos de status HTTP, headers de resposta e metadados das requisições. Útil para verificar se as respostas estão sendo processadas com o status correto."
+                  detailedDescription="Registra cï¿½digos de status HTTP, headers de resposta e metadados das requisiï¿½ï¿½es. ï¿½til para verificar se as respostas estï¿½o sendo processadas com o status correto."
                 />
               </Subcategory>
               <Subcategory
-                title="Operações de Cache"
+                title="Operaï¿½ï¿½es de Cache"
                 icon={<Database className="h-3 w-3" />}
                 isEnabled={logState.cacheOperationsEnabled}
                 onToggle={toggleCacheOperations}
@@ -1119,7 +1119,7 @@ export const DebugLogControl = () => {
                 onToggleAll={toggleAllApiDetails}
                 allEnabled={logState.allApiDetailsEnabled}
                 color="green"
-                detailedDescription="Monitora todas as operações de cache local, incluindo leitura, escrita, exclusão e expiração de dados no IndexedDB e localStorage. Essencial para debugar problemas de persistência e performance de cache."
+                detailedDescription="Monitora todas as operaï¿½ï¿½es de cache local, incluindo leitura, escrita, exclusï¿½o e expiraï¿½ï¿½o de dados no IndexedDB e localStorage. Essencial para debugar problemas de persistï¿½ncia e performance de cache."
               >
                 <ThirdLevel
                   title="Leitura do Cache"
@@ -1128,7 +1128,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="GET operations, cache hits/misses"
                   color="green"
-                  detailedDescription="Monitora todas as operações de leitura do cache, incluindo hits, misses e tempo de resposta. Essencial para otimizar a estratégia de cache e identificar dados frequentemente acessados."
+                  detailedDescription="Monitora todas as operaï¿½ï¿½es de leitura do cache, incluindo hits, misses e tempo de resposta. Essencial para otimizar a estratï¿½gia de cache e identificar dados frequentemente acessados."
                 />
                 <ThirdLevel
                   title="Escrita no Cache"
@@ -1137,103 +1137,103 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="SET operations, updates"
                   color="green"
-                  detailedDescription="Registra todas as operações de escrita no cache, incluindo inserções, atualizações e sobrescritas. Fundamental para rastrear mudanças nos dados e identificar padrões de atualização."
+                  detailedDescription="Registra todas as operaï¿½ï¿½es de escrita no cache, incluindo inserï¿½ï¿½es, atualizaï¿½ï¿½es e sobrescritas. Fundamental para rastrear mudanï¿½as nos dados e identificar padrï¿½es de atualizaï¿½ï¿½o."
                 />
                 <ThirdLevel
-                  title="Exclusão do Cache"
+                  title="Exclusï¿½o do Cache"
                   icon={<Trash2 className="h-2 w-2" />}
                   isEnabled={logState.cacheDeleteEnabled}
                   onToggle={() => {}}
                   description="DELETE operations, cleanup"
                   color="green"
-                  detailedDescription="Monitora operações de exclusão e limpeza do cache, incluindo remoção de dados expirados e limpeza automática. Útil para gerenciar o tamanho do cache e evitar vazamentos de memória."
+                  detailedDescription="Monitora operaï¿½ï¿½es de exclusï¿½o e limpeza do cache, incluindo remoï¿½ï¿½o de dados expirados e limpeza automï¿½tica. ï¿½til para gerenciar o tamanho do cache e evitar vazamentos de memï¿½ria."
                 />
                 <ThirdLevel
-                  title="Expiração do Cache"
+                  title="Expiraï¿½ï¿½o do Cache"
                   icon={<Clock className="h-2 w-2" />}
                   isEnabled={logState.cacheExpiryEnabled}
                   onToggle={() => {}}
-                  description="TTL, invalidação automática"
+                  description="TTL, invalidaï¿½ï¿½o automï¿½tica"
                   color="green"
-                  detailedDescription="Controla o tempo de vida (TTL) dos dados em cache e a invalidação automática. Essencial para manter a consistência dos dados e evitar informações desatualizadas."
+                  detailedDescription="Controla o tempo de vida (TTL) dos dados em cache e a invalidaï¿½ï¿½o automï¿½tica. Essencial para manter a consistï¿½ncia dos dados e evitar informaï¿½ï¿½es desatualizadas."
                 />
               </Subcategory>
               <Subcategory
-                title="Envio de Áudio"
+                title="Envio de ï¿½udio"
                 icon={<Volume2 className="h-3 w-3" />}
                 isEnabled={logState.audioSendEnabled}
                 onToggle={toggleAudioSend}
-                description="Logs de envio de mensagens de áudio"
+                description="Logs de envio de mensagens de ï¿½udio"
                 color="green"
                 onToggleAll={toggleAllAudioSendDetails}
                 allEnabled={logState.allAudioSendDetailsEnabled}
-                detailedDescription="Controla todos os logs relacionados ao envio de mensagens de áudio, incluindo validação, requisições e status. Fundamental para debugar problemas no envio de áudio via WhatsApp."
+                detailedDescription="Controla todos os logs relacionados ao envio de mensagens de ï¿½udio, incluindo validaï¿½ï¿½o, requisiï¿½ï¿½es e status. Fundamental para debugar problemas no envio de ï¿½udio via WhatsApp."
               >
                 <ThirdLevel
-                  title="Validação de Áudio"
+                  title="Validaï¿½ï¿½o de ï¿½udio"
                   icon={<CheckCircle className="h-2 w-2" />}
                   isEnabled={logState.audioSendValidationEnabled}
                   onToggle={() => {}}
-                  description="Validação de formato e tamanho"
+                  description="Validaï¿½ï¿½o de formato e tamanho"
                   color="green"
-                  detailedDescription="Monitora a validação de arquivos de áudio antes do envio, incluindo verificação de formato, tamanho, duração e compatibilidade. Essencial para identificar problemas de validação."
+                  detailedDescription="Monitora a validaï¿½ï¿½o de arquivos de ï¿½udio antes do envio, incluindo verificaï¿½ï¿½o de formato, tamanho, duraï¿½ï¿½o e compatibilidade. Essencial para identificar problemas de validaï¿½ï¿½o."
                 />
                 <ThirdLevel
-                  title="Requisição de Envio"
+                  title="Requisiï¿½ï¿½o de Envio"
                   icon={<Navigation className="h-2 w-2" />}
                   isEnabled={logState.audioSendRequestEnabled}
                   onToggle={() => {}}
-                  description="Dados da requisição API"
+                  description="Dados da requisiï¿½ï¿½o API"
                   color="green"
-                  detailedDescription="Registra as requisições de envio de áudio para a API, incluindo headers, payload e configurações. Fundamental para debugar problemas de comunicação com a API."
+                  detailedDescription="Registra as requisiï¿½ï¿½es de envio de ï¿½udio para a API, incluindo headers, payload e configuraï¿½ï¿½es. Fundamental para debugar problemas de comunicaï¿½ï¿½o com a API."
                 />
                 <ThirdLevel
                   title="Status do Envio"
                   icon={<CheckCircle className="h-2 w-2" />}
                   isEnabled={logState.audioSendStatusEnabled}
                   onToggle={() => {}}
-                  description="Resultado e confirmações"
+                  description="Resultado e confirmaï¿½ï¿½es"
                   color="green"
-                  detailedDescription="Monitora o status e resultado do envio de áudio, incluindo confirmações de entrega, erros e tempo de resposta. Essencial para rastrear o sucesso do envio."
+                  detailedDescription="Monitora o status e resultado do envio de ï¿½udio, incluindo confirmaï¿½ï¿½es de entrega, erros e tempo de resposta. Essencial para rastrear o sucesso do envio."
                 />
               </Subcategory>
               <Subcategory
-                title="Conversão de Formato"
+                title="Conversï¿½o de Formato"
                 icon={<RefreshCw className="h-3 w-3" />}
                 isEnabled={logState.audioConversionEnabled}
                 onToggle={toggleAudioConversion}
-                description="Logs de conversão de formato de áudio"
+                description="Logs de conversï¿½o de formato de ï¿½udio"
                 color="green"
                 onToggleAll={toggleAllAudioConversionDetails}
                 allEnabled={logState.allAudioConversionDetailsEnabled}
-                detailedDescription="Controla todos os logs relacionados à conversão de formato de áudio para compatibilidade com WhatsApp, incluindo detecção, processamento e resultado. Fundamental para debugar problemas de conversão."
+                detailedDescription="Controla todos os logs relacionados ï¿½ conversï¿½o de formato de ï¿½udio para compatibilidade com WhatsApp, incluindo detecï¿½ï¿½o, processamento e resultado. Fundamental para debugar problemas de conversï¿½o."
               >
                 <ThirdLevel
-                  title="Detecção de Formato"
+                  title="Detecï¿½ï¿½o de Formato"
                   icon={<Search className="h-2 w-2" />}
                   isEnabled={logState.audioConversionDetectionEnabled}
                   onToggle={() => {}}
-                  description="Identificação de tipos MIME"
+                  description="Identificaï¿½ï¿½o de tipos MIME"
                   color="green"
-                  detailedDescription="Monitora a detecção e análise de formatos de áudio, incluindo identificação de MIME types, codecs e compatibilidade com WhatsApp. Essencial para identificar formatos não suportados."
+                  detailedDescription="Monitora a detecï¿½ï¿½o e anï¿½lise de formatos de ï¿½udio, incluindo identificaï¿½ï¿½o de MIME types, codecs e compatibilidade com WhatsApp. Essencial para identificar formatos nï¿½o suportados."
                 />
                 <ThirdLevel
-                  title="Processo de Conversão"
+                  title="Processo de Conversï¿½o"
                   icon={<RefreshCw className="h-2 w-2" />}
                   isEnabled={logState.audioConversionProcessEnabled}
                   onToggle={() => {}}
-                  description="Algoritmos de conversão"
+                  description="Algoritmos de conversï¿½o"
                   color="green"
-                  detailedDescription="Registra o processo de conversão de áudio, incluindo algoritmos utilizados, tempo de processamento e recursos consumidos. Fundamental para otimizar a performance da conversão."
+                  detailedDescription="Registra o processo de conversï¿½o de ï¿½udio, incluindo algoritmos utilizados, tempo de processamento e recursos consumidos. Fundamental para otimizar a performance da conversï¿½o."
                 />
                 <ThirdLevel
-                  title="Resultado da Conversão"
+                  title="Resultado da Conversï¿½o"
                   icon={<CheckCircle className="h-2 w-2" />}
                   isEnabled={logState.audioConversionResultEnabled}
                   onToggle={() => {}}
-                  description="Arquivo final e métricas"
+                  description="Arquivo final e mï¿½tricas"
                   color="green"
-                  detailedDescription="Monitora o resultado da conversão de áudio, incluindo tamanho do arquivo final, qualidade, tempo total e sucesso da operação. Essencial para validar a eficácia da conversão."
+                  detailedDescription="Monitora o resultado da conversï¿½o de ï¿½udio, incluindo tamanho do arquivo final, qualidade, tempo total e sucesso da operaï¿½ï¿½o. Essencial para validar a eficï¿½cia da conversï¿½o."
                 />
               </Subcategory>
             </Category>
@@ -1249,37 +1249,37 @@ export const DebugLogControl = () => {
               color="purple"
               onToggleAll={toggleAllConversation}
               allEnabled={logState.allConversationEnabled}
-              description="Controla todos os logs relacionados ao gerenciamento de conversas, incluindo seleção, carregamento, estado e ações da sidebar. Essencial para debugar problemas de interface e navegação."
+              description="Controla todos os logs relacionados ao gerenciamento de conversas, incluindo seleï¿½ï¿½o, carregamento, estado e aï¿½ï¿½es da sidebar. Essencial para debugar problemas de interface e navegaï¿½ï¿½o."
 
             >
               <Subcategory
-                title="Seleção de Conversa"
+                title="Seleï¿½ï¿½o de Conversa"
                 icon={<MousePointer className="h-3 w-3" />}
                 isEnabled={logState.conversationSelectionEnabled}
                 onToggle={toggleConversationSelection}
-                description="Cliques e seleções na sidebar"
+                description="Cliques e seleï¿½ï¿½es na sidebar"
                 color="purple"
                 onToggleAll={toggleAllConversationDetails}
                 allEnabled={logState.allConversationDetailsEnabled}
-                detailedDescription="Monitora todas as interações de seleção de conversas na sidebar, incluindo cliques, filtros e buscas. Essencial para debugar problemas de navegação e seleção de conversas."
+                detailedDescription="Monitora todas as interaï¿½ï¿½es de seleï¿½ï¿½o de conversas na sidebar, incluindo cliques, filtros e buscas. Essencial para debugar problemas de navegaï¿½ï¿½o e seleï¿½ï¿½o de conversas."
               >
                 <ThirdLevel
                   title="Cliques em Conversas"
                   icon={<MousePointer className="h-2 w-2" />}
                   isEnabled={logState.conversationClickEnabled}
                   onToggle={() => {}}
-                  description="Eventos de clique e seleção"
+                  description="Eventos de clique e seleï¿½ï¿½o"
                   color="purple"
-                  detailedDescription="Registra todos os eventos de clique e seleção de conversas na sidebar, incluindo coordenadas do mouse e conversa selecionada. Útil para debugar problemas de interação do usuário."
+                  detailedDescription="Registra todos os eventos de clique e seleï¿½ï¿½o de conversas na sidebar, incluindo coordenadas do mouse e conversa selecionada. ï¿½til para debugar problemas de interaï¿½ï¿½o do usuï¿½rio."
                 />
                 <ThirdLevel
                   title="Filtros de Conversa"
                   icon={<Filter className="h-2 w-2" />}
                   isEnabled={logState.conversationFilterEnabled}
                   onToggle={() => {}}
-                  description="Aplicação de filtros"
+                  description="Aplicaï¿½ï¿½o de filtros"
                   color="purple"
-                  detailedDescription="Monitora a aplicação de filtros nas conversas, incluindo critérios de filtro, resultados filtrados e performance da filtragem. Essencial para otimizar a experiência de busca."
+                  detailedDescription="Monitora a aplicaï¿½ï¿½o de filtros nas conversas, incluindo critï¿½rios de filtro, resultados filtrados e performance da filtragem. Essencial para otimizar a experiï¿½ncia de busca."
                 />
                 <ThirdLevel
                   title="Busca de Conversas"
@@ -1288,7 +1288,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Pesquisas e buscas"
                   color="purple"
-                  detailedDescription="Registra todas as operações de busca e pesquisa de conversas, incluindo termos pesquisados, resultados encontrados e tempo de resposta. Fundamental para melhorar a funcionalidade de busca."
+                  detailedDescription="Registra todas as operaï¿½ï¿½es de busca e pesquisa de conversas, incluindo termos pesquisados, resultados encontrados e tempo de resposta. Fundamental para melhorar a funcionalidade de busca."
                 />
               </Subcategory>
               <Subcategory
@@ -1300,25 +1300,25 @@ export const DebugLogControl = () => {
                 color="purple"
                 onToggleAll={toggleAllConversationDetails}
                 allEnabled={logState.allConversationDetailsEnabled}
-                detailedDescription="Controla todos os logs relacionados ao carregamento de conversas, incluindo estados de loading, fetch de dados e paginação. Fundamental para debugar problemas de performance e carregamento."
+                detailedDescription="Controla todos os logs relacionados ao carregamento de conversas, incluindo estados de loading, fetch de dados e paginaï¿½ï¿½o. Fundamental para debugar problemas de performance e carregamento."
               >
                 <ThirdLevel
                   title="Fetch de Conversas"
                   icon={<Download className="h-2 w-2" />}
                   isEnabled={logState.conversationFetchEnabled}
                   onToggle={() => {}}
-                  description="Requisições de dados"
+                  description="Requisiï¿½ï¿½es de dados"
                   color="purple"
-                  detailedDescription="Monitora todas as requisições de dados de conversas, incluindo endpoints chamados, parâmetros e tempo de resposta. Essencial para debugar problemas de carregamento de dados."
+                  detailedDescription="Monitora todas as requisiï¿½ï¿½es de dados de conversas, incluindo endpoints chamados, parï¿½metros e tempo de resposta. Essencial para debugar problemas de carregamento de dados."
                 />
                 <ThirdLevel
-                  title="Paginação"
+                  title="Paginaï¿½ï¿½o"
                   icon={<List className="h-2 w-2" />}
                   isEnabled={logState.conversationPaginationEnabled}
                   onToggle={() => {}}
-                  description="Navegação entre páginas"
+                  description="Navegaï¿½ï¿½o entre pï¿½ginas"
                   color="purple"
-                  detailedDescription="Controla a navegação entre páginas de conversas, incluindo mudanças de página, tamanho da página e total de resultados. Útil para otimizar a paginação e performance."
+                  detailedDescription="Controla a navegaï¿½ï¿½o entre pï¿½ginas de conversas, incluindo mudanï¿½as de pï¿½gina, tamanho da pï¿½gina e total de resultados. ï¿½til para otimizar a paginaï¿½ï¿½o e performance."
                 />
                 <ThirdLevel
                   title="Cache de Conversas"
@@ -1327,7 +1327,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Armazenamento em cache"
                   color="purple"
-                  detailedDescription="Monitora o armazenamento em cache das conversas, incluindo hits, misses e estratégias de cache. Fundamental para otimizar a performance de carregamento."
+                  detailedDescription="Monitora o armazenamento em cache das conversas, incluindo hits, misses e estratï¿½gias de cache. Fundamental para otimizar a performance de carregamento."
                 />
               </Subcategory>
               <Subcategory
@@ -1339,64 +1339,64 @@ export const DebugLogControl = () => {
                 color="purple"
                 onToggleAll={toggleAllConversationDetails}
                 allEnabled={logState.allConversationDetailsEnabled}
-                detailedDescription="Monitora todas as mudanças de estado relacionadas às conversas, incluindo atualizações, sincronização e otimizações. Essencial para debugar problemas de estado e re-renderizações."
+                detailedDescription="Monitora todas as mudanï¿½as de estado relacionadas ï¿½s conversas, incluindo atualizaï¿½ï¿½es, sincronizaï¿½ï¿½o e otimizaï¿½ï¿½es. Essencial para debugar problemas de estado e re-renderizaï¿½ï¿½es."
               >
                 <ThirdLevel
                   title="Updates de Conversa"
                   icon={<RefreshCw className="h-2 w-2" />}
                   isEnabled={logState.conversationUpdatesEnabled}
                   onToggle={() => {}}
-                  description="Mudanças de estado"
+                  description="Mudanï¿½as de estado"
                   color="purple"
-                  detailedDescription="Registra todas as mudanças de estado das conversas, incluindo atualizações de mensagens, mudanças de status e modificações de dados. Essencial para debugar problemas de sincronização."
+                  detailedDescription="Registra todas as mudanï¿½as de estado das conversas, incluindo atualizaï¿½ï¿½es de mensagens, mudanï¿½as de status e modificaï¿½ï¿½es de dados. Essencial para debugar problemas de sincronizaï¿½ï¿½o."
                 />
                 <ThirdLevel
-                  title="Sincronização"
+                  title="Sincronizaï¿½ï¿½o"
                   icon={<RefreshCw className="h-2 w-2" />}
                   isEnabled={logState.conversationSyncEnabled}
                   onToggle={() => {}}
-                  description="Sincronização de dados"
+                  description="Sincronizaï¿½ï¿½o de dados"
                   color="purple"
-                  detailedDescription="Monitora a sincronização de dados entre diferentes partes da aplicação, incluindo conflitos de sincronização e resolução de dados. Essencial para manter a consistência dos dados."
+                  detailedDescription="Monitora a sincronizaï¿½ï¿½o de dados entre diferentes partes da aplicaï¿½ï¿½o, incluindo conflitos de sincronizaï¿½ï¿½o e resoluï¿½ï¿½o de dados. Essencial para manter a consistï¿½ncia dos dados."
                 />
                 <ThirdLevel
-                  title="Otimizações"
+                  title="Otimizaï¿½ï¿½es"
                   icon={<Zap className="h-2 w-2" />}
                   isEnabled={logState.conversationOptimisticEnabled}
                   onToggle={() => {}}
                   description="Updates otimistas"
                   color="purple"
-                  detailedDescription="Controla as atualizações otimistas de conversas, incluindo previsões de estado e correções quando necessário. Fundamental para melhorar a responsividade da interface."
+                  detailedDescription="Controla as atualizaï¿½ï¿½es otimistas de conversas, incluindo previsï¿½es de estado e correï¿½ï¿½es quando necessï¿½rio. Fundamental para melhorar a responsividade da interface."
                 />
               </Subcategory>
               <Subcategory
-                title="Ações da Sidebar"
+                title="Aï¿½ï¿½es da Sidebar"
                 icon={<Activity className="h-3 w-3" />}
                 isEnabled={logState.sidebarActionsEnabled}
                 onToggle={toggleSidebarActions}
-                description="Filtros e navegação"
+                description="Filtros e navegaï¿½ï¿½o"
                 color="purple"
                 onToggleAll={toggleAllConversationDetails}
                 allEnabled={logState.allConversationDetailsEnabled}
-                detailedDescription="Monitora todas as ações realizadas na sidebar, incluindo filtros, navegação e redimensionamento. Essencial para debugar problemas de interface e usabilidade."
+                detailedDescription="Monitora todas as aï¿½ï¿½es realizadas na sidebar, incluindo filtros, navegaï¿½ï¿½o e redimensionamento. Essencial para debugar problemas de interface e usabilidade."
               >
                 <ThirdLevel
                   title="Filtros da Sidebar"
                   icon={<Filter className="h-2 w-2" />}
                   isEnabled={logState.sidebarFiltersEnabled}
                   onToggle={() => {}}
-                  description="Aplicação de filtros"
+                  description="Aplicaï¿½ï¿½o de filtros"
                   color="purple"
-                  detailedDescription="Registra a aplicação de filtros na sidebar, incluindo critérios selecionados e resultados filtrados. Útil para otimizar a funcionalidade de filtros."
+                  detailedDescription="Registra a aplicaï¿½ï¿½o de filtros na sidebar, incluindo critï¿½rios selecionados e resultados filtrados. ï¿½til para otimizar a funcionalidade de filtros."
                 />
                 <ThirdLevel
-                  title="Navegação"
+                  title="Navegaï¿½ï¿½o"
                   icon={<Navigation className="h-2 w-2" />}
                   isEnabled={logState.sidebarNavigationEnabled}
                   onToggle={() => {}}
-                  description="Navegação entre seções"
+                  description="Navegaï¿½ï¿½o entre seï¿½ï¿½es"
                   color="purple"
-                  detailedDescription="Monitora a navegação entre diferentes seções da sidebar, incluindo mudanças de contexto e histórico de navegação. Essencial para debugar problemas de roteamento."
+                  detailedDescription="Monitora a navegaï¿½ï¿½o entre diferentes seï¿½ï¿½es da sidebar, incluindo mudanï¿½as de contexto e histï¿½rico de navegaï¿½ï¿½o. Essencial para debugar problemas de roteamento."
                 />
                 <ThirdLevel
                   title="Redimensionamento"
@@ -1405,7 +1405,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Ajuste de tamanho"
                   color="purple"
-                  detailedDescription="Controla o redimensionamento da sidebar, incluindo mudanças de largura e ajustes de layout. Útil para debugar problemas de responsividade."
+                  detailedDescription="Controla o redimensionamento da sidebar, incluindo mudanï¿½as de largura e ajustes de layout. ï¿½til para debugar problemas de responsividade."
                 />
               </Subcategory>
             </Category>
@@ -1421,7 +1421,7 @@ export const DebugLogControl = () => {
               color="orange"
               onToggleAll={toggleAllRealtime}
               allEnabled={logState.allRealtimeEnabled}
-              description="Controla todos os logs relacionados a conexões WebSocket, status de assinaturas e atualizações em tempo real. Fundamental para debugar problemas de conectividade e sincronização."
+              description="Controla todos os logs relacionados a conexï¿½es WebSocket, status de assinaturas e atualizaï¿½ï¿½es em tempo real. Fundamental para debugar problemas de conectividade e sincronizaï¿½ï¿½o."
 
             >
               <Subcategory
@@ -1429,27 +1429,27 @@ export const DebugLogControl = () => {
                 icon={<Zap className="h-3 w-3" />}
                 isEnabled={logState.websocketEventsEnabled}
                 onToggle={toggleWebsocketEvents}
-                description="Conexões e desconexões"
+                description="Conexï¿½es e desconexï¿½es"
                 color="orange"
-                detailedDescription="Monitora todos os eventos relacionados ao WebSocket, incluindo conexões, desconexões, mensagens e erros. Fundamental para debugar problemas de conectividade em tempo real."
+                detailedDescription="Monitora todos os eventos relacionados ao WebSocket, incluindo conexï¿½es, desconexï¿½es, mensagens e erros. Fundamental para debugar problemas de conectividade em tempo real."
               >
                 <ThirdLevel
-                  title="Conexão WebSocket"
+                  title="Conexï¿½o WebSocket"
                   icon={<Wifi className="h-2 w-2" />}
                   isEnabled={logState.websocketConnectionEnabled}
                   onToggle={() => {}}
-                  description="Estados de conexão"
+                  description="Estados de conexï¿½o"
                   color="orange"
-                  detailedDescription="Registra os estados de conexão do WebSocket, incluindo tentativas de conexão, estabelecimento e desconexão. Essencial para debugar problemas de conectividade."
+                  detailedDescription="Registra os estados de conexï¿½o do WebSocket, incluindo tentativas de conexï¿½o, estabelecimento e desconexï¿½o. Essencial para debugar problemas de conectividade."
                 />
                 <ThirdLevel
                   title="Mensagens WebSocket"
                   icon={<MessageSquare className="h-2 w-2" />}
                   isEnabled={logState.websocketMessagesEnabled}
                   onToggle={() => {}}
-                  description="Tráfego de mensagens"
+                  description="Trï¿½fego de mensagens"
                   color="orange"
-                  detailedDescription="Monitora todo o tráfego de mensagens WebSocket, incluindo mensagens enviadas e recebidas. Fundamental para debugar problemas de comunicação em tempo real."
+                  detailedDescription="Monitora todo o trï¿½fego de mensagens WebSocket, incluindo mensagens enviadas e recebidas. Fundamental para debugar problemas de comunicaï¿½ï¿½o em tempo real."
                 />
                 <ThirdLevel
                   title="Erros WebSocket"
@@ -1458,7 +1458,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Tratamento de erros"
                   color="orange"
-                  detailedDescription="Registra todos os erros relacionados ao WebSocket, incluindo falhas de conexão, timeouts e problemas de comunicação. Essencial para identificar e corrigir problemas de conectividade."
+                  detailedDescription="Registra todos os erros relacionados ao WebSocket, incluindo falhas de conexï¿½o, timeouts e problemas de comunicaï¿½ï¿½o. Essencial para identificar e corrigir problemas de conectividade."
                 />
               </Subcategory>
               <Subcategory
@@ -1468,34 +1468,34 @@ export const DebugLogControl = () => {
                 onToggle={toggleSubscriptionStatus}
                 description="Supabase subscriptions"
                 color="orange"
-                detailedDescription="Monitora o status e ciclo de vida das subscriptions do Supabase, incluindo criação, atualização, exclusão e estado de conexão. Essencial para debugar problemas de sincronização em tempo real."
+                detailedDescription="Monitora o status e ciclo de vida das subscriptions do Supabase, incluindo criaï¿½ï¿½o, atualizaï¿½ï¿½o, exclusï¿½o e estado de conexï¿½o. Essencial para debugar problemas de sincronizaï¿½ï¿½o em tempo real."
               >
                 <ThirdLevel
-                  title="Criação de Subscription"
+                  title="Criaï¿½ï¿½o de Subscription"
                   icon={<Plus className="h-2 w-2" />}
                   isEnabled={logState.subscriptionCreateEnabled}
                   onToggle={() => {}}
                   description="Nova subscription"
                   color="orange"
-                  detailedDescription="Monitora a criação de novas subscriptions do Supabase, incluindo parâmetros de configuração, eventos registrados e status de inicialização. Essencial para debugar problemas na criação de subscriptions."
+                  detailedDescription="Monitora a criaï¿½ï¿½o de novas subscriptions do Supabase, incluindo parï¿½metros de configuraï¿½ï¿½o, eventos registrados e status de inicializaï¿½ï¿½o. Essencial para debugar problemas na criaï¿½ï¿½o de subscriptions."
                 />
                 <ThirdLevel
-                  title="Atualização de Subscription"
+                  title="Atualizaï¿½ï¿½o de Subscription"
                   icon={<Edit className="h-2 w-2" />}
                   isEnabled={logState.subscriptionUpdateEnabled}
                   onToggle={() => {}}
-                  description="Modificação de subscription"
+                  description="Modificaï¿½ï¿½o de subscription"
                   color="orange"
-                  detailedDescription="Controla as modificações em subscriptions existentes, incluindo mudanças de parâmetros, eventos e configurações. Fundamental para rastrear alterações em subscriptions ativas."
+                  detailedDescription="Controla as modificaï¿½ï¿½es em subscriptions existentes, incluindo mudanï¿½as de parï¿½metros, eventos e configuraï¿½ï¿½es. Fundamental para rastrear alteraï¿½ï¿½es em subscriptions ativas."
                 />
                 <ThirdLevel
-                  title="Exclusão de Subscription"
+                  title="Exclusï¿½o de Subscription"
                   icon={<Trash2 className="h-2 w-2" />}
                   isEnabled={logState.subscriptionDeleteEnabled}
                   onToggle={() => {}}
-                  description="Remoção de subscription"
+                  description="Remoï¿½ï¿½o de subscription"
                   color="orange"
-                  detailedDescription="Monitora a remoção e limpeza de subscriptions, incluindo eventos de cleanup e liberação de recursos. Essencial para verificar se as subscriptions estão sendo removidas corretamente."
+                  detailedDescription="Monitora a remoï¿½ï¿½o e limpeza de subscriptions, incluindo eventos de cleanup e liberaï¿½ï¿½o de recursos. Essencial para verificar se as subscriptions estï¿½o sendo removidas corretamente."
                 />
               </Subcategory>
               <Subcategory
@@ -1503,27 +1503,27 @@ export const DebugLogControl = () => {
                 icon={<RefreshCw className="h-3 w-3" />}
                 isEnabled={logState.liveUpdatesEnabled}
                 onToggle={toggleLiveUpdates}
-                description="Sincronização automática"
+                description="Sincronizaï¿½ï¿½o automï¿½tica"
                 color="orange"
-                detailedDescription="Controla todos os logs relacionados a atualizações em tempo real, incluindo sincronização de dados, resolução de conflitos e processamento de filas. Fundamental para debugar problemas de sincronização e consistência de dados."
+                detailedDescription="Controla todos os logs relacionados a atualizaï¿½ï¿½es em tempo real, incluindo sincronizaï¿½ï¿½o de dados, resoluï¿½ï¿½o de conflitos e processamento de filas. Fundamental para debugar problemas de sincronizaï¿½ï¿½o e consistï¿½ncia de dados."
               >
                 <ThirdLevel
-                  title="Sincronização"
+                  title="Sincronizaï¿½ï¿½o"
                   icon={<RefreshCw className="h-2 w-2" />}
                   isEnabled={logState.liveUpdatesSyncEnabled}
                   onToggle={() => {}}
-                  description="Sincronização de dados"
+                  description="Sincronizaï¿½ï¿½o de dados"
                   color="orange"
-                  detailedDescription="Controla o processo de sincronização de dados em tempo real, incluindo frequência de sincronização, dados sincronizados e status de conectividade. Fundamental para debugar problemas de sincronização."
+                  detailedDescription="Controla o processo de sincronizaï¿½ï¿½o de dados em tempo real, incluindo frequï¿½ncia de sincronizaï¿½ï¿½o, dados sincronizados e status de conectividade. Fundamental para debugar problemas de sincronizaï¿½ï¿½o."
                 />
                 <ThirdLevel
                   title="Conflitos"
                   icon={<AlertCircle className="h-2 w-2" />}
                   isEnabled={logState.liveUpdatesConflictEnabled}
                   onToggle={() => {}}
-                  description="Resolução de conflitos"
+                  description="Resoluï¿½ï¿½o de conflitos"
                   color="orange"
-                  detailedDescription="Monitora a detecção e resolução de conflitos durante atualizações em tempo real, incluindo tipos de conflito, estratégias de resolução e resultados. Essencial para debugar problemas de consistência de dados."
+                  detailedDescription="Monitora a detecï¿½ï¿½o e resoluï¿½ï¿½o de conflitos durante atualizaï¿½ï¿½es em tempo real, incluindo tipos de conflito, estratï¿½gias de resoluï¿½ï¿½o e resultados. Essencial para debugar problemas de consistï¿½ncia de dados."
                 />
                 <ThirdLevel
                   title="Fila de Updates"
@@ -1532,7 +1532,7 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Processamento em fila"
                   color="orange"
-                  detailedDescription="Controla o processamento de updates em fila, incluindo tamanho da fila, tempo de processamento e priorização de updates. Fundamental para debugar gargalos no processamento de atualizações."
+                  detailedDescription="Controla o processamento de updates em fila, incluindo tamanho da fila, tempo de processamento e priorizaï¿½ï¿½o de updates. Fundamental para debugar gargalos no processamento de atualizaï¿½ï¿½es."
                 />
               </Subcategory>
             </Category>
@@ -1548,17 +1548,17 @@ export const DebugLogControl = () => {
               color="red"
               onToggleAll={toggleAllPerformance}
               allEnabled={logState.allPerformanceEnabled}
-              description="Controla todos os logs relacionados a performance, incluindo carregamento de mídia, operações de cache e renderização. Essencial para identificar gargalos e otimizações."
+              description="Controla todos os logs relacionados a performance, incluindo carregamento de mï¿½dia, operaï¿½ï¿½es de cache e renderizaï¿½ï¿½o. Essencial para identificar gargalos e otimizaï¿½ï¿½es."
 
             >
               <Subcategory
-                title="Carregamento de Mídia"
+                title="Carregamento de Mï¿½dia"
                 icon={<Image className="h-3 w-3" />}
                 isEnabled={logState.mediaLoadingEnabled}
                 onToggle={toggleMediaLoading}
-                description="Imagens e vídeos"
+                description="Imagens e vï¿½deos"
                 color="red"
-                detailedDescription="Monitora o carregamento e processamento de arquivos de mídia, incluindo imagens, vídeos e áudios. Essencial para identificar gargalos no carregamento de mídia e otimizar a experiência do usuário."
+                detailedDescription="Monitora o carregamento e processamento de arquivos de mï¿½dia, incluindo imagens, vï¿½deos e ï¿½udios. Essencial para identificar gargalos no carregamento de mï¿½dia e otimizar a experiï¿½ncia do usuï¿½rio."
               >
                 <ThirdLevel
                   title="Carregamento de Imagens"
@@ -1567,34 +1567,34 @@ export const DebugLogControl = () => {
                   onToggle={() => {}}
                   description="Processamento de imagens"
                   color="red"
-                  detailedDescription="Monitora o carregamento e processamento de imagens, incluindo formatos, compressão, lazy loading e otimizações. Essencial para debugar problemas de carregamento de imagens."
+                  detailedDescription="Monitora o carregamento e processamento de imagens, incluindo formatos, compressï¿½o, lazy loading e otimizaï¿½ï¿½es. Essencial para debugar problemas de carregamento de imagens."
                 />
                 <ThirdLevel
-                  title="Carregamento de Vídeos"
+                  title="Carregamento de Vï¿½deos"
                   icon={<Video className="h-2 w-2" />}
                   isEnabled={logState.mediaVideoLoadingEnabled}
                   onToggle={() => {}}
-                  description="Processamento de vídeos"
+                  description="Processamento de vï¿½deos"
                   color="red"
-                  detailedDescription="Controla o carregamento e streaming de vídeos, incluindo formatos, qualidade, buffering e reprodução. Fundamental para debugar problemas de carregamento de vídeos."
+                  detailedDescription="Controla o carregamento e streaming de vï¿½deos, incluindo formatos, qualidade, buffering e reproduï¿½ï¿½o. Fundamental para debugar problemas de carregamento de vï¿½deos."
                 />
                 <ThirdLevel
-                  title="Carregamento de Áudio"
+                  title="Carregamento de ï¿½udio"
                   icon={<Volume2 className="h-2 w-2" />}
                   isEnabled={logState.mediaAudioLoadingEnabled}
                   onToggle={() => {}}
-                  description="Processamento de áudio"
+                  description="Processamento de ï¿½udio"
                   color="red"
-                  detailedDescription="Monitora o carregamento e processamento de arquivos de áudio, incluindo formatos, compressão e reprodução. Essencial para debugar problemas de carregamento de áudio."
+                  detailedDescription="Monitora o carregamento e processamento de arquivos de ï¿½udio, incluindo formatos, compressï¿½o e reproduï¿½ï¿½o. Essencial para debugar problemas de carregamento de ï¿½udio."
                 />
                 <ThirdLevel
                   title="Thumbnails"
                   icon={<Image className="h-2 w-2" />}
                   isEnabled={logState.mediaThumbnailEnabled}
                   onToggle={() => {}}
-                  description="Geração de thumbnails"
+                  description="Geraï¿½ï¿½o de thumbnails"
                   color="red"
-                  detailedDescription="Controla a geração e cache de thumbnails para mídia, incluindo criação, armazenamento e carregamento. Fundamental para otimizar a visualização de listas de mídia."
+                  detailedDescription="Controla a geraï¿½ï¿½o e cache de thumbnails para mï¿½dia, incluindo criaï¿½ï¿½o, armazenamento e carregamento. Fundamental para otimizar a visualizaï¿½ï¿½o de listas de mï¿½dia."
                 />
               </Subcategory>
               <Subcategory
@@ -1604,71 +1604,71 @@ export const DebugLogControl = () => {
                 onToggle={toggleCachePerformance}
                 description="Tempos de resposta"
                 color="red"
-                detailedDescription="Analisa a performance das operações de cache, incluindo tempos de resposta, hit rates e eficiência das estratégias de cache. Fundamental para otimizar a performance geral da aplicação."
+                detailedDescription="Analisa a performance das operaï¿½ï¿½es de cache, incluindo tempos de resposta, hit rates e eficiï¿½ncia das estratï¿½gias de cache. Fundamental para otimizar a performance geral da aplicaï¿½ï¿½o."
               >
                 <ThirdLevel
                   title="Taxa de Hit"
                   icon={<Target className="h-2 w-2" />}
                   isEnabled={logState.cacheHitRateEnabled}
                   onToggle={() => {}}
-                  description="Eficiência do cache"
+                  description="Eficiï¿½ncia do cache"
                   color="red"
-                  detailedDescription="Monitora a taxa de sucesso do cache (hit rate), incluindo estatísticas de hits vs misses e eficiência das estratégias de cache. Essencial para otimizar a performance do cache."
+                  detailedDescription="Monitora a taxa de sucesso do cache (hit rate), incluindo estatï¿½sticas de hits vs misses e eficiï¿½ncia das estratï¿½gias de cache. Essencial para otimizar a performance do cache."
                 />
                 <ThirdLevel
                   title="Tamanho do Cache"
                   icon={<Database className="h-2 w-2" />}
                   isEnabled={logState.cacheSizeEnabled}
                   onToggle={() => {}}
-                  description="Uso de memória"
+                  description="Uso de memï¿½ria"
                   color="red"
-                  detailedDescription="Controla o tamanho e uso de memória do cache, incluindo crescimento, limites e otimizações de espaço. Fundamental para evitar vazamentos de memória e otimizar o uso de recursos."
+                  detailedDescription="Controla o tamanho e uso de memï¿½ria do cache, incluindo crescimento, limites e otimizaï¿½ï¿½es de espaï¿½o. Fundamental para evitar vazamentos de memï¿½ria e otimizar o uso de recursos."
                 />
                 <ThirdLevel
-                  title="Evicção de Cache"
+                  title="Evicï¿½ï¿½o de Cache"
                   icon={<Trash2 className="h-2 w-2" />}
                   isEnabled={logState.cacheEvictionEnabled}
                   onToggle={() => {}}
-                  description="Remoção automática"
+                  description="Remoï¿½ï¿½o automï¿½tica"
                   color="red"
-                  detailedDescription="Monitora a remoção automática de dados do cache, incluindo políticas de evicção, critérios de remoção e limpeza automática. Essencial para gerenciar o ciclo de vida do cache."
+                  detailedDescription="Monitora a remoï¿½ï¿½o automï¿½tica de dados do cache, incluindo polï¿½ticas de evicï¿½ï¿½o, critï¿½rios de remoï¿½ï¿½o e limpeza automï¿½tica. Essencial para gerenciar o ciclo de vida do cache."
                 />
               </Subcategory>
               <Subcategory
-                title="Performance de Renderização"
+                title="Performance de Renderizaï¿½ï¿½o"
                 icon={<Activity className="h-3 w-3" />}
                 isEnabled={logState.renderingPerformanceEnabled}
                 onToggle={toggleRenderingPerformance}
                 description="React rendering"
                 color="red"
-                detailedDescription="Monitora a performance de renderização do React, incluindo re-renders, tempo de renderização e otimizações de componentes. Essencial para identificar componentes que causam lentidão na interface."
+                detailedDescription="Monitora a performance de renderizaï¿½ï¿½o do React, incluindo re-renders, tempo de renderizaï¿½ï¿½o e otimizaï¿½ï¿½es de componentes. Essencial para identificar componentes que causam lentidï¿½o na interface."
               >
                 <ThirdLevel
                   title="Re-renders"
                   icon={<RefreshCw className="h-2 w-2" />}
                   isEnabled={logState.renderingReRendersEnabled}
                   onToggle={() => {}}
-                  description="Ciclos de renderização"
+                  description="Ciclos de renderizaï¿½ï¿½o"
                   color="red"
-                  detailedDescription="Monitora os ciclos de re-renderização dos componentes React, incluindo frequência, causas e impacto na performance. Essencial para identificar componentes que renderizam desnecessariamente."
+                  detailedDescription="Monitora os ciclos de re-renderizaï¿½ï¿½o dos componentes React, incluindo frequï¿½ncia, causas e impacto na performance. Essencial para identificar componentes que renderizam desnecessariamente."
                 />
                 <ThirdLevel
-                  title="Memoização"
+                  title="Memoizaï¿½ï¿½o"
                   icon={<Zap className="h-2 w-2" />}
                   isEnabled={logState.renderingMemoizationEnabled}
                   onToggle={() => {}}
-                  description="Otimizações de memo"
+                  description="Otimizaï¿½ï¿½es de memo"
                   color="red"
-                  detailedDescription="Controla a eficácia das otimizações de memoização (useMemo, useCallback, React.memo), incluindo cache hits e impacto na performance. Fundamental para otimizar componentes React."
+                  detailedDescription="Controla a eficï¿½cia das otimizaï¿½ï¿½es de memoizaï¿½ï¿½o (useMemo, useCallback, React.memo), incluindo cache hits e impacto na performance. Fundamental para otimizar componentes React."
                 />
                 <ThirdLevel
-                  title="Virtualização"
+                  title="Virtualizaï¿½ï¿½o"
                   icon={<List className="h-2 w-2" />}
                   isEnabled={logState.renderingVirtualizationEnabled}
                   onToggle={() => {}}
-                  description="Renderização virtual"
+                  description="Renderizaï¿½ï¿½o virtual"
                   color="red"
-                  detailedDescription="Monitora a performance da renderização virtual de listas grandes, incluindo viewport, scroll performance e otimizações de DOM. Essencial para otimizar listas com muitos itens."
+                  detailedDescription="Monitora a performance da renderizaï¿½ï¿½o virtual de listas grandes, incluindo viewport, scroll performance e otimizaï¿½ï¿½es de DOM. Essencial para otimizar listas com muitos itens."
                 />
               </Subcategory>
             </Category>
@@ -1677,14 +1677,14 @@ export const DebugLogControl = () => {
             {/* Business Logic */}
             {shouldShowCategory('businessDebugEnabled') && (
             <Category
-              title="Lógica de Negócio"
+              title="Lï¿½gica de Negï¿½cio"
               icon={<Briefcase className="h-4 w-4" />}
               isEnabled={false}
               onToggle={() => {}}
               color="purple"
               onToggleAll={toggleAllBusiness}
               allEnabled={logState.allBusinessEnabled}
-              description="Controla todos os logs relacionados à lógica de negócio, incluindo contexto de deals, permissões de usuário e eventos de autenticação. Essencial para debugar regras de negócio e segurança."
+              description="Controla todos os logs relacionados ï¿½ lï¿½gica de negï¿½cio, incluindo contexto de deals, permissï¿½es de usuï¿½rio e eventos de autenticaï¿½ï¿½o. Essencial para debugar regras de negï¿½cio e seguranï¿½a."
 
             >
               <Subcategory
@@ -1693,23 +1693,23 @@ export const DebugLogControl = () => {
                 isEnabled={logState.dealContextEnabled}
                 onToggle={toggleDealContext}
                 description="DealContext e QuickActions"
-                detailedDescription="Monitora o contexto e estado dos deals, incluindo mudanças de estado, ações rápidas e transições. Essencial para debugar problemas na lógica de negócio relacionada a deals."
+                detailedDescription="Monitora o contexto e estado dos deals, incluindo mudanï¿½as de estado, aï¿½ï¿½es rï¿½pidas e transiï¿½ï¿½es. Essencial para debugar problemas na lï¿½gica de negï¿½cio relacionada a deals."
               />
               <Subcategory
-                title="Permissões de Usuário"
+                title="Permissï¿½es de Usuï¿½rio"
                 icon={<UserCheck className="h-3 w-3" />}
                 isEnabled={logState.userPermissionsEnabled}
                 onToggle={toggleUserPermissions}
                 description="useUserPermissions hooks"
-                detailedDescription="Controla todos os logs relacionados às permissões de usuário, incluindo verificações de acesso, mudanças de perfil e validações de segurança. Fundamental para debugar problemas de autorização e controle de acesso."
+                detailedDescription="Controla todos os logs relacionados ï¿½s permissï¿½es de usuï¿½rio, incluindo verificaï¿½ï¿½es de acesso, mudanï¿½as de perfil e validaï¿½ï¿½es de seguranï¿½a. Fundamental para debugar problemas de autorizaï¿½ï¿½o e controle de acesso."
               />
               <Subcategory
-                title="Eventos de Autenticação"
+                title="Eventos de Autenticaï¿½ï¿½o"
                 icon={<Shield className="h-3 w-3" />}
                 isEnabled={logState.authEventsEnabled}
                 onToggle={toggleAuthEvents}
                 description="Login/logout/token refresh"
-                detailedDescription="Monitora todos os eventos relacionados à autenticação, incluindo login, logout, refresh de tokens e mudanças de estado de autenticação. Essencial para debugar problemas de segurança e sessão."
+                detailedDescription="Monitora todos os eventos relacionados ï¿½ autenticaï¿½ï¿½o, incluindo login, logout, refresh de tokens e mudanï¿½as de estado de autenticaï¿½ï¿½o. Essencial para debugar problemas de seguranï¿½a e sessï¿½o."
               />
             </Category>
             )}
@@ -1724,44 +1724,44 @@ export const DebugLogControl = () => {
               color="blue"
               onToggleAll={toggleAllCore}
               allEnabled={logState.allCoreEnabled}
-              description="Controla todos os logs relacionados ao sistema core, incluindo conexões Vite, estado de autenticação e perfil do usuário. Fundamental para debugar problemas de infraestrutura e configuração."
+              description="Controla todos os logs relacionados ao sistema core, incluindo conexï¿½es Vite, estado de autenticaï¿½ï¿½o e perfil do usuï¿½rio. Fundamental para debugar problemas de infraestrutura e configuraï¿½ï¿½o."
 
             >
               <Subcategory
-                title="Conexão Vite"
+                title="Conexï¿½o Vite"
                 icon={<Zap className="h-3 w-3" />}
                 isEnabled={logState.viteConnectionEnabled}
                 onToggle={toggleViteConnection}
                 description="[vite] connecting/connected"
-                detailedDescription="Monitora a conexão com o servidor de desenvolvimento Vite, incluindo status de conexão, hot reload e mensagens de build. Essencial para debugar problemas de desenvolvimento e hot reload."
+                detailedDescription="Monitora a conexï¿½o com o servidor de desenvolvimento Vite, incluindo status de conexï¿½o, hot reload e mensagens de build. Essencial para debugar problemas de desenvolvimento e hot reload."
               />
               <Subcategory
-                title="Estado de Autenticação"
+                title="Estado de Autenticaï¿½ï¿½o"
                 icon={<Shield className="h-3 w-3" />}
                 isEnabled={logState.authStateEnabled}
                 onToggle={toggleAuthState}
                 description="AuthContext state changes"
-                detailedDescription="Controla todas as mudanças de estado no contexto de autenticação, incluindo transições de estado, persistência e sincronização. Fundamental para debugar problemas de estado de autenticação."
+                detailedDescription="Controla todas as mudanï¿½as de estado no contexto de autenticaï¿½ï¿½o, incluindo transiï¿½ï¿½es de estado, persistï¿½ncia e sincronizaï¿½ï¿½o. Fundamental para debugar problemas de estado de autenticaï¿½ï¿½o."
               />
               <Subcategory
-                title="Perfil do Usuário"
+                title="Perfil do Usuï¿½rio"
                 icon={<UserCheck className="h-3 w-3" />}
                 isEnabled={logState.userProfileEnabled}
                 onToggle={toggleUserProfile}
                 description="useUserPermissions profile/loading"
-                detailedDescription="Monitora o carregamento e atualização do perfil do usuário, incluindo estados de loading, dados do perfil e mudanças de informações. Essencial para debugar problemas de carregamento de dados do usuário."
+                detailedDescription="Monitora o carregamento e atualizaï¿½ï¿½o do perfil do usuï¿½rio, incluindo estados de loading, dados do perfil e mudanï¿½as de informaï¿½ï¿½es. Essencial para debugar problemas de carregamento de dados do usuï¿½rio."
               />
             </Category>
             )}
           </div>
           </div>
 
-          {/* ?? CONTEXTO AUTOMÁTICO DA PÁGINA ATUAL */}
+          {/* ?? CONTEXTO AUTOMï¿½TICO DA Pï¿½GINA ATUAL */}
           {currentContext && (
             <div className="border-t border-slate-700/50 p-3 bg-gradient-to-r from-blue-900/50 to-purple-900/50">
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold text-blue-200 flex items-center gap-2">
-                  ?? Contexto Automático da Página
+                  ?? Contexto Automï¿½tico da Pï¿½gina
                   <div className="text-xs text-blue-300 bg-blue-800/50 px-2 py-1 rounded">
                     {currentPage}
                   </div>
@@ -1787,22 +1787,22 @@ export const DebugLogControl = () => {
                   </div>
                   <div className="bg-blue-700/50 p-2 rounded border border-blue-600/50">
                     <div className="font-medium text-purple-400">{contextStats.thirdLevel}</div>
-                    <div className="text-blue-300">Terceiro Nível</div>
+                    <div className="text-blue-300">Terceiro Nï¿½vel</div>
                   </div>
                 </div>
                 
                 <div className="text-xs text-blue-400">
-                  ? Controles filtrados automaticamente para esta página
+                  ? Controles filtrados automaticamente para esta pï¿½gina
                 </div>
               </div>
             </div>
           )}
 
-          {/* ?? SISTEMA DE MAPEAMENTO AUTOMÁTICO */}
+          {/* ?? SISTEMA DE MAPEAMENTO AUTOMï¿½TICO */}
           <div className="border-t border-slate-700/50 p-3 bg-slate-800/50">
             <div className="space-y-3">
               <h3 className="text-xs font-semibold text-slate-200 flex items-center gap-2">
-                ?? Mapeamento Automático
+                ?? Mapeamento Automï¿½tico
                 {isGenerating && <div className="animate-spin">??</div>}
               </h3>
               
@@ -1825,7 +1825,7 @@ export const DebugLogControl = () => {
               
               <button
                 onClick={() => {
-                  console.log('?? Regenerando mapeamentos automáticos...');
+                  console.log('?? Regenerando mapeamentos automï¿½ticos...');
                   regenerateMappings();
                 }}
                 className="w-full px-2 py-1 bg-green-600 hover:bg-green-700 text-white text-xs rounded transition-colors"
@@ -1870,7 +1870,7 @@ export const DebugLogControl = () => {
               className="text-gray-400 hover:text-muted-foreground dark:text-muted-foreground/80 transition-colors ml-2"
               title="Fechar"
             >
-              ×
+              ï¿½
             </button>
           </div>
         </div>

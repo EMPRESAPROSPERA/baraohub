@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/core/ui/library/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
 import { AlertCircle, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';

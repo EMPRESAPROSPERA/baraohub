@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
-import { ArrowRight, UserX, Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2, UserX } from 'lucide-react';
 import { LeadAssignmentButton } from '@/modules/plataforma/atendimento/_base/components/business/LeadAssignmentButton';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 

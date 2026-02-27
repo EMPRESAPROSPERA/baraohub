@@ -25,7 +25,7 @@ interface DrillDownFilters {
 }
 
 interface DrillDownResult {
-  data: any[] | null;
+  data: unknown[] | null;
   loading: boolean;
   error: Error | null;
   totalCount: number;
@@ -238,8 +238,8 @@ async function fetchMensagensData(
     id: item.id,
     content: item.message,
     created_at: item.created_at,
-    client_name: (item.conversation as any)?.client_name || 'N/A',
-    channel: (item.conversation as any)?.channel || 'WhatsApp'
+    client_name: (item.conversation as unknown)?.client_name || 'N/A',
+    channel: (item.conversation as unknown)?.channel || 'WhatsApp'
   })) || [];
 
   return { items, totalCount: count || 0 };
@@ -313,8 +313,8 @@ async function fetchConversasData(
     channel: item.channel || 'WhatsApp',
     status: item.conv_status,
     last_message_at: item.conv_last_message_at,
-    assigned_to_name: profiles?.find((p: any) => p.id === item.assigned_to)
-      ? `${profiles.find((p: any) => p.id === item.assigned_to)?.first_name} ${profiles.find((p: any) => p.id === item.assigned_to)?.last_name || ''}`.trim()
+    assigned_to_name: profiles?.find((p: unknown) => p.id === item.assigned_to)
+      ? `${profiles.find((p: unknown) => p.id === item.assigned_to)?.first_name} ${profiles.find((p: unknown) => p.id === item.assigned_to)?.last_name || ''}`.trim()
       : null
   })) || [];
 
@@ -399,10 +399,10 @@ async function fetchLeadsData(
     id: item.id,
     client_name: item.client_name,
     expected_amount: item.value || 0,
-    funnel_name: funnels?.find((f: any) => f.id === item.funnel_id)?.name || 'N/A',
-    stage_name: stages?.find((s: any) => s.funnel_id === item.funnel_id && s.name === item.stage)?.name || item.stage || 'N/A',
-    owner_name: profiles?.find((p: any) => p.id === item.owner_id)
-      ? `${profiles.find((p: any) => p.id === item.owner_id)?.first_name} ${profiles.find((p: any) => p.id === item.owner_id)?.last_name || ''}`.trim()
+    funnel_name: funnels?.find((f: unknown) => f.id === item.funnel_id)?.name || 'N/A',
+    stage_name: stages?.find((s: unknown) => s.funnel_id === item.funnel_id && s.name === item.stage)?.name || item.stage || 'N/A',
+    owner_name: profiles?.find((p: unknown) => p.id === item.owner_id)
+      ? `${profiles.find((p: unknown) => p.id === item.owner_id)?.first_name} ${profiles.find((p: unknown) => p.id === item.owner_id)?.last_name || ''}`.trim()
       : 'N/A',
     updated_at: item.updated_at
   })) || [];
@@ -489,7 +489,7 @@ async function fetchFontesData(
   return { items: [], totalCount: 0 };
 }
 
-function convertToCSV(data: any[], type: string): string {
+function convertToCSV(data: unknown[], type: string): string {
   if (!data || data.length === 0) return '';
 
   // Cabeçalhos específicos por tipo

@@ -6,15 +6,15 @@ import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  Filter, 
+  Calendar, 
   ChevronDown, 
-  Plus, 
-  MoreVertical, 
-  Settings2, 
   Download, 
-  Upload, 
-  FileJson,
-  Calendar
+  FileJson, 
+  Filter, 
+  MoreVertical, 
+  Plus, 
+  Settings2,
+  Upload
 } from "lucide-react";
 import { CardTitle } from "@/core/ui/library/card";
 import { Package } from "lucide-react"; // Default icon
@@ -26,7 +26,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/core/ui/library/dropdown-menu";
-import { ModuleColumnSettings, ModuleColumnConfig } from "./ModuleColumnSettings";
+import { ModuleColumnConfig, ModuleColumnSettings } from "./ModuleColumnSettings";
 
 interface ModuleDataToolbarProps {
   /** Título opcional para a toolbar - Desktop (ex: Catálogo de Produtos) */
@@ -56,9 +56,9 @@ interface ModuleDataToolbarProps {
 
   /** Configuração de Colunas (Se presente, habilita o botão de configurações) */
   columnConfig?: {
-    columns: any[];
-    onSave: (columns: any[]) => void;
-    defaultColumns: any[];
+    columns: unknown[];
+    onSave: (columns: unknown[]) => void;
+    defaultColumns: unknown[];
   };
 
   /** Ações de Dados (Se presente, habilita o menu de 3 pontos) */
@@ -66,7 +66,7 @@ interface ModuleDataToolbarProps {
     onImport?: () => void;
     onDownloadTemplate?: () => void;
     onExport?: () => void;
-    options?: { label: string; icon: any; onClick: () => void }[];
+    options?: { label: string; icon: unknown; onClick: () => void }[];
   };
 
   /** Filtro de Data (Opcional) */

@@ -1,11 +1,11 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -23,21 +23,21 @@ export class SalesController {
   @Post()
   create(
     @Body() dto: CreateProposalDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.salesService.create(dto, user, companyId);
   }
 
   @Get()
-  findAll(@Query() query: any, @UserPayload() user: any) {
+  findAll(@Query() query: unknown, @UserPayload() user: unknown) {
     return this.salesService.findAll(query, user);
   }
 
   @Get(':id')
   findOne(
     @Param('id') id: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.salesService.findOne(id, user, companyId);
@@ -47,7 +47,7 @@ export class SalesController {
   update(
     @Param('id') id: string,
     @Body() dto: UpdateProposalDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.salesService.update(id, dto, user, companyId);
@@ -56,7 +56,7 @@ export class SalesController {
   @Delete(':id')
   remove(
     @Param('id') id: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.salesService.remove(id, user, companyId);

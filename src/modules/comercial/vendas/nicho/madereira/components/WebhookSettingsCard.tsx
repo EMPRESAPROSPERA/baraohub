@@ -1,12 +1,12 @@
 
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Loader2, Save, Webhook, ChevronDown, ChevronRight, Layers, Boxes, DollarSign, Calendar, Hash, Type, LayoutTemplate, Ruler, Tags, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { AlertCircle, Boxes, Calendar, ChevronDown, ChevronRight, DollarSign, Eye, EyeOff, Hash, Layers, LayoutTemplate, Loader2, Ruler, Save, Tags, Type, Webhook } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 
 import { Separator } from "@/core/ui/library/separator";
@@ -106,7 +106,7 @@ export function WebhookSettingsCard() {
     
     const toggleField = (fieldId: string) => {
         setSettings(prev => {
-            const current = (prev.payload_fields_config as any)[fieldId];
+            const current = (prev.payload_fields_config as unknown)[fieldId];
             const newConfig = typeof current === 'object' 
                 ? { ...current, enabled: !current.enabled }
                 : { enabled: current === false, alias: '' };
@@ -126,8 +126,8 @@ export function WebhookSettingsCard() {
         setSettings(prev => {
             const newConfig = { ...prev.payload_fields_config };
             fieldsInCategory.forEach(field => {
-                const current = (newConfig as any)[field.id];
-                (newConfig as any)[field.id] = typeof current === 'object'
+                const current = (newConfig as unknown)[field.id];
+                (newConfig as unknown)[field.id] = typeof current === 'object'
                     ? { ...current, enabled: enable }
                     : { enabled: enable, alias: '' };
             });
@@ -147,7 +147,7 @@ export function WebhookSettingsCard() {
 
     const setFieldAlias = (fieldId: string, alias: string) => {
         setSettings(prev => {
-            const current = (prev.payload_fields_config as any)[fieldId];
+            const current = (prev.payload_fields_config as unknown)[fieldId];
             const newConfig = typeof current === 'object' 
                 ? { ...current, alias }
                 : { enabled: current !== false, alias };
@@ -163,14 +163,14 @@ export function WebhookSettingsCard() {
     };
 
     const isFieldEnabled = (fieldId: string) => {
-        const val = (settings.payload_fields_config as any)[fieldId];
+        const val = (settings.payload_fields_config as unknown)[fieldId];
         if (typeof val === 'boolean') return val;
         if (typeof val === 'object') return val.enabled !== false;
         return true;
     };
 
     const getFieldAlias = (fieldId: string) => {
-        const val = (settings.payload_fields_config as any)[fieldId];
+        const val = (settings.payload_fields_config as unknown)[fieldId];
         return (typeof val === 'object' ? val.alias : '') || '';
     };
 

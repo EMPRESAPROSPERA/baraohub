@@ -13,8 +13,8 @@ export interface SidebarAreaProps {
   allConversations: ChatConversation[];
   queueConversations: ChatConversation[];
   activeConversations: ChatConversation[];
-  selected: any;
-  onSelectConversation: (conversation: any) => void;
+  selected: unknown;
+  onSelectConversation: (conversation: unknown) => void;
   onLoadMore?: () => Promise<number | void>;
   hasMore?: () => Promise<boolean>;
 }

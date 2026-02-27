@@ -11,7 +11,7 @@ import { FinancialMetricCard } from '../components/financial/FinancialMetricCard
 import { TransactionsList } from '../components/financial/TransactionsList';
 import { useFinancialMetrics } from '../hooks/useFinancialMetrics';
 import { useFinancialTransactions } from '../hooks/useFinancialTransactions';
-import { PieChart, BarChart3, List, Settings, FileText, TrendingUp, RefreshCw } from 'lucide-react';
+import { BarChart3, FileText, List, PieChart, RefreshCw, Settings, TrendingUp } from 'lucide-react';
 
 export default function Financeiro() {
   const [activeTab, setActiveTab] = useState('overview');

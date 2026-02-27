@@ -3,13 +3,13 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
-import { Building2, User, Phone, Mail, Edit3, Save, X, UserCheck } from 'lucide-react';
+import { Building2, Edit3, Mail, Phone, Save, User, UserCheck, X } from 'lucide-react';
 import { formatPhone } from '../../utils/formatters';
 import { CompaniesSection } from '../CompaniesSection';
 import styles from './ClientInfoPJ.module.css';
 
 export interface ClientInfoPJProps {
-  client: any | null;
+  client: unknown | null;
   clientLoading: boolean;
   conversationId: string;
   conversationPhone: string;

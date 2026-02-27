@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { cn } from "@/core/ui/utils";
-import { ChevronDown, Box, Package, Check } from "lucide-react";
+import { Box, Check, ChevronDown, Package } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 

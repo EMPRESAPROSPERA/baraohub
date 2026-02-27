@@ -3,10 +3,10 @@
  */
 
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/core/ui/library/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { Copy, Play, Eye, Check, FileCode, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Eye, FileCode, Play } from 'lucide-react';
 import { ScriptService } from '../services/scriptService';
 import type { Script } from '../types';
 import { toast } from 'sonner';

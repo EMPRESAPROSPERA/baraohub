@@ -3,7 +3,7 @@
  */
 
 import { SettingsPageConfig } from '@/core/systems/module-loader';
-import { DollarSign, CreditCard, FileText } from 'lucide-react';
+import { CreditCard, DollarSign, FileText } from 'lucide-react';
 
 // Import dos componentes separados
 import { AsaasSettings } from '../settings/components/AsaasSettings';

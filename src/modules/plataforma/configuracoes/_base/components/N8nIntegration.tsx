@@ -1,14 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { Save, TestTube, CheckCircle, AlertCircle, Loader2, Eye, EyeOff, PlayCircle, Workflow } from 'lucide-react';
+import { AlertCircle, CheckCircle, Eye, EyeOff, Loader2, PlayCircle, Save, TestTube, Workflow } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from '@/integrations/supabase/client';
 import { AutomationEngine, AutomationFlowDefinition } from '../../../../../../packages/lib/automation-engine';
-import { IntegrationManager, BaseIntegrationAdapter } from '../../../../../../packages/lib/integrations';
+import { BaseIntegrationAdapter, IntegrationManager } from '../../../../../../packages/lib/integrations';
 import { AutomationIntegrationService, N8nConfigData } from '@/core/modules/automation';
 
 interface N8nConfig {
@@ -25,12 +25,12 @@ interface AutomationFlowRow {
   name: string;
   status: 'draft' | 'published';
   version: number;
-  variables?: Record<string, any>;
-  definition?: Record<string, any>;
+  variables?: Record<string, unknown>;
+  definition?: Record<string, unknown>;
 }
 
 class PreviewIntegrationAdapter extends BaseIntegrationAdapter {
-  async sendMessage(payload: any) {
+  async sendMessage(payload: unknown) {
     return { delivered: true, payload };
   }
 }
@@ -67,11 +67,11 @@ const N8nIntegration: React.FC = () => {
             apiKey: data.n8n_api_key || '',
             workflowId: data.workflow_id || '',
             webhook_url: data.webhook_url || '',
-          } as any);
+          } as unknown);
           
           // Compatibilidade com diferentes formatos de interface
           if ('webhook_url' in data) {
-            setFormData(prev => ({ ...prev, webhookUrl: (data as any).webhook_url || '' }));
+            setFormData(prev => ({ ...prev, webhookUrl: (data as unknown).webhook_url || '' }));
           }
         }
       } catch (error) {
@@ -134,7 +134,7 @@ const N8nIntegration: React.FC = () => {
   };
 
   const buildAutomationDefinition = (row: AutomationFlowRow): AutomationFlowDefinition => {
-    const definition = row.definition as { nodes?: any[]; connections?: any[] } | undefined;
+    const definition = row.definition as { nodes?: unknown[]; connections?: unknown[] } | undefined;
 
     return {
       id: row.id,
@@ -154,7 +154,7 @@ const N8nIntegration: React.FC = () => {
             action: 'sendMessage',
             config: { text: 'Fluxo interno executado' },
           },
-        ] as any),
+        ] as unknown),
       connections:
         definition?.connections ||
         ([
@@ -164,7 +164,7 @@ const N8nIntegration: React.FC = () => {
             to: 'action-local',
             pathLabel: 'on-receive',
           },
-        ] as any),
+        ] as unknown),
     };
   };
 
@@ -270,7 +270,7 @@ const N8nIntegration: React.FC = () => {
         title: 'Configuração salva!',
         description: 'As configurações globais do N8N foram salvas com sucesso.',
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving n8n config:', error);
       toast({
         title: 'Erro ao salvar',
@@ -305,7 +305,7 @@ const N8nIntegration: React.FC = () => {
           variant: 'destructive',
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error testing n8n connection:', error);
       const errorMessage = error?.message || 'Erro interno ao testar conexão.';
 

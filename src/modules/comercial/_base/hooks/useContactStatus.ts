@@ -23,7 +23,7 @@ export const useUpdateContactStatus = () => {
         throw new Error('Empresa não identificada');
       }
 
-      const updateData: any = {
+      const updateData: unknown = {
         status,
         updated_at: new Date().toISOString(),
       };
@@ -85,7 +85,7 @@ export const useBulkUpdateContactStatus = () => {
         throw new Error('Empresa não identificada');
       }
 
-      const updateData: any = {
+      const updateData: unknown = {
         status,
         updated_at: new Date().toISOString(),
       };

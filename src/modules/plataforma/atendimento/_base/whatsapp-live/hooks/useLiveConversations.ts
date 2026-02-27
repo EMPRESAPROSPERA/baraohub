@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { ConversationListItem } from '../types/index';
 import { debug } from '@/core/modules/debug-control';
-import { TABLES, REALTIME_TABLES } from '@/core/utils/supabase-tables';
+import { REALTIME_TABLES, TABLES } from '@/core/utils/supabase-tables';
 
 interface RowAny { [key: string]: unknown }
 
@@ -35,7 +35,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
 
         while (hasMore && isMounted) {
           // Construir query base
-          let query = (supabase as any)
+          let query = (supabase as unknown)
             .from(TABLES.CHAT_CONVERSATIONS)
             .select('*');
           
@@ -100,7 +100,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
           }))
         });
 
-        const mapped: ConversationListItem[] = uniqueData.map((r: any) => {
+        const mapped: ConversationListItem[] = uniqueData.map((r: unknown) => {
           const lastAt = r.last_message_at
             ? new Date(r.last_message_at)
             : (r.created_at ? new Date(r.created_at) : undefined);
@@ -146,7 +146,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
         if (isMounted) setChats(mapped);
       } catch (e: unknown) {
         if (isMounted) {
-          setError((e as any)?.message || (e as any)?.msg_content || 'Erro ao carregar conversas');
+          setError((e as unknown)?.message || (e as unknown)?.msg_content || 'Erro ao carregar conversas');
           setChats([]);
         }
       } finally {
@@ -160,7 +160,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
     const updateConversation = (payload: unknown) => {
       if (!isMounted) return;
       
-      const { eventType, new: newRecord, old: oldRecord } = payload as any;
+      const { eventType, new: newRecord, old: oldRecord } = payload as unknown;
       debug.realtime(`📡 Realtime update ${TABLES.CHAT_CONVERSATIONS}:`, {
         eventType,
         id: newRecord?.id || oldRecord?.id,
@@ -202,7 +202,7 @@ export function useLiveConversations(instance: string, companyId?: string | null
           const participantCount = newRecord.metadata?.participantCount ?? null;
           const remoteUnread = newRecord.unread_count ?? null;
 
-          const updatedConversation: any = {
+          const updatedConversation: unknown = {
             id: newRecord.id,
             remoteJid,
             lid: newRecord.wa_remote_lid || undefined,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NodeViewContent, NodeViewWrapper, NodeViewProps } from '@tiptap/react';
+import { NodeViewContent, NodeViewProps, NodeViewWrapper } from '@tiptap/react';
 // import { DiviToolbar, DiviAddButton } from '@/core/modules/visual-builder/divi'; -- Legacy components removed
 import { cn } from '@/core/ui/utils';
 

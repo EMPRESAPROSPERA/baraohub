@@ -5,7 +5,7 @@
  */
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
-import { Home, Settings, Users, FileText } from 'lucide-react';
+import { FileText, Home, Settings, Users } from 'lucide-react';
 
 export const templateMenuConfig: MenuItemConfig[] = [
   /**

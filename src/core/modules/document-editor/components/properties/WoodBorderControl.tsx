@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Label } from "@/core/ui/library/label";
 import { Slider } from "@/core/ui/library/slider";
-import { SelectControl, ColorControl } from './StyleControls';
+import { ColorControl, SelectControl } from './StyleControls';
 import { Link2, Link2Off } from 'lucide-react';
 
 interface BorderProps {
-    attrs: any;
-    updateAttributes: (attrs: any) => void;
+    attrs: unknown;
+    updateAttributes: (attrs: unknown) => void;
 }
 
 export const WoodBorderControl = ({ attrs, updateAttributes }: BorderProps) => {
@@ -16,7 +16,7 @@ export const WoodBorderControl = ({ attrs, updateAttributes }: BorderProps) => {
     const getVal = (key: string, def: number | string) => (attrs.layout && attrs.layout[key] !== undefined) ? attrs.layout[key] : def;
     const styles = attrs.layout || {};
     
-    const update = (key: string, value: any) => {
+    const update = (key: string, value: unknown) => {
         updateAttributes({
             ...attrs,
             layout: { ...styles, [key]: value }

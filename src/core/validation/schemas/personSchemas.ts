@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { auditableEntitySchema } from './tenantSchemas';
 import { 
-  validateCPFCNPJ, 
   validateCEP, 
+  validateCPFCNPJ, 
   validatePhone, 
   validateUF 
 } from '../validators/brazilianValidators';

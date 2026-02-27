@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { 
     Table, 
@@ -12,12 +12,12 @@ import {
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-    Download, 
-    CheckCircle2, 
     ArrowDown, 
     ArrowUp, 
-    Search,
-    Lock
+    CheckCircle2, 
+    Download, 
+    Lock,
+    Search
 } from "lucide-react";
 import { Input } from "@/core/ui/library/input";
 import { cn } from "@/core/ui/utils";
@@ -57,12 +57,12 @@ export const InventoryDivergenceReport: React.FC<InventoryDivergenceReportProps>
     const [search, setSearch] = useState('');
 
     // Modal State
-    const [selectedItem, setSelectedItem] = useState<any>(null);
+    const [selectedItem, setSelectedItem] = useState<unknown>(null);
     const [actionType, setActionType] = useState<'adjust' | 'ignore' | null>(null);
     const [reason, setReason] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const handleActionClick = (item: any, type: 'adjust' | 'ignore') => {
+    const handleActionClick = (item: unknown, type: 'adjust' | 'ignore') => {
         setSelectedItem(item);
         setActionType(type);
         setReason('');

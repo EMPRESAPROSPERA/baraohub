@@ -2,7 +2,7 @@
  * ThemeToggle - Botão para alternar entre temas
  */
 
-import { Moon, Sun, Monitor } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
 import { useTheme } from "@/core/ui/context/ThemeProvider";

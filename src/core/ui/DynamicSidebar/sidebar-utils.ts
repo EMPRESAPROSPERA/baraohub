@@ -72,7 +72,7 @@ export const getSidebarItemClassName = ({
   className,
 }: {
   isActive: boolean;
-  systemStyle: any; // Using any for flexibility with the systemMapping type
+  systemStyle: unknown; // Using any for flexibility with the systemMapping type
   className?: string; // Additional custom classes
 }) => {
   return cn(

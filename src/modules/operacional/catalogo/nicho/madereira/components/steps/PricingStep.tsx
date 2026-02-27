@@ -4,7 +4,7 @@ import { Input } from "@/core/ui/library/input";
 import { CurrencyInput } from "@/core/ui/components/CurrencyInput";
 import { MetricInput } from "@/core/ui/components/MetricInput";
 import { PanelHeader } from "@/core/ui/Layout/module-ui";
-import { DollarSign, Archive, AlertCircle, FileText, Info, Layers, ChevronRight } from "lucide-react";
+import { AlertCircle, Archive, ChevronRight, DollarSign, FileText, Info, Layers } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { Button } from "@/core/ui/library/button";
 import { StepProps } from "@/core/registry/ModuleRegistry";
@@ -36,14 +36,14 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                 .eq('trabalhamos_com', true)
                 .order('popular_name');
             const map: Record<string, string> = {};
-            (data || []).forEach((s: any) => { map[s.id] = s.popular_name; });
+            (data || []).forEach((s: unknown) => { map[s.id] = s.popular_name; });
             return map;
         },
         enabled: !!companyData?.companyId && isWood,
     });
 
     // Enrich variations with species names and dimension labels
-    const enrichedVariations = dbVariations.map((v: any) => ({
+    const enrichedVariations = dbVariations.map((v: unknown) => ({
         ...v,
         _species_name: speciesMap[v.species_id] || 'Espécie',
         _dim_label: `${v.thickness}mm × ${v.width}mm`,

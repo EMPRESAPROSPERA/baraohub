@@ -1,15 +1,15 @@
 import {
-  Controller,
-  Post,
-  Body,
   BadRequestException,
-  InternalServerErrorException,
+  Body,
+  Controller,
   GatewayTimeoutException,
   HttpCode,
   HttpStatus,
+  InternalServerErrorException,
+  Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { RhService } from './rh.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -22,14 +22,14 @@ import { UserManagementService } from './services/user-management.service';
 import {
   ApproveUserDto,
   ApproveUserResponseDto,
-  RejectUserDto,
-  RejectUserResponseDto,
   CreateUserDto,
   CreateUserResponseDto,
   CreateUserWithPasswordDto,
   CreateUserWithPasswordResponseDto,
   DeleteUserDto,
   DeleteUserResponseDto,
+  RejectUserDto,
+  RejectUserResponseDto,
 } from './dto/user-management.dto';
 
 /**
@@ -98,7 +98,7 @@ export class RhController {
   })
   async createEmployee(
     @Body() dto: CreateEmployeeDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<{
     user_id: string;
     email: string;
@@ -166,7 +166,7 @@ export class RhController {
   })
   async createCandidate(
     @Body() dto: CreateEmployeeDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<{
     user_id: string;
     email: string;

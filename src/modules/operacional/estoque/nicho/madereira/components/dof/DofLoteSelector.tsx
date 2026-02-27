@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Badge } from '@/core/ui/library/badge';
 import { Checkbox } from '@/core/ui/library/checkbox';
-import { Search, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Search } from 'lucide-react';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';

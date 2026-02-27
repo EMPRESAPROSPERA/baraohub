@@ -3,9 +3,9 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
-import { PenTool, Image, Send } from 'lucide-react';
+import { Image, PenTool, Send } from 'lucide-react';
 import { CopyTab } from '../components/disparo/CopyTab';
 import { CreativeTab } from '../components/disparo/CreativeTab';
 import { SendTab } from '../components/disparo/SendTab';
@@ -22,7 +22,7 @@ const Disparo = () => {
     json_config: {}
   });
 
-  const updateCampaignData = useCallback((updates: any) => {
+  const updateCampaignData = useCallback((updates: unknown) => {
     setCampaignData(prev => ({ ...prev, ...updates }));
   }, []);
 

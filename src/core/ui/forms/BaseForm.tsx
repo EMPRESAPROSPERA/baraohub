@@ -1,5 +1,5 @@
 import React from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/core/ui/library/button';
@@ -20,7 +20,7 @@ export interface BaseFormProps<T extends BaseEntity> {
   onSubmit: (data: T) => Promise<void> | void;
   onCancel?: () => void;
   mode: FormMode;
-  schema: z.ZodType<any, any, any>;
+  schema: z.ZodType<unknown, unknown, unknown>;
   isLoading?: boolean;
   children: React.ReactNode;
   className?: string;
@@ -49,7 +49,7 @@ export function BaseForm<T extends BaseEntity>({
 }: BaseFormProps<T>) {
   const form = useForm<T>({
     resolver: zodResolver(schema),
-    defaultValues: data as any,
+    defaultValues: data as unknown,
     mode: 'onBlur'
   });
   

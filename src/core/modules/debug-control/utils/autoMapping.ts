@@ -7,8 +7,8 @@
 
 import type { 
   AutoDebugMapping, 
-  DebugMappingRule, 
-  AutoFeatureDetection,
+  AutoFeatureDetection, 
+  DebugMappingRule,
   LogContextFilter 
 } from '../types/logControl';
 
@@ -25,7 +25,7 @@ export class AutoFeatureDetector implements AutoFeatureDetection {
   /**
    * 🔍 Detecta automaticamente o tipo de funcionalidade
    */
-  detectType(menuItem: any): 'page' | 'integration' | 'feature' | 'subsystem' {
+  detectType(menuItem: unknown): 'page' | 'integration' | 'feature' | 'subsystem' {
     const { id, label, description, children, component } = menuItem;
     
     // Análise baseada em padrões
@@ -40,7 +40,7 @@ export class AutoFeatureDetector implements AutoFeatureDetection {
   /**
    * 🎛️ Mapeia automaticamente controles de debug
    */
-  mapDebugControls(menuItem: any, depth: number) {
+  mapDebugControls(menuItem: unknown, depth: number) {
     const type = this.detectType(menuItem);
     const hasChildren = menuItem.children && menuItem.children.length > 0;
     
@@ -71,7 +71,7 @@ export class AutoFeatureDetector implements AutoFeatureDetection {
   /**
    * 📋 Gera regras de mapeamento automático
    */
-  generateMappingRules(menuItem: any): DebugMappingRule[] {
+  generateMappingRules(menuItem: unknown): DebugMappingRule[] {
     const type = this.detectType(menuItem);
     const hasChildren = menuItem.children && menuItem.children.length > 0;
     
@@ -204,7 +204,7 @@ export class AutoMappingManager {
   /**
    * 🔄 Gera mapeamentos automáticos para toda a estrutura do menu
    */
-  generateAutoMappings(menuItems: any[]): AutoDebugMapping[] {
+  generateAutoMappings(menuItems: unknown[]): AutoDebugMapping[] {
     const mappings: AutoDebugMapping[] = [];
     
     this.processMenuItems(menuItems, '', 0, mappings);
@@ -216,7 +216,7 @@ export class AutoMappingManager {
    * 🔄 Processa itens do menu recursivamente
    */
   private processMenuItems(
-    items: any[], 
+    items: unknown[], 
     parentPath: string, 
     depth: number, 
     mappings: AutoDebugMapping[]
@@ -238,7 +238,7 @@ export class AutoMappingManager {
   /**
    * 🎯 Cria mapeamento para um item específico
    */
-  private createMapping(item: any, menuPath: string, depth: number): AutoDebugMapping {
+  private createMapping(item: unknown, menuPath: string, depth: number): AutoDebugMapping {
     const type = this.detector.detectType(item);
     const debugControls = this.detector.mapDebugControls(item, depth);
     const rules = this.detector.generateMappingRules(item);

@@ -1,4 +1,4 @@
-import { IntegrationManager, INTEGRATION_EVENTS } from './integration-manager';
+import { INTEGRATION_EVENTS, IntegrationManager } from './integration-manager';
 
 /**
  * Webhook Handler Service

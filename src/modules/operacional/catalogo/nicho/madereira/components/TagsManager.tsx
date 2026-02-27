@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/core/ui/hooks/useToast";
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { Pencil, Trash2, Plus, Tag, Search, AlertTriangle } from "lucide-react";
+import { AlertTriangle, Pencil, Plus, Search, Tag, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +25,7 @@ import {
   AlertDialogTitle,
 } from "@/core/ui/library/alert-dialog";
 import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
-import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
+import { type ModuleAction, ModuleDataTable, ModuleRowActions, ModuleTableColumn } from "@/core/ui/Layout/module-ui";
 
 interface TagsManagerProps {
   companyId: string;
@@ -125,7 +125,7 @@ export const TagsManager = ({ companyId }: TagsManagerProps) => {
       setIsCreateDialogOpen(false);
       setFormData({ name: "" });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       toast({ title: "Erro", description: err.message, variant: "destructive" });
     }
   });
@@ -147,7 +147,7 @@ export const TagsManager = ({ companyId }: TagsManagerProps) => {
       setIsEditDialogOpen(false);
       setEditingTag(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       toast({ title: "Erro", description: err.message, variant: "destructive" });
     }
   });
@@ -167,7 +167,7 @@ export const TagsManager = ({ companyId }: TagsManagerProps) => {
       setIsDeleteDialogOpen(false);
       setTagToDelete(null);
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       toast({ title: "Erro", description: err.message, variant: "destructive" });
     }
   });

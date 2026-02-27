@@ -8,7 +8,7 @@
  * Use initializeApp() do initializeApp.ts que gerencia o registro de forma centralizada.
  */
 
-import { registerModule, initializeModuleSystem } from '../module-loader';
+import { initializeModuleSystem, registerModule } from '../module-loader';
 
 /**
  * Flag para evitar execução múltipla
@@ -37,7 +37,7 @@ export function earlyInitializeModules(): void {
   try {
     // Vite's import.meta.glob com eager: true para carregar síncronamente
     // Usa ** para busca recursiva em qualquer nível de profundidade
-    const moduleConfigs = import.meta.glob<{ default: any }>(
+    const moduleConfigs = import.meta.glob<{ default: unknown }>(
       '/src/modules/**/config/module.config.ts',  // Busca recursiva em todos os níveis (Sistema → Área → Módulo)
       { eager: true } // IMPORTANTE: eager = síncrono
     );

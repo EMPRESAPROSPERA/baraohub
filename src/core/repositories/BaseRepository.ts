@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
  * Provides generic methods for interacting with Supabase tables.
  * Extend this class to create specific repositories for each module.
  */
-export abstract class BaseRepository<T = any> {
+export abstract class BaseRepository<T = unknown> {
   protected table: string;
   protected client: SupabaseClient;
 

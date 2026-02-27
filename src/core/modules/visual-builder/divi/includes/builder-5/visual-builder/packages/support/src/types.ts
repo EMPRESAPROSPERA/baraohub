@@ -2,7 +2,7 @@ export type DiviViewMode = 'desktop' | 'tablet' | 'phone';
 export type DiviNodeType = 'section' | 'row' | 'column' | 'module' | 'text' | 'image' | 'button' | 'blurb' | 'divider' | 'code';
 
 export interface DiviNodeAttrs {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface DiviNode {

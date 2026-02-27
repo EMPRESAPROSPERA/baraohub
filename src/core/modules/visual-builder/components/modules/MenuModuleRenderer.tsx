@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
-import { Menu as MenuIcon, Loader2 } from 'lucide-react';
-import { MenuService, MenuItem } from '../../services/MenuService';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
+import { Loader2, Menu as MenuIcon } from 'lucide-react';
+import { MenuItem, MenuService } from '../../services/MenuService';
 
 interface MenuModuleRendererProps {
   node: BuilderNode;
@@ -13,7 +13,7 @@ interface MenuModuleRendererProps {
 export const MenuModuleRenderer: React.FC<MenuModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
   const designStyles = resolveDesignStyles(settings, activeViewport);
 
   const [items, setItems] = useState<MenuItem[]>([]);

@@ -8,8 +8,8 @@ import { PanelHeader } from "@/core/ui/Layout/module-ui";
 import { Armchair } from "lucide-react";
 
 interface UnitaryInputWidgetProps {
-    data: any;
-    onChange: (field: string, value: any) => void;
+    data: unknown;
+    onChange: (field: string, value: unknown) => void;
     readOnly?: boolean;
 }
 

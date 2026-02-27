@@ -64,7 +64,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
       const totalVolumeSaidas = products
         .filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
         .reduce((sum, p) => {
-          const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+          const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: unknown) => s + (saida.volume_m3 || 0), 0);
           return sum + saidasVolume;
         }, 0);
       
@@ -85,7 +85,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
             volume_m3: p.carga?.volume_m3,
             quantity: p.carga?.quantity,
             saidas_count: p.carga?.saidas?.length || 0,
-            saidas_volume: (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0)
+            saidas_volume: (p.carga?.saidas || []).reduce((s: number, saida: unknown) => s + (saida.volume_m3 || 0), 0)
           }))
       });
     }
@@ -123,7 +123,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
     const totalVolumeSaidas = products
       .filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
       .reduce((sum, p) => {
-        const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+        const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: unknown) => s + (saida.volume_m3 || 0), 0);
         return sum + saidasVolume;
       }, 0);
     
@@ -223,7 +223,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
                   const totalSaidas = products
                     ?.filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
                     .reduce((sum, p) => {
-                      const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+                      const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: unknown) => s + (saida.volume_m3 || 0), 0);
                       return sum + saidasVolume;
                     }, 0) || 0;
                   
@@ -240,7 +240,7 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
                   const totalSaidas = products
                     ?.filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
                     .reduce((sum, p) => {
-                      const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+                      const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: unknown) => s + (saida.volume_m3 || 0), 0);
                       return sum + saidasVolume;
                     }, 0) || 0;
                   

@@ -8,11 +8,11 @@ import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
   Edit, 
+  GripVertical, 
   Power, 
   PowerOff, 
-  Users, 
-  GripVertical,
-  Shield
+  Shield,
+  Users
 } from 'lucide-react';
 import type { AccessLevelWithStats } from '../hooks/useAccessLevelManagement';
 

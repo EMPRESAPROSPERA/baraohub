@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { pdf } from '@react-pdf/renderer';
 import { Document } from '@react-pdf/renderer';
 import { Button } from "@/core/ui/library/button";
@@ -8,34 +8,34 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Badge } from "@/core/ui/library/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { 
-  Plus, 
-  Edit2, 
-  Send, 
-  Eye,
-  Trash2,
-  Check, 
-  ThumbsUp,
-  ThumbsDown,
-  Wrench,
-  FileDown,
-  ShieldAlert,
-  Trash,
-  Target,
-  BarChart3,
-  Box,
-  ChevronRight,
-  User,
-  Phone,
+  AlertTriangle, 
+  BarChart3, 
+  Box, 
   Calendar,
-  Layers,
+  Check,
+  ChevronRight, 
   CircleDollarSign,
-  AlertTriangle,
-  Package
+  Edit2,
+  Eye,
+  FileDown,
+  Layers,
+  Package,
+  Phone,
+  Plus,
+  Send,
+  ShieldAlert,
+  Target,
+  ThumbsDown,
+  ThumbsUp,
+  Trash,
+  Trash2,
+  User,
+  Wrench
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { cn } from "@/core/ui/utils";
@@ -46,7 +46,7 @@ import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/gestao/comercial/nicho/madereira/components/MadereiraPDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
 import { useSales } from '../hooks/useSales';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/core/ui/library/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
 import { ModuleListEmptyState } from "@/core/ui/Layout/ModuleListEmptyState";
 import { ModuleListContent } from "@/core/ui/Layout/ModuleListContent";
@@ -68,8 +68,8 @@ import {
   AlertDialogTitle,
 } from "@/core/ui/library/alert-dialog";
 import { Checkbox } from "@/core/ui/library/checkbox";
-import { useApproveAndDeductStock, StockCheckResult } from '../hooks/useApproveAndDeductStock';
-import { RejectionReasonDialog, RejectionData } from './RejectionReasonDialog';
+import { StockCheckResult, useApproveAndDeductStock } from '../hooks/useApproveAndDeductStock';
+import { RejectionData, RejectionReasonDialog } from './RejectionReasonDialog';
 import { useRejectQuotation } from '../hooks/useRejectQuotation';
 import { useGenerateQuotationPDF } from '../hooks/useGenerateQuotationPDF';
 import { ApprovedQuotationPDF } from './ApprovedQuotationPDF';
@@ -135,10 +135,10 @@ interface Quotation {
 }
 
 interface QuotationModuleProps {
-  quotes?: any[];
+  quotes?: unknown[];
   searchTerm?: string;
   onAdd?: () => void;
-  onEdit?: (quotation: any) => void;
+  onEdit?: (quotation: unknown) => void;
   isLoading?: boolean;
   viewMode?: 'list' | 'grid';
 }
@@ -151,11 +151,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
-  const [quotationToEdit, setQuotationToEdit] = useState<any>(null);
+  const [quotationToEdit, setQuotationToEdit] = useState<unknown>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkActionLoading, setIsBulkActionLoading] = useState(false);
   const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
-  const [quoteToHardDelete, setQuoteToHardDelete] = useState<any>(null);
+  const [quoteToHardDelete, setQuoteToHardDelete] = useState<unknown>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -220,7 +220,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const mappedSales = useMemo(() => {
      if (externalQuotes && externalQuotes.length > 0) return externalQuotes;
 
-     return (salesData?.items || []).map((q: any) => ({
+     return (salesData?.items || []).map((q: unknown) => ({
         ...q,
         // Compatibility mapping
         has_production_order: q.has_production_order || false,
@@ -268,7 +268,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         toast({ title: "Status atualizado", description: "O status do orçamento foi atualizado com sucesso" });
       }
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao atualizar status", description: error.message, variant: "destructive" });
     },
   });
@@ -286,7 +286,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       const { data: quoteItems } = await supabase.from(TABLES.PROPOSAL_ITEMS).select('*').eq('quote_id', quoteId);
       if (!quoteItems || quoteItems.length === 0) throw new Error('Este orçamento não possui itens.');
 
-      const productionItems = quoteItems.map((item: any) => ({
+      const productionItems = quoteItems.map((item: unknown) => ({
         company_id: userCompany,
         hub_company_id: userCompany,
         quote_id: quoteId,
@@ -392,7 +392,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       // Sufficient stock — approve + deduct
       await proceedWithApproval(quoteId, false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Erro na verificação de estoque", description: error.message, variant: "destructive" });
     }
   };
@@ -427,7 +427,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           duration: 8000,
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Erro ao deduzir estoque", description: error.message, variant: "destructive" });
     } finally {
       setShowInsufficientStockDialog(false);
@@ -458,7 +458,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       setShowRejectionDialog(false);
       setPendingRejectionQuoteId(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao rejeitar orçamento",
         description: error.message,
@@ -492,7 +492,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         title: 'PDF gerado com sucesso!',
         description: `Documento: ${pdfData.quotation_number}`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: 'Erro ao gerar PDF',
         description: error.message,
@@ -557,7 +557,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             document.body.appendChild(link); link.click(); document.body.removeChild(link);
         }
         setTimeout(() => URL.revokeObjectURL(url), 100);
-    } catch (error: any) {
+    } catch (error: unknown) {
         toast({ title: "Erro na geração do PDF", description: error.message, variant: "destructive" });
     }
   };
@@ -676,11 +676,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 variant: 'destructive' as const,
                 onClick: () => { setQuoteToHardDelete(quotation); setShowHardDeleteConfirm(true); }
               }
-            ].filter((a: any) => a.showInBar !== false)}
+            ].filter((a: unknown) => a.showInBar !== false)}
           />
         );
       default:
-        return (quotation as any)[columnId];
+        return (quotation as unknown)[columnId];
     }
   };
 
@@ -735,7 +735,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
               </ModuleTableProvider>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-in fade-in duration-500 p-6">
-                {quotations.map((quotation: any) => (
+                {quotations.map((quotation: unknown) => (
                   <Card key={quotation.id} className={cn("group hover:shadow-lg transition-all border-l-4 rounded-lg overflow-hidden", selectedIds.includes(quotation.id) && "ring-2 ring-primary")} style={{ borderLeftColor: quotation.status === 'won' ? getColorValue('--color-success') : quotation.status === 'lost' ? getColorValue('--color-destructive') : getColorValue('--color-primary') }}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-start">

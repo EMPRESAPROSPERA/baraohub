@@ -5,7 +5,7 @@
  */
 
 import { SettingsPageConfig } from '@/core/systems/module-loader';
-import { Database, Cog, Key, Sparkles, Webhook } from 'lucide-react';
+import { Cog, Database, Key, Sparkles, Webhook } from 'lucide-react';
 
 // Import direto dos componentes (teste sem lazy loading)
 import { SupabaseSettings } from '../settings/components/SupabaseSettings';

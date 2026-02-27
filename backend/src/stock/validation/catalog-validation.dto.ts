@@ -55,7 +55,7 @@ export class CatalogValidationError extends BadRequestException {
       | 'UNIT_NOT_ALLOWED_BY_SCHEMA'
       | 'UNKNOWN',
     message: string,
-    public meta?: Record<string, any>,
+    public meta?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'CatalogValidationError';

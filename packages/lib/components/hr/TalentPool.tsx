@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, Search, Mail, Phone, Calendar, Star } from "lucide-react";
+import { Calendar, Mail, Phone, Search, Star, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateForm } from "./CandidateForm";
 
@@ -21,7 +21,7 @@ type Candidate = {
   classification_score: number;
   status: string;
   created_at: string;
-  skills: any;
+  skills: unknown;
 };
 
 export const TalentPool = () => {

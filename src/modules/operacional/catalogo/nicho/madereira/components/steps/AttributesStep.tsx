@@ -5,7 +5,7 @@ import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { cn } from "@/core/ui/utils";
-import { Search, Trees, Check, RefreshCw, Trash2, Box, Info, Plus } from "lucide-react";
+import { Box, Check, Info, Plus, RefreshCw, Search, Trash2, Trees } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -106,7 +106,7 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
     const productId = data.id;
 
     // Unit conversion helpers (Internal storage is now always MM)
-    const displayValue = (mmValueStr: any) => {
+    const displayValue = (mmValueStr: unknown) => {
         const mmValue = Number(mmValueStr) || 0;
         let value: number;
         
@@ -146,7 +146,7 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                 .order('popular_name');
             if (error) throw error;
             
-            return data.map((d: any) => ({
+            return data.map((d: unknown) => ({
                 ...d,
                 name: d.popular_name,
                 trabalhamos_com: d.trabalhamos_com ?? true
@@ -171,7 +171,7 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
 
     // Grouping dimensions by thickness for better UI
     const groupedDimensions = useMemo(() => {
-        const groups: { [key: number]: any[] } = {};
+        const groups: { [key: number]: unknown[] } = {};
         standardDimensions.forEach(dim => {
             if (!groups[dim.thickness]) groups[dim.thickness] = [];
             groups[dim.thickness].push(dim);
@@ -235,7 +235,7 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
         toast({ title: "Variações geradas", description: `${created} novas variações criadas.` });
     };
 
-    const formatCurrency = (val: any) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+    const formatCurrency = (val: unknown) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
 
     if (isLoadingMaterial) {
         return <div className="p-8 text-center text-muted-foreground animate-pulse text-sm">Carregando definições de essência...</div>;
@@ -376,7 +376,7 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                             { value: 'm', label: 'M' }
                                         ]}
                                         value={activeUnit}
-                                        onChange={(v: any) => setActiveUnit(v)}
+                                        onChange={(v: unknown) => setActiveUnit(v)}
                                      />
 
                                      <Separator orientation="vertical" className="h-3" />

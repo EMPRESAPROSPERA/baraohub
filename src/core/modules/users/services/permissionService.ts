@@ -29,8 +29,8 @@ export class PermissionService {
     if (!isActive) {
       defaultPermissions = {
         user_id: '',
-        role: role as any,
-        status: status as any,
+        role: role as unknown,
+        status: status as unknown,
         access_level: 7, // Sem acesso
         ...basePermissions
       };
@@ -38,7 +38,7 @@ export class PermissionService {
       switch (role) {
         case 'superadmin':
           defaultPermissions = {
-            user_id: '', role: 'superadmin', status: status as any,
+            user_id: '', role: 'superadmin', status: status as unknown,
             access_level: 0,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
@@ -48,7 +48,7 @@ export class PermissionService {
           break;
         case 'admin_grupo':
           defaultPermissions = {
-            user_id: '', role: 'admin_grupo', status: status as any,
+            user_id: '', role: 'admin_grupo', status: status as unknown,
             access_level: 1,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
@@ -58,7 +58,7 @@ export class PermissionService {
           break;
         case 'gerente_geral':
           defaultPermissions = {
-            user_id: '', role: 'gerente_geral', status: status as any,
+            user_id: '', role: 'gerente_geral', status: status as unknown,
             access_level: 2,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
@@ -68,7 +68,7 @@ export class PermissionService {
           break;
         case 'gerente_marketing':
           defaultPermissions = {
-            user_id: '', role: 'gerente_marketing', status: status as any,
+            user_id: '', role: 'gerente_marketing', status: status as unknown,
             access_level: 4,
             can_access_crm: false, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: true,
@@ -78,7 +78,7 @@ export class PermissionService {
           break;
         case 'gerente_financeiro':
           defaultPermissions = {
-            user_id: '', role: 'gerente_financeiro', status: status as any,
+            user_id: '', role: 'gerente_financeiro', status: status as unknown,
             access_level: 5,
             can_access_crm: true, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
@@ -88,7 +88,7 @@ export class PermissionService {
           break;
         case 'gerente_comercial':
           defaultPermissions = {
-            user_id: '', role: 'gerente_comercial', status: status as any,
+            user_id: '', role: 'gerente_comercial', status: status as unknown,
             access_level: 6,
             can_access_crm: false, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
@@ -98,7 +98,7 @@ export class PermissionService {
           break;
         case 'colaborador':
           defaultPermissions = {
-            user_id: '', role: 'colaborador', status: status as any,
+            user_id: '', role: 'colaborador', status: status as unknown,
             access_level: 3,
             can_access_crm: true, can_import_leads: false, can_mass_whatsapp: true,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
@@ -108,7 +108,7 @@ export class PermissionService {
           break;
         default:
           defaultPermissions = {
-            user_id: '', role: 'colaborador', status: status as any,
+            user_id: '', role: 'colaborador', status: status as unknown,
             access_level: 9, // Menor nível de acesso
             ...basePermissions
           };
@@ -120,7 +120,7 @@ export class PermissionService {
       Object.keys(customPermissions).forEach(key => {
         if (customPermissions[key as keyof UserPermissions] !== null && 
             customPermissions[key as keyof UserPermissions] !== undefined) {
-          (defaultPermissions as any)[key] = customPermissions[key as keyof UserPermissions];
+          (defaultPermissions as unknown)[key] = customPermissions[key as keyof UserPermissions];
         }
       });
     }

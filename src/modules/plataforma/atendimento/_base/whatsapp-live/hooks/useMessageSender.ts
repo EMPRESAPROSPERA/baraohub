@@ -49,7 +49,7 @@ export function useMessageSender() {
 
         setIsSending(false);
         return true;
-      } catch (e: any) {
+      } catch (e: unknown) {
         debug.error('❌ Error sending via Chatwoot', e);
         setError(e.message);
         setIsSending(false);
@@ -163,7 +163,7 @@ export function useMessageSender() {
       setIsSending(false);
       return true;
 
-    } catch (e: any) {
+    } catch (e: unknown) {
        debug.error('❌ Erro no envio', e);
        setError(e.message);
        setIsSending(false);

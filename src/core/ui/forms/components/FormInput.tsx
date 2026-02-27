@@ -67,7 +67,7 @@ export function FormInput({
     id: fieldId,
     name: name || fieldId,
     value: value ?? '',
-    onChange: (e: any) => onChange?.(e.target.value),
+    onChange: (e: unknown) => onChange?.(e.target.value),
     disabled,
     placeholder,
     className: cn(

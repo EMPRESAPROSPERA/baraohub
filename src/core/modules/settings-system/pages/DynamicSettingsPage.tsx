@@ -4,7 +4,7 @@
  * Design limpo e profissional com foco no conteúdo
  */
 
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useModuleSettings } from '@/core/systems/module-loader';
 import { Tabs, TabsContent } from "@/core/ui/library/tabs";

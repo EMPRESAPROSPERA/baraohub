@@ -19,7 +19,7 @@ interface RealPostSaleImportData {
   'Parcelas em Atraso'?: string;
   'Data da Venda'?: string;
   'Contratos'?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface ImportResult {
@@ -280,7 +280,7 @@ export const useRealPostSaleImport = () => {
               console.log(`📈 Progresso: ${globalIndex + 1}/${clients.length} processados`);
             }
 
-          } catch (error: any) {
+          } catch (error: unknown) {
             console.error(`❌ Erro no processamento do cliente ${globalIndex + 1}:`, error);
             clientDetail.status = 'error';
             clientDetail.message = `❌ Erro de processamento - ${error.message}`;
@@ -314,7 +314,7 @@ export const useRealPostSaleImport = () => {
             }, {} as Record<string, number>);
             console.log(`📊 Produtos no lote ${batchIndex + 1}:`, produtosSummary);
 
-          } catch (error: any) {
+          } catch (error: unknown) {
             console.error(`❌ Exceção durante inserção do lote ${batchIndex + 1}:`, error);
             throw error;
           }

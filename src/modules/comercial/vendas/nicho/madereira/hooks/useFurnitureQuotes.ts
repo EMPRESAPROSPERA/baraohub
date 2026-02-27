@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { SalesRepository, Quotation } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
+import { Quotation, SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
 
 export function useFurnitureQuotes() {
   const { data: companyData, isAdmin } = useCompanyScope();

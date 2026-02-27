@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/core/ui/library/dialog';
+import React, { useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
-import { PresetService, BuilderPreset } from '@/core/modules/visual-builder/services/PresetService';
-import { Search, Loader2, LayoutTemplate } from 'lucide-react';
+import { BuilderPreset, PresetService } from '@/core/modules/visual-builder/services/PresetService';
+import { LayoutTemplate, Loader2, Search } from 'lucide-react';
 import { Input } from '@/core/ui/library/input';
 
 interface TemplateSelectionModalProps {

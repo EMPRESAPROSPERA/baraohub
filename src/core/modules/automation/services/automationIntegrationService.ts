@@ -114,7 +114,7 @@ export class AutomationIntegrationService {
     await this.registerAutomationWebhooks();
 
     if (typeof window !== 'undefined') {
-      (window as any).automationEngine = this.engine;
+      (window as unknown).automationEngine = this.engine;
     }
 
     this.bootstrapped = true;

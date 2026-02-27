@@ -1,9 +1,9 @@
-import { Controller, Post, Body, UseGuards, Headers } from '@nestjs/common';
+import { Body, Controller, Headers, Post, UseGuards } from '@nestjs/common';
 import {
-  ApiTags,
-  ApiOperation,
   ApiBearerAuth,
+  ApiOperation,
   ApiResponse,
+  ApiTags,
 } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { N8nTestConnectionService } from './services/n8n-test-connection.service';
@@ -13,14 +13,14 @@ import { EvolutionProxyService } from './services/evolution-proxy.service';
 import { N8nWebhookService } from './services/n8n-webhook.service';
 import { N8nMessageWebhookService } from './services/n8n-message-webhook.service';
 import {
-  WebhookMessageDto,
-  WebhookResponseDto,
   MessagePayloadDto,
   MessageWebhookResponseDto,
-  TestN8NConnectionDto,
-  TestN8NConnectionResponseDto,
   ProxyN8NWebhookDto,
   ProxyN8NWebhookResponseDto,
+  TestN8NConnectionDto,
+  TestN8NConnectionResponseDto,
+  WebhookMessageDto,
+  WebhookResponseDto,
 } from './dto/webhook-message.dto';
 
 /**
@@ -153,7 +153,7 @@ export class N8nController {
       action: string;
       instance: string;
       method?: string;
-      payload?: any;
+      payload?: unknown;
     },
   ) {
     const result = await this.evolutionProxyService.proxyAction(

@@ -7,7 +7,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { Search, Users, Filter } from 'lucide-react';
+import { Filter, Search, Users } from 'lucide-react';
 import { ClientFilters } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSaleClients';
 
 interface ClientSegmentationModalProps {

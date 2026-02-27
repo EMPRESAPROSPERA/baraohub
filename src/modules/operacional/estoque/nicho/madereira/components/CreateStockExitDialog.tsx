@@ -1,9 +1,9 @@
 import { 
   Dialog, 
   DialogContent, 
+  DialogDescription, 
   DialogHeader, 
-  DialogTitle, 
-  DialogDescription,
+  DialogTitle,
 } from "@/core/ui/library/dialog";
 import { Plus } from "lucide-react";
 import { StockExitForm } from "./StockExitForm";

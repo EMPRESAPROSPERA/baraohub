@@ -1,7 +1,7 @@
 /**
  * Hook privado para gerenciar dados do lead/cliente
  */
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 
@@ -30,7 +30,7 @@ export const useLeadData = (conversation: ChatConversation) => {
       
       setClientLoading(true);
       
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as unknown)
         .from('mod_comercial_atendimento_clients')
         .select('id, name, email, document, pf, pj')
         .eq('id', conversation.client_id)

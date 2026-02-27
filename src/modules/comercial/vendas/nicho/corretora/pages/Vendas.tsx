@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs
 import { RefactoredKanban } from '@/modules/comercial/crm/nicho/corretora/components/kanban';
 import { GoalsManager } from '../components/GoalsManager';
 import { SalesReports } from '../components/SalesReports';
-import { BarChart3, Target, FileText, Kanban, Users } from 'lucide-react';
+import { BarChart3, FileText, Kanban, Target, Users } from 'lucide-react';
 
 const Vendas = () => {
   return (

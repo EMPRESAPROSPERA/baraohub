@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
@@ -9,19 +9,19 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Input } from "@/core/ui/library/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
+  Calendar, 
+  CheckSquare, 
+  Clock, 
   Factory, 
-  User, 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Calendar,
-  Printer,
-  CheckSquare,
+  History, 
+  Mail,
+  MapPin,
   Package,
+  Phone,
   Plus,
+  Printer,
   Save,
-  Clock,
-  History
+  User
 } from "lucide-react";
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
@@ -32,7 +32,7 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
  
 interface WorkOrderDialogProps {
-  order: any;
+  order: unknown;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -51,7 +51,7 @@ interface ProductionStep {
 
 export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogProps) {
   const [steps, setSteps] = useState<ProductionStep[]>([]);
-  const [customer, setCustomer] = useState<any | null>(null);
+  const [customer, setCustomer] = useState<unknown | null>(null);
   const [newStepName, setNewStepName] = useState("");
   const [newStepDescription, setNewStepDescription] = useState("");
   const [showAddStep, setShowAddStep] = useState(false);
@@ -357,14 +357,14 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         const blackColor = rgb(0, 0, 0);
         const darkGreenColor = rgb(46/255, 125/255, 50/255);
 
-        let yPos = 841.89 - 20; // Start from top (pdf-lib coordinates are bottom-up by default, but we can flip or calc)
+        const yPos = 841.89 - 20; // Start from top (pdf-lib coordinates are bottom-up by default, but we can flip or calc)
         // Wait, standard pdf-lib origin is bottom-left. Let's stick to standard and calc Y.
         // Actually, easier to think Top-Down and subtract from height.
         
-        const drawRect = (x: number, y: number, w: number, h: number, color: any) => {
+        const drawRect = (x: number, y: number, w: number, h: number, color: unknown) => {
             page.drawRectangle({ x, y: height - y - h, width: w, height: h, color });
         };
-        const drawText = (text: string, x: number, y: number, options: any = {}) => {
+        const drawText = (text: string, x: number, y: number, options: unknown = {}) => {
             page.drawText(text, { x, y: height - y, font: fontNormal, size: 12, color: blackColor, ...options });
         };
 

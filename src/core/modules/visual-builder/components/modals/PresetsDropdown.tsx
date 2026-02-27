@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ChevronDown, Save, FileText, Check, Download } from 'lucide-react';
-import { PresetService, BuilderPreset } from '../../services/PresetService';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Download, FileText, Save } from 'lucide-react';
+import { BuilderPreset, PresetService } from '../../services/PresetService';
 
 interface PresetsDropdownProps {
   moduleType: string;
-  currentSettings: any;
-  onApplyPreset: (settings: any) => void;
+  currentSettings: unknown;
+  onApplyPreset: (settings: unknown) => void;
 }
 
 export const PresetsDropdown: React.FC<PresetsDropdownProps> = ({ moduleType, currentSettings, onApplyPreset }) => {

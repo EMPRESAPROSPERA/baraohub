@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { DragDropContext, Droppable, DropResult } from '@hello-pangea/dnd';
+import { DragDropContext, DropResult, Droppable } from '@hello-pangea/dnd';
 import { KanbanColumn } from './KanbanColumn';
 import { Negocio } from '../../services/negociosService';
 
@@ -21,7 +21,7 @@ interface KanbanContainerProps {
   isSelectionMode: boolean;
   isDragging: boolean;
   selectedFunnelId: string;
-  onDragStart: (start: any) => void;
+  onDragStart: (start: unknown) => void;
   onDragEnd: (result: DropResult) => void;
   onSelectAll: (stageId: string, negocios: Negocio[]) => void;
   onDeselectAll: (stageId: string) => void;

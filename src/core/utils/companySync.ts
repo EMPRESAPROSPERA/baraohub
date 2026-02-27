@@ -88,15 +88,15 @@ export async function syncUserCompany(): Promise<{
     const storedCompanyCode = localStorage.getItem(STORAGE_KEYS.COMPANY_CODE);
 
     // Verificar se a empresa armazenada está na lista de permitidas
-    const storedCompany = accessibleCompanies.find((c: any) => c.id === storedCompanyId);
+    const storedCompany = accessibleCompanies.find((c: unknown) => c.id === storedCompanyId);
     
     // NOVO: Verificar se o código selecionado (vinda do Auth/Index) coincide com uma empresa permitida
     // Isso resolve o problema do usuário clicar em Barão das Madeiras estando logado em Móveis
     const selectedByCode = storedCompanyCode 
-      ? accessibleCompanies.find((c: any) => c.code === storedCompanyCode) 
+      ? accessibleCompanies.find((c: unknown) => c.code === storedCompanyCode) 
       : null;
 
-    let finalCompany: any = null;
+    let finalCompany: unknown = null;
 
     if (selectedByCode && selectedByCode.id !== storedCompanyId) {
       // ✅ Prioridade 1: Usuário explicitamente escolheu outra empresa pelo código (URL/Index)
@@ -113,7 +113,7 @@ export async function syncUserCompany(): Promise<{
       // ⚠️ Prioridade 3: Seleção inválida ou ausente -> Usar Default ou a Primeira
       console.warn('[CompanySync] ⚠️ Seleção inválida ou ausente. Buscando default...');
       
-      const defaultCompany = accessibleCompanies.find((c: any) => c.is_default);
+      const defaultCompany = accessibleCompanies.find((c: unknown) => c.is_default);
       finalCompany = defaultCompany || accessibleCompanies[0];
       
       console.log('[CompanySync] 📌 Definindo empresa padrão:', finalCompany.trade_name);

@@ -15,8 +15,8 @@ export interface WhatsAppIntegration {
   business_hours_end: string;
   connection_status: string;
   last_connection_check: string;
-  evolution_settings?: any;
-  webhook_config?: any;
+  evolution_settings?: unknown;
+  webhook_config?: unknown;
   created_at: string;
   updated_at: string;
   import_source?: string | null;
@@ -41,7 +41,7 @@ export interface WebhookConfig {
 }
 
 export interface ContactData {
-  contacts: any[];
+  contacts: unknown[];
   total: number;
   imported: number;
   status: 'pending' | 'processing' | 'completed' | 'failed';

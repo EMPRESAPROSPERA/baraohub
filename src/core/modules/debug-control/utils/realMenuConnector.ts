@@ -98,21 +98,21 @@ export class RealMenuConnector {
   private static async getRealMenuFromApp(): Promise<ContentMenuItem[] | null> {
     try {
       // 🎯 Tentativa 1: Verificar se existe um contexto de menu global
-      if (typeof window !== 'undefined' && (window as any).__APP_MENU__) {
+      if (typeof window !== 'undefined' && (window as unknown).__APP_MENU__) {
         console.log('🔍 Menu encontrado em contexto global');
-        return (window as any).__APP_MENU__;
+        return (window as unknown).__APP_MENU__;
       }
       
       // 🎯 Tentativa 2: Verificar se existe um serviço de menu
-      if (typeof window !== 'undefined' && (window as any).menuService) {
+      if (typeof window !== 'undefined' && (window as unknown).menuService) {
         console.log('🔍 Menu encontrado em serviço');
-        return await (window as any).menuService.getMenu();
+        return await (window as unknown).menuService.getMenu();
       }
       
       // 🎯 Tentativa 3: Verificar se existe um hook de menu
-      if (typeof window !== 'undefined' && (window as any).useMenu) {
+      if (typeof window !== 'undefined' && (window as unknown).useMenu) {
         console.log('🔍 Menu encontrado em hook');
-        return (window as any).useMenu();
+        return (window as unknown).useMenu();
       }
       
       return null;
@@ -128,16 +128,16 @@ export class RealMenuConnector {
   private static async getMenuFromRouting(): Promise<ContentMenuItem[] | null> {
     try {
       // 🎯 Tentativa 1: Verificar se existe um router configurado
-      if (typeof window !== 'undefined' && (window as any).__ROUTER_CONFIG__) {
+      if (typeof window !== 'undefined' && (window as unknown).__ROUTER_CONFIG__) {
         console.log('🔍 Configuração de roteamento encontrada');
-        const routerConfig = (window as any).__ROUTER_CONFIG__;
+        const routerConfig = (window as unknown).__ROUTER_CONFIG__;
         return this.convertRouterConfigToMenu(routerConfig);
       }
       
       // 🎯 Tentativa 2: Verificar se existe um sistema de rotas
-      if (typeof window !== 'undefined' && (window as any).routes) {
+      if (typeof window !== 'undefined' && (window as unknown).routes) {
         console.log('🔍 Rotas encontradas');
-        const routes = (window as any).routes;
+        const routes = (window as unknown).routes;
         return this.convertRoutesToMenu(routes);
       }
       
@@ -151,13 +151,13 @@ export class RealMenuConnector {
   /**
    * 🔄 Converte configuração de router para menu
    */
-  private static convertRouterConfigToMenu(routerConfig: any): ContentMenuItem[] {
+  private static convertRouterConfigToMenu(routerConfig: unknown): ContentMenuItem[] {
     try {
       const menuItems: ContentMenuItem[] = [];
       
       // Processa configuração do router
       if (routerConfig.routes) {
-        routerConfig.routes.forEach((route: any) => {
+        routerConfig.routes.forEach((route: unknown) => {
           if (route.path && route.path !== '*' && route.path !== '/') {
             menuItems.push({
               id: route.path.replace(/\//g, '-').replace(/^-/, ''),
@@ -179,11 +179,11 @@ export class RealMenuConnector {
   /**
    * 🔄 Converte rotas para menu
    */
-  private static convertRoutesToMenu(routes: any[]): ContentMenuItem[] {
+  private static convertRoutesToMenu(routes: unknown[]): ContentMenuItem[] {
     try {
       const menuItems: ContentMenuItem[] = [];
       
-      routes.forEach((route: any) => {
+      routes.forEach((route: unknown) => {
         if (route.path && route.path !== '*' && route.path !== '/') {
           menuItems.push({
             id: route.path.replace(/\//g, '-').replace(/^-/, ''),
@@ -328,7 +328,7 @@ export class RealMenuConnector {
   private static saveMenu(menuItems: ContentMenuItem[]): void {
     try {
       if (typeof window !== 'undefined') {
-        (window as any).__DEBUG_MENU_CACHE__ = {
+        (window as unknown).__DEBUG_MENU_CACHE__ = {
           menu: menuItems,
           timestamp: new Date().toISOString()
         };
@@ -343,8 +343,8 @@ export class RealMenuConnector {
    */
   private static getPreviousMenu(): ContentMenuItem[] | null {
     try {
-      if (typeof window !== 'undefined' && (window as any).__DEBUG_MENU_CACHE__) {
-        return (window as any).__DEBUG_MENU_CACHE__.menu;
+      if (typeof window !== 'undefined' && (window as unknown).__DEBUG_MENU_CACHE__) {
+        return (window as unknown).__DEBUG_MENU_CACHE__.menu;
       }
       return null;
     } catch (error) {

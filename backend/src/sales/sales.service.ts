@@ -1,8 +1,8 @@
 import {
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
 import {
   CreateProposalDto,
@@ -19,7 +19,7 @@ export class SalesService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateProposalDto, user: any, companyId?: string) {
+  async create(dto: CreateProposalDto, user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -34,7 +34,7 @@ export class SalesService {
     return this.prisma.$transaction(async (tx) => {
       // 1. Insert Proposal via View using queryRaw (triggers will handle routing)
       // RLS: filtrado por hub_company_id do JWT
-      const result: any[] = await tx.$queryRaw`
+      const result: unknown[] = await tx.$queryRaw`
         INSERT INTO public.vw_mod_crm_proposals (
           customer_id, 
           hub_company_id, 
@@ -119,12 +119,12 @@ export class SalesService {
       }
 
       // Return the complete object
-      const proposals: any[] = await tx.$queryRaw`
+      const proposals: unknown[] = await tx.$queryRaw`
         SELECT * FROM public.vw_mod_crm_proposals WHERE id = ${proposalId}::uuid
       `;
       const proposal = proposals[0];
 
-      const items: any[] = await tx.$queryRaw`
+      const items: unknown[] = await tx.$queryRaw`
         SELECT * FROM public.vw_mod_crm_quote_items WHERE quote_id = ${proposalId}::uuid
       `;
 
@@ -136,7 +136,7 @@ export class SalesService {
     });
   }
 
-  async findAll(query: any, user?: any) {
+  async findAll(query: unknown, user?: unknown) {
     const { companyId, page = 1, pageSize = 20, search, type } = query;
     const skip = (Number(page) - 1) * Number(Number(pageSize));
     const take = Number(pageSize);
@@ -159,7 +159,7 @@ export class SalesService {
       const searchPattern = search ? `%${search}%` : null;
 
       // RLS: filtrado por hub_company_id do JWT
-      const counts: any[] = await this.prisma.$queryRaw`
+      const counts: unknown[] = await this.prisma.$queryRaw`
             SELECT COUNT(*)::int as count
             FROM public.vw_mod_crm_proposals
             WHERE hub_company_id = ${targetCompanyId}::uuid
@@ -169,7 +169,7 @@ export class SalesService {
       const total = counts[0]?.count || 0;
 
       // RLS: filtrado por hub_company_id do JWT
-      const items: any[] = await this.prisma.$queryRaw`
+      const items: unknown[] = await this.prisma.$queryRaw`
             SELECT *
             FROM public.vw_mod_crm_proposals
             WHERE hub_company_id = ${targetCompanyId}::uuid
@@ -185,7 +185,7 @@ export class SalesService {
 
       const quoteIds = items.map((q) => q.id);
 
-      const allItems: any[] = await this.prisma.$queryRaw`
+      const allItems: unknown[] = await this.prisma.$queryRaw`
             SELECT * FROM public.vw_mod_crm_quote_items
             WHERE quote_id = ANY(${quoteIds}::uuid[])
         `;
@@ -220,7 +220,7 @@ export class SalesService {
 
   async findOne(
     id: string,
-    user: any,
+    user: unknown,
     companyId?: string,
     tx?: Prisma.TransactionClient,
   ) {
@@ -228,7 +228,7 @@ export class SalesService {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     // RLS: filtrado por hub_company_id do JWT
-    const proposals: any[] = await client.$queryRaw`
+    const proposals: unknown[] = await client.$queryRaw`
       SELECT * FROM public.vw_mod_crm_proposals
       WHERE id = ${id}::uuid
       AND hub_company_id = ${targetCompanyId}::uuid
@@ -240,7 +240,7 @@ export class SalesService {
 
     const proposal = proposals[0];
 
-    const items: any[] = await client.$queryRaw`
+    const items: unknown[] = await client.$queryRaw`
       SELECT * FROM public.vw_mod_crm_quote_items
       WHERE quote_id = ${id}::uuid
     `;
@@ -256,7 +256,7 @@ export class SalesService {
   async update(
     id: string,
     dto: UpdateProposalDto,
-    user: any,
+    user: unknown,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -385,7 +385,7 @@ export class SalesService {
     });
   }
 
-  async remove(id: string, user: any, companyId?: string) {
+  async remove(id: string, user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     // 1. Check status before delete
@@ -394,11 +394,11 @@ export class SalesService {
       WHERE id = ${id}::uuid AND hub_company_id = ${targetCompanyId}::uuid
     `;
 
-    if (!proposal || (proposal as any[]).length === 0) {
+    if (!proposal || (proposal as unknown[]).length === 0) {
       throw new NotFoundException('Orçamento não encontrado');
     }
 
-    const status = (proposal as any[])[0].status;
+    const status = (proposal as unknown[])[0].status;
     if (status === QuoteStatus.ACCEPTED || status === 'IN_PAYMENT') {
       throw new ConflictException(
         `Não é possível excluir um orçamento com status ${status}`,

@@ -9,7 +9,7 @@ export class DispatchService {
     webhookUrl: string;
     leads: ProcessedLead[];
     channel: 'whatsapp' | 'email' | 'both';
-  }): Promise<ApiResponse<any>> {
+  }): Promise<ApiResponse<unknown>> {
     try {
       console.log('DispatchService: Iniciando disparo', params.channel);
       
@@ -26,7 +26,7 @@ export class DispatchService {
         throw new Error('Campanha não encontrada');
       }
 
-      let dispatchResults = [];
+      const dispatchResults = [];
 
       // Simular disparo baseado no canal
       if (channel === 'whatsapp' || channel === 'both') {
@@ -43,7 +43,7 @@ export class DispatchService {
         data: dispatchResults, 
         success: true 
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('DispatchService: Erro no disparo:', error);
       return { 
         data: null, 
@@ -53,12 +53,12 @@ export class DispatchService {
     }
   }
 
-  private static async dispatchWhatsApp(webhookUrl: string, campaign: any, leads: ProcessedLead[]) {
+  private static async dispatchWhatsApp(webhookUrl: string, campaign: unknown, leads: ProcessedLead[]) {
     // Implementação do disparo WhatsApp
     return { status: 'sent', count: leads.length, channel: 'whatsapp' };
   }
 
-  private static async dispatchEmail(campaign: any, leads: ProcessedLead[]) {
+  private static async dispatchEmail(campaign: unknown, leads: ProcessedLead[]) {
     // Implementação do disparo Email
     return { status: 'sent', count: leads.length, channel: 'email' };
   }
@@ -67,7 +67,7 @@ export class DispatchService {
     campaign_id: string;
     leads_count: number;
     webhook_url: string;
-    payload: any;
+    payload: unknown;
     status: string;
     error_message?: string;
   }): Promise<void> {

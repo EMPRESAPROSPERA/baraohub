@@ -1,5 +1,5 @@
 import { Card } from "@/core/ui/library/card";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 
 interface CostBreakdownChartProps {

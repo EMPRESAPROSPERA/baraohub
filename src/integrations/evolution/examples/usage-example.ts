@@ -3,8 +3,8 @@
  * Usa re-exports centralizados do index.ts (evita conflitos de tipos).
  */
 
-import { createEvolutionAPIClient, type EvolutionAPIConfig } from '../services/legacy/api';
-import type { SendMessagePayload, FetchMessagesParams } from '../types/evolution-v2';
+import { type EvolutionAPIConfig, createEvolutionAPIClient } from '../services/legacy/api';
+import type { FetchMessagesParams, SendMessagePayload } from '../types/evolution-v2';
 import { 
   useEvolutionMessages,
 } from '../index';
@@ -13,7 +13,7 @@ import {
 
 // Pegue a instância de forma dinâmica (sem hardcode):
 const INSTANCE =
-  (import.meta as any)?.env?.VITE_EVOLUTION_INSTANCE ||
+  (import.meta as unknown)?.env?.VITE_EVOLUTION_INSTANCE ||
   'SUA_INSTANCIA_EXEMPLO'; // ajuste via .env em tempo de execução
 
 const config: EvolutionAPIConfig = {

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
@@ -28,7 +28,7 @@ export const useStockProductSearch = (companyId: string | null, searchTerm: stri
       if (!companyId) return [];
 
       const { data, error } = await supabase
-        .from(TABLES.CATALOG_ITEMS as any)
+        .from(TABLES.CATALOG_ITEMS as unknown)
         .select('id, name, sku, sku_hash, unit_of_measure, dof_required, is_wood, stock_quantity, is_active')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)

@@ -56,7 +56,7 @@ export interface SendMessageResponse {
   id?: string;
   error?: string;
   timestamp?: number;
-  data?: any;        // Para compatibilidade
+  data?: unknown;        // Para compatibilidade
 }
 
 export interface EvolutionMessage {
@@ -127,7 +127,7 @@ export interface FetchMessagesResponse {
   total?: number;
   page?: number;
   success?: boolean;  // Para compatibilidade
-  data?: any;        // Para compatibilidade
+  data?: unknown;        // Para compatibilidade
   error?: string;    // Para compatibilidade
 }
 
@@ -184,7 +184,7 @@ export interface EvolutionAPILog {
   timestamp: Date;
   type: 'info' | 'success' | 'warning' | 'error';
   message: string;
-  data?: any;
+  data?: unknown;
 }
 
 // ===== INTEGRATION TYPES =====
@@ -233,7 +233,7 @@ export interface UseEvolutionAPIReturn {
   error: Error | null;
   
   // Estrutura antiga - compatibilidade
-  api?: any;
+  api?: unknown;
   logs?: EvolutionAPILog[];
   isOperating?: boolean;
   lastResponse?: EvolutionAPIResponse;
@@ -249,14 +249,14 @@ export interface UseEvolutionAPIReturn {
   getQRCode?: () => Promise<EvolutionAPIResponse>;
   
   // Utilities
-  addLog?: (type: EvolutionAPILog['type'], message: string, data?: any) => void;
+  addLog?: (type: EvolutionAPILog['type'], message: string, data?: unknown) => void;
   clearLogs?: () => void;
 }
 
 export interface UseWhatsAppIntegrationReturn {
   integrations: WhatsAppIntegration[];
-  createIntegration: (config: any) => Promise<void>;
-  updateIntegration: (id: string, config: any) => Promise<void>;
+  createIntegration: (config: unknown) => Promise<void>;
+  updateIntegration: (id: string, config: unknown) => Promise<void>;
   deleteIntegration: (id: string) => Promise<void>;
   isLoading: boolean;
   error: Error | null;
@@ -277,7 +277,7 @@ export interface UseEvolutionMessagesReturn {
 
 export interface EvolutionAPIResponse {
   success: boolean;
-  data?: any;
+  data?: unknown;
   error?: string;
 }
 

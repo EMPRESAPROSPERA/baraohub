@@ -3,18 +3,18 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Textarea } from '@/core/ui/library/textarea';
-import { Upload, ArrowRight } from 'lucide-react';
+import { ArrowRight, Upload } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 
 interface CopyTabProps {
-  campaignData: any;
-  updateCampaignData: (updates: any) => void;
+  campaignData: unknown;
+  updateCampaignData: (updates: unknown) => void;
   onNext: () => void;
 }
 

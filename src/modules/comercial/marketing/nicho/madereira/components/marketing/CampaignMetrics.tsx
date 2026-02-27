@@ -8,13 +8,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { 
-  TrendingUp, 
-  TrendingDown, 
+  BarChart3, 
+  Calendar, 
   DollarSign, 
   Target, 
-  Calendar,
-  Users,
-  BarChart3
+  TrendingDown,
+  TrendingUp,
+  Users
 } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
 

@@ -11,20 +11,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useNavigate } from "react-router-dom";
 import { 
+  AlertTriangle, 
+  ArrowLeft, 
   BarChart3, 
-  TrendingUp, 
-  DollarSign, 
-  Users, 
-  Package, 
-  Truck, 
-  Calendar,
+  Brain, 
+  Calendar, 
+  CheckCircle, 
+  DollarSign,
   Download,
-  Filter,
   Eye,
-  Brain,
-  AlertTriangle,
-  CheckCircle,
-  ArrowLeft
+  Filter,
+  Package,
+  TrendingUp,
+  Truck,
+  Users
 } from "lucide-react";
 
 const Relatorios = () => {

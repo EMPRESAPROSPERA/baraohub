@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { useDrag, useDrop, DropTargetMonitor } from 'react-dnd';
+import { DropTargetMonitor, useDrag, useDrop } from 'react-dnd';
 import { XYCoord } from 'dnd-core';
 import { useDiviStore } from '../../../../data-store/src/document-store';
 

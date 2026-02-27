@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
@@ -85,7 +85,7 @@ export function useApproveAndDeductStock(companyId: string | undefined) {
             .gt('remaining_quantity', 0);
 
           availableQuantity = (dofCargas || []).reduce(
-            (sum: number, c: any) => sum + (Number(c.remaining_quantity) || 0),
+            (sum: number, c: unknown) => sum + (Number(c.remaining_quantity) || 0),
             0
           );
         }
@@ -205,7 +205,7 @@ export function useApproveAndDeductStock(companyId: string | undefined) {
                   continue;
                 }
               }
-            } catch (rpcErr: any) {
+            } catch (rpcErr: unknown) {
               if (forceDeduct) {
                 errors.push(`DOF FIFO erro para ${item.product_name} (venda a descoberto): ${rpcErr.message}`);
               } else {
@@ -216,7 +216,7 @@ export function useApproveAndDeductStock(companyId: string | undefined) {
           }
 
           movementsCreated++;
-        } catch (err: any) {
+        } catch (err: unknown) {
           errors.push(`Erro inesperado para ${item.product_name}: ${err.message}`);
         }
       }
@@ -246,7 +246,7 @@ export function useApproveAndDeductStock(companyId: string | undefined) {
           client_email: quote.customer_email,
           total_value: quote.total || 0,
           status: 'approved',
-          items: (quote.quote_items || []).map((item: any) => ({
+          items: (quote.quote_items || []).map((item: unknown) => ({
             product_name: item.product_name,
             quantity: item.quantity,
             unit_price: item.unit_price,

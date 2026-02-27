@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NodeViewWrapper, NodeViewContent, NodeViewProps } from '@tiptap/react';
+import { NodeViewContent, NodeViewProps, NodeViewWrapper } from '@tiptap/react';
 // import { DiviToolbar, DiviAddButton } from '@/core/modules/visual-builder/divi';
 import { X } from 'lucide-react';
 import { ScrollArea } from "@/core/ui/library/scroll-area";
@@ -68,7 +68,7 @@ export const WoodMultiColumnRowComponent = (props: NodeViewProps) => {
         width: attrs.width || '80%', // Default row width
         margin: '0 auto', // Center row
         position: 'relative',
-        zIndex: attrs.zIndex as any,
+        zIndex: attrs.zIndex as unknown,
     } as React.CSSProperties;
 
     // Tiptap selection combined with hover

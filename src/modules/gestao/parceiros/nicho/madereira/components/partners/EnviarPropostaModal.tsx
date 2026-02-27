@@ -4,8 +4,8 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
-import { FileText, DollarSign, Package, User } from 'lucide-react';
-import { useEnviarPropostaParaVendas, type PropostaParceiroData } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/useParceiroToVendas';
+import { DollarSign, FileText, Package, User } from 'lucide-react';
+import { type PropostaParceiroData, useEnviarPropostaParaVendas } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/useParceiroToVendas';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 interface Cliente {

@@ -3,7 +3,7 @@
  * Reduz duplicação de lógica de form em componentes
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { FormState } from "@/core/types/shared";
 
 export interface UseFormOptions<T> {
@@ -12,7 +12,7 @@ export interface UseFormOptions<T> {
   onSubmit?: (data: T) => Promise<void> | void;
 }
 
-export const useForm = <T extends Record<string, any>>({
+export const useForm = <T extends Record<string, unknown>>({
   initialData,
   validate,
   onSubmit
@@ -24,7 +24,7 @@ export const useForm = <T extends Record<string, any>>({
     isDirty: false
   });
 
-  const updateField = useCallback((field: keyof T, value: any) => {
+  const updateField = useCallback((field: keyof T, value: unknown) => {
     setFormState(prev => ({
       ...prev,
       data: { ...prev.data, [field]: value },

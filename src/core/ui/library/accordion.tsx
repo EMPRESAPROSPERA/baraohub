@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Root, Item, Trigger, Content, Header } from "@radix-ui/react-accordion"
+import { Content, Header, Item, Root, Trigger } from "@radix-ui/react-accordion"
 import { ChevronDown } from "lucide-react"
 
 import { cn } from "@/core/ui/utils"

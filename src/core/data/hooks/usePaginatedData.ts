@@ -3,16 +3,16 @@
  * Implementa infinite scrolling e carregamento incremental
  */
 
-import { useInfiniteQuery, UseInfiniteQueryOptions } from '@tanstack/react-query';
+import { UseInfiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 
-import { PaginationParams, PaginatedResponse } from '@/core/types/api';
+import { PaginatedResponse, PaginationParams } from '@/core/types/api';
 
 export interface UsePaginatedDataOptions<T> {
   queryKey: string[];
   tableName: string;
   select?: string;
-  filters?: Record<string, any>;
+  filters?: Record<string, unknown>;
   search?: string;
   searchColumns?: string[];
   orderBy?: { column: string; ascending?: boolean };
@@ -20,7 +20,7 @@ export interface UsePaginatedDataOptions<T> {
   enabled?: boolean;
 }
 
-export const usePaginatedData = <T = any>({
+export const usePaginatedData = <T = unknown>({
   queryKey,
   tableName,
   select = '*',
@@ -39,7 +39,7 @@ export const usePaginatedData = <T = any>({
       const end = start + pageSize - 1;
 
       let supabaseQuery = supabase
-        .from(tableName as any)
+        .from(tableName as unknown)
         .select(select, { count: 'exact' })
         .range(start, end)
         .order(orderBy.column, { ascending: orderBy.ascending });

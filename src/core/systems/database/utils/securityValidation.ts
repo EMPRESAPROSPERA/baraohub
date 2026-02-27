@@ -102,7 +102,7 @@ export async function validateSecuritySettings(): Promise<SecurityValidationResu
       isValid: issues.filter(i => i.level === 'error').length === 0,
       issues,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     issues.push({
       level: 'error',
       message: `Erro ao validar segurança: ${error.message}`,
@@ -140,7 +140,7 @@ export async function validateRLS(): Promise<{
       isValid: true,
       message: 'RLS configurado corretamente',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       isValid: false,
       message: `Erro ao validar RLS: ${error.message}`,
@@ -183,7 +183,7 @@ export async function validateSuperAdmins(): Promise<{
       count,
       message: `${count} superadmin(s) encontrado(s)`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       isValid: false,
       count: 0,

@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { Shield, Edit, Copy, Trash2, Lock, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Copy, Edit, Lock, Shield, Trash2 } from 'lucide-react';
 import { CustomRole } from '../hooks/useRoleManagement';
 
 const levelGradients: Record<number, string> = {

@@ -2,7 +2,7 @@
  * Modal para editar um lead/deal comercial
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -24,7 +24,7 @@ import {
 } from '@/core/ui/library/select';
 import { KanbanItem } from '@/core/modules/kanban/types';
 import { useUpdateLead } from '../../hooks/useUpdateLead';
-import { Loader2, DollarSign, User, Calendar, Tag, Building2, Share2 } from 'lucide-react';
+import { Building2, Calendar, DollarSign, Loader2, Share2, Tag, User } from 'lucide-react';
 import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
 import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
 import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
@@ -55,7 +55,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
     tags: '',
     related_pj_id: null as string | null,
     attributes: [] as Partial<ContactAttribute>[],
-    entity_type: 'PF' as any,
+    entity_type: 'PF' as unknown,
   });
 
   // Preencher formulário quando lead mudar
@@ -67,13 +67,13 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
         value: lead.value ? String(lead.value) : '',
         priority: (lead.priority || 'medium') as 'low' | 'medium' | 'high',
         assigned_to: lead.assigned_to || '',
-        phone: (lead as any).phone || '',
-        email: (lead as any).email || '',
-        estimated_close_date: (lead as any).estimated_close_date || '',
-        tags: (lead as any).tags ? (lead as any).tags.join(', ') : '',
-        related_pj_id: (lead as any).related_pj_id || null,
-        attributes: (lead as any).attributes || [],
-        entity_type: (lead as any).entity_type || 'PF',
+        phone: (lead as unknown).phone || '',
+        email: (lead as unknown).email || '',
+        estimated_close_date: (lead as unknown).estimated_close_date || '',
+        tags: (lead as unknown).tags ? (lead as unknown).tags.join(', ') : '',
+        related_pj_id: (lead as unknown).related_pj_id || null,
+        attributes: (lead as unknown).attributes || [],
+        entity_type: (lead as unknown).entity_type || 'PF',
       });
     }
   }, [lead]);
@@ -107,7 +107,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
         estimated_close_date: formData.estimated_close_date || null,
         tags,
         related_pj_id: formData.related_pj_id || undefined,
-        attributes: formData.attributes as any,
+        attributes: formData.attributes as unknown,
       });
 
       onOpenChange(false);
@@ -116,7 +116,7 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({
     }
   };
 
-  const handleChange = (field: string, value: any) => {
+  const handleChange = (field: string, value: unknown) => {
     setFormData(prev => ({
       ...prev,
       [field]: value

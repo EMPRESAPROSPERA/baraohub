@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { Calendar, Clock, DollarSign, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle, Clock, DollarSign, XCircle } from 'lucide-react';
 import { usePostSaleEvents } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSale';
 import { formatCurrency } from '../../utils/formatters';
 

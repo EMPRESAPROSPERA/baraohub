@@ -108,7 +108,7 @@ export const useExcelExport = (funnelId?: string) => {
         description: `Arquivo ${fileName} foi baixado para o funil "${funnelWithStages.name}".`,
       });
       
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao exportar modelo:', error);
       toast({
         title: "Erro ao exportar modelo",

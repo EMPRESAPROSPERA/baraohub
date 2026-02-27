@@ -2,14 +2,14 @@ import React from 'react';
 import { Label } from "@/core/ui/library/label";
 import { Slider } from "@/core/ui/library/slider";
 import { Input } from "@/core/ui/library/input";
-import { AlignLeft, AlignCenter, AlignRight, Maximize2, Monitor } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Maximize2, Monitor } from 'lucide-react';
 import { DiviIcon } from '../icons/DiviIcon';
 
 // TODO: Replace Lucide icons with WoodDiviIcon when available for alignments
 
 interface SizingProps {
-    attrs: any;
-    updateAttributes: (attrs: any) => void;
+    attrs: unknown;
+    updateAttributes: (attrs: unknown) => void;
 }
 
 export const WoodSizingControl = ({ attrs, updateAttributes }: SizingProps) => {
@@ -26,7 +26,7 @@ export const WoodSizingControl = ({ attrs, updateAttributes }: SizingProps) => {
     };
 
     // Alignment helper
-    const AlignmentButton = ({ value, label, icon: Icon }: any) => (
+    const AlignmentButton = ({ value, label, icon: Icon }: unknown) => (
         <button
             onClick={() => update('moduleAlignment', value)}
             className={`p-2 rounded border transition-colors ${styles.moduleAlignment === value 

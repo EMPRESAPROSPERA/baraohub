@@ -29,22 +29,22 @@ import {
   PaginationPrevious 
 } from "@/core/ui/library/pagination";
 import { 
+  type CampaignFilters, 
   useMarketingCampaigns, 
-  useSyncCampaignData, 
-  type CampaignFilters 
+  useSyncCampaignData 
 } from '../../hooks/useMarketingCampaignsOptimized';
 import { 
-  Plus, 
-  Search, 
-  Filter, 
-  RefreshCw, 
+  AlertCircle, 
   BarChart3, 
-  Calendar,
+  Calendar, 
+  CheckCircle2, 
+  Clock, 
   DollarSign,
-  Target,
-  AlertCircle,
-  CheckCircle2,
-  Clock
+  Filter,
+  Plus,
+  RefreshCw,
+  Search,
+  Target
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -59,7 +59,7 @@ export function CampaignList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState<CampaignFilters>({});
   const [selectedCampaign, setSelectedCampaign] = useState<string | null>(null);
-  const [syncCredentials, setSyncCredentials] = useState<any>({});
+  const [syncCredentials, setSyncCredentials] = useState<unknown>({});
 
   const { toast } = useToast();
   

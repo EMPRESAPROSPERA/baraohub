@@ -14,7 +14,7 @@
 
 import { SEMANTIC_COLORS } from './semantic-colors';
 import { SPACING } from './spacing-system';
-import { TYPOGRAPHY, ICON_SIZES } from './typography-system';
+import { ICON_SIZES, TYPOGRAPHY } from './typography-system';
 import { GRADIENTS } from './modern-gradients';
 
 // =====================================================

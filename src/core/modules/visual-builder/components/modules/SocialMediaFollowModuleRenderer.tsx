@@ -1,15 +1,15 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
-import { Facebook, Twitter, Instagram, Linkedin, Youtube, Github } from 'lucide-react';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
+import { Facebook, Github, Instagram, Linkedin, Twitter, Youtube } from 'lucide-react';
 
 interface SocialMediaFollowModuleRendererProps {
   node: BuilderNode;
   isActive?: boolean;
 }
 
-const SOCIAL_ICONS: any = {
+const SOCIAL_ICONS: unknown = {
     facebook: Facebook,
     twitter: Twitter,
     instagram: Instagram,
@@ -18,7 +18,7 @@ const SOCIAL_ICONS: any = {
     github: Github,
 };
 
-const SOCIAL_COLORS: any = {
+const SOCIAL_COLORS: unknown = {
     facebook: '#3b5998',
     twitter: '#1da1f2',
     instagram: '#e4405f',
@@ -30,7 +30,7 @@ const SOCIAL_COLORS: any = {
 export const SocialMediaFollowModuleRenderer: React.FC<SocialMediaFollowModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   // Default to these networks if none settings
   const networks = settings.networks || [
@@ -48,7 +48,7 @@ export const SocialMediaFollowModuleRenderer: React.FC<SocialMediaFollowModuleRe
           ...designStyles
       }}
     >
-        {networks.map((net: any) => {
+        {networks.map((net: unknown) => {
             const Icon = SOCIAL_ICONS[net.network] || Facebook;
             const bg = SOCIAL_COLORS[net.network] || '#999';
             return (

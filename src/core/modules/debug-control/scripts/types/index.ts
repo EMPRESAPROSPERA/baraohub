@@ -37,7 +37,7 @@ export interface ScriptExecution {
   script_id: string;
   user_id: string;
   success: boolean;
-  output?: any;
+  output?: unknown;
   error?: string;
   execution_time_ms?: number;
   executed_at: string;

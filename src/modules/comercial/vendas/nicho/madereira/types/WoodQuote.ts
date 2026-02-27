@@ -14,7 +14,7 @@ export interface QuoteWithDetails {
   payment_terms?: string;
   payment_method_id?: string;
   notes?: string;
-  quote_items?: any[];
-  mod_comercial_orcamentos_itens?: any[];
+  quote_items?: unknown[];
+  mod_comercial_orcamentos_itens?: unknown[];
   document_number?: string;
 }

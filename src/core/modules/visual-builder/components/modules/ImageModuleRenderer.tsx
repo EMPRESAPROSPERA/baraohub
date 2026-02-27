@@ -1,6 +1,6 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 import { useBuilderStore } from '../../store/useBuilderStore';
 
 interface ImageModuleRendererProps {

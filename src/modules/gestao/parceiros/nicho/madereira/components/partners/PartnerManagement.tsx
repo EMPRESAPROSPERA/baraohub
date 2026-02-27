@@ -9,7 +9,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { Users, DollarSign, FileText, Upload, Download, Search, Filter, Plus, Edit3, Eye, Trash2 } from 'lucide-react';
+import { DollarSign, Download, Edit3, Eye, FileText, Filter, Plus, Search, Trash2, Upload, Users } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

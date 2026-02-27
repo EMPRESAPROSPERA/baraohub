@@ -1,6 +1,6 @@
 // @ts-nocheck
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
@@ -8,15 +8,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/libr
 import { Textarea } from "@/core/ui/library/textarea";
 import { Label } from "@/core/ui/library/label";
 import { 
+  AlertTriangle, 
   Building2, 
-  DollarSign, 
   Calendar, 
-  User, 
+  DollarSign, 
+  FileText,
+  Mail,
   MapPin,
   Phone,
-  Mail,
-  FileText,
-  AlertTriangle
+  User
 } from 'lucide-react';
 import { QuickActionsBar } from '@/modules/comercial/crm/nicho/madereira/components/deal/QuickActionsBar';
 import { useNegocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocio';

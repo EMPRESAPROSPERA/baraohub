@@ -6,7 +6,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { useStrategicGoals } from '../../hooks/usePlanning';
-import { Map, Calendar, Target } from 'lucide-react';
+import { Calendar, Map, Target } from 'lucide-react';
 
 export const StrategicRoadmap = () => {
   const { data: goals, isLoading } = useStrategicGoals();

@@ -3,7 +3,7 @@ import { useFinancialExpenses } from "@/modules/financeiro/financeiro/hooks/useF
 import { useSalesMetrics } from "@/modules/plataforma/home/_base/hooks/useSalesMetrics";
 import { Card } from "@/core/ui/library/card";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { Info, TrendingUp, DollarSign, Target, Loader2, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, DollarSign, Info, Loader2, Target, TrendingUp } from 'lucide-react';
 
 export const BreakEvenAnalysis = () => {
   const { data: companyData } = useCompanyScope();

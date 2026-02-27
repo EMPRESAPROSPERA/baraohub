@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { 
-  Users, 
+  CheckCircle2, 
   Eye, 
-  ShieldAlert, 
-  UserCog,
+  Search, 
+  ShieldAlert,
   User,
-  Search,
-  CheckCircle2,
+  UserCog,
+  Users,
   X
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
@@ -24,11 +24,11 @@ import {
 } from "@/core/ui/library/tabs";
 import {
   Command,
-  CommandInput,
-  CommandList,
   CommandEmpty,
   CommandGroup,
+  CommandInput,
   CommandItem,
+  CommandList,
   CommandSeparator,
   CommandShortcut,
 } from "@/core/ui/library/command";
@@ -43,7 +43,7 @@ export const ImpersonationControls = () => {
   const { isImpersonationEnabled } = useImpersonationPreference();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("user");
-  const [userResults, setUserResults] = useState<any[]>([]);
+  const [userResults, setUserResults] = useState<unknown[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   // Toggle with keyboard shortcut

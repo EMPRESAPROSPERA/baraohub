@@ -4,9 +4,9 @@ import { Button } from "@/core/ui/library/button";
 import { Separator } from "@/core/ui/library/separator";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { 
-    Plus, Trash2, GripVertical, ChevronRight, ChevronDown, 
-    Database, ArrowLeft, ArrowRight, Settings, LayoutTemplate,
-    Move
+    ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Database, 
+    GripVertical, LayoutTemplate, Move, Plus, Settings,
+    Trash2
 } from 'lucide-react';
 import {
   Select,
@@ -17,18 +17,18 @@ import {
 } from "@/core/ui/library/select";
 import {
   DndContext, 
-  closestCenter,
   KeyboardSensor,
   PointerSensor,
+  closestCenter,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
 import {
-  arrayMove,
   SortableContext,
+  arrayMove,
   sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  useSortable
+  useSortable,
+  verticalListSortingStrategy
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
@@ -50,7 +50,7 @@ const AVAILABLE_VARIABLES = [
   { value: 'custom', label: 'Campo Personalizado' },
 ];
 
-const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField, onDeleteField, onUpdateField, onUpdateRow }: any) => {
+const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField, onDeleteField, onUpdateField, onUpdateRow }: unknown) => {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: row.id });
     const [isExpanded, setIsExpanded] = useState(false);
     const style = { transform: CSS.Transform.toString(transform), transition };
@@ -70,7 +70,7 @@ const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField
             </div>
             {isExpanded && (
                 <div className="p-2 space-y-2 bg-muted/20 border-t border-border">
-                    {row.fields.map((field: any, fIndex: number) => (
+                    {row.fields.map((field: unknown, fIndex: number) => (
                         <div key={field.id} className="bg-card p-3 rounded-md border border-border shadow-sm text-xs space-y-3">
                              <div className="flex items-center justify-between">
                                 <div className="flex border border-border rounded overflow-hidden">
@@ -115,7 +115,7 @@ const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField
     );
 };
 
-const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: any) => {
+const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: unknown) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const style = { transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 50 : 1 };
     return (
@@ -137,15 +137,15 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
   const config = attrs.config || { rows: [] };
   const rows = config.rows || [];
 
-  const updateConfig = (newConfig: any) => editor.commands.updateAttributes('woodCustomerInfo', { config: newConfig });
+  const updateConfig = (newConfig: unknown) => editor.commands.updateAttributes('woodCustomerInfo', { config: newConfig });
   
   const rowsSensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
-  const handleRowDragEnd = (event: any) => {
+  const handleRowDragEnd = (event: unknown) => {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
-        const oldIndex = rows.findIndex((r: any) => r.id === active.id);
-        const newIndex = rows.findIndex((r: any) => r.id === over.id);
+        const oldIndex = rows.findIndex((r: unknown) => r.id === active.id);
+        const newIndex = rows.findIndex((r: unknown) => r.id === over.id);
         updateConfig({ ...config, rows: arrayMove([...rows], oldIndex, newIndex) });
     }
   };
@@ -170,22 +170,22 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
                         </div>
 
                         <DndContext sensors={rowsSensors} collisionDetection={closestCenter} onDragEnd={handleRowDragEnd}>
-                            <SortableContext items={rows.map((r: any) => r.id)} strategy={verticalListSortingStrategy}>
+                            <SortableContext items={rows.map((r: unknown) => r.id)} strategy={verticalListSortingStrategy}>
                                 <div className="space-y-1">
-                                    {rows.map((row: any, rIndex: number) => (
+                                    {rows.map((row: unknown, rIndex: number) => (
                                         <SortableRow key={row.id} row={row} rIndex={rIndex} totalRows={rows.length} 
-                                            onDelete={() => updateConfig({ ...config, rows: rows.filter((_:any, i:number) => i !== rIndex) })}
-                                            onAddField={() => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, fields: [...r.fields, { id: `custom_${generateId()}`, label: 'NOVO', width: '50%' }] } : r) })}
-                                            onDeleteField={(fIndex: number) => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, fields: r.fields.filter((_:any, fi:number) => fi !== fIndex) } : r) })}
+                                            onDelete={() => updateConfig({ ...config, rows: rows.filter((_:unknown, i:number) => i !== rIndex) })}
+                                            onAddField={() => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: [...r.fields, { id: `custom_${generateId()}`, label: 'NOVO', width: '50%' }] } : r) })}
+                                            onDeleteField={(fIndex: number) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: r.fields.filter((_:unknown, fi:number) => fi !== fIndex) } : r) })}
                                             onMoveField={(fIndex: number, dir: 'left' | 'right') => {
-                                                let newRows = [...rows.map((r:any) => ({...r, fields: [...r.fields]}))];
+                                                const newRows = [...rows.map((r:unknown) => ({...r, fields: [...r.fields]}))];
                                                 const fields = newRows[rIndex].fields;
                                                 if (dir === 'left' && fIndex > 0) [fields[fIndex], fields[fIndex-1]] = [fields[fIndex-1], fields[fIndex]];
                                                 if (dir === 'right' && fIndex < fields.length-1) [fields[fIndex], fields[fIndex+1]] = [fields[fIndex+1], fields[fIndex]];
                                                 updateConfig({ ...config, rows: newRows });
                                             }}
-                                            onUpdateField={(fIndex: number, updates: any) => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, fields: r.fields.map((f:any, fi:number) => fi === fIndex ? { ...f, ...updates } : f) } : r) })}
-                                            onUpdateRow={(updates: any) => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, ...updates } : r) })}
+                                            onUpdateField={(fIndex: number, updates: unknown) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: r.fields.map((f:unknown, fi:number) => fi === fIndex ? { ...f, ...updates } : f) } : r) })}
+                                            onUpdateRow={(updates: unknown) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, ...updates } : r) })}
                                         />
                                     ))}
                                 </div>

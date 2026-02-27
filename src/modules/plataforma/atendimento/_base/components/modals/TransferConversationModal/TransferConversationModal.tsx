@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useTransferConversation } from '@/modules/plataforma/atendimento/_base/hooks/useTransferConversation';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import type { TransferConversationParams } from '../../../../types';
-import { UserCheck, ArrowRight, User } from 'lucide-react';
+import { ArrowRight, User, UserCheck } from 'lucide-react';
 import styles from './TransferConversationModal.module.css';
 
 export interface TransferConversationModalProps {

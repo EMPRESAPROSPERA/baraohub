@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { Database, Info, Package, CheckCircle, Shield, Building2 } from 'lucide-react';
+import { Building2, CheckCircle, Database, Info, Package, Shield } from 'lucide-react';
 import { useInstallation } from '@/core/systems/database/installer/useInstallation';
 import { InstallationPanel } from '@/core/systems/database/installer/InstallationPanel';
 import { InstallationWizard } from '@/core/systems/database/installer/InstallationWizard';
@@ -48,7 +48,7 @@ export default function InstallationPage() {
     const subsMap = new Map<string, Array<{
       id: string;
       name: string;
-      database?: any;
+      database?: unknown;
       parentName: string;
       coreSubmodule?: typeof CORE_SUBMODULES[0];
     }>>();

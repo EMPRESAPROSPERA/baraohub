@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
-import { MessageCircle, Edit, Trash2 } from 'lucide-react';
+import { Edit, MessageCircle, Trash2 } from 'lucide-react';
 import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/types';
 import type { PropostaClienteData } from '../types/PropostaClienteData';
 
@@ -8,8 +8,8 @@ interface ActionButtonsProps {
   dataType: 'negocio' | 'proposta';
   data: Negocio | PropostaClienteData;
   isEditMode: boolean;
-  onStartConversation?: (data: any) => void;
-  onEdit?: (data: any) => void;
+  onStartConversation?: (data: unknown) => void;
+  onEdit?: (data: unknown) => void;
   onDelete?: (id: string) => void;
 }
 

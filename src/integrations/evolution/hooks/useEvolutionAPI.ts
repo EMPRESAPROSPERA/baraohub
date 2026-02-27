@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createEvolutionAPIClient } from '../services/legacy/api';
 
 // 👇 Importa EvolutionAPIConfig do MESMO módulo do cliente HTTP (evita conflito)
@@ -6,12 +6,12 @@ import type { EvolutionAPIConfig } from '../services/legacy/api';
 
 import { SupabaseService } from '../services/legacy/supabase';
 import type {
-  EvolutionAPIStatus,
   EvolutionAPILog,
+  EvolutionAPIStatus,
+  HealthStatus,
+  InstanceInfo,
   SendMessagePayload,
   SendMessageResponse,
-  InstanceInfo,
-  HealthStatus,
   UseEvolutionAPIReturn,
 } from '../types/compat';
 
@@ -93,7 +93,7 @@ export const useEvolutionAPI = (initialConfig?: EvolutionAPIConfig): UseEvolutio
     try {
       console.log('Enviando mensagem...', payload);
 
-      let responseData: any;
+      let responseData: unknown;
 
       if (payload.text) {
         responseData = await client.sendTextMessage(payload.instance, {

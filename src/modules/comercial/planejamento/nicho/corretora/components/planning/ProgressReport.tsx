@@ -7,7 +7,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Progress } from "@/core/ui/library/progress";
 import { useStrategicGoals } from '../../hooks/usePlanning';
-import { TrendingUp, Target, Calendar } from 'lucide-react';
+import { Calendar, Target, TrendingUp } from 'lucide-react';
 
 export const ProgressReport = () => {
   const { data: goals, isLoading } = useStrategicGoals();

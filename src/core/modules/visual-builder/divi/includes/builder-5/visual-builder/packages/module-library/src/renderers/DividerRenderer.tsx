@@ -25,15 +25,15 @@ export const DiviDividerRenderer: React.FC<DividerRendererProps> = ({
 }) => {
   // Get divider visibility
   const showDivider = useMemo(() => {
-    const showAttr = (element.attrs as any).divider?.advanced?.show;
+    const showAttr = (element.attrs as unknown).divider?.advanced?.show;
     return getResponsiveValue(showAttr, viewMode) === 'on';
-  }, [(element.attrs as any).divider?.advanced?.show, viewMode]);
+  }, [(element.attrs as unknown).divider?.advanced?.show, viewMode]);
 
   // Get divider styling
   const dividerStyle = useMemo(() => {
-    const decorAttr = (element.attrs as any).divider?.decoration?.divider;
+    const decorAttr = (element.attrs as unknown).divider?.decoration?.divider;
     return getResponsiveValue(decorAttr, viewMode) || { style: 'solid', weight: '1px', color: '#333' };
-  }, [(element.attrs as any).divider?.decoration?.divider, viewMode]);
+  }, [(element.attrs as unknown).divider?.decoration?.divider, viewMode]);
 
   // Generate module styles
   const moduleStyles = useMemo(() => {
@@ -59,7 +59,7 @@ export const DiviDividerRenderer: React.FC<DividerRendererProps> = ({
     isHovered && 'et_pb_module--hovered',
   ].filter(Boolean).join(' ');
 
-  const style = dividerStyle as any;
+  const style = dividerStyle as unknown;
 
   return (
     <div

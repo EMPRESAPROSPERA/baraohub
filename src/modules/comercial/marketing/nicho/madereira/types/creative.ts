@@ -43,7 +43,7 @@ export interface CampaignCreative {
   arquivos_briefing?: string[];
   // Additional fields that were missing
   briefing_link?: string;
-  performance_data?: any;
+  performance_data?: unknown;
   published_to_meta_at?: string;
 }
 

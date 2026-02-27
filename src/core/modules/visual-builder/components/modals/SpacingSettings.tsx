@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Lock, Unlock, Smartphone, Tablet, Monitor } from 'lucide-react';
+import { Lock, Monitor, Smartphone, Tablet, Unlock } from 'lucide-react';
 import { resolveStyle } from '../../utils/style-utils';
 
 interface SpacingSettingsProps {
-  settings: any;
-  onChange: (key: string, value: any) => void;
+  settings: unknown;
+  onChange: (key: string, value: unknown) => void;
 }
 
 export const SpacingSettings: React.FC<SpacingSettingsProps> = ({ settings, onChange }) => {
@@ -14,7 +14,7 @@ export const SpacingSettings: React.FC<SpacingSettingsProps> = ({ settings, onCh
   const [isResponsive, setIsResponsive] = useState(false);
 
   // Helper to ensure we have an object structure if in responsive mode
-  const updateResponsiveValue = (currentSettings: any, key: string, newValue: string) => {
+  const updateResponsiveValue = (currentSettings: unknown, key: string, newValue: string) => {
       if (!isResponsive) {
           return newValue;
       }
@@ -70,7 +70,7 @@ export const SpacingSettings: React.FC<SpacingSettingsProps> = ({ settings, onCh
          <input 
            type="text" 
            value={getValue(`${type}_${side}`) || ''}
-           onChange={(e) => handleSpacingChange(type, side as any, e.target.value)}
+           onChange={(e) => handleSpacingChange(type, side as unknown, e.target.value)}
            placeholder={isResponsive && activeTab !== 'desktop' ? (resolveStyle(settings[`${type}_${side}`], activeTab === 'mobile' ? 'tablet' : 'desktop', true) || '0px') : '0px'}
            className={`border p-2 text-xs rounded text-center focus:outline-blue-400 bg-gray-50 transition-colors ${isResponsive && activeTab !== 'desktop' ? 'border-blue-300 bg-blue-50' : ''}`}
          />

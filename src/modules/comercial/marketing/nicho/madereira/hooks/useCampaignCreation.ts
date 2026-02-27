@@ -1,5 +1,5 @@
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CampaignService } from '@/integrations/evolution/services/campaignService';
 import { CampaignData } from "@/core/types";
@@ -33,7 +33,7 @@ export const useCampaignCreation = () => {
         description: "Campanha criada com sucesso.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao criar campanha:', error);
       toast({
         title: "Erro ao criar campanha",

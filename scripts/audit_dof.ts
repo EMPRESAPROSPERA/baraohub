@@ -7,7 +7,7 @@ import path from 'path';
 import fs from 'fs';
 
 const envPath = path.join(process.cwd(), '.env.development');
-let envConfig: Record<string, string> = {};
+const envConfig: Record<string, string> = {};
 
 if (fs.existsSync(envPath)) {
   const envContent = fs.readFileSync(envPath, { encoding: 'utf-8' });

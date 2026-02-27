@@ -3,9 +3,9 @@
  * Consulta automaticamente o endereço quando um CEP válido é inserido
  */
 
-import React, { useState, forwardRef } from "react";
+import React, { forwardRef, useState } from "react";
 import { MaskedInput } from "./masked-input";
-import { fetchAddressByCEP, isValidCEP, type AddressData } from "../utils/cepUtils";
+import { type AddressData, fetchAddressByCEP, isValidCEP } from "../utils/cepUtils";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 

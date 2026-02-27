@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
@@ -11,7 +11,7 @@ export interface CustomRole {
   access_level: number;
   is_system: boolean;
   is_custom: boolean;
-  permissions?: Record<string, any> | null;
+  permissions?: Record<string, unknown> | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -83,7 +83,7 @@ export const useCreateRole = () => {
       queryClient.invalidateQueries({ queryKey: ['all-roles'] });
       toast.success('Role criado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       debug.permissions('❌ Erro ao criar role:', error);
       toast.error(error.message || 'Erro ao criar role');
     }
@@ -117,7 +117,7 @@ export const useUpdateRole = () => {
       queryClient.invalidateQueries({ queryKey: ['role'] });
       toast.success('Role atualizado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       debug.permissions('❌ Erro ao atualizar role:', error);
       toast.error(error.message || 'Erro ao atualizar role');
     }
@@ -160,7 +160,7 @@ export const useDeleteRole = () => {
       queryClient.invalidateQueries({ queryKey: ['all-roles'] });
       toast.success('Role deletado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       debug.permissions('❌ Erro ao deletar role:', error);
       toast.error(error.message || 'Erro ao deletar role');
     }
@@ -203,7 +203,7 @@ export const useCloneRole = () => {
       queryClient.invalidateQueries({ queryKey: ['all-roles'] });
       toast.success('Role clonado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       debug.permissions('❌ Erro ao clonar role:', error);
       toast.error(error.message || 'Erro ao clonar role');
     }

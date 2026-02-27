@@ -1,15 +1,15 @@
 import {
-  Injectable, Inject,
-  BadRequestException,
+  BadRequestException, Inject,
+  Injectable,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import {
+  ContentMiningResultDto,
   MineContentDto,
   MineContentResponseDto,
-  ContentMiningResultDto,
 } from '../dto/content-mining.dto';
 
 /**
@@ -186,7 +186,7 @@ Retorne apenas o array JSON com os 3 resultados.`,
         const parsedData = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
 
         // Map snake_case from AI to camelCase
-        results = parsedData.map((item: any) => ({
+        results = parsedData.map((item: unknown) => ({
           platform: item.platform,
           type: item.type,
           description: item.description,

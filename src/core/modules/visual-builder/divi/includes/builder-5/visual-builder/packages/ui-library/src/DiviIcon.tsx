@@ -41,7 +41,7 @@ import { DiviIconElement } from './DiviIcons';
 
 const renderIconElement = (el: DiviIconElement, key: number | string): React.ReactNode => {
     const { type, children, ...props } = el;
-    const Component = type as any;
+    const Component = type as unknown;
 
     if (children && children.length > 0) {
         return (

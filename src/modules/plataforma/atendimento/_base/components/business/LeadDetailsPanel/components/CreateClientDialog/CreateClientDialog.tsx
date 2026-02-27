@@ -14,7 +14,7 @@ export interface CreateClientDialogProps {
   mode: 'pf' | 'pj';
   defaultName?: string;
   defaultEmail?: string;
-  onSuccess: (clientData: any) => void;
+  onSuccess: (clientData: unknown) => void;
 }
 
 export const CreateClientDialog: React.FC<CreateClientDialogProps> = ({

@@ -1,14 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useEditor, EditorContent } from '@tiptap/react';
+import { EditorContent, useEditor } from '@tiptap/react';
 import { NodeSelection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Dropcursor from '@tiptap/extension-dropcursor';
 import {
-    Move, GripHorizontal, Maximize2, Minimize2, ZoomIn, ZoomOut, RotateCcw,
-    Undo, Redo, Sidebar, Layout, Plus, StickyNote, Box, Columns, Trash2,
-    ChevronDown, SaveAll, FileText, Download, Printer, Settings, Layers, History,
-    Monitor, Tablet, Smartphone, Save, MoreHorizontal, X
+    Box, ChevronDown, Columns, Download, FileText, GripHorizontal, History,
+    Layers, Layout, Maximize2, Minimize2, Monitor, MoreHorizontal, Move, Plus, Printer,
+    Redo, RotateCcw, Save, SaveAll, Settings, Sidebar, Smartphone, StickyNote,
+    Tablet, Trash2, Undo, X, ZoomIn, ZoomOut
 } from 'lucide-react';
 import { DiviIcon } from './components/icons/DiviIcon';
 // import jsPDF from 'jspdf';
@@ -28,7 +28,7 @@ import { Button } from "@/core/ui/library/button";
 // import { DiviBuilderRoot } from '@/core/modules/visual-builder/divi';
 import { useToast } from "@/core/ui/library/use-toast";
 import {
-    Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+    Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
 } from "@/core/ui/library/dialog";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -57,7 +57,7 @@ import { WoodSalespersonExtension } from './extensions/WoodSalespersonExtension'
 import { WoodEditorSidebar } from './components/layout/WoodEditorSidebar';
 import { WoodPropertiesPanel } from './components/layout/WoodPropertiesPanel';
 import { WoodEditorUtils } from './utils/WoodEditorUtils';
-import { usePDFTemplates, type SmartTemplateContent, type DBTemplate } from '@/modules/comercial/vendas/nicho/madereira/hooks/usePDFTemplates';
+import { type DBTemplate, type SmartTemplateContent, usePDFTemplates } from '@/modules/comercial/vendas/nicho/madereira/hooks/usePDFTemplates';
 
 export const SmartDocumentEditor = () => {
     const { id } = useParams();
@@ -125,7 +125,7 @@ export const SmartDocumentEditor = () => {
                 const content = found.content as SmartTemplateContent;
                 // If it's a smart template, set the whole JSON structure including doc attrs
                 setTimeout(() => {
-                    editor.commands.setContent(content as any);
+                    editor.commands.setContent(content as unknown);
                     setIsInitialLoading(false);
                 }, 0);
             }
@@ -169,7 +169,7 @@ export const SmartDocumentEditor = () => {
             id: currentTemplate?.id || undefined,
             name: templateName,
             description: `Documento criado via Smart Editor em ${new Date().toLocaleDateString()}`,
-            content: content as any,
+            content: content as unknown,
             type: 'smart',
             is_active: true
         });
@@ -180,7 +180,7 @@ export const SmartDocumentEditor = () => {
         });
 
         if (!currentTemplate) {
-            setCurrentTemplate(result as any);
+            setCurrentTemplate(result as unknown);
             navigate(`/comercial/document-editor/${result.id}`, { replace: true });
         }
     } catch (error) {
@@ -201,7 +201,7 @@ export const SmartDocumentEditor = () => {
   useEffect(() => {
     if (!editor) return;
 
-    const handleUpdate = ({ transaction }: { transaction: any }) => {
+    const handleUpdate = ({ transaction }: { transaction: unknown }) => {
         // Force re-render on every transaction to ensure docStyle is updated
         setUpdateCount(curr => curr + 1);
 

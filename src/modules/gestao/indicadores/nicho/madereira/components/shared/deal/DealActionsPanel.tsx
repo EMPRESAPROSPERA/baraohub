@@ -4,7 +4,7 @@
 
 import { Card, CardContent } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
-import { Phone, MessageSquare, Mail, MoreHorizontal } from "lucide-react";
+import { Mail, MessageSquare, MoreHorizontal, Phone } from "lucide-react";
 
 export interface DealActionsPanelProps {
   dealId?: string;

@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts, PDFFont } from 'pdf-lib';
+import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
 
 export interface PDFElement {
   id: string;
@@ -70,12 +70,12 @@ const hexToRgb = (hex: string) => {
   ) : rgb(0,0,0);
 };
 
-const resolveData = (path: string, data: any) => {
+const resolveData = (path: string, data: unknown) => {
   if (!path) return undefined;
   return path.split('.').reduce((obj, key) => obj?.[key], data);
 };
 
-const injectVariables = (content: string, data: any) => {
+const injectVariables = (content: string, data: unknown) => {
   if (!content) return '';
   return String(content).replace(/{{(.*?)}}/g, (match, key) => {
     const value = resolveData(key.trim(), data);
@@ -85,7 +85,7 @@ const injectVariables = (content: string, data: any) => {
 
 const MM_TO_PT = 2.83465;
 
-export const generatePDFFromTemplate = async (template: PDFTemplate, data: any): Promise<Uint8Array> => {
+export const generatePDFFromTemplate = async (template: PDFTemplate, data: unknown): Promise<Uint8Array> => {
   const pdfDoc = await PDFDocument.create();
 
   // Embed Standard Fonts
@@ -124,7 +124,7 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
     return helvetica;
   };
 
-  const drawRoundedRect = (p: any, x: number, y: number, w: number, h: number, r: number, color: any) => {
+  const drawRoundedRect = (p: unknown, x: number, y: number, w: number, h: number, r: number, color: unknown) => {
     const radius = Math.min(r, w/2, h/2);
     if (radius <= 0) {
         p.drawRectangle({ x, y, width: w, height: h, color });
@@ -143,7 +143,7 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
     drawCorner(x + w - radius, y + h - radius); 
   };
 
-  const renderElement = async (el: PDFElement, currentPage: any, currentHeightPt: number) => {
+  const renderElement = async (el: PDFElement, currentPage: unknown, currentHeightPt: number) => {
     const x = el.x * MM_TO_PT;
     const color = el.color ? hexToRgb(el.color) : rgb(0, 0, 0);
     const strokeColor = el.stroke ? hexToRgb(el.stroke) : undefined;
@@ -246,13 +246,13 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
             let tableY = currentHeightPt - (el.y * MM_TO_PT);
             const fontSize = 8;
             const cellPadding = 3;
-            const showHeader = (el as any).showHeader !== false;
-            const groupBy = (el as any).groupBy;
-            const showVerticalLines = (el as any).verticalLines;
+            const showHeader = (el as unknown).showHeader !== false;
+            const groupBy = (el as unknown).groupBy;
+            const showVerticalLines = (el as unknown).verticalLines;
             const pageMarginBottom = 15 * MM_TO_PT;
             let lastGroupVal = '';
 
-            const drawHeader = (p: any, ty: number) => {
+            const drawHeader = (p: unknown, ty: number) => {
                 const hHeight = 15;
                 const totalW = columns.reduce((a, b) => a + b.width, 0);
                 const hColor = el.headerColor ? hexToRgb(el.headerColor) : rgb(1,1,1);
@@ -309,7 +309,7 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: any):
                         
                         activePage.drawRectangle({
                             x, y: tableY - gHeight, width: columns.reduce((a,b)=>a+b.width, 0), height: gHeight,
-                            color: (el as any).groupBgColor ? hexToRgb((el as any).groupBgColor) : rgb(0.95, 0.9, 0.8)
+                            color: (el as unknown).groupBgColor ? hexToRgb((el as unknown).groupBgColor) : rgb(0.95, 0.9, 0.8)
                         });
                         activePage.drawText(String(currentGroupVal).toUpperCase(), { x: x + 5, y: tableY - gHeight + 4, size: 9, font: helveticaBold });
                         tableY -= gHeight;

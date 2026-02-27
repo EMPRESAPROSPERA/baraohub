@@ -4,7 +4,7 @@ import { Input } from "@/core/ui/library/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Avatar, AvatarFallback } from "@/core/ui/library/avatar";
-import { Bot, Send, User, Loader2, CheckCircle2 } from 'lucide-react';
+import { Bot, CheckCircle2, Loader2, Send, User } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 

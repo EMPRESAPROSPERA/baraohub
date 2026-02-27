@@ -9,7 +9,7 @@ import { Label } from '@/core/ui/library/label';
 import { Checkbox } from '@/core/ui/library/checkbox';
 import { Progress } from '@/core/ui/library/progress';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Loader2, CheckCircle, AlertCircle, MessageSquare, Download } from 'lucide-react';
+import { AlertCircle, CheckCircle, Download, Loader2, MessageSquare } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
@@ -109,7 +109,7 @@ export const StepImportMessages: React.FC<StepImportMessagesProps> = ({
       } else {
         throw new Error(result.error || 'Erro ao importar mensagens');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: 'Erro',
         description: error.message || 'Erro desconhecido',

@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsObject, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsObject, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class WebhookPayloadDto {
@@ -14,9 +14,9 @@ export class WebhookPayloadDto {
 
   @ApiProperty({ description: 'Event data payload' })
   @IsObject()
-  data: any;
+  data: unknown;
 
   @ApiProperty({ description: 'Sender information', required: false })
   @IsOptional()
-  sender?: any;
+  sender?: unknown;
 }

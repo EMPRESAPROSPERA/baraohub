@@ -1,4 +1,4 @@
-import { IsUUID, IsEnum, IsString } from 'class-validator';
+import { IsEnum, IsString, IsUUID } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { ProfileType } from '../enums/profile-type.enum';
 

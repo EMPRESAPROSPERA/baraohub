@@ -4,7 +4,7 @@ import { WoodQuotationCustomerStep } from "../WoodQuotationCustomerStep";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
 
-export function WoodCustomerStepAdapter({ data, onUpdate }: any) {
+export function WoodCustomerStepAdapter({ data, onUpdate }: unknown) {
   const { data: companyData } = useCompanyScope();
   const { data: customers = [] } = useCustomers(data.hub_company_id);
 

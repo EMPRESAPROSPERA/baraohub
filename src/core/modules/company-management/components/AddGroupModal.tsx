@@ -3,7 +3,7 @@
  */
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -58,7 +58,7 @@ export function AddGroupModal({ isOpen, onClose, onSuccess }: AddGroupModalProps
       setTimezone('America/Sao_Paulo');
       onSuccess();
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao criar grupo:', error);
       toast.error(error.message || 'Erro ao criar grupo econômico');
     } finally {

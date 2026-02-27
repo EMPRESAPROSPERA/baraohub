@@ -28,8 +28,8 @@ export class EvolutionPermissionService {
     if (!isActive) {
       defaultPermissions = {
         user_id: '',
-        role: role as any,
-        status: status as any,
+        role: role as unknown,
+        status: status as unknown,
         access_level: 9,
         ...basePermissions
       };
@@ -37,7 +37,7 @@ export class EvolutionPermissionService {
       switch (role) {
         case 'superadmin':
           defaultPermissions = {
-            user_id: '', role: 'superadmin', status: status as any, access_level: 0,
+            user_id: '', role: 'superadmin', status: status as unknown, access_level: 0,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
@@ -46,7 +46,7 @@ export class EvolutionPermissionService {
           break;
         case 'admin_grupo':
           defaultPermissions = {
-            user_id: '', role: 'admin_grupo', status: status as any, access_level: 1,
+            user_id: '', role: 'admin_grupo', status: status as unknown, access_level: 1,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
@@ -57,7 +57,7 @@ export class EvolutionPermissionService {
         case 'gerente_comercial':
         case 'gerente_financeiro':
           defaultPermissions = {
-            user_id: '', role: role as any, status: status as any, access_level: 2,
+            user_id: '', role: role as unknown, status: status as unknown, access_level: 2,
             can_access_crm: true, can_import_leads: true, can_mass_whatsapp: true,
             can_mass_email: true, can_see_financial: true, can_see_reports: true,
             can_see_all_deals: true, can_create_campaigns: true, can_access_proposals: true,
@@ -66,7 +66,7 @@ export class EvolutionPermissionService {
           break;
         case 'gerente_marketing':
           defaultPermissions = {
-            user_id: '', role: 'gerente_marketing', status: status as any, access_level: 4,
+            user_id: '', role: 'gerente_marketing', status: status as unknown, access_level: 4,
             can_access_crm: false, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: true,
             can_see_all_deals: false, can_create_campaigns: true, can_access_proposals: false,
@@ -77,7 +77,7 @@ export class EvolutionPermissionService {
         case 'gerente_producao':
         case 'gerente_logistica':
           defaultPermissions = {
-            user_id: '', role: role as any, status: status as any, access_level: 5,
+            user_id: '', role: role as unknown, status: status as unknown, access_level: 5,
             can_access_crm: true, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: true,
             can_see_all_deals: false, can_create_campaigns: false, can_access_proposals: true,
@@ -87,7 +87,7 @@ export class EvolutionPermissionService {
         case 'colaborador':
         default:
           defaultPermissions = {
-            user_id: '', role: 'colaborador', status: status as any, access_level: 9,
+            user_id: '', role: 'colaborador', status: status as unknown, access_level: 9,
             can_access_crm: true, can_import_leads: false, can_mass_whatsapp: false,
             can_mass_email: false, can_see_financial: false, can_see_reports: false,
             can_see_all_deals: false, can_create_campaigns: false, can_access_proposals: false,

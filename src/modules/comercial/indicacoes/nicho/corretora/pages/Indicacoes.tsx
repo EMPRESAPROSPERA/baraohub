@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Button } from "@/core/ui/library/button";
 import { ReferralTable } from '../components/referrals/ReferralTable';
 import { CreateReferralModal } from '../components/referrals/CreateReferralModal';
-import { Users, DollarSign, TrendingUp, Gift, Plus } from 'lucide-react';
+import { DollarSign, Gift, Plus, TrendingUp, Users } from 'lucide-react';
 
 const Indicacoes = () => {
   const [activeTab, setActiveTab] = useState('referrals');

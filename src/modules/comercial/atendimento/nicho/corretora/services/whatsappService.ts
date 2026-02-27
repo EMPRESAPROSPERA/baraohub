@@ -85,7 +85,7 @@ export class WhatsAppService {
       }
 
       const data = await response.json();
-      const instance = data.find((inst: any) => inst.instance.instanceName === instanceName);
+      const instance = data.find((inst: unknown) => inst.instance.instanceName === instanceName);
       
       if (!instance) {
         return { isConnected: false };

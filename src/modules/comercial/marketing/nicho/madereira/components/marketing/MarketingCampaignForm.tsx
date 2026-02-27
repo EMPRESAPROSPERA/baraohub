@@ -35,7 +35,7 @@ export const MarketingCampaignForm: React.FC<MarketingCampaignFormProps> = ({ is
     try {
       await createCampaign.mutateAsync({
         name: formData.name,
-        channel: formData.channel as any,
+        channel: formData.channel as unknown,
         investment: parseFloat(formData.investment) || 0,
         lead_goal: parseInt(formData.lead_goal) || 0,
         start_date: formData.start_date || undefined,

@@ -99,7 +99,7 @@ serve(async (req) => {
         lead_id = existingLead.id;
         
         // Update existing lead with new information if provided
-        const updateData: any = {};
+        const updateData: unknown = {};
         if (name) updateData.name = name;
         if (phone) updateData.phone = phone;
         if (utm_source) updateData.utm_source = utm_source;

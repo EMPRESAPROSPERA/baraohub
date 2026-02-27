@@ -1,4 +1,4 @@
-export const resolveStyle = (value: any, viewport: 'desktop' | 'tablet' | 'mobile', appendPx: boolean = false) => {
+export const resolveStyle = (value: unknown, viewport: 'desktop' | 'tablet' | 'mobile', appendPx: boolean = false) => {
     let resolved = value;
     if (typeof value === 'object' && value !== null) {
         if (value[viewport]) resolved = value[viewport];
@@ -14,7 +14,7 @@ export const resolveStyle = (value: any, viewport: 'desktop' | 'tablet' | 'mobil
     return resolved;
 };
 
-export const getBoxShadowStyle = (settings: any, viewport: 'desktop' | 'tablet' | 'mobile') => {
+export const getBoxShadowStyle = (settings: unknown, viewport: 'desktop' | 'tablet' | 'mobile') => {
   const shadow = resolveStyle(settings.boxShadow, viewport);
   if (!shadow || shadow === 'none') return 'none';
   
@@ -34,8 +34,8 @@ export const getBoxShadowStyle = (settings: any, viewport: 'desktop' | 'tablet' 
   return shadow;
 };
 
-export const resolveDesignStyles = (settings: any, viewport: 'desktop' | 'tablet' | 'mobile'): React.CSSProperties => {
-    const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, viewport, appendPx);
+export const resolveDesignStyles = (settings: unknown, viewport: 'desktop' | 'tablet' | 'mobile'): React.CSSProperties => {
+    const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, viewport, appendPx);
     
     const styles: React.CSSProperties = {
         // Spacing

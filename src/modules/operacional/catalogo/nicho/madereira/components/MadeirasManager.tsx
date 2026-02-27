@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -8,8 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Switch } from "@/core/ui/library/switch";
-import { Plus, Pencil, Trash2, TreePine, Search, Save, X } from 'lucide-react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Pencil, Plus, Save, Search, Trash2, TreePine, X } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -306,7 +306,7 @@ export const MadeirasManager = () => {
       
       toast.success(editingMadeira ? 'Madeira atualizada com sucesso!' : 'Madeira cadastrada com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao salvar madeira:', error);
       toast.error(error.message || 'Erro ao salvar madeira');
     },
@@ -401,7 +401,7 @@ export const MadeirasManager = () => {
       queryClient.invalidateQueries({ queryKey: ['madeiras-para-dof', companyId] });
       toast.success('Madeira atualizada com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao atualizar madeira inline:', error);
       // Reverter para dados do servidor
       queryClient.invalidateQueries({ queryKey: ['madeiras-all', companyId] });
@@ -442,7 +442,7 @@ export const MadeirasManager = () => {
       
       toast.success('Madeira excluída com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao excluir madeira:', error);
       toast.error(error.message || 'Erro ao excluir madeira');
     },

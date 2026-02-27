@@ -66,7 +66,7 @@ export const generateModuleStyles = (attrs: DiviElementAttrs): CSSProperties => 
   }
 
   if (attrs.text_orientation) {
-    styles.textAlign = attrs.text_orientation as any;
+    styles.textAlign = attrs.text_orientation as unknown;
   }
 
   // --- 4. Bordas e Arredondamento ---
@@ -168,7 +168,7 @@ export const getColumnWidth = (layout: string | undefined, index: number): strin
  * Divi 5 saves responsive values in a specific object attributes structure, 
  * but for legacy/string compatibility we often just return the value.
  */
-export const getResponsiveValue = (value: any, viewMode: 'desktop' | 'tablet' | 'phone' = 'desktop'): any => {
+export const getResponsiveValue = (value: unknown, viewMode: 'desktop' | 'tablet' | 'phone' = 'desktop'): unknown => {
   // If it's a simple value, return it
   if (typeof value !== 'object') return value;
   
@@ -180,7 +180,7 @@ export const getResponsiveValue = (value: any, viewMode: 'desktop' | 'tablet' | 
 /**
  * Helper to generate font specific styles
  */
-export const generateFontStyles = (fontAttr: any): CSSProperties => {
+export const generateFontStyles = (fontAttr: unknown): CSSProperties => {
   if (!fontAttr) return {};
 
   const styles: CSSProperties = {};

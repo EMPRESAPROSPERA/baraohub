@@ -4,7 +4,7 @@ export type ViewMode = 'desktop' | 'tablet' | 'phone';
 export type HoverMode = 'active' | 'parent' | 'none';
 
 export interface DiviElementAttrs {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface DiviElementBase {
@@ -104,9 +104,9 @@ export interface LibraryItemContent {
     data: {
         [key: string]: string; // "1": "[et_pb_section]..."
     };
-    presets: Record<string, any>;
-    global_colors: Record<string, any>;
-    images: Record<string, any>; // url -> id mapping
+    presets: Record<string, unknown>;
+    global_colors: Record<string, unknown>;
+    images: Record<string, unknown>; // url -> id mapping
 }
 
 export interface LibraryItem {

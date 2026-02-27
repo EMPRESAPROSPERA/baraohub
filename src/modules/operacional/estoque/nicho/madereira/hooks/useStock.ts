@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/services/api';
-import { stockRepository, StockMovement as RepoStockMovement } from '../repositories/StockRepository';
+import { StockMovement as RepoStockMovement, stockRepository } from '../repositories/StockRepository';
 
 export interface StockStats {
   totalProducts: number;
@@ -48,7 +48,7 @@ export const useStock = (companyId: string | null) => {
   });
 
   // 2. Movimentações de Estoque
-  const useMovements = (filters: any = {}) => useQuery<{ items: StockMovement[], total: number }>({
+  const useMovements = (filters: unknown = {}) => useQuery<{ items: StockMovement[], total: number }>({
     queryKey: ['stock-movements', companyId, filters],
     queryFn: async () => {
       if (!companyId) return { items: [], total: 0 };
@@ -65,7 +65,7 @@ export const useStock = (companyId: string | null) => {
       if (!companyId || !productId) return [];
       const data = await stockRepository.getBalancesByLength(companyId, productId);
       // Map to expected interface if needed, but getBalancesByLength returns mostly matching structure
-      return data.map((d: any) => ({
+      return data.map((d: unknown) => ({
           id: d.id || `${d.product_id}-${d.length}`, 
           length: d.length,
           quantity: d.quantity,
@@ -77,7 +77,7 @@ export const useStock = (companyId: string | null) => {
 
   // 4. Registrar Movimentação
   const useCreateMovement = () => useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: unknown) => {
       if (!companyId) throw new Error("Company ID required");
       // Use repository to create movement (which uses Supabase directly)
       // Note: Repository createMovement takes (companyId, userId, data)

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -8,13 +8,13 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { useForm, Controller } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, ArrowLeft, Building2, CreditCard, Users, Target, FileText, BarChart3, Edit, Trash2, CheckCircle2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, BarChart3, Building2, CheckCircle2, CreditCard, DollarSign, Edit, FileText, Plus, Target, Trash2, TrendingDown, TrendingUp, Users } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/modules/financeiro/financeiro/components/DashboardGerencial";
 import { ConfiguracoesFinanceiras } from "@/modules/financeiro/financeiro/components/ConfiguracoesFinanceiras";
@@ -78,7 +78,7 @@ const Financeiro = () => {
     }
   });
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
-  const [editingEntry, setEditingEntry] = useState<any>(null);
+  const [editingEntry, setEditingEntry] = useState<unknown>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   // SEMPRE usar companyId do hook - n�o permitir override local
@@ -410,7 +410,7 @@ const Financeiro = () => {
       });
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao criar lan�amento",
         description: error.message,
@@ -442,7 +442,7 @@ const Financeiro = () => {
       resetBank();
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao criar conta",
         description: error.message,
@@ -476,7 +476,7 @@ const Financeiro = () => {
       setEditingEntry(null);
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao atualizar lan�amento",
         description: error.message,
@@ -502,7 +502,7 @@ const Financeiro = () => {
       });
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao excluir lan�amento",
         description: error.message,
@@ -534,7 +534,7 @@ const Financeiro = () => {
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao dar baixa",
         description: error.message,
@@ -564,7 +564,7 @@ const Financeiro = () => {
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao limpar dados",
         description: error.message,
@@ -598,7 +598,7 @@ const Financeiro = () => {
     createBankAccountMutation.mutate(data);
   };
 
-  const handleEditEntry = (entry: any) => {
+  const handleEditEntry = (entry: unknown) => {
     setEditingEntry(entry);
     
     // Preenche o formul�rio com os dados existentes, convertendo de receita/despesa para in/out
@@ -1521,7 +1521,7 @@ const Financeiro = () => {
               <CardContent>
                 <div className="space-y-3">
                   {chartOfAccounts
-                    .reduce((acc: any[], account) => {
+                    .reduce((acc: unknown[], account) => {
                       const entries = cashEntries.filter(e => e.chart_account_id === account.id);
                       const total = entries.reduce((sum, entry) => sum + parseFloat(entry.amount.toString()), 0);
                       if (total > 0) {

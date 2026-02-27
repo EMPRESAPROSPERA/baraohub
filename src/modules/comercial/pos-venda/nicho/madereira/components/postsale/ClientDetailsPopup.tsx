@@ -8,7 +8,7 @@ import {
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Separator } from "@/core/ui/library/separator";
-import { User, Calendar, AlertCircle, MessageSquare, MoveRight, Phone, Mail, FileText, CreditCard, UserCheck, Clock } from 'lucide-react';
+import { AlertCircle, Calendar, Clock, CreditCard, FileText, Mail, MessageSquare, MoveRight, Phone, User, UserCheck } from 'lucide-react';
 import { PostSaleClient } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSaleClients';
 import { format, isValid, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

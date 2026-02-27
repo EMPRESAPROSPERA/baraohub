@@ -5,7 +5,7 @@
  * sem necessidade de importação manual.
  */
 
-import { registerModule, initializeModuleSystem } from '../module-loader';
+import { initializeModuleSystem, registerModule } from '../module-loader';
 
 /**
  * Registra módulos automaticamente usando Vite's import.meta.glob
@@ -32,7 +32,7 @@ export async function autoRegisterModules(): Promise<void> {
     // Vite's import.meta.glob para descobrir módulos automaticamente
     // Busca em módulos de negócio e módulos core
     // Usa ** para busca recursiva em qualquer nível de profundidade
-    const moduleConfigs = import.meta.glob<{ default: any }>(
+    const moduleConfigs = import.meta.glob<{ default: unknown }>(
       [
         '/src/modules/**/config/module.config.ts',          // Busca recursiva em todos os níveis (Sistema → Área → Módulo)
         '/src/core/modules/*/config/module.config.ts',     // Módulos core (documentação, debug-control, etc)
@@ -75,7 +75,7 @@ export async function autoRegisterModules(): Promise<void> {
 /**
  * Registra módulos manualmente (fallback ou para casos específicos)
  */
-export function registerModulesManually(configs: any[]): void {
+export function registerModulesManually(configs: unknown[]): void {
   console.log(`[Bootstrap] 📝 Registrando ${configs.length} módulos manualmente...`);
   
   configs.forEach(config => {

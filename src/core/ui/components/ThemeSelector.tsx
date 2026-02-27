@@ -7,7 +7,7 @@
  * ```
  */
 
-import { Moon, Sun, Monitor } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { useTheme } from "@/core/ui/context/ThemeProvider";
 import { useEffect, useState } from "react";

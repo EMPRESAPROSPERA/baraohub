@@ -5,7 +5,7 @@
  */
 
 import { SettingsPageConfig } from '@/core/systems/module-loader';
-import { Settings, Database, Users } from 'lucide-react';
+import { Database, Settings, Users } from 'lucide-react';
 
 /**
  * Import direto dos componentes de settings

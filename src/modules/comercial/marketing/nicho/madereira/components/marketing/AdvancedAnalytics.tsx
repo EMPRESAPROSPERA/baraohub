@@ -4,29 +4,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
+  Bar, 
+  BarChart, 
   CartesianGrid, 
-  Tooltip, 
+  Cell, 
   Legend, 
-  ResponsiveContainer, 
-  PieChart, 
+  Line, 
+  LineChart, 
   Pie, 
-  Cell,
-  BarChart,
-  Bar 
+  PieChart, 
+  ResponsiveContainer, 
+  Tooltip,
+  XAxis,
+  YAxis 
 } from 'recharts';
 import { 
-  TrendingUp, 
-  TrendingDown, 
+  Brain, 
+  Calendar, 
+  DollarSign, 
   Eye, 
   MousePointer, 
-  Target, 
-  DollarSign,
-  Brain,
-  Calendar
+  Target,
+  TrendingDown,
+  TrendingUp
 } from 'lucide-react';
 import { useCampaignAnalytics } from '../../hooks/useMarketingCampaignsOptimized';
 import { format, subDays } from 'date-fns';
@@ -173,7 +173,7 @@ export function AdvancedAnalytics() {
   const performance = getPerformanceStatus(summary.overallCTR, summary.overallConversionRate, summary.overallCPL);
 
   // Dados para gráfico de pizza por canal
-  const channelData = Object.entries(platformBreakdown).map(([platform, data]: [string, any]) => ({
+  const channelData = Object.entries(platformBreakdown).map(([platform, data]: [string, unknown]) => ({
     name: platform === 'meta' ? 'Facebook/Instagram' : 
           platform === 'google' ? 'Google Ads' : 
           platform === 'organic' ? 'WhatsApp/Orgânico' : platform,

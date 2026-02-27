@@ -3,13 +3,13 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
-import { User, Phone, Mail, Edit3, Save, X, UserCheck } from 'lucide-react';
+import { Edit3, Mail, Phone, Save, User, UserCheck, X } from 'lucide-react';
 import { formatPhone } from '../../utils/formatters';
 import { DealsSection } from '../DealsSection';
 import styles from './ClientInfoPF.module.css';
 
 export interface ClientInfoPFProps {
-  client: any | null;
+  client: unknown | null;
   clientLoading: boolean;
   conversationId: string;
   conversationPhone: string;

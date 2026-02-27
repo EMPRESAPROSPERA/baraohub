@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Card, CardContent } from "@/core/ui/library/card";
-import { Pencil, Trash2, Plus, HelpCircle, MoreVertical, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Eye, ShieldAlert, Package } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Eye, HelpCircle, MoreVertical, Package, Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -23,12 +23,12 @@ import {
 } from "@/core/ui/library/dropdown-menu";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Separator } from "@/core/ui/library/separator";
-import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction, type ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
+import { type ModuleAction, type ModuleColumnConfig, ModuleDataTable, ModuleRowActions, ModuleTableColumn } from "@/core/ui/Layout/module-ui";
 import { PRODUCT_PROCESSING_TYPE_LABELS, type ProductProcessingType } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/core/ui/library/hover-card";
 import { StockLengthDetails } from "@/modules/operacional/estoque/nicho/madereira/components/StockLengthDetails";
 
-import { getDimensionConfig, getDimensionLabelString, getDimensionAbbreviation } from "../utils/dimension-utils";
+import { getDimensionAbbreviation, getDimensionConfig, getDimensionLabelString } from "../utils/dimension-utils";
 import { getNominalLabel } from "@/core/utils/unit-conversion";
 
 interface CatalogItem {
@@ -200,7 +200,7 @@ export function CatalogList({
         // Calculate active dimensions first to generate dynamic label
         const activeDims = dimConfig.order
             .map(key => {
-                const val = key === 'height' ? (product.thickness ?? product.height) : (product as any)[key];
+                const val = key === 'height' ? (product.thickness ?? product.height) : (product as unknown)[key];
                 return { key, val };
             })
             .filter(d => d.val && d.val > 0);
@@ -288,7 +288,7 @@ export function CatalogList({
       case 'height':
       case 'width':
       case 'length':
-        const val = (product as any)[columnId];
+        const val = (product as unknown)[columnId];
         return (
           <div className="flex flex-col items-end w-full">
              <span className="font-mono text-xs font-bold">{val ? Number(val).toFixed(2).replace('.', ',') : '0,00'}</span>
@@ -413,7 +413,7 @@ export function CatalogList({
 
           return <ModuleRowActions actions={actions} />;
       default:
-        return (product as any)[columnId]?.toString() || '-';
+        return (product as unknown)[columnId]?.toString() || '-';
     }
   };
 

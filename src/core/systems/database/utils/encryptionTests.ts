@@ -5,10 +5,10 @@
  */
 
 import { 
-  encryptValue, 
+  decryptCredentials, 
   decryptValue, 
   encryptCredentials, 
-  decryptCredentials,
+  encryptValue,
   getEncryptionKey 
 } from './supabaseEncryption';
 
@@ -18,7 +18,7 @@ import {
 export async function testBasicEncryption(): Promise<{
   success: boolean;
   message: string;
-  details?: any;
+  details?: unknown;
 }> {
   try {
     const originalValue = 'teste-senha-secreta-123';
@@ -57,7 +57,7 @@ export async function testBasicEncryption(): Promise<{
         encryptionRatio: (encrypted.length / originalValue.length).toFixed(2),
       },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
       message: `Erro ao testar criptografia: ${error.message}`,
@@ -72,7 +72,7 @@ export async function testBasicEncryption(): Promise<{
 export async function testCredentialsEncryption(): Promise<{
   success: boolean;
   message: string;
-  details?: any;
+  details?: unknown;
 }> {
   try {
     const testCredentials = {
@@ -128,7 +128,7 @@ export async function testCredentialsEncryption(): Promise<{
         allFieldsMatch: matches,
       },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
       message: `Erro ao testar criptografia de credenciais: ${error.message}`,
@@ -143,7 +143,7 @@ export async function testCredentialsEncryption(): Promise<{
 export function testEncryptionKeyConfig(): {
   success: boolean;
   message: string;
-  details?: any;
+  details?: unknown;
 } {
   const key = getEncryptionKey();
   const isDefaultKey = key === 'default_encryption_key_change_in_production_32bytes!!';
@@ -226,7 +226,7 @@ export async function runAllEncryptionTests(): Promise<{
     let basicTest;
     try {
       basicTest = await testBasicEncryption();
-    } catch (error: any) {
+    } catch (error: unknown) {
       basicTest = {
         success: false,
         message: `Erro ao executar teste básico: ${error?.message || 'Erro desconhecido'}`,
@@ -248,7 +248,7 @@ export async function runAllEncryptionTests(): Promise<{
     let credentialsTest;
     try {
       credentialsTest = await testCredentialsEncryption();
-    } catch (error: any) {
+    } catch (error: unknown) {
       credentialsTest = {
         success: false,
         message: `Erro ao executar teste de credenciais: ${error?.message || 'Erro desconhecido'}`,
@@ -277,7 +277,7 @@ export async function runAllEncryptionTests(): Promise<{
       allPassed,
       results,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[runAllEncryptionTests] Erro crítico:', error);
     return {
       allPassed: false,

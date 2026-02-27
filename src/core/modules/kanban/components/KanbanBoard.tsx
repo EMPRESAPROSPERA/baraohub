@@ -57,11 +57,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   };
 
   // Handlers
-  const handleItemClick = (item: any) => {
+  const handleItemClick = (item: unknown) => {
     config.onItemClick?.(item);
   };
 
-  const handleItemEdit = (item: any) => {
+  const handleItemEdit = (item: unknown) => {
     config.onItemEdit?.(item);
   };
 
@@ -74,12 +74,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     config.onItemCreate?.(columnId, columnName);
   };
 
-  const handleColumnReorder = (newColumns: any[]) => {
+  const handleColumnReorder = (newColumns: unknown[]) => {
     config.onColumnReorder?.(newColumns);
     finalActions.reorderColumns(newColumns);
   };
 
-  const handleColumnEdit = (columnId: string, updates: any) => {
+  const handleColumnEdit = (columnId: string, updates: unknown) => {
     config.onColumnEdit?.(columnId, updates);
     finalActions.updateColumn(columnId, updates);
   };

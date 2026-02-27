@@ -1,9 +1,9 @@
 import {
   IsEmail,
-  IsString,
-  MinLength,
   IsOptional,
+  IsString,
   IsUUID,
+  MinLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 

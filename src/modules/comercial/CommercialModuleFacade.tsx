@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Skeleton } from "@/core/ui/library/skeleton";
 

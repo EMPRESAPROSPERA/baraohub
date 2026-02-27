@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -89,7 +89,7 @@ export const useCreateSupportMaterial = () => {
         description: "Material adicionado com sucesso!",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: error.message || "Erro ao adicionar material",
@@ -119,7 +119,7 @@ export const useDeleteSupportMaterial = () => {
         description: "O material foi removido com sucesso.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: error.message || "Erro ao remover material",
@@ -149,7 +149,7 @@ export const useUpdateSupportMaterial = () => {
         description: "O material foi atualizado com sucesso.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: error.message || "Erro ao atualizar material",

@@ -3,8 +3,8 @@
  * Adaptado para o design system do Baron Hub
  */
 
-import React, { useState, useEffect } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/core/ui/library/sheet';
+import React, { useEffect, useState } from 'react';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/core/ui/library/sheet';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Badge } from '@/core/ui/library/badge';
@@ -12,17 +12,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { 
-  Search, 
-  Download, 
-  ExternalLink, 
-  Filter,
-  ChevronLeft,
-  ChevronRight,
+  ChevronLeft, 
+  ChevronRight, 
+  Clock, 
+  DollarSign,
+  Download,
+  ExternalLink,
   Eye,
+  Filter,
   MessageSquare,
-  Clock,
-  User,
-  DollarSign
+  Search,
+  User
 } from 'lucide-react';
 import { useIndicadoresDrillDown } from '../../hooks/useIndicadoresDrillDown';
 import { format } from 'date-fns';
@@ -80,7 +80,7 @@ export function DrawerList({ isOpen, onClose, title, type, filters }: DrawerList
     }
   };
 
-  const handleViewItem = (item: any) => {
+  const handleViewItem = (item: unknown) => {
     // Navegar para página específica baseada no tipo
     switch (type) {
       case 'mensagens':
@@ -127,7 +127,7 @@ export function DrawerList({ isOpen, onClose, title, type, filters }: DrawerList
     }
   };
 
-  const renderTableRow = (item: any, index: number) => {
+  const renderTableRow = (item: unknown, index: number) => {
     const formatCurrency = (value: number) => {
       return new Intl.NumberFormat('pt-BR', {
         style: 'currency',

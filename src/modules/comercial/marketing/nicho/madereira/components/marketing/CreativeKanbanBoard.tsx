@@ -4,20 +4,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { 
-  Plus, 
-  MoreHorizontal, 
-  Clock, 
+  AlertCircle, 
   CheckCircle, 
-  AlertCircle,
-  Settings,
+  Clock, 
+  Edit, 
   Eye,
-  Edit
+  MoreHorizontal,
+  Plus,
+  Settings
 } from 'lucide-react';
 import { AdCreativeCard } from './AdCreativeCard';
 import { CreateAdModal } from './CreateAdModal';
 import { CreativeDetailModal } from './CreativeDetailModal';
 import { useCampaignCreatives, useUpdateCampaignCreative } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCampaignCreatives';
-import { getWorkflowStatusConfig, WorkflowStatus } from '../../utils/workflowStatusUtils';
+import { WorkflowStatus, getWorkflowStatusConfig } from '../../utils/workflowStatusUtils';
 import { toast } from 'sonner';
 
 interface CreativeKanbanBoardProps {
@@ -36,8 +36,8 @@ const workflowStages: WorkflowStatus[] = [
 
 export function CreativeKanbanBoard({ campaignId, campaignName }: CreativeKanbanBoardProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedCreative, setSelectedCreative] = useState<any>(null);
-  const [draggedCreative, setDraggedCreative] = useState<any>(null);
+  const [selectedCreative, setSelectedCreative] = useState<unknown>(null);
+  const [draggedCreative, setDraggedCreative] = useState<unknown>(null);
 
   const { data: creatives, isLoading } = useCampaignCreatives(campaignId);
   const updateCreative = useUpdateCampaignCreative();
@@ -46,7 +46,7 @@ export function CreativeKanbanBoard({ campaignId, campaignName }: CreativeKanban
     return creatives?.filter(creative => creative.workflow_status === status) || [];
   };
 
-  const handleDragStart = (e: React.DragEvent, creative: any) => {
+  const handleDragStart = (e: React.DragEvent, creative: unknown) => {
     console.log('🎯 [KANBAN DRAG] Iniciando drag:', creative.id, creative.ad_name);
     console.log('🎯 [KANBAN DRAG] Status atual:', creative.workflow_status);
     setDraggedCreative(creative);

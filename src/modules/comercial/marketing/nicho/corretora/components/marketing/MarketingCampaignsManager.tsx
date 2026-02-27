@@ -9,18 +9,18 @@ import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Input } from "@/core/ui/library/input";
 import { 
-  Plus, 
-  Search, 
-  Filter, 
-  TrendingUp, 
   DollarSign, 
-  Target, 
-  Eye,
-  Edit,
+  Edit, 
+  ExternalLink, 
+  Eye, 
+  Filter, 
+  Plus, 
+  Search,
+  Target,
   Trash2,
-  ExternalLink
+  TrendingUp
 } from 'lucide-react';
-import { useCampaigns, useDeleteCampaign, MarketingCampaign } from '../../hooks/useCampaigns';
+import { MarketingCampaign, useCampaigns, useDeleteCampaign } from '../../hooks/useCampaigns';
 import { useNavigate } from 'react-router-dom';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { AlertCircle } from 'lucide-react';

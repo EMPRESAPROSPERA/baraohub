@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Slider } from "@/core/ui/library/slider";
 import { Input } from "@/core/ui/library/input";
-import { WoodFieldWrapper, ViewMode, StateMode } from './WoodFieldWrapper';
+import { StateMode, ViewMode, WoodFieldWrapper } from './WoodFieldWrapper';
 
 // Helper to handle value resolution
 // Value can be T or { desktop: T, tablet: T, phone: T }
-const getEffectiveValue = (value: any, mode: ViewMode, state: StateMode): any => {
+const getEffectiveValue = (value: unknown, mode: ViewMode, state: StateMode): unknown => {
     // 1. Handle Hover
     const stateVal = (value && value.default !== undefined) ? (state === 'hover' ? value.hover : value.default) : value;
     
@@ -23,7 +23,7 @@ const getEffectiveValue = (value: any, mode: ViewMode, state: StateMode): any =>
 };
 
 // Helper to create update payload
-const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, state: StateMode): any => {
+const createUpdateValue = (currentValue: unknown, newValue: unknown, mode: ViewMode, state: StateMode): unknown => {
     // This is complex. We need to preserve existing structure while updating specific leaf.
     
     // Case A: Converting simple value to structure
@@ -64,8 +64,8 @@ const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, sta
 
 interface ControlProps {
     label: string;
-    value: any;
-    onChange: (val: any) => void;
+    value: unknown;
+    onChange: (val: unknown) => void;
     min?: number;
     max?: number;
     step?: number;
@@ -116,8 +116,8 @@ export const RangeControl = ({ label, value, onChange, min = 0, max = 100, step 
 
 export interface SelectControlProps {
   label: string;
-  value: any;
-  onChange: (val: any) => void;
+  value: unknown;
+  onChange: (val: unknown) => void;
   options: { label: string; value: string }[];
   className?: string; 
 }
@@ -145,7 +145,7 @@ export const SelectControl = ({ label, value, options, onChange }: SelectControl
                     value={effectiveValue}
                     onChange={(e) => handleUpdate(e.target.value)}
                 >
-                    {options.map((opt: any) => (
+                    {options.map((opt: unknown) => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                 </select>

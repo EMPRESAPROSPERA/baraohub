@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { Filter, X, Layers, Target } from 'lucide-react';
+import { Filter, Layers, Target, X } from 'lucide-react';
 import { LOG_CONTEXTS } from '../config/logContexts';
 import type { LogContextFilter } from '../types/logControl';
 

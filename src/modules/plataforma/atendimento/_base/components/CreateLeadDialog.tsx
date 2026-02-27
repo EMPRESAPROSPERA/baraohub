@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { useCreateLead, type CreateLeadData } from '../hooks/useCreateLead';
+import { type CreateLeadData, useCreateLead } from '../hooks/useCreateLead';
 import { Loader2 } from 'lucide-react';
 import type { ContactStatus } from '@/modules/comercial/_base/hooks';
 

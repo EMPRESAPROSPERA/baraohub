@@ -1,16 +1,16 @@
 import {
-  Injectable, Inject,
-  BadRequestException,
+  BadRequestException, Inject,
+  Injectable,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import {
+  CopyType,
+  CopyVariation,
   GenerateCopyDto,
   GenerateCopyResponseDto,
-  CopyVariation,
-  CopyType,
 } from '../dto/copywriter.dto';
 
 /**
@@ -221,7 +221,7 @@ Retorne apenas o array JSON com as 3 variações.`;
         const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
         const parsedData = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
 
-        variations = parsedData.map((item: any) => ({
+        variations = parsedData.map((item: unknown) => ({
           text: item.text,
           explanation: item.explanation,
           triggers: Array.isArray(item.triggers) ? item.triggers : [],

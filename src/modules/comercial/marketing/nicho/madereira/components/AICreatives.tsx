@@ -3,14 +3,14 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { ImagePlus, Download, RefreshCw, Loader2, Edit, Pencil, Wand2, Upload, X, Star, Package, FileText, History, RotateCcw } from "lucide-react";
+import { Download, Edit, FileText, History, ImagePlus, Loader2, Package, Pencil, RefreshCw, RotateCcw, Star, Upload, Wand2, X } from "lucide-react";
 import JSZip from 'jszip';
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { CreativeEditor } from "./CreativeEditor";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Label } from "@/core/ui/library/label";
 import { useMarketing } from "@/modules/comercial/marketing/nicho/madereira/context/MarketingContext";
 import { CalendarPlus } from 'lucide-react';
@@ -19,10 +19,10 @@ const AICreatives = () => {
   const { toast } = useToast();
   const { selectedCopy, setSelectedCopy, setSelectedCreative, navigateToCalendar } = useMarketing();
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedCreatives, setGeneratedCreatives] = useState<any[]>([]);
+  const [generatedCreatives, setGeneratedCreatives] = useState<unknown[]>([]);
   const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
-  const [editingCreative, setEditingCreative] = useState<any>(null);
-  const [aiEditingCreative, setAiEditingCreative] = useState<any>(null);
+  const [editingCreative, setEditingCreative] = useState<unknown>(null);
+  const [aiEditingCreative, setAiEditingCreative] = useState<unknown>(null);
   const [aiEditInstructions, setAiEditInstructions] = useState("");
   const [formData, setFormData] = useState({
     creativeType: 'image',
@@ -43,7 +43,7 @@ const AICreatives = () => {
     timestamp: Date;
     correction_instructions?: string;
   }>>>(new Map());
-  const [viewingHistoryCreative, setViewingHistoryCreative] = useState<any>(null);
+  const [viewingHistoryCreative, setViewingHistoryCreative] = useState<unknown>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportFormat, setExportFormat] = useState<'zip' | 'pdf' | null>(null);
 
@@ -124,7 +124,7 @@ const AICreatives = () => {
         title: `${files.length} ${files.length === 1 ? 'imagem carregada' : 'imagens carregadas'}!`,
         description: "Suas imagens serão usadas como base para o criativo",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao fazer upload:', error);
       toast({
         title: "Erro no upload",
@@ -192,7 +192,7 @@ const AICreatives = () => {
         title: "Criativo gerado!",
         description: "Seu criativo está pronto para download",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao gerar criativo:', error);
       
       // Mensagem amigável para o usuário
@@ -274,7 +274,7 @@ const AICreatives = () => {
         title: "Criativo modificado!",
         description: "Seu criativo foi gerado com as alterações solicitadas",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao modificar criativo:', error);
       toast({
         title: "Erro ao modificar criativo",
@@ -361,7 +361,7 @@ const AICreatives = () => {
         title: "✅ Criativo atualizado!",
         description: "Nova versão aplicada com sucesso. Preview atualizado.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao corrigir criativo:', error);
       toast({
         title: "Erro ao corrigir criativo",
@@ -447,7 +447,7 @@ const AICreatives = () => {
     });
   }, [creativeVersions, generatedCreatives, toast]);
 
-  const handleSchedulePost = useCallback((creative: any) => {
+  const handleSchedulePost = useCallback((creative: unknown) => {
     const caption = creative.description || '';
     const hashtags = ''; // Adicionar hashtags se existirem no criativo
     const fullContent = `${caption}${hashtags ? '\n\n' + hashtags : ''}`;
@@ -602,7 +602,7 @@ const AICreatives = () => {
           description: `${favoriteCreatives.length} criativos exportados com sucesso`,
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao exportar:', error);
       toast({
         title: "Erro ao exportar",

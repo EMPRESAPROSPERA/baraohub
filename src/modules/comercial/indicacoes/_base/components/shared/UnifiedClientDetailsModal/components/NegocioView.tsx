@@ -6,11 +6,11 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { 
   Building2, 
-  DollarSign, 
   Calendar, 
-  User,
-  Clock,
-  Target
+  Clock, 
+  DollarSign,
+  Target,
+  User
 } from 'lucide-react';
 import { DealActionsPanel } from '@/modules/comercial/crm/nicho/madereira/components/deal/DealActionsPanel';
 import { format } from 'date-fns';
@@ -21,7 +21,7 @@ import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/types';
 interface NegocioViewProps {
   negocio: Negocio;
   isEditMode: boolean;
-  onFieldChange?: (field: string, value: any) => void;
+  onFieldChange?: (field: string, value: unknown) => void;
 }
 
 export const NegocioView: React.FC<NegocioViewProps> = ({ 

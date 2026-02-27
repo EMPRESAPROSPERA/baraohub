@@ -1,4 +1,4 @@
-import { Database as OriginDatabase, Json } from './database.generated';
+import { Json, Database as OriginDatabase } from './database.generated';
 
 export type ModAttendanceSchema = {
   Tables: {

@@ -8,16 +8,16 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { FileText } from "lucide-react";
 
 export interface PaymentStepProps {
-  data: any;
-  onUpdate: (data: any) => void;
-  config?: any;
+  data: unknown;
+  onUpdate: (data: unknown) => void;
+  config?: unknown;
 }
 
 export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps) {
   const { payment: rawPayment } = data || {};
   const payment = rawPayment || {};
 
-  const updatePayment = (field: string, value: any) => {
+  const updatePayment = (field: string, value: unknown) => {
       onUpdate({ ...payment, [field]: value });
   };
   
@@ -28,12 +28,12 @@ export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps)
   };
 
   const calculateTotal = () => {
-      const subtotal = (data.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0);
+      const subtotal = (data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0);
       const discount = payment.discount || 0;
       return Math.max(0, subtotal - discount);
   };
 
-  const subtotal = (data.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0);
+  const subtotal = (data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0);
   const total = calculateTotal();
 
   return (

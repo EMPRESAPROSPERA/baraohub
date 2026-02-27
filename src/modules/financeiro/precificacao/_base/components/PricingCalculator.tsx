@@ -71,7 +71,7 @@ export const PricingCalculator = () => {
         expectedMonthlyVolume: formData.expectedMonthlyVolume
       });
       setCalculation(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     }
   };

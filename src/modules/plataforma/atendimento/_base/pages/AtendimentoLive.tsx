@@ -17,7 +17,7 @@ export default function AtendimentoLive() {
   const { data: allConversations = [], isLoading, refetch, loadMore, hasMore } = useConversations();
   const queueConversations = allConversations.filter(c => {
     const status = c.status;
-    const unread = (c as any).unread_count || c.unreadCount || 0;
+    const unread = (c as unknown).unread_count || c.unreadCount || 0;
     // Fila = (pending/active/aberta/etc) E não atribuída E (opcionalmente unread > 0 se quisermos ser rigorosos, mas o status já deve indicar)
     return (status === 'pending' || status === 'active' || status === 'aberta' || status === 'aguardando' || status === 'open') && !c.assigned_to;
   });
@@ -36,7 +36,7 @@ export default function AtendimentoLive() {
       total: allConversations.length,
       fila: queueConversations.length,
       ativas: activeConversations.length,
-      aiAtivas: allConversations.filter((c: any) => c.ai_active).length,
+      aiAtivas: allConversations.filter((c: unknown) => c.ai_active).length,
     });
   }
 

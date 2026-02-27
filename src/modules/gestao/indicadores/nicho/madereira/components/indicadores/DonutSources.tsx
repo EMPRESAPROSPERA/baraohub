@@ -1,5 +1,5 @@
 import React from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { getColorValue } from '@/modules/comercial/crm/utils/colorMappings';
 
 interface SourceData {
@@ -57,7 +57,7 @@ export function DonutSources({ data }: DonutSourcesProps) {
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   // Componente customizado para tooltip
-  const CustomTooltip = ({ active, payload }: any) => {
+  const CustomTooltip = ({ active, payload }: unknown) => {
     if (active && payload && payload.length) {
       const data = payload[0];
       const percentage = ((data.value / total) * 100).toFixed(1);
@@ -75,10 +75,10 @@ export function DonutSources({ data }: DonutSourcesProps) {
   };
 
   // Componente customizado para legenda
-  const CustomLegend = ({ payload }: any) => {
+  const CustomLegend = ({ payload }: unknown) => {
     return (
       <div className="mt-4 space-y-1">
-        {payload.map((entry: any, index: number) => {
+        {payload.map((entry: unknown, index: number) => {
           const percentage = ((entry.payload.value / total) * 100).toFixed(1);
           return (
             <div key={index} className="flex items-center justify-between text-xs">

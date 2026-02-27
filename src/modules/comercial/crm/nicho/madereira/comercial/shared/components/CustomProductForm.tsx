@@ -4,7 +4,7 @@ import { Button } from "@/core/ui/library/button";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { Label } from "@/core/ui/library/label";
 import { FormInput } from "@/core/ui/forms/components";
-import { Wrench, Package } from "lucide-react";
+import { Package, Wrench } from "lucide-react";
 import { formatCurrency } from "@/modules/plataforma/home/_base/utils/formatters";
 
 interface CustomProductFormProps {

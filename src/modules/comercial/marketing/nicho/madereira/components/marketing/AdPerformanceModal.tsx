@@ -6,21 +6,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
+  Activity, 
   BarChart3, 
-  TrendingUp, 
-  Eye, 
-  MousePointer, 
+  Calendar, 
   DollarSign, 
-  Users,
-  Calendar,
-  Zap,
+  Eye, 
+  MousePointer,
+  RefreshCw,
   Target,
-  Activity,
-  RefreshCw
+  TrendingUp,
+  Users,
+  Zap
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { getColorValue } from '@/modules/comercial/crm/utils/colorMappings';
 
 interface AdPerformanceModalProps {
@@ -78,7 +78,7 @@ export function AdPerformanceModal({ creativeId, onClose }: AdPerformanceModalPr
     setIsRefreshing(false);
   };
 
-  const MetricCard = ({ title, value, change, icon: Icon, color = "text-primary" }: any) => (
+  const MetricCard = ({ title, value, change, icon: Icon, color = "text-primary" }: unknown) => (
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center justify-between">

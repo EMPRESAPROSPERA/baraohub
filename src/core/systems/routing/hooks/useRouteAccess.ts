@@ -3,7 +3,7 @@
  * Uso interno em componentes de página
  */
 
-import { useMemo, useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';

@@ -1,42 +1,42 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
 import { 
+  AlertTriangle, 
+  ArrowRight, 
+  BarChart, 
   BarChart3, 
-  Users, 
-  ShoppingCart, 
-  Package, 
-  DollarSign, 
-  UserCheck, 
-  Truck, 
-  TrendingUp,
-  Settings,
-  Bell,
-  Search,
-  Calendar,
-  Target,
-  Zap,
-  Factory,
-  Store,
-  ChevronDown,
-  ExternalLink,
-  ArrowRight,
-  MessageSquare,
-  BarChart,
-  DollarSign as MoneyIcon,
-  Phone,
-  Mail,
-  FileText,
-  Database,
-  Cog,
-  Clock,
+  Bell, 
+  Calculator, 
+  Calendar, 
   CheckCircle,
-  AlertTriangle,
-  Calculator,
-  Sofa
+  ChevronDown,
+  Clock,
+  Cog,
+  Database,
+  DollarSign,
+  ExternalLink,
+  Factory,
+  FileText,
+  Mail,
+  MessageSquare,
+  DollarSign as MoneyIcon,
+  Package,
+  Phone,
+  Search,
+  Settings,
+  ShoppingCart,
+  Sofa,
+  Store,
+  Target,
+  TrendingUp,
+  Truck,
+  UserCheck,
+  Users,
+  Zap
 } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/modules/plataforma/home/_base/hooks/useDashboardData";
@@ -226,7 +226,7 @@ const Dashboard = () => {
       kpis: [
         `Peças: ${moduleKPIs?.estoque.totalPieces || 0}`,
         `Baixo: ${moduleKPIs?.estoque.lowStock}`,
-        `m³ Total: ${Object.values(moduleKPIs?.estoque.cubicMetersByEssence || {}).reduce((sum: number, e: any) => sum + e.totalM3, 0).toFixed(2)}`
+        `m³ Total: ${Object.values(moduleKPIs?.estoque.cubicMetersByEssence || {}).reduce((sum: number, e: unknown) => sum + e.totalM3, 0).toFixed(2)}`
       ],
       active: true,
       options: [

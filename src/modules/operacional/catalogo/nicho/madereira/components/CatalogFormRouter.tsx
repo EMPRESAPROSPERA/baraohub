@@ -1,7 +1,7 @@
 import React from 'react';
 import { CatalogForm, CatalogFormProps } from './CatalogForm';
 import { useCategoryType } from '../hooks/useCategoryType';
-import { ProductType, CATEGORY_TYPE_REGISTRY } from '../config/category-registry';
+import { CATEGORY_TYPE_REGISTRY, ProductType } from '../config/category-registry';
 
 export type CatalogItem = {
   id?: string;
@@ -57,7 +57,7 @@ export function CatalogFormRouter({
   // Generate a composite title if none is provided
   const computedTitle = title || `${mode === 'create' ? 'Novo' : 'Editar'} ${productType}`;
 
-  const enrichedFormProps: Partial<CatalogFormProps> & any = {
+  const enrichedFormProps: Partial<CatalogFormProps> & unknown = {
     ...restProps,
     editingProduct: data,
     title: computedTitle,

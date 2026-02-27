@@ -33,13 +33,13 @@ import {
   useSidebar,
 } from "@/core/ui/library/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
-import { getSidebarItemClassName, SIDEBAR_THEME } from "./sidebar-utils"
+import { SIDEBAR_THEME, getSidebarItemClassName } from "./sidebar-utils"
 import { Separator } from "@/core/ui/library/separator";
 import { 
   ChevronRight, 
-  Loader2, 
-  Settings,
-  Circle
+  Circle, 
+  Loader2,
+  Settings
 } from 'lucide-react';
 import { useGroupedModuleMenu } from '@/core/systems/module-loader';
 import { initializeApp } from '@/core/systems/bootstrap';
@@ -848,7 +848,7 @@ export function DynamicSidebar({
                                   })}>
                                   <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.root.gap)}>
                                     {(() => {
-                                      const areaInfo = getArea(systemGroup.system as any, area.area);
+                                      const areaInfo = getArea(systemGroup.system as unknown, area.area);
                                       const AreaIcon = areaInfo?.icon || Circle;
                                       return (
                                         <div 

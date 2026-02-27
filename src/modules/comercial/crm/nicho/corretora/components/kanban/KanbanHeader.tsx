@@ -7,8 +7,8 @@ import React from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Plus, Users, X, Trash2, MoreVertical, ChevronDown } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/core/ui/library/dropdown-menu';
+import { ChevronDown, MoreVertical, Plus, Trash2, Users, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/core/ui/library/dropdown-menu';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { AvailableFunnel } from '../../hooks/useAvailableFunnels';
 

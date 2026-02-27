@@ -1,3 +1,3 @@
-import { useToast, toast } from "@/core/ui/hooks/useToast";
+import { toast, useToast } from "@/core/ui/hooks/useToast";
 
 export { useToast, toast };

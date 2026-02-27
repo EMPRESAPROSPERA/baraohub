@@ -4,7 +4,7 @@ export interface BuilderPreset {
   id: string;
   name: string;
   module_type: string;
-  settings: any;
+  settings: unknown;
   created_at?: string;
   user_id?: string;
   hub_company_id?: string;
@@ -36,19 +36,19 @@ export const PresetService = {
          }
          
          return data || [];
-     } catch (err: any) {
+     } catch (err: unknown) {
          console.warn('[PresetService] Supabase error, falling back to local:', err);
          return this.getLocalPresets(moduleType);
      }
   },
 
-  async savePreset(name: string, moduleType: string, settings: any, hub_company_id?: string): Promise<BuilderPreset> {
+  async savePreset(name: string, moduleType: string, settings: unknown, hub_company_id?: string): Promise<BuilderPreset> {
       try {
           // Get current user
           const { data: { user } } = await supabase.auth.getUser();
           if (!user) throw new Error('User not authenticated');
 
-          const payload: any = {
+          const payload: unknown = {
               name,
               module_type: moduleType,
               settings,
@@ -73,13 +73,13 @@ export const PresetService = {
           }
           
           return data;
-      } catch (err: any) {
+      } catch (err: unknown) {
           console.warn('[PresetService] Error saving to DB, utilizing fallback:', err);
           return this.saveLocalPreset(name, moduleType, settings);
       }
   },
 
-  async updatePreset(id: string, settings: any): Promise<void> {
+  async updatePreset(id: string, settings: unknown): Promise<void> {
       try {
           const { error } = await supabase
               .from('builder_presets')
@@ -87,7 +87,7 @@ export const PresetService = {
               .eq('id', id);
 
           if (error) throw error;
-      } catch (err: any) {
+      } catch (err: unknown) {
           console.warn('[PresetService] Error updating preset, updating locally:', err);
           const all = this.getLocalPresets();
           const index = all.findIndex(p => p.id === id);
@@ -108,13 +108,13 @@ export const PresetService = {
 
           if (error) throw error;
           return data || [];
-      } catch (err: any) {
+      } catch (err: unknown) {
           console.warn('[PresetService] Error fetching batch presets, using local:', err);
           return this.getLocalPresets().filter(p => ids.includes(p.id));
       }
   },
 
-  async getThemeAssignments(): Promise<any> {
+  async getThemeAssignments(): Promise<unknown> {
       try {
           const { data, error } = await supabase
               .from('builder_presets')
@@ -135,7 +135,7 @@ export const PresetService = {
       }
   },
 
-  async saveThemeAssignments(assignments: any): Promise<void> {
+  async saveThemeAssignments(assignments: unknown): Promise<void> {
       try {
           // Check if exists
           const { data: existing } = await supabase
@@ -178,7 +178,7 @@ export const PresetService = {
       return all.filter((p: BuilderPreset) => p.module_type === moduleType);
   },
 
-  saveLocalPreset(name: string, moduleType: string, settings: any): BuilderPreset {
+  saveLocalPreset(name: string, moduleType: string, settings: unknown): BuilderPreset {
       const all = JSON.parse(localStorage.getItem('vb_presets') || '[]');
       const newPreset = {
           id: `local-${Date.now()}`,

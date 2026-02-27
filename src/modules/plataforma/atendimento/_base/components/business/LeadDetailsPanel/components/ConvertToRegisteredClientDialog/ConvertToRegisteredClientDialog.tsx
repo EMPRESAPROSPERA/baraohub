@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/core/ui/library/select';
-import { Loader2, UserPlus, Building2, User } from 'lucide-react';
+import { Building2, Loader2, User, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/core/ui/hooks/useToast';
 import styles from './ConvertToRegisteredClientDialog.module.css';
@@ -61,7 +61,7 @@ export const ConvertToRegisteredClientDialog: React.FC<ConvertToRegisteredClient
     notes: '',
   });
 
-  const handleChange = (field: string, value: any) => {
+  const handleChange = (field: string, value: unknown) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
@@ -103,7 +103,7 @@ export const ConvertToRegisteredClientDialog: React.FC<ConvertToRegisteredClient
       toast.success('Cliente convertido com sucesso!');
       onSuccess?.(newClient.id);
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao converter cliente:', error);
       toast.error(error.message || 'Erro ao converter cliente');
     } finally {

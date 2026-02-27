@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -8,7 +9,6 @@ import {
   Post,
   Query,
   UseGuards,
-  ConflictException,
 } from '@nestjs/common';
 import { StockService } from './stock.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -96,12 +96,12 @@ export class StockController {
     await this.catalogValidationService.validateBeforeSave(dto);
 
     const targetCompanyId =
-      companyId || (user as any)?.user_metadata?.company_id;
+      companyId || (user as unknown)?.user_metadata?.company_id;
     return this.stockService.createCatalogItem(targetCompanyId, dto);
   }
 
   @Delete('units/:code')
-  async deleteUnit(@Param('code') code: string, @UserPayload() user: any) {
+  async deleteUnit(@Param('code') code: string, @UserPayload() user: unknown) {
     return this.stockService.deleteUnit(code, user);
   }
 
@@ -111,7 +111,7 @@ export class StockController {
   @Get('catalog-items/:id/suppliers')
   async getSuppliers(
     @Param('id') catalogItemId: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -125,7 +125,7 @@ export class StockController {
   async linkSupplier(
     @Param('id') catalogItemId: string,
     @Body('supplier_id') supplierId: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -139,7 +139,7 @@ export class StockController {
   async unlinkSupplier(
     @Param('id') catalogItemId: string,
     @Param('supplierId') supplierId: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;

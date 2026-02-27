@@ -7,7 +7,7 @@ import React from 'react';
 import { DiviBuilderShell } from './includes/builder-5/visual-builder/packages/visual-builder-app/src/DiviBuilderShell';
 
 interface DiviBuilderRootProps {
-    editor?: any; // Keeping prop for compatibility but reusing strict types inside
+    editor?: unknown; // Keeping prop for compatibility but reusing strict types inside
 }
 
 /**

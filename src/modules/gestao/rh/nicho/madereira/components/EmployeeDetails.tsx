@@ -4,26 +4,26 @@ import { Separator } from "@/core/ui/library/separator";
 import { Button } from "@/core/ui/library/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
-  User, 
-  Mail, 
-  Phone, 
-  Calendar, 
-  MapPin, 
+  Archive, 
+  ArrowLeft, 
   Briefcase, 
   Building, 
-  DollarSign,
-  Edit,
+  Calendar, 
+  DollarSign, 
+  Edit, 
+  FileText,
+  Mail,
+  MapPin,
+  Phone,
   Trash2,
-  Archive,
-  ArrowLeft,
-  FileText
+  User
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { EmployeeHistoryList } from './EmployeeHistoryList';
 
 interface EmployeeDetailsProps {
-  employee: any;
+  employee: unknown;
   onEdit: () => void;
   onDelete: () => void;
   onArchive: () => void;

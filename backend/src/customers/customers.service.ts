@@ -10,7 +10,7 @@ export class CustomersService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(dto: CreateCustomerDto, user: any, companyId?: string) {
+  async create(dto: CreateCustomerDto, user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -38,7 +38,7 @@ export class CustomersService {
     });
   }
 
-  async findAll(query: any, user?: any) {
+  async findAll(query: unknown, user?: unknown) {
     const { companyId, page = 1, pageSize = 20, search } = query;
     this.logger.log(`Buscando clientes no backend...`, {
       companyId,
@@ -120,7 +120,7 @@ export class CustomersService {
     return { items: formattedItems, total };
   }
 
-  findOne(id: string, user: any, companyId?: string) {
+  findOne(id: string, user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     return this.prisma.customers.findFirst({
@@ -134,7 +134,7 @@ export class CustomersService {
   async update(
     id: string,
     dto: UpdateCustomerDto,
-    user: any,
+    user: unknown,
     companyId?: string,
   ) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
@@ -172,7 +172,7 @@ export class CustomersService {
     });
   }
 
-  async remove(id: string, user: any, companyId?: string) {
+  async remove(id: string, user: unknown, companyId?: string) {
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     // Verify ownership before delete

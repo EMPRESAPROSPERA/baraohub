@@ -8,11 +8,11 @@ import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import type { WikiDocument } from '../types';
 import { 
-  BookOpen, Database, FileCode, AlertCircle, 
-  Layers, Box, Settings, FileText 
+  AlertCircle, BookOpen, Box, Database, 
+  FileCode, FileText, Layers, Settings 
 } from 'lucide-react';
 
-const CATEGORY_ICONS: Record<string, any> = {
+const CATEGORY_ICONS: Record<string, unknown> = {
   'Sistema de Roles': Settings,
   'Migrações': Database,
   'Auditorias': AlertCircle,

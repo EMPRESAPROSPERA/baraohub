@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { toast } from "@/core/ui/hooks/useToast";
@@ -40,7 +40,7 @@ export interface WoodItem {
   availableStock?: number;
   wastePercent?: number;
   dof_lote_id?: string;
-  dof_lote?: any;
+  dof_lote?: unknown;
   planingSurchargePercent?: number;
   isPlaned?: boolean;
   basePrice?: number;
@@ -56,7 +56,7 @@ export interface WoodItem {
 
 interface UseSalesQuotationFormProps {
   userCompany: string;
-  quotationToEdit?: any;
+  quotationToEdit?: unknown;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
@@ -128,7 +128,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
   } = useInfiniteQuery({
       initialPageParam: 0,
       queryKey: ['products', userCompany, debouncedProductFilters],
-      queryFn: async ({ pageParam = 0 }: { pageParam: any }) => {
+      queryFn: async ({ pageParam = 0 }: { pageParam: unknown }) => {
           if (!userCompany) return { products: [], nextCursor: undefined };
           
           const { data, error } = await supabase.rpc('get_hydrated_catalog_items', {
@@ -141,7 +141,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
 
           if (error) throw error;
 
-          const products = (data || []).map((item: any) => ({
+          const products = (data || []).map((item: unknown) => ({
               ...item,
               categoryName: item.category_name || "Comercial",
               essence: item.essence_name || "",
@@ -166,7 +166,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
   }, [productsPageData]);
 
   // Handlers
-  const handleProductSelect = (product: any) => {
+  const handleProductSelect = (product: unknown) => {
     setSelectedProductId(product.id);
     setCurrentItem({
         ...currentItem, 
@@ -277,8 +277,8 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
         setSelectedCustomerId(quotationToEdit.customer_id || "");
         
         if (quotationToEdit.quote_items) {
-          const mappedItems = quotationToEdit.quote_items.map((item: any) => {
-             let descriptionDetails: any = {};
+          const mappedItems = quotationToEdit.quote_items.map((item: unknown) => {
+             let descriptionDetails: unknown = {};
              try {
                if (item.description) descriptionDetails = JSON.parse(item.description);
              } catch (e) {}
@@ -415,7 +415,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
             status: 'draft',
             quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
-            quote_items: mappedItems as any
+            quote_items: mappedItems as unknown
         }, userCompany);
 
         draftWasSavedRef.current = true;
@@ -423,7 +423,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
         toast({ title: "Rascunho salvo!" });
         onOpenChange(false);
         queryClient.invalidateQueries({ queryKey: ["quotes"] });
-    } catch (error: any) {
+    } catch (error: unknown) {
         toast({ title: "Erro ao salvar rascunho", description: error.message, variant: "destructive" });
     } finally {
         setIsSavingDraft(false);

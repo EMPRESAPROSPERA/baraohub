@@ -1,4 +1,4 @@
-import { NodeViewWrapper, NodeViewProps } from '@tiptap/react';
+import { NodeViewProps, NodeViewWrapper } from '@tiptap/react';
 import { WoodBlockWrapper } from './WoodBlockWrapper';
 import React from 'react';
 
@@ -9,7 +9,7 @@ export const WoodCustomerInfoComponent = (props: NodeViewProps) => {
     updateAttributes({ [field]: value });
   };
   
-  const getFontStyle = (style: any) => ({
+  const getFontStyle = (style: unknown) => ({
       fontSize: style?.fontSize || 'inherit',
       fontWeight: style?.fontWeight || 'normal',
       color: style?.color || 'inherit',
@@ -30,9 +30,9 @@ export const WoodCustomerInfoComponent = (props: NodeViewProps) => {
     >
       {/* Inputs Section (Dynamic) */}
       <div className="w-full text-xs font-bold text-zinc-800 space-y-2">
-          {(node.attrs.config?.rows || []).map((row: any) => (
+          {(node.attrs.config?.rows || []).map((row: unknown) => (
               <div key={row.id} className="flex gap-4">
-                  {row.fields.map((field: any) => (
+                  {row.fields.map((field: unknown) => (
                       <div 
                         key={field.id} 
                         className="flex items-end gap-2 border-b border-zinc-300 pb-0.5"

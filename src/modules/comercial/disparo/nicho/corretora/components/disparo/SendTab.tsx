@@ -3,19 +3,19 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
-import { Loader2, ArrowLeft, Send, Upload } from 'lucide-react';
+import { ArrowLeft, Loader2, Send, Upload } from 'lucide-react';
 import { useDispatch } from '../../hooks/useDispatch';
 import { useCreateMassCampaign } from '../../hooks/useMassCampaigns';
 import { useToast } from '@/core/ui/hooks/useToast';
 
 interface SendTabProps {
-  campaignData: any;
-  updateCampaignData: (updates: any) => void;
+  campaignData: unknown;
+  updateCampaignData: (updates: unknown) => void;
   onBack: () => void;
 }
 
@@ -59,7 +59,7 @@ export const SendTab: React.FC<SendTabProps> = ({
         title: "Sucesso",
         description: "Campanha criada! Processamento de leads será implementado.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro",
         description: error.message || "Erro ao criar campanha",

@@ -1,4 +1,4 @@
-import { DIVI_ICONS, DiviIconName as SvgIconName, DiviIconDefinition } from '../../ui-library/src/DiviIcons'; // Adjust import if moved
+import { DIVI_ICONS, DiviIconDefinition, DiviIconName as SvgIconName } from '../../ui-library/src/DiviIcons'; // Adjust import if moved
 
 export type IconName = 
     | SvgIconName
@@ -27,7 +27,7 @@ import { DiviIconElement } from '../../ui-library/src/DiviIcons';
 
 const renderIconElement = (el: DiviIconElement, key: number | string): React.ReactNode => {
     const { type, children, ...props } = el;
-    const Component = type as any;
+    const Component = type as unknown;
 
     if (children && children.length > 0) {
         return (

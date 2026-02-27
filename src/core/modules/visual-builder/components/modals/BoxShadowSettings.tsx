@@ -4,8 +4,8 @@ import { ColorPicker } from './fields/ColorPicker';
 import { ButtonGroup } from './fields/ButtonGroup';
 
 interface BoxShadowSettingsProps {
-  settings: any;
-  onChange: (key: string, value: any) => void;
+  settings: unknown;
+  onChange: (key: string, value: unknown) => void;
 }
 
 const SHADOW_PRESETS = [

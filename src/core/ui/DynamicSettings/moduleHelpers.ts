@@ -5,7 +5,7 @@
  */
 
 import { ModuleColorScheme } from '@/core/systems/module-loader';
-import { LucideIcon, Box, Package } from 'lucide-react';
+import { Box, LucideIcon, Package } from 'lucide-react';
 
 /**
  * Cores padrão quando módulo não define

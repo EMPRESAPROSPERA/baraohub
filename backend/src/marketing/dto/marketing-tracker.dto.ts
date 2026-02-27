@@ -1,11 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsString,
-  IsNotEmpty,
-  IsUUID,
-  IsOptional,
-  IsNumber,
   IsEmail,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
   IsUrl,
 } from 'class-validator';
 
@@ -148,7 +148,7 @@ export class TrackMarketingEventDto {
     example: { custom_field: 'value' },
   })
   @IsOptional()
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 /**

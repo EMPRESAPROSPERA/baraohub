@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { Mail, Phone, Calendar, MapPin, FileText, Star, User } from "lucide-react";
+import { Calendar, FileText, Mail, MapPin, Phone, Star, User } from "lucide-react";
 import { ResumeUpload } from "./ResumeUpload";
 type Candidate = {
   id: string;
@@ -22,7 +22,7 @@ type Candidate = {
   classification_score: number;
   status: string;
   created_at: string;
-  skills: any;
+  skills: unknown;
   education_level?: string;
   linkedin_profile?: string;
   resume_url?: string;
@@ -51,7 +51,7 @@ export const CandidateDetails = ({
   } = useToast();
   const queryClient = useQueryClient();
   const updateCandidateMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: unknown) => {
       const {
         error
       } = await supabase.from('candidates').update({
@@ -63,8 +63,8 @@ export const CandidateDetails = ({
     },
     onSuccess: () => {
       toast({
-        title: "Avaliação salva",
-        description: "A avaliação do candidato foi atualizada com sucesso."
+        title: "Avaliaï¿½ï¿½o salva",
+        description: "A avaliaï¿½ï¿½o do candidato foi atualizada com sucesso."
       });
       setIsEvaluating(false);
       queryClient.invalidateQueries({
@@ -74,7 +74,7 @@ export const CandidateDetails = ({
     },
     onError: error => {
       toast({
-        title: "Erro ao salvar avaliação",
+        title: "Erro ao salvar avaliaï¿½ï¿½o",
         description: error.message,
         variant: "destructive"
       });
@@ -83,8 +83,8 @@ export const CandidateDetails = ({
   const handleEvaluate = () => {
     if (!evaluation.status || !evaluation.classification || !evaluation.score) {
       toast({
-        title: "Campos obrigatórios",
-        description: "Por favor, preencha todos os campos da avaliação.",
+        title: "Campos obrigatï¿½rios",
+        description: "Por favor, preencha todos os campos da avaliaï¿½ï¿½o.",
         variant: "destructive"
       });
       return;
@@ -128,12 +128,12 @@ export const CandidateDetails = ({
             Detalhes do Candidato - {candidate.name}
           </DialogTitle>
           <DialogDescription>
-            Informações completas do candidato e opções de avaliação
+            Informaï¿½ï¿½es completas do candidato e opï¿½ï¿½es de avaliaï¿½ï¿½o
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Informações Básicas */}
+          {/* Informaï¿½ï¿½es Bï¿½sicas */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div>
@@ -147,7 +147,7 @@ export const CandidateDetails = ({
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-muted-foreground">Experiência</Label>
+                <Label className="text-sm font-medium text-muted-foreground">Experiï¿½ncia</Label>
                 <p>{candidate.experience_years} anos</p>
               </div>
 
@@ -180,7 +180,7 @@ export const CandidateDetails = ({
             </div>
           </div>
 
-          {/* Status e Classificação Atual */}
+          {/* Status e Classificaï¿½ï¿½o Atual */}
           <div className="flex gap-4">
             <div>
               <Label className="text-sm font-medium text-muted-foreground">Status Atual</Label>
@@ -190,7 +190,7 @@ export const CandidateDetails = ({
             </div>
             
             <div>
-              <Label className="text-sm font-medium text-muted-foreground">Classificação</Label>
+              <Label className="text-sm font-medium text-muted-foreground">Classificaï¿½ï¿½o</Label>
               <div className="mt-1">
                 {getClassificationBadge(candidate.classification, candidate.classification_score)}
               </div>
@@ -218,7 +218,7 @@ export const CandidateDetails = ({
             {candidate.resume_url && <Button variant="outline" size="sm" asChild>
                 <a href={candidate.resume_url} target="_blank" rel="noopener noreferrer">
                   <FileText className="w-4 h-4 mr-2" />
-                  Currículo
+                  Currï¿½culo
                 </a>
               </Button>}
           </div>
@@ -235,7 +235,7 @@ export const CandidateDetails = ({
 
           <Separator />
 
-          {/* Avaliação */}
+          {/* Avaliaï¿½ï¿½o */}
           {!isEvaluating ? <div className="flex justify-end">
               <Button onClick={() => setIsEvaluating(true)}>
                 <Star className="w-4 h-4 mr-2" />
@@ -263,13 +263,13 @@ export const CandidateDetails = ({
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Classificação *</Label>
+                  <Label>Classificaï¿½ï¿½o *</Label>
                   <Select value={evaluation.classification} onValueChange={value => setEvaluation({
                 ...evaluation,
                 classification: value
               })}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Classificação" />
+                      <SelectValue placeholder="Classificaï¿½ï¿½o" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="A">Classe A</SelectItem>
@@ -281,13 +281,13 @@ export const CandidateDetails = ({
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Pontuação (0-100) *</Label>
+                  <Label>Pontuaï¿½ï¿½o (0-100) *</Label>
                   <Select value={evaluation.score} onValueChange={value => setEvaluation({
                 ...evaluation,
                 score: value
               })}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Pontuação" />
+                      <SelectValue placeholder="Pontuaï¿½ï¿½o" />
                     </SelectTrigger>
                     <SelectContent>
                       {[...Array(11)].map((_, i) => {
@@ -302,11 +302,11 @@ export const CandidateDetails = ({
               </div>
 
               <div className="space-y-2">
-                <Label>Observações</Label>
+                <Label>Observaï¿½ï¿½es</Label>
                 <Textarea value={evaluation.notes} onChange={e => setEvaluation({
               ...evaluation,
               notes: e.target.value
-            })} placeholder="Adicione observações sobre a avaliação..." rows={3} />
+            })} placeholder="Adicione observaï¿½ï¿½es sobre a avaliaï¿½ï¿½o..." rows={3} />
               </div>
 
               <div className="flex gap-2 justify-end">
@@ -314,7 +314,7 @@ export const CandidateDetails = ({
                   Cancelar
                 </Button>
                 <Button onClick={handleEvaluate} disabled={updateCandidateMutation.isPending}>
-                  {updateCandidateMutation.isPending ? "Salvando..." : "Salvar Avaliação"}
+                  {updateCandidateMutation.isPending ? "Salvando..." : "Salvar Avaliaï¿½ï¿½o"}
                 </Button>
               </div>
             </div>}

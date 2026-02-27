@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ModuleCanvas } from '../../../module-library/src/ModuleCanvas';
 import { Sidebar } from '../../../app-ui/src/components/Sidebar';
 import { BuilderBar } from '../../../app-ui/src/components/BuilderBar';

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { Settings, Copy, Trash2, Save, FilePlus, Brush, RotateCcw, Globe, Unlink } from 'lucide-react';
+import { Brush, Copy, FilePlus, Globe, RotateCcw, Save, Settings, Trash2, Unlink } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
 export const ContextMenu: React.FC = () => {
@@ -39,7 +39,7 @@ export const ContextMenu: React.FC = () => {
         };
     }, [contextMenu.isOpen, closeContextMenu]);
 
-    const findNode = (nodes: any[], id: string): any => {
+    const findNode = (nodes: unknown[], id: string): unknown => {
         for (const node of nodes) {
             if (node.id === id) return node;
             if (node.children) {

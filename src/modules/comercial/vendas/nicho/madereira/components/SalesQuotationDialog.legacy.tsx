@@ -1,6 +1,6 @@
-﻿import { useState, useEffect, useMemo } from "react";
-import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
+﻿import { useEffect, useMemo, useState } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -19,17 +19,17 @@ import {
   TableRow,
 } from "@/core/ui/library/table";
 import { 
-  Plus, Trash2, Search, FileText, 
-  Check, X, AlertTriangle, Loader2,
-  ChevronRight, ChevronLeft, Calendar as CalendarIcon,
-  Package, DollarSign, User, Phone, MapPin,
-  FileDigit, Box as BoxIcon, List,
-  Printer, Share2, Download, Eye,
-  Filter, ArrowUpDown, MoreHorizontal,
-  Ruler, Palette, Edit2, Info, ChevronDown,
-  FilePen, FilePlus, Truck
+  AlertTriangle, ArrowUpDown, Box as BoxIcon, Calendar as CalendarIcon, 
+  Check, ChevronDown, ChevronLeft, ChevronRight,
+  DollarSign, Download, Edit2,
+  Eye, FileDigit, FilePen, FilePlus, FileText,
+  Filter, Info, List,
+  Loader2, MapPin, MoreHorizontal, Package,
+  Palette, Phone, Plus,
+  Printer, Ruler, Search, Share2, Trash2,
+  Truck, User, X
 } from "lucide-react";
-import { PanelHeader, MasterDetailPanel } from "@/core/ui/Layout/module-ui";
+import { MasterDetailPanel, PanelHeader } from "@/core/ui/Layout/module-ui";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { format } from "date-fns";
@@ -63,7 +63,7 @@ import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/c
 import { addDays } from "date-fns";
 import { useWoodStockByLength } from "./hooks/useWoodStockByLength"; // Import the hook
 import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator"; // Local Fallback
-import { getQuoteSettings, generatePreviewQuotePDF } from "./WoodQuotationN8NService";
+import { generatePreviewQuotePDF, getQuoteSettings } from "./WoodQuotationN8NService";
 import { useSales } from "../hooks/useSales";
 import { useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
 
@@ -72,7 +72,7 @@ interface SalesQuotationDialogProps {
   onOpenChange: (open: boolean) => void;
   userCompany: string; // ID da empresa
   onSuccess: () => void;
-  quotationToEdit?: any; // Se passado, modo edio
+  quotationToEdit?: unknown; // Se passado, modo edio
 }
 
 // Interfaces Auxiliares
@@ -117,7 +117,7 @@ interface WoodItem {
 
   // DOF
   dof_lote_id?: string;
-  dof_lote?: any;
+  dof_lote?: unknown;
 }
 
 interface QuotationForm {
@@ -167,7 +167,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
   const [productSearchOpen, setProductSearchOpen] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   
-  const [validationErrors, setValidationErrors] = useState<any>({});
+  const [validationErrors, setValidationErrors] = useState<unknown>({});
   const [showValidation, setShowValidation] = useState(false);
 
   // New Customer State
@@ -311,7 +311,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
   // Dimension Selection State
   const [isDimensionSelectionOpen, setIsDimensionSelectionOpen] = useState(false);
-  const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<any>(null);
+  const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<unknown>(null);
   const [dimensionQuantities, setDimensionQuantities] = useState<Record<number, number>>({});
 
   // Fetch Dimension Balances
@@ -343,7 +343,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
           const { items, count } = await stockRepository.getCatalogItems(userCompany, filters);
           
           return {
-              items: items.map((p: any) => ({
+              items: items.map((p: unknown) => ({
                   ...p,
                   categoryName: p.category_name,
                   stockQuantity: p.current_quantity,
@@ -441,7 +441,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                   discount: quotationToEdit.discount_amount || 0
               });
               
-              const mappedItems = quotationToEdit.quote_items?.map((i: any) => ({
+              const mappedItems = quotationToEdit.quote_items?.map((i: unknown) => ({
                   productId: i.product_id,
                   productName: i.product_name,
                   quantity: i.quantity,
@@ -519,7 +519,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       return val.toFixed(2).replace('.00', '');
   };
 
-  const calculateWoodVolume = (item: any) => {
+  const calculateWoodVolume = (item: unknown) => {
       // Basic m3 logic: width(cm) * height(cm) * length(m) * qty / 10000
       try {
         const w = parseFloat(item.width || 0);
@@ -689,12 +689,12 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
         neighborhood: "", condominium: "", km: "", city: "", reference: ""
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Erro ao cadastrar cliente", description: error.message, variant: "destructive" });
     }
   };
 
-  const handleProductSelect = (product: any) => {
+  const handleProductSelect = (product: unknown) => {
     // Check for Dimensional Product (Wood/M3 or explicit flag)
     if (product.is_wood || product.dof_required || product.unit_of_measure === 'm3') {
         setSelectedDimensionalProduct(product);
@@ -917,7 +917,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       }
     },
 
-      onSuccess: async (data: any) => { 
+      onSuccess: async (data: unknown) => { 
         const quoteId = data?.id; 
         const docNumber = data?.document_number || "NOVO";
         const currentCustomer = customers.find(c => c.id === quotationForm.customer_id);
@@ -1029,9 +1029,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         unit_price: fmtMoney(item.price),
                         total_price: fmtMoney(item.total),
                         unit: item.unit,
-                        volume_m3: (item as any).volume_m3 || "0.000",
+                        volume_m3: (item as unknown).volume_m3 || "0.000",
                         description: item.description_manual || getProductDescription(item),
-                        dof_number: item.dof_lote?.dof_number || (item as any).dof_number || "",
+                        dof_number: item.dof_lote?.dof_number || (item as unknown).dof_number || "",
                         furniture_dimensions: item.furniture_dimensions || "",
                         furniture_finish: item.furniture_finish || "",
                         // Dimensions
@@ -1050,9 +1050,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     company: {
                         name: dbCompany?.trade_name || "",
                         cnpj: dbCompany?.cnpj || "",
-                        phone: (dbCompany?.metadata as any)?.phone || "",
-                        website: (dbCompany?.metadata as any)?.website || "",
-                        email: (dbCompany?.metadata as any)?.email || ""
+                        phone: (dbCompany?.metadata as unknown)?.phone || "",
+                        website: (dbCompany?.metadata as unknown)?.website || "",
+                        email: (dbCompany?.metadata as unknown)?.email || ""
                     },
                     template_id: "default",
                     logo_url: "" 
@@ -1085,11 +1085,11 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         customer_address: currentCustomer ? `${currentCustomer.street_name || ''}, ${currentCustomer.number || ''}` : undefined,
                         customer_document: currentCustomer?.document,
                         company_cnpj: dbCompany?.cnpj || "",
-                        company_name: dbCompany?.trade_name || (dbCompany as any)?.name || "",
-                        company_tagline: (dbCompany?.metadata as any)?.tagline || "",
-                        company_phone: (dbCompany?.metadata as any)?.phone || "",
-                        company_website: (dbCompany?.metadata as any)?.website || "",
-                        company_email: (dbCompany?.metadata as any)?.email || "",
+                        company_name: dbCompany?.trade_name || (dbCompany as unknown)?.name || "",
+                        company_tagline: (dbCompany?.metadata as unknown)?.tagline || "",
+                        company_phone: (dbCompany?.metadata as unknown)?.phone || "",
+                        company_website: (dbCompany?.metadata as unknown)?.website || "",
+                        company_email: (dbCompany?.metadata as unknown)?.email || "",
                         total: total,
                         payment_terms: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '',
                         observations: quotationForm.notes,
@@ -1157,7 +1157,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     variant: "default"
                 });
 
-            } catch (error: any) {
+            } catch (error: unknown) {
                 console.error("âŒ Erro ao gerar PDF final:", error);
                 toast({ 
                     title: "Erro no PDF", 
@@ -1167,7 +1167,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
             }
         }
       },
-      onError: (error: any) => {
+      onError: (error: unknown) => {
         toast({ title: "Erro ao criar orÃ§amento", description: error.message, variant: "destructive" });
       }
   });
@@ -1175,7 +1175,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
 
   const handleCreateQuotation = () => {
-    const errors: any = {};
+    const errors: unknown = {};
     if (!quotationForm.customer_id) errors.customer = true;
     if (items.length === 0) errors.items = true;
     if (!quotationForm.payment_terms) errors.paymentTerms = true;
@@ -1206,7 +1206,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       setDofSelectorOpen(true);
   };
 
-  const handleDofSelect = (allocations: any[]) => { // TODO: Define DofAllocation type properly or import it if compatible
+  const handleDofSelect = (allocations: unknown[]) => { // TODO: Define DofAllocation type properly or import it if compatible
     if (editingItemIndex !== null && tempItemForDof && allocations.length > 0) {
         const lote = allocations[0].lote || allocations[0]; // Handle if allocation wrapper or direct lote
         const newItems = [...items];
@@ -1227,7 +1227,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
   const nextStep = () => {
     let isValid = true;
-    let errors: any = {};
+    const errors: unknown = {};
 
     if (currentStep === 1) {
         if (!quotationForm.customer_id) errors.customer = true;
@@ -1913,7 +1913,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                         unit_price: fmtMoney(item.price),
                         total_price: fmtMoney(item.total),
                         unit: item.unit,
-                        volume_m3: (item as any).volume_m3 || "0.000",
+                        volume_m3: (item as unknown).volume_m3 || "0.000",
                         description: item.description_manual || JSON.stringify({ essence: item.essence, caliber: item.caliber }),
                         dof_number: item.dof_lote?.dof_number || "",
                         furniture_dimensions: item.furniture_dimensions || "",
@@ -1931,9 +1931,9 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     company: {
                         name: dbCompany?.trade_name || "",
                         cnpj: dbCompany?.cnpj || "",
-                        phone: (dbCompany?.metadata as any)?.phone || "",
-                        website: (dbCompany?.metadata as any)?.website || "",
-                        email: (dbCompany?.metadata as any)?.email || ""
+                        phone: (dbCompany?.metadata as unknown)?.phone || "",
+                        website: (dbCompany?.metadata as unknown)?.website || "",
+                        email: (dbCompany?.metadata as unknown)?.email || ""
                     },
                     template_id: "default",
                     logo_url: "" 
@@ -1982,7 +1982,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                     customer_address: currentCustomer ? `${currentCustomer.street_name || ''}, ${currentCustomer.number || ''}` : undefined,
                     company_name: dbCompany?.trade_name || "Sua Empresa",
                     company_cnpj: dbCompany?.cnpj,
-                    company_phone: (dbCompany?.metadata as any)?.phone,
+                    company_phone: (dbCompany?.metadata as unknown)?.phone,
                     total: total,
                     payment_terms: typeof quotationForm.payment_terms === 'string' ? quotationForm.payment_terms : '',
                     observations: quotationForm.notes,
@@ -2348,7 +2348,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                              <div className="col-span-3 text-right">Qtd. Solicitada</div>
                              <div className="col-span-3 text-right">Subtotal</div>
                         </div>
-                        {dimensionBalances.map((bal: any) => (
+                        {dimensionBalances.map((bal: unknown) => (
                             <div key={bal.length} className="grid grid-cols-12 gap-2 items-center p-2 border-b last:border-0 hover:bg-muted/20">
                                 <div className="col-span-3 flex items-center gap-2">
                                     <span className="font-mono font-bold text-sm bg-primary/10 text-primary px-1.5 py-0.5 rounded">{Number(bal.length).toFixed(2)}m</span>
@@ -2386,7 +2386,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
                      <Button variant="ghost" onClick={() => setIsDimensionSelectionOpen(false)}>Cancelar</Button>
                      <Button onClick={() => {
                          // Add Items Logic
-                         const newItems: any[] = [];
+                         const newItems: unknown[] = [];
                          Object.entries(dimensionQuantities).forEach(([lenStr, qty]) => {
                              if (qty > 0) {
                                  const length = parseFloat(lenStr);

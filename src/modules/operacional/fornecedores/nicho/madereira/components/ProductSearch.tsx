@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Check, ChevronsUpDown, Search, Package } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ChevronsUpDown, Package, Search } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { Button } from "@/core/ui/library/button";
 import {
@@ -60,7 +60,7 @@ export function ProductSearch({ hubCompanyId, onSelect, placeholder = "Buscar pr
         if (error) throw error;
         setProducts(data?.map(p => ({
           ...p,
-          cost: parseFloat(p.cost as any) || 0
+          cost: parseFloat(p.cost as unknown) || 0
         })) || []);
       } catch (error) {
         console.error("Erro ao buscar produtos:", error);

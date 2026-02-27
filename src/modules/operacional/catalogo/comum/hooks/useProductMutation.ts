@@ -13,7 +13,7 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async (data: any) => {
+        mutationFn: async (data: unknown) => {
             if (!currentCompanyId) throw new Error("Empresa não definida");
             
             // Map categoryIds (frontend state) to categories (backend DTO)
@@ -74,7 +74,7 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
             if (onClose) onClose();
         },
-        onError: (err: any) => {
+        onError: (err: unknown) => {
             console.error('Save failed', err.response?.data || err);
             
             let msg = err.message;

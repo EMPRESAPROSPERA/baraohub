@@ -75,7 +75,7 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
       });
 
       onSuccess();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao cadastrar candidato",
         description: error.message,

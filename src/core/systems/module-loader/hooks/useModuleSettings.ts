@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 import { getSettingsPages } from '../moduleLoader';
-import { SettingsPageConfig, SettingsByCategory } from '../types';
+import { SettingsByCategory, SettingsPageConfig } from '../types';
 
 export interface UseModuleSettingsResult {
   settingsPages: SettingsPageConfig[];

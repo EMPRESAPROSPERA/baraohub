@@ -3,7 +3,7 @@
  * Define as interfaces para configuração de módulos, menus e settings
  */
 
-import { ReactNode, ComponentType, LazyExoticComponent } from 'react';
+import { ComponentType, LazyExoticComponent, ReactNode } from 'react';
 import { LucideIcon } from 'lucide-react';
 
 /**
@@ -17,7 +17,7 @@ export interface MenuItemConfig {
   badge?: string;
   description?: string;
   children?: MenuItemConfig[];
-  show?: boolean | ((permissions: any) => boolean);
+  show?: boolean | ((permissions: unknown) => boolean);
   order?: number;
   
   /**
@@ -35,7 +35,7 @@ export interface MenuSectionConfig {
   title: string;
   icon?: LucideIcon;
   items: MenuItemConfig[];
-  show?: boolean | ((permissions: any) => boolean);
+  show?: boolean | ((permissions: unknown) => boolean);
   order?: number;
 }
 
@@ -67,11 +67,11 @@ export interface SettingsPageConfig {
   id: string;
   label: string;
   icon?: LucideIcon;
-  component: ComponentType<any> | LazyExoticComponent<ComponentType<any>>;
+  component: ComponentType<unknown> | LazyExoticComponent<ComponentType<unknown>>;
   description?: string;
   category?: string; // Categoria/módulo ao qual pertence (ex: "Atendimento", "Sistema")
   badge?: string; // Badge de versão/status (ex: "v2.0", "Beta")
-  show?: boolean | ((permissions: any) => boolean);
+  show?: boolean | ((permissions: unknown) => boolean);
   order?: number;
   children?: SettingsPageConfig[];
   source?: SettingSourceInfo; // NOVO: Metadados de origem (core vs módulo)
@@ -89,7 +89,7 @@ export interface SettingsPageConfig {
  */
 export interface RouteConfig {
   path: string;
-  component: ComponentType<any> | LazyExoticComponent<ComponentType<any>>; // Componente React (pode ser lazy)
+  component: ComponentType<unknown> | LazyExoticComponent<ComponentType<unknown>>; // Componente React (pode ser lazy)
   isIndex?: boolean; // Se é rota index (/)
   requiresAuth?: boolean; // Default true
   useLayout?: boolean; // Se deve usar ModularLayout (default true)
@@ -233,7 +233,7 @@ export interface LoadedModules {
 export interface ModuleLoaderOptions {
   includeDisabled?: boolean;
   filterByPermissions?: boolean;
-  permissions?: any;
+  permissions?: unknown;
 }
 
 /**

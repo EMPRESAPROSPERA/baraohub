@@ -4,9 +4,9 @@ interface DimensionConfigProps {
     categoryId?: string;
     materialId?: string;
     unitId?: string;
-    categories: any[];
-    units: any[];
-    materials?: any[]; 
+    categories: unknown[];
+    units: unknown[];
+    materials?: unknown[]; 
 }
 
 export const useDimensionConfiguration = ({ 
@@ -40,7 +40,7 @@ export const useDimensionConfiguration = ({
         // 3. Resolve CATEGORY (Fallback / Default)
         // Iterate up the category tree to find a schema
         if (categoryId) {
-            let currentId = categoryId;
+            const currentId = categoryId;
             // Simple loop to find schema in current or parents (assuming flattened list or similar structure)
             // For now, let's assume `categories` is a flat list and we check the selected one.
             // If you have a tree hook, use that. Here we do a simple find.

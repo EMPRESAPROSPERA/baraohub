@@ -34,5 +34,5 @@ export async function fetchMessages(instance: string, params: {
   limit?: number;
 }) {
   const { data } = await evo.post(`/chat/fetchMessages/${instance}`, params);
-  return data as { messages: any[]; page: number; total: number };
+  return data as { messages: unknown[]; page: number; total: number };
 }

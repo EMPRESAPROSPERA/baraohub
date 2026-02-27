@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Badge } from "@/core/ui/library/badge";
 import { supabase } from "@/integrations/supabase/client";
-import { Clock, CheckCircle2, AlertCircle, Play, Pause, StepForward } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Pause, Play, StepForward } from "lucide-react";
 import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface ProductionHistoryTimelineProps {
@@ -11,7 +11,7 @@ export interface ProductionHistoryTimelineProps {
 }
 
 export function ProductionHistoryTimeline({ orderId, compact = false }: ProductionHistoryTimelineProps) {
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<unknown[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {

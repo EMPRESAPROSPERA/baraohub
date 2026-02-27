@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Button } from '@/core/ui/components/button';
 import { Input } from '@/core/ui/components/input';
-import type { UnitsConfig, CreateUnitsConfigDTO } from '../types/units.types';
+import type { CreateUnitsConfigDTO, UnitsConfig } from '../types/units.types';
 
 interface UnitsConfigFormProps {
   config?: UnitsConfig;

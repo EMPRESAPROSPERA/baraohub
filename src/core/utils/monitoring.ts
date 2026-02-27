@@ -119,7 +119,7 @@ export class SystemMonitor {
   /**
    * Cria backup das configurações críticas
    */
-  async backupCriticalConfig(): Promise<any> {
+  async backupCriticalConfig(): Promise<unknown> {
     try {
       const { data, error } = await supabase.rpc('backup_critical_config');
       
@@ -127,7 +127,7 @@ export class SystemMonitor {
         throw error;
       }
 
-      debug.monitoring('💾 Backup de configurações criado:', { backupId: (data as any)?.id });
+      debug.monitoring('💾 Backup de configurações criado:', { backupId: (data as unknown)?.id });
       return data;
     } catch (error) {
       debug.monitoring('❌ Erro ao criar backup:', { error });

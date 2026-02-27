@@ -9,8 +9,8 @@ import { Button } from '@/core/ui/library/button';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 interface CreativeTabProps {
-  campaignData: any;
-  updateCampaignData: (updates: any) => void;
+  campaignData: unknown;
+  updateCampaignData: (updates: unknown) => void;
   onNext: () => void;
   onBack: () => void;
 }

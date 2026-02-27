@@ -11,7 +11,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
  * @returns Query com filtro de company_id aplicado
  */
 export function withCompany<T>(
-  query: any,
+  query: unknown,
   companyId: string | null | undefined
 ) {
   if (!companyId) {
@@ -25,7 +25,7 @@ export function withCompany<T>(
  * Uso: const query = withCompanyScope(supabase.from('table_name'), companyData.companyId)
  */
 export function withCompanyScope(
-  query: any,
+  query: unknown,
   companyId: string | null | undefined
 ) {
   return withCompany(query, companyId);

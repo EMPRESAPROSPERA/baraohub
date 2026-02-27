@@ -6,7 +6,7 @@ import { Input } from '@/core/ui/library/input';
 import { Button } from '@/core/ui/library/button';
 import { Textarea } from '@/core/ui/library/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { createDofLoteSchema, type CreateDofLoteFormData } from '../../schemas/dof.schema';
+import { type CreateDofLoteFormData, createDofLoteSchema } from '../../schemas/dof.schema';
 import { useUpdateDofLote } from '../../hooks/useUpdateDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useMadeirasParaDof } from '@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasParaDof';
@@ -17,7 +17,7 @@ import { format } from 'date-fns';
 interface EditDofLoteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  lote: any;
+  lote: unknown;
 }
 
 export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialogProps) {

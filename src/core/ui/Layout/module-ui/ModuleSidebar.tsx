@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from "@/core/ui/utils";
 import { Button } from "@/core/ui/library/button";
-import { Lock, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { ModuleSidebarHeader } from './ModuleSidebarHeader';
 
 export interface SidebarItem {

@@ -4,8 +4,8 @@ import { Slider } from "@/core/ui/library/slider";
 
 
 interface TransformProps {
-    attrs: any;
-    updateAttributes: (attrs: any) => void;
+    attrs: unknown;
+    updateAttributes: (attrs: unknown) => void;
 }
 
 export const WoodTransformControl = ({ attrs, updateAttributes }: TransformProps) => {

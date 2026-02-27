@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
@@ -6,7 +6,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
 import { useRealPostSaleImport } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/useRealPostSaleImport';
 import { ImportResultsSummary } from './ImportResultsSummary';
-import { Upload, FileSpreadsheet, CheckCircle, XCircle, AlertCircle, Phone, Mail, FileText, Search, RefreshCw, Eye } from 'lucide-react';
+import { AlertCircle, CheckCircle, Eye, FileSpreadsheet, FileText, Mail, Phone, RefreshCw, Search, Upload, XCircle } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { cleanColumnHeaders, mapFieldsWithIntelligentDetection, validateDataFlexibly } from '../../utils/csvHeaderUtils';
 
@@ -31,17 +31,17 @@ interface RealPostSaleImportData {
   'Parcelas em Atraso'?: string;
   'Data da Venda'?: string;
   'Contratos'?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: RealPostSaleImportModalProps) => {
   const [importStep, setImportStep] = useState<'upload' | 'preview' | 'importing' | 'results'>('upload');
   const [processedData, setProcessedData] = useState<RealPostSaleImportData[]>([]);
-  const [importResult, setImportResult] = useState<any>(null);
+  const [importResult, setImportResult] = useState<unknown>(null);
   const [detectedFields, setDetectedFields] = useState<string[]>([]);
   const [fieldMapping, setFieldMapping] = useState<Record<string, string>>({});
-  const [validationSummary, setValidationSummary] = useState<any>(null);
-  const [debugInfo, setDebugInfo] = useState<any>(null);
+  const [validationSummary, setValidationSummary] = useState<unknown>(null);
+  const [debugInfo, setDebugInfo] = useState<unknown>(null);
   const [importProgress, setImportProgress] = useState(0);
   const [originalDataCount, setOriginalDataCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -77,7 +77,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
         ? { header: 1, raw: false, defval: '', blankrows: false } 
         : { header: 1, blankrows: false };
       
-      const jsonData = XLSX.utils.sheet_to_json(worksheet, jsonOptions) as any[][];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, jsonOptions) as unknown[][];
       
       if (jsonData.length < 2) {
         throw new Error('Planilha deve ter pelo menos 2 linhas (cabeçalho + dados)');
@@ -98,7 +98,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
       
       // Mapear dados com headers limpos
       const rawMappedData = rows.map((row, index) => {
-        const obj: any = {};
+        const obj: unknown = {};
         cleanedHeaders.forEach((header, headerIndex) => {
           const value = row[headerIndex];
           if (value !== undefined && value !== null && value !== '') {
@@ -126,7 +126,7 @@ export const RealPostSaleImportModal = ({ isOpen, onClose, onImportComplete }: R
 
       // Mapear dados usando os campos detectados - CRÍTICO PARA SINCRONIZAÇÃO
       const mappedData = rawMappedData.map((row, index) => {
-        const mappedRow: any = {};
+        const mappedRow: unknown = {};
         
         // Mapear campos conhecidos dos 14 obrigatórios
         Object.entries(detectedMapping).forEach(([standardField, actualField]) => {

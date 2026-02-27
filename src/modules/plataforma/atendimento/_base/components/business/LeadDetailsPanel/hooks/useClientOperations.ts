@@ -32,10 +32,10 @@ export const useClientOperations = () => {
     
     try {
       // Obter user_id
-      const { data: auth } = await (supabase as any).auth.getUser();
+      const { data: auth } = await (supabase as unknown).auth.getUser();
       const currentUserId = auth?.user?.id || null;
       
-      const { data: integration } = await (supabase as any)
+      const { data: integration } = await (supabase as unknown)
         .from(TABLES.WHATSAPP_INTEGRATIONS)
         .select('user_id')
         .order('created_at', { ascending: false })
@@ -44,7 +44,7 @@ export const useClientOperations = () => {
         
       const userId = params.userId || currentUserId || integration?.conv_owner_id;
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as unknown)
         .from(TABLES.ATTENDANCE_CLIENTS)
         .insert({
           user_id: userId,
@@ -74,7 +74,7 @@ export const useClientOperations = () => {
     setIsUpdating(true);
     
     try {
-      const updatePayload: any = {
+      const updatePayload: unknown = {
         updated_at: new Date().toISOString(),
       };
       
@@ -84,7 +84,7 @@ export const useClientOperations = () => {
       if (params.pf !== undefined) updatePayload.pf = params.pf;
       if (params.pj !== undefined) updatePayload.pj = params.pj;
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as unknown)
         .from(TABLES.ATTENDANCE_CLIENTS)
         .update(updatePayload)
         .eq('id', params.clientId)
@@ -106,7 +106,7 @@ export const useClientOperations = () => {
 
   const linkClientToConversation = async (conversationId: string, clientId: string) => {
     try {
-      const { error } = await (supabase as any)
+      const { error } = await (supabase as unknown)
         .from(TABLES.CHAT_CONVERSATIONS)
         .update({ 
           client_id: clientId, 

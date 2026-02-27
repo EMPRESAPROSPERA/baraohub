@@ -8,7 +8,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/core/ui/library/button";
-import { Search, Bell, Settings, LogOut, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Bell, LogOut, Search, Settings } from 'lucide-react';
 import { ThemeToggle } from '@/core/ui/components/ThemeToggle';
 import { SidebarTrigger } from "@/core/ui/library/sidebar";
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
@@ -21,7 +21,7 @@ import baraoHubLogo from '@/assets/logo-barao-hub.png';
 interface LayoutHeaderProps {
   userEmail?: string;
   isAdmin: boolean;
-  companies: any[];
+  companies: unknown[];
   currentCompanyId?: string;
   unreadNotifications?: number;
   onCompanyChange: (companyId: string) => void;

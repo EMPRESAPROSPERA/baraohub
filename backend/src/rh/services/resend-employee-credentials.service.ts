@@ -1,4 +1,4 @@
-import { Injectable, Inject, BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
@@ -113,8 +113,8 @@ export class ResendEmployeeCredentialsService {
       this.logger.log('Password updated successfully');
 
       // Step 4: Send email asynchronously (non-blocking)
-      let emailSent = false;
-      let emailError: string | null = null;
+      const emailSent = false;
+      const emailError: string | null = null;
 
       this.sendCredentialEmailAsync(
         {

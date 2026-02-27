@@ -3,7 +3,7 @@
  * Formulário completo com permissões
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -18,7 +18,7 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Switch } from "@/core/ui/library/switch";
 import { Badge } from "@/core/ui/library/badge";
 import { Separator } from "@/core/ui/library/separator";
-import { Save, X, Users } from 'lucide-react';
+import { Save, Users, X } from 'lucide-react';
 import type { AccessLevelWithStats } from '../hooks/useAccessLevelManagement';
 import { useAccessLevelPermissions, useUpdateAccessLevel, useUpdateLevelPermissions } from '../hooks/useAccessLevelManagement';
 

@@ -2,7 +2,7 @@
  * Hook para acessar módulos registrados
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { getModules } from '../moduleLoader';
 import type { ModuleConfig } from '../types';
 

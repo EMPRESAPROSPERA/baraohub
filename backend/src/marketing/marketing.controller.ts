@@ -1,20 +1,20 @@
 import {
-  Controller,
-  Post,
-  Body,
-  UseGuards,
-  Headers,
-  InternalServerErrorException,
   BadRequestException,
+  Body,
+  Controller,
+  Headers,
   HttpCode,
-  HttpStatus,
   HttpException,
+  HttpStatus,
+  InternalServerErrorException,
+  Post,
+  UseGuards,
 } from '@nestjs/common';
 import {
-  ApiTags,
-  ApiOperation,
   ApiBearerAuth,
+  ApiOperation,
   ApiResponse,
+  ApiTags,
 } from '@nestjs/swagger';
 import { StrategyAiService } from './services/strategy-ai.service';
 import { CampaignAnalysisService } from './services/campaign-analysis.service';
@@ -210,7 +210,7 @@ export class MarketingController {
   })
   async adaptHook(
     @Body() dto: AdaptHookDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Headers('authorization') authorization?: string,
   ): Promise<AdaptHookResponseDto> {
     try {
@@ -365,7 +365,7 @@ export class MarketingController {
   })
   async mineContent(
     @Body() dto: MineContentDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<MineContentResponseDto> {
     try {
       return await this.contentMiningService.mineContent(
@@ -442,7 +442,7 @@ export class MarketingController {
   })
   async generateCopy(
     @Body() dto: GenerateCopyDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<GenerateCopyResponseDto> {
     try {
       const companyId =
@@ -533,7 +533,7 @@ export class MarketingController {
   })
   async generateCreative(
     @Body() dto: GenerateCreativeDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<GenerateCreativeResponseDto> {
     try {
       const companyId =
@@ -635,7 +635,7 @@ export class MarketingController {
   })
   async generateMarketingStrategy(
     @Body() dto: GenerateMarketingStrategyDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<GenerateMarketingStrategyResponseDto> {
     try {
       const companyId =

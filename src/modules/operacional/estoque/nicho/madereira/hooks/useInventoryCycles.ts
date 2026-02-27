@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -68,7 +68,7 @@ export const useInventoryCycles = (companyId: string) => {
       queryClient.invalidateQueries({ queryKey: ['inventory-cycles-history'] });
       toast.success('Ciclo de inventário aberto com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(error.message || 'Erro ao abrir ciclo de inventário');
     }
   });
@@ -91,7 +91,7 @@ export const useInventoryCycles = (companyId: string) => {
       queryClient.invalidateQueries({ queryKey: ['inventory-cycles-history'] });
       toast.success('Contagem finalizada! Relatório de divergências disponível.');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao finalizar contagem: ' + error.message);
     }
   });
@@ -115,7 +115,7 @@ export const useInventoryCycles = (companyId: string) => {
       queryClient.invalidateQueries({ queryKey: ['inventory-cycles-history'] });
       toast.success('Inventário fechado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao fechar inventário: ' + error.message);
     }
   });

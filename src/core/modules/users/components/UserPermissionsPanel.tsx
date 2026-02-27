@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Switch } from "@/core/ui/library/switch";
 import { Badge } from "@/core/ui/library/badge";
@@ -11,7 +11,7 @@ import { useUpdateUserProfile } from '../hooks/useUserProfileManagement';
 import { PendingUsersPanel } from './PendingUsersPanel';
 import { UserEditModal } from './UserEditModal';
 import { Skeleton } from "@/core/ui/library/skeleton";
-import { Users, Shield, Eye, FileText, DollarSign, Megaphone, Import, UserCheck, Activity, UserPlus, UserX, Edit, Loader2, Search, Filter, SortAsc, SortDesc, Grid3x3, List, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp, DollarSign, Edit, Eye, FileText, Filter, Grid3x3, Import, List, Loader2, Megaphone, Search, Shield, SortAsc, SortDesc, UserCheck, UserPlus, UserX, Users, X } from 'lucide-react';
 import type { UserRole } from '../hooks/useUserRole';
 
 const roleLabels: Record<string, string> = {
@@ -63,7 +63,7 @@ export const UserPermissionsPanel: React.FC = () => {
   const updatePermissions = useUpdateUserPermissions();
   const updateProfile = useUpdateUserProfile();
   const [updatingUsers, setUpdatingUsers] = useState<Set<string>>(new Set());
-  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [selectedUser, setSelectedUser] = useState<unknown>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
   
   // Estados de filtro e busca
@@ -77,7 +77,7 @@ export const UserPermissionsPanel: React.FC = () => {
   
   const isSuperAdmin = currentUserPermissions?.role === 'superadmin';
 
-  const handleEditUser = (user: any) => {
+  const handleEditUser = (user: unknown) => {
     setSelectedUser(user);
     setEditModalOpen(true);
   };
@@ -139,7 +139,7 @@ export const UserPermissionsPanel: React.FC = () => {
       filtered = filtered.filter(user => user.is_active === false);
     }
 
-    // Ordenação
+    // Ordenaï¿½ï¿½o
     filtered.sort((a, b) => {
       let comparison = 0;
       
@@ -176,8 +176,8 @@ export const UserPermissionsPanel: React.FC = () => {
           <Users className="h-7 w-7 text-white" />
         </div>
         <div>
-          <h2 className="text-3xl font-bold">Gestão de Usuários</h2>
-          <p className="text-muted-foreground">Gerencie perfis, permissões e acessos</p>
+          <h2 className="text-3xl font-bold">Gestï¿½o de Usuï¿½rios</h2>
+          <p className="text-muted-foreground">Gerencie perfis, permissï¿½es e acessos</p>
         </div>
       </div>
 
@@ -239,7 +239,7 @@ export const UserPermissionsPanel: React.FC = () => {
           <div>
             <h4 className="font-semibold text-green-800">Sistema Seguro Ativo</h4>
             <p className="text-sm text-green-600">
-              Políticas RLS aplicadas. Apenas administradores podem alterar papéis e status de usuários.
+              Polï¿½ticas RLS aplicadas. Apenas administradores podem alterar papï¿½is e status de usuï¿½rios.
             </p>
           </div>
         </CardContent>
@@ -248,13 +248,13 @@ export const UserPermissionsPanel: React.FC = () => {
       <Tabs defaultValue={pendingCount > 0 ? "pending" : "approved"} className="w-full">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="pending" className="relative">
-            Usuários Pendentes
+            Usuï¿½rios Pendentes
             {pendingCount > 0 && (
               <Badge className="ml-2 bg-yellow-500 text-white">{pendingCount}</Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="approved">
-            Usuários Aprovados
+            Usuï¿½rios Aprovados
             {approvedUsers.length > 0 && (
               <Badge className="ml-2 bg-green-100 text-green-800">{approvedUsers.length}</Badge>
             )}
@@ -266,7 +266,7 @@ export const UserPermissionsPanel: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="approved" className="space-y-6">
-          {/* Barra de Busca, Filtros e Ordenação - Design Premium */}
+          {/* Barra de Busca, Filtros e Ordenaï¿½ï¿½o - Design Premium */}
           <Card className="border-0 shadow-lg bg-gradient-to-br from-white via-gray-50 to-blue-50/30">
             <CardContent className="p-6">
               <div className="space-y-5">
@@ -277,7 +277,7 @@ export const UserPermissionsPanel: React.FC = () => {
                       <Search className="h-5 w-5 text-blue-500" />
                     </div>
                     <Input
-                      placeholder="?? Pesquisar usuários por nome ou email..."
+                      placeholder="?? Pesquisar usuï¿½rios por nome ou email..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-12 h-12 text-base border-2 border-border/60 dark:border-border/40 focus:border-blue-400 rounded-xl shadow-sm transition-all duration-200 bg-background dark:bg-background"
@@ -289,7 +289,7 @@ export const UserPermissionsPanel: React.FC = () => {
                       variant={viewMode === 'compact' ? 'default' : 'ghost'}
                       size="sm"
                       onClick={() => setViewMode('compact')}
-                      title="Visualização em Grid"
+                      title="Visualizaï¿½ï¿½o em Grid"
                       className={`h-9 px-4 rounded-lg transition-all duration-200 ${
                         viewMode === 'compact' 
                           ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md' 
@@ -303,7 +303,7 @@ export const UserPermissionsPanel: React.FC = () => {
                       variant={viewMode === 'expanded' ? 'default' : 'ghost'}
                       size="sm"
                       onClick={() => setViewMode('expanded')}
-                      title="Visualização em Lista"
+                      title="Visualizaï¿½ï¿½o em Lista"
                       className={`h-9 px-4 rounded-lg transition-all duration-200 ${
                         viewMode === 'expanded' 
                           ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md' 
@@ -316,7 +316,7 @@ export const UserPermissionsPanel: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Linha 2: Filtros e Ordenação com Cards */}
+                {/* Linha 2: Filtros e Ordenaï¿½ï¿½o com Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <div className="bg-background dark:bg-background rounded-lg border-2 border-purple-200 hover:border-purple-400 transition-colors shadow-sm">
                     <Select value={roleFilter} onValueChange={setRoleFilter}>
@@ -328,7 +328,7 @@ export const UserPermissionsPanel: React.FC = () => {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">
-                          <span className="font-medium">Todos os papéis</span>
+                          <span className="font-medium">Todos os papï¿½is</span>
                         </SelectItem>
                         {Object.entries(roleLabels).map(([value, label]) => (
                           <SelectItem key={value} value={value}>
@@ -358,7 +358,7 @@ export const UserPermissionsPanel: React.FC = () => {
                   </div>
 
                   <div className="bg-background dark:bg-background rounded-lg border-2 border-orange-200 hover:border-orange-400 transition-colors shadow-sm">
-                    <Select value={sortBy} onValueChange={(value: any) => setSortBy(value)}>
+                    <Select value={sortBy} onValueChange={(value: unknown) => setSortBy(value)}>
                       <SelectTrigger className="h-11 border-0 focus:ring-0">
                         <div className="flex items-center gap-2">
                           <SortAsc className="h-4 w-4 text-orange-600" />
@@ -368,7 +368,7 @@ export const UserPermissionsPanel: React.FC = () => {
                       <SelectContent>
                         <SelectItem value="name">?? Nome</SelectItem>
                         <SelectItem value="email">?? Email</SelectItem>
-                        <SelectItem value="created_at">?? Data de Criação</SelectItem>
+                        <SelectItem value="created_at">?? Data de Criaï¿½ï¿½o</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -401,7 +401,7 @@ export const UserPermissionsPanel: React.FC = () => {
                     </div>
                     <span className="text-sm font-medium text-foreground dark:text-foreground">
                       <span className="text-lg font-bold text-blue-600">{approvedUsers.length}</span>
-                      {' '}usuário{approvedUsers.length !== 1 ? 's' : ''} {searchTerm || roleFilter !== 'all' || statusFilter !== 'all' ? 'encontrado' : 'aprovado'}{approvedUsers.length !== 1 ? 's' : ''}
+                      {' '}usuï¿½rio{approvedUsers.length !== 1 ? 's' : ''} {searchTerm || roleFilter !== 'all' || statusFilter !== 'all' ? 'encontrado' : 'aprovado'}{approvedUsers.length !== 1 ? 's' : ''}
                     </span>
                   </div>
 
@@ -429,12 +429,12 @@ export const UserPermissionsPanel: React.FC = () => {
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <Users className="h-16 w-16 text-gray-400 mb-4" />
-                <p className="text-muted-foreground">Nenhum usuário aprovado encontrado</p>
+                <p className="text-muted-foreground">Nenhum usuï¿½rio aprovado encontrado</p>
               </CardContent>
             </Card>
           ) : viewMode === 'compact' ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {approvedUsers.map((user: any) => {
+            {approvedUsers.map((user: unknown) => {
               const userRole = user.role || 'vendedor';
               const userStatus = user.status || 'approved';
               const isUpdating = updatingUsers.has(user.id);
@@ -511,7 +511,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               user.can_see_reports ? 'bg-green-100 text-green-700' : 'bg-muted/50 dark:bg-muted/30 text-gray-400'
                             }`}>
                               <FileText className="h-3.5 w-3.5 flex-shrink-0" />
-                              <span className="text-xs font-medium">Relatórios</span>
+                              <span className="text-xs font-medium">Relatï¿½rios</span>
                             </div>
                             <div className={`flex items-center gap-2 p-2 rounded-lg transition-colors ${
                               user.can_mass_whatsapp ? 'bg-green-100 text-green-700' : 'bg-muted/50 dark:bg-muted/30 text-gray-400'
@@ -560,7 +560,7 @@ export const UserPermissionsPanel: React.FC = () => {
             </div>
           ) : (
             <div className="grid gap-6">
-              {approvedUsers.map((user: any) => {
+              {approvedUsers.map((user: unknown) => {
                 const userRole = user.role || 'vendedor';
                 const userStatus = user.status || 'approved';
                 const isUpdating = updatingUsers.has(user.id);
@@ -642,7 +642,7 @@ export const UserPermissionsPanel: React.FC = () => {
                     </CardHeader>
                     
                     <CardContent className="pt-6 pl-8 space-y-6">
-                      {/* Seção de Papel/Role */}
+                      {/* Seï¿½ï¿½o de Papel/Role */}
                       <div className="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl p-5 border-2 border-purple-100 shadow-sm">
                         <div className="flex items-center justify-between mb-4">
                           <div className="flex items-center gap-3">
@@ -650,8 +650,8 @@ export const UserPermissionsPanel: React.FC = () => {
                               <Shield className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                              <h4 className="text-sm font-bold text-foreground dark:text-foreground">Papel e Permissões</h4>
-                              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Configure o nível de acesso do usuário</p>
+                              <h4 className="text-sm font-bold text-foreground dark:text-foreground">Papel e Permissï¿½es</h4>
+                              <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Configure o nï¿½vel de acesso do usuï¿½rio</p>
                         </div>
                       </div>
                       
@@ -682,7 +682,7 @@ export const UserPermissionsPanel: React.FC = () => {
                         </div>
                         </div>
 
-                        {/* Grid de Permissões Modernizado */}
+                        {/* Grid de Permissï¿½es Modernizado */}
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                           <div className={`flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
                             user.can_access_crm 
@@ -737,7 +737,7 @@ export const UserPermissionsPanel: React.FC = () => {
                               }`}>
                                 <FileText className="h-4 w-4 text-white" />
                               </div>
-                              <span className="text-sm font-semibold text-foreground dark:text-foreground">Relatórios</span>
+                              <span className="text-sm font-semibold text-foreground dark:text-foreground">Relatï¿½rios</span>
                             </div>
                             <Badge 
                               variant={user.can_see_reports ? "default" : "secondary"} 
@@ -820,7 +820,7 @@ export const UserPermissionsPanel: React.FC = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Modal de Edição */}
+      {/* Modal de Ediï¿½ï¿½o */}
       <UserEditModal
         open={editModalOpen}
         onOpenChange={setEditModalOpen}

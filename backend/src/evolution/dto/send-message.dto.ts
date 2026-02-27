@@ -1,9 +1,9 @@
 import {
-  IsString,
   IsNotEmpty,
-  IsOptional,
-  IsUUID,
   IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -42,5 +42,5 @@ export class SendMessageDto {
   @IsObject()
   @IsOptional()
   @ApiProperty({ description: 'Additional metadata', required: false })
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }

@@ -1,14 +1,14 @@
-import { useMemo, useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Switch } from "@/core/ui/library/switch";
 import { Badge } from "@/core/ui/library/badge";
-import { Radar, CheckCircle2, AlertCircle, Settings } from "lucide-react";
+import { AlertCircle, CheckCircle2, Radar, Settings } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 const TrackingSettings = () => {
@@ -38,7 +38,7 @@ const TrackingSettings = () => {
   });
 
   const configs = useMemo(() => {
-    const configData = savedConfigs?.config_data as any;
+    const configData = savedConfigs?.config_data as unknown;
     return configData || {
       meta_pixel: '',
       meta_token: '',
@@ -51,7 +51,7 @@ const TrackingSettings = () => {
   }, [savedConfigs]);
 
   const saveMutation = useMutation({
-    mutationFn: async (configData: any) => {
+    mutationFn: async (configData: unknown) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Não autenticado');
 
@@ -94,11 +94,11 @@ const TrackingSettings = () => {
     }
   });
 
-  const handleSave = useCallback((newConfigs: any) => {
+  const handleSave = useCallback((newConfigs: unknown) => {
     saveMutation.mutate(newConfigs);
   }, [saveMutation]);
 
-  const updateConfig = useCallback((updates: any) => {
+  const updateConfig = useCallback((updates: unknown) => {
     const newConfigs = { ...configs, ...updates };
     handleSave(newConfigs);
   }, [configs, handleSave]);

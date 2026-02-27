@@ -1,9 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
 import { TABLES } from '@/core/utils/supabase-tables';
-import type { StockMovement, CreateStockMovementInput } from '../types/dof.types';
+import type { CreateStockMovementInput, StockMovement } from '../types/dof.types';
 
 export function useStockMovements(dofLoteId?: string) {
   const { data: companyScope } = useCompanyScope();
@@ -60,7 +60,7 @@ export function useStockMovements(dofLoteId?: string) {
       });
 
       // Mapear dados da tabela real para o tipo StockMovement esperado
-      const mappedData = (data || []).map((mov: any) => {
+      const mappedData = (data || []).map((mov: unknown) => {
         return {
           id: mov.id,
           hub_company_id: mov.hub_company_id,
@@ -204,7 +204,7 @@ export function useCreateStockMovement() {
       queryClient.invalidateQueries({ queryKey: ['dof-lote'] });
       toast.success('Movimentação registrada com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao criar movimentação:', error);
       toast.error('Erro ao registrar movimentação: ' + error.message);
     },

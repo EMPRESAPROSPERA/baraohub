@@ -4,7 +4,7 @@ import { ApiResponse } from "@/core/types";
 import type { CampaignData } from "@/modules/comercial/disparo/_base/types";
 
 export class CampaignService {
-  static async createCampaign(campaignData: CampaignData): Promise<ApiResponse<any>> {
+  static async createCampaign(campaignData: CampaignData): Promise<ApiResponse<unknown>> {
     try {
       console.log('🚀 CampaignService: Criando campanha', campaignData);
       
@@ -38,7 +38,7 @@ export class CampaignService {
 
       console.log('✅ Campanha criada:', data);
       return { data, success: true };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erro na criação:', error);
       return { 
         data: null, 

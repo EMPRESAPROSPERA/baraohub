@@ -13,7 +13,7 @@ export const SettingsPanel: React.FC = () => {
   const [isMediaLibraryOpen, setIsMediaLibraryOpen] = useState(false);
 
   // Helper to find the active node in the tree
-  const findNode = (nodes: any[], id: string): any => {
+  const findNode = (nodes: unknown[], id: string): unknown => {
     for (const node of nodes) {
       if (node.id === id) return node;
       if (node.children) {

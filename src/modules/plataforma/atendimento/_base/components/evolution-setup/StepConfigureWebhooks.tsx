@@ -2,13 +2,13 @@
  * Etapa 4: Configurar Webhooks
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Checkbox } from '@/core/ui/library/checkbox';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Loader2, CheckCircle, AlertCircle, Webhook } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Webhook } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
@@ -168,7 +168,7 @@ export const StepConfigureWebhooks: React.FC<StepConfigureWebhooksProps> = ({
       } else {
         throw new Error(result.error || 'Erro ao configurar webhooks');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: 'Erro',
         description: error.message || 'Erro desconhecido',

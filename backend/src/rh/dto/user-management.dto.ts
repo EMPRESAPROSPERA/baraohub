@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsString, IsNotEmpty, IsUUID, IsOptional, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
 
 /**
  * Approve User Request DTO
@@ -120,7 +120,7 @@ export class CreateUserDto {
     description: 'Additional profile data (CPF, phone, position, etc)',
   })
   @IsOptional()
-  additionalData?: Record<string, any>;
+  additionalData?: Record<string, unknown>;
 }
 
 /**
@@ -280,5 +280,5 @@ export class DeleteUserResponseDto {
       deletedAt: '2024-02-26T10:00:00Z',
     },
   })
-  details: Record<string, any>;
+  details: Record<string, unknown>;
 }

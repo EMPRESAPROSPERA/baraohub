@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Switch } from "@/core/ui/library/switch";
@@ -13,9 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
   AlertTriangle, 
+  CheckCircle, 
+  Code, 
   Download, 
-  Eye, 
-  EyeOff, 
+  Eye,
+  EyeOff,
   Info,
   Key,
   Save,
@@ -24,15 +26,13 @@ import {
   TestTube,
   Upload,
   Webhook,
-  Zap,
-  CheckCircle,
   XCircle,
-  Code
+  Zap
 } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { findChats, extractContacts } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services/bootstrap';
+import { extractContacts, findChats } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services/bootstrap';
 import { LastMessageService } from '../../services/LastMessageService';
 import N8nIntegration from '@/modules/plataforma/configuracoes/_base/components/N8nIntegration';
 
@@ -196,7 +196,7 @@ export function UnifiedEvolutionConfig() {
       }
 
       if (data && data.value) {
-        const savedConfig = data.value as any;
+        const savedConfig = data.value as unknown;
         setConfig({
           api_url: savedConfig.api_url || '',
           api_key: savedConfig.api_key || '',
@@ -281,7 +281,7 @@ export function UnifiedEvolutionConfig() {
         description: "Configurações da Evolution API salvas com sucesso",
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao salvar Configurações:', error);
       const errorMessage = error?.message || error?.details || 'Erro desconhecido ao salvar configurações';
       toast({
@@ -346,7 +346,7 @@ export function UnifiedEvolutionConfig() {
       // RLS já filtra automaticamente por hub_company_id ou is_global
       // As policies RLS permitem ver instâncias globais ou da empresa atual
       // Não precisamos validar companyId porque o RLS cuida da segurança
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as unknown)
         .schema('mod_attendance')
         .from('instances')
         .select('id, instance_name, instance_key, is_active, hub_company_id, is_global, status, webhook_url, phone_number')
@@ -366,7 +366,7 @@ export function UnifiedEvolutionConfig() {
 
       // Dados recebidos do Supabase
       // Mapear instance_key para api_key e adicionar api_url padrão para compatibilidade
-      const mappedData = data?.map((integration: any) => ({
+      const mappedData = data?.map((integration: unknown) => ({
         ...integration,
         api_key: integration.instance_key || '', // Mapear instance_key para api_key
         api_url: 'https://api.chatprospero.com.br', // URL padrão da Evolution API (configurável)
@@ -374,7 +374,7 @@ export function UnifiedEvolutionConfig() {
       
       // Log detalhado dos campos disponíveis
       if (mappedData && mappedData.length > 0) {
-        mappedData.forEach((integration: any, index: number) => {
+        mappedData.forEach((integration: unknown, index: number) => {
           // Integration details logged for debugging
           console.warn(`Integration ${index + 1}:`, {
             id: integration.id,
@@ -387,7 +387,7 @@ export function UnifiedEvolutionConfig() {
       }
 
       // Mapear para o formato esperado pelo componente
-      const mappedIntegrations = mappedData.map((integration: any) => ({
+      const mappedIntegrations = mappedData.map((integration: unknown) => ({
         ...integration,
         connection_Status: 'unknown', // Status padrão até descobrimos o campo correto
         is_connected: false // Padrão falso até descobrimos o campo correto
@@ -553,13 +553,13 @@ export function UnifiedEvolutionConfig() {
       const integration = integrations.find(i => i.id === selectedIntegration);
       if (!integration) throw new Error('Integração Não encontrada');
 
-      const { error } = await (supabase as any)
+      const { error } = await (supabase as unknown)
         .schema('mod_attendance')
         .from('instances')
         .update({
           evolution_settings: settings,
           webhook_config: webhookConfig
-        } as any)
+        } as unknown)
         .eq('id', selectedIntegration);
 
       if (error) throw error;
@@ -574,7 +574,7 @@ export function UnifiedEvolutionConfig() {
 
     try {
       setLoading(true);
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as unknown)
         .schema('mod_attendance')
         .from('instances')
         .select('*')
@@ -583,7 +583,7 @@ export function UnifiedEvolutionConfig() {
 
       if (error) throw error;
 
-      const integration = data as any;
+      const integration = data as unknown;
 
       if (integration.evolution_settings) {
         setSettings(integration.evolution_settings);
@@ -642,7 +642,7 @@ export function UnifiedEvolutionConfig() {
         user_id: null // Pode ser null inicialmente
       };
 
-      const { data, error } = await (supabase as any)
+      const { data, error } = await (supabase as unknown)
         .schema('mod_attendance')
         .from('instances')
         .insert([testIntegration])
@@ -864,7 +864,7 @@ export function UnifiedEvolutionConfig() {
         currentPhase: 'searching'
       });
       
-      let allChats: any[] = [];
+      let allChats: unknown[] = [];
       
       if (fetchAllConversations) {
         // ?? Estratégia CORRETA: Buscar mensagens e extrair contatos únicos
@@ -893,7 +893,7 @@ export function UnifiedEvolutionConfig() {
           if (Array.isArray(result)) {
             allChats = result;
             const totalContacts = result.length;
-            const groups = result.filter((contact: any) => contact.is_group).length;
+            const groups = result.filter((contact: unknown) => contact.is_group).length;
             const individuals = totalContacts - groups;
             
             setSyncProgress(prev => ({
@@ -945,7 +945,7 @@ export function UnifiedEvolutionConfig() {
         
         // ?? ANÁLISE DETALHADA DAS CONVERSAS
         const totalConversas = allChats.length;
-        const grupos = allChats.filter((chat: any) => {
+        const grupos = allChats.filter((chat: unknown) => {
           const remoteJid = chat.remoteJid || chat.jid || '';
           return remoteJid.includes('@g.us') || 
                  chat.isGroup === true || 
@@ -991,7 +991,7 @@ export function UnifiedEvolutionConfig() {
         }));
         
         const beforeFilter = chats.length;
-        chats = chats.filter((chat: any) => {
+        chats = chats.filter((chat: unknown) => {
           // Verificar se é grupo por diferentes campos possíveis
           const remoteJid = chat.remoteJid || chat.jid || '';
           const isGroup = remoteJid.includes('@g.us') || 
@@ -1102,7 +1102,7 @@ export function UnifiedEvolutionConfig() {
         aggUpserted, 
         aggContacts 
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('[Repopulate] Erro na repopulação:', e?.message || e);
       console.error('[Repopulate] Error', e);
       

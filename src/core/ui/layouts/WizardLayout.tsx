@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from "@/core/ui/utils";
-import { Check, ChevronRight, ChevronLeft, X, Package } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Package, X } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 
 export interface WizardStep {

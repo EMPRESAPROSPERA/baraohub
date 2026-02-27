@@ -3,9 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
-import { TrendingUp, TrendingDown, DollarSign, FileText, Users, Calendar, AlertTriangle } from 'lucide-react';
-import { usePartners, usePartnerPerformance } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartners';
+import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { AlertTriangle, Calendar, DollarSign, FileText, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import { usePartnerPerformance, usePartners } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartners';
 import { formatCurrency } from '../../utils/formatters';
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];

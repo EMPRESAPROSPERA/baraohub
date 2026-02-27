@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { debug } from '@/core/modules/debug-control';
 import { TABLES } from '@/core/utils/supabase-tables';
@@ -23,8 +23,8 @@ export interface WhatsAppIntegration {
   business_hours_end: string;
   connection_status: string;
   last_connection_check: string;
-  evolution_settings?: any;
-  webhook_config?: any;
+  evolution_settings?: unknown;
+  webhook_config?: unknown;
   created_at: string;
   updated_at: string;
 }
@@ -76,19 +76,19 @@ export const useWhatsAppIntegration = () => {
       return (instancesData || []).map(instance => ({
         ...instance,
         // Garantir compatibilidade de campos
-        api_key: (instance as any).instance_key || '', 
+        api_key: (instance as unknown).instance_key || '', 
         api_url: 'https://api.chatprospero.com.br',
-        is_connected: (instance as any).status === 'connected' || (instance as any).status === 'open',
-        connection_status: (instance as any).status || 'disconnected',
-        last_connection_check: (instance as any).updated_at || null,
+        is_connected: (instance as unknown).status === 'connected' || (instance as unknown).status === 'open',
+        connection_status: (instance as unknown).status || 'disconnected',
+        last_connection_check: (instance as unknown).updated_at || null,
         auto_reply: false,
         auto_reply_message: '',
         business_hours_enabled: false,
         business_hours_start: '09:00',
         business_hours_end: '18:00',
-        user_id: (instance as any).created_by || '',
-        import_source: (instance as any).import_source || null,
-        setup_completed: (instance as any).setup_completed ?? false,
+        user_id: (instance as unknown).created_by || '',
+        import_source: (instance as unknown).import_source || null,
+        setup_completed: (instance as unknown).setup_completed ?? false,
       })) as WhatsAppIntegration[];
     },
   });
@@ -127,7 +127,7 @@ export const useWhatsAppIntegration = () => {
    * 💾 Mutações para criar ou atualizar uma integração
    */
   const saveIntegration = useMutation({
-    mutationFn: async (configData: any) => {
+    mutationFn: async (configData: unknown) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 

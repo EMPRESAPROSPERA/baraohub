@@ -21,7 +21,7 @@ export const useFinancialIntegration = () => {
       customerName: string;
       companyId: string;
       customerId?: string;
-      quoteItems?: any[];
+      quoteItems?: unknown[];
     }) => {
       // Create revenue entry
       const { data: cashEntry, error } = await supabase
@@ -62,7 +62,7 @@ export const useFinancialIntegration = () => {
       queryClient.invalidateQueries({ queryKey: ['cash_entries'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao aprovar orçamento",
         description: error.message,
@@ -114,7 +114,7 @@ export const useFinancialIntegration = () => {
       queryClient.invalidateQueries({ queryKey: ['purchase_orders'] });
       queryClient.invalidateQueries({ queryKey: ['cash_entries'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao registrar compra",
         description: error.message,

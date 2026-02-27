@@ -1,6 +1,6 @@
 import React from 'react';
 import { Editor } from '@tiptap/react';
-import { ImageIcon, Upload, Move } from 'lucide-react';
+import { ImageIcon, Move, Upload } from 'lucide-react';
 import { Button } from "@/core/ui/library/button";
 
 interface Props {
@@ -11,7 +11,7 @@ export const WoodCompanyLogoProperties = ({ editor }: Props) => {
   if (!editor || !editor.isActive('woodCompanyLogo')) return null;
 
   const attrs = editor.getAttributes('woodCompanyLogo');
-  const updateAttrs = (newAttrs: any) => editor.commands.updateAttributes('woodCompanyLogo', newAttrs);
+  const updateAttrs = (newAttrs: unknown) => editor.commands.updateAttributes('woodCompanyLogo', newAttrs);
 
   return (
     <div className="flex flex-col h-full text-foreground bg-background p-4 space-y-6">

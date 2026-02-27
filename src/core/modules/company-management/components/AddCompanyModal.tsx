@@ -3,7 +3,7 @@
  */
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -87,7 +87,7 @@ export function AddCompanyModal({ orgGroupId, isOpen, onClose, onSuccess }: AddC
       setCompanyType(companyTypes?.[0]?.code || '');
       onSuccess();
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao criar empresa:', error);
       toast.error(error.message || 'Erro ao criar empresa');
     } finally {

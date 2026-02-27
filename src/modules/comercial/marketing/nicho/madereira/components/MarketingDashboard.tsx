@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { TrendingUp, TrendingDown, Users, Target, DollarSign, Megaphone, AlertTriangle, Lightbulb } from "lucide-react";
+import { AlertTriangle, DollarSign, Lightbulb, Megaphone, Target, TrendingDown, TrendingUp, Users } from "lucide-react";
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
 import { useMarketingCampaigns } from "@/modules/comercial/marketing/nicho/madereira/hooks/useMarketingCampaigns";

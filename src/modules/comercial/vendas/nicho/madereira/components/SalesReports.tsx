@@ -4,8 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { TrendingUp, TrendingDown, Target, Users, FileText, Calendar } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Calendar, FileText, Target, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import { useNegocios } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocios';
 import { useAvailableFunnels } from '@/modules/comercial/crm/nicho/madereira/hooks/useAvailableFunnels';
 import { useSalesGoals } from '../hooks/useSalesGoals';
@@ -156,7 +156,7 @@ export const SalesReports = () => {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip 
-                  formatter={(value: any, name: string) => [
+                  formatter={(value: unknown, name: string) => [
                     name === 'count' ? value : formatCurrency(Number(value)),
                     name === 'count' ? 'Quantidade' : 'Valor'
                   ]}

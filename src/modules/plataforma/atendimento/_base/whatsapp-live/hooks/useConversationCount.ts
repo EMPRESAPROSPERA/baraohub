@@ -85,7 +85,7 @@ export function useConversationCount(instance: string, filters?: {
           setResult({
             success: false,
             count: 0,
-            error: (error as any).message || 'Erro ao calcular contagem'
+            error: (error as unknown).message || 'Erro ao calcular contagem'
           });
         }
       }

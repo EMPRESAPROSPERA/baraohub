@@ -2,7 +2,7 @@
  * Dialog para importar leads via planilha Excel
  */
 
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -15,8 +15,8 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { useImportLeads, generateLeadsTemplate } from '../hooks/useImportLeads';
-import { Loader2, Upload, Download, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { generateLeadsTemplate, useImportLeads } from '../hooks/useImportLeads';
+import { AlertCircle, CheckCircle2, Download, Loader2, Upload, X } from 'lucide-react';
 
 interface ImportLeadsDialogProps {
   open: boolean;

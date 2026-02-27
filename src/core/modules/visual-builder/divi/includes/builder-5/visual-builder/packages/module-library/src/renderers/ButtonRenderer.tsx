@@ -52,7 +52,7 @@ export const DiviButtonRenderer: React.FC<ButtonRendererProps> = ({
   }, [element.attrs.module?.decoration, element.attrs.module?.advanced, viewMode]);
 
   const buttonStyles = useMemo((): React.CSSProperties => {
-    const decor = buttonDecor as any;
+    const decor = buttonDecor as unknown;
     
     // Default Style (if custom styles off)
     if (decor.enable !== 'on') {
@@ -128,14 +128,14 @@ export const DiviButtonRenderer: React.FC<ButtonRendererProps> = ({
       {/* Button */}
       <a
         className="et_pb_button"
-        href={(buttonAttrs as any).linkUrl || '#'}
+        href={(buttonAttrs as unknown).linkUrl || '#'}
         style={buttonStyles}
         onClick={(e) => e.preventDefault()}
         onMouseEnter={() => setIsButtonHovered(true)}
         onMouseLeave={() => setIsButtonHovered(false)}
       >
-        {(buttonAttrs as any).text || 'Click Here'}
-        {(buttonDecor as any)?.icon?.enable === 'on' && (
+        {(buttonAttrs as unknown).text || 'Click Here'}
+        {(buttonDecor as unknown)?.icon?.enable === 'on' && (
           <span className="et_pb_button_icon" style={{ marginLeft: '0.5em' }}>→</span>
         )}
       </a>

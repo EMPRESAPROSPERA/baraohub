@@ -1,8 +1,8 @@
 import {
-  Injectable,
-  Logger,
   BadRequestException,
+  Injectable,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -75,7 +75,7 @@ export class EvolutionProxyService {
     action: string,
     instance: string,
     method: string = 'GET',
-    payload?: any,
+    payload?: unknown,
   ) {
     this.logger.debug(`Evolution action: ${action} instance=${instance}`);
 
@@ -110,7 +110,7 @@ export class EvolutionProxyService {
    * @param payload Request body
    * @returns Response from Evolution API
    */
-  async proxyPath(path: string, method: string = 'GET', payload?: any) {
+  async proxyPath(path: string, method: string = 'GET', payload?: unknown) {
     this.logger.debug(`Evolution path: ${method} ${path}`);
 
     if (!this.evolutionApiKey) {
@@ -131,9 +131,9 @@ export class EvolutionProxyService {
    * @param payload Request body
    * @returns Response data
    */
-  private async executeRequest(url: string, method: string, payload?: any) {
+  private async executeRequest(url: string, method: string, payload?: unknown) {
     try {
-      const config: any = {
+      const config: unknown = {
         method: method.toUpperCase(),
         headers: {
           'Content-Type': 'application/json',
@@ -175,7 +175,7 @@ export class EvolutionProxyService {
         status: response.status,
         data: responseData,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.logger.error(`Evolution API error: ${error.message}`);
 
       const statusCode = error.response?.status || 500;

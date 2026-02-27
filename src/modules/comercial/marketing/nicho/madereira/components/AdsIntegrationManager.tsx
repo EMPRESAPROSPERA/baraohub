@@ -5,8 +5,8 @@ import { Badge } from "@/core/ui/library/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, AlertCircle, RefreshCw, Settings, Activity } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Activity, AlertCircle, CheckCircle, RefreshCw, Settings } from "lucide-react";
 import MetaAdsIntegration from "./integrations/MetaAdsIntegration";
 import GoogleAdsIntegration from "./integrations/GoogleAdsIntegration";
 
@@ -50,7 +50,7 @@ const AdsIntegrationManager = () => {
 
   // Create or update integration mutation
   const saveIntegrationMutation = useMutation({
-    mutationFn: async ({ platform, credentials }: { platform: string; credentials: any }) => {
+    mutationFn: async ({ platform, credentials }: { platform: string; credentials: unknown }) => {
       const { data: user } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .from('vw_core_profiles')

@@ -11,30 +11,30 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  Shield, 
+  Activity, 
+  Filter, 
   Package, 
-  Plus, 
+  Plus,
   Search,
-  Filter,
-  TrendingUp,
   Settings,
-  Users,
-  Activity
+  Shield,
+  TrendingUp,
+  Users
 } from 'lucide-react';
 import { AccessLevelCard } from '../components/AccessLevelCard';
 import { AccessLevelEditModal } from '../components/AccessLevelEditModal';
 import { ModuleAccessCard } from '../components/ModuleAccessCard';
 import { ModuleAccessConfigModal } from '../components/ModuleAccessConfigModal';
 import { 
+  type AccessLevelWithStats,
   useAccessLevelsWithStats,
-  useUpdateAccessLevel,
   useCreateAccessLevel,
   useNextAvailableLevel,
-  type AccessLevelWithStats
+  useUpdateAccessLevel
 } from '../hooks/useAccessLevelManagement';
 import {
-  useModulesList,
-  type ModuleInfo
+  type ModuleInfo,
+  useModulesList
 } from '../hooks/useModuleAccessManagement';
 
 export function AccessConfigurationTab() {

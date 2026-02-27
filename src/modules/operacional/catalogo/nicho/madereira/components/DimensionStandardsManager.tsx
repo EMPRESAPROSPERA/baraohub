@@ -1,7 +1,7 @@
-import { useState, useMemo, useRef, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Scale, Box, Component, Settings2, Plus, Trash2, Pencil } from "lucide-react";
+import { Box, Component, Pencil, Plus, Scale, Settings2, Trash2 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -15,7 +15,7 @@ import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/core/ui/library/form";
 
-import { useForm, UseFormReturn } from "react-hook-form";
+import { UseFormReturn, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 
@@ -104,7 +104,7 @@ function UnitFormContent({ form, isEditing }: { form: UseFormReturn<UnitFormValu
   );
 }
 
-function StandardFormContent({ form, schemas }: { form: UseFormReturn<StandardFormValues>; schemas: any[] }) {
+function StandardFormContent({ form, schemas }: { form: UseFormReturn<StandardFormValues>; schemas: unknown[] }) {
   const schemaId = form.watch("schema_id");
   const dimensions = form.watch("dimensions") || {};
 
@@ -121,7 +121,7 @@ function StandardFormContent({ form, schemas }: { form: UseFormReturn<StandardFo
               <SelectTrigger><SelectValue placeholder="Selecione a Regra..." /></SelectTrigger>
             </FormControl>
             <SelectContent>
-              {schemas.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+              {schemas.map((s: unknown) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
             </SelectContent>
           </Select>
           <FormMessage />
@@ -137,7 +137,7 @@ function StandardFormContent({ form, schemas }: { form: UseFormReturn<StandardFo
       )} />
 
       {schemaId ? (() => {
-        const s = schemas.find((schema: any) => schema.id === schemaId);
+        const s = schemas.find((schema: unknown) => schema.id === schemaId);
         if (!s) return null;
         return (
           <div className="grid grid-cols-3 gap-3 pt-2 animate-in fade-in slide-in-from-top-2">
@@ -189,7 +189,7 @@ export function DimensionStandardsManager() {
     queryFn: async () => {
       const { data, error } = await supabase.from('vw_core_units').select('*').order('sort_order');
       if (error) throw error;
-      return (data || []).map((u: any) => ({ ...u, id: u.code })); // append mapped 'id' for CRUDManager
+      return (data || []).map((u: unknown) => ({ ...u, id: u.code })); // append mapped 'id' for CRUDManager
     }
   });
 
@@ -214,7 +214,7 @@ export function DimensionStandardsManager() {
   // Filter Standards based on toolbar dropdown
   const filteredStandards = useMemo(() => {
     if (selectedSchema === 'all') return standards;
-    return standards.filter((std: any) => std.schema_type === selectedSchema);
+    return standards.filter((std: unknown) => std.schema_type === selectedSchema);
   }, [standards, selectedSchema]);
 
   // Forms
@@ -241,7 +241,7 @@ export function DimensionStandardsManager() {
       }
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['dimension-units'] }); toast({ title: "Unidade salva com sucesso" }); },
-    onError: (err: any) => toast({ title: "Erro ao salvar", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro ao salvar", description: err.message, variant: "destructive" })
   });
 
   const deleteUnitMutation = useMutation({
@@ -250,7 +250,7 @@ export function DimensionStandardsManager() {
       if (error) throw error;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['dimension-units'] }); toast({ title: "Unidade removida!" }); },
-    onError: (err: any) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
   });
 
   // Mutations (Standards)
@@ -271,7 +271,7 @@ export function DimensionStandardsManager() {
       }
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['dimension-standards'] }); toast({ title: "Padrão salvo com sucesso" }); },
-    onError: (err: any) => toast({ title: "Erro ao salvar", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro ao salvar", description: err.message, variant: "destructive" })
   });
 
   const deleteStandardMutation = useMutation({
@@ -280,11 +280,11 @@ export function DimensionStandardsManager() {
       if (error) throw error;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['dimension-standards'] }); toast({ title: "Padrão removido!" }); },
-    onError: (err: any) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
   });
 
   // Render Cells
-  const renderUnitCell = (colId: string, unit: any) => {
+  const renderUnitCell = (colId: string, unit: unknown) => {
     switch (colId) {
       case 'sort_order': return unit.sort_order;
       case 'code': return <Badge variant="secondary" className="font-mono rounded-md">{unit.code}</Badge>;
@@ -294,16 +294,16 @@ export function DimensionStandardsManager() {
     }
   };
 
-  const renderStandardCell = (colId: string, std: any) => {
+  const renderStandardCell = (colId: string, std: unknown) => {
     switch (colId) {
       case 'label': return <span className="font-bold">{std.label}</span>;
       case 'schema_type':
-        const schemaName = schemas.find((s: any) => s.id === std.schema_type)?.name || 'Geral';
+        const schemaName = schemas.find((s: unknown) => s.id === std.schema_type)?.name || 'Geral';
         return <Badge variant="outline" className="text-[10px] bg-primary/5 border-primary/10 text-primary">{schemaName}</Badge>;
       case 'dimensions':
         return (
           <div className="flex gap-2 flex-wrap">
-            {Object.entries(std.dimensions || {}).map(([k, v]: any) => (
+            {Object.entries(std.dimensions || {}).map(([k, v]: unknown) => (
               <div key={k} className="flex items-center text-xs bg-muted/50 px-1.5 py-0.5 rounded border border-border/50">
                   <span className="uppercase font-bold text-muted-foreground mr-1">{k}:</span>
                   <span className="font-mono">{String(v)}</span>
@@ -401,7 +401,7 @@ export function DimensionStandardsManager() {
                       </SelectTrigger>
                       <SelectContent>
                           <SelectItem value="all">Todas</SelectItem>
-                          {schemas.map((s: any) => (
+                          {schemas.map((s: unknown) => (
                               <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                           ))}
                       </SelectContent>

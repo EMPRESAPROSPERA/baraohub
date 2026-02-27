@@ -57,7 +57,7 @@ export interface UnifiedClientData {
   data_emissao_rg?: string;
   nome_conjuge?: string;
   cpf_conjuge?: string;
-  socios?: any[];
+  socios?: unknown[];
   ultima_saida_consultor?: string;
   
   // Sistema
@@ -95,10 +95,10 @@ export function unifyData(data: Negocio | PropostaClienteData): UnifiedClientDat
       cel: negocio.companies?.phone,
 
       // Consórcio (não vem de Negócio por padrão)
-      grupo: (negocio as any)?.grupo,
-      numero_grupo: (negocio as any)?.numero_grupo,
-      situacao_grupo: (negocio as any)?.situacao_grupo,
-      seguro: (negocio as any)?.seguro,
+      grupo: (negocio as unknown)?.grupo,
+      numero_grupo: (negocio as unknown)?.numero_grupo,
+      situacao_grupo: (negocio as unknown)?.situacao_grupo,
+      seguro: (negocio as unknown)?.seguro,
       
       created_at: negocio.created_at,
       updated_at: negocio.updated_at,
@@ -149,10 +149,10 @@ export function unifyData(data: Negocio | PropostaClienteData): UnifiedClientDat
       conta: proposta.conta,
 
       // Consórcio
-      grupo: (proposta as any).grupo,
-      numero_grupo: (proposta as any).numero_grupo,
-      situacao_grupo: (proposta as any).situacao_grupo,
-      seguro: (proposta as any).seguro,
+      grupo: (proposta as unknown).grupo,
+      numero_grupo: (proposta as unknown).numero_grupo,
+      situacao_grupo: (proposta as unknown).situacao_grupo,
+      seguro: (proposta as unknown).seguro,
       
       // Campos estendidos
       data_nascimento: proposta.data_nascimento,
@@ -192,7 +192,7 @@ export function denormalizeData(unifiedData: UnifiedClientData): Negocio | Propo
       title: unifiedData.title,
       description: unifiedData.description,
       value: unifiedData.value,
-      priority: unifiedData.priority as any,
+      priority: unifiedData.priority as unknown,
       stage: unifiedData.stage,
       assigned_to: unifiedData.assigned_to,
       updated_at: new Date().toISOString(),

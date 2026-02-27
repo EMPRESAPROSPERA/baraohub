@@ -19,11 +19,11 @@
  * - modules/plataforma/integracoes
  */
 
-import React, { useState, useEffect, ReactNode } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { User, Building2, Save, X, AlertCircle, Trash2, MessageSquare, Edit2 } from 'lucide-react';
+import { AlertCircle, Building2, Edit2, MessageSquare, Save, Trash2, User, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DeleteConfirmationDialog } from '@/core/ui/components/dialogs/DeleteConfirmationDialog';
 
@@ -32,7 +32,7 @@ import { DeleteConfirmationDialog } from '@/core/ui/components/dialogs/DeleteCon
  * Supports both Negocio (Business Deal) and PropostaClienteData (Client Proposal)
  */
 export interface UnifiedClientData {
-  [key: string]: any;
+  [key: string]: unknown;
   title?: string;
   name?: string;
   _originalType?: 'negocio' | 'proposta' | 'client' | 'other';
@@ -88,7 +88,7 @@ export interface UnifiedClientDetailsModalProps<T = UnifiedClientData> {
 
   // === RENDERING ===
   /** Custom render function for modal content */
-  renderContent?: (data: T, isEditMode: boolean, onFieldChange?: (field: string, value: any) => void) => ReactNode;
+  renderContent?: (data: T, isEditMode: boolean, onFieldChange?: (field: string, value: unknown) => void) => ReactNode;
 
   /** Custom render function for action buttons */
   renderActions?: (data: T, isEditMode: boolean, handlers: ActionHandlers) => ReactNode;
@@ -216,19 +216,19 @@ export const UnifiedClientDetailsModal = React.forwardRef<
   /**
    * Determine display title
    */
-  const displayTitle = title || (data as any).title || (data as any).name || 'Detalhes';
+  const displayTitle = title || (data as unknown).title || (data as unknown).name || 'Detalhes';
 
   /**
    * Determine if person/company
    */
-  const tipo = (data as any).tipo_pessoa || '';
+  const tipo = (data as unknown).tipo_pessoa || '';
   const actualIsPerson = isPerson || tipo === 'fisica' || tipo === 'PF';
   const actualIsCompany = isCompany || tipo === 'juridica' || tipo === 'PJ';
 
   /**
    * Handle field changes during edit
    */
-  const handleFieldChange = (field: string, value: any) => {
+  const handleFieldChange = (field: string, value: unknown) => {
     setEditedData((prev) => {
       if (!prev) return null;
       return { ...prev, [field]: value };
@@ -290,7 +290,7 @@ export const UnifiedClientDetailsModal = React.forwardRef<
    */
   const handleConfirmDelete = async () => {
     try {
-      await onDelete?.((data as any).id);
+      await onDelete?.((data as unknown).id);
       setShowDeleteConfirm(false);
       onOpenChange(false);
       onSuccess?.('delete');

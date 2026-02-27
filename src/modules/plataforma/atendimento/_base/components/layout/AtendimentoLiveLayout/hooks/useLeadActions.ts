@@ -1,10 +1,10 @@
 /**
  * Hook privado para ações do lead (assumir, liberar, enviar)
  */
-import { useState, useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { SUPABASE_URL as SUPABASE_URL_CONST, SUPABASE_PUBLISHABLE_KEY as SUPABASE_ANON_KEY_CONST } from '@/integrations/supabase/client';
+import { SUPABASE_PUBLISHABLE_KEY as SUPABASE_ANON_KEY_CONST, SUPABASE_URL as SUPABASE_URL_CONST } from '@/integrations/supabase/client';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 
 interface LiveSelection {
@@ -87,7 +87,7 @@ export const useLeadActions = (
       refreshSelectedLead?.();
       onRefreshQueue?.();
       
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ [useLeadActions] Erro ao liberar:', {
         error,
         message: error?.message,
@@ -107,8 +107,8 @@ export const useLeadActions = (
 
     // Atualizar metadados no banco via Edge Function
     try {
-      const url = (window as any).VITE_SUPABASE_URL || SUPABASE_URL_CONST;
-      const key = (window as any).VITE_SUPABASE_ANON_KEY || SUPABASE_ANON_KEY_CONST;
+      const url = (window as unknown).VITE_SUPABASE_URL || SUPABASE_URL_CONST;
+      const key = (window as unknown).VITE_SUPABASE_ANON_KEY || SUPABASE_ANON_KEY_CONST;
       
       if (liveSelection && url && key) {
         fetch(`${url}/functions/v1/upsert-live-conversation`, {

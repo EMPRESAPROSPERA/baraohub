@@ -4,10 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Button } from "@/core/ui/library/button";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { 
+  ArrowLeft,
   Info,
-  Users,
   Palette,
-  ArrowLeft
+  Users
 } from 'lucide-react';
 import { MultipleAdsManager } from './MultipleAdsManager';
 import { useNavigate } from 'react-router-dom';

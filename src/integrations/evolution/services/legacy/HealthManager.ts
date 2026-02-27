@@ -187,8 +187,8 @@ export class HealthManager {
       const issues: string[] = [];
       
       for (const integration of integrations) {
-        const settings = integration.evolution_settings as any;
-        const webhook = integration.webhook_config as any;
+        const settings = integration.evolution_settings as unknown;
+        const webhook = integration.webhook_config as unknown;
 
         // Verificar configurações Evolution API críticas
         if (settings) {
@@ -262,11 +262,11 @@ export class HealthManager {
 
       try {
         const response = await fetch(
-          `${integration.api_url}/instance/connectionState/${(integration as any).instance_name || (integration as any).integration_name || ''}`,
+          `${integration.api_url}/instance/connectionState/${(integration as unknown).instance_name || (integration as unknown).integration_name || ''}`,
           {
             method: 'GET',
             headers: {
-              'apikey': (integration as any).api_key || (integration as any).instance_key || '',
+              'apikey': (integration as unknown).api_key || (integration as unknown).instance_key || '',
               'Content-Type': 'application/json'
             },
             signal: controller.signal
@@ -353,7 +353,7 @@ export class HealthManager {
         };
       }
 
-      const webhook = integration.webhook_config as any;
+      const webhook = integration.webhook_config as unknown;
 
       if (!webhook || !webhook.enabled) {
         return {
@@ -493,7 +493,7 @@ export class HealthManager {
 
     for (const integration of integrations) {
       const evolutionSettings = {
-        ...(integration.evolution_settings as any || {}),
+        ...(integration.evolution_settings as unknown || {}),
         alwaysOnline: true,
         readMessages: true,
         syncFullHistory: true,
@@ -632,7 +632,7 @@ interface HealthResult {
   component: string;
   status: 'healthy' | 'warning' | 'critical';
   message: string;
-  data?: any;
+  data?: unknown;
   action?: string;
 }
 

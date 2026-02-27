@@ -99,10 +99,10 @@ export interface DatabasePlus {
           wood_essence?: string;
           wood_caliber?: string;
           furniture_type?: string;
-          dimensions?: any;
+          dimensions?: unknown;
           finish?: string;
           doors?: number;
-          accessories?: any;
+          accessories?: unknown;
           unit_of_measure?: string;
           contribution_margin?: number;
           profit_margin?: number;
@@ -127,10 +127,10 @@ export interface DatabasePlus {
           wood_essence?: string;
           wood_caliber?: string;
           furniture_type?: string;
-          dimensions?: any;
+          dimensions?: unknown;
           finish?: string;
           doors?: number;
-          accessories?: any;
+          accessories?: unknown;
           unit_of_measure?: string;
           contribution_margin?: number;
           profit_margin?: number;
@@ -153,10 +153,10 @@ export interface DatabasePlus {
           wood_essence?: string;
           wood_caliber?: string;
           furniture_type?: string;
-          dimensions?: any;
+          dimensions?: unknown;
           finish?: string;
           doors?: number;
-          accessories?: any;
+          accessories?: unknown;
           unit_of_measure?: string;
           contribution_margin?: number;
           profit_margin?: number;
@@ -271,7 +271,7 @@ export interface DatabasePlus {
           name: string;
           company_id: string;
           hub_company_id?: string;
-          stages: any;
+          stages: unknown;
           created_at: string;
           updated_at: string;
         };
@@ -280,7 +280,7 @@ export interface DatabasePlus {
           name: string;
           company_id: string;
           hub_company_id?: string;
-          stages: any;
+          stages: unknown;
           created_at?: string;
           updated_at?: string;
         };
@@ -288,7 +288,7 @@ export interface DatabasePlus {
           name?: string;
           company_id?: string;
           hub_company_id?: string;
-          stages?: any;
+          stages?: unknown;
           updated_at?: string;
         };
       };
@@ -419,7 +419,7 @@ export interface DatabasePlus {
           id: string;
           company_id: string;
           customer_id?: string;
-          items: any[];
+          items: unknown[];
           total: number;
           status: string;
           created_at: string;
@@ -428,13 +428,13 @@ export interface DatabasePlus {
         Insert: {
           company_id: string;
           customer_id?: string;
-          items: any[];
+          items: unknown[];
           total: number;
           status?: string;
         };
         Update: {
           customer_id?: string;
-          items?: any[];
+          items?: unknown[];
           total?: number;
           status?: string;
         };
@@ -516,7 +516,7 @@ export interface DatabasePlus {
           title: string;
           description?: string;
           created_by: string;
-          metadata?: any;
+          metadata?: unknown;
           created_at: string;
         };
         Insert: {
@@ -525,24 +525,24 @@ export interface DatabasePlus {
           title: string;
           description?: string;
           created_by: string;
-          metadata?: any;
+          metadata?: unknown;
         };
         Update: {
           title?: string;
           description?: string;
-          metadata?: any;
+          metadata?: unknown;
         };
       };
     };
     Functions: {
       get_security_audit_stats: {
         Args: { days_back: number };
-        Returns: any;
+        Returns: unknown;
       };
-      [key: string]: any;
+      [key: string]: unknown;
     };
     Views: {
-      [key: string]: any;
+      [key: string]: unknown;
     };
     Enums: {
       [key: string]: string;

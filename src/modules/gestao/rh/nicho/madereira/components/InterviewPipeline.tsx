@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
@@ -17,15 +17,15 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { InterviewEvaluation } from "./InterviewEvaluation";
 import { PipelineStats } from "./PipelineStats";
 import { 
-  Play, 
-  CheckCircle, 
-  XCircle, 
+  ArrowRight, 
   Calendar as CalendarIcon, 
+  CheckCircle, 
   Clock, 
-  User, 
+  Play, 
+  Plus, 
   TrendingUp,
-  ArrowRight,
-  Plus
+  User,
+  XCircle
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -60,7 +60,7 @@ const INTERVIEW_STAGES: { type: InterviewType; label: string; description: strin
 
 export const InterviewPipeline = () => {
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithInterviews | null>(null);
-  const [selectedInterview, setSelectedInterview] = useState<any>(null);
+  const [selectedInterview, setSelectedInterview] = useState<unknown>(null);
   const [showEvaluation, setShowEvaluation] = useState(false);
   const [showScheduleDialog, setShowScheduleDialog] = useState(false);
   const [scheduleForm, setScheduleForm] = useState({

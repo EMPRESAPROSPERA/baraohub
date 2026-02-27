@@ -2,7 +2,7 @@
  * ScriptsPage - Página de Scripts & Utilitários
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useScripts } from '../hooks/useScripts';
 import { ScriptService } from '../services/scriptService';
 import { ScriptCard } from '../components/ScriptCard';
@@ -21,11 +21,11 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/core/ui/library/dialog";
-import { Search, FileCode, AlertCircle, X } from 'lucide-react';
+import { AlertCircle, FileCode, Search, X } from 'lucide-react';
 import type { Script, ScriptCategory } from '../types';
 
 export const ScriptsPage: React.FC = () => {
@@ -96,7 +96,7 @@ export const ScriptsPage: React.FC = () => {
           />
         </div>
         
-        <Select value={filter} onValueChange={(v: any) => setFilter(v)}>
+        <Select value={filter} onValueChange={(v: unknown) => setFilter(v)}>
           <SelectTrigger className="w-full md:w-[200px]">
             <SelectValue placeholder="Filtrar por tipo" />
           </SelectTrigger>

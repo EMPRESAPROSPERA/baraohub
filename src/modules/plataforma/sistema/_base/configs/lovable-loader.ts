@@ -5,7 +5,7 @@
  * do staticClient (não deve ser editado manualmente)
  */
 
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/staticClient';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/staticClient';
 
 /**
  * Extrai project reference da URL do Supabase

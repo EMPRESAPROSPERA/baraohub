@@ -13,8 +13,8 @@ import { SalesQuotationDialog } from './components/SalesQuotationDialog';
 
 import { SalesSettingsTab } from './components/SalesSettingsTab';
 import { PDFTemplatesManager } from './components/PDFTemplatesManager';
-import { Target, FileText, Settings, BarChart3, List, Settings2, Loader2 } from "lucide-react";
-import { useNavigate, useLocation } from 'react-router-dom';
+import { BarChart3, FileText, List, Loader2, Settings, Settings2, Target } from "lucide-react";
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ModuleTabbedLayout } from '@/core/ui/Layout/ModuleTabbedLayout';
 import { ModuleListToolbar } from '@/core/ui/Layout/ModuleListToolbar'; 
 import { SalesImportExport } from './components/SalesImportExport';

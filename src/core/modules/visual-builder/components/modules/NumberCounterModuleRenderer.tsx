@@ -1,7 +1,7 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 
 interface NumberCounterModuleRendererProps {
   node: BuilderNode;
@@ -11,7 +11,7 @@ interface NumberCounterModuleRendererProps {
 export const NumberCounterModuleRenderer: React.FC<NumberCounterModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const designStyles = resolveDesignStyles(settings, activeViewport);
   const number = settings.number || '100';

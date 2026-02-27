@@ -5,9 +5,9 @@
  * através de 6 etapas sequenciais.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/core/ui/library/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Progress } from '@/core/ui/library/progress';
@@ -15,28 +15,28 @@ import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { 
-  CheckCircle, 
-  Clock, 
   AlertCircle, 
+  Asterisk, 
+  CheckCircle, 
+  Clock,
   Loader2,
+  MessageSquare,
   Plus,
   QrCode,
   Settings,
-  Webhook,
   Users,
-  MessageSquare,
-  Asterisk
+  Webhook
 } from 'lucide-react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { 
-  createSetupProcess,
-  getSetupProcess,
-  calculateSetupProgress,
-  getNextPendingStep,
   type SetupStep,
-  type StepStatus
+  type StepStatus,
+  calculateSetupProgress,
+  createSetupProcess,
+  getNextPendingStep,
+  getSetupProcess
 } from '../../services/n8nSetupService';
 import { StepCreateInstance } from './StepCreateInstance';
 import { StepConnectInstance } from './StepConnectInstance';
@@ -56,13 +56,13 @@ export interface SetupData {
   step_webhooks_status: StepStatus;
   step_contacts_status: StepStatus;
   step_messages_status: StepStatus;
-  step_create_data: any;
-  step_connect_data: any;
+  step_create_data: unknown;
+  step_connect_data: unknown;
   step_connect_qr_code: string | null;
-  step_settings_data: any;
-  step_webhooks_data: any;
-  step_contacts_data: any;
-  step_messages_data: any;
+  step_settings_data: unknown;
+  step_webhooks_data: unknown;
+  step_contacts_data: unknown;
+  step_messages_data: unknown;
   n8n_webhook_url: string;
 }
 
@@ -96,7 +96,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
   const isCreatingRef = useRef(false);
 
   // Função para verificar configuração N8N (extraída para reutilização)
-  const checkN8nConfig = async (): Promise<{ config: any; error: string | null }> => {
+  const checkN8nConfig = async (): Promise<{ config: unknown; error: string | null }> => {
     if (!companyId) {
       return { config: null, error: 'Empresa não identificada' };
     }
@@ -143,7 +143,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
         error: 'Webhook N8N não configurado. Configure primeiro em Configurações > Integrações > N8N' 
       };
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[EvolutionN8nSetup] ❌ Erro ao verificar configuração N8N:', error);
       return { 
         config: null, 
@@ -311,7 +311,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       setProgress(0);
       onSetupCreated?.(setupId);
       onSetupCreated?.(setupId);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao criar novo setup:', error);
       throw error;
     } finally {
@@ -402,7 +402,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
         .single();
       
       // Cast para evitar erro de inferência do Supabase com string dinâmica
-      const newSetupData = (newSetup || null) as any;
+      const newSetupData = (newSetup || null) as unknown;
 
       if (createError) {
         console.error('[EvolutionN8nSetup] ❌ Erro ao criar setup sincronizado:', createError);
@@ -462,12 +462,12 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           .order('created_at', { ascending: false });
         
         // Cast para evitar erro de tipo na iteração
-        const typedAllSetups = (allSetups || []) as any[];
+        const typedAllSetups = (allSetups || []) as unknown[];
 
         // Filtrar apenas setups não concluídos
         // Um setup é considerado não concluído se overall_status não é 'completed'
         // (pode ser NULL, 'in_progress', 'failed', 'not_started')
-        const incompleteSetups = typedAllSetups.filter((setup: any) => {
+        const incompleteSetups = typedAllSetups.filter((setup: unknown) => {
           return setup.overall_status !== 'completed';
         }) || [];
 
@@ -478,9 +478,9 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
           // Há setups não concluídos
           
           // Se instanceId foi fornecido, buscar setup específico dessa instância
-          let setupToLoad: any = null;
+          let setupToLoad: unknown = null;
           if (instanceId) {
-            setupToLoad = incompleteSetups.find((setup: any) => setup.instance_id === instanceId);
+            setupToLoad = incompleteSetups.find((setup: unknown) => setup.instance_id === instanceId);
             if (!setupToLoad) {
               // Se não encontrou setup incompleto, buscar qualquer setup dessa instância
               const { data: instanceSetup } = await supabase
@@ -521,7 +521,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
               if (!targetSetup) {
                 console.warn('[EvolutionN8nSetup] ⚠️ instanceId fornecido mas nenhum setup encontrado:', {
                   instanceId,
-                  availableSetups: incompleteSetups.map((s: any) => ({
+                  availableSetups: incompleteSetups.map((s: unknown) => ({
                     id: s.id,
                     instance_id: s.instance_id,
                     instance_name: s.instance?.instance_name
@@ -591,7 +591,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
             if (!instanceId) {
               try {
                 await createNewSetup();
-              } catch (error: any) {
+              } catch (error: unknown) {
                 // Erro já foi tratado em createNewSetup (setWebhookError)
                 console.error('Erro ao criar novo setup:', error);
               }
@@ -602,7 +602,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
             }
           }
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('Erro ao carregar setup:', error);
         if (error.message?.includes('Webhook N8N não configurado')) {
           setWebhookError(error.message);
@@ -799,7 +799,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
       if (onSetupComplete) {
         onSetupComplete();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[EvolutionN8nSetup] Erro ao concluir setup:', error);
       toast({
         title: 'Erro ao concluir setup',
@@ -889,7 +889,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {availableSetups.map((setup: any) => {
+            {availableSetups.map((setup: unknown) => {
               const instanceName = setup.instance?.instance_name || setup.step_create_data?.instance_name || 'Sem nome';
               return (
                 <div
@@ -926,7 +926,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                 setIsLoading(true);
                 try {
                   await createNewSetup();
-                } catch (error: any) {
+                } catch (error: unknown) {
                   console.error('Erro ao criar nova instância:', error);
                 } finally {
                   setIsLoading(false);
@@ -1015,7 +1015,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                     try {
                       setIsLoading(true);
                       await createNewSetup();
-                    } catch (error: any) {
+                    } catch (error: unknown) {
                       console.error('Erro ao criar setup após verificação:', error);
                       toast({
                         title: 'Erro ao criar instância',
@@ -1046,7 +1046,7 @@ export const EvolutionN8nSetup: React.FC<EvolutionN8nSetupProps> = ({
                 setIsLoading(true);
                 try {
                   await createNewSetup();
-                } catch (error: any) {
+                } catch (error: unknown) {
                   console.error('Erro ao criar nova instância:', error);
                   toast({
                     title: 'Erro ao criar instância',

@@ -16,7 +16,7 @@ export const cleanColumnHeaders = (headers: string[]): HeaderNormalizationResult
     const original = header;
     
     // Normalização robusta incluindo caracteres Unicode ocultos
-    let clean = header.toString()
+    const clean = header.toString()
       .replace(/[\r\n\t\u200B\u2060\uFEFF]/g, ' ') // Remove quebras de linha, tabs e caracteres invisíveis
       .replace(/[^\w\sÀ-ÿ]/g, ' ') // Remove caracteres especiais, mantém acentos
       .replace(/\s+/g, ' ') // Substitui múltiplos espaços por um só
@@ -44,7 +44,7 @@ export const cleanColumnHeaders = (headers: string[]): HeaderNormalizationResult
 export const mapFieldsWithIntelligentDetection = (
   cleanedHeaders: string[], 
   originalMapping: Record<string, string>
-): { mappedData: any[], fieldMapping: Record<string, string> } => {
+): { mappedData: unknown[], fieldMapping: Record<string, string> } => {
   debug.info('🔍 Iniciando mapeamento inteligente dos 11 campos obrigatórios');
   debug.info('Headers limpos disponíveis', cleanedHeaders);
   
@@ -165,7 +165,7 @@ export const mapFieldsWithIntelligentDetection = (
 };
 
 // Função para validação específica dos 11 campos obrigatórios
-export const validateDataFlexibly = (data: any[]): { validData: any[], validationSummary: any } => {
+export const validateDataFlexibly = (data: unknown[]): { validData: unknown[], validationSummary: unknown } => {
   debug.info('🔍 Iniciando validação específica dos 11 campos obrigatórios');
   
   const requiredFields = [

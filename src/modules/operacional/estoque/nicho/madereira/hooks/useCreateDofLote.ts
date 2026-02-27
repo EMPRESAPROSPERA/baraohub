@@ -81,7 +81,7 @@ export function useCreateDofLote(companyId: string) {
       // 3. Fallback para IDs temporários (estrutura antiga)
       let finalSpeciesId = data.species_id;
       let finalScientificName = data.scientific_name;
-      let originalMadeiraId: string | null = null; // Armazenar ID original da madeira para validação de produtos
+      const originalMadeiraId: string | null = null; // Armazenar ID original da madeira para validação de produtos
 
       if (data.species_id) {
         // 1. Validação Estrita da Espécie (Apenas UUID do Catálogo)
@@ -184,10 +184,10 @@ export function useCreateDofLote(companyId: string) {
         }
         
         const enhancedError = new Error(errorMessage);
-        (enhancedError as any).code = error.code;
-        (enhancedError as any).details = error.details;
-        (enhancedError as any).hint = error.hint;
-        (enhancedError as any).originalError = error;
+        (enhancedError as unknown).code = error.code;
+        (enhancedError as unknown).details = error.details;
+        (enhancedError as unknown).hint = error.hint;
+        (enhancedError as unknown).originalError = error;
         throw enhancedError;
       }
 
@@ -252,7 +252,7 @@ export function useCreateDofLote(companyId: string) {
           }
 
           const invalidProducts = products?.filter(p => {
-              const productSpeciesId = (p as any).species_id; 
+              const productSpeciesId = (p as unknown).species_id; 
               return productSpeciesId !== finalSpeciesId;
           }) || [];
 

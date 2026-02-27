@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Switch } from "@/core/ui/library/switch";
 import { Input } from "@/core/ui/library/input";
@@ -9,13 +9,13 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Badge } from "@/core/ui/library/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { AlertTriangle, Save, RotateCcw, Download, Upload, Info, TestTube } from 'lucide-react';
+import { AlertTriangle, Download, Info, RotateCcw, Save, TestTube, Upload } from 'lucide-react';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 import { 
-  evolutionAPIService, 
+  type EvolutionSettings as APIEvolutionSettings, 
   type WebhookConfig as APIWebhookConfig, 
-  type EvolutionSettings as APIEvolutionSettings
+  evolutionAPIService
 } from '@/integrations/evolution';
 import { TABLES } from "@/core/utils/supabase-tables";
 
@@ -294,7 +294,7 @@ export function EvolutionConfigCenter() {
         .update({
           evolution_settings: settings,
           webhook_config: webhookConfig
-        } as any)
+        } as unknown)
         .eq('id', selectedIntegration);
 
       if (error) throw error;
@@ -319,7 +319,7 @@ export function EvolutionConfigCenter() {
       if (error) throw error;
 
       // Usar casting para evitar erro de TypeScript
-      const integration = data as any;
+      const integration = data as unknown;
 
       if (integration.evolution_settings) {
         setSettings(integration.evolution_settings);

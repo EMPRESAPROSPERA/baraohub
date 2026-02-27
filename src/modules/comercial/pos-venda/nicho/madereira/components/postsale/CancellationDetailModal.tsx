@@ -3,7 +3,7 @@ import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { User, Calendar, DollarSign, FileText } from 'lucide-react';
+import { Calendar, DollarSign, FileText, User } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatters';
 import type { CancellationRequest } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSale';
 

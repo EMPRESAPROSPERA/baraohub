@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
-import { Phone, MessageSquare, Mail, FileText, MoreHorizontal } from "lucide-react";
+import { FileText, Mail, MessageSquare, MoreHorizontal, Phone } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,

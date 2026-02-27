@@ -427,7 +427,7 @@ export class HybridMessageService {
           // Verificar se há mais mensagens (se retornou mais que o limite)
           hasMoreFromSupabase = messages.length > limit;
           // Pegar apenas as primeiras 'limit' mensagens
-          supabaseMessages = messages.slice(0, limit).map((msg: any) => ({
+          supabaseMessages = messages.slice(0, limit).map((msg: unknown) => ({
             ...msg,
             wa_timestamp: msg.wa_timestamp,
             wa_message_id: msg.wa_message_id,
@@ -728,7 +728,7 @@ export class HybridMessageService {
       // Retornar apenas o limite solicitado (não o +1)
       const resultMessages = (messages || []).slice(0, limit);
 
-      return resultMessages.map((msg: any) => ({
+      return resultMessages.map((msg: unknown) => ({
         ...msg,
         sender_type: msg.sender_type as 'client' | 'agent',
         media_key: null,

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { ModuleConfig, MenuItemConfig } from '@/core/systems/module-loader';
+import { MenuItemConfig, ModuleConfig } from '@/core/systems/module-loader';
 import { Workflow } from 'lucide-react';
 
 const AutomationBuilderPage = lazy(() => import('../pages/AutomationBuilderPage'));

@@ -23,7 +23,7 @@ export interface ContactAttribute {
   attr_label: string;
   attr_value: string;
   is_primary: boolean;
-  metadata?: Record<string, any> | null;
+  metadata?: Record<string, unknown> | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -104,7 +104,7 @@ export interface Contact {
   scope_set_id: string | null;
   
   // Metadados
-  metadata: Record<string, any> | null;
+  metadata: Record<string, unknown> | null;
   
   // Campos WhatsApp (quando source = 'whatsapp')
   whatsapp_contact_id: string | null;
@@ -145,7 +145,7 @@ export interface CreateContactData {
   priority?: Priority;
   notes?: string;
   tags?: string[];
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   attributes?: Partial<ContactAttribute>[];
   // Enterprise Gold
   related_pj_id?: string;

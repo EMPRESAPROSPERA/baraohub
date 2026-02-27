@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/core/ui/hooks/useToast";
-import { WoodItem, QuoteForm } from "./useSalesQuotationForm";
+import { QuoteForm, WoodItem } from "./useSalesQuotationForm";
 
 interface UseQuotationPDFProps {
   userCompany: string;
@@ -22,7 +22,7 @@ export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProp
   const generatePreview = async (
     quotationForm: QuoteForm, 
     items: WoodItem[], 
-    customerData: any,
+    customerData: unknown,
     reservedQuoteNum?: string
   ) => {
     setIsLoadingPreview(true);
@@ -78,7 +78,7 @@ export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProp
         const url = window.URL.createObjectURL(blob);
         
         setPreviewUrl(url);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error generating PDF:", error);
         toast({ title: "Erro ao gerar PDF", description: error.message, variant: "destructive" });
     } finally {

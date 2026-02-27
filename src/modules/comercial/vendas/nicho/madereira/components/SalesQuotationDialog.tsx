@@ -1,7 +1,7 @@
 
 import React, { useEffect } from "react";
 import { GenericSalesWizard } from "@/modules/comercial/comum/components/SalesWizard/GenericSalesWizard";
-import { registerMadereiraModule, WOOD_SALES_CONFIG } from "../registerModule";
+import { WOOD_SALES_CONFIG, registerMadereiraModule } from "../registerModule";
 import { ModuleConfig } from "@/core/registry/ModuleConfig";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +17,7 @@ interface SalesQuotationDialogProps {
   onOpenChange: (open: boolean) => void;
   userCompany: string; // ID da empresa
   onSuccess: () => void;
-  quotationToEdit?: any; // Se passado, modo edição
+  quotationToEdit?: unknown; // Se passado, modo edição
 }
 
 export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
@@ -64,13 +64,13 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   };
 
   const createQuoteMutation = useMutation({
-    mutationFn: async (quoteData: any) => {
+    mutationFn: async (quoteData: unknown) => {
         throw new Error("Should not reach here with reservation strategy");
     }
   });
 
   const updateQuoteMutation = useMutation({
-    mutationFn: async (quoteData: any) => {
+    mutationFn: async (quoteData: unknown) => {
         // Check if quotation is readonly
         if (isReadOnly) {
             throw new Error("Este orçamento não pode ser editado. Apenas orçamentos em rascunho podem ser modificados.");
@@ -80,7 +80,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         if (!quoteId) throw new Error("ID do orçamento não encontrado (nem edição, nem reserva)");
 
         // 1. Prepare Items
-        const mappedItems = (quoteData.items || []).map((item: any) => ({
+        const mappedItems = (quoteData.items || []).map((item: unknown) => ({
             product_id: item.id,
             product_name: item.name,
             quantity: item.quantity,
@@ -96,11 +96,11 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         }));
 
         // 2. Prepare Payload (Sanitize)
-        const payload: any = {
+        const payload: unknown = {
              customer_id: quoteData.customer?.id,
              customer_name: quoteData.customer?.name,
              customer_phone: quoteData.customer?.phone,
-             total: (quoteData.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0) - (quoteData.payment?.discount || 0),
+             total: (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - (quoteData.payment?.discount || 0),
              payment_terms: quoteData.payment?.terms,
              payment_method_id: quoteData.payment?.method,
              status: 'draft',
@@ -126,13 +126,13 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         props.onSuccess();
         props.onOpenChange(false);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
          console.error("Erro ao salvar:", error);
          toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
     }
   });
 
-  const handleFinish = (data: any) => {
+  const handleFinish = (data: unknown) => {
       // Always Update (Edit Mode OR Reserved Mode)
       if (props.quotationToEdit || reservedQuote) {
           updateQuoteMutation.mutate(data);
@@ -161,7 +161,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         }}
         initialData={props.quotationToEdit ? {
             customer: { ...props.quotationToEdit.clientes, id: props.quotationToEdit.customer_id }, 
-            items: props.quotationToEdit.quote_items?.map((i: any) => ({...i, id: i.product_id, name: i.product_name, price: i.unit_price, total: i.total_price})) || [], 
+            items: props.quotationToEdit.quote_items?.map((i: unknown) => ({...i, id: i.product_id, name: i.product_name, price: i.unit_price, total: i.total_price})) || [], 
             payment: {
                 terms: props.quotationToEdit.payment_terms,
                 method: props.quotationToEdit.payment_method_id,

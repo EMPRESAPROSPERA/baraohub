@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/core/ui/library/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Progress } from "@/core/ui/library/progress";
@@ -14,14 +14,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { 
-  ChevronLeft, 
-  ChevronRight, 
+  Calendar, 
   CheckCircle, 
-  XCircle,
-  Save,
-  FileText,
+  ChevronLeft, 
+  ChevronRight,
   Edit,
-  Calendar
+  FileText,
+  Save,
+  XCircle
 } from "lucide-react";
 
 type InterviewAnswer = {
@@ -380,7 +380,7 @@ export const InterviewEvaluation = ({ interview, open, onClose }: InterviewEvalu
   const currentAnswer = currentQuestion ? answers[currentQuestion.id] : undefined;
   const progress = questions.length > 0 ? ((currentQuestionIndex + 1) / questions.length) * 100 : 0;
 
-  const updateAnswer = (field: keyof InterviewAnswer, value: any) => {
+  const updateAnswer = (field: keyof InterviewAnswer, value: unknown) => {
     if (!currentQuestion) return;
     
     setAnswers(prev => ({

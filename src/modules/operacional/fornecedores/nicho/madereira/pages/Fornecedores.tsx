@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Input } from "@/core/ui/library/input";
@@ -13,9 +13,9 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Package, Plus, Phone, Mail, Building, FileText, DollarSign, ArrowLeft, Eye, Edit, Trash2 } from "lucide-react";
+import { ArrowLeft, Building, DollarSign, Edit, Eye, FileText, Mail, Package, Phone, Plus, Trash2 } from "lucide-react";
 import { SupplierDetailsDialog } from "@/modules/operacional/fornecedores/nicho/madereira/components/SupplierDetailsDialog";
 import { PurchaseOrderForm } from "@/modules/operacional/fornecedores/nicho/madereira/components/PurchaseOrderForm";
 import { PurchaseOrderDetailsDialog } from "@/modules/operacional/fornecedores/nicho/madereira/components/PurchaseOrderDetailsDialog";
@@ -174,7 +174,7 @@ const Fornecedores = () => {
   // Update supplier status mutation
   const updateSupplierStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const updateData: any = { status };
+      const updateData: unknown = { status };
       
       if (status === 'delivered') {
         updateData.delivery_date = new Date().toISOString().split('T')[0];
@@ -199,7 +199,7 @@ const Fornecedores = () => {
   // Update purchase order status mutation
   const updatePurchaseStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const updateData: any = { status };
+      const updateData: unknown = { status };
       
       if (status === 'delivered') {
         updateData.delivery_date = new Date().toISOString().split('T')[0];
@@ -285,12 +285,12 @@ const Fornecedores = () => {
     ), [suppliers, selectedStatus]
   );
 
-  const handleViewSupplier = useCallback((supplier: any) => {
+  const handleViewSupplier = useCallback((supplier: unknown) => {
     setSelectedSupplier(supplier);
     setIsDetailsDialogOpen(true);
   }, []);
 
-  const handleViewOrder = useCallback((order: any) => {
+  const handleViewOrder = useCallback((order: unknown) => {
     setSelectedOrder(order);
     setIsOrderDetailsOpen(true);
   }, []);

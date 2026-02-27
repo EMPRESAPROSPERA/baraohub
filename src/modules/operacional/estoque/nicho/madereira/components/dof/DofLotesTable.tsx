@@ -8,7 +8,7 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { FileText, Lock, Unlock, MoreVertical, Trash2, Pencil, Eye, ShieldAlert } from 'lucide-react';
+import { Eye, FileText, Lock, MoreVertical, Pencil, ShieldAlert, Trash2, Unlock } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,13 +27,13 @@ import {
 } from '@/core/ui/library/alert-dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useState, memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { COLOR_TAGS, DOF_STATUS_LABELS, type DofLote } from '../../types/dof.types';
 import { useBlockDofLote, useUnlockDofLote } from '../../hooks/useDofLotes';
 import { useDeleteDofLote } from '../../hooks/useDeleteDofLote';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useDofLoteCurrentQuantity } from '../../hooks/useDofProducts';
-import { ModuleDataTable, ModuleTableColumn, ModuleRowActions, type ModuleAction } from "@/core/ui/Layout/module-ui";
+import { type ModuleAction, ModuleDataTable, ModuleRowActions, ModuleTableColumn } from "@/core/ui/Layout/module-ui";
 
 
 interface DofLotesTableProps {

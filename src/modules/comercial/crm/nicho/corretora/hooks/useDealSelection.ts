@@ -3,7 +3,7 @@
  * Replicado do mp-consorcio
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 export const useDealSelection = () => {
   const [selectedDeals, setSelectedDeals] = useState<Set<string>>(new Set());
@@ -36,7 +36,7 @@ export const useDealSelection = () => {
     });
   }, []);
 
-  const getSelectedInColumn = useCallback((columnId: string, deals: any[]) => {
+  const getSelectedInColumn = useCallback((columnId: string, deals: unknown[]) => {
     return deals.filter(deal => selectedDeals.has(deal.id)).map(deal => deal.id);
   }, [selectedDeals]);
 

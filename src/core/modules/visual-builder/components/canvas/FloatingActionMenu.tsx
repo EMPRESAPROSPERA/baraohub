@@ -1,5 +1,5 @@
 import React from 'react';
-import { Type, Square, Image as ImageIcon, Minus } from 'lucide-react';
+import { Image as ImageIcon, Minus, Square, Type } from 'lucide-react';
 
 interface FloatingActionMenuProps {
   title: string;

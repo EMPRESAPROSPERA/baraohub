@@ -3,10 +3,10 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Badge } from "@/core/ui/library/badge";
 import { Textarea } from "@/core/ui/library/textarea";
-import { SearchCheck, TrendingUp, Copy, ExternalLink, Loader2, Link, Wrench, Save, Bookmark, Plus, X, ArrowRight } from "lucide-react";
+import { ArrowRight, Bookmark, Copy, ExternalLink, Link, Loader2, Plus, Save, SearchCheck, TrendingUp, Wrench, X } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useMarketing } from "../context/MarketingContext";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
@@ -37,7 +37,7 @@ const ContentMiningAI = () => {
   const [referenceLinks, setReferenceLinks] = useState<ReferenceItem[]>([]);
   const [tools, setTools] = useState<ReferenceItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [trendingContent, setTrendingContent] = useState<any[]>([]);
+  const [trendingContent, setTrendingContent] = useState<unknown[]>([]);
   const [savedReferences, setSavedReferences] = useState<ReferenceItem[]>([]);
   const [newRefName, setNewRefName] = useState("");
   const [newRefUrl, setNewRefUrl] = useState("");
@@ -94,7 +94,7 @@ const ContentMiningAI = () => {
         title: "Sucesso!",
         description: `${data.results?.length || 0} tendências encontradas`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao garimpar conteúdo:', error);
       toast({
         title: "Erro ao buscar",
@@ -146,7 +146,7 @@ const ContentMiningAI = () => {
       setNewRefUrl("");
       setNewRefDesc("");
       setShowAddDialog(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao salvar",
         description: error.message,
@@ -216,7 +216,7 @@ const ContentMiningAI = () => {
       } else {
         throw new Error("Resposta inválida do servidor. Tente novamente.");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao adaptar hook:', error);
       
       // Mensagem amigável para o usuário

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useTheme } from "next-themes";
 import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
 import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
@@ -16,23 +16,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { 
-  Settings, 
-  User, 
-  Zap, 
-  Shield, 
+  ArrowLeft, 
   Bell, 
-  Database,
-  Save,
-  ArrowLeft,
-  CheckCircle,
-  Users,
-  Edit,
-  Trash2,
+  CheckCircle, 
+  Database, 
+  Edit, 
   Lock,
-  MoreHorizontal
+  MoreHorizontal,
+  Save,
+  Settings,
+  Shield,
+  Trash2,
+  User,
+  Users,
+  Zap
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Badge } from "@/core/ui/library/badge";
 import MetaAdsIntegration from "@/modules/plataforma/configuracoes/_base/components/integrations/MetaAdsIntegration";
@@ -226,8 +226,8 @@ const Configuracoes = () => {
 
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role, companyId }: { userId: string; role: any; companyId?: string }) => {
-      const updateData: any = { role };
+    mutationFn: async ({ userId, role, companyId }: { userId: string; role: unknown; companyId?: string }) => {
+      const updateData: unknown = { role };
       if (companyId) {
         updateData.company_id = companyId;
       }
@@ -484,7 +484,7 @@ const Configuracoes = () => {
         title: "Meta Ads conectado",
         description: "Integração configurada e salva no sistema.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao conectar Meta Ads",
         description: error.message,
@@ -516,7 +516,7 @@ const Configuracoes = () => {
         title: "Meta Ads desconectado",
         description: "Integração foi desabilitada.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao desconectar Meta Ads",
         description: error.message,
@@ -553,7 +553,7 @@ const Configuracoes = () => {
         title: "Google Ads conectado",
         description: "Integração configurada e salva no sistema.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao conectar Google Ads",
         description: error.message,
@@ -585,7 +585,7 @@ const Configuracoes = () => {
         title: "Google Ads desconectado",
         description: "Integração foi desabilitada.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao desconectar Google Ads",
         description: error.message,

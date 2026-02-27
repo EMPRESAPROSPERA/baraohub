@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { FileText, DollarSign, Calendar, User } from 'lucide-react';
+import { Calendar, DollarSign, FileText, User } from 'lucide-react';
 import { useCancellationRequests } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSale';
 import { formatCurrency } from '../../utils/formatters';
 import { CancellationRequestModal } from './CancellationRequestModal';

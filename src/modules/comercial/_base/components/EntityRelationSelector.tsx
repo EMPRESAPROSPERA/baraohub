@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useModalState } from '@/core/ui/hooks';
 import { type Contact } from '../types/Contact';
 import { useContacts } from '../hooks/useContacts';
-import { Search, Building2, User, X, Check } from 'lucide-react';
+import { Building2, Check, Search, User, X } from 'lucide-react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Button } from "@/core/ui/library/button";

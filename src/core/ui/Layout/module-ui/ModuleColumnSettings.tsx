@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import {
   Dialog,
@@ -12,7 +12,7 @@ import {
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Switch } from "@/core/ui/library/switch";
-import { Settings2, MoveUp, MoveDown, RotateCcw } from "lucide-react";
+import { MoveDown, MoveUp, RotateCcw, Settings2 } from "lucide-react";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 
 export interface ModuleColumnConfig {

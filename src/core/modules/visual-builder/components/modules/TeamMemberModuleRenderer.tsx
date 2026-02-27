@@ -1,6 +1,6 @@
 import React from 'react';
 import { ModuleProps } from '../../types';
-import { Facebook, Twitter, Linkedin, Instagram } from 'lucide-react';
+import { Facebook, Instagram, Linkedin, Twitter } from 'lucide-react';
 
 export const TeamMemberModuleRenderer: React.FC<ModuleProps> = ({ content, style, isActive }) => {
   const {
@@ -21,7 +21,7 @@ export const TeamMemberModuleRenderer: React.FC<ModuleProps> = ({ content, style
       display: 'flex',
       flexDirection: 'column',
       alignItems: alignment === 'left' ? 'flex-start' : alignment === 'right' ? 'flex-end' : 'center',
-      textAlign: alignment as any,
+      textAlign: alignment as unknown,
       padding: '20px',
       backgroundColor: '#fff',
       borderRadius: '8px',

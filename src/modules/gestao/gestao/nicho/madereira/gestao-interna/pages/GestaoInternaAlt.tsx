@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { ArrowLeft, Users, FileText, CheckSquare, BarChart3 } from "lucide-react";
+import { ArrowLeft, BarChart3, CheckSquare, FileText, Users } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { ReunioesTab } from "@/modules/gestao/gestao/gestao/nicho/madereira/gestao-interna/components/ReunioesTab";
 import { AtasTab } from "@/modules/gestao/gestao/gestao/nicho/madereira/gestao-interna/components/AtasTab";

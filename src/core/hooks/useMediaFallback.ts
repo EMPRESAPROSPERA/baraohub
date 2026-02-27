@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 // import { MediaDecryptionService } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services'; // Módulo isolado
 
 interface FallbackMediaResult {

@@ -2,8 +2,8 @@ import React from 'react';
 import * as Accordion from '@radix-ui/react-accordion';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
-import { Plus, Minus } from 'lucide-react';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
+import { Minus, Plus } from 'lucide-react';
 
 interface ToggleModuleRendererProps {
   node: BuilderNode;

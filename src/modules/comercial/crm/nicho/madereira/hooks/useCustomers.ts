@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { TABLES } from '@/core/utils/supabase-tables';
@@ -65,7 +65,7 @@ export const useCustomers = (initialCompanyId?: string) => {
         throw error;
       }
 
-      return (data || []).filter((customer: any) => {
+      return (data || []).filter((customer: unknown) => {
         return !isFakeCustomer(customer.name || '');
       }) as Customer[];
     },

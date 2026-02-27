@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { KanbanBoard } from '../components/KanbanBoard';
-import { KANBAN_COMPACT_CONFIG, COMPACT_KANBAN_CLASSES } from '../config/compact-preset';
+import { COMPACT_KANBAN_CLASSES, KANBAN_COMPACT_CONFIG } from '../config/compact-preset';
 import { createKanbanConfig } from '../utils/config';
 import type { KanbanColumn, KanbanItem } from '../types';
 import { Button } from "@/core/ui/library/button";
@@ -25,7 +25,7 @@ export const CompactKanbanPresetExample = () => {
     {
       id: '1',
       title: 'Implementar feature X',
-      description: 'Descrição detalhada',
+      description: 'Descriï¿½ï¿½o detalhada',
       stage: 'todo',
       value: 1500,
       priority: 'high',
@@ -35,7 +35,7 @@ export const CompactKanbanPresetExample = () => {
     {
       id: '2',
       title: 'Corrigir bug Y',
-      description: 'Bug crítico no sistema',
+      description: 'Bug crï¿½tico no sistema',
       stage: 'in-progress',
       value: 800,
       priority: 'high', // Alterado de 'urgent' para 'high'
@@ -70,7 +70,7 @@ export const CompactKanbanPresetExample = () => {
           Kanban Compacto - Exemplo
         </h1>
         <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
-          Demonstração do preset compacto com design moderno
+          Demonstraï¿½ï¿½o do preset compacto com design moderno
         </p>
       </div>
       
@@ -105,7 +105,7 @@ export const CompactKanbanClassesExample = () => {
         </div>
       </div>
       
-      {/* Demonstração de outras classes */}
+      {/* Demonstraï¿½ï¿½o de outras classes */}
       <div className="grid grid-cols-3 gap-3">
         {['Column 1', 'Column 2', 'Column 3'].map((title, i) => (
           <div key={i} className={COMPACT_KANBAN_CLASSES.columnCard}>
@@ -130,7 +130,7 @@ export const CompactKanbanClassesExample = () => {
 };
 
 /**
- * Exemplo 3: Comparação Compact vs Default
+ * Exemplo 3: Comparaï¿½ï¿½o Compact vs Default
  */
 export const KanbanComparisonExample = () => {
   const [preset, setPreset] = React.useState<'compact' | 'default'>('compact');
@@ -166,7 +166,7 @@ export const KanbanComparisonExample = () => {
           variant={preset === 'default' ? 'default' : 'outline'}
           onClick={() => setPreset('default')}
         >
-          Default (padrão)
+          Default (padrï¿½o)
         </Button>
       </div>
       

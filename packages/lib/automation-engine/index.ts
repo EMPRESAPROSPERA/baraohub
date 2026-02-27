@@ -1,4 +1,4 @@
-import { IntegrationManager, BaseIntegrationAdapter } from '../integrations';
+import { BaseIntegrationAdapter, IntegrationManager } from '../integrations';
 
 export type AutomationNodeType = 'trigger' | 'action' | 'condition';
 
@@ -9,7 +9,7 @@ export interface AutomationNode {
   integration?: string;
   action?: string;
   condition?: string;
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 }
 
 export interface AutomationConnection {
@@ -25,20 +25,20 @@ export interface AutomationFlowDefinition {
   name: string;
   version: number;
   status: 'draft' | 'published';
-  variables?: Record<string, any>;
+  variables?: Record<string, unknown>;
   nodes: AutomationNode[];
   connections: AutomationConnection[];
 }
 
 export interface AutomationExecutionContext {
-  variables: Record<string, any>;
-  onAction?: (payload: { node: AutomationNode; result: any }) => void;
+  variables: Record<string, unknown>;
+  onAction?: (payload: { node: AutomationNode; result: unknown }) => void;
 }
 
 export interface AutomationExecutionResult {
   flowId: string;
-  steps: Array<{ nodeId: string; status: 'success' | 'skipped' | 'failed'; output?: any; error?: string }>;
-  variables: Record<string, any>;
+  steps: Array<{ nodeId: string; status: 'success' | 'skipped' | 'failed'; output?: unknown; error?: string }>;
+  variables: Record<string, unknown>;
 }
 
 export class AutomationEngine {
@@ -57,7 +57,7 @@ export class AutomationEngine {
     return this.webhookHandlers.get(event);
   }
 
-  async handleWebhook(event: string, payload: Record<string, any>): Promise<AutomationExecutionResult | undefined> {
+  async handleWebhook(event: string, payload: Record<string, unknown>): Promise<AutomationExecutionResult | undefined> {
     const flow = this.webhookHandlers.get(event);
     if (!flow) return undefined;
 
@@ -109,7 +109,7 @@ export class AutomationEngine {
     return { flowId: flow.id, steps, variables };
   }
 
-  private async runNode(node: AutomationNode, variables: Record<string, any>) {
+  private async runNode(node: AutomationNode, variables: Record<string, unknown>) {
     switch (node.type) {
       case 'trigger':
         return { triggered: true, ...node.config };
@@ -122,7 +122,7 @@ export class AutomationEngine {
     }
   }
 
-  private async runAction(node: AutomationNode, variables: Record<string, any>) {
+  private async runAction(node: AutomationNode, variables: Record<string, unknown>) {
     if (!node.integration || !node.action) {
       return { skipped: true, reason: 'missing-integration' };
     }
@@ -134,7 +134,7 @@ export class AutomationEngine {
       throw new Error(`Adapter ${node.integration} not registered: ${(err as Error).message}`);
     }
 
-    const actionMethod = (adapter as any)[node.action];
+    const actionMethod = (adapter as unknown)[node.action];
     if (typeof actionMethod !== 'function') {
       throw new Error(`Integration adapter ${node.integration} does not expose action ${node.action}`);
     }
@@ -143,7 +143,7 @@ export class AutomationEngine {
     return actionMethod.call(adapter, payload);
   }
 
-  private evaluateCondition(node: AutomationNode, variables: Record<string, any>) {
+  private evaluateCondition(node: AutomationNode, variables: Record<string, unknown>) {
     if (!node.condition) return true;
 
     const normalized = node.condition.trim();
@@ -161,7 +161,7 @@ export class AutomationEngine {
     return this.areValuesEqual(currentValue, expectedValue);
   }
 
-  private shouldTraverseEdge(edge: AutomationConnection, variables: Record<string, any>, canContinue: boolean) {
+  private shouldTraverseEdge(edge: AutomationConnection, variables: Record<string, unknown>, canContinue: boolean) {
     if (!canContinue) return false;
     if (!edge.condition) return true;
 
@@ -173,9 +173,9 @@ export class AutomationEngine {
   }
 
   private mergeNodeOutput(
-    variables: Record<string, any>,
+    variables: Record<string, unknown>,
     node: AutomationNode,
-    output: any,
+    output: unknown,
   ) {
     const previous = variables[node.id];
     variables[node.id] = output;
@@ -196,10 +196,10 @@ export class AutomationEngine {
     Object.assign(variables, output);
   }
 
-  private resolveVariable(path: string, scope: Record<string, any>) {
+  private resolveVariable(path: string, scope: Record<string, unknown>) {
     if (!path) return undefined;
 
-    return path.split('.').reduce<any>((current, key) => {
+    return path.split('.').reduce<unknown>((current, key) => {
       if (current == null) return undefined;
       return current[key];
     }, scope);
@@ -216,7 +216,7 @@ export class AutomationEngine {
     return trimmed.replace(/^['"]|['"]$/g, '');
   }
 
-  private areValuesEqual(left: any, right: any) {
+  private areValuesEqual(left: unknown, right: unknown) {
     if (typeof left === 'boolean' || typeof right === 'boolean') {
       return Boolean(left) === Boolean(right);
     }

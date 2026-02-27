@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Undo, Redo, Copy, Trash2, RotateCcw, ClipboardCopy, ClipboardPaste } from 'lucide-react';
+import { ClipboardCopy, ClipboardPaste, Copy, Redo, RotateCcw, Trash2, Undo } from 'lucide-react';
 
 interface WoodContextMenuProps {
     coords: { x: number, y: number };
@@ -56,7 +56,7 @@ export const WoodContextMenu = ({ coords, onClose, onUndo, onRedo, onDuplicate, 
     );
 };
 
-const ContextMenuItem = ({ icon: Icon, label, onClick, shortcut, isDestructive, disabled }: any) => (
+const ContextMenuItem = ({ icon: Icon, label, onClick, shortcut, isDestructive, disabled }: unknown) => (
     <button 
         className={`w-full flex items-center justify-between px-3 py-1.5 hover:bg-[#4d515a] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${isDestructive ? 'hover:text-red-400' : ''}`}
         onClick={() => { if(!disabled) { onClick?.(); } }}

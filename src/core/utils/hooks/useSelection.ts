@@ -3,7 +3,7 @@
  * Reduz duplicação de lógica de seleção em componentes
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 export const useSelection = <T extends { id: string }>(items: T[] = []) => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

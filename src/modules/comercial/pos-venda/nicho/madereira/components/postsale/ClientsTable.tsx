@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { Eye, Phone, Mail, Calendar, Target, Users, UserCheck, MessageCircle } from 'lucide-react';
+import { Calendar, Eye, Mail, MessageCircle, Phone, Target, UserCheck, Users } from 'lucide-react';
 import { PostSaleClient, usePostSaleEvents } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSaleClients';
 import { ClientTimelineModal } from './ClientTimelineModal';
 import { AssignParceiroVendedorModal } from './AssignParceiroVendedorModal';

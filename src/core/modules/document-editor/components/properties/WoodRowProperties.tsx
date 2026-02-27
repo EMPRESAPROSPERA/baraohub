@@ -1,16 +1,16 @@
 import React from 'react';
 import { Editor } from '@tiptap/react';
-import { Sliders, Layout } from 'lucide-react';
+import { Layout, Sliders } from 'lucide-react';
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/core/ui/library/accordion";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/core/ui/library/accordion";
 import { RangeControl, SelectControl } from './StyleControls';
 import { 
     BackgroundStyling, 
-    SpacingStyling, 
-    SizingStyling, 
     BorderStyling, 
-    ShadowStyling, 
     FilterStyling, 
+    ShadowStyling, 
+    SizingStyling, 
+    SpacingStyling, 
     TransformStyling 
 } from './StylingSections';
 
@@ -24,7 +24,7 @@ export const WoodRowProperties = ({ editor, tab = 'content' }: WoodRowProperties
 
     const attributes = editor.getAttributes('woodMultiColumnRow');
 
-    const updateAttributes = (attrs: any) => {
+    const updateAttributes = (attrs: unknown) => {
         editor.chain().focus().updateAttributes('woodMultiColumnRow', attrs).run();
     };
 

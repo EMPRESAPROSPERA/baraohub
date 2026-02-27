@@ -24,7 +24,7 @@ export interface Negocio {
   updated_at?: string;
   user_id?: string;
   is_proposta?: boolean;
-  proposta_data?: any;
+  proposta_data?: unknown;
   companies?: {
     id: string;
     name: string;
@@ -55,7 +55,7 @@ export interface CreateNegocioData {
   created_by: string;
   estimated_close_date?: string;
   tipo_pessoa?: 'fisica' | 'juridica';
-  proposta_data?: any;
+  proposta_data?: unknown;
 }
 
 export interface UpdateNegocioData {
@@ -68,7 +68,7 @@ export interface UpdateNegocioData {
   assigned_to?: string;
   estimated_close_date?: string;
   actual_close_date?: string;
-  proposta_data?: any;
+  proposta_data?: unknown;
 }
 
 export class NegociosService {

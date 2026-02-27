@@ -4,7 +4,7 @@
  * Usa Context API para sincronização em tempo real entre componentes
  */
 
-import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+import { ReactNode, createContext, useContext, useEffect, useState } from 'react';
 
 const SIDEBAR_PREFERENCE_KEY = 'sidebar-visible';
 

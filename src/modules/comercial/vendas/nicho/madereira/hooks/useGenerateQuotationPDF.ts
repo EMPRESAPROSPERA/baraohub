@@ -115,7 +115,7 @@ export function useGenerateQuotationPDF(companyId: string | undefined) {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao gerar PDF:', error);
       throw error;
     },

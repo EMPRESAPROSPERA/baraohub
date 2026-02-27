@@ -37,8 +37,8 @@ export interface MultiTenantQueryOptions {
 /**
  * Adiciona filtros multi-tenant a uma query Supabase
  */
-export function useMultiTenantQuery<T = any>(
-  query: any,
+export function useMultiTenantQuery<T = unknown>(
+  query: unknown,
   options: MultiTenantQueryOptions = {}
 ) {
   const { data: companyScope, isAdmin } = useCompanyScope();
@@ -91,8 +91,8 @@ export function useMultiTenantQuery<T = any>(
  * );
  * ```
  */
-export function withCompanyFilter<T = any>(
-  query: any,
+export function withCompanyFilter<T = unknown>(
+  query: unknown,
   companyId: string | null | undefined,
   options: Omit<MultiTenantQueryOptions, 'allowGlobal'> = {}
 ) {

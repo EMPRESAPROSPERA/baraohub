@@ -1,7 +1,7 @@
 /**
  * Hook privado para gerenciar modal de mídia
  */
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 export interface MediaModalState {
   isOpen: boolean;

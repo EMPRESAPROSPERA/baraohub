@@ -1,7 +1,7 @@
 import React from 'react';
 import { AccordionContent, AccordionItem, AccordionTrigger } from "@/core/ui/library/accordion";
-import { RangeControl, SelectControl, ColorControl } from './StyleControls';
-import { PaintBucket, Maximize, Move, Code, LayoutTemplate, Type, Hash, EyeOff, Layers, ScrollText } from 'lucide-react';
+import { ColorControl, RangeControl, SelectControl } from './StyleControls';
+import { Code, EyeOff, Hash, Layers, LayoutTemplate, Maximize, Move, PaintBucket, ScrollText, Type } from 'lucide-react';
 import { DiviIcon } from '../icons/DiviIcon';
 import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
@@ -10,8 +10,8 @@ import { WoodColumnLayoutControl } from './WoodColumnLayoutControl';
 import { WoodTypographyControl } from './WoodTypographyControl';
 
 interface StylingSectionProps {
-  attributes: any;
-  updateAttributes: (attrs: any) => void;
+  attributes: unknown;
+  updateAttributes: (attrs: unknown) => void;
 }
 
 import { WoodBackgroundControl } from './WoodBackgroundControl';
@@ -288,7 +288,7 @@ export const PositionStyling: React.FC<StylingSectionProps> = ({ attributes, upd
 import { WoodSizingControl } from './WoodSizingControl';
 import { WoodFilterControl } from './WoodFilterControl';
 import { WoodTransformControl } from './WoodTransformControl';
-import { SlidersHorizontal, MousePointer2 } from 'lucide-react';
+import { MousePointer2, SlidersHorizontal } from 'lucide-react';
 
 export const SizingStyling: React.FC<StylingSectionProps> = ({ attributes, updateAttributes }) => (
     <AccordionItem value="sizing" className="border-b-0">

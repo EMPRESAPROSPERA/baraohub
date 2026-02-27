@@ -4,10 +4,10 @@ import { Button } from "@/core/ui/library/button";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  RotateCcw, 
   AlertTriangle, 
+  CheckCircle2, 
   Info, 
-  CheckCircle2
+  RotateCcw
 } from 'lucide-react';
 import { InstallationLog } from './useInstallation';
 

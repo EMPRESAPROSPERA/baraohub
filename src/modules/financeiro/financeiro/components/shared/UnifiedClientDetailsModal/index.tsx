@@ -10,7 +10,7 @@ import {
   useUnifiedClientModal,
 } from '@/core/ui/components/modals/UnifiedClientDetailsModal';
 import { UnifiedCardView } from './components/UnifiedCardView';
-import { unifyData, denormalizeData, type UnifiedClientData } from './utils/dataUnifier';
+import { type UnifiedClientData, denormalizeData, unifyData } from './utils/dataUnifier';
 import { useUpdateNegocio } from '@/modules/comercial/crm/nicho/madereira/hooks/useNegocioMutations';
 import { useUpdatePropostaCliente } from './hooks/useUpdatePropostaCliente';
 import { toast } from 'sonner';
@@ -22,10 +22,10 @@ export interface UnifiedClientDetailsModalProps {
   onOpenChange: (open: boolean) => void;
   data: Negocio | PropostaClienteData | null;
   mode?: 'view' | 'edit';
-  onStartConversation?: (data: any) => void;
-  onEdit?: (data: any) => void;
+  onStartConversation?: (data: unknown) => void;
+  onEdit?: (data: unknown) => void;
   onDelete?: (id: string) => void;
-  onSave?: (updatedData: any) => void;
+  onSave?: (updatedData: unknown) => void;
 }
 
 export const UnifiedClientDetailsModal = ({
@@ -47,12 +47,12 @@ export const UnifiedClientDetailsModal = ({
     onSave: async (updatedData) => {
       const denormalized = denormalizeData(updatedData as UnifiedClientData);
 
-      const unified = unifyData(data as any);
+      const unified = unifyData(data as unknown);
       if (unified._originalType === 'negocio') {
-        await updateNegocio.mutateAsync(denormalized as any);
+        await updateNegocio.mutateAsync(denormalized as unknown);
         toast.success('Negócio atualizado com sucesso!');
       } else {
-        await updatePropostaCliente.mutateAsync(denormalized as any);
+        await updatePropostaCliente.mutateAsync(denormalized as unknown);
         toast.success('Cliente atualizado com sucesso!');
       }
       onSave?.(denormalized);
@@ -67,16 +67,16 @@ export const UnifiedClientDetailsModal = ({
 
   React.useEffect(() => {
     if (data && open) {
-      const unified = unifyData(data as any);
-      modal.set_data(unified as any);
+      const unified = unifyData(data as unknown);
+      modal.set_data(unified as unknown);
     }
   }, [data, open]);
 
   React.useEffect(() => {
-    modal.open_modal(data as any);
+    modal.open_modal(data as unknown);
   }, [open]);
 
-  const unifiedData = modal.data ? unifyData(modal.data as any) : null;
+  const unifiedData = modal.data ? unifyData(modal.data as unknown) : null;
 
   return (
     <MasterModal

@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
-import { CheckSquare, Plus, Calendar, FileText, Edit } from "lucide-react";
+import { Calendar, CheckSquare, Edit, FileText, Plus } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
@@ -246,7 +246,7 @@ export const PlanoAcaoTab = () => {
     setSelectedPlano(plano);
     setFormData({
       titulo: plano.titulo,
-      reuniao_id: plano.mod_gestao_reunioes ? (plano as any).reuniao_id : '',
+      reuniao_id: plano.mod_gestao_reunioes ? (plano as unknown).reuniao_id : '',
       what_o_que: plano.what_o_que,
       why_por_que: plano.why_por_que,
       where_onde: plano.where_onde,
@@ -265,7 +265,7 @@ export const PlanoAcaoTab = () => {
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, any> = {
+    const variants: Record<string, unknown> = {
       'pendente': 'secondary',
       'em-andamento': 'default',
       'concluida': 'success',

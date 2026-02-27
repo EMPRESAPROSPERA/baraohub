@@ -67,7 +67,7 @@ const simpleMediaBlocker = {
 
 // Expor globalmente
 if (typeof window !== 'undefined') {
-  (window as any).simpleMediaBlocker = simpleMediaBlocker;
+  (window as unknown).simpleMediaBlocker = simpleMediaBlocker;
 }
 
 debug.info('Bloqueador simples de mídias WhatsApp ativado');

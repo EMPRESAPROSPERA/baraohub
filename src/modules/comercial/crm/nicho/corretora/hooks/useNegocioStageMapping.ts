@@ -26,7 +26,7 @@ export interface StageWithNegocios {
  */
 export const mapNegociosToStages = (
   negocios: Negocio[],
-  stages: any[],
+  stages: unknown[],
   funnelId: string
 ): StageWithNegocios[] => {
   if (!stages || stages.length === 0) return [];

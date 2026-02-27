@@ -5,8 +5,8 @@
  * Hook completamente genérico que funciona com qualquer configuração
  */
 
-import { useState, useCallback, useMemo } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useCallback, useMemo, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { SettingConfig, UseSettingsResult } from '../types';
 import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
@@ -25,7 +25,7 @@ import { toast } from 'sonner';
  * ```
  */
 export function useGenericSettings(config: SettingConfig): UseSettingsResult {
-  const [localValues, setLocalValues] = useState<Record<string, any>>(config.defaultValues || {});
+  const [localValues, setLocalValues] = useState<Record<string, unknown>>(config.defaultValues || {});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Query para buscar settings do banco
@@ -50,7 +50,7 @@ export function useGenericSettings(config: SettingConfig): UseSettingsResult {
 
   // Mutation para salvar
   const saveMutation = useMutation({
-    mutationFn: async (values: Record<string, any>) => {
+    mutationFn: async (values: Record<string, unknown>) => {
       // Se tem função customizada, usar ela
       if (config.onSave) {
         await config.onSave(values);
@@ -84,7 +84,7 @@ export function useGenericSettings(config: SettingConfig): UseSettingsResult {
 
   // Mutation para testar
   const testMutation = useMutation({
-    mutationFn: async (values: Record<string, any>) => {
+    mutationFn: async (values: Record<string, unknown>) => {
       if (!config.onTest) {
         throw new Error('Função de teste não configurada');
       }
@@ -105,13 +105,13 @@ export function useGenericSettings(config: SettingConfig): UseSettingsResult {
   });
 
   // Atualizar um valor
-  const setValue = useCallback((name: string, value: any) => {
+  const setValue = useCallback((name: string, value: unknown) => {
     setLocalValues(prev => ({ ...prev, [name]: value }));
     setHasUnsavedChanges(true);
   }, []);
 
   // Atualizar múltiplos valores
-  const setValues = useCallback((values: Record<string, any>) => {
+  const setValues = useCallback((values: Record<string, unknown>) => {
     setLocalValues(prev => ({ ...prev, ...values }));
     setHasUnsavedChanges(true);
   }, []);

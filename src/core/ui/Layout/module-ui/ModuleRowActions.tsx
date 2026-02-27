@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
-import { MoreVertical, Pencil, Trash2, Eye, Plus, Lock, LucideIcon, ShieldAlert } from "lucide-react";
+import { Eye, Lock, LucideIcon, MoreVertical, Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 
 export interface ModuleAction {

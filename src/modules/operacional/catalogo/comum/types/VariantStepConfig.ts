@@ -29,7 +29,7 @@ export interface VariantStepConfig<TMasterItem> {
    * Função para renderizar o card de dimensão 
    * No nicho madeira: Exibe 'Espessura x Largura'
    */
-  renderDimensionChip: (item: any, unit: string) => ReactNode;
+  renderDimensionChip: (item: unknown, unit: string) => ReactNode;
 
   /** 
    * Função para gerar o payload de variação
@@ -37,7 +37,7 @@ export interface VariantStepConfig<TMasterItem> {
    */
   generateVariationPayload: (
     masterItem: TMasterItem, 
-    dimensionItem: any, 
+    dimensionItem: unknown, 
     basePrices: { cost: number; sale: number }
-  ) => any;
+  ) => unknown;
 }

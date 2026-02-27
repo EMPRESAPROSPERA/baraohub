@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { DollarSign, TrendingUp, BarChart3, Settings } from 'lucide-react';
+import { BarChart3, DollarSign, Settings, TrendingUp } from 'lucide-react';
 
 // Placeholder components - in real implementation, these would be the actual financial components
 const FinancialDashboard = () => (

@@ -1,7 +1,7 @@
 import React from 'react';
-import { StandardPage, ContentWithMenu, ContentMenuItem } from '@/core/modules/page-system';
+import { ContentMenuItem, ContentWithMenu, StandardPage } from '@/core/modules/page-system';
 import { DebugLogControl } from '@/core/modules/debug-control';
-import { Bug, Settings, Database, Activity, Zap } from 'lucide-react';
+import { Activity, Bug, Database, Settings, Zap } from 'lucide-react';
 
 // Exemplo de componente que usa o sistema de debug
 const DebugEnabledContent: React.FC = () => {
@@ -37,10 +37,10 @@ const DebugEnabledContent: React.FC = () => {
         <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
           <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Como Funciona</h4>
           <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
-            <li>• O <code>DebugLogControl</code> é integrado na aba</li>
-            <li>• Cada aba pode ter seu próprio controle de debug</li>
-            <li>• O estado de debug é sincronizado entre abas</li>
-            <li>• Use <code>useDebugSync()</code> para sincronização global</li>
+            <li>ï¿½ O <code>DebugLogControl</code> ï¿½ integrado na aba</li>
+            <li>ï¿½ Cada aba pode ter seu prï¿½prio controle de debug</li>
+            <li>ï¿½ O estado de debug ï¿½ sincronizado entre abas</li>
+            <li>ï¿½ Use <code>useDebugSync()</code> para sincronizaï¿½ï¿½o global</li>
           </ul>
         </div>
       </div>
@@ -48,13 +48,13 @@ const DebugEnabledContent: React.FC = () => {
   );
 };
 
-// Exemplo de componente de configurações
+// Exemplo de componente de configuraï¿½ï¿½es
 const SettingsContent: React.FC = () => (
   <div className="p-6 bg-background dark:bg-background dark:bg-gray-800 rounded-lg shadow-sm border border-border/60 dark:border-border/40 dark:border-gray-700">
     <div className="flex items-center gap-2 mb-6">
       <Settings className="h-5 w-5 text-green-600" />
       <h3 className="text-lg font-semibold text-foreground dark:text-foreground dark:text-white">
-        Configurações
+        Configuraï¿½ï¿½es
       </h3>
     </div>
     
@@ -69,7 +69,7 @@ const SettingsContent: React.FC = () => (
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" className="rounded" />
-              <span className="text-sm">Logs em produção</span>
+              <span className="text-sm">Logs em produï¿½ï¿½o</span>
             </label>
           </div>
         </div>
@@ -111,12 +111,12 @@ const MonitoringContent: React.FC = () => (
         
         <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">150ms</div>
-          <div className="text-sm text-blue-700 dark:text-blue-300">Latência</div>
+          <div className="text-sm text-blue-700 dark:text-blue-300">Latï¿½ncia</div>
         </div>
         
         <div className="text-center p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
           <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">2.1K</div>
-          <div className="text-sm text-orange-700 dark:text-orange-300">Usuários</div>
+          <div className="text-sm text-orange-700 dark:text-orange-300">Usuï¿½rios</div>
         </div>
       </div>
       
@@ -154,7 +154,7 @@ const DatabaseContent: React.FC = () => (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-4 border border-border/60 dark:border-border/40 dark:border-gray-700 rounded-lg">
-          <h4 className="font-medium text-foreground dark:text-foreground dark:text-white mb-2">Estatísticas</h4>
+          <h4 className="font-medium text-foreground dark:text-foreground dark:text-white mb-2">Estatï¿½sticas</h4>
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Tabelas</span>
@@ -179,7 +179,7 @@ const DatabaseContent: React.FC = () => (
               <span className="font-medium">1.8K</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Conexões</span>
+              <span className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Conexï¿½es</span>
               <span className="font-medium">45</span>
             </div>
             <div className="flex justify-between">
@@ -193,13 +193,13 @@ const DatabaseContent: React.FC = () => (
   </div>
 );
 
-// Exemplo de componente de automações
+// Exemplo de componente de automaï¿½ï¿½es
 const AutomationContent: React.FC = () => (
   <div className="p-6 bg-background dark:bg-background dark:bg-gray-800 rounded-lg shadow-sm border border-border/60 dark:border-border/40 dark:border-gray-700">
     <div className="flex items-center gap-2 mb-6">
       <Zap className="h-5 w-5 text-yellow-600" />
       <h3 className="text-lg font-semibold text-foreground dark:text-foreground dark:text-white">
-        Automações
+        Automaï¿½ï¿½es
       </h3>
     </div>
     
@@ -209,7 +209,7 @@ const AutomationContent: React.FC = () => (
           <h4 className="font-medium text-foreground dark:text-foreground dark:text-white mb-2">Workflows Ativos</h4>
           <div className="space-y-2">
             <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded">
-              <span className="text-sm">Backup Automático</span>
+              <span className="text-sm">Backup Automï¿½tico</span>
               <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">Ativo</span>
             </div>
             <div className="flex items-center justify-between p-2 bg-blue-50 dark:bg-blue-900/20 rounded">
@@ -217,7 +217,7 @@ const AutomationContent: React.FC = () => (
               <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">Ativo</span>
             </div>
             <div className="flex items-center justify-between p-2 bg-muted/30 dark:bg-muted/20 dark:bg-gray-900 rounded">
-              <span className="text-sm">Sincronização</span>
+              <span className="text-sm">Sincronizaï¿½ï¿½o</span>
               <span className="px-2 py-1 text-xs bg-muted/50 dark:bg-muted/30 text-foreground dark:text-foreground rounded-full">Pausado</span>
             </div>
           </div>
@@ -227,16 +227,16 @@ const AutomationContent: React.FC = () => (
           <h4 className="font-medium text-foreground dark:text-foreground dark:text-white mb-2">Agendamentos</h4>
           <div className="space-y-2">
             <div className="text-sm">
-              <div className="font-medium text-foreground dark:text-foreground dark:text-white">Backup Diário</div>
-              <div className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Todos os dias às 02:00</div>
+              <div className="font-medium text-foreground dark:text-foreground dark:text-white">Backup Diï¿½rio</div>
+              <div className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Todos os dias ï¿½s 02:00</div>
             </div>
             <div className="text-sm">
               <div className="font-medium text-foreground dark:text-foreground dark:text-white">Limpeza de Logs</div>
-              <div className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Sextas às 23:00</div>
+              <div className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Sextas ï¿½s 23:00</div>
             </div>
             <div className="text-sm">
-              <div className="font-medium text-foreground dark:text-foreground dark:text-white">Relatórios</div>
-              <div className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Mensal no dia 1º</div>
+              <div className="font-medium text-foreground dark:text-foreground dark:text-white">Relatï¿½rios</div>
+              <div className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Mensal no dia 1ï¿½</div>
             </div>
           </div>
         </div>
@@ -245,7 +245,7 @@ const AutomationContent: React.FC = () => (
   </div>
 );
 
-// Configuração das abas com integração de debug
+// Configuraï¿½ï¿½o das abas com integraï¿½ï¿½o de debug
 const tabItems: ContentMenuItem[] = [
   {
     id: 'debug',
@@ -256,10 +256,10 @@ const tabItems: ContentMenuItem[] = [
   },
   {
     id: 'settings',
-    label: 'Configurações',
+    label: 'Configuraï¿½ï¿½es',
     icon: <Settings className="h-4 w-4" />,
     component: SettingsContent,
-    description: 'Configurações do sistema',
+    description: 'Configuraï¿½ï¿½es do sistema',
   },
   {
     id: 'monitoring',
@@ -273,24 +273,24 @@ const tabItems: ContentMenuItem[] = [
     label: 'Banco de Dados',
     icon: <Database className="h-4 w-4" />,
     component: DatabaseContent,
-    description: 'Estatísticas do banco',
+    description: 'Estatï¿½sticas do banco',
   },
   {
     id: 'automation',
-    label: 'Automações',
+    label: 'Automaï¿½ï¿½es',
     icon: <Zap className="h-4 w-4" />,
     component: AutomationContent,
-    description: 'Workflows e automações',
+    description: 'Workflows e automaï¿½ï¿½es',
   },
 ];
 
-// Página de exemplo que integra debug com abas
+// Pï¿½gina de exemplo que integra debug com abas
 export const ExampleTabsWithDebug: React.FC = () => {
   return (
     <StandardPage
       header={{
         title: "Exemplo: Debug + Sistema de Abas",
-        description: "Demonstração de como integrar o sistema de debug com páginas que usam abas"
+        description: "Demonstraï¿½ï¿½o de como integrar o sistema de debug com pï¿½ginas que usam abas"
       }}
       content={{ padding: false }}
     >

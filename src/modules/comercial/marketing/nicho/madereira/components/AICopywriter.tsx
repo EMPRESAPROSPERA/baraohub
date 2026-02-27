@@ -1,10 +1,10 @@
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { PenLine, Copy, RefreshCw, Lightbulb, ArrowRight } from "lucide-react";
+import { ArrowRight, Copy, Lightbulb, PenLine, RefreshCw } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMarketing } from "@/modules/comercial/marketing/nicho/madereira/context/MarketingContext";
@@ -23,7 +23,7 @@ const AICopywriter = () => {
   const [copyType, setCopyType] = useState("");
   const [objective, setObjective] = useState("");
   const [productInfo, setProductInfo] = useState("");
-  const [generatedCopies, setGeneratedCopies] = useState<any[]>([]);
+  const [generatedCopies, setGeneratedCopies] = useState<unknown[]>([]);
 
   // Preencher campo combinando informações do Planejamento + Hook do Garimpo
   useEffect(() => {

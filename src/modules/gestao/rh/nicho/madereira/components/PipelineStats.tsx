@@ -4,12 +4,12 @@ import { Progress } from "@/core/ui/library/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { 
-  Users, 
-  TrendingUp, 
-  Clock, 
   CheckCircle, 
-  XCircle,
-  Target
+  Clock, 
+  Target, 
+  TrendingUp, 
+  Users,
+  XCircle
 } from "lucide-react";
 
 type PipelineStatsData = {

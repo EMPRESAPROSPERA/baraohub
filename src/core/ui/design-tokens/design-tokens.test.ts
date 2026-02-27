@@ -3,7 +3,7 @@
  * Validates 7-layer design token system completeness
  */
 
-import { DESIGN_TOKENS, COLORS, SPACING_TOKENS, TYPOGRAPHY_TOKENS, SHADOWS, TRANSITIONS, TAILWIND_TOKENS } from './design-tokens';
+import { COLORS, DESIGN_TOKENS, SHADOWS, SPACING_TOKENS, TAILWIND_TOKENS, TRANSITIONS, TYPOGRAPHY_TOKENS } from './design-tokens';
 
 describe('Design Tokens - 7-Layer System', () => {
   describe('LAYER 1: COLORS', () => {
@@ -40,7 +40,7 @@ describe('Design Tokens - 7-Layer System', () => {
     });
 
     test('all colors should be HSL format', () => {
-      const checkHSL = (value: any) => {
+      const checkHSL = (value: unknown) => {
         if (typeof value === 'string') {
           expect(value).toMatch(/^hsl\(.*\)$/);
         } else if (typeof value === 'object') {
@@ -64,7 +64,7 @@ describe('Design Tokens - 7-Layer System', () => {
 
     test('spacing values should be valid CSS units', () => {
       const validUnits = ['rem', 'px', '%', 'em'];
-      Object.values(SPACING_TOKENS).forEach((value: any) => {
+      Object.values(SPACING_TOKENS).forEach((value: unknown) => {
         const isValid = validUnits.some(unit => String(value).includes(unit));
         expect(isValid).toBe(true);
       });
@@ -196,7 +196,7 @@ describe('Design Tokens - 7-Layer System', () => {
 
   describe('Type Safety', () => {
     test('all color values should be strings', () => {
-      const checkTypes = (obj: any): boolean => {
+      const checkTypes = (obj: unknown): boolean => {
         return Object.values(obj).every(value => {
           if (typeof value === 'string') return true;
           if (typeof value === 'object' && value !== null) {

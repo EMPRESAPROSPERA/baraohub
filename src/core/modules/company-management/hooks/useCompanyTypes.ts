@@ -2,7 +2,7 @@
  * Hook para gerenciar tipos de empresa customizáveis
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { toast } from 'sonner';
 
@@ -15,7 +15,7 @@ export interface CompanyType {
   color: string | null;
   is_system: boolean;
   is_active: boolean;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -89,7 +89,7 @@ export function useCreateCompanyType() {
       queryClient.invalidateQueries({ queryKey: ['company-types-all'] });
       toast.success('Tipo de empresa criado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao criar tipo:', error);
       toast.error(error.message || 'Erro ao criar tipo de empresa');
     },
@@ -122,7 +122,7 @@ export function useUpdateCompanyType() {
       queryClient.invalidateQueries({ queryKey: ['company-types-all'] });
       toast.success('Tipo de empresa atualizado!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao atualizar tipo:', error);
       toast.error(error.message || 'Erro ao atualizar tipo de empresa');
     },
@@ -150,7 +150,7 @@ export function useDeleteCompanyType() {
       queryClient.invalidateQueries({ queryKey: ['company-types-all'] });
       toast.success('Tipo de empresa deletado!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao deletar tipo:', error);
       toast.error(error.message || 'Erro ao deletar tipo de empresa');
     },

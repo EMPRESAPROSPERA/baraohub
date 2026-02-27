@@ -36,7 +36,7 @@ export class N8nService {
    * @param workflowId ID ou Slug do workflow (parte da URL)
    * @param data Payload de dados para enviar
    */
-  async triggerWorkflow(workflowId: string, data: any) {
+  async triggerWorkflow(workflowId: string, data: unknown) {
     if (!this.webhookUrl) {
       this.logger.warn(
         'N8N_WEBHOOK_URL not configured. Skipping workflow trigger.',

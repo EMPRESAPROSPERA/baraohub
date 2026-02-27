@@ -16,7 +16,7 @@ export interface UserRole {
   access_level: number;
   is_system: boolean;
   is_custom: boolean;
-  permissions: Record<string, any> | null;
+  permissions: Record<string, unknown> | null;
   created_at: string;
   updated_at?: string;
 }

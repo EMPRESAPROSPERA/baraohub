@@ -11,7 +11,7 @@ export interface ColorPickerPluginOptions {
 export const ColorPickerPlugin: KanbanPlugin = {
   name: 'color-picker',
   version: '1.0.0',
-  install: (kanban: any, options: ColorPickerPluginOptions = {}) => {
+  install: (kanban: unknown, options: ColorPickerPluginOptions = {}) => {
     const {
       defaultColors = [
         // Grayscale
@@ -44,7 +44,7 @@ export const ColorPickerPlugin: KanbanPlugin = {
       },
       
       changeColumnColor: (columnId: string, color: string) => {
-        const column = kanban.columns.find((col: any) => col.id === columnId);
+        const column = kanban.columns.find((col: unknown) => col.id === columnId);
         if (column) {
           column.color = color;
           onColorChange?.(columnId, color);
@@ -52,7 +52,7 @@ export const ColorPickerPlugin: KanbanPlugin = {
       },
       
       getColumnColor: (columnId: string) => {
-        const column = kanban.columns.find((col: any) => col.id === columnId);
+        const column = kanban.columns.find((col: unknown) => col.id === columnId);
         return column?.color || '#3B82F6';
       },
       
@@ -86,7 +86,7 @@ export const ColorPickerPlugin: KanbanPlugin = {
     kanban.removeCustomColor = kanban.colorPicker.removeCustomColor;
   },
   
-  uninstall: (kanban: any) => {
+  uninstall: (kanban: unknown) => {
     delete kanban.colorPicker;
     delete kanban.changeColumnColor;
     delete kanban.getColumnColor;

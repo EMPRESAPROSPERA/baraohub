@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 
@@ -32,7 +32,7 @@ export const useStandardDimensions = (currentCompanyId?: string) => {
             if (error) throw error;
             
             // Map unified structure (JSONB dimensions) to flat structure expected by UI
-            return data.map((item: any) => {
+            return data.map((item: unknown) => {
                 // Safely extract dimensions from the JSON column
                 const width = Number(item.dimensions?.width || item.value_main || 0);
                 const thickness = Number(item.dimensions?.thickness || item.dimensions?.height || item.value_secondary || 0);

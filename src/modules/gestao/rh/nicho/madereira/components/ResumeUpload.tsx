@@ -1,9 +1,9 @@
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, FileText, X } from "lucide-react";
+import { FileText, Upload, X } from "lucide-react";
 
 interface ResumeUploadProps {
   candidateId: string;
@@ -114,7 +114,7 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
         title: "Currículo enviado",
         description: "O currículo foi enviado com sucesso."
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Full error:', error);
       toast({
         title: "Erro ao enviar currículo",
@@ -144,7 +144,7 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
         title: "Currículo removido",
         description: "O currículo foi removido com sucesso."
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao remover currículo",
         description: error.message,

@@ -5,8 +5,8 @@
  * @location src/modules/debug-control/components/SearchLogControls.tsx
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { Search, X, Filter, Sparkles, TrendingUp, Zap } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Filter, Search, Sparkles, TrendingUp, X, Zap } from 'lucide-react';
 import { LOG_CONTEXTS, LOG_CONTROL_METADATA, searchLogControls } from '../config/logContexts';
 import type { LogContextFilter } from '../types/logControl';
 

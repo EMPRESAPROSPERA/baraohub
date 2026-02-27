@@ -1,8 +1,8 @@
 import {
-  Injectable, Inject,
-  BadRequestException,
+  BadRequestException, ConflictException,
+  Inject,
+  Injectable,
   InternalServerErrorException,
-  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -10,14 +10,14 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import {
   ApproveUserDto,
   ApproveUserResponseDto,
-  RejectUserDto,
-  RejectUserResponseDto,
   CreateUserDto,
   CreateUserResponseDto,
   CreateUserWithPasswordDto,
   CreateUserWithPasswordResponseDto,
   DeleteUserDto,
   DeleteUserResponseDto,
+  RejectUserDto,
+  RejectUserResponseDto,
 } from '../dto/user-management.dto';
 
 /**
@@ -156,7 +156,7 @@ export class UserManagementService {
       // Generate temporary password
       const tempPassword = this.generateTemporaryPassword();
 
-      let authData: any = null;
+      let authData: unknown = null;
 
       // Step 1: Try to create auth user, handle email_exists
       try {
@@ -242,7 +242,7 @@ export class UserManagementService {
         } else {
           authData = data;
         }
-      } catch (authErr: any) {
+      } catch (authErr: unknown) {
         this.logger.error(`Auth creation error: ${authErr.message}`);
         throw authErr;
       }
@@ -252,7 +252,7 @@ export class UserManagementService {
       }
 
       // Step 2: Sanitize additional data
-      const sanitizedData: any = {};
+      const sanitizedData: unknown = {};
       for (const [key, value] of Object.entries(additionalData)) {
         if (value === '' || value === null || value === undefined) {
           sanitizedData[key] = null;

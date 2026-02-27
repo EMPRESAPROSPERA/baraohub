@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -131,7 +131,7 @@ export const useSellerAssignments = () => {
   });
 
   const saveAssignment = useMutation({
-    mutationFn: async (assignmentData: any) => {
+    mutationFn: async (assignmentData: unknown) => {
       console.log('💾 [useSellerAssignments] Salvando atribuição:', assignmentData);
       
       const { data, error } = await supabase
@@ -158,7 +158,7 @@ export const useSellerAssignments = () => {
       queryClient.invalidateQueries({ queryKey: ['available-sellers'] });
       toast.success('Atribuição salva com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('❌ [useSellerAssignments] Erro ao salvar assignment:', error);
       const message = error.message?.includes('duplicate') 
         ? 'Este vendedor já está atribuído a esta instância'
@@ -189,7 +189,7 @@ export const useSellerAssignments = () => {
       queryClient.invalidateQueries({ queryKey: ['my-seller-assignment'] });
       toast.success('Atribuição removida com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('❌ [useSellerAssignments] Erro ao remover assignment:', error);
       toast.error(`Erro ao remover atribuição: ${error.message}`);
     },
@@ -214,7 +214,7 @@ export const useSellerAssignments = () => {
       queryClient.invalidateQueries({ queryKey: ['my-seller-assignment'] });
       toast.success(`Sincronização concluída: ${data}`);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('❌ [useSellerAssignments] Erro na sincronização:', error);
       toast.error(`Erro ao sincronizar vendedores: ${error.message}`);
     },

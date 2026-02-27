@@ -7,7 +7,7 @@ import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface SmartTemplateContent {
     type: 'doc';
-    attrs?: Record<string, any>;
+    attrs?: Record<string, unknown>;
     content: unknown[];
 }
 
@@ -37,8 +37,8 @@ export function usePDFTemplates() {
                 .eq('hub_company_id', companyData.companyId)
                 .order('created_at', { ascending: false });
              
-             return (data || []).map((row: any) => {
-                 const type = (row.content as any)?._meta_type || 'canvas'; 
+             return (data || []).map((row: unknown) => {
+                 const type = (row.content as unknown)?._meta_type || 'canvas'; 
                  return {
                      ...row,
                      type: type === 'smart' ? 'smart' : 'canvas'
@@ -99,7 +99,7 @@ export function usePDFTemplates() {
 
             // Remove 'type' and 'created_at' if they exist in the incoming template object
             // to avoid sending them to Supabase (columns don't exist or shouldn't be updated)
-            const { type, created_at, ...templateFields } = template as any;
+            const { type, created_at, ...templateFields } = template as unknown;
 
             const payload = {
                 ...templateFields,

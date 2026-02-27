@@ -15,7 +15,7 @@ export const IconModuleRenderer: React.FC<ModuleProps> = ({ content, style, isAc
   } = content;
 
   // Dinamically load icon from Lucide
-  const IconComponent = (Icons as any)[icon] as LucideIcon;
+  const IconComponent = (Icons as unknown)[icon] as LucideIcon;
 
   if (!IconComponent) {
       return <div className="text-red-500 text-sm">Icon not found: {icon}</div>;

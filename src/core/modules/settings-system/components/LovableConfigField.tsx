@@ -1,15 +1,15 @@
 /**
- * LovableConfigField - Campo de configuração Lovable com visualização e cópia
+ * LovableConfigField - Campo de configuraï¿½ï¿½o Lovable com visualizaï¿½ï¿½o e cï¿½pia
  * 
  * Componente especializado para exibir campos read-only do Lovable
- * com suporte a show/hide para campos sensíveis e botão de copiar
+ * com suporte a show/hide para campos sensï¿½veis e botï¿½o de copiar
  */
 
 import React, { useState } from 'react';
 import { Label } from "@/core/ui/library/label";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Eye, EyeOff, Copy, Check, Info } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Tooltip,
@@ -25,13 +25,13 @@ interface LovableConfigFieldProps {
   /** Valor do campo */
   value: string | number | boolean;
   
-  /** Se é um campo sensível (password) */
+  /** Se ï¿½ um campo sensï¿½vel (password) */
   sensitive?: boolean;
   
-  /** Descrição/ajuda do campo */
+  /** Descriï¿½ï¿½o/ajuda do campo */
   description?: string;
   
-  /** Tipo do campo para formatação */
+  /** Tipo do campo para formataï¿½ï¿½o */
   type?: 'text' | 'url' | 'key' | 'boolean' | 'number';
   
   /** Se deve destacar o campo */
@@ -39,13 +39,13 @@ interface LovableConfigFieldProps {
 }
 
 /**
- * Campo read-only para configurações Lovable
+ * Campo read-only para configuraï¿½ï¿½es Lovable
  * 
  * Inclui:
- * - Show/hide para campos sensíveis
- * - Botão de copiar
- * - Tooltip com descrição
- * - Formatação visual apropriada
+ * - Show/hide para campos sensï¿½veis
+ * - Botï¿½o de copiar
+ * - Tooltip com descriï¿½ï¿½o
+ * - Formataï¿½ï¿½o visual apropriada
  * 
  * @example
  * ```tsx
@@ -53,7 +53,7 @@ interface LovableConfigFieldProps {
  *   label="API Key"
  *   value="eyJhbGciOi..."
  *   sensitive
- *   description="Chave pública anônima"
+ *   description="Chave pï¿½blica anï¿½nima"
  * />
  * ```
  */
@@ -71,9 +71,9 @@ export function LovableConfigField({
   // Converter valor para string
   const stringValue = String(value || '');
 
-  // Mascarar valor se sensível e não visível
+  // Mascarar valor se sensï¿½vel e nï¿½o visï¿½vel
   const displayValue = sensitive && !isVisible 
-    ? '•'.repeat(Math.min(stringValue.length, 40))
+    ? 'ï¿½'.repeat(Math.min(stringValue.length, 40))
     : stringValue;
 
   // Copiar para clipboard
@@ -89,10 +89,10 @@ export function LovableConfigField({
     }
   };
 
-  // Formatação de valor por tipo
+  // Formataï¿½ï¿½o de valor por tipo
   const getFormattedValue = () => {
     if (type === 'boolean') {
-      return value ? 'Sim' : 'Não';
+      return value ? 'Sim' : 'Nï¿½o';
     }
     if (type === 'url') {
       return (
@@ -138,12 +138,12 @@ export function LovableConfigField({
           
           {sensitive && (
             <Badge variant="outline" className="text-xs">
-              Sensível
+              Sensï¿½vel
             </Badge>
           )}
         </div>
 
-        {/* Botões de ação */}
+        {/* Botï¿½es de aï¿½ï¿½o */}
         <div className="flex items-center gap-1">
           {sensitive && (
             <Button
@@ -191,7 +191,7 @@ export function LovableConfigField({
         {getFormattedValue()}
       </div>
 
-      {/* Descrição adicional */}
+      {/* Descriï¿½ï¿½o adicional */}
       {description && !sensitive && (
         <p className="text-xs text-muted-foreground">{description}</p>
       )}

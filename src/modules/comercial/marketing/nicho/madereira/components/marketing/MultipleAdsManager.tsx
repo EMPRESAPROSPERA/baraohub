@@ -6,24 +6,24 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
-  Plus, 
-  Search, 
-  Filter, 
-  Eye, 
+  AlertCircle, 
+  BarChart3, 
+  CheckCircle, 
+  Clock, 
+  Copy, 
   Edit, 
-  Trash2, 
-  Play, 
-  Pause,
-  Copy,
-  BarChart3,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  Users,
+  Eye, 
   FileText,
-  Palette
+  Filter,
+  Palette,
+  Pause,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  Users
 } from 'lucide-react';
-import { useCampaignCreatives, useCreateCampaignCreative, useUpdateCampaignCreative, useDeleteCampaignCreative } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCampaignCreatives';
+import { useCampaignCreatives, useCreateCampaignCreative, useDeleteCampaignCreative, useUpdateCampaignCreative } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCampaignCreatives';
 import { CampaignCreative } from "../../types/creative";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { AdCreativeCard } from './AdCreativeCard';
@@ -31,7 +31,7 @@ import { CreateAdModal } from './CreateAdModal';
 import { AdPerformanceModal } from './AdPerformanceModal';
 import { CreativeKanbanBoard } from './CreativeKanbanBoard';
 import { WorkflowStatusBadge } from './WorkflowStatusBadge';
-import { getWorkflowStatusConfig, WorkflowStatus } from '../../utils/workflowStatusUtils';
+import { WorkflowStatus, getWorkflowStatusConfig } from '../../utils/workflowStatusUtils';
 import { useToast } from "@/core/ui/hooks/useToast";
 import {
   AlertDialog,

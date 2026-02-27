@@ -11,8 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Building, Edit, Plus, Package, DollarSign, Clock, Hash } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Building, Clock, DollarSign, Edit, Hash, Package, Plus } from "lucide-react";
 import { ImageUpload } from "./ImageUpload";
 
 interface Supplier {
@@ -36,7 +36,7 @@ interface SupplierProduct {
   unit_price?: number;
   unit_of_measure?: string;
   image_url?: string;
-  specifications?: any;
+  specifications?: unknown;
   lead_time_days: number;
   minimum_order_quantity: number;
   is_active: boolean;

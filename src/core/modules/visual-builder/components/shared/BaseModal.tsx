@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { X, Check, ArrowLeftToLine, ArrowRightToLine } from 'lucide-react';
+import { ArrowLeftToLine, ArrowRightToLine, Check, X } from 'lucide-react';
 
 interface BaseModalProps {
   isOpen: boolean;

@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Badge } from "@/core/ui/library/badge";
-import { getWorkflowStatusConfig, WorkflowStatus } from '../../utils/workflowStatusUtils';
+import { WorkflowStatus, getWorkflowStatusConfig } from '../../utils/workflowStatusUtils';
 
 interface WorkflowStatusBadgeProps {
   status: WorkflowStatus;

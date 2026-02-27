@@ -52,7 +52,7 @@ export const useSendMessage = () => {
         description: "Sua mensagem foi enviada com sucesso."
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: error.message || "Erro ao enviar mensagem.",

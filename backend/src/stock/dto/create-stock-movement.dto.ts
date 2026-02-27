@@ -1,11 +1,11 @@
 import {
-  IsString,
+  IsDateString,
+  IsEnum,
   IsNumber,
   IsOptional,
-  IsUUID,
-  IsEnum,
-  IsDateString,
   IsPositive,
+  IsString,
+  IsUUID,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';

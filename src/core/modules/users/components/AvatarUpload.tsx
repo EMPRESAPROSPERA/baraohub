@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from "@/core/ui/library/button";
-import { Upload, X, Loader2, Camera } from 'lucide-react';
+import { Camera, Loader2, Upload, X } from 'lucide-react';
 import { useUploadAvatar } from '../hooks/useUserProfileManagement';
 import { toast } from 'sonner';
 

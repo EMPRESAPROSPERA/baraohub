@@ -4,8 +4,8 @@ import { RowComponent } from './RowComponent';
 import { FloatingActionMenu } from './FloatingActionMenu';
 import { generateNode } from '../../utils/node-factory';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { Settings, Move, Copy, Trash2, Plus, Layout } from 'lucide-react';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { Copy, Layout, Move, Plus, Settings, Trash2 } from 'lucide-react';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 
 interface SectionComponentProps {
   node: BuilderNode;

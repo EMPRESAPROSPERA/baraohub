@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -67,7 +67,7 @@ export function useDimensionShapes() {
              queryClient.invalidateQueries({ queryKey: ['dimension-shapes'] });
              toast({ title: "Sucesso", description: "Nova forma dimensional criada!" });
         },
-        onError: (err: any) => {
+        onError: (err: unknown) => {
             console.error(err);
             toast({ title: "Erro", description: "Erro ao criar forma: " + err.message, variant: "destructive" });
         }

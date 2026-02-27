@@ -9,10 +9,10 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { useUpdateCampaignCreative } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCampaignCreatives';
 import { CampaignCreative } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCampaignCreatives';
 import { 
-  ExternalLink, 
-  CheckCircle, 
   AlertCircle, 
-  Copy,
+  CheckCircle, 
+  Copy, 
+  ExternalLink,
   Loader2,
   Play
 } from 'lucide-react';

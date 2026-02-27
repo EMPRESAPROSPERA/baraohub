@@ -76,7 +76,7 @@ export const RefactoredKanban = ({
     }
   }, [selectedFunnelId, queryClient]);
 
-  const handleDragStart = (start: any) => {
+  const handleDragStart = (start: unknown) => {
     startDrag(start.draggableId);
   };
 

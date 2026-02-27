@@ -45,7 +45,7 @@ export class HealthChecker {
       const response = await fetch(healthUrl, {
         method: 'GET',
         headers: {
-          'apikey': (instanceData as any).instance_key || ''
+          'apikey': (instanceData as unknown).instance_key || ''
         },
         signal: AbortSignal.timeout(5000) // 5s timeout
       });
@@ -252,7 +252,7 @@ export class PerformanceMonitor {
     const successful = recentMetrics.filter(m => m.success);
     const durations = recentMetrics.map(m => m.duration);
     
-    const bySource: Record<string, any> = {};
+    const bySource: Record<string, unknown> = {};
     for (const metric of recentMetrics) {
       const source = metric.source || 'unknown';
       if (!bySource[source]) {

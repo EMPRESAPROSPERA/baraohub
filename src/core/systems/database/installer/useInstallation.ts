@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/core/lib/supabase';
 import { 
   MIGRATION_001_CORE_SCHEMA,
@@ -526,7 +526,7 @@ export const useInstallation = () => {
       console.log('[CACHE CORE] 📦 Carregado cache (use "Verificar" para atualizar)');
       setVerification(cached);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Helper para mostrar instruções sobre a função exec_sql
@@ -729,7 +729,7 @@ export const useInstallation = () => {
       }
 
       return result;
-    } catch (error: any) {
+    } catch (error: unknown) {
       addLog('error', `❌ Erro na verificação: ${error.message}`);
       
       // Se houver erro, assumir que nada está instalado
@@ -786,7 +786,7 @@ export const useInstallation = () => {
         }
 
         // Remover PRIMARY KEY, UNIQUE e NOT NULL (não podem ser adicionados via ALTER TABLE ADD COLUMN em tabelas com dados)
-        let cleanColumnDef = columnDef
+        const cleanColumnDef = columnDef
           .replace(/PRIMARY KEY/gi, '')
           .replace(/UNIQUE/gi, '')
           .replace(/NOT NULL/gi, '')
@@ -816,7 +816,7 @@ export const useInstallation = () => {
       addLog('success', `✅ SQL gerado! Execute manualmente e clique em "Re-verificar".`);
       
       return true;
-    } catch (error: any) {
+    } catch (error: unknown) {
       addLog('error', `❌ Erro ao gerar correção: ${error.message}`);
       return false;
     }
@@ -860,7 +860,7 @@ export const useInstallation = () => {
 
           // Remover PRIMARY KEY, UNIQUE e NOT NULL do ALTER TABLE
           // (NOT NULL não pode ser usado ao adicionar colunas em tabelas com dados)
-          let cleanType = columnType
+          const cleanType = columnType
             .replace(/\s+PRIMARY\s+KEY/gi, '')
             .replace(/\s+UNIQUE/gi, '')
             .replace(/\s+NOT\s+NULL/gi, '')
@@ -893,7 +893,7 @@ export const useInstallation = () => {
             }
             
             addLog('success', `   🎉 Correções aplicadas com sucesso no banco!`);
-          } catch (error: any) {
+          } catch (error: unknown) {
             addLog('error', `   ❌ Erro ao executar: ${error.message}`);
             
             // Verificar se o erro é pela falta da função exec_sql
@@ -937,7 +937,7 @@ export const useInstallation = () => {
       addLog('info', '-- ========================================');
       addLog('info', '-- FIM DO SQL');
       addLog('info', '-- ========================================\n');
-    } catch (error: any) {
+    } catch (error: unknown) {
       addLog('error', `❌ Erro na correção: ${error.message}`);
     } finally {
       setIsRunning(false);
@@ -970,7 +970,7 @@ export const useInstallation = () => {
         `Arquivo: src/core/database/migrations/00${migration.id}_*.sql`
       );
       
-    } catch (error: any) {
+    } catch (error: unknown) {
       updateMigrationStatus(migration.id, 'error');
       addLog('error', `❌ ${error.message}`, migration.id);
       throw error;
@@ -1002,7 +1002,7 @@ export const useInstallation = () => {
       
       // Re-verificar
       await verify();
-    } catch (error: any) {
+    } catch (error: unknown) {
       addLog('error', `💥 Instalação falhou: ${error.message}`);
       setIsRunning(false);
       throw error;
@@ -1031,7 +1031,7 @@ export const useInstallation = () => {
 
       addLog('success', '✅ Rollback concluído');
       await verify();
-    } catch (error: any) {
+    } catch (error: unknown) {
       addLog('error', `❌ Erro no rollback: ${error.message}`);
       
       // Verificar se o erro é pela falta da função exec_sql

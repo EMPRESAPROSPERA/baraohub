@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
-import { Package, DollarSign, TrendingDown, AlertTriangle, BarChart3, ChevronsUpDown } from "lucide-react";
+import { AlertTriangle, BarChart3, ChevronsUpDown, DollarSign, Package, TrendingDown } from "lucide-react";
 import { StockHierarchyList } from "./StockHierarchyList";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { formatCurrency } from "@/core/utils/formatters";
@@ -25,7 +25,7 @@ export function StockDashboard({ companyId }: StockDashboardProps) {
 
   // Placeholder for Essence Data (Future Implementation)
   const showEssenceDashboard = false;
-  const cubicMeterData: any[] = [];
+  const cubicMeterData: unknown[] = [];
 
   const totalProducts = stats?.totalProducts || 0;
   const totalCostValue = stats?.totalCost || 0;

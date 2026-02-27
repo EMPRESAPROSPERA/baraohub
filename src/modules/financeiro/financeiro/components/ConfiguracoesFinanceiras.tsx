@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
-import { Plus, Edit, Trash2, Users, Building2, Target, Settings, CreditCard, DollarSign, AlertTriangle, Link2, CheckSquare, List } from "lucide-react";
+import { AlertTriangle, Building2, CheckSquare, CreditCard, DollarSign, Edit, Link2, List, Plus, Settings, Target, Trash2, Users } from "lucide-react";
 import { TABLES } from "@/core/utils/supabase-tables";
 import {
   AlertDialog,
@@ -139,7 +139,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     });
   };
 
-  const [editingItem, setEditingItem] = useState<any>(null);
+  const [editingItem, setEditingItem] = useState<unknown>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   
   // Matrix Local State
@@ -312,7 +312,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['card-brands', companyId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('vw_mod_finance_card_brands' as any)
+        .from('vw_mod_finance_card_brands' as unknown)
         .select('*')
         .in('hub_company_id', targetIds)
         .order('name');
@@ -355,7 +355,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   useEffect(() => {
     if (paymentConfigs && !hasChanges && matrixState.size === 0 && paymentConfigs.length > 0) {
       const active = new Map<string, MatrixCellConfig>();
-      paymentConfigs.forEach((c: any) => {
+      paymentConfigs.forEach((c: unknown) => {
         const key = `${c.payment_method_id}|${c.payment_rule_id}|${c.card_brand_id || 'none'}`;
         active.set(key, {
           is_active: c.is_active,
@@ -416,7 +416,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       resetAccount();
       queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao criar conta", description: error.message, variant: "destructive" });
     }
   });
@@ -433,7 +433,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Categoria criada!" });
       queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
   const deleteCategoryMutation = useMutation({
@@ -449,7 +449,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Categoria removida" });
       queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
   const createSubcategoryMutation = useMutation({
@@ -464,7 +464,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Subcategoria criada!" });
       queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
   const deleteSubcategoryMutation = useMutation({
@@ -480,7 +480,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Subcategoria removida" });
       queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
   const createCostCenterMutation = useMutation({
@@ -496,7 +496,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       resetCenter();
       queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao criar centro de custo", description: error.message, variant: "destructive" });
     }
   });
@@ -514,7 +514,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       resetTarget();
       queryClient.invalidateQueries({ queryKey: ['monthly-targets'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao criar meta", description: error.message, variant: "destructive" });
     }
   });
@@ -532,7 +532,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
       queryClient.invalidateQueries({ queryKey: ['payment-methods', companyId] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao criar forma de pagamento", description: error.message, variant: "destructive" });
     }
   });
@@ -550,7 +550,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       resetBank();
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao criar conta bancária", description: error.message, variant: "destructive" });
     }
   });
@@ -559,7 +559,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async (data: PaymentRuleForm) => {
       // Cálculo robusto do próximo código: Max(code) + 1
       const numericCodes = paymentRules
-        .map((r: any) => parseInt(r.code || "0", 10))
+        .map((r: unknown) => parseInt(r.code || "0", 10))
         .filter((n: number) => !isNaN(n));
       
       const maxCode = numericCodes.length > 0 ? Math.max(...numericCodes) : 0;
@@ -582,13 +582,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       resetRule();
       queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
   const createCardBrandMutation = useMutation({
     mutationFn: async (data: CardBrandForm) => {
       const { error } = await supabase
-        .from('vw_mod_finance_card_brands' as any)
+        .from('vw_mod_finance_card_brands' as unknown)
         .insert([{ ...data, hub_company_id: companyId }]);
       if (error) throw error;
     },
@@ -597,24 +597,24 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       resetBrand();
       queryClient.invalidateQueries({ queryKey: ['card-brands'] });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
   const saveMatrixMutation = useMutation({
     mutationFn: async () => {
-      const updates: any[] = [];
+      const updates: unknown[] = [];
       const now = new Date().toISOString();
       
       // Iterate all combinations: Method x Rule x Brand
-      paymentMethods.forEach((method: any) => {
-        paymentRules.forEach((rule: any) => {
+      paymentMethods.forEach((method: unknown) => {
+        paymentRules.forEach((rule: unknown) => {
            // For non-card methods, we use 'none' as brandId in state
            // If it's a card method, we might want to iterate brands
            const brandsToIterate = method.name.toLowerCase().includes('cartão') 
              ? (cardBrands.length > 0 ? cardBrands : [{ id: null }])
              : [{ id: null }];
 
-           brandsToIterate.forEach((brand: any) => {
+           brandsToIterate.forEach((brand: unknown) => {
               const brandId = brand.id;
               const key = `${method.id}|${rule.id}|${brandId || 'none'}`;
               const config = matrixState.get(key);
@@ -662,7 +662,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       setHasChanges(false);
       toast({ title: "Matriz salva com sucesso!" });
     },
-    onError: (e: any) => toast({ title: "Erro ao salvar matriz", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro ao salvar matriz", description: e.message, variant: "destructive" })
   });
 
   const deleteRuleMutation = useMutation({
@@ -681,7 +681,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Regra removida" });
       queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
     },
-    onError: (e: any) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
   });
 
   // Edit mutations
@@ -700,7 +700,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       setEditingItem(null);
       queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao atualizar conta", description: error.message, variant: "destructive" });
     }
   });
@@ -720,7 +720,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       setEditingItem(null);
       queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao atualizar centro de custo", description: error.message, variant: "destructive" });
     }
   });
@@ -740,7 +740,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       setEditingItem(null);
       queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao atualizar forma de pagamento", description: error.message, variant: "destructive" });
     }
   });
@@ -760,7 +760,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       setEditingItem(null);
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao atualizar conta bancária", description: error.message, variant: "destructive" });
     }
   });
@@ -789,7 +789,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       setEditingItem(null);
       queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao atualizar regra", description: error.message, variant: "destructive" });
     }
   });
@@ -808,7 +808,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Conta excluída com sucesso!" });
       queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao excluir conta", description: error.message, variant: "destructive" });
     }
   });
@@ -826,7 +826,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Centro de custo excluído com sucesso!" });
       queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao excluir centro de custo", description: error.message, variant: "destructive" });
     }
   });
@@ -844,7 +844,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       toast({ title: "Forma de pagamento excluída com sucesso!" });
       queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro ao excluir forma de pagamento", description: error.message, variant: "destructive" });
     }
   });
@@ -877,7 +877,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ 
         title: "Erro ao excluir conta bancária", 
         description: error.message, 
@@ -887,7 +887,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   // Helper functions
-  const handleEditItem = (item: any, type: string) => {
+  const handleEditItem = (item: unknown, type: string) => {
     setEditingItem({ ...item, type });
     setEditDialogOpen(true);
 
@@ -899,7 +899,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     if (type === 'paymentRule') resetRule(item);
   };
 
-  const handleSubmitEdit = (data: any) => {
+  const handleSubmitEdit = (data: unknown) => {
     if (!editingItem) return;
     
     const { id, type } = editingItem;
@@ -1372,9 +1372,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                                 <span className="text-base">{method.name}</span>
                                 <div className="flex flex-wrap gap-1">
                                   {paymentConfigs
-                                    .filter((c: any) => c.payment_method_id === method.id && c.is_active)
-                                    .map((c: any) => {
-                                      const rule = paymentRules.find((r: any) => r.id === c.payment_rule_id);
+                                    .filter((c: unknown) => c.payment_method_id === method.id && c.is_active)
+                                    .map((c: unknown) => {
+                                      const rule = paymentRules.find((r: unknown) => r.id === c.payment_rule_id);
                                       if (!rule) return null;
                                       return (
                                         <Badge 
@@ -1386,7 +1386,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                                         </Badge>
                                       );
                                     })}
-                                  {paymentConfigs.filter((c: any) => c.payment_method_id === method.id && c.is_active).length === 0 && (
+                                  {paymentConfigs.filter((c: unknown) => c.payment_method_id === method.id && c.is_active).length === 0 && (
                                     <span className="text-[10px] text-muted-foreground italic">Nenhuma condição vinculada</span>
                                   )}
                                 </div>
@@ -1729,7 +1729,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {paymentRules.map((rule: any) => (
+                            {paymentRules.map((rule: unknown) => (
                               <TableRow key={rule.id}>
                                 <TableCell className="font-medium align-top">
                                   {rule.code || '-'}
@@ -1816,7 +1816,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                       <TableHeader className="bg-muted">
                         <TableRow>
                           <TableHead className="w-[280px] font-bold">Forma / Bandeira</TableHead>
-                          {paymentRules.map((rule: any) => (
+                          {paymentRules.map((rule: unknown) => (
                             <TableHead key={rule.id} className="text-center min-w-[120px] font-bold">
                               {rule.display_name || rule.name}
                             </TableHead>
@@ -1824,11 +1824,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {paymentMethods.flatMap((method: any) => {
+                        {paymentMethods.flatMap((method: unknown) => {
                           const isCard = method.name.toLowerCase().includes('cartão');
                           const brands = isCard ? (cardBrands.length > 0 ? cardBrands : [{ id: null, name: 'Genérica' }]) : [{ id: null, name: null }];
                           
-                          return brands.map((brand: any) => (
+                          return brands.map((brand: unknown) => (
                             <TableRow key={`${method.id}-${brand.id}`} className="hover:bg-muted/5 group">
                               <TableCell className="font-medium">
                                 <div className="flex items-center gap-2">
@@ -1841,7 +1841,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                                   )}
                                 </div>
                               </TableCell>
-                              {paymentRules.map((rule: any) => {
+                              {paymentRules.map((rule: unknown) => {
                                 const key = `${method.id}|${rule.id}|${brand.id || 'none'}`;
                                 const config = matrixState.get(key);
                                 const isActive = config?.is_active || false;
@@ -1925,7 +1925,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                                             <Label>Quem Paga?</Label>
                                             <Select 
                                               value={config?.interest_allocation || 'internal'}
-                                              onValueChange={(v: any) => {
+                                              onValueChange={(v: unknown) => {
                                                 const newState = new Map(matrixState);
                                                 const current = newState.get(key) || { is_active: true, interest_rate: 0, anticipation_rate: 0, interest_allocation: 'internal' };
                                                 newState.set(key, { ...current, interest_allocation: v });
@@ -1960,7 +1960,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                       variant="outline" 
                       onClick={() => {
                         const active = new Map<string, MatrixCellConfig>();
-                        paymentConfigs.forEach((c: any) => {
+                        paymentConfigs.forEach((c: unknown) => {
                           const k = `${c.payment_method_id}|${c.payment_rule_id}|${c.card_brand_id || 'none'}`;
                           active.set(k, {
                             is_active: c.is_active,

@@ -5,8 +5,8 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/core/ui/library/avatar";
 import { Badge } from "@/core/ui/library/badge";
-import { Trash2, Send } from 'lucide-react';
-import { useCreativeComments, useCreateComment, useDeleteComment } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCreativeComments';
+import { Send, Trash2 } from 'lucide-react';
+import { useCreateComment, useCreativeComments, useDeleteComment } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCreativeComments';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
@@ -80,7 +80,7 @@ export const CreativeComments = ({ creativeId }: CreativeCommentsProps) => {
             </CardContent>
           </Card>
         ) : (
-          comments.map((comment: any) => (
+          comments.map((comment: unknown) => (
             <Card key={comment.id} className="relative">
               <CardContent className="pt-4">
                 <div className="flex items-start gap-3">

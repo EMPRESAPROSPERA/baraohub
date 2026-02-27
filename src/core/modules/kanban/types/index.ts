@@ -12,7 +12,7 @@ export interface KanbanItem {
   assigned_to?: string;
   created_at: string;
   updated_at: string;
-  [key: string]: any; // Para campos customizados
+  [key: string]: unknown; // Para campos customizados
 }
 
 export interface KanbanColumn {
@@ -21,7 +21,7 @@ export interface KanbanColumn {
   color?: string;
   position: number;
   items?: KanbanItem[];
-  [key: string]: any; // Para campos customizados
+  [key: string]: unknown; // Para campos customizados
 }
 
 export interface KanbanConfig {
@@ -84,8 +84,8 @@ export interface KanbanTheme {
 export interface KanbanPlugin {
   name: string;
   version: string;
-  install: (kanban: any) => void;
-  uninstall?: (kanban: any) => void;
+  install: (kanban: unknown) => void;
+  uninstall?: (kanban: unknown) => void;
 }
 
 export interface KanbanActions {

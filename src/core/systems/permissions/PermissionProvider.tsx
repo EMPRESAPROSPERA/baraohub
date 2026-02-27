@@ -4,12 +4,12 @@
  * Provider de permissões que pode ser adaptado para qualquer sistema.
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type {
   BasePermissions,
+  PermissionConfig,
   PermissionContext,
-  PermissionProviderProps,
-  PermissionConfig
+  PermissionProviderProps
 } from './types';
 
 // Criar contexto genérico

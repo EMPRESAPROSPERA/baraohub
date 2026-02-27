@@ -1,6 +1,6 @@
 // Hook principal do Kanban
-import { useState, useCallback, useMemo } from 'react';
-import { KanbanItem, KanbanColumn, KanbanConfig, KanbanActions } from '../types';
+import { useCallback, useMemo, useState } from 'react';
+import { KanbanActions, KanbanColumn, KanbanConfig, KanbanItem } from '../types';
 
 export interface UseKanbanOptions {
   initialColumns?: KanbanColumn[];

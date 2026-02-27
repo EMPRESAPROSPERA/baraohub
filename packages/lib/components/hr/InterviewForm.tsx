@@ -111,7 +111,7 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       });
 
       onSuccess();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao agendar entrevista",
         description: error.message,

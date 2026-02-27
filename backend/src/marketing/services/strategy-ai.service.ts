@@ -1,8 +1,8 @@
 import {
-  Injectable,
   BadRequestException,
-  InternalServerErrorException,
   GatewayTimeoutException,
+  Injectable,
+  InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -103,7 +103,7 @@ Format your response as clear, actionable recommendations suitable for implement
               },
             ],
           },
-          { signal: controller.signal as any },
+          { signal: controller.signal as unknown },
         );
 
         clearTimeout(timeoutId);

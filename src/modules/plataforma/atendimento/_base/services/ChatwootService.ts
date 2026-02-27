@@ -36,7 +36,7 @@ export interface ChatwootMessage {
   private: boolean;
   sender_id?: number; // Null for system?
   conversation_id: number;
-  attachments: any[];
+  attachments: unknown[];
   sender?: {
     id: number;
     name: string;

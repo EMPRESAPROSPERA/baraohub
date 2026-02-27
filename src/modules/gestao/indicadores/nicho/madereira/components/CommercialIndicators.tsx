@@ -4,13 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { 
-  MessageSquare, 
-  Users, 
+  AlertCircle, 
   Clock, 
-  TrendingUp,
+  DollarSign, 
+  MessageSquare,
   Target,
-  DollarSign,
-  AlertCircle
+  TrendingUp,
+  Users
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';

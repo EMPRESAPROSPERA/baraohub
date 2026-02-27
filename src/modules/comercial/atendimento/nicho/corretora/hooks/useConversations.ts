@@ -7,14 +7,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { ConversationService, ChatConversation } from '../services/conversationService';
+import { ChatConversation, ConversationService } from '../services/conversationService';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { TABLES } from '@/core/utils/supabase-tables';
 
 /**
  * Mapeia os dados da tabela do banco para a interface ChatConversation
  */
-function mapConversationData(row: any): ChatConversation {
+function mapConversationData(row: unknown): ChatConversation {
   return {
     id: row.id,
     client_name: row.contact_name || '',

@@ -1,7 +1,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
-import { TrendingUp, TrendingDown, Eye, MousePointer, Target, DollarSign } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { DollarSign, Eye, MousePointer, Target, TrendingDown, TrendingUp } from 'lucide-react';
 import { useCampaignAnalytics } from '../../hooks/useMarketingCampaignsOptimized';
 import { useState } from 'react';
 import { DateRange } from 'react-day-picker';
@@ -115,7 +115,7 @@ export function CampaignAnalytics() {
   const { summary, platformBreakdown, performanceData } = analytics;
 
   // Fix the type issues with platform chart data
-  const platformChartData = Object.entries(platformBreakdown).map(([platform, data]: [string, any]) => ({
+  const platformChartData = Object.entries(platformBreakdown).map(([platform, data]: [string, unknown]) => ({
     name: platform.charAt(0).toUpperCase() + platform.slice(1),
     value: data.leads || 0,
     cost: data.cost || 0

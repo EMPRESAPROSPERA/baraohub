@@ -7,7 +7,7 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Button } from "@/core/ui/library/button";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { Loader2, Calculator, AlertTriangle, Sparkles, Info } from 'lucide-react';
+import { AlertTriangle, Calculator, Info, Loader2, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { PricingGuide } from './PricingGuide';
 import { PricingScenarios } from './PricingScenarios';
@@ -35,7 +35,7 @@ export const PricingCalculator = () => {
     expectedMonthlyVolume: 100
   });
 
-  const [calculation, setCalculation] = useState<any>(null);
+  const [calculation, setCalculation] = useState<unknown>(null);
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
@@ -68,7 +68,7 @@ export const PricingCalculator = () => {
         expectedMonthlyVolume: formData.expectedMonthlyVolume
       });
       setCalculation(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Erro", description: error.message, variant: "destructive" });
     }
   };

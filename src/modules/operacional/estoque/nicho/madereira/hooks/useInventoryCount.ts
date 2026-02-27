@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -42,7 +42,7 @@ export const useInventoryCount = (companyId: string, cycleId?: string) => {
       if (error) throw error;
       
       // Supabase join sorting can be tricky, let's ensure JS sort for consistent UX
-      return (data as any[]).sort((a, b) => 
+      return (data as unknown[]).sort((a, b) => 
         (a.product?.name || '').localeCompare(b.product?.name || '')
       );
     },
@@ -69,13 +69,13 @@ export const useInventoryCount = (companyId: string, cycleId?: string) => {
     },
     onSuccess: (data) => {
       // Optimistic update or invalidation
-      queryClient.setQueryData(['inventory-count-items', cycleId], (old: any[]) => {
+      queryClient.setQueryData(['inventory-count-items', cycleId], (old: unknown[]) => {
         return old?.map(item => item.id === data.id ? { ...item, ...data } : item) || [];
       });
       // Silent success needed for autosave feel, or small toast
       // toast.success('Salvo', { duration: 1000 });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao salvar contagem: ' + error.message);
     }
   });

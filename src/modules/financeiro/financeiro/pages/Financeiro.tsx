@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -20,17 +20,17 @@ import {
   AlertDialogTitle, 
   AlertDialogTrigger 
 } from "@/core/ui/library/alert-dialog";
-import { useForm, Controller } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { 
-  Plus, DollarSign, TrendingUp, TrendingDown, AlertCircle, 
-  ArrowLeft, Building2, CreditCard, Users, Target, FileText, 
-  BarChart3, Edit, Trash2, CheckCircle2, Search, Filter, X, 
-  ChevronRight, Calendar, ArrowRight, ArrowLeftRight, MousePointerClick 
+  AlertCircle, ArrowLeft, ArrowLeftRight, ArrowRight, BarChart3, 
+  Building2, Calendar, CheckCircle2, ChevronRight, CreditCard, DollarSign, 
+  Edit, FileText, Filter, MousePointerClick, Plus, Search, Target, 
+  Trash2, TrendingDown, TrendingUp, Users, X 
 } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { DashboardGerencial } from "@/modules/financeiro/financeiro/components/DashboardGerencial";
@@ -110,8 +110,8 @@ interface BankAccountForm {
     }
   });
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
-  const [editingEntry, setEditingEntry] = useState<any>(null);
-  const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
+  const [editingEntry, setEditingEntry] = useState<unknown>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<unknown>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [keepValues, setKeepValues] = useState(false);
@@ -123,7 +123,7 @@ interface BankAccountForm {
   // bank_accounts.account_type possui CHECK constraint no banco
   // Valores aceitos: corrente | poupanca | investimento
   const allowedBankAccountTypes = new Set(['corrente', 'poupanca', 'investimento']);
-  const bankAccountTypeOptions = (dynamicAccountTypes ?? []).filter((t: any) =>
+  const bankAccountTypeOptions = (dynamicAccountTypes ?? []).filter((t: unknown) =>
     allowedBankAccountTypes.has(t.code)
   );
   const bankAccountTypeOptionsResolved =
@@ -279,7 +279,7 @@ interface BankAccountForm {
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
       const { data, error } = await supabase
-        .from('vw_mod_finance_card_brands' as any)
+        .from('vw_mod_finance_card_brands' as unknown)
         .select('*')
         .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
@@ -511,7 +511,7 @@ interface BankAccountForm {
       const intervalDays = rule?.days_interval || 30;
 
       // 2. Buscar a configuração da matriz para taxas
-      const config = paymentConfigs.find((c: any) => 
+      const config = paymentConfigs.find((c: unknown) => 
         c.payment_method_id === data.payment_method_id && 
         c.payment_rule_id === data.payment_rule_id &&
         (c.card_brand_id === data.card_brand_id || (!c.card_brand_id && !data.card_brand_id))
@@ -591,7 +591,7 @@ interface BankAccountForm {
 
       queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao criar lançamento",
         description: error.message,
@@ -624,7 +624,7 @@ interface BankAccountForm {
       resetBank();
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao criar conta",
         description: error.message,
@@ -676,7 +676,7 @@ interface BankAccountForm {
       resetForm();
       queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao atualizar lançamento",
         description: error.message,
@@ -703,7 +703,7 @@ interface BankAccountForm {
       });
       queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao excluir lançamento",
         description: error.message,
@@ -735,7 +735,7 @@ interface BankAccountForm {
       queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao dar baixa",
         description: error.message,
@@ -748,7 +748,7 @@ interface BankAccountForm {
   // Isso garante que após edição ou mudança de status, a seleção permaneça no item com dados novos.
   useEffect(() => {
     if (selectedTransaction && cashEntries.length > 0) {
-      const updated = cashEntries.find((e: any) => e.id === selectedTransaction.id);
+      const updated = cashEntries.find((e: unknown) => e.id === selectedTransaction.id);
       if (updated && JSON.stringify(updated) !== JSON.stringify(selectedTransaction)) {
         setSelectedTransaction(updated);
       }
@@ -790,7 +790,7 @@ interface BankAccountForm {
     createBankAccountMutation.mutate(data);
   };
 
-  const handleEditEntry = (entry: any) => {
+  const handleEditEntry = (entry: unknown) => {
     setEditingEntry(entry);
     
     // Preenche o formulário com os dados existentes, convertendo de receita/despesa para in/out
@@ -904,7 +904,7 @@ interface BankAccountForm {
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-totals'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ 
         title: "Erro ao zerar financeiro", 
         description: error.message, 
@@ -1114,7 +1114,7 @@ interface BankAccountForm {
                           <SelectValue placeholder="Selecione a bandeira" />
                         </SelectTrigger>
                         <SelectContent>
-                          {cardBrands.map((brand: any) => (
+                          {cardBrands.map((brand: unknown) => (
                             <SelectItem key={brand.id} value={brand.id}>
                               {brand.name}
                             </SelectItem>
@@ -1181,7 +1181,7 @@ interface BankAccountForm {
                   </div>
                   <div>
                     <Label htmlFor="status">Status *</Label>
-                    <Select onValueChange={(value) => setValue("status", value as any)} value={watch("status")}>
+                    <Select onValueChange={(value) => setValue("status", value as unknown)} value={watch("status")}>
                       <SelectTrigger>
                         <SelectValue placeholder={isLoadingStatuses ? "Carregando..." : "Selecione"} />
                       </SelectTrigger>
@@ -1276,7 +1276,7 @@ interface BankAccountForm {
                             <SelectValue placeholder="Selecione" />
                           </SelectTrigger>
                           <SelectContent>
-                            {bankAccountTypeOptionsResolved.map((t: any) => (
+                            {bankAccountTypeOptionsResolved.map((t: unknown) => (
                               <SelectItem key={t.id} value={t.code}>
                                 {t.label}
                               </SelectItem>
@@ -1648,14 +1648,14 @@ interface BankAccountForm {
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Plano de Contas</span>
                             <div className="p-3 rounded-lg bg-background border flex justify-between items-center group">
-                               <span className="text-sm font-semibold">{chartOfAccounts.find((c: any) => c.id === selectedTransaction.chart_account_id)?.name || 'N/A'}</span>
-                               <Badge variant="outline" className="text-[10px] font-mono">{chartOfAccounts.find((c: any) => c.id === selectedTransaction.chart_account_id)?.code}</Badge>
+                               <span className="text-sm font-semibold">{chartOfAccounts.find((c: unknown) => c.id === selectedTransaction.chart_account_id)?.name || 'N/A'}</span>
+                               <Badge variant="outline" className="text-[10px] font-mono">{chartOfAccounts.find((c: unknown) => c.id === selectedTransaction.chart_account_id)?.code}</Badge>
                             </div>
                           </div>
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Centro de Custo</span>
                             <div className="p-3 rounded-lg bg-background border">
-                               <span className="text-sm font-semibold">{costCenters.find((c: any) => c.id === selectedTransaction.cost_center_id)?.name || 'N/A'}</span>
+                               <span className="text-sm font-semibold">{costCenters.find((c: unknown) => c.id === selectedTransaction.cost_center_id)?.name || 'N/A'}</span>
                             </div>
                           </div>
                         </div>
@@ -1670,14 +1670,14 @@ interface BankAccountForm {
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Forma de Pagamento</span>
                             <div className="p-3 rounded-lg bg-background border">
-                               <span className="text-sm font-semibold">{paymentMethods.find((p: any) => p.id === selectedTransaction.payment_method_id)?.name || 'N/A'}</span>
+                               <span className="text-sm font-semibold">{paymentMethods.find((p: unknown) => p.id === selectedTransaction.payment_method_id)?.name || 'N/A'}</span>
                             </div>
                           </div>
                           <div className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">Conta de Origem/Destino</span>
                             <div className="p-3 rounded-lg bg-background border flex items-center gap-2">
                                <Building2 className="h-4 w-4 text-muted-foreground" />
-                               <span className="text-sm font-semibold">{bankAccounts.find((b: any) => b.id === selectedTransaction.bank_account_id)?.bank_name || 'N/A'}</span>
+                               <span className="text-sm font-semibold">{bankAccounts.find((b: unknown) => b.id === selectedTransaction.bank_account_id)?.bank_name || 'N/A'}</span>
                             </div>
                           </div>
                         </div>
@@ -2022,7 +2022,7 @@ interface BankAccountForm {
               <CardContent>
                 <div className="space-y-3">
                   {chartOfAccounts
-                    .reduce((acc: any[], account) => {
+                    .reduce((acc: unknown[], account) => {
                       const entries = cashEntries.filter(e => e.chart_account_id === account.id);
                       const total = entries.reduce((sum, entry) => sum + parseFloat(entry.amount.toString()), 0);
                       if (total > 0) {

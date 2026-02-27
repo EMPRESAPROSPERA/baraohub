@@ -3,12 +3,12 @@ import { useModalState } from '@/core/ui/hooks';
  * Customer Manager - Gerenciamento de Clientes (Base Unificada)
  */
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/core/ui/library/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { useContacts, useCreateContact, useUpdateContact, type Contact } from '@/modules/comercial/_base/hooks';
-import { User, Phone, Mail, MapPin, Search, Loader2, Building2, Edit, X, Save, Plus, Share2 } from 'lucide-react';
+import { type Contact, useContacts, useCreateContact, useUpdateContact } from '@/modules/comercial/_base/hooks';
+import { Building2, Edit, Loader2, Mail, MapPin, Phone, Plus, Save, Search, Share2, User, X } from 'lucide-react';
 import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
 import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
 import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
@@ -19,9 +19,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/core/ui/library/dialog";
 import { Label } from "@/core/ui/library/label";
 import {
@@ -127,7 +127,7 @@ export const CustomerManager = () => {
         address: editedCustomer.address,
         entity_type: editedCustomer.entity_type,
         related_pj_id: editedCustomer.related_pj_id || undefined,
-        attributes: editedCustomer.attributes as any,
+        attributes: editedCustomer.attributes as unknown,
       });
 
       setIsEditing(false);
@@ -172,7 +172,7 @@ export const CustomerManager = () => {
         status: 'customer',
         source: 'manual',
         related_pj_id: newCustomer.related_pj_id || undefined,
-        attributes: newCustomer.attributes as any,
+        attributes: newCustomer.attributes as unknown,
       });
 
       // Resetar formulário
@@ -324,20 +324,20 @@ export const CustomerManager = () => {
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">
-                        {(customer as any).customer_type === 'PJ' ? (
+                        {(customer as unknown).customer_type === 'PJ' ? (
                           <Building2 className="h-5 w-5 text-purple-500" />
                         ) : (
                           <User className="h-5 w-5 text-blue-500" />
                         )}
-                        <Badge variant={(customer as any).customer_type === 'PJ' ? 'secondary' : 'default'}>
-                          {(customer as any).customer_type === 'PJ' ? 'PJ' : 'PF'}
+                        <Badge variant={(customer as unknown).customer_type === 'PJ' ? 'secondary' : 'default'}>
+                          {(customer as unknown).customer_type === 'PJ' ? 'PJ' : 'PF'}
                         </Badge>
                       </div>
                     </div>
                     <CardTitle className="text-lg mt-2">{customer.name}</CardTitle>
                     {customer.document && (
                       <CardDescription>
-                        {(customer as any).customer_type === 'PJ' ? 'CNPJ' : 'CPF'}: {customer.document}
+                        {(customer as unknown).customer_type === 'PJ' ? 'CNPJ' : 'CPF'}: {customer.document}
                       </CardDescription>
                     )}
                   </CardHeader>
@@ -517,7 +517,7 @@ export const CustomerManager = () => {
               <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                 <DynamicAttributeManager
                   attributes={editedCustomer.attributes || []}
-                  onChange={(attr) => setEditedCustomer({ ...editedCustomer, attributes: attr as any })}
+                  onChange={(attr) => setEditedCustomer({ ...editedCustomer, attributes: attr as unknown })}
                   disabled={!isEditing}
                 />
               </div>
@@ -846,7 +846,7 @@ export const CustomerManager = () => {
             <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
               <DynamicAttributeManager
                 attributes={newCustomer.attributes || []}
-                onChange={(attr) => setNewCustomer({ ...newCustomer, attributes: attr as any })}
+                onChange={(attr) => setNewCustomer({ ...newCustomer, attributes: attr as unknown })}
               />
             </div>
           </div>

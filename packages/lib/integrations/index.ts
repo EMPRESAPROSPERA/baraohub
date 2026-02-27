@@ -4,7 +4,7 @@
 
 export interface WebhookPayload {
   event: string;
-  data: any;
+  data: unknown;
   timestamp: string;
   source: string;
 }
@@ -39,7 +39,7 @@ export abstract class BaseIntegrationAdapter {
   protected async makeRequest(
     endpoint: string,
     options: RequestInit = {}
-  ): Promise<any> {
+  ): Promise<unknown> {
     const url = `${this.config.baseUrl}${endpoint}`;
     
     const controller = new AbortController();
@@ -77,7 +77,7 @@ export class EvolutionApiAdapter extends BaseIntegrationAdapter {
    * @param message - Message content
    * @returns Promise with send result
    */
-  async sendMessage(to: string, message: string): Promise<any> {
+  async sendMessage(to: string, message: string): Promise<unknown> {
     return this.makeRequest('/message/sendText', {
       method: 'POST',
       body: JSON.stringify({
@@ -92,7 +92,7 @@ export class EvolutionApiAdapter extends BaseIntegrationAdapter {
    * @param messageId - Message ID
    * @returns Promise with message status
    */
-  async getMessageStatus(messageId: string): Promise<any> {
+  async getMessageStatus(messageId: string): Promise<unknown> {
     return this.makeRequest(`/message/${messageId}/status`);
   }
 }
@@ -111,7 +111,7 @@ export class AsaasAdapter extends BaseIntegrationAdapter {
     billingType: string;
     value: number;
     dueDate: string;
-  }): Promise<any> {
+  }): Promise<unknown> {
     return this.makeRequest('/payments', {
       method: 'POST',
       body: JSON.stringify(paymentData),
@@ -123,7 +123,7 @@ export class AsaasAdapter extends BaseIntegrationAdapter {
    * @param paymentId - Payment ID
    * @returns Promise with payment status
    */
-  async getPaymentStatus(paymentId: string): Promise<any> {
+  async getPaymentStatus(paymentId: string): Promise<unknown> {
     return this.makeRequest(`/payments/${paymentId}`);
   }
 }
@@ -138,7 +138,7 @@ export class N8nAdapter extends BaseIntegrationAdapter {
    * @param data - Trigger data
    * @returns Promise with execution result
    */
-  async triggerWorkflow(workflowId: string, data: any): Promise<any> {
+  async triggerWorkflow(workflowId: string, data: unknown): Promise<unknown> {
     return this.makeRequest(`/webhooks/${workflowId}`, {
       method: 'POST',
       body: JSON.stringify(data),
@@ -150,7 +150,7 @@ export class N8nAdapter extends BaseIntegrationAdapter {
    * @param executionId - Execution ID
    * @returns Promise with execution status
    */
-  async getExecutionStatus(executionId: string): Promise<any> {
+  async getExecutionStatus(executionId: string): Promise<unknown> {
     return this.makeRequest(`/executions/${executionId}`);
   }
 }
@@ -205,13 +205,13 @@ export class IntegrationManager {
     }
   }
 
-  private static async handlePaymentReceived(data: any): Promise<void> {
+  private static async handlePaymentReceived(data: unknown): Promise<void> {
     // Update payment status in database
     // Trigger fulfillment workflow
     // Send confirmation messages
   }
 
-  private static async handleMessageReceived(data: any): Promise<void> {
+  private static async handleMessageReceived(data: unknown): Promise<void> {
     // Process incoming message
     // Route to appropriate handler
     // Send auto-responses if needed

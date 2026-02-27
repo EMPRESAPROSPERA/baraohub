@@ -5,14 +5,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/core/ui/library/badge";
 import { DBTemplate, usePDFTemplates } from "../hooks/usePDFTemplates";
 import { useDefaultTemplates } from "../hooks/useDefaultTemplates";
-import { Eye, FileText, Pencil, Plus, Trash2, Check, Star, Settings2 } from "lucide-react";
+import { Check, Eye, FileText, Pencil, Plus, Settings2, Star, Trash2 } from "lucide-react";
 import { 
     DropdownMenu, 
     DropdownMenuContent, 
     DropdownMenuItem, 
-    DropdownMenuTrigger,
     DropdownMenuLabel,
-    DropdownMenuSeparator
+    DropdownMenuSeparator,
+    DropdownMenuTrigger
 } from "@/core/ui/library/dropdown-menu";
 import { type PDFTemplate, generatePDFFromTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 import { useToast } from "@/core/ui/hooks/useToast";
@@ -160,7 +160,7 @@ export function PDFTemplatesManager() {
         if (template.type === 'smart') {
              try {
                 toast({ title: "Gerando PDF...", description: "Aguarde um momento." });
-                const content = template.content as any;
+                const content = template.content as unknown;
                 
                 // Ensure we are passing the correct content to SmartPDFDocument
                 // It expects { type: 'doc', content: [...] }

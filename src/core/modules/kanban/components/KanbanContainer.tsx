@@ -1,8 +1,8 @@
 // Container principal do Kanban
 import React from 'react';
-import { DragDropContext, Droppable, DropResult } from '@hello-pangea/dnd';
+import { DragDropContext, DropResult, Droppable } from '@hello-pangea/dnd';
 import { KanbanColumn } from './KanbanColumn';
-import { KanbanItem, KanbanColumn as KanbanColumnType, KanbanConfig } from '../types';
+import { KanbanColumn as KanbanColumnType, KanbanConfig, KanbanItem } from '../types';
 
 export interface KanbanContainerProps {
   columns: KanbanColumnType[];
@@ -62,7 +62,7 @@ export const KanbanContainer: React.FC<KanbanContainerProps> = ({
   config
 }) => {
   // Handler para drag start
-  const handleDragStart = (start: any) => {
+  const handleDragStart = (start: unknown) => {
     onDragStart(start.draggableId);
   };
 

@@ -5,7 +5,7 @@ import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Button } from "@/core/ui/library/button";
 import { Checkbox } from "@/core/ui/library/checkbox";
-import { Plus, Trash2, Box, Info } from "lucide-react";
+import { Box, Info, Plus, Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -35,7 +35,7 @@ interface MeasurementManagerProps {
     onChange: (val: MeasurementItem[]) => void;
     companyId: string;
     categoryId?: string;
-    allUnits: any[]; // { code, label, type }
+    allUnits: unknown[]; // { code, label, type }
     categoryRestrictedUnits: string[];
     schemaRestrictedUnits: string[]; // Pricing Schema Restrictions from Category
     pricingTouched?: boolean;
@@ -103,7 +103,7 @@ export const MeasurementManager = ({
             // Merge
             return (schemasRes.data || []).map(s => ({
                 ...s,
-                allowed_units: (unitsRes.data || []).filter((u: any) => u.schema_id === s.id)
+                allowed_units: (unitsRes.data || []).filter((u: unknown) => u.schema_id === s.id)
             }));
         },
         enabled: !!companyId
@@ -131,7 +131,7 @@ export const MeasurementManager = ({
         if (item.schemaId && item.schemaId !== 'general') {
             const selectedSchema = schemas.find(s => s.id === item.schemaId);
             if (selectedSchema && selectedSchema.allowed_units && selectedSchema.allowed_units.length > 0) {
-                const schemaAllowed = selectedSchema.allowed_units.map((au:any) => au.uom_code);
+                const schemaAllowed = selectedSchema.allowed_units.map((au:unknown) => au.uom_code);
                 available = available.filter(u => schemaAllowed.includes(u.code));
             }
         }
@@ -189,7 +189,7 @@ export const MeasurementManager = ({
                         {role === 'LOGISTICS' && (
                              <Select 
                                 value={item.metric} 
-                                onValueChange={(v) => updateMeasurement(role, metric, { metric: v as any })}
+                                onValueChange={(v) => updateMeasurement(role, metric, { metric: v as unknown })}
                              >
                                 <SelectTrigger className="h-7 text-xs w-[120px] ml-2">
                                     <SelectValue />
@@ -255,7 +255,7 @@ export const MeasurementManager = ({
                                     <Input 
                                         type="number" 
                                         className="h-8 bg-background pr-6"
-                                        value={(item as any)[`dim${idx+1}`] || ''}
+                                        value={(item as unknown)[`dim${idx+1}`] || ''}
                                         onChange={(e) => updateMeasurement(role, metric, { [`dim${idx+1}`]: Number(e.target.value) })}
                                     />
                                     <span className="absolute right-2 top-2 text-xs text-muted-foreground">mm</span>
@@ -380,7 +380,7 @@ export const MeasurementManager = ({
         if(!selectedSchema) return;
 
         const profile = (selectedSchema.default_logistics_profile as LogisticsProfileItem[]) || [];
-        let newValue = value.filter(m => m.role !== 'LOGISTICS');
+        const newValue = value.filter(m => m.role !== 'LOGISTICS');
         profile.forEach(p => {
              newValue.push({
                 role: 'LOGISTICS',

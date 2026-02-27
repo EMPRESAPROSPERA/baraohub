@@ -5,7 +5,7 @@
  * Permite criar recursos globais, por empresa, por grupo ou mistos.
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -40,7 +40,7 @@ export interface ScopeSet {
   scope_kind: 'group' | 'company' | 'unit' | 'mixed';
   is_default: boolean;
   allow_hybrid: boolean;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
   members?: ScopeSetMember[];
@@ -164,7 +164,7 @@ export function useScopes() {
         description: 'Novo conjunto de escopo criado com sucesso.'
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[useScopes] ❌ Erro ao criar scope:', error);
       toast({
         title: '❌ Erro ao criar scope',

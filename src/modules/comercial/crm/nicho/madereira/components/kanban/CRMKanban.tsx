@@ -2,17 +2,17 @@
  * CRM Kanban - Visualização de leads em formato Kanban
  */
 
-import React, { useMemo, useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useContacts, useUpdateContactStatus, useDeleteContact, type Contact, type ContactStatus } from '@/modules/comercial/_base/hooks';
+import { type Contact, type ContactStatus, useContacts, useDeleteContact, useUpdateContactStatus } from '@/modules/comercial/_base/hooks';
 import { KanbanBoard } from '@/core/modules/kanban/components/KanbanBoard';
-import { KanbanColumn, KanbanItem, KanbanConfig } from '@/core/modules/kanban/types';
+import { KanbanColumn, KanbanConfig, KanbanItem } from '@/core/modules/kanban/types';
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { AlertCircle } from 'lucide-react';
 import { EditLeadModal } from '../modals/EditLeadModal';
 import { CreateContactModal } from '../modals/CreateContactModal';
-import { getStageColorToken } from '../../utils/colorMappings';
+import { getStageColorToken } from '@/modules/comercial/crm/utils/colorMappings';
 
 // Stages padrão do CRM (mapeados para status unificados com design tokens)
 const DEFAULT_STAGES: KanbanColumn[] = [

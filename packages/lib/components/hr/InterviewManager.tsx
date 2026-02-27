@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar, Clock, Users, Video, CheckCircle, XCircle } from "lucide-react";
+import { Calendar, CheckCircle, Clock, Users, Video, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { InterviewForm } from "./InterviewForm";
 

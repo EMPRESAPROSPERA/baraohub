@@ -4,7 +4,7 @@ import { CostProfilesManager } from '@/modules/financeiro/precificacao/nicho/mad
 import { PriceListsManager } from '@/modules/financeiro/precificacao/nicho/madereira/components/PriceListsManager';
 import { BreakEvenAnalysis } from '@/modules/financeiro/precificacao/nicho/madereira/components/BreakEvenAnalysis';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { Calculator, Settings, DollarSign, TrendingUp } from 'lucide-react';
+import { Calculator, DollarSign, Settings, TrendingUp } from 'lucide-react';
 
 const Precificacao = () => {
   return (

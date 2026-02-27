@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -9,18 +9,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/core/ui/utils";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { Badge } from "@/core/ui/library/badge";
 import { Switch } from "@/core/ui/library/switch";
 import { RadioGroup, RadioGroupItem } from "@/core/ui/library/radio-group";
-import { X, Plus, Pencil, AlertCircle } from "lucide-react";
+import { AlertCircle, Pencil, Plus, X } from "lucide-react";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
-import { ProductProcessingType, PRODUCT_PROCESSING_TYPES } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
+import { PRODUCT_PROCESSING_TYPES, ProductProcessingType } from "@/modules/operacional/estoque/nicho/madereira/types/product-processing.types";
 import { useMadeirasParaDof } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasParaDof";
-import { WallSection, WallFooter } from "@/core/ui/Layout/WallFormLayout";
+import { WallFooter, WallSection } from "@/core/ui/Layout/WallFormLayout";
 import { useMadeirasTrabalhamos } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasTrabalhamos";
 import { ModuleColumnConfig as ColumnConfig } from "@/core/ui/Layout/module-ui";
 import { getDimensionConfig } from "../utils/dimension-utils";
@@ -31,7 +31,7 @@ import { useDimensionConfiguration } from "../hooks/useDimensionConfiguration";
 export interface CatalogFormProps {
   isOpen: boolean;
   onClose: () => void;
-  editingProduct?: any;
+  editingProduct?: unknown;
   currentCompanyId: string | null | undefined;
   currentCompanyCode?: string | null;
   onCancel?: () => void;
@@ -40,7 +40,7 @@ export interface CatalogFormProps {
   visibleTabs?: readonly string[];
   requiredFields?: readonly string[];
   visibleFields?: readonly string[];
-  defaultValues?: any;
+  defaultValues?: unknown;
 }
 
 export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId, currentCompanyCode }: CatalogFormProps) => {
@@ -203,7 +203,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
   });
 
   // const dimensionSchema = resolveDimensionSchema(); // Replaced by hook
-  const currentSchema = dynamicSchemas.find((s: any) => s.id === dimensionSchema || s.name?.toLowerCase() === dimensionSchema.toLowerCase());
+  const currentSchema = dynamicSchemas.find((s: unknown) => s.id === dimensionSchema || s.name?.toLowerCase() === dimensionSchema.toLowerCase());
 
   const dimConfig = getDimensionConfig(dimensionSchema, dynamicSchemas);
   const [pipeUnit, setPipeUnit] = useState<UnitSystem>('pol');
@@ -274,7 +274,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
         
         while (currentId && safetyCounter < 10) {
             path.unshift(currentId);
-            const parent = allCategories.find((c: any) => c.id === currentId);
+            const parent = allCategories.find((c: unknown) => c.id === currentId);
             currentId = parent ? parent.parent_id : null;
             safetyCounter++;
         }
@@ -311,10 +311,10 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
         setCategoryPath(newPath);
 
         // UX Enhancement: Auto-suggest Unit based on Category Schema
-        const selectedCategory = allCategories.find((c: any) => c.id === val);
+        const selectedCategory = allCategories.find((c: unknown) => c.id === val);
         if (selectedCategory && selectedCategory.dimension_schema_id) {
              // Find a unit that matches this schema
-             const suggestedUnit = globalUnits.find((u: any) => u.dimension_schema_id === selectedCategory.dimension_schema_id);
+             const suggestedUnit = globalUnits.find((u: unknown) => u.dimension_schema_id === selectedCategory.dimension_schema_id);
              
              if (suggestedUnit) {
                  setFormData(prev => {
@@ -344,7 +344,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
   };
 
   const upsertMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: unknown) => {
       if (!currentCompanyId) throw new Error("Empresa não definida");
       
       const prepareData = {
@@ -393,7 +393,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
       toast({ title: "Sucesso", description: "Produto salvo com sucesso." });
       onClose();
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       toast({ title: "Erro", description: err.message, variant: "destructive" });
     }
   });
@@ -507,7 +507,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                             {/* Render Dynamic Category Levels */}
                                             {categoryPath.map((selectedId, levelIndex) => {
                                                 const parentId = levelIndex === 0 ? null : categoryPath[levelIndex - 1];
-                                                const options = allCategories.filter((c: any) => c.parent_id === parentId);
+                                                const options = allCategories.filter((c: unknown) => c.parent_id === parentId);
                                                 
                                                 if (options.length === 0) return null;
 
@@ -530,7 +530,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                                                 <SelectItem value="none">
                                                                     <span className="text-muted-foreground italic">-- Nenhuma --</span>
                                                                 </SelectItem>
-                                                                {options.map((c: any) => (
+                                                                {options.map((c: unknown) => (
                                                                     <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                                                                 ))}
                                                             </SelectContent>
@@ -544,7 +544,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                                 const lastSelectedId = categoryPath[categoryPath.length - 1];
                                                 if (!lastSelectedId || lastSelectedId === "none") return null;
 
-                                                const nextLevelOptions = allCategories.filter((c: any) => c.parent_id === lastSelectedId);
+                                                const nextLevelOptions = allCategories.filter((c: unknown) => c.parent_id === lastSelectedId);
                                                 if (nextLevelOptions.length === 0) return null;
 
                                                 const levelIndex = categoryPath.length;
@@ -566,7 +566,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                                                 <SelectItem value="none">
                                                                     <span className="text-muted-foreground italic">-- Nenhuma --</span>
                                                                 </SelectItem>
-                                                                {nextLevelOptions.map((c: any) => (
+                                                                {nextLevelOptions.map((c: unknown) => (
                                                                     <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                                                                 ))}
                                                             </SelectContent>
@@ -667,7 +667,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                             <SelectTrigger className="h-10 bg-background"><SelectValue placeholder="UN" /></SelectTrigger>
                                             <SelectContent>
                                                 {globalUnits.length > 0 ? (
-                                                     globalUnits.map((u: any) => (
+                                                     globalUnits.map((u: unknown) => (
                                                         <SelectItem key={u.id} value={u.code}>
                                                             {u.label} ({u.code})
                                                         </SelectItem>
@@ -702,7 +702,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                         >
                                             <SelectTrigger className="h-10 bg-background border-dashed"><SelectValue placeholder="Igual estoque" /></SelectTrigger>
                                             <SelectContent>
-                                                {globalUnits.map((u: any) => (
+                                                {globalUnits.map((u: unknown) => (
                                                     <SelectItem key={u.id} value={u.code}>
                                                         {u.label} ({u.code})
                                                     </SelectItem>
@@ -904,7 +904,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                  <div className="mb-4 bg-muted/30 p-2 rounded-lg border border-dashed flex justify-center">
                                       <RadioGroup 
                                           value={formData.length_type}
-                                          onValueChange={(val: any) => setFormData({...formData, length_type: val})}
+                                          onValueChange={(val: unknown) => setFormData({...formData, length_type: val})}
                                           className="flex flex-row gap-4"
                                       >
                                           <div className="flex items-center space-x-2">
@@ -1011,7 +1011,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                     // Governance Rules: Hide Length if Dimensional AND no specific schema is enforced
                                     // If a Unit with a specific schema is selected, we trust the Schema's order to include/exclude length
                                     // Phase 4 Update: Also respect Length Type
-                                    const hasSpecificSchema = !!globalUnits.find((u: any) => u.code === formData.unit_of_measure)?.dimension_schema_id;
+                                    const hasSpecificSchema = !!globalUnits.find((u: unknown) => u.code === formData.unit_of_measure)?.dimension_schema_id;
                                     
                                     // Hide Length if FREE or MULTIPLE (handled separately)
                                     if (dimKey === 'length' && (formData.length_type === 'FREE' || formData.length_type === 'MULTIPLE')) return null;
@@ -1028,7 +1028,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                          return (
                                             <div key={dimKey} className="space-y-2">
                                                 <div className="flex items-center justify-between">
-                                                    {renderLabel(dimKey, (dimConfig.labels as any)[dimKey])}
+                                                    {renderLabel(dimKey, (dimConfig.labels as unknown)[dimKey])}
                                                     <div className="flex bg-muted rounded-md p-0.5 h-6 items-center">
                                                         <button 
                                                             type="button"
@@ -1091,14 +1091,14 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                     return (
                                     <div key={dimKey} className="space-y-2">
                                         <div className="flex justify-between">
-                                            {renderLabel(dimKey, (dimConfig.labels as any)[dimKey])}
+                                            {renderLabel(dimKey, (dimConfig.labels as unknown)[dimKey])}
                                             <span className="text-[10px] text-muted-foreground font-mono self-end mb-1">
                                                 {inputUnit}
                                             </span>
                                         </div>
                                         <Input type="number" step="0.01"
                                             value={(() => {
-                                                const rawVal = (formData as any)[dimKey];
+                                                const rawVal = (formData as unknown)[dimKey];
                                                 if (!rawVal) return "";
                                                 const val = parseFloat(rawVal);
                                                 if (isNaN(val)) return rawVal;
@@ -1115,7 +1115,7 @@ export const CatalogForm = ({ isOpen, onClose, editingProduct, currentCompanyId,
                                                 const storeVal = (val * getUnitFactor(inputUnit)).toFixed(2);
                                                 setFormData({...formData, [dimKey]: storeVal});
                                             }}
-                                            placeholder={(dimConfig.placeholders as any)[dimKey]}
+                                            placeholder={(dimConfig.placeholders as unknown)[dimKey]}
                                             required={getFieldConfig(dimKey).required}
                                             className="h-10 bg-background"
                                         />

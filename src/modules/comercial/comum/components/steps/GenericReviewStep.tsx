@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { FileText, FileDigit, Info, Loader2 } from "lucide-react";
+import { FileDigit, FileText, Info, Loader2 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { generatePreviewQuotePDF } from "@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 export interface ReviewStepProps {
-  data: any;
-  onUpdate: (data: any) => void;
-  config?: any;
+  data: unknown;
+  onUpdate: (data: unknown) => void;
+  config?: unknown;
 }
 
 export function GenericReviewStep({ data }: ReviewStepProps) {
@@ -45,14 +45,14 @@ export function GenericReviewStep({ data }: ReviewStepProps) {
             notes: data.payment?.notes || "",
             
             // Monetary values as Strings "150,00"
-            total_amount: fmtMoney((data.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0)),
+            total_amount: fmtMoney((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)),
             discount_amount: fmtMoney(data.payment?.discount || 0), 
-            total: fmtMoney(((data.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0)) - (data.payment?.discount || 0)),
+            total: fmtMoney(((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)) - (data.payment?.discount || 0)),
             
             seller_name: "Barão das Madeiras", // Default or from user context if available
 
             // Map and Format Items
-            items: (data.items || []).map((item: any, index: number) => ({
+            items: (data.items || []).map((item: unknown, index: number) => ({
                 ...item,
                 index: index + 1,
                 unit_price: fmtMoney(item.price || 0),

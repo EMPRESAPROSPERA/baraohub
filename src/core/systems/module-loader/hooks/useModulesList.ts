@@ -3,7 +3,7 @@
  */
 
 import { useMemo } from 'react';
-import { getModules, getMenuItems, getSettingsPages } from '../moduleLoader';
+import { getMenuItems, getModules, getSettingsPages } from '../moduleLoader';
 import { ModuleInfo } from '../types';
 
 export interface UseModulesListResult {

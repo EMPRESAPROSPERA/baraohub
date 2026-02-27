@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from 'react';
-import { Plus, Trash2, ArrowRightLeft, Check, Search, Box as BoxIcon, ChevronRight, Edit } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRightLeft, Box as BoxIcon, Check, ChevronRight, Edit, Plus, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
@@ -53,7 +53,7 @@ export function StockDistributionSection({
 }: StockDistributionSectionProps) {
   // Helpers
   const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim();
-  const formatProductDimensions = (product: any) => {
+  const formatProductDimensions = (product: unknown) => {
        if (!product) return { formatted: '', raw: { w:0, t:0, l:0 } };
        return {
            formatted: `${product.height}x${product.width}${product.length > 0 ? `x${product.length}` : ''}`,
@@ -65,7 +65,7 @@ export function StockDistributionSection({
   const [unitMode, setUnitMode] = useState<'cm' | 'm'>('cm');
   
   // Staging State
-  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [selectedProduct, setSelectedProduct] = useState<unknown>(null);
   const [stagingItem, setStagingItem] = useState<Partial<StockPieceDistribution>>({
       quantity: 1,
       processing_type: 'madeira_serrada',
@@ -202,10 +202,10 @@ export function StockDistributionSection({
     setPieces(newPieces);
   };
 
-  const updatePiece = (index: number, field: keyof StockPieceDistribution, value: any) => {
+  const updatePiece = (index: number, field: keyof StockPieceDistribution, value: unknown) => {
     const newPieces = [...pieces];
     const piece = newPieces[index];
-    (piece as any)[field] = value;
+    (piece as unknown)[field] = value;
     setPieces(newPieces);
   };
 

@@ -1,4 +1,4 @@
-import type { PageVariant, LoadingVariant, ErrorVariant, EmptyVariant } from '../types';
+import type { EmptyVariant, ErrorVariant, LoadingVariant, PageVariant } from '../types';
 
 // ============================================================================
 // PAGE VARIANTS

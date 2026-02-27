@@ -1,7 +1,7 @@
 ﻿
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Skeleton } from "@/core/ui/library/skeleton";
-import { TrendingUp, TrendingDown, DollarSign, Target } from "lucide-react";
+import { DollarSign, Target, TrendingDown, TrendingUp } from "lucide-react";
 
 interface FinancialMetricCardProps {
   title: string;

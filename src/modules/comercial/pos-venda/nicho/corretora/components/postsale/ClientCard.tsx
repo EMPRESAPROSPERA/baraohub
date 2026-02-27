@@ -7,7 +7,7 @@ import React from 'react';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { User, Calendar, AlertCircle, MessageSquare, MoveRight } from 'lucide-react';
+import { AlertCircle, Calendar, MessageSquare, MoveRight, User } from 'lucide-react';
 import { PostSaleClient } from '../../hooks/usePostSaleClients';
 import { formatCurrency } from '../../utils/formatters';
 

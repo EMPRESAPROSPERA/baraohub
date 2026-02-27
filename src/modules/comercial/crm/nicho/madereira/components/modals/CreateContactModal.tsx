@@ -2,7 +2,7 @@
  * Modal para criar um novo contato/lead no CRM Kanban
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -22,9 +22,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/core/ui/library/select';
-import { useCreateContact, type ContactStatus, type ContactAttribute } from '@/modules/comercial/_base/hooks';
+import { type ContactAttribute, type ContactStatus, useCreateContact } from '@/modules/comercial/_base/hooks';
 import { useCRMPriorities } from '@/modules/comercial/_base/hooks/useCRMDomain';
-import { Loader2, User, DollarSign, Building2, Share2 } from 'lucide-react';
+import { Building2, DollarSign, Loader2, Share2, User } from 'lucide-react';
 import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
 import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
 
@@ -49,7 +49,7 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
     email: '',
     phone: '',
     status: columnId as ContactStatus,
-    entity_type: 'CONTACT' as any,
+    entity_type: 'CONTACT' as unknown,
     priority: '',
     interest: '',
     budget_range: '',
@@ -67,7 +67,7 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
         email: '',
         phone: '',
         status: columnId as ContactStatus,
-        entity_type: 'CONTACT' as any,
+        entity_type: 'CONTACT' as unknown,
         priority: priorities?.[0]?.code || 'medium',
         interest: '',
         budget_range: '',
@@ -93,13 +93,13 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
         phone: formData.phone?.trim() || undefined,
         entity_type: formData.entity_type,
         status: formData.status,
-        priority: formData.priority as any,
+        priority: formData.priority as unknown,
         interest: formData.interest?.trim() || undefined,
         budget_range: formData.budget_range?.trim() || undefined,
         estimated_value: formData.estimated_value ? Number(formData.estimated_value) : undefined,
         notes: formData.notes?.trim() || undefined,
         related_pj_id: formData.related_pj_id || undefined,
-        attributes: formData.attributes as any,
+        attributes: formData.attributes as unknown,
         source: 'manual',
       });
 
@@ -109,7 +109,7 @@ export const CreateContactModal: React.FC<CreateContactModalProps> = ({
     }
   };
 
-  const handleChange = (field: string, value: any) => {
+  const handleChange = (field: string, value: unknown) => {
     setFormData(prev => ({
       ...prev,
       [field]: value

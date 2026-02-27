@@ -6,7 +6,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Building2, CreditCard } from "lucide-react";
+import { AlertCircle, Building2, CheckCircle, CreditCard, FileSpreadsheet, Upload } from "lucide-react";
 import * as XLSX from 'xlsx';
 import { ImportadorExtratoBancario } from "./ImportadorExtratoBancario";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -74,7 +74,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       // Usar defval para preencher células vazias e evitar sparse arrays
-      const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+      const jsonData: unknown[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
       const parsedRows: ImportedRow[] = [];
       let headerRowIndex = -1;
@@ -83,11 +83,11 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
       for (let i = 0; i < Math.min(10, jsonData.length); i++) {
         const row = jsonData[i];
         if (row && Array.isArray(row)) {
-          const hasCategoria = row.some((cell: any) => {
+          const hasCategoria = row.some((cell: unknown) => {
             const cellStr = String(cell ?? '').toLowerCase();
             return cellStr.includes('categoria');
           });
-          const hasDescricao = row.some((cell: any) => {
+          const hasDescricao = row.some((cell: unknown) => {
             const cellStr = String(cell ?? '').toLowerCase();
             return cellStr.includes('descri');
           });
@@ -104,7 +104,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
       }
 
       // Usar Array.from para garantir array denso sem buracos
-      const headers = Array.from(jsonData[headerRowIndex], (h: any) => 
+      const headers = Array.from(jsonData[headerRowIndex], (h: unknown) => 
         String(h ?? '').trim().toLowerCase()
       );
       
@@ -196,7 +196,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
         description: `${parsedRows.length} lançamentos identificados`
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erro ao processar planilha:', error);
       toast({
         title: "Erro ao processar planilha",
@@ -315,7 +315,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
           }
 
           // Converter nome do mês para data
-          const mesMap: any = {
+          const mesMap: unknown = {
             'janeiro': '01', 'fevereiro': '02', 'março': '03', 'abril': '04',
             'maio': '05', 'junho': '06', 'julho': '07', 'agosto': '08',
             'setembro': '09', 'outubro': '10', 'novembro': '11', 'dezembro': '12'
@@ -348,7 +348,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
           updatedRows[i].chartAccountId = account.id;
           successCount++;
 
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error(`❌ Erro linha ${i}:`, error);
           updatedRows[i].status = 'erro';
           updatedRows[i].erro = error.message;
@@ -367,7 +367,7 @@ export const ImportadorFinanceiroCompleto = ({ companyId }: { companyId: string 
         variant: warningCount > 0 ? "default" : "default"
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erro na importação:', error);
       toast({
         title: "Erro na importação",

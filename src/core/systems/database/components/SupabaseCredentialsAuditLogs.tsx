@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Label } from "@/core/ui/library/label";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { Loader2, Shield, Clock, User, FileText } from 'lucide-react';
+import { Clock, FileText, Loader2, Shield, User } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 

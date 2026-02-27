@@ -18,7 +18,7 @@ export interface EvolutionAPILog {
   id?: string;
   type: 'info' | 'success' | 'warning' | 'error';
   message: string;
-  data?: any;
+  data?: unknown;
   timestamp?: number;        // epoch ms
 }
 
@@ -68,22 +68,22 @@ export interface UseEvolutionAPIReturn {
 
   // principais
   sendMessage: (p: SendMessagePayload) => Promise<SendMessageResponse>;
-  fetchMessages: (p: FetchMessagesParams) => Promise<any>;
-  getInstanceInfo: (instance: string) => Promise<any>;
+  fetchMessages: (p: FetchMessagesParams) => Promise<unknown>;
+  getInstanceInfo: (instance: string) => Promise<unknown>;
 
   // compatibilidade com paineis/antigos (opcionais)
   config?: EvolutionAPIConfig | null;
   setConfig?: (c: EvolutionAPIConfig) => void;
 
   logs?: EvolutionAPILog[];
-  addLog?: (type: string, message: string, data?: any) => void;
+  addLog?: (type: string, message: string, data?: unknown) => void;
   clearLogs?: () => void;
-  lastResponse?: any;
+  lastResponse?: unknown;
 
-  testConnection?: () => Promise<any>;
-  getQRCode?: (instance: string) => Promise<any>;
-  createInstance?: (instance: string) => Promise<any>;
-  getInstance?: (instance: string) => Promise<any>;
+  testConnection?: () => Promise<unknown>;
+  getQRCode?: (instance: string) => Promise<unknown>;
+  createInstance?: (instance: string) => Promise<unknown>;
+  getInstance?: (instance: string) => Promise<unknown>;
 }
 
 // --------- Integração/Estatísticas (usadas por telas) ----------

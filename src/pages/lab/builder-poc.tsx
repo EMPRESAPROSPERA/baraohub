@@ -4,7 +4,7 @@ import buttonMetadata from '@/core/modules/visual-builder/modules/button/module.
 import textMetadata from '@/core/modules/visual-builder/modules/text/module.json';
 
 // Simple Metadata Accessor
-const getMetadata = (type: string) => (type === 'button' ? buttonMetadata : textMetadata) as any;
+const getMetadata = (type: string) => (type === 'button' ? buttonMetadata : textMetadata) as unknown;
 
 // Mock Page Structure (JSON Tree)
 const INITIAL_TREE = {
@@ -34,11 +34,11 @@ export default function VisualBuilderPOCPage() {
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
 
   // Helper to update a specific module's settings in the tree
-  const updateModuleSettings = (id: string, key: string, value: any) => {
+  const updateModuleSettings = (id: string, key: string, value: unknown) => {
     const newTree = JSON.parse(JSON.stringify(tree)); // Deep clone suitable for POC
     
     // Recursive finder/updater
-    const findAndUpdate = (nodes: any[]) => {
+    const findAndUpdate = (nodes: unknown[]) => {
       for (const node of nodes) {
         if (node.id === id) {
           node.settings = { ...node.settings, [key]: value };
@@ -53,8 +53,8 @@ export default function VisualBuilderPOCPage() {
   };
 
   // Find active module data for the panel
-  let activeModule: any = null;
-  const findActive = (nodes: any[]) => {
+  let activeModule: unknown = null;
+  const findActive = (nodes: unknown[]) => {
     for (const node of nodes) {
       if (node.id === activeModuleId) activeModule = node;
       if (node.children) findActive(node.children);
@@ -81,7 +81,7 @@ export default function VisualBuilderPOCPage() {
                 <div className="flex gap-4">
                   {row.children.map(col => (
                     <div key={col.id} className="flex-1 border border-dashed border-gray-300 p-2 min-h-[100px]">
-                       {col.children.map((module: any) => (
+                       {col.children.map((module: unknown) => (
                          <div key={module.id} onClick={(e) => { e.stopPropagation(); setActiveModuleId(module.id); }}>
                            <GenericModuleRenderer 
                               type={module.type} 

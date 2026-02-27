@@ -5,7 +5,7 @@ import { GoalBoard } from '../components/planning/GoalBoard';
 import { MilestonesPanel } from '../components/planning/MilestonesPanel';
 import { ProgressReport } from '../components/planning/ProgressReport';
 import { StrategicRoadmap } from '../components/planning/StrategicRoadmap';
-import { Target, Calendar, TrendingUp, Map } from 'lucide-react';
+import { Calendar, Map, Target, TrendingUp } from 'lucide-react';
 
 const Planejamento = () => {
   const [activeTab, setActiveTab] = useState('goals');

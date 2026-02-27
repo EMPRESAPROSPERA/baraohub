@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from '@/core/ui/hooks/useToast';
@@ -52,10 +52,10 @@ export function useQuotationLogic() {
   // MUTATIONS - Criar Orçamento
   // ====================================
   const createQuotationMutation = useMutation({
-    mutationFn: async (quotationData: any) => {
+    mutationFn: async (quotationData: unknown) => {
       console.log('[useQuotationLogic] 💾 Criando orçamento via API:', quotationData);
       
-      const mappedItems = (quotationData.items || []).map((item: any) => ({
+      const mappedItems = (quotationData.items || []).map((item: unknown) => ({
         product_id: item.id || item.product_id,
         product_sku: item.code || item.product_code,
         product_name: item.productName || item.product_name || item.furniture_type,
@@ -80,7 +80,7 @@ export function useQuotationLogic() {
       queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
       toast({ title: "Orçamento criado com sucesso!" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[useQuotationLogic] ❌ Erro ao criar:', error);
       toast({ 
         title: "Erro ao criar orçamento", 
@@ -101,7 +101,7 @@ export function useQuotationLogic() {
       queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
       toast({ title: "Status atualizado!" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ 
         title: "Erro ao atualizar status", 
         description: error.message,
@@ -121,7 +121,7 @@ export function useQuotationLogic() {
       queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
       toast({ title: "Orçamento excluído!" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ 
         title: "Erro ao excluir orçamento", 
         description: error.message,
@@ -134,14 +134,14 @@ export function useQuotationLogic() {
   // MUTATIONS - Criar Cliente
   // ====================================
   const createCustomerMutation = useMutation({
-    mutationFn: async (customerData: any) => {
+    mutationFn: async (customerData: unknown) => {
       return await CustomerRepository.create(customerData, userCompany || undefined);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers', userCompany] });
       toast({ title: "Cliente cadastrado com sucesso!" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ 
         title: "Erro ao cadastrar cliente", 
         description: error.message,

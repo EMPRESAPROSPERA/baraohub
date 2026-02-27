@@ -35,7 +35,7 @@ export const useInventoryAdjustment = (companyId: string) => {
       queryClient.invalidateQueries({ queryKey: ['inventory-divergence-items'] });
       queryClient.invalidateQueries({ queryKey: ['dimensional-balances'] }); // Refresh main stock view
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao aplicar ajuste: ' + error.message);
     }
   });
@@ -65,7 +65,7 @@ export const useInventoryAdjustment = (companyId: string) => {
       toast.success('Item ignorado (registrado nas notas).');
       queryClient.invalidateQueries({ queryKey: ['inventory-divergence-items'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error('Erro ao ignorar item: ' + error.message);
     }
   });

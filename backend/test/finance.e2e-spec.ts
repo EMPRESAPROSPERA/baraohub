@@ -1,10 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
-  INestApplication,
-  ValidationPipe,
-  Injectable,
   CanActivate,
   ExecutionContext,
+  INestApplication,
+  Injectable,
+  ValidationPipe,
 } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -92,7 +92,7 @@ describe('Finance Controller - Transactions (E2E)', () => {
         .expect(200);
 
       if (response.body.data.length > 0) {
-        response.body.data.forEach((tx: any) => {
+        response.body.data.forEach((tx: unknown) => {
           expect(tx.type).toBe('receita'); // API returns DB value "receita"
         });
       }
@@ -116,7 +116,7 @@ describe('Finance Controller - Transactions (E2E)', () => {
         .expect(200);
 
       if (response.body.data.length > 0) {
-        response.body.data.forEach((tx: any) => {
+        response.body.data.forEach((tx: unknown) => {
           expect(tx.hub_company_id).toBe(baraoMadeiras);
           expect(tx.hub_company_id).not.toBe(baraoMoveis);
         });

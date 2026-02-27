@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useModalState } from "@/core/ui/hooks";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Eye, Phone, Mail, Edit } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Edit, Eye, Mail, Phone, Plus } from "lucide-react";
 
 interface Lead {
   id: string;
@@ -125,7 +125,7 @@ const LeadsManager = () => {
   // Update lead status mutation
   const updateLeadMutation = useMutation({
     mutationFn: async ({ leadId, status, notes }: { leadId: string; status: string; notes?: string }) => {
-      const updateData: any = { status };
+      const updateData: unknown = { status };
       if (notes !== undefined) updateData.notes = notes;
 
       const { error } = await supabase

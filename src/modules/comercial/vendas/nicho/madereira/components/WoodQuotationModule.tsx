@@ -1,7 +1,7 @@
-import { useState, useMemo, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useModalState } from '@/core/ui/hooks';
-import { WOOD_ESSENCES, WOOD_CALIBERS } from "@/modules/operacional/estoque/nicho/madereira/constants/wood";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { WOOD_CALIBERS, WOOD_ESSENCES } from "@/modules/operacional/estoque/nicho/madereira/constants/wood";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { Button } from "@/core/ui/library/button";
@@ -9,18 +9,18 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { toast } from "@/core/ui/hooks/useToast";
-import { Plus, Trash2, FileText, Check, ChevronsUpDown, UserPlus, AlertTriangle, Printer, Eye, Edit2, ThumbsUp,
-  ThumbsDown,
-  Wrench,
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, ChevronsUpDown, Coins, Edit2, Eye, FileDown, FileText, Info,
+  MoreVertical,
   Package,
-  Coins,
-  Send, X, FileDown, Info, MoreVertical, ChevronLeft, ChevronRight, Trash } from "lucide-react";
+  Plus,
+  Printer,
+  Send, ThumbsDown, ThumbsUp, Trash, Trash2, UserPlus, Wrench, X } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
@@ -44,7 +44,7 @@ import { generateWoodQuotationPDF } from "./WoodQuotationPDFGenerator";
 import { calculateWoodVolume } from "@/core/utils/wood-calculations";
 import { generatePDFFromTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
 import { PDFTemplateSelector } from "./PDFTemplateSelector";
-import { usePDFTemplates, type SmartTemplateContent } from "../hooks/usePDFTemplates";
+import { type SmartTemplateContent, usePDFTemplates } from "../hooks/usePDFTemplates";
 import { pdf } from '@react-pdf/renderer';
 import { SmartPDFDocument } from "@/core/modules/document-editor/pdf-generator/SmartPDFRenderer";
 import { SalesQuotationDialog } from "./SalesQuotationDialog";
@@ -54,7 +54,7 @@ import { ModuleListContent } from "@/core/ui/Layout/ModuleListContent"; // Core 
 import { Search } from "lucide-react"; // Ensure Search is imported if not already
 
 // Removido import de DofLote - não é mais necessário
-import { formatCPF, formatCNPJ, stringToDate, dateToString } from "@/core/utils/formatUtils";
+import { dateToString, formatCNPJ, formatCPF, stringToDate } from "@/core/utils/formatUtils";
 import { Calendar } from "@/core/ui/library/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -68,7 +68,7 @@ import { useSales } from "@/modules/comercial/vendas/nicho/madereira/hooks/useSa
 import { DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
 
 // Helper to chunk items for pagination
-const chunkItems = (items: any[], itemsPerPage: number) => {
+const chunkItems = (items: unknown[], itemsPerPage: number) => {
   const chunks = [];
   for (let i = 0; i < items.length; i += itemsPerPage) {
     chunks.push(items.slice(i, i + itemsPerPage));
@@ -94,7 +94,7 @@ const PAGE_ITEM_LIMIT = 18; // Adjust based on table height available
 
 
 
-import { useCustomers, type Customer } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
+import { type Customer, useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
 
 
 interface QuoteWithDetails {
@@ -113,8 +113,8 @@ interface QuoteWithDetails {
   payment_terms?: string;
   payment_method_id?: string;
   notes?: string;
-  quote_items?: any[];
-  mod_comercial_orcamentos_itens?: any[];
+  quote_items?: unknown[];
+  mod_comercial_orcamentos_itens?: unknown[];
   document_number?: string;
 }
 export interface WoodQuotationModuleProps {
@@ -169,7 +169,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       });
       refetchQuotes();
       queryClient.invalidateQueries({ queryKey: ["quotes"] });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao excluir orçamento:", error);
       toast({
         title: "Erro ao excluir",
@@ -181,7 +181,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedIds(new Set(quotes.map((q: any) => q.id)));
+      setSelectedIds(new Set(quotes.map((q: unknown) => q.id)));
     } else {
       setSelectedIds(new Set());
     }
@@ -209,7 +209,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     { id: "actions", label: "", width: "48px", align: "center" }
   ], []);
 
-  const renderCell = (columnId: string, quote: any) => {
+  const renderCell = (columnId: string, quote: unknown) => {
     switch (columnId) {
       case "number":
         return <span className="font-mono text-xs font-medium uppercase">{quote.number || quote.id.slice(0, 8)}</span>;
@@ -364,7 +364,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       setSelectedIds(new Set());
       refetchQuotes();
       queryClient.invalidateQueries({ queryKey: ["quotes"] });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao atualizar status em massa:", error);
       toast({
         title: "Erro ao atualizar",
@@ -401,7 +401,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       setSelectedIds(new Set());
       refetchQuotes();
       queryClient.invalidateQueries({ queryKey: ["quotes"] });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao excluir em massa:", error);
       toast({
         title: "Erro ao excluir",
@@ -487,7 +487,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         dataLength: data?.length, 
         error: error?.message,
         hasError: !!error,
-        statusDistribution: data?.reduce((acc: any, q: any) => {
+        statusDistribution: data?.reduce((acc: unknown, q: unknown) => {
           acc[q.status] = (acc[q.status] || 0) + 1;
           return acc;
         }, {}),
@@ -509,7 +509,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         .select('mod_quote_id')
         .in('mod_quote_id', quoteIds);
 
-      const quotesWithProdOrders = new Set(existingProdOrders?.map((o: any) => o.mod_quote_id) || []);
+      const quotesWithProdOrders = new Set(existingProdOrders?.map((o: unknown) => o.mod_quote_id) || []);
 
       // Buscar IDs de orçamentos que já possuem movimentos de estoque
       // NOTE: Using order_reference as the link primarily.
@@ -519,7 +519,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         .select('order_reference')
         .in('order_reference', quoteRefs);
 
-      const quotesWithStock = new Set(existingStockMovements?.map((m: any) => m.order_reference?.replace('ORÇ-', '')) || []);
+      const quotesWithStock = new Set(existingStockMovements?.map((m: unknown) => m.order_reference?.replace('ORÇ-', '')) || []);
 
       // Buscar itens
       const { data: itemsData, error: itemsError } = await supabase
@@ -531,7 +531,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         
         // Agrupar itens por quote_id
         const itemsByQuoteId = new Map();
-        (itemsData || []).forEach((item: any) => {
+        (itemsData || []).forEach((item: unknown) => {
           if (!itemsByQuoteId.has(item.quote_id)) {
             itemsByQuoteId.set(item.quote_id, []);
           }
@@ -539,7 +539,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         });
         
         // Adicionar itens aos orçamentos
-        return data.map((quote: any) => {
+        return data.map((quote: unknown) => {
           const customer = customers.find(c => c.id === quote.customer_id);
           
           return {
@@ -556,7 +556,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           total_price: quote.total || 0,
           payment_condition: quote.payment_terms?.description || quote.payment_terms?.name || quote.payment_terms || 'A combinar',
           quote_items: itemsByQuoteId.get(quote.id) || [],
-          mod_comercial_orcamentos_itens: (itemsByQuoteId.get(quote.id) || []).map((item: any) => ({
+          mod_comercial_orcamentos_itens: (itemsByQuoteId.get(quote.id) || []).map((item: unknown) => ({
             ...item,
             total_price: item.total_price || (item.quantity * item.unit_price) || 0
           })),
@@ -636,7 +636,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
 
   // Helper to create multi-page template dynamically
-  const createMultiPageTemplate = (baseTemplate: any, items: any[], logoBase64: string) => {
+  const createMultiPageTemplate = (baseTemplate: unknown, items: unknown[], logoBase64: string) => {
     const pages = [];
     const itemChunks = chunkItems(items, PAGE_ITEM_LIMIT);
     const totalPages = itemChunks.length;
@@ -658,7 +658,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         // BUT we need to make sure the "items_table" has the correct data for THIS page.
         
         // 2. Adjust Table for this page
-        const tableElement = pageElements.find((el: any) => el.id === 'items_table');
+        const tableElement = pageElements.find((el: unknown) => el.id === 'items_table');
         if (tableElement) {
              // We need to create a unique dataKey for this page's items or Replace the table data directly?
              // The engine looks for 'items' in the data object. 
@@ -682,7 +682,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
                 "total_lbl", "total_val", "cond_title", "cond_div", "cond_pay", "cond_valid",
                 "footer_at", "footer_seller", "footer_dept"
             ];
-            pageElements = pageElements.filter((el: any) => !elementsToHide.includes(el.id));
+            pageElements = pageElements.filter((el: unknown) => !elementsToHide.includes(el.id));
         }
 
         pages.push({
@@ -854,7 +854,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           companyCnpj = dbCompany.cnpj || '';
           companyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || '';
           
-          const meta = (dbCompany.metadata as any) || {};
+          const meta = (dbCompany.metadata as unknown) || {};
           companyTagline = meta.tagline || '';
           companyPhone = meta.phone || '';
           companyWebsite = meta.website || '';
@@ -872,7 +872,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
       let customerDocument = '';
       let customerAddress = '';
-      let customerFullData: any = {};
+      let customerFullData: unknown = {};
       
       if (quote.customer_id) {
         const { data: cd } = await supabase.from(TABLES.CLIENTES).select('*').eq('id', quote.customer_id).single();
@@ -904,13 +904,13 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       
       const logoBase64 = await getBase64FromUrl(logoBaraoMadeiras);
       
-      const pdfData: any = {
+      const pdfData: unknown = {
           number: quote.order_number || quote.id.slice(0, 8),
           created_at: quote.created_at,
           valid_until: quote.valid_until,
           customer_name: quote.customer_name || quote.customer?.name,
           customer_phone: quote.customer_phone || quote.customer?.phone,
-          customer_email: (quote.customer as any)?.email,
+          customer_email: (quote.customer as unknown)?.email,
           customer_address: customerAddress,
           customer_document: formattedDocument,
           company_cnpj: companyCnpj,
@@ -925,7 +925,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           observations: quote.notes
       };
       
-      const mappedItems = (quote.quote_items || []).map((item: any, index: number) => ({
+      const mappedItems = (quote.quote_items || []).map((item: unknown, index: number) => ({
           index: index + 1,
           product_code: item.product_code || '-',
           product_name: item.product_name || item.name || `Item ${index + 1}`,
@@ -993,7 +993,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
           // Construct payload for N8N (matches structure in Dialog)
           const n8nPayload = {
               ...fullData,
-              items: mappedItems.map((i: any) => ({
+              items: mappedItems.map((i: unknown) => ({
                  ...i,
                  price: i.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
                  total_price: i.total_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
@@ -1088,7 +1088,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       // Add paged items
       const itemChunks = chunkItems(mappedItems, PAGE_ITEM_LIMIT);
       itemChunks.forEach((chunk, i) => {
-           (fullData as any)[`items_page_${i}`] = chunk;
+           (fullData as unknown)[`items_page_${i}`] = chunk;
       });
 
       // 4. Render
@@ -1163,7 +1163,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
           // Usar mod_customer_id (tabela modular) em vez de customer_id (tabela legada)
           // O customer_id do orçamento está em mod_comercial_clientes, não em customers
-          const productionItems = quote.quote_items.map((item: any) => ({
+          const productionItems = quote.quote_items.map((item: unknown) => ({
             company_id: userCompany,
             hub_company_id: userCompany, // ✅ Campo obrigatório para RLS
             mod_quote_id: quoteId, // ✅ Vincular ao orçamento para evitar duplicação
@@ -1384,7 +1384,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         queryClient.refetchQueries({ queryKey: ["production-orders", userCompany] });
       }, 500);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[WoodQuotationModule] ❌ Erro ao atualizar status/criar OP:', error);
       toast({
         title: 'Erro ao marcar orçamento',
@@ -1444,7 +1444,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         description: "O orçamento foi excluído com sucesso",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao excluir orçamento",
         description: error.message,
@@ -1517,7 +1517,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         variant: "destructive",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Hard delete failed:', error);
       toast({
         title: "Erro no Hard Delete",
@@ -1602,7 +1602,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         throw new Error('Orçamento não encontrado ou empresa não identificada');
       }
 
-      const productionItems = (quote.quote_items || []).map((item: any) => ({
+      const productionItems = (quote.quote_items || []).map((item: unknown) => ({
         company_id: userCompany,
         hub_company_id: userCompany,
         mod_quote_id: quoteId,
@@ -1634,7 +1634,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         description: `${data?.length} ordens criadas com sucesso.`
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao criar produção",
         description: error.message,
@@ -1647,7 +1647,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
   const manualFinanceSyncMutation = useMutation({
     mutationFn: async (quoteId: string) => {
-      const quote = (quotes || []).find((q: any) => q.id === quoteId);
+      const quote = (quotes || []).find((q: unknown) => q.id === quoteId);
       if (!quote || !userCompany) throw new Error("Dados incompletos");
 
       // No WoodQuotationModule, o hook de integração financeira às vezes é interno ou via useFinancialIntegration
@@ -1676,21 +1676,21 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       toast({ title: "Financeiro sincronizado com sucesso!" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro na sincronização financeira", description: error.message, variant: "destructive" });
     }
   });
 
   const manualStockSyncMutation = useMutation({
     mutationFn: async (quoteId: string) => {
-      const quote = (quotes || []).find((q: any) => q.id === quoteId);
+      const quote = (quotes || []).find((q: unknown) => q.id === quoteId);
       if (!quote || !quote.quote_items || quote.quote_items.length === 0) {
         throw new Error("Orçamento sem itens para baixar estoque");
       }
 
       const movements = quote.quote_items
-        .filter((item: any) => item.product_id)
-        .map((item: any) => ({
+        .filter((item: unknown) => item.product_id)
+        .map((item: unknown) => ({
           product_id: item.product_id,
           hub_company_id: userCompany,
           movement_type: 'saida',
@@ -1712,12 +1712,12 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       toast({ title: "Estoque baixado com sucesso!" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({ title: "Erro na baixa de estoque", description: error.message, variant: "destructive" });
     }
   });
 
-  const handleExportPDF = async (quote: any) => {
+  const handleExportPDF = async (quote: unknown) => {
     try {
       const isOrder = quote.status === 'approved' || quote.status === 'won';
       
@@ -1744,7 +1744,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       // Buscar dados completos do cliente
       let customerAddress = '';
       let customerDocument = '';
-      let customerFullData: any = {};
+      let customerFullData: unknown = {};
 
       if (quote.customer_id) {
         const { data: customer } = await supabase
@@ -1819,7 +1819,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       
       let totalVolume = 0;
       
-      const mappedItems = itemsToUse.map((item: any, index: number) => {
+      const mappedItems = itemsToUse.map((item: unknown, index: number) => {
         let woodLength = undefined;
         try {
           if (item.description) {
@@ -1951,7 +1951,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
       // Add paged items
       const itemChunks = chunkItems(mappedItems, PAGE_ITEM_LIMIT);
       itemChunks.forEach((chunk, i) => {
-           (quoteDataForTemplate as any)[`items_page_${i}`] = chunk;
+           (quoteDataForTemplate as unknown)[`items_page_${i}`] = chunk;
       });
 
       // Generate PDF Bytes
@@ -1972,7 +1972,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
         title: "PDF gerado com sucesso!",
         description: "O documento foi baixado.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao gerar PDF:', error);
       toast({
         title: "Erro ao gerar PDF",
@@ -1997,7 +1997,7 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
 
 
   const getStatusBadge = (status: string) => {
-    const statusMap: Record<string, { label: string; variant: any }> = {
+    const statusMap: Record<string, { label: string; variant: unknown }> = {
       pending: { label: 'Pendente', variant: 'secondary' },
       approved: { label: 'Ganho', variant: 'default' },
       rejected: { label: 'Perdido', variant: 'destructive' },
@@ -2007,9 +2007,9 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     return statusMap[status] || statusMap.pending;
   };
 
-  const checkInsufficientStock = (quote: any) => {
+  const checkInsufficientStock = (quote: unknown) => {
     const items = quote.quote_items || quote.mod_comercial_orcamentos_itens || [];
-    return items.some((item: any) => {
+    return items.some((item: unknown) => {
       const product = allWoodProducts.find(p => p.id === (item.product_id || item.productId));
       return product && (product.stock_quantity || 0) < (item.quantity || 0);
     });

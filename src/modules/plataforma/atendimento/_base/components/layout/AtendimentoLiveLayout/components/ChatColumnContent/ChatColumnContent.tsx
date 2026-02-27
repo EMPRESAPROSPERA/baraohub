@@ -12,8 +12,8 @@ import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { triggerConversationImport } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
 
 export interface ChatColumnContentProps {
-  liveSelection: any;
-  conversationState: any;
+  liveSelection: unknown;
+  conversationState: unknown;
   conversationLoading: boolean;
   leadConversation: ChatConversation | null | undefined;
   canSendMessages: boolean;
@@ -165,7 +165,7 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
 
       // Exibir alerta visual com o resultado
       alert(`Auditoria concluída!\n\nPassou: ${report.summary.passedSteps}/${report.summary.totalSteps}\nIssues críticos: ${report.summary.criticalIssues.length}\nAvisos: ${report.summary.warnings.length}\n\nVerifique o console para detalhes.`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ [Auditoria] Erro ao executar auditoria:', error);
       alert(`Erro ao executar auditoria: ${error.message}`);
     }
@@ -213,7 +213,7 @@ export const ChatColumnContent: React.FC<ChatColumnContentProps> = ({
         onRefresh();
       }, 3000);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao importar histórico:', error);
       toast({ 
         title: "Falha na solicitação", 

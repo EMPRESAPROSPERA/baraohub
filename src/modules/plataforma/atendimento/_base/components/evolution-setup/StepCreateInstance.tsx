@@ -4,13 +4,13 @@
  * Permite criar uma nova instância WhatsApp na Evolution API
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
-import { Loader2, CheckCircle, AlertCircle, Plus, Database } from 'lucide-react';
+import { AlertCircle, CheckCircle, Database, Loader2, Plus } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
@@ -210,7 +210,7 @@ export const StepCreateInstance: React.FC<StepCreateInstanceProps> = ({
         console.error('[StepCreateInstance] ❌ Erro na resposta do N8N:', errorMsg);
         throw new Error(errorMsg);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[StepCreateInstance] ❌ Erro completo:', {
         message: error.message,
         stack: error.stack,

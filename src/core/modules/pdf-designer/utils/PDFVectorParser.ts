@@ -23,15 +23,15 @@ export class PDFVectorParser {
     private fontSize: number = 12;
     private fontFamily: string = 'Helvetica';
 
-    constructor(private viewportHeight: number, private page?: any, private fontStyles?: any) {}
+    constructor(private viewportHeight: number, private page?: unknown, private fontStyles?: unknown) {}
 
     /**
      * Entry point: Processes pdf.js operator list
      */
-    public parse(opList: { fnArray: number[], argsArray: any[] }, pageIndex: number, pdfjsOPS?: any): PDFElement[] {
+    public parse(opList: { fnArray: number[], argsArray: unknown[] }, pageIndex: number, pdfjsOPS?: unknown): PDFElement[] {
         const { fnArray, argsArray } = opList;
         // Use provided OPS, Global OPS, or fallback
-        const OPS = pdfjsOPS || (window as any).pdfjsLib?.OPS || (window as any).pdfjs?.OPS || {};
+        const OPS = pdfjsOPS || (window as unknown).pdfjsLib?.OPS || (window as unknown).pdfjs?.OPS || {};
         
         console.log(`[PDFVectorParser] Starting parse for page ${pageIndex}. Ops: ${fnArray.length}. OPS available: ${Object.keys(OPS).length > 0}`);
 
@@ -52,7 +52,7 @@ export class PDFVectorParser {
         return this.elements;
     }
 
-    private handleOp(fn: number, args: any[], OPS: any) {
+    private handleOp(fn: number, args: unknown[], OPS: unknown) {
         switch (fn) {
             // -- Transformation Matrix --
             case OPS.transform:
@@ -212,7 +212,7 @@ export class PDFVectorParser {
         this.currentPath += `M ${left.toFixed(2)} ${top.toFixed(2)} h ${width.toFixed(2)} v ${height.toFixed(2)} h ${(-width).toFixed(2)} Z `;
     }
 
-    private buildPath(ops: any, params: any) {
+    private buildPath(ops: unknown, params: unknown) {
         let iterableOps: number[] = [];
         if (ops && typeof ops[Symbol.iterator] === 'function') {
             iterableOps = Array.from(ops);
@@ -291,8 +291,8 @@ export class PDFVectorParser {
         
         try {
             // Resolving image from page objects
-            const obj: any = await new Promise((resolve) => {
-                this.page.objs.get(name, (data: any) => resolve(data));
+            const obj: unknown = await new Promise((resolve) => {
+                this.page.objs.get(name, (data: unknown) => resolve(data));
             });
             
             if (!obj) return;
@@ -348,7 +348,7 @@ export class PDFVectorParser {
         }
     }
 
-    private handleShowText(glyphs: any[], withPositioning: boolean = false) {
+    private handleShowText(glyphs: unknown[], withPositioning: boolean = false) {
         // Concatenate text
         let text = '';
         if (Array.isArray(glyphs)) {

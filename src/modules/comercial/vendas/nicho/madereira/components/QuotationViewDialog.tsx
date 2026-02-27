@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/core/ui/library/table";
 import { 
-  Phone, Wallet, Calendar, Mail, MapPin, Hash, ChevronDown, ChevronRight, Box, Edit2, Trash2
+  Box, Calendar, ChevronDown, ChevronRight, Edit2, Hash, Mail, MapPin, Phone, Trash2, Wallet
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
@@ -48,7 +48,7 @@ interface QuoteItem {
 interface QuotationViewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  generatePDF?: (data: any, action: 'download' | 'print' | 'open') => Promise<Uint8Array | Blob | void>;
+  generatePDF?: (data: unknown, action: 'download' | 'print' | 'open') => Promise<Uint8Array | Blob | void>;
   quotation: {
     id: string;
     number: string;
@@ -110,7 +110,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
         return;
       }
       const generator = generatePDF || generateQuotationPDF;
-      const pdfBlob = await generator(quotation as any, 'open') as Blob;
+      const pdfBlob = await generator(quotation as unknown, 'open') as Blob;
       if (pdfBlob) {
         const url = URL.createObjectURL(pdfBlob);
         setPdfUrl(url);
@@ -126,7 +126,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
       return;
     }
     const generator = generatePDF || generateQuotationPDF;
-    await generator(quotation as any, 'download');
+    await generator(quotation as unknown, 'download');
   };
 
   const handlePrint = async () => {
@@ -140,7 +140,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
       return;
     }
     const generator = generatePDF || generateQuotationPDF;
-    await generator(quotation as any, 'print');
+    await generator(quotation as unknown, 'print');
   };
 
   const handleWhatsApp = () => {

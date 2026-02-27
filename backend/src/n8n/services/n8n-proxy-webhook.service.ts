@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 
 /**
@@ -8,7 +8,7 @@ export interface N8NProxyWebhookDto {
   webhookUrl: string;
   method?: string;
   headers?: Record<string, string>;
-  body?: any;
+  body?: unknown;
 }
 
 /**
@@ -16,7 +16,7 @@ export interface N8NProxyWebhookDto {
  */
 export interface N8NProxyResponse {
   status: number;
-  data: any;
+  data: unknown;
   contentType: string;
   isFile: boolean;
 }
@@ -80,7 +80,7 @@ export class N8nProxyWebhookService {
 
       // Handle text/JSON response
       const responseText = this.bufferToString(response.data);
-      let responseData: any;
+      let responseData: unknown;
 
       try {
         responseData = JSON.parse(responseText);
@@ -137,7 +137,7 @@ export class N8nProxyWebhookService {
    * @param payload - Proxy request payload
    * @returns Axios response
    */
-  async proxyWebhookRaw(payload: N8NProxyWebhookDto): Promise<any> {
+  async proxyWebhookRaw(payload: N8NProxyWebhookDto): Promise<unknown> {
     if (!payload.webhookUrl) {
       throw new BadRequestException('webhookUrl é obrigatório');
     }
@@ -190,7 +190,7 @@ export class N8nProxyWebhookService {
   /**
    * Convert buffer to string
    */
-  private bufferToString(buffer: any): string {
+  private bufferToString(buffer: unknown): string {
     if (buffer instanceof ArrayBuffer) {
       return new TextDecoder().decode(buffer);
     }

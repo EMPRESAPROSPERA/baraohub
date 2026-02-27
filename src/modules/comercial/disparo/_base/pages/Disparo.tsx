@@ -3,7 +3,7 @@
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { Send, Construction } from "lucide-react";
+import { Construction, Send } from "lucide-react";
 
 const DisparoPage = () => {
   return (

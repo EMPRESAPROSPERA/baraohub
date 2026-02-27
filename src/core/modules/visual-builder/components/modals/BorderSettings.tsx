@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 
 interface BorderSettingsProps {
-  settings: any;
-  onChange: (key: string, value: any) => void;
+  settings: unknown;
+  onChange: (key: string, value: unknown) => void;
 }
 
 export const BorderSettings: React.FC<BorderSettingsProps> = ({ settings, onChange }) => {

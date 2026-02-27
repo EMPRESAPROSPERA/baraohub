@@ -5,7 +5,7 @@ import { ProgressTracker } from './ProgressTracker';
 import { ManualInstallationGuide } from './ManualInstallationGuide';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { Database, Code } from 'lucide-react';
+import { Code, Database } from 'lucide-react';
 
 export const CoreDatabaseInstaller: React.FC = () => {
   const {

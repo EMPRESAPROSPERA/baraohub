@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useProductSKU } from "../../hooks/useProductSKU";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
-import { ModuleRegistry, FeatureBundle, DesignTokenProfile } from "@/core/registry/ModuleRegistry";
+import { DesignTokenProfile, FeatureBundle, ModuleRegistry } from "@/core/registry/ModuleRegistry";
 import { VisuallyHidden } from "@/core/ui/library/visually-hidden";
 import { WizardLayout, WizardStep } from "@/core/ui/layouts/WizardLayout";
 import { useToast } from "@/core/ui/hooks/useToast";
@@ -14,9 +14,9 @@ interface GenericProductWizardProps {
   onClose: () => void;
   bundle: FeatureBundle;
   // Allows injecting initial data or other props
-  initialData?: any;
-  onSubmit: (data: any) => void;
-  onSaveDraft?: (data: any) => Promise<any>;
+  initialData?: unknown;
+  onSubmit: (data: unknown) => void;
+  onSaveDraft?: (data: unknown) => Promise<unknown>;
   isLoading?: boolean;
 }
 
@@ -31,7 +31,7 @@ export const GenericProductWizard = ({
 }: GenericProductWizardProps) => {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState<any>(initialData || { uom_code: 'un' });
+  const [formData, setFormData] = useState<unknown>(initialData || { uom_code: 'un' });
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const isLoading = externalLoading || isSavingDraft;
 
@@ -58,8 +58,8 @@ export const GenericProductWizard = ({
   useProductSKU({ formData, setFormData, enabled: !isEditing });
 
   // Handle Form Data Changes
-  const handleFieldChange = (field: string, value: any) => {
-    setFormData((prev: any) => ({ ...prev, [field]: value }));
+  const handleFieldChange = (field: string, value: unknown) => {
+    setFormData((prev: unknown) => ({ ...prev, [field]: value }));
   };
 
   const [steps, setSteps] = useState<WizardStep[]>([]);
@@ -170,8 +170,8 @@ export const GenericProductWizard = ({
                             const cleanData = { ...formData, status: 'draft' };
                             if (cleanData.measurements) {
                                 cleanData.measurements = cleanData.measurements
-                                    .filter((m: any) => m.uomCode && m.uomCode.trim() !== '')
-                                    .map((m: any) => {
+                                    .filter((m: unknown) => m.uomCode && m.uomCode.trim() !== '')
+                                    .map((m: unknown) => {
                                         const isValidUUID = m.schemaId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(m.schemaId);
                                         return {
                                             ...m,
@@ -181,7 +181,7 @@ export const GenericProductWizard = ({
                             }
                             const result = await onSaveDraft(cleanData);
                             if (result) {
-                                setFormData((prev: any) => ({ ...prev, ...result }));
+                                setFormData((prev: unknown) => ({ ...prev, ...result }));
                                 setCurrentStep(curr => curr + 1);
                             }
                         } catch (error) {
@@ -197,7 +197,7 @@ export const GenericProductWizard = ({
                 onPrevious={() => setCurrentStep(curr => Math.max(curr - 1, 0))}
                 onFinish={() => {
                     if (formData.measurements && formData.measurements.length > 0) {
-                        const missingUom = formData.measurements.find((m: any) => !m.uomCode || m.uomCode.trim() === '');
+                        const missingUom = formData.measurements.find((m: unknown) => !m.uomCode || m.uomCode.trim() === '');
                         // Não bloquear se for madeira (pois a unidade é m³ por padrão e o fluxo é diferente)
                         if (missingUom && !formData.is_wood) {
                             toast({
@@ -212,8 +212,8 @@ export const GenericProductWizard = ({
                     const submitData = { ...formData, status: 'published' };
                     if (submitData.measurements) {
                         submitData.measurements = submitData.measurements
-                            .filter((m: any) => m.uomCode && m.uomCode.trim() !== '')
-                            .map((m: any) => {
+                            .filter((m: unknown) => m.uomCode && m.uomCode.trim() !== '')
+                            .map((m: unknown) => {
                                 const isValidUUID = m.schemaId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(m.schemaId);
                                 return {
                                     ...m,

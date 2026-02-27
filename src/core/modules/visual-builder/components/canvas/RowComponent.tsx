@@ -3,8 +3,8 @@ import { BuilderNode } from '../../types';
 import { ColumnComponent } from './ColumnComponent';
 import { RowStructureMenu } from './RowStructureMenu';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { Settings, Move, Copy, Trash2, Plus, Layout } from 'lucide-react';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { Copy, Layout, Move, Plus, Settings, Trash2 } from 'lucide-react';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 
 interface RowComponentProps {
   node: BuilderNode;
@@ -98,7 +98,7 @@ export const RowComponent: React.FC<RowComponentProps> = ({ node }) => {
                // For now, flex-1 handles uniform columns well.
                // Complex layouts would need 'basis-1/3' etc injected here.
                
-               let widthClass = "flex-1";
+               const widthClass = "flex-1";
                // Simple override for known mixed layouts if we check node.children.length
                // But real 'width' should be in column settings or inferred from row layout
                

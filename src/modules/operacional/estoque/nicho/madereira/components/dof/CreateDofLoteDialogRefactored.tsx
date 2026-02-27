@@ -1,23 +1,23 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
-  Plus, 
-  FileText, 
+  AlertCircle, 
+  ArrowRight, 
   Boxes, 
-  Info, 
-  Loader2, 
-  AlertCircle,
+  Calendar as CalendarIcon, 
+  Check, 
   CheckCircle2,
-  ArrowRight,
-  Upload,
-  X,
-  Lock,
   ChevronRight,
-  Calendar as CalendarIcon,
+  FileText,
+  Info,
+  Loader2,
+  Lock,
+  Plus,
   Tag,
-  Check
+  Upload,
+  X
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/core/ui/utils";
@@ -29,11 +29,11 @@ import { PanelHeader } from "@/core/ui/Layout/module-ui";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from "@/core/ui/library/form";
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
@@ -47,9 +47,9 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/core/ui/library/dialog";
 import { TABLES } from '@/core/utils/supabase-tables';
 import { DatePicker } from '@/core/ui/library/calendar';
@@ -58,7 +58,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
 
 import { useCreateDofLote } from "../../hooks/useCreateDofLote";
 import { useCheckDofExists } from "../../hooks/useCheckDofExists";
-import { createDofLoteSchema, type CreateDofLoteFormData } from "../../schemas/dof.schema";
+import { type CreateDofLoteFormData, createDofLoteSchema } from "../../schemas/dof.schema";
 import { COLOR_TAGS } from "../../types/dof.types";
 import { StockDistributionSection, type StockPieceDistribution } from "./StockDistributionSection";
 import { MultiFileUpload } from "./MultiFileUpload";
@@ -135,7 +135,7 @@ export function CreateDofLoteDialogRefactored({
     form.setValue("total_price", Number(total.toFixed(2)));
   }, [initialQty, unitPrice, form]);
 
-  const clearField = (e: React.MouseEvent, name: any) => {
+  const clearField = (e: React.MouseEvent, name: unknown) => {
     e.stopPropagation();
     e.preventDefault(); 
     form.setValue(name, "", { shouldValidate: true });
@@ -227,7 +227,7 @@ export function CreateDofLoteDialogRefactored({
       await createMutation.mutateAsync({
         ...data,
         stockDistribution: stockDistribution.length > 0 ? stockDistribution : undefined,
-      } as any);
+      } as unknown);
 
       toast.success("Carga DOF registrada com sucesso!");
       onOpenChange(false);
@@ -235,7 +235,7 @@ export function CreateDofLoteDialogRefactored({
       setStockDistribution([]);
       setActiveTabInternal("infogerais");
       queryClient.invalidateQueries({ queryKey: ["dof-lotes"] });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao criar DOF:", error);
       toast.error(error.message || "Erro ao registrar carga DOF.");
     }

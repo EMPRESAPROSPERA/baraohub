@@ -1,26 +1,26 @@
 /**
- * Dynamic Settings Page - 100% Genérico e Portável
+ * Dynamic Settings Page - 100% Genï¿½rico e Portï¿½vel
  * 
- * Página de configurações completamente dinâmica que carrega settings
- * automaticamente dos módulos registrados. Zero hardcoding, 100% reutilizável.
+ * Pï¿½gina de configuraï¿½ï¿½es completamente dinï¿½mica que carrega settings
+ * automaticamente dos mï¿½dulos registrados. Zero hardcoding, 100% reutilizï¿½vel.
  * 
- * Versão 2.0: Agora com agrupamento por categoria/módulo
+ * Versï¿½o 2.0: Agora com agrupamento por categoria/mï¿½dulo
  */
 
 import React, { Suspense, useEffect } from 'react';
 import { useModuleSettings } from '@/core/systems/module-loader';
 import { initializeApp } from '@/core/systems/bootstrap';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { Loader2, Settings as SettingsIcon, Package } from 'lucide-react';
+import { Loader2, Package, Settings as SettingsIcon } from 'lucide-react';
 import { SettingsCategory } from './SettingsCategory';
 import { ModuleSummary } from './ModuleSummary';
 
 export interface DynamicSettingsPageProps {
-  /** Título da página */
+  /** Tï¿½tulo da pï¿½gina */
   title?: string;
-  /** Descrição da página */
+  /** Descriï¿½ï¿½o da pï¿½gina */
   description?: string;
-  /** Auto-inicializar módulos */
+  /** Auto-inicializar mï¿½dulos */
   autoInit?: boolean;
   /** Mostrar header */
   showHeader?: boolean;
@@ -29,26 +29,26 @@ export interface DynamicSettingsPageProps {
 }
 
 /**
- * Página de Settings 100% Dinâmica
+ * Pï¿½gina de Settings 100% Dinï¿½mica
  * 
- * Carrega automaticamente as páginas de configuração de todos os módulos registrados.
- * Renderiza em tabs automáticas com lazy loading.
+ * Carrega automaticamente as pï¿½ginas de configuraï¿½ï¿½o de todos os mï¿½dulos registrados.
+ * Renderiza em tabs automï¿½ticas com lazy loading.
  * 
  * @example
  * ```tsx
- * // Uso básico
+ * // Uso bï¿½sico
  * <DynamicSettingsPage />
  * 
- * // Com customização
+ * // Com customizaï¿½ï¿½o
  * <DynamicSettingsPage 
- *   title="Minhas Configurações"
+ *   title="Minhas Configuraï¿½ï¿½es"
  *   description="Personalize seu sistema"
  * />
  * ```
  */
 export function DynamicSettingsPage({
-  title = 'Configurações do Sistema',
-  description = 'Gerencie as configurações e integrações dos módulos',
+  title = 'Configuraï¿½ï¿½es do Sistema',
+  description = 'Gerencie as configuraï¿½ï¿½es e integraï¿½ï¿½es dos mï¿½dulos',
   autoInit = true,
   showHeader = true,
   className
@@ -68,7 +68,7 @@ export function DynamicSettingsPage({
       <div className={`flex items-center justify-center h-screen ${className}`}>
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground dark:text-muted-foreground/70 mx-auto mb-4" />
-          <p className="text-muted-foreground">Carregando configurações...</p>
+          <p className="text-muted-foreground">Carregando configuraï¿½ï¿½es...</p>
         </div>
       </div>
     );
@@ -82,15 +82,15 @@ export function DynamicSettingsPage({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <SettingsIcon className="h-5 w-5" />
-              Configurações
+              Configuraï¿½ï¿½es
             </CardTitle>
             <CardDescription>
-              Nenhuma configuração disponível no momento
+              Nenhuma configuraï¿½ï¿½o disponï¿½vel no momento
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Configure módulos no sistema para visualizar suas configurações aqui.
+              Configure mï¿½dulos no sistema para visualizar suas configuraï¿½ï¿½es aqui.
             </p>
           </CardContent>
         </Card>
@@ -113,15 +113,15 @@ export function DynamicSettingsPage({
           <Card className="px-4 py-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Package className="h-4 w-4" />
-              <span>{categories.length} {categories.length === 1 ? 'módulo' : 'módulos'}</span>
-              <span className="mx-2">•</span>
-              <span>{settingsPages.length} {settingsPages.length === 1 ? 'configuração' : 'configurações'}</span>
+              <span>{categories.length} {categories.length === 1 ? 'mï¿½dulo' : 'mï¿½dulos'}</span>
+              <span className="mx-2">ï¿½</span>
+              <span>{settingsPages.length} {settingsPages.length === 1 ? 'configuraï¿½ï¿½o' : 'configuraï¿½ï¿½es'}</span>
             </div>
           </Card>
         </div>
       )}
 
-      {/* Resumo de módulos - NOVO */}
+      {/* Resumo de mï¿½dulos - NOVO */}
       <ModuleSummary settings={settingsPages} />
 
       {/* Settings agrupados por categoria */}

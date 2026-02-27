@@ -1,14 +1,14 @@
 import React from 'react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { ColorControl, RangeControl, SelectControl } from './StyleControls';
 import { DIVIDER_STYLES, DividerStyleKey } from './WoodDividerSvgs';
-import { Divide, ArrowUp, ArrowDown, FlipHorizontal, FlipVertical } from 'lucide-react';
+import { ArrowDown, ArrowUp, Divide, FlipHorizontal, FlipVertical } from 'lucide-react';
 import { Switch } from "@/core/ui/library/switch";
 import { Label } from "@/core/ui/library/label";
 
 interface WoodDividerControlProps {
-    attributes: any;
-    updateAttributes: (attrs: any) => void;
+    attributes: unknown;
+    updateAttributes: (attrs: unknown) => void;
 }
 
 export const WoodDividerControl: React.FC<WoodDividerControlProps> = ({ attributes, updateAttributes }) => {

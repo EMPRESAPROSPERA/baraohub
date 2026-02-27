@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
-import { Search, Plus, Filter, Info, Box as BoxIcon, Trash2, Edit2, Check, X, Ruler, ChevronDown, Package } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
+import { Box as BoxIcon, Check, ChevronDown, Edit2, Filter, Info, Package, Plus, Ruler, Search, Trash2, X } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Badge } from "@/core/ui/library/badge";
 import { Label } from "@/core/ui/library/label";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@/core/ui/library/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/core/ui/library/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useWoodStockByLength } from "../hooks/useWoodStockByLength";
 import { useDofBalance } from "../hooks/useDofBalance";
@@ -34,7 +34,7 @@ interface WoodItem {
   is_custom_manual?: boolean;
   description_manual?: string;
   dof_lote_id?: string;
-  dof_lote?: any;
+  dof_lote?: unknown;
   categoryName?: string;
   code?: string;
   isPlaned?: boolean;
@@ -65,9 +65,9 @@ interface CatalogItem {
 }
 
 export interface ItemStepProps {
-  onItemsChange: (items: any[]) => void;
-  currentItems: any[];
-  config?: any;
+  onItemsChange: (items: unknown[]) => void;
+  currentItems: unknown[];
+  config?: unknown;
 }
 
 export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: ItemStepProps) {
@@ -79,7 +79,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const [productSearchFilters, setProductSearchFilters] = useState({ name: '', sku: '', category_essence: '' });
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [isDimensionSelectionOpen, setIsDimensionSelectionOpen] = useState(false);
-  const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<any>(null);
+  const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<unknown>(null);
   const [dimensionQuantities, setDimensionQuantities] = useState<Record<number, number>>({});
   
   // Current Item State (Staging)
@@ -131,7 +131,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
          essence: product.essence_name,
          is_wood: product.is_wood || product.dof_required || product.unit_of_measure === 'm3',
          dof_required: product.dof_required
-     } as any;
+     } as unknown;
 
      setCurrentItem(stagingItem);
 
@@ -164,7 +164,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           if (qty > 0) {
               const length = parseFloat(lengthStr);
               const isM3 = selectedDimensionalProduct.unit_of_measure === 'm3';
-              let finalPrice = selectedDimensionalProduct.sellPrice || 0;
+              const finalPrice = selectedDimensionalProduct.sellPrice || 0;
               let total = finalPrice * qty;
 
               if (isM3) {
@@ -636,7 +636,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {stockByLength.map((slot: any) => (
+                            {stockByLength.map((slot: unknown) => (
                                 <TableRow key={slot.length} className="hover:bg-primary/5 transition-colors group">
                                     <TableCell className="font-mono font-medium text-sm">{slot.length.toFixed(2)}m</TableCell>
                                     <TableCell>

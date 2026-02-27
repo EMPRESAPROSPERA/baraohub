@@ -14,7 +14,7 @@
 /**
  * Status de resposta padrão da API
  */
-export interface EvolutionResponse<T = any> {
+export interface EvolutionResponse<T = unknown> {
   status: number;
   message?: string;
   data?: T;
@@ -1510,7 +1510,7 @@ export interface SendMessageResponse {
 export interface EvolutionMessage {
   messageId?: string;
   timestamp?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface FetchMessagesParams {
@@ -1542,7 +1542,7 @@ export interface EvolutionAPILog {
 
 export interface UseEvolutionAPIReturn {
   // estado & flags
-  status: any;                       // relaxa uso legado (evita TS18047)
+  status: unknown;                       // relaxa uso legado (evita TS18047)
   isConnected: boolean;
   isLoading: boolean;
   isOperating?: boolean;
@@ -1554,18 +1554,18 @@ export interface UseEvolutionAPIReturn {
   logs?: EvolutionAPILog[];
   addLog?: (log: EvolutionAPILog) => void;
   clearLogs?: () => void;
-  lastResponse?: any;
+  lastResponse?: unknown;
 
   // operações essenciais
   sendMessage: (payload: SendMessagePayload) => Promise<SendMessageResponse>;
   fetchMessages: (params: FetchMessagesParams) => Promise<FetchMessagesResponse>;
-  getInstanceInfo: (instance: string) => Promise<any>;
+  getInstanceInfo: (instance: string) => Promise<unknown>;
 
   // compat utilitários usados nos painéis
-  testConnection?: () => Promise<any>;
-  getQRCode?: (instance: string) => Promise<any>;
-  createInstance?: (cfg: any) => Promise<any>;
-  getInstance?: (instance: string) => Promise<any>;
+  testConnection?: () => Promise<unknown>;
+  getQRCode?: (instance: string) => Promise<unknown>;
+  createInstance?: (cfg: unknown) => Promise<unknown>;
+  getInstance?: (instance: string) => Promise<unknown>;
 }
 
 // ============================================================================

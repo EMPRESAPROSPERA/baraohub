@@ -49,8 +49,8 @@ export const matchByLid = (
   instance: string
 ): ChatConversation | undefined => {
   const found = conversations.find(c => {
-    const cInstance = normalize(c.wa_instance_name || (c as any).whatsapp_instance_name);
-    const cLid = normalize((c as any).wa_remote_lid || (c as any).remote_lid);
+    const cInstance = normalize(c.wa_instance_name || (c as unknown).whatsapp_instance_name);
+    const cLid = normalize((c as unknown).wa_remote_lid || (c as unknown).remote_lid);
     return cInstance === normalize(instance) && cLid === normalize(lid);
   });
   
@@ -74,8 +74,8 @@ export const matchByJid = (
   
   // Tentar buscar por JID + instância (mais preciso)
   const byExact = conversations.find(c => {
-    const cInstance = normalize(c.wa_instance_name || (c as any).whatsapp_instance_name).toLowerCase();
-    const cJid = normalizeJid(c.wa_remote_jid || (c as any).remote_jid);
+    const cInstance = normalize(c.wa_instance_name || (c as unknown).whatsapp_instance_name).toLowerCase();
+    const cJid = normalizeJid(c.wa_remote_jid || (c as unknown).remote_jid);
     return cInstance === searchInstance && cJid === searchJid;
   });
   
@@ -86,7 +86,7 @@ export const matchByJid = (
   
   // Fallback: buscar apenas por JID (normalizado)
   const byJidOnly = conversations.find(c => {
-    const cJid = normalizeJid(c.wa_remote_jid || (c as any).remote_jid);
+    const cJid = normalizeJid(c.wa_remote_jid || (c as unknown).remote_jid);
     return cJid === searchJid;
   });
   

@@ -1,4 +1,4 @@
-import { TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
+import { TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { cn } from "@/core/ui/utils";
 
 // --- ModuleTabList ---
@@ -80,7 +80,7 @@ export function ModuleTabTrigger({ className, icon: Icon, children, manual, acti
           onClick={onClick}
           data-state={active ? "active" : "inactive"}
           className={commonClasses}
-          {...props as any}
+          {...props as unknown}
         >
           {Icon && <Icon className="h-4 w-4" />}
           {children}
@@ -124,7 +124,7 @@ export function ModuleSecondaryTabTrigger({ className, children, fullWidth, icon
             onClick={onClick}
             data-state={active ? "active" : "inactive"}
             className={commonClasses}
-            {...props as any}
+            {...props as unknown}
         >
           {Icon && <Icon className="h-3.5 w-3.5" />}
           {children}
@@ -173,7 +173,7 @@ export function ModuleTabsContent({ className, flex = true, manual, active, valu
                 flex && "flex-1 min-h-0 flex flex-col",
                 className
             )}
-            {...props as any}
+            {...props as unknown}
         />
       );
   }

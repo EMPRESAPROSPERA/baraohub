@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useTheme } from "next-themes";
 import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
 import { useBackendHealthPreference } from "@/core/hooks/useBackendHealthPreference";
@@ -20,26 +20,26 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { 
   AlertTriangle,
-  Settings, 
-  User, 
-  Zap, 
-  Shield, 
+  ArrowLeft, 
   Bell, 
-  Database,
-  Save,
-  ArrowLeft,
-  CheckCircle,
-  Users,
-  Edit,
-  Trash2,
+  CheckCircle, 
+  Database, 
+  Edit, 
   Lock,
   MoreHorizontal,
-  Paintbrush
+  Paintbrush,
+  Save,
+  Settings,
+  Shield,
+  Trash2,
+  User,
+  Users,
+  Zap
 } from "lucide-react";
 import { mapAnyRoleToCoreRole } from "@/core/modules/users/adapters/roleAdapter";
 import { OFFICIAL_ROLES_ARRAY, getRoleMetadata } from "@/core/modules/users/types/officialRoles";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/core/ui/library/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Badge } from "@/core/ui/library/badge";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
@@ -201,7 +201,7 @@ const Configuracoes = () => {
       }
       
       // Mapear para o formato esperado pelo componente
-      return (data || []).map((c: any) => ({
+      return (data || []).map((c: unknown) => ({
         id: c.id,
         code: c.code,
         name: c.trade_name,
@@ -252,7 +252,7 @@ const Configuracoes = () => {
 
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role, companyId }: { userId: string; role: any; companyId?: string }) => {
+    mutationFn: async ({ userId, role, companyId }: { userId: string; role: unknown; companyId?: string }) => {
       const mappedRole = mapAnyRoleToCoreRole(role);
       
       console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
@@ -545,7 +545,7 @@ const Configuracoes = () => {
         title: "Meta Ads conectado",
         description: "Integração configurada e salva no sistema.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao conectar Meta Ads",
         description: error.message,
@@ -577,7 +577,7 @@ const Configuracoes = () => {
         title: "Meta Ads desconectado",
         description: "Integração foi desabilitada.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao desconectar Meta Ads",
         description: error.message,
@@ -614,7 +614,7 @@ const Configuracoes = () => {
         title: "Google Ads conectado",
         description: "Integração configurada e salva no sistema.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao conectar Google Ads",
         description: error.message,
@@ -646,7 +646,7 @@ const Configuracoes = () => {
         title: "Google Ads desconectado",
         description: "Integração foi desabilitada.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao desconectar Google Ads",
         description: error.message,

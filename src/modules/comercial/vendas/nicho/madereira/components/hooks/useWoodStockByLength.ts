@@ -14,7 +14,7 @@ export const useWoodStockByLength = (productId: string, companyId: string) => {
       if (!productId || !companyId) return [];
       const data = await stockRepository.getBalancesByLength(companyId, productId);
       
-      return data.map((d: any) => ({
+      return data.map((d: unknown) => ({
         length: parseFloat(d.length.toString()),
         quantity: d.quantity
       })) as StockByLength[];

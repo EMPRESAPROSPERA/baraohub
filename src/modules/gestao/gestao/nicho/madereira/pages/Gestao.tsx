@@ -7,7 +7,7 @@ import { SecurityAudit } from '../components/security/SecurityAudit';
 import { BIOverview } from '../components/management/BIOverview';
 import { PartnerManagement } from '@/modules/gestao/parceiros/nicho/madereira/components/partners/PartnerManagement';
 import { CreatePartnerModal } from '@/modules/gestao/parceiros/nicho/madereira/components/partners/CreatePartnerModal';
-import { Shield, BarChart3, Settings, Users, AlertTriangle, Handshake, Plus } from 'lucide-react';
+import { AlertTriangle, BarChart3, Handshake, Plus, Settings, Shield, Users } from 'lucide-react';
 import { useAlerts } from '../hooks/useManagement';
 
 const Gestao = () => {

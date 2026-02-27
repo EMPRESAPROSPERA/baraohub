@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { format } from 'date-fns';
-import { MessageDTO, ConversationDTO } from "@/integrations/supabase/database-plus";
+import { ConversationDTO, MessageDTO } from "@/integrations/supabase/database-plus";
 
 interface DrillDownFilters {
   type: string;
@@ -21,7 +21,7 @@ interface DrillDownFilters {
 }
 
 interface DrillDownResult {
-  data: any[] | null;
+  data: unknown[] | null;
   loading: boolean;
   error: Error | null;
   totalCount: number;
@@ -445,7 +445,7 @@ async function fetchFontesData(
   return { items: mockData, totalCount: mockData.length };
 }
 
-function convertToCSV(data: any[], type: string): string {
+function convertToCSV(data: unknown[], type: string): string {
   if (!data || data.length === 0) return '';
 
   // Cabeçalhos específicos por tipo

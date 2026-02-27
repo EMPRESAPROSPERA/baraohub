@@ -127,7 +127,7 @@ export const useConvertLeadsToNegocios = () => {
         description: `${result.convertedCount} leads foram convertidos para negócios`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('❌ Erro na conversão:', error);
       toast({
         title: "Erro ao converter leads",

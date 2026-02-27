@@ -1,12 +1,12 @@
 import { FilterPanel } from '@/core/ui/components/filters';
 import React from "react";
 import { 
-  X, 
-  Search, 
+  Check, 
+  ChevronDown, 
   Filter, 
   RotateCcw,
-  Check,
-  ChevronDown
+  Search,
+  X
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -63,7 +63,7 @@ export function CatalogFilters({
     });
   };
 
-  const updateFilter = (key: keyof CatalogFiltersData, value: any) => {
+  const updateFilter = (key: keyof CatalogFiltersData, value: unknown) => {
     onFiltersChange({ ...filters, [key]: value });
   };
 

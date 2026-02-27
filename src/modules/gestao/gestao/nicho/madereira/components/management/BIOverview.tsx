@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { BarChart3, TrendingUp, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
+import { AlertTriangle, BarChart3, CheckCircle, Clock, TrendingUp } from 'lucide-react';
 import { useBIReports, useManagementIndicators } from '@/modules/gestao/gestao/nicho/madereira/hooks/useManagement';
 
 const reportTypeLabels = {

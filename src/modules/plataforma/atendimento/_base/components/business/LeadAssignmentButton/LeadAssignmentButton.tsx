@@ -3,7 +3,7 @@ import React from 'react';
 import { Button } from "@/core/ui/library/button";
 import { useLeadAssignment } from '../../../hooks/useLeadAssignment';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
-import { UserCheck, Loader2 } from 'lucide-react';
+import { Loader2, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';

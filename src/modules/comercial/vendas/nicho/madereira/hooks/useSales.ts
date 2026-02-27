@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/core/lib/supabase';
-import { SalesRepository, Quotation } from '@/modules/comercial/vendas/shared/repositories/SalesRepository';
+import { Quotation, SalesRepository } from '@/modules/comercial/vendas/shared/repositories/SalesRepository';
 
 interface UseSalesOptions {
   page?: number;
@@ -12,7 +12,7 @@ interface UseSalesOptions {
 
 export type { Quotation as SalesQuotation };
 
-export const useSales = (companyId: string | null, options: UseSalesOptions = {}, queryOptions: any = {}) => {
+export const useSales = (companyId: string | null, options: UseSalesOptions = {}, queryOptions: unknown = {}) => {
   const { 
     page = 1, 
     pageSize = 20, 
@@ -33,7 +33,7 @@ export const useSales = (companyId: string | null, options: UseSalesOptions = {}
         {
           event: '*',
           filter: `hub_company_id=eq.${companyId}`
-        } as any, // Filter for realtime
+        } as unknown, // Filter for realtime
         () => {
           queryClient.invalidateQueries({ queryKey: ['sales'] });
         }

@@ -5,7 +5,7 @@ import { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 interface RealtimeSyncOptions {
   table: string;
-  queryKey: any[];
+  queryKey: unknown[];
   filter?: string;
   schema?: string;
   enabled?: boolean;
@@ -40,7 +40,7 @@ export function useRealtimeSync({
           table,
           filter
         },
-        (payload: RealtimePostgresChangesPayload<any>) => {
+        (payload: RealtimePostgresChangesPayload<unknown>) => {
           console.log(`🔄 [RealtimeSync] Change detected in ${table}:`, payload.eventType);
           
           // Invalidate the query to trigger a refetch

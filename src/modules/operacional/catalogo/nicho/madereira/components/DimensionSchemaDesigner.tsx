@@ -1,6 +1,6 @@
-import { useState, forwardRef, useImperativeHandle, useMemo } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Settings2, Check, ChevronDown, X, Info, Box, Truck, ShoppingBag, Scale } from "lucide-react";
+import { forwardRef, useImperativeHandle, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Box, Check, ChevronDown, Info, Plus, Scale, Settings2, ShoppingBag, Trash2, Truck, X } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -83,7 +83,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
         default_stock_strategy: 'dimensional',
         default_stock_schema_id: null as string | null,
         default_stock_uom_code: null as string | null,
-        default_logistics_profile: [] as any[],
+        default_logistics_profile: [] as unknown[],
         is_wood_schema: false
     };
 
@@ -135,7 +135,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
             queryClient.invalidateQueries({ queryKey: ['dimension-schemas-full'] });
             toast({ title: "Regra salva com sucesso!" });
         },
-        onError: (err: any) => toast({ title: "Erro", description: err.message, variant: "destructive" })
+        onError: (err: unknown) => toast({ title: "Erro", description: err.message, variant: "destructive" })
     });
 
     const deleteMutation = useMutation({
@@ -148,7 +148,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
             queryClient.invalidateQueries({ queryKey: ['dimension-schemas-full'] });
             toast({ title: "Regra removida com sucesso!" });
         },
-        onError: (err: any) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
+        onError: (err: unknown) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
     });
 
     // Custom imperative trigger open if requested externally (not usually needed by CRUDManager)
@@ -221,7 +221,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                                             <Select 
                                                 value={formData.shape_id || ""} 
                                                 onValueChange={(val) => {
-                                                    const shape = shapes.find((s: any) => s.id === val);
+                                                    const shape = shapes.find((s: unknown) => s.id === val);
                                                     if (shape) {
                                                         setFormData({
                                                             ...formData,
@@ -238,7 +238,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                                                     <SelectValue placeholder="Selecione a forma..." />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {shapes.map((s: any) => (
+                                                    {shapes.map((s: unknown) => (
                                                         <SelectItem key={s.id} value={s.id}>
                                                             {s.name} <span className="text-muted-foreground text-xs ml-2">({s.label_length} x {s.label_width} x {s.label_height})</span>
                                                         </SelectItem>
@@ -361,7 +361,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                                                     <SelectValue placeholder="Selecione o Schema..." />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {schemas.map((s: any) => (
+                                                    {schemas.map((s: unknown) => (
                                                         <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
                                                     ))}
                                                 </SelectContent>
@@ -378,7 +378,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                                                     <SelectValue placeholder="UN..." />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {units.map((u: any) => (
+                                                    {units.map((u: unknown) => (
                                                         <SelectItem key={u.code} value={u.code}>{u.code}</SelectItem>
                                                     ))}
                                                 </SelectContent>
@@ -429,7 +429,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                                             <CommandList>
                                                 <CommandEmpty>Nenhuma unidade.</CommandEmpty>
                                                 <CommandGroup>
-                                                    {units.map((unit: any) => {
+                                                    {units.map((unit: unknown) => {
                                                         const isSelected = formData.allowed_units.includes(unit.code);
                                                         return (
                                                             <CommandItem
@@ -542,7 +542,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                                                     <SelectTrigger className="h-7 text-[10px] flex-1 text-muted-foreground bg-background"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
                                                         <SelectItem value="general">Geral</SelectItem>
-                                                        {schemas.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                                                        {schemas.map((s: unknown) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
                                                 <Select 
@@ -555,7 +555,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                                                 >
                                                     <SelectTrigger className="h-7 text-[10px] w-[70px] bg-background"><SelectValue /></SelectTrigger>
                                                     <SelectContent>
-                                                        {units.map((u: any) => <SelectItem key={u.code} value={u.code}>{u.code}</SelectItem>)}
+                                                        {units.map((u: unknown) => <SelectItem key={u.code} value={u.code}>{u.code}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
                                             </div>
@@ -576,7 +576,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
         }
     ];
 
-    const renderSchemaCell = (colId: string, schema: any) => {
+    const renderSchemaCell = (colId: string, schema: unknown) => {
         switch (colId) {
             case 'name':
                 return (
@@ -598,7 +598,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                 return (
                     <div className="flex flex-wrap gap-1">
                         {schema.allowed_units && schema.allowed_units.length > 0 ? (
-                            schema.allowed_units.map((au: any) => (
+                            schema.allowed_units.map((au: unknown) => (
                                 <Badge key={au.uom_code} variant="secondary" className="text-[9px] px-1 h-5">
                                     {au.uom_code}
                                 </Badge>
@@ -715,7 +715,7 @@ export const DimensionSchemaDesigner = forwardRef<DimensionSchemaDesignerHandle,
                             label_height: item.shape?.label_height || item.label_height,
                             label_length: item.shape?.label_length || item.label_length,
                             order_sequence: item.shape?.order_sequence || item.order_sequence,
-                            allowed_units: item.allowed_units?.map((u: any) => u.uom_code) || [],
+                            allowed_units: item.allowed_units?.map((u: unknown) => u.uom_code) || [],
                             is_active: item.is_active ?? true,
                             default_stock_strategy: item.default_stock_strategy || 'dimensional',
                             default_stock_schema_id: item.default_stock_schema_id || null,

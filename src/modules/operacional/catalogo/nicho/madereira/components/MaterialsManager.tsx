@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
@@ -50,13 +50,13 @@ function IconPicker({ value, onChange }: { value?: string; onChange: (v: string 
   );
 }
 
-function CategoriesReadOnlyView({ allCategories, materialId, allMappings }: { allCategories: any[]; materialId: string; allMappings: any[] }) {
+function CategoriesReadOnlyView({ allCategories, materialId, allMappings }: { allCategories: unknown[]; materialId: string; allMappings: unknown[] }) {
   if (!materialId) return (
     <div className="space-y-1"><Label>Categorias vinculadas</Label>
       <p className="text-xs text-muted-foreground italic p-2 border rounded-md bg-muted/30">Salve o material primeiro para ver as categorias vinculadas.</p>
     </div>
   );
-  const linkedIds = allMappings.filter((m: any) => m.material_id === materialId).map((m: any) => m.category_id);
+  const linkedIds = allMappings.filter((m: unknown) => m.material_id === materialId).map((m: unknown) => m.category_id);
   return (
     <div className="space-y-1"><Label>Categorias vinculadas</Label>
       <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-muted/30 min-h-[42px] items-center">
@@ -69,7 +69,7 @@ function CategoriesReadOnlyView({ allCategories, materialId, allMappings }: { al
 
 function MaterialForm({ data, onChange, units, allCategories, allMappings, materialId, enableDofFeatures }: {
   data: MaterialFormData; onChange: (d: MaterialFormData) => void;
-  units: any[]; allCategories: any[]; allMappings: any[]; materialId?: string; enableDofFeatures?: boolean;
+  units: unknown[]; allCategories: unknown[]; allMappings: unknown[]; materialId?: string; enableDofFeatures?: boolean;
 }) {
   const set = (patch: Partial<MaterialFormData>) => onChange({ ...data, ...patch });
   return (
@@ -87,7 +87,7 @@ function MaterialForm({ data, onChange, units, allCategories, allMappings, mater
         <div className="space-y-1 w-[140px]"><Label>Unidade</Label>
           <Select value={data.default_unit || ''} onValueChange={v => set({ default_unit: v })}>
             <SelectTrigger className="h-10"><SelectValue placeholder="Un" /></SelectTrigger>
-            <SelectContent>{units.map((u: any) => <SelectItem key={u.code} value={u.code}>{u.code} - {u.label}</SelectItem>)}</SelectContent>
+            <SelectContent>{units.map((u: unknown) => <SelectItem key={u.code} value={u.code}>{u.code} - {u.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       </div>
@@ -196,7 +196,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
       if (error) throw error;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['stock-materials', companyId] }); toast({ title: "Sucesso!", description: "Material criado." }); setCreateForm(INITIAL_FORM); },
-    onError: (err: any) => toast({ title: "Erro", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro", description: err.message, variant: "destructive" })
   });
 
   const updateMutation = useMutation({
@@ -206,7 +206,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
       if (!resp?.length) throw new Error("Material não encontrado ou sem permissão.");
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['stock-materials', companyId] }); queryClient.invalidateQueries({ queryKey: ['category-material-mappings'] }); toast({ title: "Sucesso!", description: "Material atualizado." }); },
-    onError: (err: any) => toast({ title: "Erro", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro", description: err.message, variant: "destructive" })
   });
 
   const deleteMutation = useMutation({
@@ -216,7 +216,7 @@ export const MaterialsManager = ({ companyId: propCompanyId, enableDofFeatures =
       if (!resp?.length) throw new Error("Material não encontrado ou sem permissão.");
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['stock-materials', companyId] }); toast({ title: "Sucesso!", description: "Material excluído." }); },
-    onError: (err: any) => toast({ title: "Erro", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro", description: err.message, variant: "destructive" })
   });
 
   const sharedFormProps = { units, allCategories, allMappings, enableDofFeatures };

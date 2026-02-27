@@ -4,15 +4,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { 
-  RefreshCw, 
-  CheckCircle, 
   AlertCircle, 
+  CheckCircle, 
   Clock, 
+  Database, 
+  ExternalLink,
+  RefreshCw,
   Settings,
-  Zap,
   TrendingUp,
-  Database,
-  ExternalLink
+  Zap
 } from 'lucide-react';
 import { useCampaigns, useSyncCampaignData } from '../../hooks/useCampaigns';
 import { useApiCredentials } from '../../hooks/useApiCredentials';

@@ -5,7 +5,7 @@
  * Provides open/close control, mode switching, and data management.
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import type { UnifiedClientData, UnifiedClientDetailsModalProps } from './UnifiedClientDetailsModal';
 
 interface UseUnifiedClientModalOptions<T = UnifiedClientData> {

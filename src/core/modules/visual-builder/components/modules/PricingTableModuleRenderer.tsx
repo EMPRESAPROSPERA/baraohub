@@ -1,7 +1,7 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 import { Check } from 'lucide-react';
 
 interface PricingTableModuleRendererProps {
@@ -12,7 +12,7 @@ interface PricingTableModuleRendererProps {
 export const PricingTableModuleRenderer: React.FC<PricingTableModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const items = settings.items || [
       { id: '1', title: 'Basic', price: '$29', features: ['Feature 1', 'Feature 2'], featured: false },
@@ -25,7 +25,7 @@ export const PricingTableModuleRenderer: React.FC<PricingTableModuleRendererProp
   return (
     <div className={`w-full ${isActive ? 'ring-2 ring-blue-500/50' : ''}`} style={designStyles}>
         <div className="flex flex-col md:flex-row gap-0 items-stretch">
-            {items.map((item: any, idx: number) => {
+            {items.map((item: unknown, idx: number) => {
                 const isFeatured = item.featured;
                 return (
                     <div 

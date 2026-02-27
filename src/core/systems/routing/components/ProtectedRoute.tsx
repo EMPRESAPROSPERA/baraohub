@@ -70,7 +70,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           setIsAuthorized(true);
           setCheckingProfile(false);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Profile check error:', err);
         const isNetworkIssue = (err && (err.message?.includes('Failed to fetch') || String(err).includes('ERR_NAME_NOT_RESOLVED')));
         if (isNetworkIssue) {

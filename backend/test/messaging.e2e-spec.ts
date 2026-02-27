@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe, Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { CanActivate, ExecutionContext, INestApplication, Injectable, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { HttpService } from '@nestjs/axios';
@@ -202,7 +202,7 @@ describe('Messaging Module (e2e)', () => {
       const prismaService = app.get(PrismaService);
       jest
         .spyOn(prismaService.conversation_messages, 'updateMany')
-        .mockResolvedValue({ count: 1 } as any);
+        .mockResolvedValue({ count: 1 } as unknown);
 
       const response = await request(app.getHttpServer())
         .post('/api/messaging/send')
@@ -227,13 +227,13 @@ describe('Messaging Module (e2e)', () => {
 
       jest
         .spyOn(prismaService.leads, 'findMany')
-        .mockResolvedValue(mockLeads as any);
+        .mockResolvedValue(mockLeads as unknown);
       jest
         .spyOn(prismaService.campaigns, 'create')
-        .mockResolvedValue({ id: 'camp-1' } as any);
+        .mockResolvedValue({ id: 'camp-1' } as unknown);
       jest
         .spyOn(prismaService.conversations, 'findFirst')
-        .mockResolvedValue({ id: 'conv-1' } as any);
+        .mockResolvedValue({ id: 'conv-1' } as unknown);
 
       // Mock N8N webhook call
       jest

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { cn } from "@/core/ui/utils";
 import { PanelHeader } from "./PanelHeader";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { Search, LucideIcon, Filter } from "lucide-react";
+import { Filter, LucideIcon, Search } from "lucide-react";
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
 

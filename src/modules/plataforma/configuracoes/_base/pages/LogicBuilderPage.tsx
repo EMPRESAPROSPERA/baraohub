@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogicBuilderCanvas } from '../../../../../core/modules/logic-builder/LogicBuilderCanvas';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
@@ -12,7 +12,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 export const LogicBuilderPage: React.FC = () => {
     const [workflowId, setWorkflowId] = useState<string | null>(null);
     const [name, setName] = useState('Novo Fluxo');
-    const [logicData, setLogicData] = useState<any>({});
+    const [logicData, setLogicData] = useState<unknown>({});
 
     const handleSave = async () => {
         if (!name) return toast.error("Nome é obrigatório");

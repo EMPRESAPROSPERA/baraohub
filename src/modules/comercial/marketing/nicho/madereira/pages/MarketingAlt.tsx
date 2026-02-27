@@ -1,9 +1,9 @@
-import { lazy, Suspense } from "react";
+import { Suspense, lazy } from "react";
 import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
-import { ArrowLeft, BarChart3, Compass, SearchCheck, PenLine, ImagePlus, CalendarClock, Megaphone, AreaChart, Radar } from "lucide-react";
-import { MarketingLoadingSkeleton, FormLoadingSkeleton, ListLoadingSkeleton } from "@/modules/comercial/marketing/nicho/madereira/components/LoadingFallback";
+import { AreaChart, ArrowLeft, BarChart3, CalendarClock, Compass, ImagePlus, Megaphone, PenLine, Radar, SearchCheck } from "lucide-react";
+import { FormLoadingSkeleton, ListLoadingSkeleton, MarketingLoadingSkeleton } from "@/modules/comercial/marketing/nicho/madereira/components/LoadingFallback";
 import { MarketingProvider } from "@/modules/comercial/marketing/nicho/madereira/context/MarketingContext";
 
 // Lazy loading dos componentes

@@ -3,7 +3,7 @@
  * Adaptado para o design system do Baron Hub e padrão hub_company_id
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useIndicadoresData } from '../hooks/useIndicadoresData';
 import { IndicadoresFilters as IndicadoresFiltersComponent } from '../components/indicadores/IndicadoresFilters';
 import { KpiCard } from '../components/indicadores/KpiCard';
@@ -18,24 +18,24 @@ import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { 
-  MessageSquare, 
-  Users, 
+  AlertCircle, 
+  CheckCircle, 
   Clock, 
-  TrendingUp, 
-  Target, 
-  CheckCircle,
-  XCircle,
-  FileText,
-  DollarSign,
-  AlertCircle,
-  Settings,
+  DollarSign, 
+  FileText, 
   Kanban,
-  MessageCircle,
   Megaphone,
+  MessageCircle,
+  MessageSquare,
   PauseCircle,
-  PlayCircle
+  PlayCircle,
+  Settings,
+  Target,
+  TrendingUp,
+  Users,
+  XCircle
 } from 'lucide-react';
-import { startOfDay, endOfDay } from 'date-fns';
+import { endOfDay, startOfDay } from 'date-fns';
 
 export interface IndicadoresFiltersType {
   dateFrom: Date;

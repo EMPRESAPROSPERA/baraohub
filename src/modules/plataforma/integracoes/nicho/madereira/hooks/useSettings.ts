@@ -1,11 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface Setting {
   id: string;
   key: string;
-  value: any;
+  value: unknown;
   category: string;
   description?: string;
 }
@@ -37,7 +37,7 @@ export function useSaveSetting() {
   return useMutation({
     mutationFn: async (setting: {
       key: string;
-      value: any;
+      value: unknown;
       category: string;
       description?: string;
     }) => {

@@ -1,9 +1,9 @@
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
-  HttpException,
-  HttpStatus,
 } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -59,7 +59,7 @@ export class ProductsService {
       // Build Prisma-ready data directly from DTO
       // (bypasses DDD Factory/Entity/Mapper which produced NaN for missing prices
       //  and stripped fields like uom_code and base_material_id)
-      const productData: any = {
+      const productData: unknown = {
         name: data.name,
         sku: data.sku || null,
         hub_company_id: data.hub_company_id,
@@ -163,7 +163,7 @@ export class ProductsService {
 
         // Handle Measurements (Multi-Role)
         if (measurements && measurements.length > 0) {
-          await (tx as any).catalog_item_measurements.createMany({
+          await (tx as unknown).catalog_item_measurements.createMany({
             data: measurements.map((m) => ({
               hub_company_id: productData.hub_company_id,
               catalog_item_id: product.id,
@@ -180,7 +180,7 @@ export class ProductsService {
 
         return product;
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.logger.error(`[CREATE] Failed: ${error.message}`, error.stack);
       throw new HttpException(
         `Product creation failed: ${error.message}`,
@@ -189,7 +189,7 @@ export class ProductsService {
     }
   }
 
-  async findAll(query: any, user?: any) {
+  async findAll(query: unknown, user?: unknown) {
     const { companyId, page, pageSize, search, qrCode, onlyDof } = query;
 
     const pageNum = Math.max(1, Number(page) || 1);
@@ -281,28 +281,28 @@ export class ProductsService {
         this.prisma.catalog_items.count({ where }),
       ]);
 
-      const formattedItems = items.map((item: any) => ({
+      const formattedItems = items.map((item: unknown) => ({
         ...item,
         category_name: item.item_categories?.[0]?.categories?.name || '-',
         category_list:
           item.item_categories
-            ?.map((ic: any) => ic.categories?.name)
+            ?.map((ic: unknown) => ic.categories?.name)
             .filter(Boolean) || [],
         category_ids:
           item.item_categories
-            ?.map((ic: any) => ic.category_id)
+            ?.map((ic: unknown) => ic.category_id)
             .filter(Boolean) || [],
         wood_essence: item.species_catalog?.popular_name || null,
 
         material:
           item.item_materials
-            ?.map((im: any) => im.material?.name)
+            ?.map((im: unknown) => im.material?.name)
             .filter(Boolean)
             .join(', ') ||
           (item.species_catalog ? item.species_catalog.popular_name : null),
         material_list:
           item.item_materials
-            ?.map((im: any) => im.material?.name)
+            ?.map((im: unknown) => im.material?.name)
             .filter(Boolean) || [],
 
         current_quantity: item.stock_balances?.[0]?.quantity
@@ -328,7 +328,7 @@ export class ProductsService {
         species_id: item.species_id || null,
         tags:
           item.item_tags
-            ?.map((it: any) => it.stock_tags?.name)
+            ?.map((it: unknown) => it.stock_tags?.name)
             .filter(Boolean) || [],
         dimension_schema:
           item.item_categories?.[0]?.categories?.dimension_schema || 'general',
@@ -339,18 +339,18 @@ export class ProductsService {
         uom_code: item.uom_code || null,
 
         images:
-          item.product_images?.map((img: any) => ({
+          item.product_images?.map((img: unknown) => ({
             id: img.id,
             url: img.image_url,
             is_main: img.is_main,
           })) || [],
         main_image:
-          item.product_images?.find((img: any) => img.is_main)?.image_url ||
+          item.product_images?.find((img: unknown) => img.is_main)?.image_url ||
           item.product_images?.[0]?.image_url ||
           null,
 
         variations:
-          item.product_variations?.map((v: any) => ({
+          item.product_variations?.map((v: unknown) => ({
             id: v.id,
             width: Number(v.width),
             thickness: Number(v.thickness),
@@ -359,7 +359,7 @@ export class ProductsService {
             species_id: v.species_id,
             allow_dynamic_lengths: v.allow_dynamic_lengths,
             lengths:
-              v.product_variation_lengths?.map((l: any) => ({
+              v.product_variation_lengths?.map((l: unknown) => ({
                 id: l.id,
                 length: Number(l.length),
               })) ?? [],
@@ -413,7 +413,7 @@ export class ProductsService {
       categories,
       measurements,
       ...data
-    } = updateProductDto as any;
+    } = updateProductDto as unknown;
 
     const existingProduct = await this.prisma.catalog_items.findUnique({
       where: { id },
@@ -434,7 +434,7 @@ export class ProductsService {
         hubCompanyId: existingProduct.hub_company_id,
         categoryId,
         status,
-        measurements: measurements?.map((m: any) => ({
+        measurements: measurements?.map((m: unknown) => ({
           ...m,
           metric: m.metric ?? 'DEFAULT',
         })),
@@ -443,7 +443,7 @@ export class ProductsService {
     }
 
     // Mapping for consistent persistence (avoid forced 0 for drafts)
-    const updateData: any = {
+    const updateData: unknown = {
       ...data,
       sale_price:
         data.sale_price !== undefined
@@ -553,7 +553,7 @@ export class ProductsService {
         // Assumimos que o frontend validou ou que implementaremos validação completa de update depois.
         // Aqui, apenas persistimos.
 
-        await (tx as any).catalog_item_measurements.deleteMany({
+        await (tx as unknown).catalog_item_measurements.deleteMany({
           where: { catalog_item_id: id },
         });
 
@@ -561,8 +561,8 @@ export class ProductsService {
           // Retrieve hub_company_id from product if not in data?
           // product variable is available in scope (const product = await tx.catalog_items.update...)
 
-          await (tx as any).catalog_item_measurements.createMany({
-            data: measurements.map((m: any) => ({
+          await (tx as unknown).catalog_item_measurements.createMany({
+            data: measurements.map((m: unknown) => ({
               // m explicit any if needed
               hub_company_id: product.hub_company_id,
               catalog_item_id: id,
@@ -602,7 +602,7 @@ export class ProductsService {
 
   async createVariation(
     productId: string,
-    dto: any, // CreateVariationDto
+    dto: unknown, // CreateVariationDto
   ) {
     // Validate product exists
     const product = await this.prisma.catalog_items.findUnique({
@@ -640,7 +640,7 @@ export class ProductsService {
     });
   }
 
-  async setInitialStock(productId: string, entries: any[], user?: any) {
+  async setInitialStock(productId: string, entries: unknown[], user?: unknown) {
     const companyId = user?.user_metadata?.company_id;
 
     if (!companyId) {

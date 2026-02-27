@@ -3,12 +3,12 @@
  * Canvas component that renders Divi modules using the new module system
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { Icon } from '../../icon-library/src/Icon';
 import '../../assets/src/css/divi-fidelity.css';
-import { DiviElementRenderer, DiviDocumentRenderer } from './ElementRenderer';
+import { DiviDocumentRenderer, DiviElementRenderer } from './ElementRenderer';
 import { useDiviStore } from '../../data-store/src/document-store';
 
 interface ModuleCanvasProps {

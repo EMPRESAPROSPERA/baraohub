@@ -5,13 +5,13 @@ export interface ColumnEditPluginOptions {
   allowReorder?: boolean;
   allowColorChange?: boolean;
   allowRename?: boolean;
-  onColumnUpdate?: (columnId: string, updates: any) => void;
+  onColumnUpdate?: (columnId: string, updates: unknown) => void;
 }
 
 export const ColumnEditPlugin: KanbanPlugin = {
   name: 'column-edit',
   version: '1.0.0',
-  install: (kanban: any, options: ColumnEditPluginOptions = {}) => {
+  install: (kanban: unknown, options: ColumnEditPluginOptions = {}) => {
     const {
       allowReorder = true,
       allowColorChange = true,
@@ -30,15 +30,15 @@ export const ColumnEditPlugin: KanbanPlugin = {
         kanban.columnEdit.isEditMode = !kanban.columnEdit.isEditMode;
       },
       
-      updateColumn: (columnId: string, updates: any) => {
-        const column = kanban.columns.find((col: any) => col.id === columnId);
+      updateColumn: (columnId: string, updates: unknown) => {
+        const column = kanban.columns.find((col: unknown) => col.id === columnId);
         if (column) {
           Object.assign(column, updates);
           onColumnUpdate?.(columnId, updates);
         }
       },
       
-      reorderColumns: (newOrder: any[]) => {
+      reorderColumns: (newOrder: unknown[]) => {
         if (!allowReorder) return;
         
         const reorderedColumns = newOrder.map((col, index) => ({
@@ -69,7 +69,7 @@ export const ColumnEditPlugin: KanbanPlugin = {
     kanban.renameColumn = kanban.columnEdit.renameColumn;
   },
   
-  uninstall: (kanban: any) => {
+  uninstall: (kanban: unknown) => {
     delete kanban.columnEdit;
     delete kanban.toggleColumnEditMode;
     delete kanban.updateColumn;

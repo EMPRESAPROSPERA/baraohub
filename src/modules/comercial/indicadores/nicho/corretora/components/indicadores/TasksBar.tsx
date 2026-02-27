@@ -6,7 +6,7 @@
 import React from 'react';
 import { Progress } from '@/core/ui/library/progress';
 import { Badge } from '@/core/ui/library/badge';
-import { CheckCircle, Clock, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Clock } from 'lucide-react';
 
 interface TasksBarProps {
   acompanhar: number;

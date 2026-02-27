@@ -7,14 +7,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/core/ui/library/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Badge } from "@/core/ui/library/badge";
-import { Plus, Trash2, UserPlus, User, Building, CreditCard, X } from 'lucide-react';
+import { Building, CreditCard, Plus, Trash2, User, UserPlus, X } from 'lucide-react';
 import { cn } from "@/core/ui/utils";
-import { useCreatePartnerClient, useCreatePartnerClientPartner, type PartnerClient, type PartnerClientPartner } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartnerClients';
-import { validateCPF, validateCNPJ, validateEmail } from '../../utils/validationUtils';
+import { type PartnerClient, type PartnerClientPartner, useCreatePartnerClient, useCreatePartnerClientPartner } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartnerClients';
+import { validateCNPJ, validateCPF, validateEmail } from '../../utils/validationUtils';
 import { MaskedInput } from "@/core/ui/library/masked-input";
 import { CEPInput } from "@/core/ui/library/cep-input";
 import { DatePicker } from "@/core/ui/library/date-picker";
-import { removeFormatting, parseDate, formatDateDisplay, stringToDate, dateToString } from "../../utils/formatUtils";
+import { dateToString, formatDateDisplay, parseDate, removeFormatting, stringToDate } from "../../utils/formatUtils";
 import { toast } from 'sonner';
 
 interface CreatePartnerClientModalProps {
@@ -139,13 +139,13 @@ export const CreatePartnerClientModal: React.FC<CreatePartnerClientModalProps> =
     setPartners(partners.filter((_, i) => i !== index));
   };
 
-  const updatePartner = (index: number, field: string, value: any) => {
+  const updatePartner = (index: number, field: string, value: unknown) => {
     const updatedPartners = [...partners];
     updatedPartners[index] = { ...updatedPartners[index], [field]: value };
     setPartners(updatedPartners);
   };
 
-  const handleAddressFound = (address: any) => {
+  const handleAddressFound = (address: unknown) => {
     setFormData({
       ...formData,
       endereco: address.logradouro,

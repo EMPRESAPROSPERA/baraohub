@@ -2,7 +2,7 @@
  * Importador de Extrato Bancário
  * Parseia extratos bancários (.xls/.xlsx) e cria lançamentos financeiros
  */
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -14,8 +14,8 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
-  Upload, FileSpreadsheet, CheckCircle, AlertCircle, 
-  ArrowUpCircle, ArrowDownCircle, Info, Trash2
+  AlertCircle, ArrowDownCircle, ArrowUpCircle, CheckCircle, 
+  FileSpreadsheet, Info, Trash2, Upload
 } from "lucide-react";
 import * as XLSX from 'xlsx';
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -150,7 +150,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData: any[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+      const jsonData: unknown[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
 
       console.log('📄 Dados brutos do extrato:', jsonData.slice(0, 15));
 
@@ -162,7 +162,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
         const row = jsonData[i];
         if (!row || !Array.isArray(row)) continue;
 
-        const headers = row.map((h: any) => String(h || '').toLowerCase().trim());
+        const headers = row.map((h: unknown) => String(h || '').toLowerCase().trim());
         
         dataIdx = headers.findIndex(h => h === 'data' || h.includes('data'));
         descIdx = headers.findIndex(h => h.includes('descri') || h.includes('histórico'));
@@ -243,7 +243,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
         description: `${parsedRows.length} transações identificadas (${parsedRows.filter(r => r.tipo === 'entrada').length} entradas, ${parsedRows.filter(r => r.tipo === 'saida').length} saídas)`
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erro ao processar extrato:', error);
       toast({
         title: "Erro ao processar extrato",
@@ -353,7 +353,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           successCount++;
           existingKeys.add(key); // Adicionar ao set para evitar duplicatas na mesma importação
 
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error(`❌ Erro linha ${i}:`, error);
           updatedRows[i].status = 'erro';
           updatedRows[i].erro = error.message;
@@ -374,7 +374,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
         description: message
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Erro na importação:', error);
       toast({
         title: "Erro na importação",

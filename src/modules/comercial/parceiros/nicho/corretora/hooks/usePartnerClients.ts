@@ -3,7 +3,7 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
@@ -67,7 +67,7 @@ export const usePartnerClients = () => {
     queryFn: async (): Promise<PartnerClient[]> => {
       if (!user || !companyId) throw new Error('Usuário ou empresa não identificado');
 
-      let query = supabase
+      const query = supabase
         .from('partner_clients')
         .select('*')
         .eq('hub_company_id', companyId)

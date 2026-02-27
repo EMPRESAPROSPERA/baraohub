@@ -3,7 +3,7 @@ export { DiviDocumentRenderer } from './ElementRenderer';
 export * from './renderers';
 
 // Stubs for divi.moduleLibrary
-export const registerModule = (name: string, config: any) => {
+export const registerModule = (name: string, config: unknown) => {
     console.log(`divi.moduleLibrary.registerModule: ${name}`);
 };
 

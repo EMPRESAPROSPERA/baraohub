@@ -181,7 +181,7 @@ describe('Sales Controller - Proposals E2E (Story 8.3)', () => {
           .expect(200)
           .expect((res) => {
             if (res.body.items.length > 0) {
-              res.body.items.forEach((proposal: any) => {
+              res.body.items.forEach((proposal: unknown) => {
                 expect(proposal.hub_company_id).toBe(userA.company_id);
               });
             }
@@ -195,7 +195,7 @@ describe('Sales Controller - Proposals E2E (Story 8.3)', () => {
           .expect(200)
           .expect((res) => {
             if (res.body.items.length > 0) {
-              res.body.items.forEach((proposal: any) => {
+              res.body.items.forEach((proposal: unknown) => {
                 expect(proposal.hub_company_id).toBe(userB.company_id);
               });
             }
@@ -231,7 +231,7 @@ describe('Sales Controller - Proposals E2E (Story 8.3)', () => {
           .expect(200)
           .expect((res) => {
             if (res.body.items.length > 0) {
-              res.body.items.forEach((proposal: any) => {
+              res.body.items.forEach((proposal: unknown) => {
                 expect(proposal.quote_type).toBe('furniture');
               });
             }

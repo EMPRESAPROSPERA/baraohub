@@ -7,8 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
 import { Switch } from "@/core/ui/library/switch";
-import { Trash2, Copy, Plus, Eye, EyeOff } from 'lucide-react';
-import { useApiKeys, useCreateApiKey, useToggleApiKey, useDeleteApiKey } from '../hooks/useApiKeys';
+import { Copy, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { useApiKeys, useCreateApiKey, useDeleteApiKey, useToggleApiKey } from '../hooks/useApiKeys';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { ArrowDown, Plus, ChevronUp, LayoutGrid, List, Download } from 'lucide-react';
+import { ArrowDown, ChevronUp, Download, LayoutGrid, List, Plus } from 'lucide-react';
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { StockMovementsTable } from './StockMovementsTable';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";

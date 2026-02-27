@@ -10,7 +10,7 @@ import { DatabaseConfig } from '../types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Badge } from "@/core/ui/library/badge";
-import { Info, Rocket, Database } from 'lucide-react';
+import { Database, Info, Rocket } from 'lucide-react';
 import { supabase } from '@/core/lib/supabase';
 
 /**
@@ -35,7 +35,7 @@ const supabaseConfig: DatabaseConfig = {
         success: true,
         message: 'Conexão estabelecida com sucesso! Banco de dados está acessível.',
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
         message: `Falha na conexão: ${error.message || 'Erro desconhecido'}`,

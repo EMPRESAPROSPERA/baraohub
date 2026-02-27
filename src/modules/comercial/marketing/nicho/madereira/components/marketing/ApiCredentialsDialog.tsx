@@ -15,7 +15,7 @@ import { Label } from "@/core/ui/library/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { Settings, Eye, EyeOff, ExternalLink, CheckCircle, AlertCircle, Loader2, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle, ExternalLink, Eye, EyeOff, Loader2, Settings, Trash2 } from 'lucide-react';
 import { useApiCredentials } from '@/modules/comercial/marketing/nicho/madereira/hooks/useApiCredentials';
 
 export function ApiCredentialsDialog() {

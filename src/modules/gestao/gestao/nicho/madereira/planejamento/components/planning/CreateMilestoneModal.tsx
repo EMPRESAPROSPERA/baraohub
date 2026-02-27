@@ -102,7 +102,7 @@ export const CreateMilestoneModal = ({ isOpen, onClose, goalId }: CreateMileston
 
             <div>
               <Label htmlFor="status">Status</Label>
-              <Select onValueChange={(value) => setValue('status', value as any)}>
+              <Select onValueChange={(value) => setValue('status', value as unknown)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione o status" />
                 </SelectTrigger>

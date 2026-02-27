@@ -148,14 +148,14 @@ export class SupabaseService {
     integration_id?: string;
     type: 'info' | 'success' | 'warning' | 'error';
     message: string;
-    data?: any;
+    data?: unknown;
   }): Promise<void> {
     console.warn(
       '⚠️ SupabaseService.logActivity() DEPRECATED. Use LoggingService em vez disso.'
     );
     try {
       // import dinâmico evita dependência circular
-      const mod: any = await import('./LoggingService');
+      const mod: unknown = await import('./LoggingService');
 
       if (mod?.loggingService?.logActivity) {
         await mod.loggingService.logActivity(log);
@@ -179,7 +179,7 @@ export class SupabaseService {
   /**
    * Get recent logs
    */
-  async getLogs(limit = 50): Promise<any[]> {
+  async getLogs(limit = 50): Promise<unknown[]> {
     const { data, error } = await this.supabase
       .from('whatsapp_logs')
       .select('*')
@@ -196,7 +196,7 @@ export class SupabaseService {
   /**
    * Subscribe to real-time updates
    */
-  subscribeToIntegrations(callback: (payload: any) => void) {
+  subscribeToIntegrations(callback: (payload: unknown) => void) {
     return this.supabase
       .channel('whatsapp_integrations')
       .on(
@@ -210,7 +210,7 @@ export class SupabaseService {
   /**
    * Subscribe to real-time logs
    */
-  subscribeToLogs(callback: (payload: any) => void) {
+  subscribeToLogs(callback: (payload: unknown) => void) {
     return this.supabase
       .channel('whatsapp_logs')
       .on(

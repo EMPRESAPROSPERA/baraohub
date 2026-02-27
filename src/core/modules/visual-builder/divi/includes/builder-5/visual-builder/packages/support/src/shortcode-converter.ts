@@ -112,7 +112,7 @@ export const parseShortcode = (shortcode: string): { rootId: string, elements: R
   const rootId = 'root';
   elements[rootId] = {
     id: rootId,
-    type: 'root' as any, 
+    type: 'root' as unknown, 
     attrs: {},
     parentId: null,
     children: []
@@ -156,7 +156,7 @@ export const parseShortcode = (shortcode: string): { rootId: string, elements: R
       // Cria o elemento
       const newElement: DiviElement = {
         id: newId,
-        type: tagName as any, // Cast to any to accept unknown tags temporarily
+        type: tagName as unknown, // Cast to any to accept unknown tags temporarily
         parentId: parentId,
         attrs: parseAttributes(attrsStr),
         children: []

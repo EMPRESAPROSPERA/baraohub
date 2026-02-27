@@ -1,8 +1,8 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
-import { Image, Star, Shield, Layout, Zap, Heart, Database, Code, Globe } from 'lucide-react';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
+import { Code, Database, Globe, Heart, Image, Layout, Shield, Star, Zap } from 'lucide-react';
 import { sanitizeHTML } from '@/core/utils/sanitize';
 
 interface BlurbModuleRendererProps {
@@ -14,7 +14,7 @@ export const BlurbModuleRenderer: React.FC<BlurbModuleRendererProps> = ({ node, 
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
   const updateModuleSettings = useBuilderStore((state) => state.updateModuleSettings);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const handleBlur = (e: React.FocusEvent<HTMLElement>, key: string) => {
       const newVal = e.currentTarget.innerText; // Use innerText for title to avoid HTML

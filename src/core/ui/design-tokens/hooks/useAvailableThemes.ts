@@ -5,7 +5,7 @@
  * Atualizado: 04/12/2025 - Integração com useCompanyScope
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ThemeService } from '../services/ThemeService';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';

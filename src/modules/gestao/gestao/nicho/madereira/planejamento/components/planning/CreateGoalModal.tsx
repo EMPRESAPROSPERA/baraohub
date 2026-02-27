@@ -72,7 +72,7 @@ export const CreateGoalModal = ({ isOpen, onClose }: CreateGoalModalProps) => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="category">Categoria *</Label>
-              <Select onValueChange={(value) => setValue('category', value as any)}>
+              <Select onValueChange={(value) => setValue('category', value as unknown)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione a categoria" />
                 </SelectTrigger>
@@ -87,7 +87,7 @@ export const CreateGoalModal = ({ isOpen, onClose }: CreateGoalModalProps) => {
 
             <div>
               <Label htmlFor="priority">Prioridade *</Label>
-              <Select onValueChange={(value) => setValue('priority', value as any)}>
+              <Select onValueChange={(value) => setValue('priority', value as unknown)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione a prioridade" />
                 </SelectTrigger>

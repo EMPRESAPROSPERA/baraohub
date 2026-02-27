@@ -65,7 +65,7 @@ export const MenuService = {
         id: menuData.id,
         slug: menuData.slug,
         name: menuData.name,
-        items: itemsData.map((item: any) => ({
+        items: itemsData.map((item: unknown) => ({
             id: item.id,
             label: item.label,
             url: item.url,

@@ -2,11 +2,11 @@
  * Etapa 5: Importar Contatos
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Progress } from '@/core/ui/library/progress';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Loader2, CheckCircle, AlertCircle, Users, Download } from 'lucide-react';
+import { AlertCircle, CheckCircle, Download, Loader2, Users } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
@@ -172,7 +172,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
       } else {
         throw new Error(result.error || 'Erro ao importar contatos');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: 'Erro',
         description: error.message || 'Erro desconhecido',
@@ -215,7 +215,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
         title: 'Contatos revalidados',
         description: `${count || 0} contato(s) encontrado(s) para esta instância.`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[StepImportContacts] ❌ Erro ao revalidar contatos:', error);
       toast({
         title: 'Erro',
@@ -262,7 +262,7 @@ export const StepImportContacts: React.FC<StepImportContactsProps> = ({
 
       // Recarregar dados do setup
       onComplete();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[StepImportContacts] ❌ Erro ao resetar status:', error);
       toast({
         title: 'Erro',

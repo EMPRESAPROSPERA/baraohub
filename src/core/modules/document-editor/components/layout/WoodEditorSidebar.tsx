@@ -1,29 +1,29 @@
 import React, { useState } from 'react';
 import { 
-    Type, Image as ImageIcon, Contact, LayoutTemplate, Columns, Box, 
-    Table, Scissors, GripVertical, FileText, Hash, Calendar, Truck, User 
+    Box, Calendar, Columns, Contact, FileText, GripVertical, 
+    Hash, Image as ImageIcon, LayoutTemplate, Scissors, Table, Truck, Type, User 
 } from 'lucide-react';
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Editor } from '@tiptap/react';
 import { WoodEditorUtils } from '../../utils/WoodEditorUtils';
-import { Tabs as DiviTabs, TabsList as DiviTabsList, TabsTrigger as DiviTabsTrigger, TabsContent as DiviTabsContent } from '@/core/ui/library/tabs';
+import { Tabs as DiviTabs, TabsContent as DiviTabsContent, TabsList as DiviTabsList, TabsTrigger as DiviTabsTrigger } from '@/core/ui/library/tabs';
 
 // DND Kit
 import {
   DndContext, 
-  closestCenter,
+  DragEndEvent,
   KeyboardSensor,
   PointerSensor,
+  closestCenter,
   useSensor,
-  useSensors,
-  DragEndEvent
+  useSensors
 } from '@dnd-kit/core';
 import {
-  arrayMove,
   SortableContext,
+  arrayMove,
   sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  useSortable
+  useSortable,
+  verticalListSortingStrategy
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { Clock, User, Edit } from 'lucide-react';
+import { Clock, Edit, User } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { STATUS_LABELS } from "../../types/creative";
@@ -55,7 +55,7 @@ export const CreativeHistory = ({ creativeId }: CreativeHistoryProps) => {
             </p>
           ) : (
             <div className="space-y-4">
-              {history.map((log: any) => (
+              {history.map((log: unknown) => (
                 <div key={log.id} className="flex items-start gap-4 p-4 border rounded-lg">
                   <div className="flex-shrink-0">
                     <Edit className="h-5 w-5 text-muted-foreground" />

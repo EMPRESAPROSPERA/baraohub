@@ -25,7 +25,7 @@ export const MetricInput = React.forwardRef<HTMLInputElement, MetricInputProps>(
     }, [value, decimals]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      let inputValue = e.target.value;
+      const inputValue = e.target.value;
       
       // Allow only numbers and comma/dot
       const cleanValue = inputValue.replace(/[^0-9,.]/g, '');

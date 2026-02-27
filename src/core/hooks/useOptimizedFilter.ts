@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 export function useOptimizedFilter<T>(
   data: T[] | undefined,
   filterFn: (item: T) => boolean,
-  deps: any[] = []
+  deps: unknown[] = []
 ) {
   return useMemo(() => {
     if (!data) return [];
@@ -21,7 +21,7 @@ export function useOptimizedFilter<T>(
 export function useMultipleFilters<T>(
   data: T[] | undefined,
   filters: Record<string, (item: T) => boolean>,
-  deps: any[] = []
+  deps: unknown[] = []
 ) {
   return useMemo(() => {
     if (!data) return {} as Record<string, T[]>;

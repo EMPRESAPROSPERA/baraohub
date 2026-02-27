@@ -6,9 +6,9 @@ import { Label } from "@/core/ui/library/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, TrendingUp } from "lucide-react";
+import { Edit, Plus, Trash2, TrendingUp } from "lucide-react";
 import { useForm } from "react-hook-form";
 
 interface CommissionRule {
@@ -103,7 +103,7 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
       setEditingRule(null);
       reset();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao salvar regra: ${error.message}`);
     }
   });
@@ -122,12 +122,12 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
       queryClient.invalidateQueries({ queryKey: ['commission-rules', companyId] });
       toast.success('Regra excluída');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast.error(`Erro ao excluir regra: ${error.message}`);
     }
   });
 
-  const handleEdit = (rule: any) => {
+  const handleEdit = (rule: unknown) => {
     setEditingRule(rule);
     setValue('min_sales_amount', rule.min_sales_amount);
     setValue('max_sales_amount', rule.max_sales_amount);
@@ -187,7 +187,7 @@ export const CommissionRulesManager = ({ companyId }: CommissionRulesManagerProp
 
       queryClient.invalidateQueries({ queryKey: ['commission-rules', companyId] });
       toast.success('Regras padrão criadas com sucesso');
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(`Erro ao criar regras: ${error.message}`);
     }
   };

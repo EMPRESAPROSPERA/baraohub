@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { sendText, sendMedia } from "../messages";
+import { sendMedia, sendText } from "../messages";
 import { queryClient } from "@/app/queryClient";
 
 export function useSendMessage() {

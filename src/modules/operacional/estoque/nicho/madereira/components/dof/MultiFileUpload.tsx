@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback } from 'react';
-import { Upload, FileText, X, Check, CloudUpload, Trash2, Loader2 } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { Check, CloudUpload, FileText, Loader2, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Label } from '@/core/ui/library/label';
 import { supabase } from '@/integrations/supabase/client';
@@ -40,7 +40,7 @@ export function MultiFileUpload({
       try {
         const url = await uploadSingleFile(file);
         if (url) uploadedUrls.push(url);
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error('Erro ao enviar arquivo:', file.name, error);
         errors.push(file.name);
       }

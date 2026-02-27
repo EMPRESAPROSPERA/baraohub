@@ -1,8 +1,8 @@
 import React from 'react';
 import { Editor } from '@tiptap/react';
 import { 
-    Type, Bold, Italic, Underline,
-    AlignLeft, AlignCenter, AlignRight, Square
+    AlignCenter, AlignLeft, AlignRight, Bold,
+    Italic, Square, Type, Underline
 } from 'lucide-react';
 import { Button } from "@/core/ui/library/button";
 import { Separator } from "@/core/ui/library/separator";
@@ -18,9 +18,9 @@ interface Props {
     editor: Editor;
 }
 
-const TextStyleControl = ({ label, value, onChange }: any) => {
+const TextStyleControl = ({ label, value, onChange }: unknown) => {
     const style = value || {};
-    const update = (key: string, val: any) => onChange({ ...style, [key]: val });
+    const update = (key: string, val: unknown) => onChange({ ...style, [key]: val });
     const toggle = (key: string, onVal: string, offVal: string) => update(key, style[key] === onVal ? offVal : onVal);
 
     return (
@@ -65,8 +65,8 @@ export const WoodCompanyDetailsProperties = ({ editor }: Props) => {
   if (!editor || !editor.isActive('woodCompanyDetails')) return null;
 
   const attrs = editor.getAttributes('woodCompanyDetails');
-  const updateTitleStyle = (style: any) => editor.commands.updateAttributes('woodCompanyDetails', { titleStyle: style });
-  const updateSubtitleStyle = (style: any) => editor.commands.updateAttributes('woodCompanyDetails', { subtitleStyle: style });
+  const updateTitleStyle = (style: unknown) => editor.commands.updateAttributes('woodCompanyDetails', { titleStyle: style });
+  const updateSubtitleStyle = (style: unknown) => editor.commands.updateAttributes('woodCompanyDetails', { subtitleStyle: style });
 
   return (
     <div className="flex flex-col h-full text-foreground bg-background p-4 space-y-6">

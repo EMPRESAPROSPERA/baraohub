@@ -20,7 +20,7 @@ export type WoodAttribute<T> = {
 };
 
 // Helper to create attributes
-const attr = <T>(defaultValue: T, responsive: boolean = false, hover: boolean = false): { default: any } => {
+const attr = <T>(defaultValue: T, responsive: boolean = false, hover: boolean = false): { default: unknown } => {
     return {
         default: defaultValue, // Tiptap stores this as the raw JSON value
     };

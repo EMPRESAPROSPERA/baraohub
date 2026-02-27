@@ -16,7 +16,7 @@ export interface BasePermissions {
   /** Permissões por módulo */
   modules?: Record<string, boolean>;
   /** Permissões customizadas */
-  custom?: Record<string, any>;
+  custom?: Record<string, unknown>;
 }
 
 /**

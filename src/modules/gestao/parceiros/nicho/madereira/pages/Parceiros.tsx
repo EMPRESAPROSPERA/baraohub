@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { PartnerCommissionDashboard } from '../components/partners/PartnerCommissionDashboard';
 import { PartnerCRM } from '../components/partners/PartnerCRM';
 import { PartnerDocuments } from '../components/partners/PartnerDocuments';
-import { BarChart3, Handshake, FileText } from 'lucide-react';
+import { BarChart3, FileText, Handshake } from 'lucide-react';
 
 const Parceiros = () => {
   const [activeTab, setActiveTab] = useState('dashboard');

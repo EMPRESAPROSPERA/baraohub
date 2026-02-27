@@ -4,7 +4,7 @@ import type { PropostaClienteData } from '../types/PropostaClienteData';
 /**
  * Detecta o tipo de dados baseado na estrutura do objeto
  */
-export function dataTypeDetector(data: any): 'negocio' | 'proposta' {
+export function dataTypeDetector(data: unknown): 'negocio' | 'proposta' {
   // Verificar se tem características de PropostaClienteData
   if (data && (
     'tipo_pessoa' in data || 
@@ -86,13 +86,13 @@ export function convertPropostaToNegocio(
 /**
  * Verifica se um objeto é do tipo Negocio
  */
-export function isNegocio(data: any): data is Negocio {
+export function isNegocio(data: unknown): data is Negocio {
   return dataTypeDetector(data) === 'negocio';
 }
 
 /**
  * Verifica se um objeto é do tipo PropostaClienteData
  */
-export function isPropostaClienteData(data: any): data is PropostaClienteData {
+export function isPropostaClienteData(data: unknown): data is PropostaClienteData {
   return dataTypeDetector(data) === 'proposta';
 }

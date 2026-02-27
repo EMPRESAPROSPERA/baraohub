@@ -217,7 +217,7 @@ export interface SidebarProps {
   /** Se deve mostrar o header */
   showHeader?: boolean;
   /** Props adicionais para o SheetContent */
-  sheetProps?: Record<string, any>;
+  sheetProps?: Record<string, unknown>;
   /** Footer fixo na parte inferior (fora da área de scroll) */
   footer?: React.ReactNode;
 }
@@ -243,7 +243,7 @@ export interface ContentMenuItem {
   id: string;
   label: string;
   icon?: React.ReactNode;
-  component: React.ComponentType<any>;
+  component: React.ComponentType<unknown>;
   description?: string;
   badge?: string;
   children?: ContentMenuItem[];

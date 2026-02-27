@@ -6,18 +6,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Textarea } from "@/core/ui/library/textarea";
 import { Label } from "@/core/ui/library/label";
 import { 
-  CheckCircle, 
-  X, 
   AlertCircle, 
-  MessageSquare,
-  User
+  CheckCircle, 
+  MessageSquare, 
+  User,
+  X
 } from 'lucide-react';
 import { useUpdateCampaignCreative } from '@/modules/comercial/marketing/nicho/madereira/hooks/useCampaignCreatives';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { toast } from 'sonner';
 
 interface CreativeApprovalButtonProps {
-  creative: any;
+  creative: unknown;
   size?: 'sm' | 'default' | 'lg';
   variant?: 'default' | 'outline' | 'destructive';
   disabled?: boolean;

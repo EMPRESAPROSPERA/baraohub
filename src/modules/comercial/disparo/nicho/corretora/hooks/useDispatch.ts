@@ -3,7 +3,7 @@
  * Replicado do mp-consorcio e adaptado para Baron Hub
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { WhatsAppService } from '@/modules/comercial/atendimento/nicho/corretora/services/whatsappService';
@@ -67,7 +67,7 @@ export const useDispatch = () => {
         description: `Mensagem enviada via ${dispatchChannel === 'both' ? 'WhatsApp e E-mail' : dispatchChannel} para ${data.totalSent} leads.`,
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro",
         description: `Falha ao enviar mensagens: ${error.message}`,

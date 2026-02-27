@@ -6,13 +6,13 @@
  */
 
 import { supabase } from '@/core/lib/supabase';
-import { encryptCredentials, decryptCredentials } from '../utils/supabaseEncryption';
+import { decryptCredentials, encryptCredentials } from '../utils/supabaseEncryption';
 import type {
+  SupabaseConnectionTestResult,
   SupabaseCredentials,
-  SupabaseCredentialsInput,
-  SupabaseCredentialsResult,
   SupabaseCredentialsForWebhook,
-  SupabaseConnectionTestResult
+  SupabaseCredentialsInput,
+  SupabaseCredentialsResult
 } from '../types/supabaseCredentials';
 
 /**
@@ -25,7 +25,7 @@ export class SupabaseCredentialsService {
   private static async logAudit(
     credentialId: string | undefined,
     action: 'created' | 'updated' | 'accessed' | 'deleted' | 'tested',
-    details: Record<string, any> = {}
+    details: Record<string, unknown> = {}
   ): Promise<void> {
     try {
       if (!credentialId) return;
@@ -151,7 +151,7 @@ export class SupabaseCredentialsService {
         success: true,
         data: credentials
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[SupabaseCredentialsService] Erro:', error);
       return {
         success: false,
@@ -187,7 +187,7 @@ export class SupabaseCredentialsService {
       const derivedUrls = this.generateDerivedUrls(credentials.url);
 
       // Preparar dados para inserção
-      let dataToInsert: any = {
+      const dataToInsert: unknown = {
         url: credentials.url,
         project_ref: credentials.project_ref,
         project_id: credentials.project_id || credentials.project_ref,
@@ -281,7 +281,7 @@ export class SupabaseCredentialsService {
         success: true,
         data: data as SupabaseCredentials
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[SupabaseCredentialsService] Erro:', error);
       return {
         success: false,
@@ -315,7 +315,7 @@ export class SupabaseCredentialsService {
       }
 
       // Preparar dados para atualização
-      const dataToUpdate: any = {
+      const dataToUpdate: unknown = {
         updated_by: user.id,
       };
 
@@ -426,7 +426,7 @@ export class SupabaseCredentialsService {
         success: true,
         data: data as SupabaseCredentials
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[SupabaseCredentialsService] Erro:', error);
       return {
         success: false,
@@ -517,7 +517,7 @@ export class SupabaseCredentialsService {
         read_only: false,
         auto_generated: false,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[SupabaseCredentialsService] Erro ao obter credenciais para webhook:', error);
       return null;
     }
@@ -597,7 +597,7 @@ export class SupabaseCredentialsService {
           : 'Alguns serviços falharam',
         details: results
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[SupabaseCredentialsService] Erro no teste:', error);
       return {
         success: false,
@@ -636,8 +636,8 @@ export class SupabaseCredentialsService {
         try {
           const encrypted = await encryptCredentials({
             [fieldName]: newValue,
-          } as any);
-          valueToSave = (encrypted as any)[fieldName] || newValue;
+          } as unknown);
+          valueToSave = (encrypted as unknown)[fieldName] || newValue;
         } catch (error) {
           console.error('[SupabaseCredentialsService] Erro ao criptografar campo:', error);
           // Continuar sem criptografia se houver erro
@@ -664,7 +664,7 @@ export class SupabaseCredentialsService {
         success: true,
         auditId: auditId || undefined
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[SupabaseCredentialsService] Erro:', error);
       return {
         success: false,
@@ -679,7 +679,7 @@ export class SupabaseCredentialsService {
   static async getFieldHistory(
     credentialId: string,
     fieldName: string
-  ): Promise<{ success: boolean; data?: any[]; error?: string }> {
+  ): Promise<{ success: boolean; data?: unknown[]; error?: string }> {
     try {
       const isSuperAdmin = await this.checkSuperAdmin();
       if (!isSuperAdmin) {
@@ -707,7 +707,7 @@ export class SupabaseCredentialsService {
         success: true,
         data: data || []
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[SupabaseCredentialsService] Erro:', error);
       return {
         success: false,

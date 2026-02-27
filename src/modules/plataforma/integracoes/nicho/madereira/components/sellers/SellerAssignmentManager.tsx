@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Badge } from "@/core/ui/library/badge";
-import { Trash2, Plus, Users, Smartphone, RefreshCw, Settings, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Plus, RefreshCw, Settings, Smartphone, Trash2, Users } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useSellerAssignments } from '../../hooks/useSellerAssignments';
@@ -68,7 +68,7 @@ export const SellerAssignmentManager = () => {
       toast.success(`Vendedores sincronizados: ${data}`);
       queryClient.invalidateQueries({ queryKey: ['seller-assignments'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('❌ [SellerAssignmentManager] Erro na sincronização:', error);
       toast.error(`Erro ao sincronizar vendedores: ${error.message}`);
     }

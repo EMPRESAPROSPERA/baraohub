@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -10,8 +10,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popov
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { format } from 'date-fns';
-import { Plus, Trash2, Search, X, Shield, Package, FileText, AlertTriangle, ChevronLeft, CheckCircle2 } from 'lucide-react';
-import { useStockProductSearch, CatalogProduct } from '../hooks/useStockProductSearch';
+import { AlertTriangle, CheckCircle2, ChevronLeft, FileText, Package, Plus, Search, Shield, Trash2, X } from 'lucide-react';
+import { CatalogProduct, useStockProductSearch } from '../hooks/useStockProductSearch';
 import { useStock } from '../hooks/useStock';
 import { useSuppliers } from '../hooks/useSuppliers';
 import { useProductVariations } from '@/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations';
@@ -43,7 +43,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
   const { products, isLoading: isLoadingProducts } = useStockProductSearch(companyId, searchTerm);
 
   // --- Wood Variations (Bitolas) ---
-  const [selectedVariation, setSelectedVariation] = useState<any | null>(null);
+  const [selectedVariation, setSelectedVariation] = useState<unknown | null>(null);
   const [variationComboOpen, setVariationComboOpen] = useState(false);
   const { variations, isLoading: isLoadingVariations } = useProductVariations(selectedProduct?.id);
 
@@ -100,7 +100,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
     setSelectedVariation(null); // Reset variation selection
   };
 
-  const handleSelectVariation = (variation: any) => {
+  const handleSelectVariation = (variation: unknown) => {
     setSelectedVariation(variation);
     setVariationComboOpen(false);
   };
@@ -160,7 +160,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       setShowReview(false);
 
       onSuccess?.();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: 'Erro ao registrar entrada',
         description: error.message || 'Erro desconhecido ao processar entrada',
@@ -401,7 +401,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
       </div>
 
       {/* ═══ Variação (Bitola) — Wood Products Only ═══ */}
-      {selectedProduct && (selectedProduct as any).is_wood && (
+      {selectedProduct && (selectedProduct as unknown).is_wood && (
         variations.length > 0 ? (
           <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
           <Label htmlFor="variation">Bitola (Espessura × Largura) *</Label>
@@ -453,7 +453,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
                       {isLoadingVariations ? 'Carregando...' : 'Nenhuma bitola disponível.'}
                     </CommandEmpty>
                     <CommandGroup>
-                      {variations.map((variation: any) => (
+                      {variations.map((variation: unknown) => (
                         <CommandItem
                           key={variation.id}
                           value={variation.id}

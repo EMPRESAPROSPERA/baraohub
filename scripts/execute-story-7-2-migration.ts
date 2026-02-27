@@ -80,7 +80,7 @@ function extractSteps(sqlContent: string): string[] {
 /**
  * Executa uma query SQL usando Supabase RPC
  */
-async function executeSQL(sql: string): Promise<any> {
+async function executeSQL(sql: string): Promise<unknown> {
   try {
     // Tenta usar o método rpc se a função existir
     const { data, error } = await supabase.rpc('sql', { sql });
@@ -108,7 +108,7 @@ async function executeSQL(sql: string): Promise<any> {
 /**
  * Alternativa: Executa via API REST direta (menos seguro, apenas backup)
  */
-async function executeViaAPI(sql: string): Promise<any> {
+async function executeViaAPI(sql: string): Promise<unknown> {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/sql`, {
     method: 'POST',
     headers: {
@@ -181,7 +181,7 @@ async function runMigration() {
         success: true,
         message: 'Sucesso',
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.log(` ❌`);
       const errorMsg = error?.message || String(error);
       console.error(`   🔴 ${errorMsg}`);

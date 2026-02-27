@@ -102,7 +102,7 @@ export function normalizeMessagesFromN8n(messages: unknown[]): unknown[] {
   if (!Array.isArray(messages)) return [];
 
   return messages.map(msg => {
-    const m = msg as any;
+    const m = msg as unknown;
     let content = '';
     const msgData = m.message || {};
     
@@ -150,7 +150,7 @@ export async function saveMessagesInBatches(
   
   for (let i = 0; i < total; i += BATCH_SIZE) {
     const batch = messages.slice(i, i + BATCH_SIZE).map(msg => ({
-      ...(msg as any),
+      ...(msg as unknown),
       instance_id: instanceId,
       setup_id: setupId
     }));

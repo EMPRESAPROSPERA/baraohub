@@ -16,7 +16,7 @@ import {
 } from '@/core/ui/library/dialog';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Badge } from '@/core/ui/library/badge';
-import { Copy, Edit2, Eye, EyeOff, History, Loader2, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Copy, Edit2, Eye, EyeOff, History, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SupabaseCredentialsService } from '@/core/systems/database/services/supabaseCredentialsService';
 import { useQuery } from '@tanstack/react-query';
@@ -106,7 +106,7 @@ export function FieldEditor({
       setIsEditing(false);
       setShowConfirmDialog(false);
       onUpdate?.();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(`Erro ao atualizar ${label}: ${error.message}`);
     } finally {
       setIsSaving(false);
@@ -363,7 +363,7 @@ export function FieldEditor({
               </Alert>
             ) : (
               <div className="space-y-3">
-                {history.map((log: any) => (
+                {history.map((log: unknown) => (
                   <div
                     key={log.id}
                     className="p-4 rounded-lg border border-border/50 bg-muted/30 hover:bg-muted/50 transition-colors"

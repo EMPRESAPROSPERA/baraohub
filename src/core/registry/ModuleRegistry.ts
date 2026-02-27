@@ -16,7 +16,7 @@ export interface FeatureDefinition {
   name: string;
   type: 'component' | 'logic' | 'layout';
   component: React.ComponentType<StepProps>;
-  defaultConfig?: Record<string, any>;
+  defaultConfig?: Record<string, unknown>;
 }
 
 // 1.1 Definição de Tokens de Design
@@ -35,14 +35,14 @@ export interface DesignTokenProfile {
 // 2. Definição do Kit (Bundle)
 export interface FeatureBundle {
   id: string; // ex: 'madereira_standard'
-  features: Record<string, boolean | Record<string, any>>; // feature_id -> enabled/config
+  features: Record<string, boolean | Record<string, unknown>>; // feature_id -> enabled/config
   designProfileId?: string;
 }
 
 // 3. O Container de Registro (Singleton)
 class Registry {
   private features = new Map<string, FeatureDefinition>();
-  private layouts = new Map<string, React.ComponentType<any>>();
+  private layouts = new Map<string, React.ComponentType<unknown>>();
   private profiles = new Map<string, DesignTokenProfile>();
 
   registerFeature(def: FeatureDefinition) {
@@ -59,7 +59,7 @@ class Registry {
     return this.features.get(id);
   }
 
-  getComponent(id: string): React.ComponentType<any> | null {
+  getComponent(id: string): React.ComponentType<unknown> | null {
     return this.features.get(id)?.component || null;
   }
 

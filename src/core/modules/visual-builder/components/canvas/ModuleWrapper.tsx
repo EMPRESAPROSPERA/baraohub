@@ -2,7 +2,7 @@ import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
 import { GenericModuleRenderer } from '../GenericModuleRenderer';
-import { Settings, Move, Copy, Trash2 } from 'lucide-react';
+import { Copy, Move, Settings, Trash2 } from 'lucide-react';
 
 interface ModuleWrapperProps {
   node: BuilderNode;

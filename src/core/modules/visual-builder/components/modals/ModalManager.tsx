@@ -27,7 +27,7 @@ export const ModalManager: React.FC = () => {
   if (!activeModal) return null;
 
   // Helper to find the node and its settings
-  const findNodeRecursive = (nodes: any[], id: string): any | null => {
+  const findNodeRecursive = (nodes: unknown[], id: string): unknown | null => {
      for (const node of nodes) {
         if (node.id === id) return node;
         if (node.children?.length > 0) {
@@ -45,7 +45,7 @@ export const ModalManager: React.FC = () => {
      closeModal();
   };
 
-  const updateSetting = (key: string, value: any) => {
+  const updateSetting = (key: string, value: unknown) => {
      updateModuleSettings(activeModal.id, { [key]: value });
   };
 

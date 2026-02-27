@@ -8,7 +8,7 @@
  * Ver documentação: DATABASE_SYSTEMS.md
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
@@ -23,7 +23,7 @@ export interface UserRole {
   access_level: number;
   is_system: boolean;
   is_custom: boolean;
-  permissions: Record<string, any> | null;
+  permissions: Record<string, unknown> | null;
 }
 
 export interface UserPermissionsData {
@@ -33,7 +33,7 @@ export interface UserPermissionsData {
   role?: string;
   role_data?: UserRole;
   is_custom: boolean;
-  custom_permissions: Record<string, any> | null;
+  custom_permissions: Record<string, unknown> | null;
   isAdmin: boolean;
   isSuperAdmin: boolean;
   canManageUsers: boolean;
@@ -150,7 +150,7 @@ export function useUserPermissions() {
       let accessLevel: number;
       let roleName: string;
       let isCustom: boolean;
-      let customPermissions: Record<string, any> | null;
+      let customPermissions: Record<string, unknown> | null;
       let roleData: UserRole | undefined;
 
       if (profile.role_data) {
@@ -305,7 +305,7 @@ export function useUpdateUserPermissions() {
       const { userId, updates, role, access_level, permission, permissionValue } = params;
 
       // Construir objeto de atualização
-      const updateData: any = {};
+      const updateData: unknown = {};
       
       if (updates) {
         if (updates.role) updateData.role = updates.role;
@@ -345,7 +345,7 @@ export function useUpdateUserPermissions() {
       queryClient.invalidateQueries({ queryKey: ['user-history', variables.userId] });
       toast.success('Permissões atualizadas com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[useUpdateUserPermissions] Erro:', error);
       toast.error(error.message || 'Erro ao atualizar permissões');
     }

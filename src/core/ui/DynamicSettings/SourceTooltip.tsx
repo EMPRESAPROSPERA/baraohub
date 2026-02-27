@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
-import { Info, Box, Package } from 'lucide-react';
+import { Box, Info, Package } from 'lucide-react';
 import { SettingSourceInfo } from '@/core/systems/module-loader';
 
 export interface SourceTooltipProps {

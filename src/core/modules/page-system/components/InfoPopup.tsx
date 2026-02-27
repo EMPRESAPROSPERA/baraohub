@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useCallback } from 'react';
+﻿import React, { useCallback, useRef, useState } from 'react';
 import { Info, X } from 'lucide-react';
 import { cn } from "@/core/ui/utils";
 
@@ -105,7 +105,7 @@ export const InfoPopup: React.FC<InfoPopupProps> = ({
         if (left + popupWidth > window.innerWidth) {
           left = window.innerWidth - popupWidth - 32; // padding da borda direita
         }
-        let top = iconRect.bottom + 5; // tentativa inicial: abaixo
+        const top = iconRect.bottom + 5; // tentativa inicial: abaixo
         setPopupPosition({ top, left });
 
         // Após renderizar, medir altura real do popup e ajustar se necessário

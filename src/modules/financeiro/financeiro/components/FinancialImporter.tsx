@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Upload, FileSpreadsheet, CheckCircle, XCircle, AlertCircle, Download } from 'lucide-react';
+import { AlertCircle, CheckCircle, Download, FileSpreadsheet, Upload, XCircle } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface ParsedEntry {
@@ -104,9 +104,9 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
   const [importing, setImporting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [bankAccountId, setBankAccountId] = useState<string>('');
-  const [bankAccounts, setBankAccounts] = useState<any[]>([]);
-  const [chartAccounts, setChartAccounts] = useState<any[]>([]);
-  const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
+  const [bankAccounts, setBankAccounts] = useState<unknown[]>([]);
+  const [chartAccounts, setChartAccounts] = useState<unknown[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<unknown[]>([]);
 
   const loadRequiredData = useCallback(async () => {
     if (!companyId) return;
@@ -165,7 +165,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     return 'Dinheiro';
   }
 
-  function parseExcelDate(excelDate: any): string {
+  function parseExcelDate(excelDate: unknown): string {
     if (typeof excelDate === 'string') {
       // Formato DD/MM/YY
       const parts = excelDate.split('/');
@@ -187,7 +187,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
     return new Date().toISOString().split('T')[0];
   }
 
-  function parseAmount(value: any): number {
+  function parseAmount(value: unknown): number {
     if (typeof value === 'number') return value;
     if (typeof value === 'string') {
       // Remove R$, espaços e converte vírgula para ponto
@@ -213,7 +213,7 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
       
       // Pular cabeçalho (primeira linha)
       for (let i = 1; i < jsonData.length; i++) {
-        const row: any = jsonData[i];
+        const row: unknown = jsonData[i];
         
         if (!row[0]) continue; // Pular linhas vazias
         

@@ -1,10 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { toast } from 'sonner';
-import type { DofLote, CreateDofLoteInput, DofLoteFilters } from '../types/dof.types';
+import type { CreateDofLoteInput, DofLote, DofLoteFilters } from '../types/dof.types';
 
 export function useDofLotes(filters?: DofLoteFilters) {
   const { data: companyScope } = useCompanyScope();
@@ -121,7 +121,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
           }
           
           // Se conseguiu buscar sem joins, retornar dados básicos
-          return (simpleData || []).map((lote: any) => ({
+          return (simpleData || []).map((lote: unknown) => ({
             ...lote,
             wood_species: null,
             scientific_name: lote.scientific_name || null,
@@ -143,7 +143,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
       });
 
       // Mapear os dados para garantir consistência (já vêm do view)
-      let mappedData = (data || []).map((lote: any) => ({
+      let mappedData = (data || []).map((lote: unknown) => ({
         ...lote,
         wood_species: lote.wood_species || null,
         scientific_name: lote.scientific_name || null,
@@ -191,7 +191,7 @@ export function useDofLotes(filters?: DofLoteFilters) {
           });
 
           // Verificar se a mudança é para a empresa correta (dupla verificação)
-          const changedCompanyId = (payload.new as any)?.hub_company_id || (payload.old as any)?.hub_company_id;
+          const changedCompanyId = (payload.new as unknown)?.hub_company_id || (payload.old as unknown)?.hub_company_id;
           if (changedCompanyId !== companyId) {
             console.log('[useDofLotes] ⚠️ Mudança ignorada - empresa diferente:', {
               changedCompanyId,
@@ -259,12 +259,12 @@ export function useDofLote(id: string) {
       // Mapear os dados para garantir consistência
       const mappedData = {
         ...data,
-        wood_species: (data as any).wood_species || null,
-        scientific_name: (data as any).scientific_name || null,
+        wood_species: (data as unknown).wood_species || null,
+        scientific_name: (data as unknown).scientific_name || null,
         // Garantir que supplier está no formato correto
-        supplier: (data as any).supplier ? {
-          id: (data as any).supplier.id,
-          name: (data as any).supplier.name
+        supplier: (data as unknown).supplier ? {
+          id: (data as unknown).supplier.id,
+          name: (data as unknown).supplier.name
         } : undefined
       };
 
@@ -358,7 +358,7 @@ export function useCreateDofLote() {
       queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
       toast.success('Lote DOF registrado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Erro ao criar lote DOF:', error);
       if (error.code === '23505') {
         toast.error('Já existe um lote com este número de DOF');

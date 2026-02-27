@@ -366,11 +366,11 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       ]);
 
       console.log('[useModuleKPIs] 📊 Resultados das queries:', {
-        'reunioes.count': (reunioes as any)?.count,
-        'totalLeads.count': (totalLeads as any)?.count,
-        'products.data?.length': (products as any)?.data?.length,
-        'activeSuppliers.count': (activeSuppliers as any)?.count,
-        'monthlyDeliveries.count': (monthlyDeliveries as any)?.count,
+        'reunioes.count': (reunioes as unknown)?.count,
+        'totalLeads.count': (totalLeads as unknown)?.count,
+        'products.data?.length': (products as unknown)?.data?.length,
+        'activeSuppliers.count': (activeSuppliers as unknown)?.count,
+        'monthlyDeliveries.count': (monthlyDeliveries as unknown)?.count,
       });
 
       // Processar KPIs usando dados já carregados em paralelo

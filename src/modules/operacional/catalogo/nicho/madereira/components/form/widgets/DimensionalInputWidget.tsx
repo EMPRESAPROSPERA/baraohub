@@ -10,8 +10,8 @@ import { Ruler } from "lucide-react";
 import { useMadeirasAll } from "@/modules/operacional/estoque/nicho/madereira/hooks/useMadeirasAll";
 
 interface DimensionalInputWidgetProps {
-    data: any;
-    onChange: (field: string, value: any) => void;
+    data: unknown;
+    onChange: (field: string, value: unknown) => void;
     readOnly?: boolean;
 }
 
@@ -78,7 +78,7 @@ export const DimensionalInputWidget: React.FC<DimensionalInputWidgetProps> = ({ 
                         <SelectValue placeholder="Selecione a madeira" />
                     </SelectTrigger>
                     <SelectContent>
-                        {madeirasAll.map((m: any) => (
+                        {madeirasAll.map((m: unknown) => (
                             <SelectItem key={m.id} value={m.id}>
                                 {m.nome_popular}
                             </SelectItem>

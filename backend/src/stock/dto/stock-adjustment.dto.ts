@@ -1,9 +1,9 @@
 import {
-  IsString,
+  IsArray,
   IsNumber,
   IsOptional,
+  IsString,
   IsUUID,
-  IsArray,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';

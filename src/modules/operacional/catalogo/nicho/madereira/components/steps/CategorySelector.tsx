@@ -1,6 +1,6 @@
 
-import React, { useState, useMemo, useRef, useCallback } from "react";
-import { Check, Box, Tag, Plus, ChevronRight } from "lucide-react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Box, Check, ChevronRight, Plus, Tag } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { Button } from "@/core/ui/library/button";
 import {
@@ -23,7 +23,7 @@ export interface CategoryData {
     id: string;
     name: string;
     parent_id: string | null;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 interface CategorySelectorProps {

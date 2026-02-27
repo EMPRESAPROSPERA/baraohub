@@ -5,8 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
 import { Calendar } from "@/core/ui/library/calendar";
 import { Badge } from "@/core/ui/library/badge";
-import { CalendarIcon, X, Users, RotateCcw } from 'lucide-react';
-import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays } from 'date-fns';
+import { CalendarIcon, RotateCcw, Users, X } from 'lucide-react';
+import { endOfDay, endOfMonth, endOfWeek, format, startOfDay, startOfMonth, startOfWeek, subDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,7 +18,7 @@ interface IndicadoresFiltersProps {
     period: 'hoje' | 'ontem' | 'semana' | 'mes' | 'periodo' | 'todos';
     owners: string[];
   };
-  onFiltersChange: (filters: any) => void;
+  onFiltersChange: (filters: unknown) => void;
 }
 
 export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFiltersProps) {
@@ -75,7 +75,7 @@ export function IndicadoresFilters({ filters, onFiltersChange }: IndicadoresFilt
 
     onFiltersChange({
       ...filters,
-      period: period as any,
+      period: period as unknown,
       dateFrom,
       dateTo
     });

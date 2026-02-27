@@ -1,5 +1,5 @@
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
@@ -12,9 +12,9 @@ export interface AuditLog {
   module: string;
   table_name?: string;
   record_id?: string;
-  old_values?: any;
-  new_values?: any;
-  metadata?: any;
+  old_values?: unknown;
+  new_values?: unknown;
+  metadata?: unknown;
   timestamp: string;
   ip_address?: string;
   user_agent?: string;
@@ -56,9 +56,9 @@ export const useLogAuditAction = () => {
       module: string;
       table_name?: string;
       record_id?: string;
-      old_values?: any;
-      new_values?: any;
-      metadata?: any;
+      old_values?: unknown;
+      new_values?: unknown;
+      metadata?: unknown;
     }) => {
       const { data, error } = await supabase.rpc('log_audit_action', {
         p_action: params.action,
@@ -80,7 +80,7 @@ export const useLogAuditAction = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('Failed to log audit action:', error);
       toast({
         title: "Erro",

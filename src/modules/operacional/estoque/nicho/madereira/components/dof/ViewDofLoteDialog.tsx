@@ -8,7 +8,7 @@ import { ptBR } from 'date-fns/locale';
 interface ViewDofLoteDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  lote: any;
+  lote: unknown;
 }
 
 export function ViewDofLoteDialog({ open, onOpenChange, lote }: ViewDofLoteDialogProps) {

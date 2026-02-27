@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/core/ui/library/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/core/ui/library/tabs';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Switch } from '@/core/ui/library/switch';
 import { Label } from '@/core/ui/library/label';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
-import { Shield, Lock, Save, RotateCcw } from 'lucide-react';
+import { Lock, RotateCcw, Save, Shield } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 
@@ -52,7 +52,7 @@ export default function RoleManager() {
 
   // Update Role Mutation
   const updateRoleMutation = useMutation({
-    mutationFn: async ({ id, permissions }: { id: string, permissions: any }) => {
+    mutationFn: async ({ id, permissions }: { id: string, permissions: unknown }) => {
       const { error } = await supabase
         .from('vw_core_user_roles')
         .update({ permissions })
@@ -68,7 +68,7 @@ export default function RoleManager() {
     }
   });
 
-  const handleToggle = (role: any, capabilityId: string, value: boolean) => {
+  const handleToggle = (role: unknown, capabilityId: string, value: boolean) => {
     const currentPermissions = role.permissions || {};
     const newPermissions = { ...currentPermissions, [capabilityId]: value };
     updateRoleMutation.mutate({ id: role.id, permissions: newPermissions });

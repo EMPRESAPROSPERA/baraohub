@@ -51,7 +51,7 @@ export const getQuoteSettings = async (hubCompanyId?: string): Promise<QuoteSett
                 payload_fields_config: data.payload_fields_config || {}
             };
         }
-    } catch (e: any) {
+    } catch (e: unknown) {
         console.error('[WoodQuotationN8NService] Erro crítico ao buscar configurações.', e);
         throw e;
     }
@@ -77,7 +77,7 @@ const getWebhookUrl = async (hubCompanyId?: string): Promise<string> => {
  * Filters and renames the payload before sending to N8N based on company settings.
  * Supports granular selection and aliasing via payload_fields_config.
  */
-const filterPayload = (payload: any, settings: QuoteSettings): any => {
+const filterPayload = (payload: unknown, settings: QuoteSettings): unknown => {
     const hasGranularConfig = Object.keys(settings.payload_fields_config).length > 0;
     
     // Fallback simple if no granular config
@@ -92,7 +92,7 @@ const filterPayload = (payload: any, settings: QuoteSettings): any => {
     const config = settings.payload_fields_config;
     const result = JSON.parse(JSON.stringify(payload)); 
 
-    const applyFieldLogic = (obj: any, sourceKey: string, configKey: string) => {
+    const applyFieldLogic = (obj: unknown, sourceKey: string, configKey: string) => {
         if (!obj || !(sourceKey in obj)) return;
 
         const fieldConfig = config[configKey];
@@ -143,7 +143,7 @@ const filterPayload = (payload: any, settings: QuoteSettings): any => {
             const itemFields = ['product_name', 'quantity', 'unit_price', 'price', 'total_price', 'unit', 'description', 'dof', 'dof_number', 
                 'essence', 'caliber', 'category_name', 'sku', 'product_code', 'product_id', 'requested_length', 'selected_length', 'furniture_dimensions', 'furniture_finish',
                 'width', 'height', 'length'];
-            result[itemsKey] = result[itemsKey].map((item: any) => {
+            result[itemsKey] = result[itemsKey].map((item: unknown) => {
                 const newItem = { ...item };
                 itemFields.forEach(ifield => applyFieldLogic(newItem, ifield, `items.${ifield}`));
                 return newItem;
@@ -182,7 +182,7 @@ const filterPayload = (payload: any, settings: QuoteSettings): any => {
  * Sends a request to n8n to generate the Quote PDF and returns the blob.
  * DIRECT CALL (No Proxy) - Requires n8n to handle CORS (Access-Control-Allow-Origin).
  */
-export const generateRemoteQuotePDF = async (payload: any, hubCompanyId?: string): Promise<Blob> => {
+export const generateRemoteQuotePDF = async (payload: unknown, hubCompanyId?: string): Promise<Blob> => {
     console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PDF FINAL via N8N (Direct)...', { quoteNumber: payload.quote_number });
 
     const settings = await getQuoteSettings(hubCompanyId);
@@ -227,7 +227,7 @@ export const generateRemoteQuotePDF = async (payload: any, hubCompanyId?: string
  * Sends a full data payload to n8n to generate a Preview Quote PDF.
  * DIRECT CALL (No Proxy).
  */
-export const generatePreviewQuotePDF = async (quoteData: any, hubCompanyId?: string): Promise<Blob> => {
+export const generatePreviewQuotePDF = async (quoteData: unknown, hubCompanyId?: string): Promise<Blob> => {
     console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PREVIEW PDF via N8N (Direct)...', { customer: quoteData.customer?.name });
 
     const settings = await getQuoteSettings(hubCompanyId);

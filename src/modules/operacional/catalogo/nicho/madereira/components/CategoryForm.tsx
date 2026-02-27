@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Input } from "@/core/ui/library/input";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Badge } from "@/core/ui/library/badge";
@@ -15,9 +15,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/core/ui/library/tabs";
-import { LayoutGrid, Settings, ShieldAlert, Ruler, Scale, Info } from "lucide-react";
+import { Info, LayoutGrid, Ruler, Scale, Settings, ShieldAlert } from "lucide-react";
 import { useFormContext } from "react-hook-form";
-import { FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from "@/core/ui/library/form";
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/core/ui/library/form";
 import { SearchCombobox } from "@/core/ui/components/modals/SearchCombobox";
 import { MaterialIcon } from "./utils/MaterialIcons";
 import { z } from "zod";
@@ -38,12 +38,12 @@ export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
 interface CategoryFormProps {
     mode: 'create' | 'edit';
     categoryId?: string; // idIfEdit
-    categories: any[];
-    materials: any[];
-    units: any[];
-    dynamicSchemas: any[];
-    categoryAllowedMaterials: any[]; 
-    categoryAllowedUnits: any[];
+    categories: unknown[];
+    materials: unknown[];
+    units: unknown[];
+    dynamicSchemas: unknown[];
+    categoryAllowedMaterials: unknown[]; 
+    categoryAllowedUnits: unknown[];
 }
 
 export const CategoryForm: React.FC<CategoryFormProps> = ({
@@ -66,7 +66,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
     
     // Flatten Tree Logic for Parent Select
     const fullFlatTree = useMemo(() => {
-        const buildTree = (cats: any[]) => {
+        const buildTree = (cats: unknown[]) => {
             const roots = cats.filter(c => !c.parent_id);
             const map = new Map(cats.map(c => [c.id, {...c, children: []}]));
             cats.forEach(c => {
@@ -75,7 +75,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
             return roots.map(r => map.get(r.id));
         };
         
-        const traverse = (nodes: any[], level = 0, res: any[] = []) => {
+        const traverse = (nodes: unknown[], level = 0, res: unknown[] = []) => {
             nodes.forEach(node => {
                 res.push({ ...node, level });
                 // @ts-ignore
@@ -107,7 +107,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
         if (!watchDimensionSchema || watchDimensionSchema === 'general') return [];
         const schema = dynamicSchemas.find(s => s.id === watchDimensionSchema);
         if (!schema || !schema.allowed_units || schema.allowed_units.length === 0) return [];
-        return schema.allowed_units.map((u: any) => u.uom_code);
+        return schema.allowed_units.map((u: unknown) => u.uom_code);
     }, [watchDimensionSchema, dynamicSchemas]);
 
     // Effect to warn/clear if switching schema invalidates current selection
@@ -128,9 +128,9 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
 
     const parentAllowedMaterialIds = useMemo(() => {
         if (!watchParentId || watchParentId === "null") return [];
-        const relations = categoryAllowedMaterials.filter((r: any) => r.category_id === watchParentId);
+        const relations = categoryAllowedMaterials.filter((r: unknown) => r.category_id === watchParentId);
         if (relations.length === 0) return [];
-        return relations.map((r: any) => r.material_id);
+        return relations.map((r: unknown) => r.material_id);
     }, [watchParentId, categoryAllowedMaterials]);
 
     const availableMaterialsForSelection = useMemo(() => {
@@ -142,15 +142,15 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
 
     const parentAllowedUnitCodes = useMemo(() => {
         if (!watchParentId || watchParentId === "null") return [];
-        const relations = categoryAllowedUnits.filter((r: any) => r.category_id === watchParentId);
+        const relations = categoryAllowedUnits.filter((r: unknown) => r.category_id === watchParentId);
         if (relations.length === 0) return [];
-        return relations.map((r: any) => r.unit_code);
+        return relations.map((r: unknown) => r.unit_code);
     }, [watchParentId, categoryAllowedUnits]);
 
     const availableUnitsForSelection = useMemo(() => {
-        let available = parentAllowedUnitCodes.length === 0 ? units : units.filter((u:any) => parentAllowedUnitCodes.includes(u.code));
+        let available = parentAllowedUnitCodes.length === 0 ? units : units.filter((u:unknown) => parentAllowedUnitCodes.includes(u.code));
         if (schemaAllowedUnits.length > 0) {
-            available = available.filter((u:any) => schemaAllowedUnits.includes(u.code));
+            available = available.filter((u:unknown) => schemaAllowedUnits.includes(u.code));
         }
         return available;
     }, [units, parentAllowedUnitCodes, schemaAllowedUnits]);
@@ -288,11 +288,11 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
                                     </div>
                                     <Select 
                                         value={field.value} 
-                                        onValueChange={(val: any) => {
+                                        onValueChange={(val: unknown) => {
                                             field.onChange(val);
                                             // Handle cascade clears on schema change
                                             const newSchema = dynamicSchemas.find(s => s.id === val);
-                                            const newAllowed = newSchema?.allowed_units?.map((u:any) => u.uom_code) || [];
+                                            const newAllowed = newSchema?.allowed_units?.map((u:unknown) => u.uom_code) || [];
                                             
                                             if (newAllowed.length > 0) {
                                                 if (watchDefaultUnit && !newAllowed.includes(watchDefaultUnit)) {
@@ -363,12 +363,12 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
                                         <SelectContent>
                                             <SelectItem value="none">-- Padrão do Material --</SelectItem>
                                             {units
-                                            .filter((u: any) => {
+                                            .filter((u: unknown) => {
                                                 const isAllowedByCategory = watchAllowedUnits.length === 0 || watchAllowedUnits.includes(u.code);
                                                 const isAllowedBySchema = schemaAllowedUnits.length === 0 || schemaAllowedUnits.includes(u.code);
                                                 return isAllowedByCategory && isAllowedBySchema;
                                             })
-                                            .map((u: any) => (
+                                            .map((u: unknown) => (
                                                 <SelectItem key={u.code} value={u.code}>
                                                     {u.code} - {u.label}
                                                 </SelectItem>
@@ -423,9 +423,9 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
                                     items={availableMaterialsForSelection}
                                     value={field.value}
                                     onSelect={(selectedIds) => field.onChange(selectedIds)}
-                                    getLabel={(mat: any) => mat.name}
-                                    getId={(mat: any) => mat.id}
-                                    renderItem={(mat: any) => (
+                                    getLabel={(mat: unknown) => mat.name}
+                                    getId={(mat: unknown) => mat.id}
+                                    renderItem={(mat: unknown) => (
                                         <div className="flex items-center gap-2">
                                             <MaterialIcon type={mat.material_type} className="h-3.5 w-3.5 text-muted-foreground" />
                                             <span>{mat.name}</span>
@@ -465,8 +465,8 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
                                     items={availableUnitsForSelection}
                                     value={field.value}
                                     onSelect={(selectedCodes) => field.onChange(selectedCodes)}
-                                    getLabel={(u: any) => `${u.code} - ${u.label}`}
-                                    getId={(u: any) => u.code}
+                                    getLabel={(u: unknown) => `${u.code} - ${u.label}`}
+                                    getId={(u: unknown) => u.code}
                                     multiple
                                     placeholder={isInheritingUnits || isSchemaRestrictedUnits ? "Selecione a partir das unidades estritas..." : "Busque e adicione unidades permitidas..."}
                                 />

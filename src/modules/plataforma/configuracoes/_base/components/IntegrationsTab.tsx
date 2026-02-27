@@ -1,5 +1,5 @@
 import { Separator } from "@/core/ui/library/separator";
-import { Zap, Bot, Share2, MessageCircle } from "lucide-react";
+import { Bot, MessageCircle, Share2, Zap } from "lucide-react";
 import MetaAdsIntegration from "./integrations/MetaAdsIntegration";
 import GoogleAdsIntegration from "./integrations/GoogleAdsIntegration";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";

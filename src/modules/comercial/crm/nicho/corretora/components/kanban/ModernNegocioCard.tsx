@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { DollarSign, Loader2, Check, Trash2, Calendar } from 'lucide-react';
+import { Calendar, Check, DollarSign, Loader2, Trash2 } from 'lucide-react';
 import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';
 import { getStageColor } from '../../utils/stageUtils';

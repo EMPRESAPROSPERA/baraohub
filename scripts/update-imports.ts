@@ -11,7 +11,7 @@
  * - @/types (Negocio, Stage) → tipos locais dos módulos
  */
 
-import { readdir, readFile, writeFile } from 'fs/promises';
+import { readFile, readdir, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { glob } from 'glob';
 

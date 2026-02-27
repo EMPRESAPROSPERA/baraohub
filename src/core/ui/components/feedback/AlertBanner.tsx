@@ -14,7 +14,7 @@
  */
 
 import React from 'react';
-import { X, AlertCircle, CheckCircle, AlertTriangle, Info } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle, Info, X } from 'lucide-react';
 import { cn } from '@/core/ui/utils';
 
 export interface AlertBannerProps {

@@ -46,7 +46,7 @@ export const SellerSelect: React.FC<SellerSelectProps> = ({
   // Filtrar conversas por instância selecionada (agora usa ID)
   const conversationsToCount = selectedInstance === 'all' 
     ? allConversations 
-    : allConversations.filter((conv: any) => {
+    : allConversations.filter((conv: unknown) => {
         // Priorizar instance_id
         const instanceId = conv.instance_id || conv.wa_instance_id;
         if (instanceId) {

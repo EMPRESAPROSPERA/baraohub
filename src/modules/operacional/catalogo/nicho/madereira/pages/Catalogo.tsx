@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
-  Plus, Package, List, LayoutGrid, Search, Settings2, BookOpen, Filter, PackageCheck, MoreVertical, LayoutTemplate, Trash2, ShieldCheck, 
-  Layers, Tag, Ruler, Sprout, FolderTree, Box, Database, Table, Webhook, Lock,
-  PanelLeftClose, PanelLeftOpen
+  BookOpen, Box, Database, Filter, FolderTree, Layers, LayoutGrid, LayoutTemplate, List, Lock, MoreVertical, Package, PackageCheck, 
+  PanelLeftClose, PanelLeftOpen, Plus, Ruler, Search, Settings2, ShieldCheck, Sprout, Table, Tag,
+  Trash2, Webhook
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -14,12 +14,12 @@ import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/r
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { 
   ModuleContainer, 
+  ModuleDataToolbar, 
   ModuleHeader, 
-  ModuleTabList, 
-  ModuleTabTrigger, 
-  ModuleDataToolbar,
-  ModuleTableProvider,
-  ModuleSidebar
+  ModuleSidebar, 
+  ModuleTabList,
+  ModuleTabTrigger,
+  ModuleTableProvider
 } from "@/core/ui/Layout/module-ui";
 import { useDebounce } from "@/core/hooks/useDebounce";
 
@@ -63,8 +63,8 @@ const Catalogo = () => {
 
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [isProductViewOpen, setIsProductViewOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<any>(null);
-  const [viewingProduct, setViewingProduct] = useState<any>(null);
+  const [editingProduct, setEditingProduct] = useState<unknown>(null);
+  const [viewingProduct, setViewingProduct] = useState<unknown>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -136,7 +136,7 @@ const Catalogo = () => {
             const savedCols = data?.settings?.catalog_columns || data?.settings?.columns;
 
             if (savedCols) {
-                const cols = savedCols as any[]; 
+                const cols = savedCols as unknown[]; 
                 const enabledSavedCols = cols.filter(c => c.enabled !== false);
                 const merged = enabledSavedCols.map(saved => {
                     const def = FULL_CATALOG_COLUMNS.find(f => f.id === saved.id);
@@ -217,7 +217,7 @@ const Catalogo = () => {
           title: "Sucesso",
           description: hard ? "Produto e vínculos removidos do sistema." : "Produto desativado com sucesso.",
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Delete error:", err);
       }
     }
@@ -304,7 +304,7 @@ const Catalogo = () => {
       const colsToExport = FULL_CATALOG_COLUMNS.filter(c => c.id !== 'actions');
       const headers = colsToExport.map(c => c.label);
       
-      const rows = allData.items.map((product: any) => {
+      const rows = allData.items.map((product: unknown) => {
         return colsToExport.map(col => {
           const val = product[col.id];
           
@@ -374,7 +374,7 @@ const Catalogo = () => {
         description: "Catálogo limpo com sucesso!",
       });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Clear catalog error:", err);
       toast({
         title: "Erro ao limpar catálogo",
@@ -387,7 +387,7 @@ const Catalogo = () => {
   interface SidebarItem {
     id: string;
     label: string;
-    icon: any;
+    icon: unknown;
     path: string;
     restricted?: boolean;
   }

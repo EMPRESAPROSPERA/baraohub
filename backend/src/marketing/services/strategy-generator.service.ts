@@ -1,6 +1,6 @@
 import {
-  Injectable, Inject,
-  BadRequestException,
+  BadRequestException, Inject,
+  Injectable,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
@@ -252,7 +252,7 @@ Retorne uma estratégia em formato JSON com:
     userId: string,
     dto: GenerateMarketingStrategyDto,
     strategyContent: StrategyContent,
-  ): Promise<any> {
+  ): Promise<unknown> {
     try {
       this.logger.debug(`Saving strategy to database...`);
 

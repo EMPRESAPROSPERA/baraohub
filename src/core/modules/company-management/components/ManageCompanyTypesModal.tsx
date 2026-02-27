@@ -9,8 +9,8 @@ import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { Plus, Edit, Trash2, Shield } from 'lucide-react';
-import { useAllCompanyTypes, useCreateCompanyType, useUpdateCompanyType, useDeleteCompanyType, type CompanyType } from '../hooks/useCompanyTypes';
+import { Edit, Plus, Shield, Trash2 } from 'lucide-react';
+import { type CompanyType, useAllCompanyTypes, useCreateCompanyType, useDeleteCompanyType, useUpdateCompanyType } from '../hooks/useCompanyTypes';
 
 interface ManageCompanyTypesModalProps {
   isOpen: boolean;

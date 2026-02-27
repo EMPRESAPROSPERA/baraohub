@@ -3,7 +3,7 @@ import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Textarea } from '@/core/ui/library/textarea';
-import { Upload, X, Paperclip } from 'lucide-react';
+import { Paperclip, Upload, X } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -14,9 +14,9 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/core/ui/library/dialog';
 import { EmployeeHistoryFormData, useAddEmployeeHistory, useFileUpload } from '../hooks/useEmployeeHistory';
 
@@ -120,7 +120,7 @@ export const EmployeeHistoryForm = ({
               <Select
                 value={formData.entry_type}
                 onValueChange={(value) =>
-                  setFormData({ ...formData, entry_type: value as any })
+                  setFormData({ ...formData, entry_type: value as unknown })
                 }
               >
                 <SelectTrigger>
@@ -156,7 +156,7 @@ export const EmployeeHistoryForm = ({
               <Select
                 value={formData.severity}
                 onValueChange={(value) =>
-                  setFormData({ ...formData, severity: value as any })
+                  setFormData({ ...formData, severity: value as unknown })
                 }
               >
                 <SelectTrigger>

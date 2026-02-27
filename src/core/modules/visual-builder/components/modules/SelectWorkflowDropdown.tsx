@@ -12,7 +12,7 @@ interface SelectWorkflowDropdownProps {
 }
 
 export const SelectWorkflowDropdown: React.FC<SelectWorkflowDropdownProps> = ({ value, onChange }) => {
-  const [workflows, setWorkflows] = useState<any[]>([]);
+  const [workflows, setWorkflows] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

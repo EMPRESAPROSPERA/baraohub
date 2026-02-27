@@ -97,7 +97,7 @@ export class FinancialIntegrationService {
    * Updates stock when a quote is approved
    * NOTA: Para produtos com DOF, usar useProcessQuoteConversionWithDof() hook no frontend
    */
-  static async updateStockFromQuote(quoteItems: any[], companyId: string) {
+  static async updateStockFromQuote(quoteItems: unknown[], companyId: string) {
     const promises = quoteItems.map(async (item) => {
       if (item.sku) {
         // Find product by SKU and company

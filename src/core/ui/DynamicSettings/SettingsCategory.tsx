@@ -1,7 +1,7 @@
 /**
  * SettingsCategory - Componente para agrupar settings por categoria
  * 
- * Renderiza um accordion colapsável com as configurações de uma categoria/módulo
+ * Renderiza um accordion colapsï¿½vel com as configuraï¿½ï¿½es de uma categoria/mï¿½dulo
  */
 
 import React from 'react';
@@ -15,7 +15,7 @@ import {
 import { Badge } from "@/core/ui/library/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { Loader2, Box, Package } from 'lucide-react';
+import { Box, Loader2, Package } from 'lucide-react';
 import { Suspense } from 'react';
 import { getModuleColors, getSourceIcon } from './moduleHelpers';
 import { SourceTooltip } from './SourceTooltip';
@@ -29,16 +29,16 @@ interface SettingsCategoryProps {
 /**
  * Componente de categoria de settings
  * 
- * Usa cores e ícones definidos em cada módulo
+ * Usa cores e ï¿½cones definidos em cada mï¿½dulo
  */
 export function SettingsCategory({ category, settings, defaultOpen = false }: SettingsCategoryProps) {
-  // Pegar informações do primeiro setting para cor da categoria
+  // Pegar informaï¿½ï¿½es do primeiro setting para cor da categoria
   const firstSetting = settings[0];
   const isCore = firstSetting?.source?.type === 'core';
   const colors = getModuleColors(firstSetting?.source, category.toLowerCase());
   const SourceIcon = getSourceIcon(firstSetting?.source);
 
-  // Se só tem uma configuração, renderizar direto sem tabs
+  // Se sï¿½ tem uma configuraï¿½ï¿½o, renderizar direto sem tabs
   if (settings.length === 1) {
     const setting = settings[0];
     const Icon = setting.icon;
@@ -51,7 +51,7 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              {/* Ícone de origem do módulo */}
+              {/* ï¿½cone de origem do mï¿½dulo */}
               <div className={`p-2 rounded-lg ${settingColors.icon}`}>
                 <SourceIcon className="h-5 w-5" />
               </div>
@@ -68,18 +68,18 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
                     </Badge>
                   ) : (
                     <Badge className={settingColors.badge}>
-                      ?? Módulo
+                      ?? Mï¿½dulo
                     </Badge>
                   )}
                   
-                  {/* Badge de versão/status */}
+                  {/* Badge de versï¿½o/status */}
                   {setting.badge && (
                     <Badge variant="outline" className="text-xs">
                       {setting.badge}
                     </Badge>
                   )}
                   
-                  {/* Tooltip com informações */}
+                  {/* Tooltip com informaï¿½ï¿½es */}
                   <SourceTooltip source={setting.source} />
                 </CardTitle>
                 
@@ -109,13 +109,13 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
     );
   }
 
-  // Múltiplas configurações - renderizar com tabs
+  // Mï¿½ltiplas configuraï¿½ï¿½es - renderizar com tabs
   return (
     <Card className="mb-4">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {/* Ícone de origem */}
+            {/* ï¿½cone de origem */}
             <div className={`p-2 rounded-lg ${colors.icon}`}>
               <SourceIcon className="h-5 w-5" />
             </div>
@@ -131,7 +131,7 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
                   </Badge>
                 ) : (
                   <Badge className={colors.badge}>
-                    ?? Módulo
+                    ?? Mï¿½dulo
                   </Badge>
                 )}
                 
@@ -141,8 +141,8 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
               
               <CardDescription>
                 {isCore 
-                  ? 'Infraestrutura genérica e portável' 
-                  : `Configurações específicas do módulo ${category}`}
+                  ? 'Infraestrutura genï¿½rica e portï¿½vel' 
+                  : `Configuraï¿½ï¿½es especï¿½ficas do mï¿½dulo ${category}`}
               </CardDescription>
             </div>
           </div>
@@ -175,7 +175,7 @@ export function SettingsCategory({ category, settings, defaultOpen = false }: Se
                     </Badge>
                   )}
                   
-                  {/* Badge de versão */}
+                  {/* Badge de versï¿½o */}
                   {setting.badge && (
                     <Badge variant="outline" className="text-xs ml-1">
                       {setting.badge}

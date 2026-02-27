@@ -23,7 +23,7 @@ export type SettingFieldType =
  */
 export interface SettingFieldOption {
   label: string;
-  value: any;
+  value: unknown;
   description?: string;
 }
 
@@ -50,16 +50,16 @@ export interface SettingField {
   required?: boolean;
   
   /** Função de validação customizada */
-  validation?: (value: any) => boolean | string;
+  validation?: (value: unknown) => boolean | string;
   
   /** Opções para campos select */
   options?: SettingFieldOption[];
   
   /** Valor padrão */
-  defaultValue?: any;
+  defaultValue?: unknown;
   
   /** Se deve mostrar/ocultar o campo */
-  visible?: boolean | ((values: Record<string, any>) => boolean);
+  visible?: boolean | ((values: Record<string, unknown>) => boolean);
   
   /** Se o campo é disabled */
   disabled?: boolean;
@@ -76,10 +76,10 @@ export interface DualConfigMode {
   mode: 'lovable' | 'custom';
   
   /** Configurações do Lovable (read-only) */
-  lovableConfig?: Record<string, any>;
+  lovableConfig?: Record<string, unknown>;
   
   /** Configurações customizadas (editável) */
-  customConfig?: Record<string, any>;
+  customConfig?: Record<string, unknown>;
 }
 
 /**
@@ -105,13 +105,13 @@ export interface SettingConfig {
   fields: SettingField[];
   
   /** Valores padrão */
-  defaultValues?: Record<string, any>;
+  defaultValues?: Record<string, unknown>;
   
   /** Função de salvamento customizada */
-  onSave?: (values: Record<string, any>) => Promise<void>;
+  onSave?: (values: Record<string, unknown>) => Promise<void>;
   
   /** Função de teste customizada */
-  onTest?: (values: Record<string, any>) => Promise<boolean | { success: boolean; message?: string; details?: any }>;
+  onTest?: (values: Record<string, unknown>) => Promise<boolean | { success: boolean; message?: string; details?: unknown }>;
   
   /** Se deve mostrar loading state */
   loading?: boolean;
@@ -120,7 +120,7 @@ export interface SettingConfig {
   dualMode?: DualConfigMode;
   
   /** Função para carregar config do Lovable - NOVO */
-  lovableSource?: () => Record<string, any>;
+  lovableSource?: () => Record<string, unknown>;
 }
 
 /**
@@ -128,7 +128,7 @@ export interface SettingConfig {
  */
 export interface UseSettingsResult {
   /** Valores atuais */
-  values: Record<string, any>;
+  values: Record<string, unknown>;
   
   /** Se está carregando */
   isLoading: boolean;
@@ -137,10 +137,10 @@ export interface UseSettingsResult {
   error: Error | null;
   
   /** Atualizar um valor */
-  setValue: (name: string, value: any) => void;
+  setValue: (name: string, value: unknown) => void;
   
   /** Atualizar múltiplos valores */
-  setValues: (values: Record<string, any>) => void;
+  setValues: (values: Record<string, unknown>) => void;
   
   /** Salvar configurações */
   save: () => Promise<void>;

@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { Store, Factory, Check } from 'lucide-react';
+import { Check, Factory, Store } from 'lucide-react';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
 

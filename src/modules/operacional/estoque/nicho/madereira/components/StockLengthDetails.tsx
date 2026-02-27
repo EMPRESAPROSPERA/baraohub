@@ -1,7 +1,7 @@
 import { useStock } from "../hooks/useStock";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { Ruler, Package } from "lucide-react";
+import { Package, Ruler } from "lucide-react";
 
 interface StockLengthDetailsProps {
   productId: string;

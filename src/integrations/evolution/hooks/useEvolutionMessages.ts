@@ -3,9 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { createEvolutionAPIClient } from '../services/legacy/api';
 import type {
+  EvolutionMessage,
   FetchMessagesParams,
   FetchMessagesResponse,
-  EvolutionMessage,
 } from '../types';
 
 import type { EvolutionAPIConfig } from '../services/legacy/api';

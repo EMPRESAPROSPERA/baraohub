@@ -77,7 +77,7 @@ export const CreateGoalModal = ({ isOpen, onClose }: CreateGoalModalProps) => {
 
           <div>
             <Label htmlFor="goal_type">Tipo de Meta</Label>
-            <Select onValueChange={(value) => setValue('goal_type', value as any)}>
+            <Select onValueChange={(value) => setValue('goal_type', value as unknown)}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecione o tipo" />
               </SelectTrigger>

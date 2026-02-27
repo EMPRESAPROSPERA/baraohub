@@ -1,5 +1,5 @@
 import { api } from "@/services/api";
-import { PaginationParams, PaginatedResponse } from "@/core/types/api";
+import { PaginatedResponse, PaginationParams } from "@/core/types/api";
 
 export interface SalesItem {
   id?: string;
@@ -13,7 +13,7 @@ export interface SalesItem {
   unit: string;
   description?: string;
   dof_lote_id?: string;
-  calc_snapshot?: any;
+  calc_snapshot?: unknown;
 }
 
 export interface Quotation {

@@ -10,7 +10,7 @@ export interface SelectionPluginOptions {
 export const SelectionPlugin: KanbanPlugin = {
   name: 'selection',
   version: '1.0.0',
-  install: (kanban: any, options: SelectionPluginOptions = {}) => {
+  install: (kanban: unknown, options: SelectionPluginOptions = {}) => {
     const {
       allowMultiSelect = true,
       allowSelectAll = true,
@@ -38,16 +38,16 @@ export const SelectionPlugin: KanbanPlugin = {
       
       selectAll: (columnId: string) => {
         if (!allowSelectAll) return;
-        const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
-        columnItems.forEach((item: any) => {
+        const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
+        columnItems.forEach((item: unknown) => {
           kanban.selection.selectedItems.add(item.id);
         });
         onSelectionChange?.(Array.from(kanban.selection.selectedItems));
       },
       
       deselectAll: (columnId: string) => {
-        const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
-        columnItems.forEach((item: any) => {
+        const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
+        columnItems.forEach((item: unknown) => {
           kanban.selection.selectedItems.delete(item.id);
         });
         onSelectionChange?.(Array.from(kanban.selection.selectedItems));
@@ -64,8 +64,8 @@ export const SelectionPlugin: KanbanPlugin = {
       
       getSelectedCount: (columnId?: string) => {
         if (columnId) {
-          const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
-          return columnItems.filter((item: any) => kanban.selection.selectedItems.has(item.id)).length;
+          const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
+          return columnItems.filter((item: unknown) => kanban.selection.selectedItems.has(item.id)).length;
         }
         return kanban.selection.selectedItems.size;
       }
@@ -81,7 +81,7 @@ export const SelectionPlugin: KanbanPlugin = {
     kanban.getColumnSelectionCount = kanban.selection.getSelectedCount;
   },
   
-  uninstall: (kanban: any) => {
+  uninstall: (kanban: unknown) => {
     delete kanban.selection;
     delete kanban.selectItem;
     delete kanban.deselectItem;

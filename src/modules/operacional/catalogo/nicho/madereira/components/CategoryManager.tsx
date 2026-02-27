@@ -1,15 +1,15 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { Package, FolderOpen, ArrowRightLeft, List, ChevronRight, ChevronDown, Plus, Pencil, Trash2 } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronRight, FolderOpen, List, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/core/ui/library/badge";
-import { ModuleTableColumn, ModuleRowActions } from "@/core/ui/Layout/module-ui";
+import { ModuleRowActions, ModuleTableColumn } from "@/core/ui/Layout/module-ui";
 import { cn } from "@/core/ui/utils";
 
 import { CRUDManager } from "@/core/ui/components/crud";
-import { CategoryForm, categoryFormSchema, CategoryFormValues } from "./CategoryForm";
+import { CategoryForm, CategoryFormValues, categoryFormSchema } from "./CategoryForm";
 import { Form } from "@/core/ui/library/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +23,7 @@ import { SearchCombobox } from "@/core/ui/components/modals/SearchCombobox";
 interface CategoryManagerProps {
   isOpen?: boolean;
   onClose?: () => void;
-  categories?: any[]; 
+  categories?: unknown[]; 
   companyId: string;
   asTab?: boolean; 
 }
@@ -111,7 +111,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
 
       return (schemasRes.data || []).map(s => ({
         ...s,
-        allowed_units: (unitsRes.data || []).filter((u: any) => u.schema_id === s.id)
+        allowed_units: (unitsRes.data || []).filter((u: unknown) => u.schema_id === s.id)
       })) as DimensionSchema[];
     },
     enabled: !!companyId
@@ -288,7 +288,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       await queryClient.invalidateQueries({ queryKey: ['category-allowed-units', companyId] });
       toast({ title: "Sucesso!", description: "Categoria salva com sucesso!" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       if (error.message?.includes("idx_categories_slug_unique_per_company")) {
         toast({ title: "Erro de Duplicidade", description: "Já existe uma categoria com este nome/slug nesta empresa.", variant: "destructive" });
       } else {
@@ -315,7 +315,7 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
       await queryClient.invalidateQueries({ queryKey: ['categories', companyId] });
       toast({ title: "Sucesso!", description: "Categoria excluída com sucesso!" });
     },
-    onError: (error: any) => toast({ title: "Erro", description: error.message, variant: "destructive" })
+    onError: (error: unknown) => toast({ title: "Erro", description: error.message, variant: "destructive" })
   });
 
   const moveMutation = useMutation({
@@ -417,12 +417,12 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
             getTitle: (item) => `Editar Categoria: ${item.name}`,
             getContent: (item) => {
                 let initialSchemaVal = 'general';
-                if ((item as any).dimension_schema_id) {
-                    initialSchemaVal = (item as any).dimension_schema_id;
-                } else if ((item as any).dimension_schema && (item as any).dimension_schema !== 'general') {
-                    const found = dynamicSchemas.find(s => s.name?.toLowerCase() === (item as any).dimension_schema?.toLowerCase() || s.id === (item as any).dimension_schema);
+                if ((item as unknown).dimension_schema_id) {
+                    initialSchemaVal = (item as unknown).dimension_schema_id;
+                } else if ((item as unknown).dimension_schema && (item as unknown).dimension_schema !== 'general') {
+                    const found = dynamicSchemas.find(s => s.name?.toLowerCase() === (item as unknown).dimension_schema?.toLowerCase() || s.id === (item as unknown).dimension_schema);
                     if (found) initialSchemaVal = found.id;
-                    else initialSchemaVal = (item as any).dimension_schema;
+                    else initialSchemaVal = (item as unknown).dimension_schema;
                 }
 
                 editForm.reset({
@@ -431,8 +431,8 @@ export const CategoryManager = ({ isOpen = false, onClose, categories: categorie
                     parentId: item.parent_id || "null",
                     dimensionSchema: initialSchemaVal,
                     defaultUnit: item.default_uom_code || "",
-                    allowedMaterials: categoryAllowedMaterials.filter((r: any) => r.category_id === item.id).map((r: any) => r.material_id),
-                    allowedUnits: categoryAllowedUnits.filter((r: any) => r.category_id === item.id).map((r: any) => r.uom_code)
+                    allowedMaterials: categoryAllowedMaterials.filter((r: unknown) => r.category_id === item.id).map((r: unknown) => r.material_id),
+                    allowedUnits: categoryAllowedUnits.filter((r: unknown) => r.category_id === item.id).map((r: unknown) => r.uom_code)
                 });
                 return (
                     <Form {...editForm}>

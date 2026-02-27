@@ -1,11 +1,11 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -39,21 +39,21 @@ export class CustomersController {
   })
   create(
     @Body() createCustomerDto: CreateCustomerDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ) {
     // Note: hub_company_id is now injected into createCustomerDto by CompanyScopeInterceptor
     return this.customersService.create(createCustomerDto, user);
   }
 
   @Get()
-  findAll(@Query() query: any, @UserPayload() user: any) {
+  findAll(@Query() query: unknown, @UserPayload() user: unknown) {
     return this.customersService.findAll(query, user);
   }
 
   @Get(':id')
   findOne(
     @Param('id') id: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.customersService.findOne(id, user, companyId);
@@ -63,7 +63,7 @@ export class CustomersController {
   update(
     @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.customersService.update(id, updateCustomerDto, user, companyId);
@@ -72,7 +72,7 @@ export class CustomersController {
   @Delete(':id')
   remove(
     @Param('id') id: string,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('companyId') companyId?: string,
   ) {
     return this.customersService.remove(id, user, companyId);

@@ -1,11 +1,11 @@
-import { useState, useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Card, CardContent } from "@/core/ui/library/card";
-import { Plus, Trash2, Package } from "lucide-react";
+import { Package, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -80,7 +80,7 @@ export const PurchaseOrderForm = ({
   }, []);
 
   // Atualizar item
-  const handleUpdateItem = useCallback((id: string, field: keyof PurchaseItem, value: any) => {
+  const handleUpdateItem = useCallback((id: string, field: keyof PurchaseItem, value: unknown) => {
     setItems(prev => prev.map(item => {
       if (item.id !== id) return item;
       
@@ -191,7 +191,7 @@ export const PurchaseOrderForm = ({
       queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
       onSuccess();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao criar pedido",
         description: error.message,

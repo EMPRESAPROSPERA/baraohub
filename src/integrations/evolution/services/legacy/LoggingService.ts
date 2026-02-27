@@ -86,7 +86,7 @@ export class LoggingService {
   async logActivity(params: {
     type: 'info' | 'success' | 'warning' | 'error' | 'critical';
     message: string;
-    data?: any;
+    data?: unknown;
     integration_id?: string;
   }): Promise<void> {
     try {

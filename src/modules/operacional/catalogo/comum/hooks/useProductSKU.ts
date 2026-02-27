@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
 interface SKUGeneratorProps {
-    formData: any;
-    setFormData: React.Dispatch<React.SetStateAction<any>>;
+    formData: unknown;
+    setFormData: React.Dispatch<React.SetStateAction<unknown>>;
     enabled?: boolean;
 }
 
@@ -38,7 +38,7 @@ export const useProductSKU = ({ formData, setFormData, enabled = true }: SKUGene
 
             const finalSKU = hash20 ? `${part1}-${hash20}` : part1;
             
-            setFormData((prev: any) => {
+            setFormData((prev: unknown) => {
                 return { 
                     ...prev, 
                     sku: finalSKU,

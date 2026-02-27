@@ -6,9 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/core/ui/library/label";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Factory, ArrowLeft, CheckCircle, AlertTriangle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle, Factory } from "lucide-react";
 import { ProductionOrderCard } from "@/modules/operacional/producao/nicho/madereira/components/ProductionOrderCard";
 import { QualityControlCard } from "@/modules/operacional/producao/nicho/madereira/components/QualityControlCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -107,7 +107,7 @@ const Producao = () => {
   // Mutation para atualizar status da ordem
   const updateOrderStatusMutation = useMutation({
     mutationFn: async ({ orderId, status, notes }: { orderId: string; status: string; notes?: string }) => {
-      const updateData: any = { 
+      const updateData: unknown = { 
         status,
         updated_at: new Date().toISOString()
       };
@@ -252,12 +252,12 @@ const Producao = () => {
     },
   });
 
-  const filteredOrders = productionOrders?.filter((order: any) => 
+  const filteredOrders = productionOrders?.filter((order: unknown) => 
     selectedStatus === "all" || order.status === selectedStatus
   );
 
   // Ordens aguardando qualidade
-  const ordersInQualityCheck = productionOrders?.filter((o: any) => o.status === 'quality_check') || [];
+  const ordersInQualityCheck = productionOrders?.filter((o: unknown) => o.status === 'quality_check') || [];
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -331,7 +331,7 @@ const Producao = () => {
                 </CardContent>
               </Card>
             ) : (
-              filteredOrders?.map((order: any) => (
+              filteredOrders?.map((order: unknown) => (
                 <ProductionOrderCard
                   key={order.id}
                   order={order}
@@ -376,8 +376,8 @@ const Producao = () => {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {ordersInQualityCheck.map((order: any) => {
-                    const qc = qualityChecks.find((q: any) => q.production_order_id === order.id);
+                  {ordersInQualityCheck.map((order: unknown) => {
+                    const qc = qualityChecks.find((q: unknown) => q.production_order_id === order.id);
                     return (
                       <QualityControlCard
                         key={order.id}
@@ -432,7 +432,7 @@ const Producao = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {productionHistory.map((entry: any) => (
+                  {productionHistory.map((entry: unknown) => (
                     <div key={entry.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
                       <div className="flex-1">
                         <p className="font-medium">

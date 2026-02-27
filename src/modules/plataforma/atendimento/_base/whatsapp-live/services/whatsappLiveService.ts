@@ -60,7 +60,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -83,7 +83,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -106,7 +106,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -135,7 +135,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -164,7 +164,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -192,7 +192,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -219,7 +219,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -248,7 +248,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -275,7 +275,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -303,7 +303,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -331,7 +331,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -367,7 +367,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -401,7 +401,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -427,7 +427,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -451,7 +451,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -475,7 +475,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -499,7 +499,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -525,7 +525,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -548,7 +548,7 @@ export class WhatsAppLiveService {
         data: response.data.settings,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -572,7 +572,7 @@ export class WhatsAppLiveService {
         data: response.data,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,
@@ -595,7 +595,7 @@ export class WhatsAppLiveService {
         data: response.data.webhook,
         timestamp: Date.now()
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         status: error?.response?.status ?? 500,
         error: error?.response?.data?.message || error.message,

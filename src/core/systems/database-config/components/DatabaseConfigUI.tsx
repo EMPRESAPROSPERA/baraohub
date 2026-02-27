@@ -1,11 +1,11 @@
 /**
- * DatabaseConfigUI - UI Genérica para Configuração de Banco
+ * DatabaseConfigUI - UI Genï¿½rica para Configuraï¿½ï¿½o de Banco
  * 
- * Componente completamente genérico para configurar qualquer banco de dados
+ * Componente completamente genï¿½rico para configurar qualquer banco de dados
  */
 
 import React, { useState } from 'react';
-import { DatabaseConfig, DatabaseCredentials, ConnectionTestResult } from '../types';
+import { ConnectionTestResult, DatabaseConfig, DatabaseCredentials } from '../types';
 import { useDatabaseConfig } from '../hooks/useDatabaseConfig';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Input } from "@/core/ui/library/input";
@@ -16,16 +16,16 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Separator } from "@/core/ui/library/separator";
 import { Switch } from "@/core/ui/library/switch";
 import { 
-  Database, 
-  CheckCircle, 
   AlertTriangle, 
+  CheckCircle, 
+  Copy, 
+  Database, 
   Eye, 
   EyeOff, 
-  Save, 
-  TestTube,
-  RefreshCw,
   Info,
-  Copy
+  RefreshCw,
+  Save,
+  TestTube
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -37,7 +37,7 @@ interface DatabaseConfigUIProps {
 }
 
 /**
- * UI genérica para configurar banco de dados
+ * UI genï¿½rica para configurar banco de dados
  * 
  * @example
  * ```tsx
@@ -51,7 +51,7 @@ interface DatabaseConfigUIProps {
 export function DatabaseConfigUI({
   initialConfig,
   configKey = 'database',
-  title = 'Configuração de Banco de Dados',
+  title = 'Configuraï¿½ï¿½o de Banco de Dados',
   description
 }: DatabaseConfigUIProps) {
   const {
@@ -128,7 +128,7 @@ export function DatabaseConfigUI({
         </AlertDescription>
       </Alert>
 
-      {/* Formulário de credenciais */}
+      {/* Formulï¿½rio de credenciais */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Credenciais</CardTitle>
@@ -189,7 +189,7 @@ export function DatabaseConfigUI({
               <Separator />
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="db-user">Usuário</Label>
+                  <Label htmlFor="db-user">Usuï¿½rio</Label>
                   <Input
                     id="db-user"
                     value={config.credentials.user || ''}
@@ -228,7 +228,7 @@ export function DatabaseConfigUI({
         </CardContent>
       </Card>
 
-      {/* Resultado do último teste */}
+      {/* Resultado do ï¿½ltimo teste */}
       {lastTestResult && (
         <Alert variant={lastTestResult.success ? 'default' : 'destructive'}>
           {lastTestResult.success ? (
@@ -242,7 +242,7 @@ export function DatabaseConfigUI({
         </Alert>
       )}
 
-      {/* Botões de ação */}
+      {/* Botï¿½es de aï¿½ï¿½o */}
       <div className="flex gap-3">
         <Button
           onClick={save}
@@ -250,7 +250,7 @@ export function DatabaseConfigUI({
           className="flex-1"
         >
           <Save className="h-4 w-4 mr-2" />
-          Salvar Configuração
+          Salvar Configuraï¿½ï¿½o
         </Button>
 
         <Button
@@ -267,18 +267,18 @@ export function DatabaseConfigUI({
           ) : (
             <>
               <TestTube className="h-4 w-4 mr-2" />
-              Testar Conexão
+              Testar Conexï¿½o
             </>
           )}
         </Button>
       </div>
 
-      {/* Alerta de mudanças */}
+      {/* Alerta de mudanï¿½as */}
       {hasChanges && (
         <Alert>
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            ?? Você tem alterações não salvas!
+            ?? Vocï¿½ tem alteraï¿½ï¿½es nï¿½o salvas!
           </AlertDescription>
         </Alert>
       )}

@@ -8,13 +8,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { MessageService, ConversationMessage } from '../services/messageService';
+import { ConversationMessage, MessageService } from '../services/messageService';
 
 /**
  * Função auxiliar para mapear dados do banco para ConversationMessage
  * Mantém consistência com MessageService.mapMessageData
  */
-function mapMessageFromPayload(payload: any): ConversationMessage {
+function mapMessageFromPayload(payload: unknown): ConversationMessage {
   // Tratar content null, undefined ou string vazia
   let msgContent = payload.content;
   if (msgContent === null || msgContent === undefined || msgContent === '') {

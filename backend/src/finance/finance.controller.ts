@@ -1,29 +1,29 @@
 import {
+  BadRequestException,
+  Body,
   Controller,
   Get,
-  Post,
-  Query,
-  Body,
-  UseGuards,
-  BadRequestException,
-  InternalServerErrorException,
   HttpCode,
   HttpStatus,
+  InternalServerErrorException,
+  Post,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
-  ApiTags,
-  ApiOperation,
   ApiBearerAuth,
+  ApiOperation,
   ApiResponse,
+  ApiTags,
 } from '@nestjs/swagger';
 import { FinanceService } from './finance.service';
 import { FinancialAssistantService } from './services/financial-assistant.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
+  FinancialAssistantAction,
   SendMessageDto,
   SendMessageResponseDto,
-  FinancialAssistantAction,
 } from './dto/financial-assistant.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UserPayload } from '../common/decorators/user-payload.decorator';
@@ -46,7 +46,7 @@ export class FinanceController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List financial transactions' })
   async getTransactions(
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
     @Query('start_date') startDate?: string,
     @Query('end_date') endDate?: string,
     @Query('type') type?: string,
@@ -107,7 +107,7 @@ export class FinanceController {
   @Post('transactions/zero')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Reset financial transactions' })
-  async zeroTransactions(@UserPayload() user: any) {
+  async zeroTransactions(@UserPayload() user: unknown) {
     return this.financeService.zeroTransactions(user);
   }
 
@@ -147,7 +147,7 @@ export class FinanceController {
   })
   async createThread(
     @Body() dto: CreateThreadDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<CreateThreadResponseDto> {
     try {
       if (dto.action !== FinancialAssistantAction.CREATE_THREAD) {
@@ -208,7 +208,7 @@ export class FinanceController {
   })
   async sendMessage(
     @Body() dto: SendMessageDto,
-    @UserPayload() user: any,
+    @UserPayload() user: unknown,
   ): Promise<SendMessageResponseDto> {
     try {
       if (dto.action !== FinancialAssistantAction.SEND_MESSAGE) {

@@ -5,11 +5,11 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Accordion } from "@/core/ui/library/accordion";
 import { 
     BackgroundStyling, 
-    SpacingStyling, 
-    SizingStyling, 
     BorderStyling, 
-    ShadowStyling, 
     FilterStyling, 
+    ShadowStyling, 
+    SizingStyling, 
+    SpacingStyling, 
     TransformStyling 
 } from './StylingSections';
 
@@ -23,7 +23,7 @@ export const WoodColumnProperties = ({ editor, tab = 'content' }: WoodColumnProp
 
     const attributes = editor.getAttributes('woodColumn');
 
-    const updateAttributes = (attrs: any) => {
+    const updateAttributes = (attrs: unknown) => {
         editor.chain().focus().updateAttributes('woodColumn', attrs).run();
     };
 

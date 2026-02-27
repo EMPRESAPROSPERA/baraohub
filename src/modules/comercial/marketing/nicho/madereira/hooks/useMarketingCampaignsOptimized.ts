@@ -1,5 +1,5 @@
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -194,7 +194,7 @@ export const useSyncCampaignData = () => {
     }: { 
       campaignId: string; 
       platform: 'meta' | 'google'; 
-      credentials: any;
+      credentials: unknown;
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
@@ -273,7 +273,7 @@ export const useCampaignAnalytics = (dateRange?: { start: string; end: string })
         acc[insight.platform].cost += insight.cost;
         
         return acc;
-      }, {} as Record<string, any>);
+      }, {} as Record<string, unknown>);
 
       // Prepare chart data
       const performanceData = insights

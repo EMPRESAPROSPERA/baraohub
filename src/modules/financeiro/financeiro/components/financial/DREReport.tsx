@@ -4,7 +4,7 @@ import { Button } from "@/core/ui/library/button";
 import { useDREReports } from '@/modules/financeiro/financeiro/hooks/useFinancialReports';
 import { formatCurrency } from '../../utils/formatters';
 // Nota: exportToPDF e exportToExcel devem ser implementados localmente se necess�rio
-import { Download, FileSpreadsheet, Loader2, TrendingUp, TrendingDown } from 'lucide-react';
+import { Download, FileSpreadsheet, Loader2, TrendingDown, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 

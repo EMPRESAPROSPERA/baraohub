@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { BuilderNode } from '../types';
 import { useBuilderStore } from '../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../utils/style-utils';
 import { useDataBinding } from '../hooks/useDataBinding';
 import { LazyLoader } from './modules/LazyLoader';
 import { sanitizeHTML } from '../../../utils/sanitize';
@@ -40,7 +40,7 @@ const ActionButton = React.lazy(() => import('./modules/ActionButton').then(m =>
 interface GenericModuleRendererProps {
   node: BuilderNode;
   isActive?: boolean;
-  context?: any;
+  context?: unknown;
 }
 
 export const GenericModuleRenderer: React.FC<GenericModuleRendererProps> = ({ node, isActive, context = {} }) => {
@@ -49,7 +49,7 @@ export const GenericModuleRenderer: React.FC<GenericModuleRendererProps> = ({ no
   const activeViewport = useBuilderStore((state) => state.activeViewport);
 
   // Helper wrapper for current viewport
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
   const updateModuleSettings = useBuilderStore((state) => state.updateModuleSettings);
 
   const handleContentBlur = (e: React.FocusEvent<HTMLElement>, key: string) => {
@@ -100,7 +100,7 @@ export const GenericModuleRenderer: React.FC<GenericModuleRendererProps> = ({ no
   let effectiveSettings = settings;
 
   if (node.globalPresetId) {
-      const preset = presets.find((p: any) => p.id === node.globalPresetId);
+      const preset = presets.find((p: unknown) => p.id === node.globalPresetId);
       if (preset && preset.settings) {
           // Preset takes precedence or merges
           effectiveSettings = { ...settings, ...preset.settings };
@@ -111,7 +111,7 @@ export const GenericModuleRenderer: React.FC<GenericModuleRendererProps> = ({ no
 
   // Fallback / Text Module
   if (!renderModule()) {
-      const TextComponent = (settings.tag as any) || 'div';
+      const TextComponent = (settings.tag as unknown) || 'div';
       
       // Interpolate variables (simple version)
       // Interpolate variables using DataBinding Service (ACF Style)

@@ -20,7 +20,7 @@ export interface CustomMappingRule {
   // Condições de ativação
   conditions: {
     type: 'exact' | 'pattern' | 'regex' | 'function';
-    value: string | RegExp | ((item: any) => boolean);
+    value: string | RegExp | ((item: unknown) => boolean);
     operator?: 'equals' | 'contains' | 'startsWith' | 'endsWith' | 'matches';
   }[];
   
@@ -213,7 +213,7 @@ export class MappingRulesManager {
   /**
    * 🎯 Aplica regras a um item de menu
    */
-  applyRulesToMenuItem(menuItem: any): {
+  applyRulesToMenuItem(menuItem: unknown): {
     categories: string[];
     subcategories: string[];
     thirdLevel: string[];
@@ -263,7 +263,7 @@ export class MappingRulesManager {
   /**
    * 🔄 Aplica regras a todos os itens de um menu
    */
-  applyRulesToMenu(menuItems: any[]): Map<string, {
+  applyRulesToMenu(menuItems: unknown[]): Map<string, {
     categories: string[];
     subcategories: string[];
     thirdLevel: string[];
@@ -271,7 +271,7 @@ export class MappingRulesManager {
   }> {
     const results = new Map();
     
-    const processMenuItem = (item: any) => {
+    const processMenuItem = (item: unknown) => {
       const result = this.applyRulesToMenuItem(item);
       results.set(item.id, result);
       
@@ -349,7 +349,7 @@ export class MappingRulesManager {
       const errors: string[] = [];
       
       if (data.rules && Array.isArray(data.rules)) {
-        data.rules.forEach((ruleData: any) => {
+        data.rules.forEach((ruleData: unknown) => {
           try {
             if (this.validateRuleData(ruleData)) {
               const rule: CustomMappingRule = {
@@ -381,7 +381,7 @@ export class MappingRulesManager {
   /**
    * ✅ Valida dados de uma regra
    */
-  private validateRuleData(ruleData: any): boolean {
+  private validateRuleData(ruleData: unknown): boolean {
     return !!(
       ruleData.id &&
       ruleData.name &&
@@ -400,7 +400,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia se uma regra deve ser aplicada
    */
-  evaluateRule(rule: CustomMappingRule, menuItem: any): boolean {
+  evaluateRule(rule: CustomMappingRule, menuItem: unknown): boolean {
     // Todas as condições devem ser verdadeiras (AND lógico)
     return rule.conditions.every(condition => 
       this.evaluateCondition(condition, menuItem)
@@ -410,7 +410,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia uma condição específica
    */
-  private evaluateCondition(condition: CustomMappingRule['conditions'][0], menuItem: any): boolean {
+  private evaluateCondition(condition: CustomMappingRule['conditions'][0], menuItem: unknown): boolean {
     const { type, value, operator } = condition;
     
     switch (type) {
@@ -434,7 +434,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição exata
    */
-  private evaluateExactCondition(value: any, menuItem: any, operator?: string): boolean {
+  private evaluateExactCondition(value: unknown, menuItem: unknown, operator?: string): boolean {
     const itemValue = this.extractItemValue(menuItem);
     
     switch (operator) {
@@ -454,7 +454,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição de padrão
    */
-  private evaluatePatternCondition(value: any, menuItem: any, operator?: string): boolean {
+  private evaluatePatternCondition(value: unknown, menuItem: unknown, operator?: string): boolean {
     const itemValue = this.extractItemValue(menuItem);
     const pattern = String(value).toLowerCase();
     const itemStr = String(itemValue).toLowerCase();
@@ -474,7 +474,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição de regex
    */
-  private evaluateRegexCondition(value: any, menuItem: any, operator?: string): boolean {
+  private evaluateRegexCondition(value: unknown, menuItem: unknown, operator?: string): boolean {
     try {
       const regex = new RegExp(value, 'i');
       const itemValue = this.extractItemValue(menuItem);
@@ -488,7 +488,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição de função
    */
-  private evaluateFunctionCondition(value: any, menuItem: any): boolean {
+  private evaluateFunctionCondition(value: unknown, menuItem: unknown): boolean {
     try {
       if (typeof value === 'function') {
         return value(menuItem);
@@ -503,7 +503,7 @@ class RuleEvaluator {
   /**
    * 🔍 Extrai valor do item para avaliação
    */
-  private extractItemValue(menuItem: any): string {
+  private extractItemValue(menuItem: unknown): string {
     // Tenta diferentes campos do item
     return menuItem.id || menuItem.label || menuItem.path || menuItem.name || '';
   }

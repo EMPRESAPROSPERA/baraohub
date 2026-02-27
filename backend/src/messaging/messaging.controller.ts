@@ -1,20 +1,20 @@
 import {
-  Controller,
-  Post,
-  Body,
   BadRequestException,
-  InternalServerErrorException,
+  Body,
+  Controller,
   HttpCode,
   HttpStatus,
+  InternalServerErrorException,
+  Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { MessagingService } from './services/messaging.service';
 import {
-  SendMessageDto,
-  SendMessageResponseDto,
   BulkSendMessagesDto,
   BulkSendMessagesResponseDto,
+  SendMessageDto,
+  SendMessageResponseDto,
 } from './dto/send-message.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 

@@ -6,10 +6,10 @@
  */
 
 import { 
-  ModuleConfig, 
   LoadedModules, 
+  MenuItemConfig, 
+  ModuleConfig,
   ModuleLoaderOptions,
-  MenuItemConfig,
   SettingsPageConfig 
 } from './types';
 import { featureFlagService } from '@/core/feature-flags/FeatureFlagService';
@@ -175,7 +175,7 @@ export function loadModules(options: ModuleLoaderOptions = {}): LoadedModules {
  */
 function buildMenuItems(
   modules: ModuleConfig[], 
-  permissions: any
+  permissions: unknown
 ): MenuItemConfig[] {
   console.log('[buildMenuItems] 🔨 Construindo itens de menu:', {
     modulesCount: modules.length,
@@ -222,7 +222,7 @@ function buildMenuItems(
  */
 function buildSettingsPages(
   modules: ModuleConfig[],
-  permissions: any
+  permissions: unknown
 ): SettingsPageConfig[] {
   const allSettingsPages: SettingsPageConfig[] = [];
 
@@ -250,8 +250,8 @@ function buildSettingsPages(
  * Verifica se um item deve ser mostrado baseado em permissões
  */
 function shouldShow(
-  show: boolean | ((permissions: any) => boolean) | undefined,
-  permissions: any
+  show: boolean | ((permissions: unknown) => boolean) | undefined,
+  permissions: unknown
 ): boolean {
   if (show === undefined) return true;
   if (typeof show === 'boolean') return show;
@@ -266,7 +266,7 @@ export function getModules(): ModuleConfig[] {
   return registry.getAllModules();
 }
 
-export function getMenuItems(permissions?: any): MenuItemConfig[] {
+export function getMenuItems(permissions?: unknown): MenuItemConfig[] {
   console.log('[getMenuItems] 🔍 Carregando itens de menu:', {
     hasPermissions: !!permissions,
     permissions: permissions ? {
@@ -288,7 +288,7 @@ export function getMenuItems(permissions?: any): MenuItemConfig[] {
 /**
  * Obtém todas as páginas de configuração
  */
-export function getSettingsPages(permissions?: any): SettingsPageConfig[] {
+export function getSettingsPages(permissions?: unknown): SettingsPageConfig[] {
   const { settingsPages } = loadModules({
     filterByPermissions: !!permissions,
     permissions

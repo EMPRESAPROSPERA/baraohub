@@ -1,9 +1,9 @@
 import {
   IsArray,
-  IsString,
-  IsOptional,
-  IsUUID,
   IsDateString,
+  IsOptional,
+  IsString,
+  IsUUID,
 } from 'class-validator';
 
 export class BulkSendMessageDto {

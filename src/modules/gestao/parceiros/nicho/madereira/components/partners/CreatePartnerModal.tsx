@@ -35,7 +35,7 @@ export const CreatePartnerModal: React.FC<CreatePartnerModalProps> = ({
 
   const createPartner = useCreatePartner();
 
-  const sendInvitationEmail = async (partnerId: string, partnerData: any) => {
+  const sendInvitationEmail = async (partnerId: string, partnerData: unknown) => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -59,7 +59,7 @@ export const CreatePartnerModal: React.FC<CreatePartnerModalProps> = ({
       }
 
       return data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao enviar convite:', error);
       throw new Error(`Falha ao enviar email de convite: ${error.message}`);
     }
@@ -82,7 +82,7 @@ export const CreatePartnerModal: React.FC<CreatePartnerModalProps> = ({
         phone: formData.phone || undefined,
         document: formData.document || undefined,
         partnership_type: formData.partnership_type as 'commercial' | 'technical' | 'strategic' | 'supplier',
-        status: 'pending' as 'pending',
+        status: 'pending' as const,
         commission_rate: parseFloat(formData.commission_rate) || 0,
         contract_start_date: formData.contract_start_date || undefined,
         contract_end_date: formData.contract_end_date || undefined,
@@ -97,7 +97,7 @@ export const CreatePartnerModal: React.FC<CreatePartnerModalProps> = ({
       try {
         await sendInvitationEmail(partner.id, partnerData);
         toast.success('Parceiro criado e convite enviado por email!');
-      } catch (emailError: any) {
+      } catch (emailError: unknown) {
         console.error('Erro no envio do email:', emailError);
         toast.warning('Parceiro criado, mas falha no envio do email de convite. Tente reenviar manualmente.');
       }

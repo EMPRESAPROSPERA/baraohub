@@ -1,35 +1,35 @@
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
-import { Settings, Users, FileText, BarChart3 } from 'lucide-react';
+import { BarChart3, FileText, Settings, Users } from 'lucide-react';
 import { Sidebar, SidebarContainer, SimpleSidebar, useSidebar } from '../index';
 
 /**
- * Exemplo básico de Sidebar simples
+ * Exemplo bï¿½sico de Sidebar simples
  */
 export const BasicSidebarExample: React.FC = () => {
   const { isOpen, open, close } = useSidebar();
 
   return (
     <div className="p-6">
-      <h2 className="text-xl font-bold mb-4">Exemplo Básico de Sidebar</h2>
+      <h2 className="text-xl font-bold mb-4">Exemplo Bï¿½sico de Sidebar</h2>
       
       <Button onClick={open}>
-        Abrir Sidebar Básico
+        Abrir Sidebar Bï¿½sico
       </Button>
 
       <Sidebar
         isOpen={isOpen}
         onClose={close}
-        title="Sidebar Básico"
-        description="Este é um exemplo simples de sidebar"
+        title="Sidebar Bï¿½sico"
+        description="Este ï¿½ um exemplo simples de sidebar"
         side="right"
         size="md"
       >
         <div className="space-y-4">
           <div className="bg-slate-800 p-4 rounded-lg">
-            <h3 className="text-slate-200 font-medium mb-2">Conteúdo do Sidebar</h3>
+            <h3 className="text-slate-200 font-medium mb-2">Conteï¿½do do Sidebar</h3>
             <p className="text-slate-400 text-sm">
-              Aqui você pode colocar qualquer conteúdo que desejar.
+              Aqui vocï¿½ pode colocar qualquer conteï¿½do que desejar.
             </p>
           </div>
           
@@ -40,11 +40,11 @@ export const BasicSidebarExample: React.FC = () => {
             </Button>
             <Button variant="outline" className="w-full justify-start">
               <Users className="h-4 w-4 mr-2" />
-              Usuários
+              Usuï¿½rios
             </Button>
             <Button variant="outline" className="w-full justify-start">
               <BarChart3 className="h-4 w-4 mr-2" />
-              Relatórios
+              Relatï¿½rios
             </Button>
           </div>
         </div>
@@ -68,11 +68,11 @@ export const SidebarWithTriggerExample: React.FC = () => {
             variant={isOpen ? "default" : "outline"}
           >
             <Settings className="h-4 w-4 mr-2" />
-            {isOpen ? 'Sidebar Aberto' : 'Abrir Configurações'}
+            {isOpen ? 'Sidebar Aberto' : 'Abrir Configuraï¿½ï¿½es'}
           </Button>
         )}
-        title="?? Configurações"
-        description="Gerencie as configurações do sistema"
+        title="?? Configuraï¿½ï¿½es"
+        description="Gerencie as configuraï¿½ï¿½es do sistema"
         side="right"
         size="lg"
         headerActions={
@@ -83,10 +83,10 @@ export const SidebarWithTriggerExample: React.FC = () => {
       >
         <div className="space-y-6">
           <div className="bg-slate-800 p-4 rounded-lg">
-            <h3 className="text-slate-200 font-medium mb-3">Configurações Gerais</h3>
+            <h3 className="text-slate-200 font-medium mb-3">Configuraï¿½ï¿½es Gerais</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-slate-300 text-sm">Notificações</span>
+                <span className="text-slate-300 text-sm">Notificaï¿½ï¿½es</span>
                 <input type="checkbox" className="rounded" />
               </div>
               <div className="flex items-center justify-between">
@@ -101,7 +101,7 @@ export const SidebarWithTriggerExample: React.FC = () => {
           </div>
 
           <div className="bg-slate-800 p-4 rounded-lg">
-            <h3 className="text-slate-200 font-medium mb-3">Configurações Avançadas</h3>
+            <h3 className="text-slate-200 font-medium mb-3">Configuraï¿½ï¿½es Avanï¿½adas</h3>
             <div className="space-y-3">
               <div>
                 <label className="text-slate-300 text-sm block mb-1">
@@ -158,7 +158,7 @@ export const ControlledSidebarExample: React.FC = () => {
         open={sidebarOpen}
         onOpenChange={setSidebarOpen}
         title="?? Dashboard"
-        description="Visualize suas métricas e dados"
+        description="Visualize suas mï¿½tricas e dados"
         side="left" // Abre do lado esquerdo
         size="lg"
       >
@@ -170,7 +170,7 @@ export const ControlledSidebarExample: React.FC = () => {
             </div>
             <div className="bg-slate-800 p-4 rounded-lg text-center">
               <div className="text-2xl font-bold text-green-400">89%</div>
-              <div className="text-slate-400 text-sm">Conversão</div>
+              <div className="text-slate-400 text-sm">Conversï¿½o</div>
             </div>
           </div>
           
@@ -179,15 +179,15 @@ export const ControlledSidebarExample: React.FC = () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-300">Nova venda realizada</span>
-                <span className="text-muted-foreground dark:text-muted-foreground/70">2min atrás</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/70">2min atrï¿½s</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-300">Lead qualificado</span>
-                <span className="text-muted-foreground dark:text-muted-foreground/70">5min atrás</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/70">5min atrï¿½s</span>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-300">Reunião agendada</span>
-                <span className="text-muted-foreground dark:text-muted-foreground/70">10min atrás</span>
+                <span className="text-slate-300">Reuniï¿½o agendada</span>
+                <span className="text-muted-foreground dark:text-muted-foreground/70">10min atrï¿½s</span>
               </div>
             </div>
           </div>
@@ -223,7 +223,7 @@ export const SidebarSizesExample: React.FC = () => {
                 Tamanho: {size}
               </h3>
               <p className="text-slate-400 text-sm">
-                Este sidebar está configurado com tamanho "{size}".
+                Este sidebar estï¿½ configurado com tamanho "{size}".
               </p>
               
               <div className="mt-4 space-y-2">

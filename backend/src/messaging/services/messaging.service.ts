@@ -1,18 +1,18 @@
 import {
-  Injectable,
   BadRequestException,
+  Inject,
+  Injectable,
   InternalServerErrorException,
   Logger,
-  Inject,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient } from '@supabase/supabase-js';
 import {
-  SendMessageDto,
-  SendMessageResponseDto,
   BulkSendMessagesDto,
   BulkSendMessagesResponseDto,
   BulkSendResultDto,
+  SendMessageDto,
+  SendMessageResponseDto,
 } from '../dto/send-message.dto';
 
 /**
@@ -297,7 +297,7 @@ export class MessagingService {
    * @returns Result for this lead
    */
   private async processSingleLead(
-    lead: any,
+    lead: unknown,
     message: string,
     campaignId: string,
     companyId: string

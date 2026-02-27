@@ -14,12 +14,12 @@ export interface UpdateLeadInput {
   priority?: 'low' | 'medium' | 'high' | null;
   stage?: string;
   assigned_to?: string;
-  client_data?: any;
+  client_data?: unknown;
   estimated_close_date?: string | null;
   tags?: string[] | null;
   type?: string | null;
   related_pj_id?: string;
-  attributes?: any[];
+  attributes?: unknown[];
 }
 
 export const useUpdateLead = () => {
@@ -85,7 +85,7 @@ export const useUpdateLead = () => {
       
       toast.success('Lead atualizado com sucesso!');
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       console.error('[useUpdateLead] ❌ Erro:', error);
       toast.error(error?.message || 'Erro ao atualizar lead');
     }

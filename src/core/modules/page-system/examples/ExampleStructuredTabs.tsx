@@ -1,9 +1,9 @@
 import React from 'react';
-import { StandardPage, TabPageSystem, createStructuredTab, createColumn } from '@/core/modules/page-system';
-import { Bug, Settings, Database, Activity, Zap, Users, BarChart3, FileText } from 'lucide-react';
+import { StandardPage, TabPageSystem, createColumn, createStructuredTab } from '@/core/modules/page-system';
+import { Activity, BarChart3, Bug, Database, FileText, Settings, Users, Zap } from 'lucide-react';
 
 // ============================================================================
-// EXEMPLO DE PÁGINA COM ABAS PADRONIZADAS
+// EXEMPLO DE Pï¿½GINA COM ABAS PADRONIZADAS
 // ============================================================================
 
 // Componente de exemplo para uma coluna
@@ -46,13 +46,13 @@ const DataTable: React.FC = () => (
   </div>
 );
 
-// Componente de exemplo para um formulário
+// Componente de exemplo para um formulï¿½rio
 const SettingsForm: React.FC = () => (
   <div className="bg-background dark:bg-background dark:bg-gray-800 rounded-lg border border-border/60 dark:border-border/40 dark:border-gray-700 p-4">
     <div className="space-y-4">
       <div>
         <label className="block text-sm font-medium text-foreground dark:text-foreground dark:text-gray-300 mb-2">
-          Nome da Configuração
+          Nome da Configuraï¿½ï¿½o
         </label>
         <input
           type="text"
@@ -62,18 +62,18 @@ const SettingsForm: React.FC = () => (
       </div>
       <div>
         <label className="block text-sm font-medium text-foreground dark:text-foreground dark:text-gray-300 mb-2">
-          Descrição
+          Descriï¿½ï¿½o
         </label>
         <textarea
           className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-background dark:bg-background dark:bg-gray-700 text-foreground dark:text-foreground dark:text-white"
           rows={3}
-          placeholder="Digite a descrição..."
+          placeholder="Digite a descriï¿½ï¿½o..."
         />
       </div>
       <div className="flex items-center gap-2">
         <input type="checkbox" id="enabled" className="rounded" />
         <label htmlFor="enabled" className="text-sm text-foreground dark:text-foreground dark:text-gray-300">
-          Habilitar configuração
+          Habilitar configuraï¿½ï¿½o
         </label>
       </div>
     </div>
@@ -81,14 +81,14 @@ const SettingsForm: React.FC = () => (
 );
 
 // ============================================================================
-// DEFINIÇÃO DAS ABAS PADRONIZADAS
+// DEFINIï¿½ï¿½O DAS ABAS PADRONIZADAS
 // ============================================================================
 
 const tabSections = [
   // Aba 1: Dashboard com estrutura completa
   createStructuredTab('dashboard', 'Dashboard', {
     icon: <BarChart3 className="h-4 w-4" />,
-    description: 'Visão geral do sistema',
+    description: 'Visï¿½o geral do sistema',
     header: {
       title: 'Dashboard Principal',
       subtitle: 'Monitore os principais indicadores do sistema',
@@ -106,28 +106,28 @@ const tabSections = [
     content: {
       children: (
         <div className="space-y-4">
-          <StatsCard title="Usuários Ativos" value="1,234" subtitle="+12% este mês" color="blue" />
-          <StatsCard title="Vendas" value="R$ 45.6K" subtitle="+8% este mês" color="green" />
-          <StatsCard title="Taxa de Conversão" value="3.2%" subtitle="+0.5% este mês" color="purple" />
+          <StatsCard title="Usuï¿½rios Ativos" value="1,234" subtitle="+12% este mï¿½s" color="blue" />
+          <StatsCard title="Vendas" value="R$ 45.6K" subtitle="+8% este mï¿½s" color="green" />
+          <StatsCard title="Taxa de Conversï¿½o" value="3.2%" subtitle="+0.5% este mï¿½s" color="purple" />
         </div>
       ),
       padding: 'lg',
       columns: [
-        // Coluna 1: Estatísticas principais
+        // Coluna 1: Estatï¿½sticas principais
         createColumn('stats', (
           <div className="space-y-4">
-            <StatsCard title="Usuários Ativos" value="1,234" subtitle="+12% este mês" color="blue" />
-            <StatsCard title="Vendas" value="R$ 45.6K" subtitle="+8% este mês" color="green" />
-            <StatsCard title="Taxa de Conversão" value="3.2%" subtitle="+0.5% este mês" color="purple" />
+            <StatsCard title="Usuï¿½rios Ativos" value="1,234" subtitle="+12% este mï¿½s" color="blue" />
+            <StatsCard title="Vendas" value="R$ 45.6K" subtitle="+8% este mï¿½s" color="green" />
+            <StatsCard title="Taxa de Conversï¿½o" value="3.2%" subtitle="+0.5% este mï¿½s" color="purple" />
           </div>
-        ), { span: 8, title: 'Estatísticas Principais' }),
+        ), { span: 8, title: 'Estatï¿½sticas Principais' }),
         
-        // Coluna 2: Gráfico de atividade
+        // Coluna 2: Grï¿½fico de atividade
         createColumn('activity', (
           <div className="bg-background dark:bg-background dark:bg-gray-800 rounded-lg border border-border/60 dark:border-border/40 dark:border-gray-700 p-4">
             <h4 className="font-medium text-foreground dark:text-foreground dark:text-white mb-3">Atividade Recente</h4>
             <div className="space-y-2">
-              {['Login de usuário', 'Nova venda', 'Atualização de perfil', 'Relatório gerado'].map((activity, index) => (
+              {['Login de usuï¿½rio', 'Nova venda', 'Atualizaï¿½ï¿½o de perfil', 'Relatï¿½rio gerado'].map((activity, index) => (
                 <div key={index} className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
                   <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                   {activity}
@@ -142,10 +142,10 @@ const tabSections = [
       children: (
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
-            Última atualização: há 5 minutos
+            ï¿½ltima atualizaï¿½ï¿½o: hï¿½ 5 minutos
           </span>
           <button className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
-            Ver histórico completo
+            Ver histï¿½rico completo
           </button>
         </div>
       ),
@@ -153,16 +153,16 @@ const tabSections = [
     }
   }),
 
-  // Aba 2: Usuários com sub-abas
-  createStructuredTab('users', 'Usuários', {
+  // Aba 2: Usuï¿½rios com sub-abas
+  createStructuredTab('users', 'Usuï¿½rios', {
     icon: <Users className="h-4 w-4" />,
-    description: 'Gerenciamento de usuários',
+    description: 'Gerenciamento de usuï¿½rios',
     header: {
-      title: 'Gerenciamento de Usuários',
-      subtitle: 'Visualize e gerencie todos os usuários do sistema',
+      title: 'Gerenciamento de Usuï¿½rios',
+      subtitle: 'Visualize e gerencie todos os usuï¿½rios do sistema',
       actions: (
         <button className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
-          Novo Usuário
+          Novo Usuï¿½rio
         </button>
       )
     },
@@ -171,14 +171,14 @@ const tabSections = [
         <div className="bg-background dark:bg-background dark:bg-gray-800 rounded-lg border border-border/60 dark:border-border/40 dark:border-gray-700 p-4">
           <p className="text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">
             Esta aba demonstra como usar o sistema de sub-abas. 
-            Aqui você pode implementar navegação interna ou usar o sistema de colunas.
+            Aqui vocï¿½ pode implementar navegaï¿½ï¿½o interna ou usar o sistema de colunas.
           </p>
         </div>
       ),
       padding: 'lg'
     },
     children: [
-      // Sub-aba: Lista de usuários
+      // Sub-aba: Lista de usuï¿½rios
       createStructuredTab('user-list', 'Lista', {
         icon: <FileText className="h-4 w-4" />,
         content: {
@@ -187,8 +187,8 @@ const tabSections = [
         }
       }),
       
-      // Sub-aba: Configurações de usuário
-      createStructuredTab('user-settings', 'Configurações', {
+      // Sub-aba: Configuraï¿½ï¿½es de usuï¿½rio
+      createStructuredTab('user-settings', 'Configuraï¿½ï¿½es', {
         icon: <Settings className="h-4 w-4" />,
         content: {
           children: <SettingsForm />,
@@ -198,13 +198,13 @@ const tabSections = [
     ]
   }),
 
-  // Aba 3: Configurações simples
-  createStructuredTab('settings', 'Configurações', {
+  // Aba 3: Configuraï¿½ï¿½es simples
+  createStructuredTab('settings', 'Configuraï¿½ï¿½es', {
     icon: <Settings className="h-4 w-4" />,
-    description: 'Configurações do sistema',
+    description: 'Configuraï¿½ï¿½es do sistema',
     header: {
-      title: 'Configurações do Sistema',
-      subtitle: 'Gerencie as configurações globais'
+      title: 'Configuraï¿½ï¿½es do Sistema',
+      subtitle: 'Gerencie as configuraï¿½ï¿½es globais'
     },
     content: {
       children: <SettingsForm />,
@@ -217,7 +217,7 @@ const tabSections = [
             Cancelar
           </button>
           <button className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-            Salvar Alterações
+            Salvar Alteraï¿½ï¿½es
           </button>
         </div>
       )
@@ -245,12 +245,12 @@ const tabSections = [
           </div>
           <div className="flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
             <span className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Cache</span>
-            <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">Instável</span>
+            <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">Instï¿½vel</span>
           </div>
         </div>
       ),
       columns: [
-        // Coluna 1: Status dos serviços
+        // Coluna 1: Status dos serviï¿½os
         createColumn('services', (
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
@@ -263,12 +263,12 @@ const tabSections = [
             </div>
             <div className="flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
               <span className="text-sm text-muted-foreground dark:text-muted-foreground/80 dark:text-gray-400">Cache</span>
-              <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">Instável</span>
+              <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">Instï¿½vel</span>
             </div>
           </div>
-        ), { span: 6, title: 'Status dos Serviços' }),
+        ), { span: 6, title: 'Status dos Serviï¿½os' }),
         
-        // Coluna 2: Métricas de performance
+        // Coluna 2: Mï¿½tricas de performance
         createColumn('performance', (
           <div className="space-y-3">
             <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
@@ -277,28 +277,28 @@ const tabSections = [
             </div>
             <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
               <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">150ms</div>
-              <div className="text-sm text-purple-700 dark:text-purple-300">Latência</div>
+              <div className="text-sm text-purple-700 dark:text-purple-300">Latï¿½ncia</div>
             </div>
           </div>
-        ), { span: 6, title: 'Métricas de Performance' })
+        ), { span: 6, title: 'Mï¿½tricas de Performance' })
       ],
       padding: 'lg'
     }
   }),
 
-  // Aba 5: Debug (desabilitada para demonstração)
+  // Aba 5: Debug (desabilitada para demonstraï¿½ï¿½o)
   createStructuredTab('debug', 'Debug', {
     icon: <Bug className="h-4 w-4" />,
     description: 'Ferramentas de debug',
     disabled: true, // Demonstra aba desabilitada
     content: {
-      children: <div>Esta aba está desabilitada</div>
+      children: <div>Esta aba estï¿½ desabilitada</div>
     }
   })
 ];
 
 // ============================================================================
-// PÁGINA PRINCIPAL
+// Pï¿½GINA PRINCIPAL
 // ============================================================================
 
 export const ExampleStructuredTabs: React.FC = () => {
@@ -306,7 +306,7 @@ export const ExampleStructuredTabs: React.FC = () => {
     <StandardPage
       header={{
         title: "Exemplo: Sistema de Abas Padronizado",
-        description: "Demonstração da estrutura Header + Content + Footer + Sistema de Colunas"
+        description: "Demonstraï¿½ï¿½o da estrutura Header + Content + Footer + Sistema de Colunas"
       }}
       content={{ padding: false }}
     >

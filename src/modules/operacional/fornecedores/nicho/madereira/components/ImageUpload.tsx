@@ -1,8 +1,8 @@
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from "@/core/ui/library/button";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
-import { Upload, X, Image } from 'lucide-react';
+import { Image, Upload, X } from 'lucide-react';
 
 interface ImageUploadProps {
   onImageUploaded: (imageUrl: string) => void;

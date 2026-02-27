@@ -1,7 +1,7 @@
 import React from 'react';
 import { BuilderNode } from '../../types';
 import { useBuilderStore } from '../../store/useBuilderStore';
-import { resolveStyle, resolveDesignStyles } from '../../utils/style-utils';
+import { resolveDesignStyles, resolveStyle } from '../../utils/style-utils';
 
 interface BarCountersModuleRendererProps {
   node: BuilderNode;
@@ -11,7 +11,7 @@ interface BarCountersModuleRendererProps {
 export const BarCountersModuleRenderer: React.FC<BarCountersModuleRendererProps> = ({ node, isActive }) => {
   const settings = node.settings || {};
   const activeViewport = useBuilderStore((state) => state.activeViewport);
-  const resolve = (val: any, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
+  const resolve = (val: unknown, appendPx: boolean = false) => resolveStyle(val, activeViewport, appendPx);
 
   const items = settings.items || [
       { id: '1', title: 'Design', percent: 90 },
@@ -24,7 +24,7 @@ export const BarCountersModuleRenderer: React.FC<BarCountersModuleRendererProps>
   return (
     <div className={`w-full ${isActive ? 'ring-2 ring-blue-500/50' : ''}`} style={designStyles}>
         <div className="flex flex-col gap-4">
-            {items.map((item: any) => (
+            {items.map((item: unknown) => (
                 <div key={item.id} className="w-full">
                     <div className="flex justify-between mb-1">
                         <span className="text-sm font-bold text-[#666]">{item.title}</span>

@@ -4,12 +4,12 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { TrendingUp, Calendar, Target, Save, Plus } from "lucide-react";
-import { format, addMonths } from "date-fns";
+import { Calendar, Plus, Save, Target, TrendingUp } from "lucide-react";
+import { addMonths, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { TABLES } from "@/core/utils/supabase-tables";
 
@@ -105,7 +105,7 @@ export const DREProjetada = ({ sisterCompanyIds }: DREProjetadaProps) => {
 
   const atualizarProjecao = (index: number, campo: keyof ProjecaoMensal, valor: number) => {
     const novasProjecoes = [...projecoes];
-    (novasProjecoes[index] as any)[campo] = valor;
+    (novasProjecoes[index] as unknown)[campo] = valor;
     setProjecoes(novasProjecoes);
   };
 

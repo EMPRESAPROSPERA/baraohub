@@ -11,7 +11,7 @@
 import React, { useState } from 'react';
 import { useModulesList } from '../hooks/useModulesList';
 import { useGroupedModules } from '../hooks/useGroupedModules';
-import { Package, ChevronDown, ChevronUp, Settings, Folder, FolderOpen, Building2, Layers, CheckCircle2, Sliders, Menu, Sparkles, Zap } from 'lucide-react';
+import { Building2, CheckCircle2, ChevronDown, ChevronUp, Folder, FolderOpen, Layers, Menu, Package, Settings, Sliders, Sparkles, Zap } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
@@ -31,7 +31,7 @@ export default function ModulesOverview() {
   const [expandedAreas, setExpandedAreas] = useState<Set<string>>(new Set());
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [activeStatuses, setActiveStatuses] = useState<Record<string, boolean>>({});
-  const [selectedModule, setSelectedModule] = useState<any | null>(null);
+  const [selectedModule, setSelectedModule] = useState<unknown | null>(null);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
 
   const activeModules = modules.filter(m => m.status === 'active').length;
@@ -86,11 +86,11 @@ export default function ModulesOverview() {
     console.log(`Módulo ${moduleId} ${!currentStatus ? 'ativado' : 'desativado'}`);
   };
 
-  const isModuleActive = (module: any) => {
+  const isModuleActive = (module: unknown) => {
     return activeStatuses[module.id] ?? (module.status === 'active');
   };
 
-  const handleConfigureModule = (module: any) => {
+  const handleConfigureModule = (module: unknown) => {
     // Buscar o módulo com regras correspondente
     let moduleWithRules = modulesWithRules.find(m => m.id === module.id);
     

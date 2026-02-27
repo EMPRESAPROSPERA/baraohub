@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/core/lib/supabase";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { syncUserCompany, ensureCompanySync, notifyCompanyChange } from "@/core/utils/companySync";
+import { ensureCompanySync, notifyCompanyChange, syncUserCompany } from "@/core/utils/companySync";
 import { AccessLevel, ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
 
 interface CompanyOption {
@@ -162,7 +162,7 @@ export const useCompanyScope = () => {
 
         if (rolesError) throw rolesError;
 
-        let targetCompanies: any[] = [];
+        let targetCompanies: unknown[] = [];
         const companyIds = userCompanies?.map(r => r.company_id) || [];
 
         if (companyIds.length > 0) {
@@ -179,7 +179,7 @@ export const useCompanyScope = () => {
           userId: targetProfile.user_id,
           role: targetProfile.role,
           status: targetProfile.status,
-          companies: targetCompanies.map((c: any) => ({
+          companies: targetCompanies.map((c: unknown) => ({
             id: c.id,
             name: c.trade_name || c.fantasy_name || 'Sem nome', // Fallback robusto
             code: c.code
@@ -204,7 +204,7 @@ export const useCompanyScope = () => {
       const { data: myCompanies } = await supabase.rpc("get_user_accessible_companies");
       
       // ✅ OTIMIZAÇÃO: Usar o flag is_default retornado pela RPC ao invés de chamadas extras
-      const defaultCompany = (myCompanies || []).find((c: any) => c.is_default);
+      const defaultCompany = (myCompanies || []).find((c: unknown) => c.is_default);
       const defaultId = defaultCompany?.id || null;
       const defaultCode = defaultCompany?.code || null;
 
@@ -212,7 +212,7 @@ export const useCompanyScope = () => {
         userId: userId,
         role: profile?.role,
         status: profile?.status,
-        companies: (myCompanies || []).map((c: any) => ({
+        companies: (myCompanies || []).map((c: unknown) => ({
           id: c.id,
           name: c.trade_name || 'Sem nome',
           code: c.code

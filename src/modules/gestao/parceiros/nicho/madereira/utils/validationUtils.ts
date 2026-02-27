@@ -64,7 +64,7 @@ export const validateCNPJ = (cnpj: string): boolean => {
   for (let i = 0; i < 12; i++) {
     sum += parseInt(cleaned.charAt(i)) * weights1[i];
   }
-  let digit1 = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  const digit1 = sum % 11 < 2 ? 0 : 11 - (sum % 11);
   
   // Calcula o segundo dígito verificador
   const weights2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
@@ -72,13 +72,13 @@ export const validateCNPJ = (cnpj: string): boolean => {
   for (let i = 0; i < 13; i++) {
     sum += parseInt(cleaned.charAt(i)) * weights2[i];
   }
-  let digit2 = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+  const digit2 = sum % 11 < 2 ? 0 : 11 - (sum % 11);
   
   // Verifica se os dígitos calculados conferem com os informados
   return parseInt(cleaned.charAt(12)) === digit1 && parseInt(cleaned.charAt(13)) === digit2;
 };
 
-export const validateRequired = (value: any, fieldName?: string): string | null => {
+export const validateRequired = (value: unknown, fieldName?: string): string | null => {
   if (value === null || value === undefined || value === '') {
     return `${fieldName || 'Campo'} é obrigatório`;
   }
@@ -141,9 +141,9 @@ export const combineValidations = (...validators: Array<() => string | null>): s
 };
 
 // Função para validar um objeto completo
-export const validateObject = <T extends Record<string, any>>(
+export const validateObject = <T extends Record<string, unknown>>(
   data: T, 
-  rules: Partial<Record<keyof T, Array<(value: any) => string | null>>>
+  rules: Partial<Record<keyof T, Array<(value: unknown) => string | null>>>
 ): Partial<Record<keyof T, string>> => {
   const errors: Partial<Record<keyof T, string>> = {};
   

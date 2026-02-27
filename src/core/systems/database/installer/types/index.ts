@@ -5,7 +5,7 @@
 export interface VerificationResult {
   success?: boolean;
   message?: string;
-  details?: any;
+  details?: unknown;
   // Campos detalhados opcionais para o painel
   isInstalled?: boolean;
   tablesFound?: string[];

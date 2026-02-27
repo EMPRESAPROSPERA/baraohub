@@ -67,7 +67,7 @@ export interface N8nSetupConfig {
 }
 
 export interface StepData {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**
@@ -176,7 +176,7 @@ export interface N8nEnvelope<TPayload = unknown> {
 
   options?: {
     opt_limit?: number;
-    [k: string]: any;
+    [k: string]: unknown;
   };
 
   /**
@@ -190,7 +190,7 @@ export interface N8nEnvelope<TPayload = unknown> {
    * aqui vai tudo que você já mandava no "formato antigo"
    */
   legacy: {
-    data: Record<string, any>;
+    data: Record<string, unknown>;
   };
 
   meta: {
@@ -224,7 +224,7 @@ function sanitizeRemoteJid(remoteJid: string): { cleanJid: string; numberOnly: s
 }
 
 /** Evita logar base64 gigante e/ou secrets completos */
-function truncateForLog(value: any, max = 120): any {
+function truncateForLog(value: unknown, max = 120): unknown {
   if (typeof value !== 'string') return value;
   if (value.length <= max) return value;
   return value.slice(0, 40) + `...[trunc ${value.length} chars]`;
@@ -265,7 +265,7 @@ export async function createSetupProcess(
   });
 
   // Inserir com ambos os campos para compatibilidade até a migração ser aplicada
-  const insertData: Record<string, any> = {
+  const insertData: Record<string, unknown> = {
     instance_id: instanceId,
     hub_company_id: companyId,
     company_id: companyId, // ⚠️ temporário
@@ -338,7 +338,7 @@ export async function updateStepStatus(
 
   const stepPrefix = stepFieldMap[step];
 
-  const updateData: Record<string, any> = {
+  const updateData: Record<string, unknown> = {
     [`${stepPrefix}_status`]: status,
     [`${stepPrefix}_completed_at`]: status === 'completed' ? nowIso() : null,
     [`${stepPrefix}_error`]: error || null,
@@ -380,7 +380,7 @@ export async function updateOverallStatus(setupId: string) {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as any)[stepFieldMap[step]] as StepStatus;
+    return (setup as unknown)[stepFieldMap[step]] as StepStatus;
   });
 
   const allCompleted = statuses.every((s) => s === 'completed');
@@ -417,8 +417,8 @@ async function processAndSaveContacts(
   try {
     console.log('[n8nSetupService] 📥 Processando contatos recebidos do N8N...');
 
-    let contacts: any[] = [];
-    const cd: any = contactsData as any;
+    let contacts: unknown[] = [];
+    const cd: unknown = contactsData as unknown;
 
     if (Array.isArray(cd)) contacts = cd;
     else if (cd?.contacts && Array.isArray(cd.contacts)) contacts = cd.contacts;
@@ -436,7 +436,7 @@ async function processAndSaveContacts(
     console.log(`[n8nSetupService] 📊 Processando ${contacts.length} contatos...`);
 
     const contactsToInsert = contacts
-      .map((contact: any) => {
+      .map((contact: unknown) => {
         const remoteJid = contact.remoteJid || contact.remote_jid || contact.jid || '';
         const isGroupFromJid = typeof remoteJid === 'string' && remoteJid.endsWith('@g.us');
         const isGroupFromField = contact.isGroup || contact.is_group || false;
@@ -464,7 +464,7 @@ async function processAndSaveContacts(
           },
         };
       })
-      .filter((c: any) => !!c.ev_remote_jid);
+      .filter((c: unknown) => !!c.ev_remote_jid);
 
     if (contactsToInsert.length === 0) {
       console.warn('[n8nSetupService] ⚠️ Nenhum contato válido após processamento');
@@ -489,7 +489,7 @@ async function processAndSaveContacts(
         .eq('instance_id', instanceId)
         .in('ev_remote_jid', remoteJids);
 
-      const existingJids = new Set((existing || []).map((c: any) => c.ev_remote_jid));
+      const existingJids = new Set((existing || []).map((c: unknown) => c.ev_remote_jid));
       const toInsert = batch.filter((c) => !existingJids.has(c.ev_remote_jid));
       const toUpdate = batch.filter((c) => existingJids.has(c.ev_remote_jid));
 
@@ -560,7 +560,7 @@ async function processAndSaveContacts(
         `[n8nSetupService] ⚠️ Taxa de erro alta: ${((errors / contacts.length) * 100).toFixed(1)}%`
       );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[n8nSetupService] ❌ Erro ao processar contatos:', error);
   }
 }
@@ -573,7 +573,7 @@ async function processAndSaveContacts(
  * Substitui variáveis no template usando:
  * - {{instance_id}}, {{hub_company_id}}, {{server_url}} etc.
  */
-function replaceVariables(template: any, variables: Record<string, any>): any {
+function replaceVariables(template: unknown, variables: Record<string, unknown>): unknown {
   if (typeof template === 'string') {
     return template.replace(/\{\{([^}]+)\}\}/g, (match, variable) => {
       const key = String(variable).trim();
@@ -589,7 +589,7 @@ function replaceVariables(template: any, variables: Record<string, any>): any {
   if (Array.isArray(template)) return template.map((i) => replaceVariables(i, variables));
 
   if (template && typeof template === 'object') {
-    const out: any = {};
+    const out: unknown = {};
     for (const [k, v] of Object.entries(template)) out[k] = replaceVariables(v, variables);
     return out;
   }
@@ -602,7 +602,7 @@ function replaceVariables(template: any, variables: Record<string, any>): any {
  * Agora suporta tanto envelope_template (novo formato visual) quanto payload_template (formato antigo).
  * Se não existir, usamos o formato padrão.
  */
-async function getEnvelopeTemplate(actionType: string): Promise<any | null> {
+async function getEnvelopeTemplate(actionType: string): Promise<unknown | null> {
   try {
     const { data: config, error } = await supabase
       .from(TABLES.N8N_WEBHOOK_PAYLOAD_CONFIGS)
@@ -638,8 +638,8 @@ async function getEnvelopeTemplate(actionType: string): Promise<any | null> {
  * @deprecated Use getEnvelopeTemplate em vez disso
  * Mantido para compatibilidade
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function _getPayloadConfig(actionType: string): Promise<any | null> {
+ 
+async function _getPayloadConfig(actionType: string): Promise<unknown | null> {
   return getEnvelopeTemplate(actionType);
 }
 
@@ -688,7 +688,7 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
         .eq('key', 'evolution_api_config')
         .maybeSingle();
 
-      const cfg: any = settingsData?.value;
+      const cfg: unknown = settingsData?.value;
       if (cfg?.enabled && cfg?.api_url && cfg?.api_key) {
         evolutionServerUrl = cfg.api_url;
         evolutionApiKey = cfg.api_key;
@@ -696,18 +696,18 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
       }
     }
 
-    if ((evolutionConfig as any)?.config_data) {
-      const cd = (evolutionConfig as any).config_data;
+    if ((evolutionConfig as unknown)?.config_data) {
+      const cd = (evolutionConfig as unknown).config_data;
       evolutionServerUrl = cd.server_url || cd.api_url || cd.url || evolutionServerUrl;
       evolutionApiKey = cd.api_key_global || cd.api_key || cd.apiKey || evolutionApiKey;
     }
 
     // fallback env
     if (!evolutionServerUrl || evolutionServerUrl === 'https://evo.chatprospero.com.br') {
-      evolutionServerUrl = (import.meta as any).env?.VITE_EVOLUTION_API_URL || evolutionServerUrl;
+      evolutionServerUrl = (import.meta as unknown).env?.VITE_EVOLUTION_API_URL || evolutionServerUrl;
     }
     if (!evolutionApiKey) {
-      evolutionApiKey = (import.meta as any).env?.VITE_EVOLUTION_API_KEY || evolutionApiKey;
+      evolutionApiKey = (import.meta as unknown).env?.VITE_EVOLUTION_API_KEY || evolutionApiKey;
     }
   } catch (e) {
     console.warn('[n8nSetupService] ⚠️ erro ao buscar config Evolution API:', e);
@@ -724,12 +724,12 @@ async function getEvolutionConfig(hubCompanyId: string): Promise<{ server_url: s
  * Monta o objeto antigo (flat) que você já enviava.
  * Isso vai para envelope.legacy.data (compatibilidade total).
  */
-async function buildLegacyData(internal: N8nInternalPayload, actionType: N8nActionType): Promise<Record<string, any>> {
-  const sb: any = await getAllSupabaseCredentials();
+async function buildLegacyData(internal: N8nInternalPayload, actionType: N8nActionType): Promise<Record<string, unknown>> {
+  const sb: unknown = await getAllSupabaseCredentials();
   const evo = await getEvolutionConfig(internal.hub_company_id);
 
   // variáveis p/ template (se existir config)
-  const variables: Record<string, any> = {
+  const variables: Record<string, unknown> = {
     instance_id: internal.instance_id,
     instance_name: internal.instance_name,
     company_id: internal.hub_company_id,
@@ -752,7 +752,7 @@ async function buildLegacyData(internal: N8nInternalPayload, actionType: N8nActi
   // base "antigo padrão"
   const { action_type: _ignored, ...dataWithoutActionType } = internal.data || {};
 
-  let baseLegacy: any = {
+  let baseLegacy: unknown = {
     action_type: actionType,
     ev_instance_name: internal.instance_name,
     instance_id: internal.instance_id,
@@ -805,7 +805,7 @@ async function buildLegacyData(internal: N8nInternalPayload, actionType: N8nActi
 /**
  * Busca variáveis customizadas do banco de dados
  */
-async function getCustomVariables(hubCompanyId: string): Promise<Record<string, any>> {
+async function getCustomVariables(hubCompanyId: string): Promise<Record<string, unknown>> {
   try {
     const { data: variables, error } = await supabase
       .from('core_n8n_variables')
@@ -821,8 +821,8 @@ async function getCustomVariables(hubCompanyId: string): Promise<Record<string, 
       return {};
     }
 
-    const resolved: Record<string, any> = {};
-    (variables || []).forEach((v: any) => {
+    const resolved: Record<string, unknown> = {};
+    (variables || []).forEach((v: unknown) => {
       try {
         switch (v.variable_type) {
           case 'fixed':
@@ -858,20 +858,20 @@ async function getCustomVariables(hubCompanyId: string): Promise<Record<string, 
  * Resolve variáveis, campos do banco, e valores fixos.
  */
 async function processVisualTemplate(
-  template: any,
+  template: unknown,
   internal: N8nInternalPayload,
   actionType: N8nActionType,
-  sb: any,
+  sb: unknown,
   evo: { server_url: string; api_key_global: string },
   evInstanceId: string | null,
   targetWhatsapp: { wp_remote_jid: string; wp_number: string } | null,
   _optLimit: number
-): Promise<N8nEnvelope<any>> {
+): Promise<N8nEnvelope<unknown>> {
   // Buscar variáveis customizadas
   const customVars = await getCustomVariables(internal.hub_company_id);
 
   // Variáveis disponíveis (sistema + customizadas)
-  const variables: Record<string, any> = {
+  const variables: Record<string, unknown> = {
     action_type: actionType,
     instance_id: internal.instance_id,
     instance_name: internal.instance_name,
@@ -891,21 +891,21 @@ async function processVisualTemplate(
     ...customVars, // Variáveis customizadas sobrescrevem se houver conflito
   };
 
-  const envelope: any = {
+  const envelope: unknown = {
     action_type: actionType,
     schema_version: template.schema_version || '1.0',
   };
 
   // Processar cada seção do template
   if (template.sections && Array.isArray(template.sections)) {
-    template.sections.forEach((section: any) => {
+    template.sections.forEach((section: unknown) => {
       if (!section.enabled) return;
 
-      const sectionValue: any = {};
-      section.fields?.forEach((field: any) => {
+      const sectionValue: unknown = {};
+      section.fields?.forEach((field: unknown) => {
         if (!field.enabled || !field.key) return;
 
-        let value: any;
+        let value: unknown;
         switch (field.valueType) {
           case 'fixed':
             value = field.fixedValue;
@@ -959,7 +959,7 @@ async function processVisualTemplate(
     };
   }
 
-  return envelope as N8nEnvelope<any>;
+  return envelope as N8nEnvelope<unknown>;
 }
 
 /* =============================================================================
@@ -972,10 +972,10 @@ async function processVisualTemplate(
  * ✅ Inclui context/integrations/target/options/payload para o formato novo.
  * ✅ Agora suporta templates visuais configurados na interface.
  */
-async function buildEnvelope(internal: N8nInternalPayload): Promise<N8nEnvelope<any>> {
-  const actionType: N8nActionType = stepToActionType[internal.action] || (internal.action as any);
+async function buildEnvelope(internal: N8nInternalPayload): Promise<N8nEnvelope<unknown>> {
+  const actionType: N8nActionType = stepToActionType[internal.action] || (internal.action as unknown);
 
-  const sb: any = await getAllSupabaseCredentials();
+  const sb: unknown = await getAllSupabaseCredentials();
   const evo = await getEvolutionConfig(internal.hub_company_id);
 
   // tente obter ev_instance_id de:
@@ -1036,7 +1036,7 @@ async function buildEnvelope(internal: N8nInternalPayload): Promise<N8nEnvelope<
       });
       
       return envelope;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.warn('[n8nSetupService] ⚠️ Erro ao processar template visual, usando padrão:', error);
       // Continuar com estrutura padrão abaixo
     }
@@ -1045,7 +1045,7 @@ async function buildEnvelope(internal: N8nInternalPayload): Promise<N8nEnvelope<
   // Estrutura padrão (fallback ou quando não há template visual)
   const legacyData = await buildLegacyData(internal, actionType);
 
-  const envelope: N8nEnvelope<any> = {
+  const envelope: N8nEnvelope<unknown> = {
     action_type: actionType,
     schema_version: '1.0',
 
@@ -1129,7 +1129,7 @@ async function buildEnvelope(internal: N8nInternalPayload): Promise<N8nEnvelope<
 
 async function postToN8n(
   webhookUrl: string,
-  envelope: N8nEnvelope<any>,
+  envelope: N8nEnvelope<unknown>,
   apiKey?: string
 ): Promise<N8nWebhookResponse> {
   if (!webhookUrl || typeof webhookUrl !== 'string' || webhookUrl.trim() === '') {
@@ -1140,7 +1140,7 @@ async function postToN8n(
   let url: URL;
   try {
     url = new URL(webhookUrl);
-  } catch (e: any) {
+  } catch (e: unknown) {
     throw new Error(`URL do webhook inválida: ${webhookUrl}. Erro: ${e?.message || 'URL malformada'}`);
   }
   if (!['http:', 'https:'].includes(url.protocol)) {
@@ -1178,7 +1178,7 @@ async function postToN8n(
       body: JSON.stringify(envelope),
       signal: controller.signal,
     });
-  } catch (fetchError: any) {
+  } catch (fetchError: unknown) {
     if (fetchError?.name === 'AbortError') throw new Error('Timeout ao conectar com o webhook N8N.');
     if (String(fetchError?.message || '').includes('CORS')) throw new Error('Erro de CORS ao conectar com o webhook N8N.');
     throw new Error(`Erro ao conectar com o webhook N8N: ${fetchError?.message || 'Erro desconhecido'}`);
@@ -1203,10 +1203,10 @@ async function postToN8n(
     return { success: true, data: null, message: 'Operação realizada com sucesso (resposta vazia)' };
   }
 
-  let rawData: any;
+  let rawData: unknown;
   try {
     rawData = JSON.parse(responseText);
-  } catch (e: any) {
+  } catch (e: unknown) {
     throw new Error(`Resposta do N8N não é JSON válido: ${e?.message || 'parse error'}. Resposta: ${responseText.slice(0, 180)}`);
   }
 
@@ -1250,7 +1250,7 @@ async function logN8nRequest(
   setupId: string,
   instanceId: string,
   action: SetupStep,
-  envelope: N8nEnvelope<any>,
+  envelope: N8nEnvelope<unknown>,
   response: N8nWebhookResponse,
   duration: number,
   success: boolean,
@@ -1346,7 +1346,7 @@ export async function executeSetupStep(
     if (response.success) {
       // Se for contatos, processa e salva
       if ((action === 'import_contacts' || action === 'find_contacts') && response.data) {
-        let contactsToProcess: any = response.data as any;
+        let contactsToProcess: unknown = response.data as unknown;
 
         if (!Array.isArray(contactsToProcess)) {
           if (contactsToProcess?.contacts && Array.isArray(contactsToProcess.contacts)) contactsToProcess = contactsToProcess.contacts;
@@ -1362,7 +1362,7 @@ export async function executeSetupStep(
       // monta stepData para persistir no setup
       let stepData: StepData = { instance_name: internal.instance_name };
 
-      const rd: any = response.data as any;
+      const rd: unknown = response.data as unknown;
       if (rd) {
         if (rd.instance) {
           stepData = {
@@ -1396,7 +1396,7 @@ export async function executeSetupStep(
     }
 
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     const duration = Date.now() - startTime;
     const errorMessage = error?.message || 'Erro desconhecido';
 
@@ -1438,7 +1438,7 @@ export async function areAllStepsCompleted(setupId: string): Promise<boolean> {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as any)[stepFieldMap[step]] === 'completed';
+    return (setup as unknown)[stepFieldMap[step]] === 'completed';
   });
 }
 
@@ -1456,7 +1456,7 @@ export async function calculateSetupProgress(setupId: string): Promise<number> {
       import_messages: 'step_messages_status',
       find_contacts: 'step_contacts_status',
     };
-    return (setup as any)[stepFieldMap[step]] === 'completed';
+    return (setup as unknown)[stepFieldMap[step]] === 'completed';
   }).length;
 
   return Math.round((completedCount / steps.length) * 100);
@@ -1477,7 +1477,7 @@ export async function getNextPendingStep(setupId: string): Promise<SetupStep | n
       find_contacts: 'step_contacts_status',
     };
 
-    const status = (setup as any)[stepFieldMap[step]] as StepStatus;
+    const status = (setup as unknown)[stepFieldMap[step]] as StepStatus;
     if (status === 'pending' || status === 'failed') return step;
   }
 
@@ -1596,8 +1596,8 @@ export async function sendMessageViaN8N(
     .eq('is_active', true)
     .maybeSingle();
 
-  let webhookUrl = (instanceConfig?.config_data as any)?.sendMessageWebhooks?.[instanceId] || 
-                   (instanceConfig?.config_data as any)?.webhookUrl;
+  let webhookUrl = (instanceConfig?.config_data as unknown)?.sendMessageWebhooks?.[instanceId] || 
+                   (instanceConfig?.config_data as unknown)?.webhookUrl;
 
   if (!webhookUrl) {
     const { getN8nWebhookUrl } = await import('@/core/helpers/getCompanyN8nIntegration');
@@ -1687,7 +1687,7 @@ export async function sendMessageViaN8N(
   console.log('[n8nSetupService] Envelope send_message (preview):', {
     action_type: envelope.action_type,
     target: envelope.target,
-    payload: { ...envelope.payload, content: truncateForLog((envelope.payload as any)?.content, 120) },
+    payload: { ...envelope.payload, content: truncateForLog((envelope.payload as unknown)?.content, 120) },
   });
 
   const res = await postToN8n(webhookUrl, envelope);

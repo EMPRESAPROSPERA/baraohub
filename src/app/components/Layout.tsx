@@ -4,7 +4,7 @@ import { DynamicSidebar } from "@/core/ui/DynamicSidebar/DynamicSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/core/ui/library/sidebar";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Store, Factory, Search, Bell, Settings, LogOut, User } from "lucide-react";
+import { Bell, Factory, LogOut, Search, Settings, Store, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,7 +48,7 @@ const Layout = ({ children }: LayoutProps) => {
   const selectedCompanyType = useMemo(() => {
     if (!companyId || companies.length === 0) return null;
     
-    const currentCompany = companies.find((c: any) => c.id === companyId);
+    const currentCompany = companies.find((c: unknown) => c.id === companyId);
     const code = currentCompany?.code;
     
     console.log('[Layout] useMemo - selectedCompanyType calculado:', {
@@ -105,7 +105,7 @@ const Layout = ({ children }: LayoutProps) => {
                         console.log('[CLICK] Companies disponíveis:', companies);
                         console.log('[CLICK] setCompanyId function:', typeof setCompanyId);
                         
-                        const baraoDosMoveis = companies.find((c: any) => c.code === 'MOVEIS');
+                        const baraoDosMoveis = companies.find((c: unknown) => c.code === 'MOVEIS');
                         console.log('[CLICK] Empresa encontrada:', baraoDosMoveis);
                         
                         if (baraoDosMoveis) {
@@ -114,7 +114,7 @@ const Layout = ({ children }: LayoutProps) => {
                           console.log('[CLICK] setCompanyId chamado com sucesso!');
                         } else {
                           console.error('[CLICK] ❌ Empresa Barão dos Móveis (loja) não encontrada!');
-                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: any) => c.code));
+                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => c.code));
                         }
                       }}
                       className={`flex items-center space-x-2 transition-all ${
@@ -133,7 +133,7 @@ const Layout = ({ children }: LayoutProps) => {
                         console.log('[CLICK] Barão das Madeiras clicado');
                         console.log('[CLICK] Companies disponíveis:', companies);
                         
-                        const baraoDasMadeiras = companies.find((c: any) => c.code === 'MADEIRAS');
+                        const baraoDasMadeiras = companies.find((c: unknown) => c.code === 'MADEIRAS');
                         console.log('[CLICK] Empresa encontrada:', baraoDasMadeiras);
                         
                         if (baraoDasMadeiras) {
@@ -142,7 +142,7 @@ const Layout = ({ children }: LayoutProps) => {
                           console.log('[CLICK] setCompanyId chamado com sucesso!');
                         } else {
                           console.error('[CLICK] ❌ Empresa Barão das Madeiras (madereira) não encontrada!');
-                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: any) => c.code));
+                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => c.code));
                         }
                       }}
                       className={`flex items-center space-x-2 transition-all ${

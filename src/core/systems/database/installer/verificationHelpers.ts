@@ -42,7 +42,7 @@ export async function verifyRLS(tables: string[]): Promise<{
 
     const rows = data.data || [];
     
-    rows.forEach((row: any) => {
+    rows.forEach((row: unknown) => {
       if (row.rls_enabled) {
         tablesWithRLS.push(row.tablename);
       } else {
@@ -88,7 +88,7 @@ export async function verifyPolicies(expectedPolicies: Array<{ table: string; na
       return { policiesFound: [], policiesMissing: expectedPolicies.map(p => ({ table: p.table, expected: p.name })) };
     }
 
-    const existingPolicies = (data.data || []).map((row: any) => ({
+    const existingPolicies = (data.data || []).map((row: unknown) => ({
       table: row.tablename,
       policy: row.policyname
     }));
@@ -143,7 +143,7 @@ export async function verifyIndexes(expectedIndexes: Array<{ table: string; name
       return { indexesFound: [], indexesMissing: expectedIndexes };
     }
 
-    const existingIndexes = (data.data || []).map((row: any) => ({
+    const existingIndexes = (data.data || []).map((row: unknown) => ({
       table: row.tablename,
       name: row.indexname
     }));
@@ -194,7 +194,7 @@ export async function verifyTriggers(expectedTriggers: Array<{ table: string; na
       return { triggersFound: [], triggersMissing: expectedTriggers };
     }
 
-    const existingTriggers = (data.data || []).map((row: any) => ({
+    const existingTriggers = (data.data || []).map((row: unknown) => ({
       table: row.tablename,
       name: row.trigger_name
     }));
@@ -242,7 +242,7 @@ export async function verifyFunctions(expectedFunctions: string[]): Promise<{
       return { functionsFound: [], functionsMissing: expectedFunctions };
     }
 
-    const existingFunctions = (data.data || []).map((row: any) => row.function_name);
+    const existingFunctions = (data.data || []).map((row: unknown) => row.function_name);
 
     expectedFunctions.forEach(expected => {
       if (existingFunctions.includes(expected)) {
@@ -286,7 +286,7 @@ export async function verifyTypes(expectedTypes: string[]): Promise<{
       return { typesFound: [], typesMissing: expectedTypes };
     }
 
-    const existingTypes = (data.data || []).map((row: any) => row.type_name);
+    const existingTypes = (data.data || []).map((row: unknown) => row.type_name);
 
     expectedTypes.forEach(expected => {
       if (existingTypes.includes(expected)) {
@@ -339,8 +339,8 @@ export async function verifyGrants(expectedGrants: Array<{ table: string; privil
     const existingGrants = data.data || [];
 
     expectedGrants.forEach(expected => {
-      const tableGrants = existingGrants.filter((row: any) => row.table_name === expected.table);
-      const tablePrivileges = tableGrants.map((row: any) => row.privilege_type);
+      const tableGrants = existingGrants.filter((row: unknown) => row.table_name === expected.table);
+      const tablePrivileges = tableGrants.map((row: unknown) => row.privilege_type);
 
       let allGrantsPresent = true;
 

@@ -6,9 +6,9 @@ import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Separator } from "@/core/ui/library/separator";
-import { Edit3, Save, X, Info, Tag, Clock, Smartphone } from 'lucide-react';
-import { getStatusColor, getStatusLabel, getCategoryColor, getCategoryLabel, getLeadCategoryColor, getLeadCategoryLabel } from '../../utils/statusHelpers';
-import { formatDate, formatCurrency } from '../../utils/formatters';
+import { Clock, Edit3, Info, Save, Smartphone, Tag, X } from 'lucide-react';
+import { getCategoryColor, getCategoryLabel, getLeadCategoryColor, getLeadCategoryLabel, getStatusColor, getStatusLabel } from '../../utils/statusHelpers';
+import { formatCurrency, formatDate } from '../../utils/formatters';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
 import styles from './AttendanceInfo.module.css';
 

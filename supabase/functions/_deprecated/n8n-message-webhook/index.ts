@@ -16,7 +16,7 @@ interface MessagePayload {
   lead_name?: string;
   media_url?: string;
   audio_transcription?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 serve(async (req) => {

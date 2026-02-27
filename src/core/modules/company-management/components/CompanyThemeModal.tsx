@@ -4,15 +4,15 @@
  * Permite configurar o tema visual específico para cada empresa
  */
 
-import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/core/ui/library/dialog';
+import React, { useEffect, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectGroup, SelectLabel } from '@/core/ui/library/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { Paintbrush, Globe2, Building2, Check, Info, Sparkles, Eye } from 'lucide-react';
-import { useTheme, useAvailableThemes } from '@/core/ui/design-tokens/hooks';
+import { Building2, Check, Eye, Globe2, Info, Paintbrush, Sparkles } from 'lucide-react';
+import { useAvailableThemes, useTheme } from '@/core/ui/design-tokens/hooks';
 import { ThemeService } from '@/core/ui/design-tokens/services/ThemeService';
 
 interface CompanyThemeModalProps {

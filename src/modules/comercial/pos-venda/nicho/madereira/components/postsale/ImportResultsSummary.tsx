@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { CheckCircle, XCircle, AlertTriangle, BarChart3, Users, AlertCircle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, BarChart3, CheckCircle, Users, XCircle } from 'lucide-react';
 
 interface ImportDetail {
   client: string;

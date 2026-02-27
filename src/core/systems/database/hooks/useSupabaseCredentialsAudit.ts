@@ -19,7 +19,7 @@ export interface SupabaseCredentialsAuditLog {
   field_name: string | null; // Nome do campo alterado
   old_value: string | null; // Valor anterior
   new_value: string | null; // Novo valor
-  details: Record<string, any>;
+  details: Record<string, unknown>;
   created_at: string;
 }
 

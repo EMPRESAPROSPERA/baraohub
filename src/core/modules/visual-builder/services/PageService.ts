@@ -55,7 +55,7 @@ export const PageService = {
            }
            return data;
         }
-    } catch (err: any) {
+    } catch (err: unknown) {
         if (err.message === 'TABLE_MISSING' || err.code === 'PGRST205') {
             console.warn('[PageService] DB Table missing, falling back to LocalStorage');
             localStorage.setItem('vb_demo_page', JSON.stringify(payload));
@@ -89,7 +89,7 @@ export const PageService = {
          }
          
          return data;
-     } catch (err: any) {
+     } catch (err: unknown) {
          if (err.message === 'TABLE_MISSING' || err.code === 'PGRST205') {
             console.warn('[PageService] DB Table missing, falling back to LocalStorage');
             const local = localStorage.getItem('vb_demo_page');

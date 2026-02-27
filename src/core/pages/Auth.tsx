@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -6,11 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Eye, EyeOff, Shield, Sparkles, UserPlus } from "lucide-react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
 import baraoHubLogo from "@/assets/logo-barao-hub.png";
-import { syncUserCompany, notifyCompanyChange } from "@/core/utils/companySync";
+import { notifyCompanyChange, syncUserCompany } from "@/core/utils/companySync";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
@@ -198,7 +198,7 @@ const Auth = () => {
       // Mapear para o formato que o código abaixo espera (compatibilidade)
       // O código original esperava um array de objetos { company_id, core_companies: { ... } }
       // O RPC retorna { id, code, trade_name, is_default }
-      const userCompanies = (accessibleCompanies || []).map((c: any) => ({
+      const userCompanies = (accessibleCompanies || []).map((c: unknown) => ({
         company_id: c.id,
         is_default: c.is_default,
         core_companies: {
@@ -225,7 +225,7 @@ const Auth = () => {
       if (selectedCompanyCode) {
         // Usuário selecionou uma empresa específica - validar se tem acesso
         const targetCompany = userCompanies.find(
-          uc => (uc as any).core_companies?.code === selectedCompanyCode
+          uc => (uc as unknown).core_companies?.code === selectedCompanyCode
         );
         
         if (!targetCompany) {
@@ -243,8 +243,8 @@ const Auth = () => {
         }
         
         // ✅ Usuário tem acesso - usar sincronização centralizada
-        const companyName = (targetCompany as any).core_companies?.trade_name || 'Barão Hub';
-        const companyCode = (targetCompany as any).core_companies?.code;
+        const companyName = (targetCompany as unknown).core_companies?.trade_name || 'Barão Hub';
+        const companyCode = (targetCompany as unknown).core_companies?.code;
         welcomeMessage = `Bem-vindo ao ${companyName}`;
         
         // Notificar mudança usando sistema centralizado
@@ -258,7 +258,7 @@ const Auth = () => {
         if (defaultCompanyId) {
           const userCompany = userCompanies.find(uc => uc.company_id === defaultCompanyId);
           if (userCompany) {
-            const companyName = (userCompany as any).core_companies?.trade_name || 'Barão Hub';
+            const companyName = (userCompany as unknown).core_companies?.trade_name || 'Barão Hub';
             welcomeMessage = `Bem-vindo ao ${companyName}`;
           }
         }
@@ -274,7 +274,7 @@ const Auth = () => {
       
       // Navegar imediatamente sem aguardar
       navigate("/dashboard");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Login error full details:', error);
       toast({
         title: "Erro no login",
@@ -344,7 +344,7 @@ const Auth = () => {
         });
         await supabase.auth.signOut();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro no cadastro",
         description: error.message || "Tente novamente",
@@ -371,7 +371,7 @@ const Auth = () => {
         description: "Verifique sua caixa de entrada para redefinir sua senha.",
       });
       setShowForgotPassword(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro ao enviar email",
         description: error.message || "Tente novamente",

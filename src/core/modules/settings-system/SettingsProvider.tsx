@@ -4,7 +4,7 @@
  * Context provider para gerenciar settings de forma genérica
  */
 
-import React, { createContext, useContext, ReactNode } from 'react';
+import React, { ReactNode, createContext, useContext } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 /**

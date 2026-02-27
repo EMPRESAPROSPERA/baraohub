@@ -6,7 +6,7 @@ import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { Plus, Pencil, Trash2, Search } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCostProfiles } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/useCostProfiles";
@@ -92,7 +92,7 @@ export const CostProfilesManager = () => {
     setEditingId(null);
   };
 
-  const handleEdit = (profile: any) => {
+  const handleEdit = (profile: unknown) => {
     setFormData({
       product_id: profile.product_id,
       channel: profile.channel,
@@ -110,7 +110,7 @@ export const CostProfilesManager = () => {
     setIsOpen(true);
   };
 
-  const filteredProfiles = costProfiles?.filter((p: any) =>
+  const filteredProfiles = costProfiles?.filter((p: unknown) =>
     p.products?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.products?.sku?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
@@ -146,7 +146,7 @@ export const CostProfilesManager = () => {
                     <Select 
                       value={formData.product_id} 
                       onValueChange={(v) => {
-                        const selectedProduct = products?.find((p: any) => p.id === v);
+                        const selectedProduct = products?.find((p: unknown) => p.id === v);
                         setFormData({ 
                           ...formData, 
                           product_id: v,
@@ -158,7 +158,7 @@ export const CostProfilesManager = () => {
                         <SelectValue placeholder="Selecione..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {products?.map((p: any) => (
+                        {products?.map((p: unknown) => (
                           <SelectItem key={p.id} value={p.id}>
                             {p.sku} - {p.name}
                           </SelectItem>
@@ -288,7 +288,7 @@ export const CostProfilesManager = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredProfiles.map((profile: any) => (
+              {filteredProfiles.map((profile: unknown) => (
                 <TableRow key={profile.id}>
                   <TableCell>{profile.products?.name || profile.product_id}</TableCell>
                   <TableCell>{CHANNELS.find(c => c.value === profile.channel)?.label || profile.channel}</TableCell>

@@ -5,7 +5,7 @@
 import React, { useMemo } from 'react';
 import { DiviElementBase } from '../../../data-store/types/divi-types';
 import { BuilderControls } from '../components/ui/BuilderControls';
-import { generateElementStyles, getResponsiveValue, generateFontStyles } from '../../../support/src/style-generator';
+import { generateElementStyles, generateFontStyles, getResponsiveValue } from '../../../support/src/style-generator';
 
 interface BlurbRendererProps {
   element: DiviElementBase;
@@ -51,13 +51,13 @@ export const DiviBlurbRenderer: React.FC<BlurbRendererProps> = ({
   // Get image/icon
   const imageIconAttrs = useMemo(() => {
     const contentAttr = attrs.imageIcon?.innerContent;
-    return getResponsiveValue(contentAttr as any, viewMode) || { useIcon: 'off' };
+    return getResponsiveValue(contentAttr as unknown, viewMode) || { useIcon: 'off' };
   }, [attrs.imageIcon?.innerContent, viewMode]);
 
   // Get placement
   const placement = useMemo(() => {
     const placementAttr = attrs.imageIcon?.advanced?.placement;
-    return getResponsiveValue(placementAttr as any, viewMode) || 'top';
+    return getResponsiveValue(placementAttr as unknown, viewMode) || 'top';
   }, [attrs.imageIcon?.advanced?.placement, viewMode]);
 
   // Generate styles
@@ -68,7 +68,7 @@ export const DiviBlurbRenderer: React.FC<BlurbRendererProps> = ({
   const titleStyles = useMemo(() => {
     const fontAttr = element.attrs.title?.decoration?.font;
     const fontValue = getResponsiveValue(fontAttr, viewMode);
-    return generateFontStyles((fontValue as any)?.font);
+    return generateFontStyles((fontValue as unknown)?.font);
   }, [element.attrs.title?.decoration?.font, viewMode]);
 
   // Handle click
@@ -121,12 +121,12 @@ export const DiviBlurbRenderer: React.FC<BlurbRendererProps> = ({
         className="et_pb_main_blurb_image" 
         style={{ marginBottom: placement === 'top' ? '15px' : '0', marginRight: placement === 'left' ? '15px' : '0' }}
       >
-        {(imageIconAttrs as any).useIcon === 'on' ? (
+        {(imageIconAttrs as unknown).useIcon === 'on' ? (
           <span className="et_pb_blurb_icon" style={{ fontSize: '96px', color: 'var(--app-color, #2ea3f2)' }}>
-            {(imageIconAttrs as any).icon || '★'}
+            {(imageIconAttrs as unknown).icon || '★'}
           </span>
-        ) : (imageIconAttrs as any).src ? (
-          <img src={(imageIconAttrs as any).src} alt={(imageIconAttrs as any).alt || ''} style={{ maxWidth: '100%' }} />
+        ) : (imageIconAttrs as unknown).src ? (
+          <img src={(imageIconAttrs as unknown).src} alt={(imageIconAttrs as unknown).alt || ''} style={{ maxWidth: '100%' }} />
         ) : (
           <span className="et_pb_blurb_icon" style={{ fontSize: '96px', color: 'var(--app-color, #2ea3f2)' }}>★</span>
         )}
@@ -135,7 +135,7 @@ export const DiviBlurbRenderer: React.FC<BlurbRendererProps> = ({
       {/* Content */}
       <div className="et_pb_blurb_container">
         <h4 className="et_pb_module_header" style={titleStyles}>
-          {(titleAttrs as any).text || 'Your Title Goes Here'}
+          {(titleAttrs as unknown).text || 'Your Title Goes Here'}
         </h4>
         <div 
           className="et_pb_blurb_content"

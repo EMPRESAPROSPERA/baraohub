@@ -4,7 +4,7 @@
  * Este arquivo importa e registra todos os módulos do sistema
  */
 
-import { registerModule, initializeModuleSystem } from '@/core/systems/module-loader';
+import { initializeModuleSystem, registerModule } from '@/core/systems/module-loader';
 
 // Importar configurações dos módulos
 import homeConfig from '@/modules/plataforma/home/_base/config';

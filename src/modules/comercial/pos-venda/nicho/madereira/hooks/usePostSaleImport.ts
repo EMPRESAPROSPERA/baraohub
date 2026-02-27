@@ -142,7 +142,7 @@ export const usePostSaleImport = () => {
 
           console.log(`✅ Cliente importado: ${pessoa}`);
 
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error(`❌ Erro no processamento do cliente ${client['Contato principal']}:`, error);
           
           clientDetail.status = 'error';

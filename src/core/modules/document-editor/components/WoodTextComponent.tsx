@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { NodeViewWrapper, NodeViewContent, NodeViewProps } from '@tiptap/react';
+import { NodeViewContent, NodeViewProps, NodeViewWrapper } from '@tiptap/react';
 // import { DiviToolbar, DiviAddButton, DiviTextToolbar } from '@/core/modules/visual-builder/divi';
 import { cn } from '@/core/ui/utils';
 
@@ -16,7 +16,7 @@ export const WoodTextComponent = (props: NodeViewProps) => {
         paddingRight: `${attrs.paddingRight}px`,
         // Basic positioning
         position: 'relative',
-        zIndex: attrs.zIndex as any,
+        zIndex: attrs.zIndex as unknown,
     };
 
     // Tiptap selection combined with hover

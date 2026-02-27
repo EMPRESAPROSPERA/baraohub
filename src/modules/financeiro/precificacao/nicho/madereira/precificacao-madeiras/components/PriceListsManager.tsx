@@ -7,10 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { Plus, Pencil, Trash2, Calculator, Download } from "lucide-react";
+import { Calculator, Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { usePriceLists, usePriceListItems } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePriceLists";
+import { usePriceListItems, usePriceLists } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePriceLists";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -61,7 +61,7 @@ export const PriceListsManager = () => {
     setEditingListId(null);
   };
 
-  const handleEditList = (list: any) => {
+  const handleEditList = (list: unknown) => {
     setListFormData({
       name: list.name,
       channel: list.channel,
@@ -145,14 +145,14 @@ export const PriceListsManager = () => {
         ) : (
           <Tabs value={selectedListId || priceLists[0]?.id} onValueChange={setSelectedListId}>
             <TabsList className="mb-4">
-              {priceLists.map((list: any) => (
+              {priceLists.map((list: unknown) => (
                 <TabsTrigger key={list.id} value={list.id}>
                   {list.name}
                 </TabsTrigger>
               ))}
             </TabsList>
 
-            {priceLists.map((list: any) => (
+            {priceLists.map((list: unknown) => (
               <TabsContent key={list.id} value={list.id}>
                 <PriceListItemsGrid 
                   priceListId={list.id} 
@@ -223,7 +223,7 @@ const PriceListItemsGrid = ({ priceListId, channel, onEditList, onDeleteList }: 
         sellUnit: unit,
         snapshot
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(`Erro ao calcular: ${error.message}`);
     }
   };
@@ -273,7 +273,7 @@ const PriceListItemsGrid = ({ priceListId, channel, onEditList, onDeleteList }: 
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {products?.map((p: any) => (
+                    {products?.map((p: unknown) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.sku} - {p.name}
                       </SelectItem>
@@ -324,7 +324,7 @@ const PriceListItemsGrid = ({ priceListId, channel, onEditList, onDeleteList }: 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((item: any) => {
+            {items.map((item: unknown) => {
               const snapshot = item.calc_snapshot || {};
               return (
                 <TableRow key={item.id}>

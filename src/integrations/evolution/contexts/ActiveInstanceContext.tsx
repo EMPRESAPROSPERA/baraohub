@@ -3,16 +3,16 @@
 // e garante que a mesma instância seja compartilhada entre os componentes da aplicação.
 
 import React, {
+  type ReactNode,
   createContext,
   useContext,
-  useState,
   useEffect,
-  type ReactNode
+  useState
 } from 'react';
 
 import {
-  useWhatsAppIntegration,
-  type WhatsAppIntegration
+  type WhatsAppIntegration,
+  useWhatsAppIntegration
 } from '../hooks/useWhatsAppIntegration';
 import { debug } from '@/core/modules/debug-control';
 

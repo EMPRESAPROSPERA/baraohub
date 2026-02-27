@@ -44,7 +44,7 @@ export const useCustomers = (companyId: string | null, options: UseCustomersOpti
         });
         
         // Map backend DTO to frontend interface if needed
-        const items = (data.items || []).map((item: any) => ({
+        const items = (data.items || []).map((item: unknown) => ({
              ...item,
              // Adapter to match existing component expectations
              entity_type: item.customer_type === 'PJ' ? 'PJ' : 'PF', 

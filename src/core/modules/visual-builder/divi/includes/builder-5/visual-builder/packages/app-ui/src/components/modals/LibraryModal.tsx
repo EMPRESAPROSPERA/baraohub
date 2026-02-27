@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDiviStore } from '../../../../data-store/src/document-store';
 import { Icon as DiviIcon } from '../../../../icon-library/src/Icon';
 import { LibraryItem } from '../../../../data-store/types/divi-types';
@@ -122,7 +122,7 @@ export const LibraryModal: React.FC = () => {
           {['layouts', 'modules'].map((tab) => (
             <div 
               key={tab}
-              onClick={() => setActiveTab(tab as any)}
+              onClick={() => setActiveTab(tab as unknown)}
               style={{
                 padding: '15px 20px',
                 color: activeTab === tab ? '#fff' : '#888',

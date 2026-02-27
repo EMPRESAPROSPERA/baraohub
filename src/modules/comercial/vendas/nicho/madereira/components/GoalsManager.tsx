@@ -4,7 +4,7 @@ import { Button } from "@/core/ui/library/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Progress } from "@/core/ui/library/progress";
-import { Plus, Target, TrendingUp, Calendar } from 'lucide-react';
+import { Calendar, Plus, Target, TrendingUp } from 'lucide-react';
 import { useSalesGoals } from '@/modules/comercial/vendas/nicho/madereira/hooks/useSalesGoals';
 import { CreateGoalModal } from './CreateGoalModal';
 import { formatCurrency } from '../utils/formatters';

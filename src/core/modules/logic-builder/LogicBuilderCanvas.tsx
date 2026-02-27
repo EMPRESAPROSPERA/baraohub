@@ -8,8 +8,8 @@ import '@logicflow/extension/lib/style/index.css';
 import { registerCustomNodes } from './nodes/register';
 
 interface LogicBuilderCanvasProps {
-  initialData?: any;
-  onChange?: (data: any) => void;
+  initialData?: unknown;
+  onChange?: (data: unknown) => void;
 }
 
 export const LogicBuilderCanvas: React.FC<LogicBuilderCanvasProps> = ({ initialData, onChange }) => {

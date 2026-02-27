@@ -5,7 +5,7 @@ import { Button } from "@/core/ui/library/button";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Card, CardContent } from "@/core/ui/library/card";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { Brain, Send, Loader2, Sparkles } from 'lucide-react';
+import { Brain, Loader2, Send, Sparkles } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 import { formatCurrency } from '../../utils/formatters';
@@ -13,7 +13,7 @@ import { formatCurrency } from '../../utils/formatters';
 interface AIAnalysisModalProps {
   isOpen: boolean;
   onClose: () => void;
-  analyticsData: any;
+  analyticsData: unknown;
 }
 
 interface ChatMessage {
@@ -52,7 +52,7 @@ Dados atuais da campanha:
 - CPL: ${formatCurrency(context.summary.overallCPL)}
 
 Performance por canal:
-${Object.entries(context.platformBreakdown).map(([platform, data]: [string, any]) => 
+${Object.entries(context.platformBreakdown).map(([platform, data]: [string, unknown]) => 
   `- ${platform}: ${data.leads} leads, R$ ${data.cost.toFixed(2)} investido`
 ).join('\n')}
 
@@ -80,7 +80,7 @@ Forneça análises em português, seja específico com os números e sugira aç�
       };
 
       setMessages(prev => [...prev, assistantMessage]);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao consultar IA:', error);
       toast({
         title: "Erro na análise com IA",

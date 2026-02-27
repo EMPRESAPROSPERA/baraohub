@@ -2,14 +2,14 @@
 // Exemplo avançado do módulo Kanban com plugins e temas
 import React, { useState } from 'react';
 import { 
-  KanbanBoard, 
-  createKanbanConfig, 
-  useKanban,
+  ColorPickerPlugin, 
+  ColumnEditPlugin, 
+  KanbanBoard,
   SelectionPlugin,
-  ColumnEditPlugin,
-  ColorPickerPlugin,
+  compactKanbanTheme,
+  createKanbanConfig,
   darkKanbanTheme,
-  compactKanbanTheme
+  useKanban
 } from '../index';
 
 export const AdvancedKanban: React.FC = () => {

@@ -3,7 +3,7 @@
  * Interface para definir níveis permitidos e roles negados
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -16,14 +16,14 @@ import { Badge } from "@/core/ui/library/badge";
 import { Switch } from "@/core/ui/library/switch";
 import { Label } from "@/core/ui/library/label";
 import { Separator } from "@/core/ui/library/separator";
-import { Save, X, Users, Shield, Eye } from 'lucide-react';
+import { Eye, Save, Shield, Users, X } from 'lucide-react';
 import type { ModuleInfo } from '../hooks/useModuleAccessManagement';
 import { 
   useAccessLevels, 
 } from '../hooks/useAccessLevelManagement';
 import {
-  useUpdateModuleRule,
   usePreviewModuleAccess,
+  useUpdateModuleRule,
 } from '../hooks/useModuleAccessManagement';
 
 interface ModuleAccessConfigModalProps {

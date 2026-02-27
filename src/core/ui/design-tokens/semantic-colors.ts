@@ -220,10 +220,10 @@ export function getSemanticColor(
   
   const colorSet = colors[type as keyof typeof colors];
   if (typeof colorSet === 'object' && variant in colorSet) {
-    return (colorSet as any)[variant];
+    return (colorSet as unknown)[variant];
   }
   
-  return (colorSet as any).base || 'hsl(0 0% 50%)';
+  return (colorSet as unknown).base || 'hsl(0 0% 50%)';
 }
 
 /**
@@ -241,7 +241,7 @@ export function getSemanticClasses(
   }
   
   const classSet = classes[type as keyof typeof classes];
-  return (classSet as any)[element] || '';
+  return (classSet as unknown)[element] || '';
 }
 
 /**

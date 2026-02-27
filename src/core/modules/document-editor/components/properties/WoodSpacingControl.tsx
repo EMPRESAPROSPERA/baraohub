@@ -5,8 +5,8 @@ import { Input } from "@/core/ui/library/input";
 interface WoodSpacingControlProps {
     label: string;
     type: 'margin' | 'padding';
-    attributes: any;
-    updateAttributes: (attrs: any) => void;
+    attributes: unknown;
+    updateAttributes: (attrs: unknown) => void;
 }
 
 export const WoodSpacingControl = ({ label, type, attributes, updateAttributes }: WoodSpacingControlProps) => {
@@ -31,7 +31,7 @@ export const WoodSpacingControl = ({ label, type, attributes, updateAttributes }
         const finalVal = numVal === undefined ? undefined : `${numVal}${unit}`;
 
         if (linked) {
-            const updates: any = {};
+            const updates: unknown = {};
             sides.forEach(s => updates[`${type}${s}`] = finalVal);
             updateAttributes(updates);
         } else {

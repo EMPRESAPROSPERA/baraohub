@@ -195,10 +195,10 @@ export const useConversationData = ({
     allConversations.forEach(conv => {
       if (conv.id) map.set(conv.id, conv);
       
-      const lid = (conv as unknown as Record<string, unknown>).wa_remote_lid || (conv as any).metadata?.wa_remote_lid;
+      const lid = (conv as unknown as Record<string, unknown>).wa_remote_lid || (conv as unknown).metadata?.wa_remote_lid;
       if (lid && typeof lid === 'string') map.set(lid, conv);
       
-      const jid = conv.wa_remote_jid || (conv as any).metadata?.wa_remote_jid || (conv.whatsapp_id?.includes('|') ? conv.whatsapp_id.split('|')[1] : conv.whatsapp_id);
+      const jid = conv.wa_remote_jid || (conv as unknown).metadata?.wa_remote_jid || (conv.whatsapp_id?.includes('|') ? conv.whatsapp_id.split('|')[1] : conv.whatsapp_id);
       if (jid) map.set(jid, conv);
     });
     return map;
@@ -212,8 +212,8 @@ export const useConversationData = ({
       
       // Buscar todos os perfis SEM filtros ou ordenação (evitar erros 400)
       // Tentar primeiro com user_id (estrutura nova)
-      let allProfiles: any[] = [];
-      let allError: any = null;
+      let allProfiles: unknown[] = [];
+      let allError: unknown = null;
       
       const { data: profilesWithUserId, error: errorWithUserId } = await supabase
         .from(TABLES.PROFILES)
@@ -250,7 +250,7 @@ export const useConversationData = ({
       }
       
       // Filtrar no código para evitar problemas com ENUM
-      const data = (allProfiles || []).filter((profile: any) => {
+      const data = (allProfiles || []).filter((profile: unknown) => {
         const role = (profile.role || '').toString().toLowerCase();
         // Aceitar diferentes formatos de role
         const validRoles = ['vendedor', 'admin', 'supervisor', 'superadmin', 'manager', 'user'];
@@ -273,7 +273,7 @@ export const useConversationData = ({
       // Filtrar conversas por instância selecionada (usando ID ou nome)
       const conversationsToCount = selectedInstance === 'all' 
         ? allConversations 
-        : allConversations.filter((conv: any) => {
+        : allConversations.filter((conv: unknown) => {
             // Priorizar instance_id
             const instanceId = conv.instance_id || conv.wa_instance_id;
             if (instanceId) {
@@ -291,7 +291,7 @@ export const useConversationData = ({
             return conv.wa_instance_name === selectedInstance;
           });
       
-      const sellersWithCounts = (data || []).map((user: any) => {
+      const sellersWithCounts = (data || []).map((user: unknown) => {
         // user_id é a PRIMARY KEY, mas pode haver um campo id também
         const userId = user.user_id || user.id;
         
@@ -300,7 +300,7 @@ export const useConversationData = ({
           return null;
         }
         
-        const assignedConversations = conversationsToCount.filter((conv: any) => {
+        const assignedConversations = conversationsToCount.filter((conv: unknown) => {
           const assignedTo = conv.conv_assigned_to || conv.assigned_to;
           return assignedTo === userId;
         });

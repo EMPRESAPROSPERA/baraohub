@@ -15,7 +15,7 @@ export interface DimensionConfig {
     order: ('width' | 'height' | 'length')[];
 }
 
-export const getDimensionConfig = (schema: string, customSchemas: any[] = []): DimensionConfig => {
+export const getDimensionConfig = (schema: string, customSchemas: unknown[] = []): DimensionConfig => {
     const normalizedSearch = schema.toLowerCase();
     
     // Map legacy keys to seeded names

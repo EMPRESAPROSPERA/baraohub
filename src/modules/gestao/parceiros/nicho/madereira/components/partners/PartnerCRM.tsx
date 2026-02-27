@@ -1,11 +1,11 @@
 ﻿import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
-import { Trash2, Edit, Users, Building, Mail, Phone, DollarSign, Filter, User } from 'lucide-react';
+import { Building, DollarSign, Edit, Filter, Mail, Phone, Trash2, User, Users } from 'lucide-react';
 import { Badge } from "@/core/ui/library/badge";
-import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { DragDropContext, Draggable, Droppable } from '@hello-pangea/dnd';
 import { toast } from 'sonner';
-import { usePartnerClients, useUpdatePartnerClient, useDeletePartnerClient, type PartnerClient } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartnerClients';
+import { type PartnerClient, useDeletePartnerClient, usePartnerClients, useUpdatePartnerClient } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartnerClients';
 import { CreatePartnerClientModal } from './CreatePartnerClientModal';
 import { formatCurrency } from '../../utils/formatters';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
@@ -44,7 +44,7 @@ export const PartnerCRM = () => {
   const [filterType, setFilterType] = useState<'all' | 'fisica' | 'juridica'>('all');
   const [selectedClient, setSelectedClient] = useState<PartnerClient | null>(null);
 
-  const handleDragEnd = async (result: any) => {
+  const handleDragEnd = async (result: unknown) => {
     if (!result.destination) return;
 
     const clientId = result.draggableId;

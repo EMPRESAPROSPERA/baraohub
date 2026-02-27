@@ -88,12 +88,12 @@ export function useDofProducts(dofId: string) {
       const productsMap = new Map<string, DofProduct>();
 
       // Adicionar/atualizar produtos via cargas
-      (cargaProducts || []).forEach((carga: any) => {
+      (cargaProducts || []).forEach((carga: unknown) => {
         if (carga.product) {
           // Filtrar movimentos que são saídas
           const saidas = (carga.movements || [])
-            .filter((m: any) => m.movement_type === 'saida')
-            .map((m: any) => {
+            .filter((m: unknown) => m.movement_type === 'saida')
+            .map((m: unknown) => {
               // Calcular volume se não existir explícito (assumindo dimensões em cm -> m3)
               // Volume = (L * W * T) * Qty / 1000000
               const vol = (m.length || 0) * (m.width || 0) * (m.thickness || 0) * (m.quantity || 0) / 1000000;
@@ -184,7 +184,7 @@ export function useDofLoteCurrentQuantity(dofId: string) {
     const totalVolumeSaidas = products
       .filter(p => p.carga?.saidas && p.carga.saidas.length > 0)
       .reduce((sum, p) => {
-        const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: any) => s + (saida.volume_m3 || 0), 0);
+        const saidasVolume = (p.carga?.saidas || []).reduce((s: number, saida: unknown) => s + (saida.volume_m3 || 0), 0);
         return sum + saidasVolume;
       }, 0);
     

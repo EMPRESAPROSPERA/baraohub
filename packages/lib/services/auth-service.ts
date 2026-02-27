@@ -3,7 +3,7 @@
  */
 
 import { supabase } from './supabase-client';
-import type { User, LoginCredentials, RegisterData, AuthSession } from '../types/auth';
+import type { AuthSession, LoginCredentials, RegisterData, User } from '../types/auth';
 
 export class AuthService {
   /**

@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { SettingsPageConfig } from '@/core/systems/module-loader';
 import { getModuleColors, getSourceIcon } from './moduleHelpers';
-import { Box, Package, BarChart3 } from 'lucide-react';
+import { BarChart3, Box, Package } from 'lucide-react';
 
 export interface ModuleSummaryProps {
   settings: SettingsPageConfig[];
@@ -47,7 +47,7 @@ export function ModuleSummary({ settings }: ModuleSummaryProps) {
     }
     acc[name].count++;
     return acc;
-  }, {} as Record<string, { count: number; type: 'core' | 'module'; colors?: any; icon?: any }>);
+  }, {} as Record<string, { count: number; type: 'core' | 'module'; colors?: unknown; icon?: unknown }>);
 
   return (
     <Card className="border-2 bg-gradient-to-br from-background to-muted/20">

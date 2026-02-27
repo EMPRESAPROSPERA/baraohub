@@ -9,20 +9,20 @@
  */
 
 import React, { useState } from 'react';
-import { useTheme, useAvailableThemes, useSemanticColor } from '@/core/ui/design-tokens/hooks';
+import { useAvailableThemes, useSemanticColor, useTheme } from '@/core/ui/design-tokens/hooks';
 import { ThemeService } from '@/core/ui/design-tokens/services/ThemeService';
-import type { DesignTheme, CreateThemeData } from '@/core/ui/design-tokens/types';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/core/ui/library/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/core/ui/library/tabs';
+import type { CreateThemeData, DesignTheme } from '@/core/ui/design-tokens/types';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
 import { Textarea } from '@/core/ui/library/textarea';
 import { Switch } from '@/core/ui/library/switch';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/core/ui/library/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { Paintbrush, Plus, Save, Eye, Moon, Sun, Sparkles, ShieldAlert } from 'lucide-react';
+import { Eye, Moon, Paintbrush, Plus, Save, ShieldAlert, Sparkles, Sun } from 'lucide-react';
 import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
 
 /**
@@ -332,7 +332,7 @@ export default function ThemeCustomizer() {
 
               <div className="space-y-2">
                 <Label htmlFor="theme-type">Tipo de Tema</Label>
-                <Select value={newThemeType} onValueChange={(value: any) => setNewThemeType(value)}>
+                <Select value={newThemeType} onValueChange={(value: unknown) => setNewThemeType(value)}>
                   <SelectTrigger id="theme-type">
                     <SelectValue />
                   </SelectTrigger>

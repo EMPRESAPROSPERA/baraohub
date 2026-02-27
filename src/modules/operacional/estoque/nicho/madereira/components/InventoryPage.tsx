@@ -1,6 +1,6 @@
 
-import React, { useState, useMemo, Fragment } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { Fragment, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow 
 } from "@/core/ui/library/table";
@@ -9,7 +9,7 @@ import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Badge } from "@/core/ui/library/badge";
 import {
-  ChevronDown, ChevronRight, Save, Search, AlertTriangle, CheckCircle2, RefreshCw, ClipboardList, Filter, Box, Ruler, LayoutGrid, History
+  AlertTriangle, Box, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Filter, History, LayoutGrid, RefreshCw, Ruler, Save, Search
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/core/ui/utils";
@@ -148,7 +148,7 @@ const InventoryCountInterface = ({ companyId, cycleId, productFilter }: { compan
     );
 };
 
-const CountItemRow = ({ item, onUpdate }: { item: any; onUpdate: (val: number | null) => void }) => {
+const CountItemRow = ({ item, onUpdate }: { item: unknown; onUpdate: (val: number | null) => void }) => {
     const [localValue, setLocalValue] = useState(item.counted_quantity?.toString() || '');
     const isCounted = item.counted_quantity !== null;
 
@@ -519,23 +519,23 @@ const CountItemRow = ({ item, onUpdate }: { item: any; onUpdate: (val: number | 
                                                 <TableCell>
                                                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                                         <Box className="h-3 w-3 opacity-50" />
-                                                        <span className="truncate max-w-[90px]" title={(product as any).material_name || '-'}>
-                                                            {(product as any).material_name || '-'}
+                                                        <span className="truncate max-w-[90px]" title={(product as unknown).material_name || '-'}>
+                                                            {(product as unknown).material_name || '-'}
                                                         </span>
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                                         <LayoutGrid className="h-3 w-3 opacity-50" />
-                                                        <span className="truncate max-w-[110px]" title={(product as any).essence_name || '-'}>
-                                                            {(product as any).essence_name || '-'}
+                                                        <span className="truncate max-w-[110px]" title={(product as unknown).essence_name || '-'}>
+                                                            {(product as unknown).essence_name || '-'}
                                                         </span>
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                                         <Ruler className="h-3 w-3 opacity-50" />
-                                                        <span>{(product as any).wood_caliber || (product as any).woodCaliber || '-'}</span>
+                                                        <span>{(product as unknown).wood_caliber || (product as unknown).woodCaliber || '-'}</span>
                                                     </div>
                                                 </TableCell>
 

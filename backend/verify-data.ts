@@ -16,7 +16,7 @@ async function main() {
 
     // Tentar contar tabelas no schema public via raw query já que não sabemos os models exatos ainda
     console.log('3. Contando tabelas no schema public...');
-    const result: any = await prisma.$queryRaw`SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'`;
+    const result: unknown = await prisma.$queryRaw`SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'`;
     console.log('✅ Total de tabelas públicas:', result[0].count);
 
   } catch (e) {

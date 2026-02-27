@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Collapsible, CollapsibleContent } from "@/core/ui/library/collapsible";
 import { Button } from "@/core/ui/library/button";
@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { ArrowRightLeft, LayoutGrid, List, Download, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Download, LayoutGrid, List, Trash2 } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { StockMovementsTable } from './StockMovementsTable';
@@ -83,7 +83,7 @@ export const StockMovementsPage = ({ companyId }: StockMovementsPageProps) => {
         description: "Histórico de movimentações limpo com sucesso!",
       });
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Clear movements error:", err);
       toast({
         title: "Erro ao limpar histórico",

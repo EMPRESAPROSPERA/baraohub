@@ -2,8 +2,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
-import { Eye, FileText, Copy, Image as ImageIcon } from 'lucide-react';
-import { CampaignCreative, STATUS_LABELS, STATUS_COLORS } from "../../types/creative";
+import { Copy, Eye, FileText, Image as ImageIcon } from 'lucide-react';
+import { CampaignCreative, STATUS_COLORS, STATUS_LABELS } from "../../types/creative";
 import { CreativeStatusButton } from './CreativeStatusButton';
 import { getStatusColorClass } from '../../utils/stageUtils';
 
@@ -25,7 +25,7 @@ export const AdCreativeCard = ({ creative, onView, onRefresh }: AdCreativeCardPr
               {STATUS_LABELS[creative.workflow_status as keyof typeof STATUS_LABELS]}
             </Badge>
             <CreativeStatusButton
-              currentStatus={creative.workflow_status as any}
+              currentStatus={creative.workflow_status as unknown}
               creativeId={creative.id}
               onStatusUpdate={onRefresh}
               variant="compact"

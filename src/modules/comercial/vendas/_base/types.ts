@@ -67,7 +67,7 @@ export interface PropostaClienteData {
   conta_empresa?: string;
   
   // Sócios (PJ) - como JSONB
-  socios?: any;
+  socios?: unknown;
   
   // Dados do Sistema
   nome_consultor?: string;

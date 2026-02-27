@@ -10,7 +10,7 @@ interface BuilderControlsProps {
   onDelete: (e: React.MouseEvent) => void;
   onSave?: (e: React.MouseEvent) => void;
   onAdd?: (e: React.MouseEvent) => void;
-  dragHandleProps?: any; // Props for dnd-kit or react-dnd
+  dragHandleProps?: unknown; // Props for dnd-kit or react-dnd
 }
 
 export const BuilderControls: React.FC<BuilderControlsProps> = ({

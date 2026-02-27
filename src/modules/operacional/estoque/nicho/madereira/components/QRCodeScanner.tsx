@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
-import { X, Camera } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 
 interface QRCodeScannerProps {
@@ -49,7 +49,7 @@ const QRCodeScanner = ({ onScanSuccess, onClose }: QRCodeScannerProps) => {
           // Silenciar erros de não leitura
         }
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError('Erro ao acessar a câmera. Verifique as permissões.');
       setScanning(false);
     }

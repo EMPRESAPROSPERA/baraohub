@@ -107,7 +107,7 @@ export class ExampleService {
   /**
    * Operação customizada de negócio
    */
-  static async performBusinessLogic(data: any): Promise<any> {
+  static async performBusinessLogic(data: unknown): Promise<unknown> {
     // Sua lógica complexa aqui
     
     // Pode combinar múltiplas operações

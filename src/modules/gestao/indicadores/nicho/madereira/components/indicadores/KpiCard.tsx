@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from "@/core/ui/utils";
 
 interface KpiCardProps {
@@ -146,7 +146,7 @@ export function KpiCard({
           )}
         </div>
 
-        {/* Linha divisória sutil */}
+        {/* Linha divisï¿½ria sutil */}
         <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-300 dark:via-slate-600 to-transparent mb-3" />
 
         {/* Trend e Subtitle */}
@@ -167,7 +167,7 @@ export function KpiCard({
           )}
         </div>
 
-        {/* Conteúdo adicional (ex: breakdown de canais) */}
+        {/* Conteï¿½do adicional (ex: breakdown de canais) */}
         {children && (
           <div className="mt-3 pt-3 border-t border-slate-200/50 dark:border-slate-700/50">
             {children}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
-import { CheckCircle, Circle, XCircle, Loader2, AlertCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, Circle, Loader2, XCircle } from 'lucide-react';
 import { Badge } from "@/core/ui/library/badge";
 
 interface Migration {
@@ -65,10 +65,10 @@ export function ProgressTracker({ migrations, currentStep }: ProgressTrackerProp
       <CardHeader className="bg-gradient-to-r from-primary/5 via-muted/30 to-primary/5 dark:from-primary/10 dark:via-muted/30 dark:to-primary/10 border-b-2 border-primary/20 dark:border-primary/30 pb-3">
         <CardTitle className="flex items-center gap-2 text-base font-bold text-foreground dark:text-foreground">
           <Loader2 className="h-5 w-5 text-primary dark:text-primary" />
-          Progresso da Instalação
+          Progresso da Instalaï¿½ï¿½o
         </CardTitle>
         <p className="text-xs text-muted-foreground dark:text-foreground/70 mt-1 font-medium">
-          {currentStep > 0 ? `Executando migration ${currentStep} de ${migrations.length}` : 'Aguardando início da instalação'}
+          {currentStep > 0 ? `Executando migration ${currentStep} de ${migrations.length}` : 'Aguardando inï¿½cio da instalaï¿½ï¿½o'}
         </p>
       </CardHeader>
       <CardContent className="pt-4">
@@ -87,14 +87,14 @@ export function ProgressTracker({ migrations, currentStep }: ProgressTrackerProp
                 `}
               >
                 <div className="flex items-start gap-3">
-                  {/* Ícone de Status */}
+                  {/* ï¿½cone de Status */}
                   <div className="flex-shrink-0 mt-0.5">
                     {getStatusIcon(migration.status)}
                   </div>
 
-                  {/* Conteúdo */}
+                  {/* Conteï¿½do */}
                   <div className="flex-1 min-w-0">
-                    {/* Cabeçalho */}
+                    {/* Cabeï¿½alho */}
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex-1">
                         <h4 className="text-sm font-bold text-foreground dark:text-foreground flex items-center gap-2">
@@ -105,7 +105,7 @@ export function ProgressTracker({ migrations, currentStep }: ProgressTrackerProp
                       {getStatusBadge(migration.status)}
                     </div>
 
-                    {/* Descrição */}
+                    {/* Descriï¿½ï¿½o */}
                     <p className="text-xs text-muted-foreground dark:text-foreground/70 mb-2 font-medium">
                       {migration.description}
                     </p>

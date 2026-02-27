@@ -1,8 +1,8 @@
 import {
-  Injectable,
-  Logger,
   BadRequestException,
+  Injectable,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Anthropic } from '@anthropic-ai/sdk';
@@ -229,10 +229,10 @@ Format your analysis as clear, actionable bullet points.`;
             this.timeout,
           ),
         ),
-      ])) as any;
+      ])) as unknown;
 
       const textContent = message.content.find(
-        (block: any) => block.type === 'text',
+        (block: unknown) => block.type === 'text',
       );
       if (!textContent || textContent.type !== 'text') {
         throw new Error('No text content in Claude response');
@@ -281,7 +281,7 @@ Format your analysis as clear, actionable bullet points.`;
    * @param error The error that occurred
    * @returns Appropriate exception for the error type
    */
-  private handleError(error: any): Error {
+  private handleError(error: unknown): Error {
     if (error instanceof BadRequestException) {
       return error;
     }

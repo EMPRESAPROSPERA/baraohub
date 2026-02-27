@@ -1,11 +1,11 @@
 import {
-  IsString,
-  IsOptional,
+  IsBoolean,
   IsEmail,
   IsEnum,
-  IsBoolean,
-  MinLength,
+  IsOptional,
+  IsString,
   Matches,
+  MinLength,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 

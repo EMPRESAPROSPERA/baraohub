@@ -1,17 +1,17 @@
 import * as React from 'react';
-import { useState, useEffect, useRef, createContext, useContext } from 'react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Calendar as CalendarIcon, ChevronUp, ChevronDown } from 'lucide-react';
-import { DayPicker, Matcher, useNavigation, CaptionProps, DateFormatter, Locale } from 'react-day-picker';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { CaptionProps, DateFormatter, DayPicker, Locale, Matcher, useNavigation } from 'react-day-picker';
 import { ptBR } from 'date-fns/locale';
-import { format, parse, isValid, setMonth, setYear } from 'date-fns';
+import { format, isValid, parse, setMonth, setYear } from 'date-fns';
 
 import { cn } from '@/core/ui/utils';
 import { Button, buttonVariants } from '@/core/ui/library/button';
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
-  PopoverAnchor,
 } from "@/core/ui/library/popover";
 import { MaskedInput } from '@/core/ui/library/masked-input';
 

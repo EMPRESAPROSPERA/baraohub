@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/core/ui/library/tabs";
-import { ColorControl, SelectControl, RangeControl } from './StyleControls';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
+import { ColorControl, RangeControl, SelectControl } from './StyleControls';
 import { Input } from "@/core/ui/library/input";
-import { PaintBucket, Image as ImageIcon, Video, Grid3X3, Disc, Trash2 } from 'lucide-react';
+import { Disc, Grid3X3, Image as ImageIcon, PaintBucket, Trash2, Video } from 'lucide-react';
 
 interface WoodBackgroundControlProps {
-    attributes: any;
-    updateAttributes: (attrs: any) => void;
+    attributes: unknown;
+    updateAttributes: (attrs: unknown) => void;
 }
 
 export const WoodBackgroundControl: React.FC<WoodBackgroundControlProps> = ({ attributes, updateAttributes }) => {

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { SalesRepository, Quotation } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
+import { Quotation, SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
 
 export function useWoodQuotes() {
   const { data: companyData, isAdmin } = useCompanyScope();

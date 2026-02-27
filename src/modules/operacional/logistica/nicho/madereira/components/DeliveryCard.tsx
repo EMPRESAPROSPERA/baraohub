@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -11,19 +11,19 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
-  Truck,
-  MapPin,
-  Calendar,
-  Phone,
-  Edit,
-  Clock,
-  CheckCircle,
   AlertTriangle,
-  User,
-  Package,
-  Trash2,
+  ArrowUpDown,
+  Calendar,
   Camera,
-  ArrowUpDown
+  CheckCircle,
+  Clock,
+  Edit,
+  MapPin,
+  Package,
+  Phone,
+  Trash2,
+  Truck,
+  User
 } from "lucide-react";
 import { SignaturePad } from "./SignaturePad";
 import { WorkOrderDialog } from "@/modules/operacional/producao/nicho/madereira/components/WorkOrderDialog";
@@ -32,7 +32,7 @@ import { formatDateLocal } from "@/core/utils/formatters";
 import { Card, CardContent } from "@/core/ui/library/card";
 
 interface DeliveryCardProps {
-  delivery: any;
+  delivery: unknown;
   onDelete?: () => void;
   triggerOnly?: boolean;
 }
@@ -136,7 +136,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       setShowEdit(false);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao atualizar entrega",
         description: error.message,
@@ -168,7 +168,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       setShowSchedule(false);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao agendar entrega",
         description: error.message,
@@ -205,7 +205,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       setShowTracking(false);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao gerar código",
         description: error.message,
@@ -259,7 +259,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
       setSignature("");
       setSignedByName("");
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao finalizar entrega",
         description: error.message,

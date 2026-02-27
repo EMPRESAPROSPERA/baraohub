@@ -6,7 +6,7 @@ describe('StatisticsTab', () => {
     id: 'conv-123',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-  } as any;
+  } as unknown;
 
   it('should render without crashing', () => {
     render(<StatisticsTab conversation={mockConversation} />);

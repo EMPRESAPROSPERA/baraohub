@@ -330,7 +330,7 @@ export class ContextTemplateManager {
   /**
    * 🎯 Aplica template a um item de menu
    */
-  applyTemplate(templateId: string, menuItem: any): {
+  applyTemplate(templateId: string, menuItem: unknown): {
     success: boolean;
     context: Partial<LogContextFilter> | null;
     appliedTemplate: DebugContextTemplate | null;
@@ -381,7 +381,7 @@ export class ContextTemplateManager {
   /**
    * 🔍 Verifica se um template é aplicável a um item
    */
-  private isTemplateApplicable(template: DebugContextTemplate, menuItem: any): boolean {
+  private isTemplateApplicable(template: DebugContextTemplate, menuItem: unknown): boolean {
     // Verifica se o item tem as características necessárias para o template
     const itemText = `${menuItem.id} ${menuItem.label} ${menuItem.description || ''}`.toLowerCase();
     
@@ -394,7 +394,7 @@ export class ContextTemplateManager {
   /**
    * 🎯 Sugere template para um item de menu
    */
-  suggestTemplate(menuItem: any): {
+  suggestTemplate(menuItem: unknown): {
     bestMatch: DebugContextTemplate | null;
     suggestions: Array<{
       template: DebugContextTemplate;
@@ -431,7 +431,7 @@ export class ContextTemplateManager {
   /**
    * 📊 Calcula score de compatibilidade entre template e item
    */
-  private calculateTemplateScore(template: DebugContextTemplate, menuItem: any): number {
+  private calculateTemplateScore(template: DebugContextTemplate, menuItem: unknown): number {
     let score = 0;
     const itemText = `${menuItem.id} ${menuItem.label} ${menuItem.description || ''}`.toLowerCase();
     
@@ -458,7 +458,7 @@ export class ContextTemplateManager {
   /**
    * 💡 Obtém razão da sugestão de template
    */
-  private getTemplateMatchReason(template: DebugContextTemplate, menuItem: any): string {
+  private getTemplateMatchReason(template: DebugContextTemplate, menuItem: unknown): string {
     const itemText = `${menuItem.id} ${menuItem.label} ${menuItem.description || ''}`.toLowerCase();
     const matchingTags = template.config.tags.filter(tag => 
       itemText.includes(tag.toLowerCase())
@@ -532,7 +532,7 @@ export class ContextTemplateManager {
       const errors: string[] = [];
       
       if (data.templates && Array.isArray(data.templates)) {
-        data.templates.forEach((templateData: any) => {
+        data.templates.forEach((templateData: unknown) => {
           try {
             if (this.validateTemplateData(templateData)) {
               const template: DebugContextTemplate = {
@@ -564,7 +564,7 @@ export class ContextTemplateManager {
   /**
    * ✅ Valida dados de um template
    */
-  private validateTemplateData(templateData: any): boolean {
+  private validateTemplateData(templateData: unknown): boolean {
     return !!(
       templateData.id &&
       templateData.name &&

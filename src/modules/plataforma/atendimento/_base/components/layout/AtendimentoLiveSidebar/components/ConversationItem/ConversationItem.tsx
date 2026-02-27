@@ -1,12 +1,12 @@
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
-import { Users, User } from 'lucide-react';
-import { getDisplayName, getAvatarInitials, isGroupJid, truncateText } from '../../../../../whatsapp-live/utils/index';
+import { User, Users } from 'lucide-react';
+import { getAvatarInitials, getDisplayName, isGroupJid, truncateText } from '../../../../../whatsapp-live/utils/index';
 import { formatMessageTime } from '@/modules/plataforma/atendimento/_base/whatsapp-live/utils/messageUtils';
 import type { ConversationSelection } from '../../../../../whatsapp-live/types/index';
 import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/types';
-import { getCardStyle, formatName } from '../../utils/formatters';
+import { formatName, getCardStyle } from '../../utils/formatters';
 import { debug } from '@/core/modules/debug-control';
 import styles from './ConversationItem.module.css';
 

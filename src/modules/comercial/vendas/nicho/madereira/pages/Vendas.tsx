@@ -5,7 +5,7 @@ import { ProposalsManager } from '@/modules/comercial/crm/nicho/madereira/compon
 import { GoalsManager } from '../components/GoalsManager';
 import { SalesReports } from '../components/SalesReports';
 import { PropostasManager } from '../components/PropostasManager';
-import { BarChart3, Target, FileText, Kanban, Users } from 'lucide-react';
+import { BarChart3, FileText, Kanban, Target, Users } from 'lucide-react';
 
 const Vendas = () => {
   return (

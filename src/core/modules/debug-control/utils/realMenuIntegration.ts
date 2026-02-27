@@ -125,7 +125,7 @@ export class RealMenuIntegrator {
     id: string, 
     label: string, 
     description?: string, 
-    component?: React.ComponentType<any>
+    component?: React.ComponentType<unknown>
   ): boolean {
     const integrationKeywords = [
       'api', 'integration', 'whatsapp', 'evolution', 'webhook', 'connector',
@@ -147,7 +147,7 @@ export class RealMenuIntegrator {
     id: string, 
     label: string, 
     description?: string, 
-    component?: React.ComponentType<any>
+    component?: React.ComponentType<unknown>
   ): boolean {
     const subsystemKeywords = [
       'sistema', 'core', 'engine', 'framework', 'platform', 'infrastructure',
@@ -169,7 +169,7 @@ export class RealMenuIntegrator {
     id: string, 
     label: string, 
     description?: string, 
-    component?: React.ComponentType<any>
+    component?: React.ComponentType<unknown>
   ): boolean {
     const featureKeywords = [
       'feature', 'funcionalidade', 'módulo', 'componente', 'ferramenta',
@@ -191,7 +191,7 @@ export class RealMenuIntegrator {
     id: string, 
     label: string, 
     description?: string, 
-    component?: React.ComponentType<any>
+    component?: React.ComponentType<unknown>
   ): boolean {
     const pageKeywords = [
       'página', 'page', 'view', 'tela', 'interface', 'layout',

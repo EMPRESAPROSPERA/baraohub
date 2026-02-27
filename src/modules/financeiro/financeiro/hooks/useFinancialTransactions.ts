@@ -70,7 +70,7 @@ export const useCreateFinancialTransaction = () => {
 
       // Mapear campos para a tabela base mod_finance.transactions
       const payload = {
-        hub_company_id: (transaction as any).hub_company_id,
+        hub_company_id: (transaction as unknown).hub_company_id,
         date: transaction.date,
         type: transaction.type === 'entrada' ? 'receita' : 'despesa',
         amount: transaction.amount,

@@ -7,7 +7,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Switch } from "@/core/ui/library/switch";
 import { Separator } from "@/core/ui/library/separator";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { TrendingUp, DollarSign, MousePointer, Eye, Settings } from "lucide-react";
+import { DollarSign, Eye, MousePointer, Settings, TrendingUp } from "lucide-react";
 
 interface MetaAdsProps {
   isConnected: boolean;

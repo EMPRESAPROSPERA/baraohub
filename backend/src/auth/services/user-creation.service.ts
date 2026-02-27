@@ -1,8 +1,8 @@
 import {
-  Injectable,
   BadRequestException,
-  InternalServerErrorException,
   GatewayTimeoutException,
+  Injectable,
+  InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';

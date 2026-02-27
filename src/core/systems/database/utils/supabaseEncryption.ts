@@ -181,8 +181,8 @@ function normalizeEncryptionKey(key: string): Uint8Array {
  */
 export function getEncryptionKey(): string {
   // Tentar obter de variável de ambiente
-  if (typeof window !== 'undefined' && (window as any).ENCRYPTION_KEY) {
-    return (window as any).ENCRYPTION_KEY;
+  if (typeof window !== 'undefined' && (window as unknown).ENCRYPTION_KEY) {
+    return (window as unknown).ENCRYPTION_KEY;
   }
   
   // Fallback: usar chave padrão (NÃO RECOMENDADO PARA PRODUÇÃO)
@@ -218,7 +218,7 @@ export async function encryptCredentials(credentials: {
   jwt_secret?: string | null;
 }> {
   const key = getEncryptionKey();
-  const encrypted: any = {};
+  const encrypted: unknown = {};
   
   if (credentials.service_role_key) {
     encrypted.service_role_key = await encryptValue(credentials.service_role_key, key);
@@ -298,7 +298,7 @@ export async function decryptCredentials(credentials: {
   }
   
   const key = getEncryptionKey();
-  const decrypted: any = {};
+  const decrypted: unknown = {};
   
   if (credentials.service_role_key) {
     try {

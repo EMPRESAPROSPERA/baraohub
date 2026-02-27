@@ -1,6 +1,6 @@
 import React from 'react';
-import { DialogHeader, DialogTitle, DialogDescription } from "@/core/ui/library/dialog";
-import { Plus, Pencil, Eye, LucideIcon } from "lucide-react";
+import { DialogDescription, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
+import { Eye, LucideIcon, Pencil, Plus } from "lucide-react";
 
 export interface ModalHeaderProps {
   title: React.ReactNode;

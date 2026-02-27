@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { BarChart3, Brain, CheckCircle, AlertTriangle, TrendingUp, Users, Calendar } from "lucide-react";
+import { AlertTriangle, BarChart3, Brain, Calendar, CheckCircle, TrendingUp, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 

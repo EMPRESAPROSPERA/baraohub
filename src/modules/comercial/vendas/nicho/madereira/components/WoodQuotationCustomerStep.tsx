@@ -1,20 +1,20 @@
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger, DialogDescription } from "@/core/ui/library/dialog";
-import { Check, ChevronsUpDown, User, Search, Edit2, MapPin, Phone, Mail, Save, UserPlus, Loader2, Settings2, Building2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
+import { Building2, Check, ChevronsUpDown, Edit2, Loader2, Mail, MapPin, Phone, Save, Search, Settings2, User, UserPlus } from "lucide-react";
 import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
 import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
 import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
 import { cn } from "@/core/ui/utils";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCustomers, type Customer } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
+import { type Customer, useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
 import { toast } from "@/core/ui/hooks/useToast";
-import { formatCPF, formatCNPJ } from "@/core/utils/formatUtils";
+import { formatCNPJ, formatCPF } from "@/core/utils/formatUtils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Switch } from "@/core/ui/library/switch";
 import { MessageSquare } from "lucide-react";
@@ -112,7 +112,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         complement, 
         phone_secondary,
         ...cleanData 
-      } = customerData as any;
+      } = customerData as unknown;
 
       const customer_type = (rawType ?? 'PF') as string;
 
@@ -133,7 +133,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         block: '', lot: '', condominium: '', km: '', reference: ''
       });
       toast({ title: "Cliente criado com sucesso!" });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({ title: "Erro ao criar cliente", description: error.message, variant: "destructive" });
     }
   };
@@ -492,7 +492,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                             <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                                 <DynamicAttributeManager
                                     attributes={newCustomer.attributes || []}
-                                    onChange={(attr) => setNewCustomer({ ...newCustomer, attributes: attr as any })}
+                                    onChange={(attr) => setNewCustomer({ ...newCustomer, attributes: attr as unknown })}
                                 />
                             </div>
 

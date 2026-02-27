@@ -10,15 +10,15 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
 import { useQuery } from "@tanstack/react-query";
 import { 
-  Shield, 
   AlertTriangle, 
+  Calendar, 
   CheckCircle, 
-  XCircle, 
-  Search,
-  Download,
-  RefreshCw,
+  Download, 
   Eye,
-  Calendar
+  RefreshCw,
+  Search,
+  Shield,
+  XCircle
 } from "lucide-react";
 
 interface AuditLog {

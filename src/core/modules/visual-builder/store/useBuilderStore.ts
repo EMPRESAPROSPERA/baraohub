@@ -32,7 +32,7 @@ interface BuilderState {
   closeContextMenu: () => void;
 
   // Clipboard Actions
-  clipboardStyle: Record<string, any> | null;
+  clipboardStyle: Record<string, unknown> | null;
   copyStyle: (nodeId: string) => void;
   pasteStyle: (nodeId: string) => void;
 
@@ -46,8 +46,8 @@ interface BuilderState {
   snapshot: () => void;
 
   // Global Presets
-  presets: any[];
-  setPresets: (presets: any[]) => void;
+  presets: unknown[];
+  setPresets: (presets: unknown[]) => void;
 
   // Global Theme
   theme: {
@@ -55,12 +55,12 @@ interface BuilderState {
     fonts: { heading: string; body: string };
     spacing: { unit: string };
   };
-  setTheme: (theme: any) => void;
+  setTheme: (theme: unknown) => void;
 
   // Actions
   setTree: (tree: BuilderNode[]) => void;
   selectModule: (id: string | null) => void;
-  updateModuleSettings: (id: string, newSettings: Record<string, any>) => void;
+  updateModuleSettings: (id: string, newSettings: Record<string, unknown>) => void;
   
   // Global Actions
   makeGlobal: (nodeId: string, name: string) => Promise<void>;
@@ -176,7 +176,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
       if (!node) return {};
 
       const contentKeys = ['text', 'content', 'src', 'alt', 'url', 'link', 'admin_label', 'module_id', 'module_class', 'author', 'job_title', 'company', 'portrait_url', 'body', 'quote_icon'];
-      const styleSettings: Record<string, any> = {};
+      const styleSettings: Record<string, unknown> = {};
       
       Object.keys(node.settings || {}).forEach(key => {
           if (!contentKeys.includes(key)) {

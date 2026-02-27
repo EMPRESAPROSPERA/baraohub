@@ -97,7 +97,7 @@ export class StockRepository {
   /**
    * Cria ou Atualiza um Produto.
    */
-  async upsertProduct(companyId: string, data: any, editingId?: string) {
+  async upsertProduct(companyId: string, data: unknown, editingId?: string) {
     const payload = {
       ...data,
       hub_company_id: companyId
@@ -139,7 +139,7 @@ export class StockRepository {
   /**
    * Busca histórico de movimentações.
    */
-  async getStockMovements(companyId: string, filters: any = {}) {
+  async getStockMovements(companyId: string, filters: unknown = {}) {
     const { data } = await api.get('/stock/movements', {
       params: {
         ...filters,
@@ -155,7 +155,7 @@ export class StockRepository {
   async adjustStock(
     productId: string, 
     newQuantity: number, 
-    lengths: any = [], 
+    lengths: unknown = [], 
     reason: string = 'Inventário',
     companyId: string,
     dofId?: string

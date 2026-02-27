@@ -6,7 +6,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { Users, Search, Mail, Phone, Calendar, Star } from "lucide-react";
+import { Calendar, Mail, Phone, Search, Star, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateForm } from "./CandidateForm";
 import { CandidateDetails } from "./CandidateDetails";
@@ -23,7 +23,7 @@ type Candidate = {
   classification_score: number;
   status: string;
   created_at: string;
-  skills: any;
+  skills: unknown;
 };
 
 export const TalentPool = () => {

@@ -1,16 +1,16 @@
 import {
-  Injectable,
-  Logger,
   BadRequestException,
+  Injectable,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
-  WebhookMessageDto,
-  WebhookResponseDto,
+  AuthorRole,
   MessageDirection,
   MessageType,
-  AuthorRole,
+  WebhookMessageDto,
+  WebhookResponseDto,
 } from '../dto/webhook-message.dto';
 
 /**

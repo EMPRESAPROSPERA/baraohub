@@ -1,12 +1,12 @@
 import React from 'react';
 import { 
   Document, 
-  Page, 
-  Text, 
-  View, 
-  StyleSheet, 
+  Font, 
   Image, 
-  Font 
+  Page, 
+  StyleSheet, 
+  Text, 
+  View 
 } from '@react-pdf/renderer';
 import { format } from 'date-fns';
 
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
 });
 
 interface PDFProps {
-  data: any;
+  data: unknown;
   logoUrl?: string;
 }
 
@@ -180,7 +180,7 @@ export const MadereiraOrderPDF = ({ data, logoUrl }: PDFProps) => (
           <Text style={styles.colM3}>M3</Text>
         </View>
         
-        {data.items?.map((item: any, i: number) => (
+        {data.items?.map((item: unknown, i: number) => (
           <View key={i} style={styles.tableRow}>
             <Text style={styles.colCode}>{item.product?.code}</Text>
             <Text style={styles.colDesc}>{item.description || item.product?.name}</Text>
@@ -271,7 +271,7 @@ export const MadereiraProposalPDF = ({ data, logoUrl }: PDFProps) => (
           <Text style={{ width: '10%', fontFamily: 'Helvetica-Bold', textAlign: 'right' }}>TOTAL</Text>
         </View>
 
-        {data.items?.map((item: any, i: number) => (
+        {data.items?.map((item: unknown, i: number) => (
           <View key={i} style={{ flexDirection: 'row', paddingVertical: 5, borderBottom: '0.5pt solid #eee' }}>
             <Text style={{ width: '10%' }}>{i + 1}º</Text>
             <Text style={{ width: '15%' }}>{item.product?.code}</Text>

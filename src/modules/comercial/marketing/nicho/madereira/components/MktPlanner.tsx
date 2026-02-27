@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -6,7 +6,7 @@ import { Label } from "@/core/ui/library/label";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { Compass, Sparkles, Target, Users, Calendar, DollarSign, Save, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Calendar, Compass, DollarSign, Loader2, Save, Sparkles, Target, Users } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -20,7 +20,7 @@ const MktPlanner = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [strategy, setStrategy] = useState<any>(null);
+  const [strategy, setStrategy] = useState<unknown>(null);
   const [savedStrategyId, setSavedStrategyId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     objective: '',
@@ -114,7 +114,7 @@ const MktPlanner = () => {
         title: "Estratégia gerada!",
         description: "A IA criou um plano personalizado para sua campanha.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao gerar estratégia:', error);
       toast({
         title: "Erro ao gerar estratégia",
@@ -181,7 +181,7 @@ const MktPlanner = () => {
         title: "Planejamento salvo!",
         description: "Sua estratégia foi salva com sucesso",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao salvar:', error);
       toast({
         title: "Erro ao salvar",
@@ -479,7 +479,7 @@ const MktPlanner = () => {
                     <p className="text-sm">{strategy.strategy_content.kpis}</p>
                   ) : Array.isArray(strategy.strategy_content.kpis) ? (
                     <ul className="list-disc list-inside space-y-1 text-sm">
-                      {strategy.strategy_content.kpis.map((kpi: any, idx: number) => (
+                      {strategy.strategy_content.kpis.map((kpi: unknown, idx: number) => (
                         <li key={idx}>{typeof kpi === 'object' ? JSON.stringify(kpi) : String(kpi)}</li>
                       ))}
                     </ul>

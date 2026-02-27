@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '@/services/api';
 import { cn } from '@/core/ui/utils';
-import { Wifi, WifiOff, Loader2 } from 'lucide-react';
+import { Loader2, Wifi, WifiOff } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/core/ui/library/tooltip';
 import { useBackendHealthPreference } from '@/core/hooks/useBackendHealthPreference';
 
@@ -22,7 +22,7 @@ export const BackendHealthIndicator: React.FC = () => {
       } else {
         setStatus('online');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Se for 404 (provavelmente a raiz não tem rota), mas respondeu JSON ou erro de API, está online
       if (error.response) {
         const contentType = error.response.headers['content-type'] || '';

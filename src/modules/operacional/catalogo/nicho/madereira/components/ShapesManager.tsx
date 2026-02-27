@@ -1,11 +1,11 @@
-import { useState, useCallback, useMemo, useEffect, forwardRef, useImperativeHandle } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, AlertTriangle, ArrowUp, ArrowDown, Ruler, Check } from "lucide-react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, Copy, Ruler } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { useForm, UseFormReturn } from "react-hook-form";
+import { UseFormReturn, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 
@@ -321,7 +321,7 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
       }
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['dimension-shapes'] }); toast({ title: "Sucesso!", description: "Forma salva com sucesso." }); },
-    onError: (err: any) => toast({ title: "Erro", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro", description: err.message, variant: "destructive" })
   });
 
   const handleCreate = useCallback(() => {
@@ -344,7 +344,7 @@ export const ShapesManager = forwardRef<ShapesManagerHandle, ShapesManagerProps>
       if (error) throw error;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['dimension-shapes'] }); toast({ title: "Sucesso!", description: "Forma excluída." }); },
-    onError: (err: any) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
+    onError: (err: unknown) => toast({ title: "Erro na exclusão", description: err.message, variant: "destructive" })
   });
 
   const handleDuplicate = (shape: DimensionShape) => {

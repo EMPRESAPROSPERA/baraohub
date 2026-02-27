@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
@@ -9,11 +9,11 @@ import { Badge } from "@/core/ui/library/badge";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
-import { AlertCircle, CheckCircle, Info, XCircle, Settings, MessageSquare, MessageCircle, Smartphone, Activity, Database, Wifi, WifiOff, RefreshCw, ExternalLink, AlertTriangle } from 'lucide-react';
+import { Activity, AlertCircle, AlertTriangle, CheckCircle, Database, ExternalLink, Info, MessageCircle, MessageSquare, RefreshCw, Settings, Smartphone, Wifi, WifiOff, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useEvolutionAPI } from '../hooks/useEvolutionAPI';
-import { useWhatsAppIntegration, type WhatsAppIntegration } from '../hooks/useWhatsAppIntegration';
+import { type WhatsAppIntegration, useWhatsAppIntegration } from '../hooks/useWhatsAppIntegration';
 import { useWhatsAppRealtime } from '../hooks/useWhatsAppRealtime';
 import { useConversations } from '../hooks/useConversations'; // Stub local
 // import { useConversations } from "@/modules/plataforma/atendimento/_base/hooks/useConversations"; // Módulo isolado
@@ -92,7 +92,7 @@ export const EvolutionAPIPanelEnhanced: React.FC = () => {
   });
 
   // Logs espec�ficos da inst�ncia selecionada
-  const [instanceLogs, setInstanceLogs] = useState<any[]>([]);
+  const [instanceLogs, setInstanceLogs] = useState<unknown[]>([]);
 
   // Selecionar primeira inst�ncia por padr�o
   useEffect(() => {

@@ -8,7 +8,7 @@ import { Separator } from '@/core/ui/library/separator';
 import { cn } from '@/core/ui/utils';
 import { getColorValue } from '@/modules/comercial/crm/utils/colorMappings';
 import { AutomationEngine, AutomationFlowDefinition, AutomationNode } from '../../../../../packages/lib/automation-engine';
-import { IntegrationManager, BaseIntegrationAdapter } from '../../../../../packages/lib/integrations';
+import { BaseIntegrationAdapter, IntegrationManager } from '../../../../../packages/lib/integrations';
 
 const NODE_WIDTH = 220;
 const NODE_HEIGHT = 96;
@@ -16,7 +16,7 @@ const NODE_HEIGHT = 96;
 const generateId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 7)}`;
 
 class BuilderPreviewAdapter extends BaseIntegrationAdapter {
-  async sendMessage(payload: any) {
+  async sendMessage(payload: unknown) {
     return { delivered: true, payload };
   }
 }

@@ -40,7 +40,7 @@ export function useDeleteDofLote(companyId: string) {
       // 2. Reverter movimentações de estoque para cada carga
       if (cargas && cargas.length > 0) {
         for (const carga of cargas) {
-          const product = carga.product as any;
+          const product = carga.product as unknown;
           if (!product || !product.id) {
             console.warn('[useDeleteDofLote] ⚠️ Produto não encontrado para carga:', carga.id);
             continue;

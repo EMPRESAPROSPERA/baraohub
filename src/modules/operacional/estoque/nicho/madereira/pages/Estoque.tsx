@@ -1,20 +1,20 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { 
-  Package, LayoutDashboard, Boxes, ClipboardList, BookOpen, TreePine, 
-  ArrowLeft, Plus, History, ArrowDownToLine, ArrowUpFromLine, FileText, PackageCheck, Lock,
-  PanelLeftClose, PanelLeftOpen, Shield
+  ArrowDownToLine, ArrowLeft, ArrowUpFromLine, BookOpen, Boxes, ClipboardList, 
+  FileText, History, LayoutDashboard, Lock, Package, PackageCheck, PanelLeftClose, PanelLeftOpen,
+  Plus, Shield, TreePine
 } from "lucide-react";
 
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { 
   ModuleContainer, 
+  ModuleDataToolbar, 
   ModuleHeader, 
-  ModuleTabList, 
+  ModuleTabList,
   ModuleTabTrigger,
-  ModuleTableProvider,
-  ModuleDataToolbar
+  ModuleTableProvider
 } from "@/core/ui/Layout/module-ui";
 import { Button } from "@/core/ui/library/button";
 import { Tabs } from "@/core/ui/library/tabs";

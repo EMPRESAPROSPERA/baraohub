@@ -2,12 +2,12 @@
  * Etapa 3: Configurar Settings
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Label } from '@/core/ui/library/label';
 import { Switch } from '@/core/ui/library/switch';
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
-import { Loader2, CheckCircle, AlertCircle, Settings } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Settings } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
@@ -99,7 +99,7 @@ export const StepConfigureSettings: React.FC<StepConfigureSettingsProps> = ({
       } else {
         throw new Error(result.error || 'Erro ao configurar settings');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: 'Erro',
         description: error.message || 'Erro desconhecido',

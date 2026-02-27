@@ -5,7 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 interface SortableItemProps {
   id: string;
   children: React.ReactNode;
-  data?: any; // Extra data for drag events
+  data?: unknown; // Extra data for drag events
   className?: string; // To merge classes
 }
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Building2, Factory, Globe2, Network, Plus, Edit, Trash2, Paintbrush } from 'lucide-react';
+import { Building2, Edit, Factory, Globe2, Network, Paintbrush, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
@@ -113,14 +113,14 @@ const CompanyManagementPage: React.FC = () => {
   // Estados dos modais - EMPRESA
   const [isAddCompanyOpen, setIsAddCompanyOpen] = useState(false);
   const [isEditCompanyOpen, setIsEditCompanyOpen] = useState(false);
-  const [selectedCompany, setSelectedCompany] = useState<any>(null);
+  const [selectedCompany, setSelectedCompany] = useState<unknown>(null);
   const [isCompanyThemeOpen, setIsCompanyThemeOpen] = useState(false);
   const [selectedCompanyForTheme, setSelectedCompanyForTheme] = useState<{ id: string; name: string } | null>(null);
   
   // Estados dos modais - UNIDADE
   const [isAddUnitOpen, setIsAddUnitOpen] = useState(false);
   const [isEditUnitOpen, setIsEditUnitOpen] = useState(false);
-  const [selectedUnit, setSelectedUnit] = useState<any>(null);
+  const [selectedUnit, setSelectedUnit] = useState<unknown>(null);
   const [selectedCompanyForUnit, setSelectedCompanyForUnit] = useState<{ id: string; name: string } | null>(null);
   
   // Estados do dialog de delete
@@ -155,7 +155,7 @@ const CompanyManagementPage: React.FC = () => {
 
       toast.success('Empresa deletada com sucesso!');
       handleSuccess();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao deletar empresa:', error);
       toast.error(error.message || 'Erro ao deletar empresa');
     } finally {
@@ -176,7 +176,7 @@ const CompanyManagementPage: React.FC = () => {
 
       toast.success('Unidade deletada com sucesso!');
       handleSuccess();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Erro ao deletar unidade:', error);
       toast.error(error.message || 'Erro ao deletar unidade');
     } finally {

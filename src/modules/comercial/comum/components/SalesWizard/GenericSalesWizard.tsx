@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/core/ui/library/dialog";
 import { Button } from "@/core/ui/library/button";
 import { ModuleRegistry } from "@/core/registry/ModuleRegistry";
 import { ModuleConfig } from "@/core/registry/ModuleConfig";
-import { ChevronRight, ChevronLeft, Save, X, Info, Calendar, Truck, FilePen, Check } from "lucide-react";
+import { Calendar, Check, ChevronLeft, ChevronRight, FilePen, Info, Save, Truck, X } from "lucide-react";
 import { Input } from "@/core/ui/library/input";
 import { cn } from "@/core/ui/utils";
 import { useToast } from "@/core/ui/hooks/useToast";
@@ -14,16 +14,16 @@ interface GenericSalesWizardProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   config: ModuleConfig;
-  onFinish: (data: any) => void;
-  initialData?: any;
-  onDataChange?: (data: any) => void;
+  onFinish: (data: unknown) => void;
+  initialData?: unknown;
+  onDataChange?: (data: unknown) => void;
   generatedBudgetNumber?: string | number | null;
 }
 
 export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initialData, onDataChange, generatedBudgetNumber }: GenericSalesWizardProps) {
   const { toast } = useToast();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [quoteData, setQuoteData] = useState<any>(initialData || { 
+  const [quoteData, setQuoteData] = useState<unknown>(initialData || { 
       items: [], 
       customer: null, 
       payment: null,
@@ -68,8 +68,8 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
       }
   };
 
-  const updateQuoteData = (key: string, value: any) => {
-      setQuoteData((prev: any) => {
+  const updateQuoteData = (key: string, value: unknown) => {
+      setQuoteData((prev: unknown) => {
           const newState = { ...prev, [key]: value };
           return newState;
       });
@@ -189,9 +189,9 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
                     {CurrentComponent ? (
                         <CurrentComponent 
                             data={quoteData}
-                            onUpdate={(val: any) => updateQuoteData(CurrentStepDef.id === 'items' ? 'items' : CurrentStepDef.id, val)}
+                            onUpdate={(val: unknown) => updateQuoteData(CurrentStepDef.id === 'items' ? 'items' : CurrentStepDef.id, val)}
                             config={CurrentStepDef.config}
-                            onItemsChange={(items: any[]) => updateQuoteData('items', items)}
+                            onItemsChange={(items: unknown[]) => updateQuoteData('items', items)}
                             currentItems={quoteData.items || []}
                         />
                     ) : (

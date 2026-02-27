@@ -10,7 +10,7 @@ export const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ey
  * Sempre usa credenciais hardcoded
  * Tipado como any para evitar erros de tipo com tabelas não mapeadas
  */
-export const staticClient = createClient<any>(
+export const staticClient = createClient<unknown>(
   SUPABASE_URL, 
   SUPABASE_PUBLISHABLE_KEY, 
   {

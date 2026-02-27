@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "@/core/ui/utils";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/core/ui/library/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 
 interface SettingsCardProps extends React.HTMLAttributes<HTMLDivElement> {
     icon?: React.ReactNode;

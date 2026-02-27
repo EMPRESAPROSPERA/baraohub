@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Avatar, AvatarFallback } from "@/core/ui/library/avatar";
-import { Phone, Mail, Building2, Calendar, Percent, Plus } from 'lucide-react';
+import { Building2, Calendar, Mail, Percent, Phone, Plus } from 'lucide-react';
 import { usePartners } from '@/modules/gestao/parceiros/nicho/madereira/hooks/usePartners';
 
 const typeLabels = {

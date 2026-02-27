@@ -9,13 +9,13 @@ export interface WhatsAppLogEvent {
   message: string;
   status: string;
   has_event_data: boolean;
-  event_summary: any;
+  event_summary: unknown;
   created_at: string;
 }
 
 export interface WhatsAppLogEventData {
   id: string;
-  event_data: any;
+  event_data: unknown;
 }
 
 /**
@@ -95,7 +95,7 @@ export class OptimizedWhatsAppLogsService {
   /**
    * 🎯 Buscar event_data sob demanda (dados pesados)
    */
-  static async getEventData(logId: string): Promise<any> {
+  static async getEventData(logId: string): Promise<unknown> {
     console.log('📋 OptimizedWhatsAppLogsService: Carregando event_data para log:', logId);
     
     try {
@@ -252,7 +252,7 @@ export class OptimizedWhatsAppLogsService {
     let retryTimeout: NodeJS.Timeout | null = null;
     
     const setupChannel = () => {
-      let channel = supabase
+      const channel = supabase
         .channel('whatsapp-log-events-optimized')
         .on(
           'postgres_changes',

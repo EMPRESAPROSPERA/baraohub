@@ -22,27 +22,27 @@ import { Badge } from "@/core/ui/library/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Separator } from "@/core/ui/library/separator";
 import { 
-  Loader2, 
-  Database, 
-  Key, 
-  Lock, 
-  Shield, 
+  AlertCircle, 
   CheckCircle2, 
-  XCircle, 
-  AlertCircle,
-  Save,
-  RefreshCw,
-  Eye,
-  EyeOff,
-  TestTube,
+  Copy, 
+  Database, 
+  ExternalLink, 
+  Eye, 
+  EyeOff, 
   Globe,
-  Settings,
+  HelpCircle,
   History,
   Info,
-  Copy,
-  ExternalLink,
+  Key,
+  Loader2,
+  Lock,
+  RefreshCw,
+  Save,
+  Settings,
+  Shield,
   Sparkles,
-  HelpCircle
+  TestTube,
+  XCircle
 } from 'lucide-react';
 import { getLovableConfig } from '@/modules/plataforma/sistema/_base/configs/lovable-loader';
 import { toast } from 'sonner';
@@ -85,7 +85,7 @@ export function SupabaseCredentialsSettings() {
 
   const [configSource, setConfigSource] = useState<ConfigSource>('custom');
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
-  const [formData, setFormData] = useState<any>({});
+  const [formData, setFormData] = useState<unknown>({});
 
   // Carregar configuração Lovable (memoizado para evitar recriação)
   const lovableConfig = React.useMemo(() => getLovableConfig(), []);
@@ -101,7 +101,7 @@ export function SupabaseCredentialsSettings() {
         url: credentials.url || '',
         project_ref: credentials.project_ref || '',
         project_id: credentials.project_id || '',
-        project_name: (credentials as any).project_name || '',
+        project_name: (credentials as unknown).project_name || '',
         anon_key: credentials.anon_key || '',
         service_role_key: credentials.service_role_key || '',
         publishable_key: credentials.publishable_key || '',
@@ -149,7 +149,7 @@ export function SupabaseCredentialsSettings() {
       } else {
         toast.error(`Teste falhou: ${testResult?.message || 'Erro desconhecido'}`);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error(`Erro ao testar: ${error.message}`);
     }
   };
@@ -168,7 +168,7 @@ export function SupabaseCredentialsSettings() {
       } else {
         toast.error('Erro: Resultado dos testes não retornado corretamente');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('[handleTestEncryption] Erro:', error);
       toast.error(`Erro ao testar criptografia: ${error?.message || 'Erro desconhecido'}`);
     }
@@ -389,7 +389,7 @@ export function SupabaseCredentialsSettings() {
                       <FieldEditor
                         label="Project Name"
                         fieldName="project_name"
-                        value={(credentials as any).project_name}
+                        value={(credentials as unknown).project_name}
                         credentialId={credentials.id}
                         placeholder="Nome do projeto"
                         description="Nome do projeto no Supabase Dashboard"
@@ -1171,7 +1171,7 @@ export function SupabaseCredentialsSettings() {
                       Project Name
                     </Label>
                     <Input
-                      value={(lovableConfig as any).project_name || 'N/A'}
+                      value={(lovableConfig as unknown).project_name || 'N/A'}
                       readOnly
                       className="font-mono text-sm h-11 bg-muted/50 cursor-not-allowed border-2"
                     />

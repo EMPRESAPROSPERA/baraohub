@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-    Type, Image as ImageIcon, Box, Building2, Search, Calendar, Hash, Truck, User, LayoutGrid, ShoppingCart, X
+    Box, Building2, Calendar, Hash, Image as ImageIcon, LayoutGrid, Search, ShoppingCart, Truck, Type, User, X
 } from 'lucide-react';
 
 
@@ -118,7 +118,7 @@ export const WoodModulePicker = ({ onSelect, onClose }: WoodModulePickerProps) =
         if (input) input.focus();
     }, []);
 
-    const CategoryTab = ({ id, label }: any) => (
+    const CategoryTab = ({ id, label }: unknown) => (
         <button 
             onClick={() => setActiveCategory(id)}
             className={`et-vb-library-filter-button ${activeCategory === id ? 'et-vb-active' : ''}`}

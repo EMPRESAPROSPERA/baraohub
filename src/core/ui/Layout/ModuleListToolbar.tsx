@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { Search, Filter, List, LayoutGrid, ChevronDown } from "lucide-react";
+import { ChevronDown, Filter, LayoutGrid, List, Search } from "lucide-react";
 import { SegmentedControl } from "@/core/ui/library/segmented-control";
 import { cn } from "@/core/ui/utils";
 import { Badge } from "@/core/ui/library/badge";

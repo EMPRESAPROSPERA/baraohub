@@ -12,8 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
 import { Badge } from "@/core/ui/library/badge";
-import { useCampaigns, useCreateCampaign, useUpdateCampaign, useDeleteCampaign } from '../../hooks/useCampaigns';
-import { Plus, TrendingUp, MoreHorizontal, Edit, Trash2, Target } from 'lucide-react';
+import { useCampaigns, useCreateCampaign, useDeleteCampaign, useUpdateCampaign } from '../../hooks/useCampaigns';
+import { Edit, MoreHorizontal, Plus, Target, Trash2, TrendingUp } from 'lucide-react';
 import { MarketingCampaign } from '../../hooks/useMarketingCampaignsOptimized';
 
 const campaignSchema = z.object({

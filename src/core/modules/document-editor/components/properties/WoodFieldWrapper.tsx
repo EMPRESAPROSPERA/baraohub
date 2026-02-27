@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { cn } from "@/core/ui/utils";
-import { Smartphone, MousePointer, History, Monitor, Tablet } from 'lucide-react';
+import { History, Monitor, MousePointer, Smartphone, Tablet } from 'lucide-react';
 import { DiviIcon } from '../icons/DiviIcon';
 
 export type ViewMode = 'desktop' | 'tablet' | 'phone';

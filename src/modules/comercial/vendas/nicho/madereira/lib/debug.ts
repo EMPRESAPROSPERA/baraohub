@@ -14,7 +14,7 @@
  * - Programático: debug.status(), debug.toggle.*
  */
 
-import type { LogControlState, DebugCategory } from '../types/logControl';
+import type { DebugCategory, LogControlState } from '../types/logControl';
 
 // 🔑 Interface com o sistema de controle de logs
 let logControlState: LogControlState | null = null;
@@ -125,7 +125,7 @@ const shouldLog = (category: DebugCategory): boolean => {
  * 🎨 Função para criar loggers por categoria
  */
 const createLogger = (category: DebugCategory, prefix: string, color: string) => {
-  return (message: string, data?: any) => {
+  return (message: string, data?: unknown) => {
     if (!shouldLog(category)) return;
     
     const style = `color: ${color}; font-weight: bold;`;
@@ -200,7 +200,7 @@ export const debug = {
   error: createLogger('general', '❌ [error]', '#dc2626'),
   info: createLogger('info', 'ℹ️ [info]', '#3b82f6'),
 
-  success: (message: string, data?: any) => {
+  success: (message: string, data?: unknown) => {
     if (shouldLog('general')) {
       console.log(`✅ ${message}`, data || '');
     }

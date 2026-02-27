@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/core/ui/library/badge";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Button } from "@/core/ui/library/button";
-import { Check, Plus, X, Box, Tag, FileText, Ruler } from "lucide-react";
+import { Box, Check, FileText, Plus, Ruler, Tag, X } from "lucide-react";
 import { PanelHeader } from "@/core/ui/Layout/module-ui";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
@@ -17,9 +17,9 @@ import { cn } from "@/core/ui/utils";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { MaterialIcon } from "../utils/MaterialIcons";
 import { StepProps } from "@/core/registry/ModuleRegistry";
-import { MeasurementManager, MeasurementItem } from "./MeasurementManager";
+import { MeasurementItem, MeasurementManager } from "./MeasurementManager";
 import { CategorySelector } from "./CategorySelector";
-import { useCategoryType, detectProductType } from "../../hooks/useCategoryType";
+import { detectProductType, useCategoryType } from "../../hooks/useCategoryType";
 import { CATEGORY_TYPE_REGISTRY, type ProductType } from "../../config/category-registry";
 
 // Story 1.2 — IdentificationStep consolidado com StepProps canônica
@@ -48,11 +48,11 @@ export const IdentificationStep = ({
         } else {
             // Apply defaults from registry synchronously
             const firstCatId = newCategoryIds[0];
-            const selectedCat = allCategories.find((c: any) => c.id === firstCatId);
+            const selectedCat = allCategories.find((c: unknown) => c.id === firstCatId);
             
             if (selectedCat && selectedCat.name) {
                 // TODO (Future Feature): No futuro, "product_type" será lido diretamente do DB.
-                const selectedCatAny = selectedCat as any;
+                const selectedCatAny = selectedCat as unknown;
                 const type = selectedCatAny.product_type 
                     ? (selectedCatAny.product_type as ProductType) 
                     : detectProductType(selectedCat.name);
@@ -267,7 +267,7 @@ export const IdentificationStep = ({
             };
             const pricing: MeasurementItem = { ...stock, role: 'PRICING' };
             const logistics: MeasurementItem[] = (schema.default_logistics_profile || []).map(
-                (p: any) => ({ role: 'LOGISTICS', metric: p.metric, schemaId: p.schemaId || 'general', uomCode: p.uomCode || '' })
+                (p: unknown) => ({ role: 'LOGISTICS', metric: p.metric, schemaId: p.schemaId || 'general', uomCode: p.uomCode || '' })
             );
             derived = [stock, pricing, ...logistics];
             defaultUom = schema.default_stock_uom_code || '';
@@ -363,11 +363,11 @@ export const IdentificationStep = ({
         if (explicitlyAllowedIds.size === 0) return true;
 
         // 3. Check if catId or any of its ancestors are in explicitlyAllowedIds
-        let current: any = allCategories.find((c: any) => c.id === catId);
+        let current: unknown = allCategories.find((c: unknown) => c.id === catId);
         while (current) {
             if (explicitlyAllowedIds.has(current.id)) return true;
             if (!current.parent_id) break;
-            current = allCategories.find((c: any) => c.id === current.parent_id);
+            current = allCategories.find((c: unknown) => c.id === current.parent_id);
         }
         
         return false;
@@ -442,7 +442,7 @@ export const IdentificationStep = ({
                     <div className="space-y-1.5 transition-all duration-300">
                         <Label>Categorias <span className="text-destructive">*</span></Label>
                         <CategorySelector 
-                            categories={allCategories as any[]}
+                            categories={allCategories as unknown[]}
                             selectedIds={data.categoryIds || []}
                             isLoading={isLoadingCategories}
                             isCategoryAllowed={isCategoryAllowed}
@@ -672,7 +672,7 @@ export const IdentificationStep = ({
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                     <span className="font-semibold">Logística:</span>
-                                    <span>{(categoryContext.schema.default_logistics_profile as any[])?.length || 0} métricas</span>
+                                    <span>{(categoryContext.schema.default_logistics_profile as unknown[])?.length || 0} métricas</span>
                                 </div>
                             </div>
                         </div>

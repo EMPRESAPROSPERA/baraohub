@@ -9,8 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { Upload, Copy, Download, FileText, Image as ImageIcon, MessageCircle, History, Save } from 'lucide-react';
-import { CampaignCreative, STATUS_LABELS, STATUS_COLORS } from "../../types/creative";
+import { Copy, Download, FileText, History, Image as ImageIcon, MessageCircle, Save, Upload } from 'lucide-react';
+import { CampaignCreative, STATUS_COLORS, STATUS_LABELS } from "../../types/creative";
 import { CreativeStatusButton } from './CreativeStatusButton';
 import { CreativeComments } from './CreativeComments';
 import { CreativeHistory } from './CreativeHistory';
@@ -57,7 +57,7 @@ export const CreativeDetailModal = ({ creative, isOpen, onClose }: CreativeDetai
         description: "As alterações foram salvas com sucesso.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: "Erro ao atualizar criativo",
         description: error.message,
@@ -100,7 +100,7 @@ export const CreativeDetailModal = ({ creative, isOpen, onClose }: CreativeDetai
         title: "Arquivo enviado",
         description: "O arquivo foi enviado com sucesso.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Erro no upload",
         description: error.message,
@@ -167,7 +167,7 @@ export const CreativeDetailModal = ({ creative, isOpen, onClose }: CreativeDetai
               {STATUS_LABELS[creative.workflow_status as keyof typeof STATUS_LABELS]}
             </Badge>
             <CreativeStatusButton
-              currentStatus={creative.workflow_status as any}
+              currentStatus={creative.workflow_status as unknown}
               creativeId={creative.id}
               onStatusUpdate={() => queryClient.invalidateQueries({ queryKey: ['campaign-creatives'] })}
             />

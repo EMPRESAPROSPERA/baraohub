@@ -8,7 +8,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 interface LogicNode {
   id: string;
   type: string;
-  properties?: Record<string, any>;
+  properties?: Record<string, unknown>;
 }
 
 interface LogicEdge {
@@ -26,7 +26,7 @@ export class WorkflowTranslatorService {
   /**
    * Main entry point: Executes a workflow by ID
    */
-  static async executeWorkflow(workflowId: string, contextData: any = {}) {
+  static async executeWorkflow(workflowId: string, contextData: unknown = {}) {
     console.log(`[Translator] Starting execution for Workflow ID: ${workflowId}`);
 
     // 1. Fetch Workflow Definition
@@ -72,7 +72,7 @@ export class WorkflowTranslatorService {
   /**
    * Tranforms LogicFlow nodes into an n8n-digestible format
    */
-  private static translateGraphToN8nPayload(graph: LogicGraph, context: any) {
+  private static translateGraphToN8nPayload(graph: LogicGraph, context: unknown) {
     const steps = graph.nodes.map(node => {
       let actionType = 'UNKNOWN';
       let parameters = {};

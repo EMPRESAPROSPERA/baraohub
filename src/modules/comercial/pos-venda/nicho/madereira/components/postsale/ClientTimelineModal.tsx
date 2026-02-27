@@ -3,7 +3,7 @@ import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Badge } from "@/core/ui/library/badge";
 import { Card, CardContent } from "@/core/ui/library/card";
-import { Calendar, Clock, Target, User, CheckCircle, AlertCircle, Pause, XCircle } from 'lucide-react';
+import { AlertCircle, Calendar, CheckCircle, Clock, Pause, Target, User, XCircle } from 'lucide-react';
 import { usePostSaleEvents } from '@/modules/comercial/pos-venda/nicho/madereira/hooks/usePostSaleClients';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

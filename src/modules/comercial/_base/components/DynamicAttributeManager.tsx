@@ -9,9 +9,9 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/core/ui/library/select";
-import { Plus, Trash2, Phone, Mail, Globe, Hash, Star } from 'lucide-react';
+import { Globe, Hash, Mail, Phone, Plus, Star, Trash2 } from 'lucide-react';
 import { Badge } from "@/core/ui/library/badge";
-import type { ContactAttribute, AttributeType } from '../types/Contact';
+import type { AttributeType, ContactAttribute } from '../types/Contact';
 
 interface DynamicAttributeManagerProps {
   attributes: Partial<ContactAttribute>[];
@@ -19,7 +19,7 @@ interface DynamicAttributeManagerProps {
   disabled?: boolean;
 }
 
-const ATTRIBUTE_TYPES: { value: AttributeType; label: string; icon: any }[] = [
+const ATTRIBUTE_TYPES: { value: AttributeType; label: string; icon: unknown }[] = [
   { value: 'phone', label: 'Telefone', icon: Phone },
   { value: 'email', label: 'E-mail', icon: Mail },
   { value: 'social', label: 'Rede Social', icon: Globe },

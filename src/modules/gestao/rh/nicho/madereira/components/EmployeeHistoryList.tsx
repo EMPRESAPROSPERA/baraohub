@@ -6,14 +6,14 @@ import {
   Award,
   Calendar,
   Clock,
+  Download,
   FileText,
   GraduationCap,
+  Paperclip,
   Plus,
+  Trash2,
   TrendingUp,
   UserX,
-  Trash2,
-  Paperclip,
-  Download,
 } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
@@ -29,9 +29,9 @@ import {
   AlertDialogTitle,
 } from '@/core/ui/library/alert-dialog';
 import {
-  useEmployeeHistory,
-  useDeleteEmployeeHistory,
   EmployeeHistoryEntry,
+  useDeleteEmployeeHistory,
+  useEmployeeHistory,
 } from '../hooks/useEmployeeHistory';
 import { EmployeeHistoryForm } from './EmployeeHistoryForm';
 

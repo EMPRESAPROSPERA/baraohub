@@ -3,7 +3,7 @@ export interface SalesStepConfig {
   id: string;
   type: string; // Key map to Registry
   title?: string;
-  config?: Record<string, any>;
+  config?: Record<string, unknown>;
 }
 
 export interface StockTabConfig {

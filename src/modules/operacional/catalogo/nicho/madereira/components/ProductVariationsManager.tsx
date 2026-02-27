@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from "react";
-import { Plus, Trash2, Check, X, AlertCircle, RefreshCw, Save, Search, ChevronRight, Package, Box } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, Box, Check, ChevronRight, Package, Plus, RefreshCw, Save, Search, Trash2, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -11,7 +11,7 @@ import { Label } from "@/core/ui/library/label";
 import { Badge } from "@/core/ui/library/badge";
 import { Switch } from "@/core/ui/library/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/core/ui/library/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Checkbox } from "@/core/ui/library/checkbox";
 import { Separator } from "@/core/ui/library/separator";

@@ -5,22 +5,22 @@
  * @location src/modules/debug-control/components/ContextManager.tsx
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
-  Settings, 
-  Plus, 
+  Calendar, 
+  Code, 
+  Download, 
   Edit, 
-  Trash2, 
   Eye, 
   EyeOff, 
-  Download, 
-  Upload,
-  Filter,
+  Filter, 
+  Plus,
   Search,
+  Settings,
   Tag,
-  Calendar,
+  Trash2,
+  Upload,
   User,
-  Code,
   Zap
 } from 'lucide-react';
 import type { LogContextFilter } from '../types/logControl';

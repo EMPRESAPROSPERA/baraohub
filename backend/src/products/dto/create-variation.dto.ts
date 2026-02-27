@@ -1,4 +1,4 @@
-import { IsNumber, IsOptional, IsBoolean, IsUUID } from 'class-validator';
+import { IsBoolean, IsNumber, IsOptional, IsUUID } from 'class-validator';
 
 export class CreateVariationDto {
   @IsNumber()
