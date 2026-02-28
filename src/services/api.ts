@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // Detecta se está em dev ou prod (para futuro deploy)
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/v1';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/v1/api';
 
 export const api = axios.create({
   baseURL: API_URL,
