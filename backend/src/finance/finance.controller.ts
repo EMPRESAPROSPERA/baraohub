@@ -30,7 +30,7 @@ import { UserPayload } from '../common/decorators/user-payload.decorator';
 import type { JwtPayload } from '../common/types/jwt-payload.type';
 
 @ApiTags('Finance')
-@Controller('api/finance')
+@Controller('finance')
 @UseGuards(JwtAuthGuard)
 export class FinanceController {
   constructor(

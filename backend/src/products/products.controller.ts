@@ -32,7 +32,7 @@ import { UserPayload } from '../common/decorators/user-payload.decorator';
 import type { JwtPayload } from '../common/types/jwt-payload.type';
 
 @ApiTags('Products')
-@Controller('api/products')
+@Controller('products')
 @UseGuards(JwtAuthGuard)
 export class ProductsController {
   constructor(

@@ -27,7 +27,7 @@ import { UserPayload } from '../common/decorators/user-payload.decorator';
 @ApiTags('Internal Management')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('api/internal-management')
+@Controller('internal-management')
 export class InternalManagementController {
   constructor(
     private readonly internalManagementService: InternalManagementService,

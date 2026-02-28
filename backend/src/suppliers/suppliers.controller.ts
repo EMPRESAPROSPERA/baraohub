@@ -33,7 +33,7 @@ interface UserContext {
 }
 
 @ApiTags('Suppliers')
-@Controller('api/suppliers')
+@Controller('suppliers')
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class SuppliersController {

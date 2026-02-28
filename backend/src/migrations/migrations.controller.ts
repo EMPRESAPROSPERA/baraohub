@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { MigrationsService } from './migrations.service';
 
-@Controller('api/migrations')
+@Controller('migrations')
 export class MigrationsController {
   constructor(private migrationsService: MigrationsService) {}
 

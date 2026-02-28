@@ -28,7 +28,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
  * - audit-logger
  */
 @ApiTags('Audit - Auditoria')
-@Controller('api/audit')
+@Controller('audit')
 @UseGuards(JwtAuthGuard)
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}

@@ -57,7 +57,7 @@ import { ListInterviewSchedulesQueryDto } from './dto/list-interview-schedules-q
  * Endpoints para criar funcionários e candidatos com integração ao Supabase Auth
  */
 @ApiTags('RH - Recursos Humanos')
-@Controller('api/rh')
+@Controller('rh')
 @UseGuards(JwtAuthGuard)
 export class RhController {
   constructor(

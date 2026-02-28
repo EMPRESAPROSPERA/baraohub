@@ -39,7 +39,7 @@ import {
  * - n8n-message-webhook
  */
 @ApiTags('N8N Integration')
-@Controller('api/n8n')
+@Controller('n8n')
 export class N8nController {
   constructor(
     private readonly n8nTestConnectionService: N8nTestConnectionService,

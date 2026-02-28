@@ -26,7 +26,7 @@ import { ListMaterialsQueryDto } from './dto/list-materials-query.dto';
 import { ReverseStockMovementDto } from './dto/reverse-stock-movement.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 
-@Controller('api/stock')
+@Controller('stock')
 @UseGuards(JwtAuthGuard)
 export class StockController {
   constructor(

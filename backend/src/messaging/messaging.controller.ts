@@ -35,7 +35,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
  * - bulk-send-messages
  */
 @ApiTags('Messaging - Mensageria')
-@Controller('api/messaging')
+@Controller('messaging')
 @UseGuards(JwtAuthGuard)
 export class MessagingController {
   constructor(private readonly messagingService: MessagingService) {}

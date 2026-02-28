@@ -53,7 +53,7 @@ import type { JwtPayload } from '../common/types/jwt-payload.type';
  * Handles marketing-related operations including AI-powered strategy generation and campaign analysis
  */
 @ApiTags('Marketing')
-@Controller('api/marketing')
+@Controller('marketing')
 export class MarketingController {
   constructor(
     private readonly strategyAiService: StrategyAiService,

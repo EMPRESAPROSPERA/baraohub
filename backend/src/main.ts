@@ -31,7 +31,10 @@ async function bootstrap() {
     defaultVersion: '1',
   });
 
-  // 5. Global Validation Pipe
+  // 5. Global API Prefix
+  app.setGlobalPrefix('api');
+
+  // 6. Global Validation Pipe
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true, // Strip properties not in DTO
@@ -40,11 +43,11 @@ async function bootstrap() {
     }),
   );
 
-  // 6. Global Exception Filter
+  // 7. Global Exception Filter
   const httpAdapter = app.get(HttpAdapterHost);
   app.useGlobalFilters(new AllExceptionsFilter(httpAdapter));
 
-  // 7. Swagger Configuration
+  // 8. Swagger Configuration
   const config = new DocumentBuilder()
     .setTitle('Prospera Nexus Backend')
     .setDescription('Dedicated Node.js Backend for Prospera Nexus')
