@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 import { toast } from 'sonner';
-import { useLogAuditAction } from '@/modules/gestao/gestao/nicho/madereira/hooks/useAuditLogs';
+import { useLogAuditAction } from '@/modules/gestao/direcionamento/nicho/madereira/hooks/useAuditLogs';
 
 export interface UpdateCancellationData {
   id: string;

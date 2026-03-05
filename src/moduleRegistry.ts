@@ -18,8 +18,8 @@ import integracoesConfig from '@/modules/plataforma/integracoes/nicho/madereira/
 import sistemaConfig from '@/modules/plataforma/sistema/_base/config';
 import parceirosConfig from '@/modules/gestao/parceiros/nicho/madereira/config';
 import indicacoesConfig from '@/modules/comercial/indicacoes/_base/config';
-import planejamentoConfig from '@/modules/gestao/gestao/nicho/madereira/planejamento/config';
-import gestaoConfig from '@/modules/gestao/gestao/nicho/madereira/config';
+import planejamentoConfig from '@/modules/gestao/direcionamento/nicho/madereira/planejamento/config';
+import gestaoConfig from '@/modules/gestao/direcionamento/nicho/madereira/config';
 import configuracoesConfig from '@/modules/plataforma/configuracoes/_base/config';
 import coreAutomationsModuleConfig from '@/core/modules/automation/config';
 import automationsConfig from '@/modules/automations/builder/config';

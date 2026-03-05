@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { useLogAuditAction } from '@/modules/gestao/gestao/nicho/madereira/hooks/useAuditLogs';
+import { useLogAuditAction } from '@/modules/gestao/direcionamento/nicho/madereira/hooks/useAuditLogs';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export interface ImportedLead {

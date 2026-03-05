@@ -58,7 +58,7 @@ const Fornecedores = lazy(() => import("@/modules/operacional/fornecedores/nicho
 const RH = lazy(() => import("@/modules/gestao/rh/nicho/madereira/pages/RH.tsx"));
 const Logistica = lazy(() => import("@/modules/operacional/logistica/nicho/madereira/pages/Logistica.tsx"));
 const Relatorios = lazy(() => import("@/modules/plataforma/sistema/_base/relatorios/pages/Relatorios.tsx"));
-const GestaoInterna = lazy(() => import("@/modules/gestao/gestao").then(m => ({ default: m.GestaoInternaModule })));
+const GestaoInterna = lazy(() => import("@/modules/gestao/direcionamento").then(m => ({ default: m.GestaoInternaModule })));
 const Configuracoes = lazy(() => import("@/modules/plataforma/configuracoes/_base/pages/Configuracoes.tsx"));
 const GlobalUsers = lazy(() => import("@/modules/plataforma/configuracoes/usuarios/pages/GlobalUsers.tsx"));
 const AIManager = lazy(() => import("@/modules/plataforma/configuracoes/ia/pages/AIManager.tsx"));
