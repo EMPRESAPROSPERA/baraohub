@@ -6,7 +6,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { ConversationService } from '../services/conversationService';
 
 export const useCloseConversation = () => {
   const queryClient = useQueryClient();

@@ -1,7 +1,6 @@
 
 import { useCallback, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CampaignService } from '@/integrations/evolution/services/campaignService';
 import { CampaignData } from "@/core/types";
 import { useToast } from "@/core/ui/hooks/useToast";
 

@@ -1,7 +1,6 @@
 ﻿import React, { useEffect } from 'react';
 import { useHybridMessages } from '../hooks/useHybridMessages';
 import { HybridControls, HybridPerformanceIndicator, HybridStatus } from './HybridStatus';
-import { WhatsAppMessage } from '../services/hybridMessageService';
 import { InfiniteScrollMessageList } from './InfiniteScrollMessageList';
 
 interface HybridLiveViewProps {

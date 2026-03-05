@@ -8,7 +8,6 @@ import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
 import { Calendar, Check, DollarSign, Loader2, Trash2 } from 'lucide-react';
-import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';
 import { getStageColor } from '../../utils/stageUtils';
 import { mapColorToToken } from '@/modules/comercial/crm/utils/colorMappings';

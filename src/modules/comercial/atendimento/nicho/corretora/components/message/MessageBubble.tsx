@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import { ConversationMessage } from '../../services/messageService';
 import { cn } from '@/core/ui/utils';
 
 interface MessageBubbleProps {

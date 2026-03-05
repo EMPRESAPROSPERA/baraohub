@@ -37,7 +37,6 @@ import {
   createSetupProcess,
   getNextPendingStep,
   getSetupProcess
-} from '../../services/n8nSetupService';
 import { StepCreateInstance } from './StepCreateInstance';
 import { StepConnectInstance } from './StepConnectInstance';
 import { StepConfigureSettings } from './StepConfigureSettings';

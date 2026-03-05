@@ -6,8 +6,6 @@
  */
 
 import { staticClient as supabase } from '@/integrations/supabase/staticClient';
-import { findMessages } from '../services/bootstrap';
-import { LiveConversationService } from '../services/liveConversationService';
 
 export interface AuditResult {
   step: string;

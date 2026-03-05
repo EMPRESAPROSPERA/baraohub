@@ -8,7 +8,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { ConversationMessage, MessageService } from '../services/messageService';
 
 /**
  * Função auxiliar para mapear dados do banco para ConversationMessage

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/services/api';
 import { StockMovement as RepoStockMovement, stockRepository } from '../repositories/StockRepository';
 
 export interface StockStats {

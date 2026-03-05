@@ -1,11 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { ConversationSelection, LiveConversationState } from "../types/index";
-import { LiveConversationService, MediaDecryptionService } from "../services/index";
 import { scheduleIdle } from "../utils/idle";
 import { metricsFirstPaint, metricsRecordCacheHit, metricsRecordNetworkFetch, metricsStartSelection } from "../utils/metrics";
-import { subscribeLive } from "../services/liveClient";
-import { putMany } from "../services/idb";
 import { compareIdentifiers, debugIdentifiers, generateLID, getBestIdentifier } from "../utils/identifierUtils";
 import { debug } from '@/core/modules/debug-control';
 import { staticClient as supabase } from '@/integrations/supabase/staticClient';

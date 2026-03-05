@@ -1,7 +1,6 @@
 // Módulo WhatsApp Live - Exportações principais
 export * from './components';
 export * from './hooks';
-export * from './services';
 export * from './types/index';
 export * from './utils';
 
@@ -11,4 +10,3 @@ export {
   putDecryptedMedia, 
   clearOldDecryptedMedia, 
   getMediaStorageStats 
-} from "./services/idb";

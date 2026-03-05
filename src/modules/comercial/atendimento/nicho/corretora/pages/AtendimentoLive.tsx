@@ -10,7 +10,6 @@ import { MessageList } from '../components/message/MessageList';
 import { useConversationMessages } from '../hooks/useConversationMessages';
 import { useAssumeConversation } from '../hooks/useAssumeConversation';
 import { Button } from '@/core/ui/library/button';
-import { ChatConversation } from '../services/conversationService';
 
 export const AtendimentoLive = () => {
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);

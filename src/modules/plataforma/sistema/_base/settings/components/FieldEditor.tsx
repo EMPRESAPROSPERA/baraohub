@@ -18,7 +18,6 @@ import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Badge } from '@/core/ui/library/badge';
 import { AlertTriangle, Copy, Edit2, Eye, EyeOff, History, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { SupabaseCredentialsService } from '@/core/systems/database/services/supabaseCredentialsService';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

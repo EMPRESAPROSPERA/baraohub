@@ -1,7 +1,6 @@
 import { lazy } from 'react';
 import { ModuleConfig } from '@/core/systems/module-loader';
 import { BookOpen, Settings2 } from 'lucide-react';
-import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 
 const CatalogoPage = lazy(() => import('../pages/Catalogo'));
 

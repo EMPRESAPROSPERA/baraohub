@@ -5,7 +5,6 @@
  */
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
-import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { UserCheck } from 'lucide-react';
 
 export const posVendaMenuConfig: MenuItemConfig[] = [

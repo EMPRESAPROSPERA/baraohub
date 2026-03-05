@@ -12,7 +12,6 @@ import { KanbanHeader } from './KanbanHeader';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/core/ui/hooks/useToast";
-import { Negocio } from '../../services/negociosService';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
 

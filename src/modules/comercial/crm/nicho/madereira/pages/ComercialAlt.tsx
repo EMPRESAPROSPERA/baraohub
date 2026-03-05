@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { PageLayout } from '@/modules/comercial/crm/nicho/madereira/shared/components/PageLayout';
+import { PageLayout } from '@/modules/comercial/crm/_base/components/PageLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Button } from "@/core/ui/library/button";
 import { useNavigate } from 'react-router-dom';

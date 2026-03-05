@@ -4,7 +4,6 @@ import { Separator } from '@/core/ui/library/separator';
 import { Plus } from 'lucide-react';
 import { ThemeContextCard } from '../components/theme-builder/ThemeContextCard';
 import { TemplateSelectionModal } from '../components/theme-builder/TemplateSelectionModal';
-import { BuilderPreset, PresetService } from '@/core/modules/visual-builder/services/PresetService';
 import { useToast } from '@/core/ui/hooks/useToast';
 
 interface Assignment {

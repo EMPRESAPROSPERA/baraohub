@@ -32,8 +32,6 @@ import {
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { extractContacts, findChats } from '@/modules/plataforma/atendimento/_base/whatsapp-live/services/bootstrap';
-import { LastMessageService } from '../../services/LastMessageService';
 import N8nIntegration from '@/modules/plataforma/configuracoes/_base/components/N8nIntegration';
 
 // Componente wrapper para N8N Webhook Config
@@ -46,7 +44,6 @@ import { EvolutionN8nSetup } from '@/modules/plataforma/atendimento/_base/compon
 import { N8nWebhookPayloadConfig } from '@/modules/plataforma/sistema/_base/settings/components/N8nWebhookPayloadConfig';
 import { 
   evolutionAPIService
-} from '@/integrations/evolution/services/evolutionAPI';
 
 // Interfaces
 interface EvolutionConfig {
@@ -752,7 +749,6 @@ export function UnifiedEvolutionConfig() {
     try {
       console.log(`?? [LoadContactStates] Carregando estatísticas para Instância: ${instanceToSync}`);
       
-      const result = await LastMessageService.getContactStats(instanceToSync.trim());
       
       if (result.success) {
         setContactStates(result.stats);
@@ -800,7 +796,6 @@ export function UnifiedEvolutionConfig() {
         testLimit: testLimit
       } : selectedFilters;
 
-      const result = await LastMessageService.checkAndUpdateLastMessagesForAllContacts(
         instanceToSync.trim(), 
         50,
         finalFilters,

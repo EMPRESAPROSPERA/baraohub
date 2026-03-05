@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HybridMessageService, WhatsAppMessage } from '../services/hybridMessageService';
 import { debug } from '@/core/modules/debug-control';
-import { HybridCircuitBreakers } from '../services/CircuitBreaker';
-import { HealthChecker } from '../services/HealthChecker';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 

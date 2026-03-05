@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/services/api';
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 
 export interface StockByLength {

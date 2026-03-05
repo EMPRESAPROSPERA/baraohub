@@ -10,7 +10,6 @@ import { useAvailableFunnels } from './useAvailableFunnels';
 import { useFunnelStages } from './useFunnelStages';
 import { mapNegociosToStages } from './useNegocioStageMapping';
 import { useDealSelection } from './useDealSelection';
-import { Negocio } from '../services/negociosService';
 
 export const useCRMKanban = (selectedFunnelId: string) => {
   const [isCreateNegocioOpen, setIsCreateNegocioOpen] = useState(false);

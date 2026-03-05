@@ -7,7 +7,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { ChatConversation, ConversationService } from '../services/conversationService';
 import { useWhatsAppIntegration } from '@/integrations/evolution';
 import { TABLES } from '@/core/utils/supabase-tables';
 

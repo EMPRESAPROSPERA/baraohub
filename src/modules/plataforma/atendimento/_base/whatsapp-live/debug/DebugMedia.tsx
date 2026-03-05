@@ -19,7 +19,6 @@ import {
   Video
 } from 'lucide-react';
 import { fetchObjectUrl, revokeObjectUrl } from '../utils/fetchObjectUrl';
-import { MediaDecryptionService } from '../services/mediaDecryptionService';
 
 interface DebugResult {
   timestamp: string;

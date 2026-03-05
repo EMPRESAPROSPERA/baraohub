@@ -5,7 +5,6 @@
  */
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
-import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { Megaphone } from 'lucide-react';
 
 export const marketingMenuConfig: MenuItemConfig[] = [

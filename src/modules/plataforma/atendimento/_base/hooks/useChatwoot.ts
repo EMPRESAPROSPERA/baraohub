@@ -1,7 +1,5 @@
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CommunicationProviderManager } from '../services/CommunicationProviderManager';
-import { ChatwootService } from '../services/ChatwootService';
 
 export function useChatwootClient() {
     const { data: scope } = useCompanyScope();

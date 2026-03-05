@@ -3,7 +3,6 @@ import { Button } from "@/core/ui/library/button";
 import { Download, Eye, FileText, Image, Loader2, Music, Video } from "lucide-react";
 import { LiveMsg } from "@/modules/plataforma/atendimento/_base/whatsapp-live/types/LiveMsg";
 import { getMediaType } from "../../utils";
-import { MediaDecryptionService } from "../../services/mediaDecryptionService";
 import { useActiveInstance } from "@/integrations/evolution";
 import { isWhatsAppCdnHost, safePreviewSrc } from "../../utils/safePreview";
 import { debug } from '@/core/modules/debug-control';

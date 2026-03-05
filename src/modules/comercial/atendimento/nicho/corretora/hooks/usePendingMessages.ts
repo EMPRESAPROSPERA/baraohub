@@ -6,7 +6,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { ConversationMessage } from '../services/messageService';
 
 export const usePendingMessages = () => {
   const { data: companyData } = useCompanyScope();

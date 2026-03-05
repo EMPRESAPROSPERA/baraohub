@@ -5,7 +5,6 @@
 
 import React, { useState } from 'react';
 import { RefactoredKanban } from '../components/kanban';
-import { Negocio } from '../services/negociosService';
 import { useAvailableFunnels } from '../hooks';
 
 export const CRMPage = () => {

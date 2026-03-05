@@ -5,7 +5,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { ConversationListItem } from './ConversationListItem';
-import { ChatConversation } from '../../services/conversationService';
 import { Button } from '@/core/ui/library/button';
 
 interface ConversationListProps {

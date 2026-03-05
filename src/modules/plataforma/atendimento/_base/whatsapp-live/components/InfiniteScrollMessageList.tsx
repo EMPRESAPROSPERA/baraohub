@@ -1,5 +1,4 @@
 ﻿import React, { useCallback, useEffect, useRef } from 'react';
-import { WhatsAppMessage } from '../services/hybridMessageService';
 
 interface InfiniteScrollMessageListProps {
   messages: WhatsAppMessage[];

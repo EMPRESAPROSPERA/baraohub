@@ -6,7 +6,6 @@
 import { useCallback, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { WhatsAppService } from '@/modules/comercial/atendimento/nicho/corretora/services/whatsappService';
 
 export interface ProcessedLead {
   NOME?: string;

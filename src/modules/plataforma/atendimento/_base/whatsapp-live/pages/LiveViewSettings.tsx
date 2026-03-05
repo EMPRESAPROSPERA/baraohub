@@ -1,5 +1,4 @@
 ﻿import React, { useEffect, useRef, useState } from "react";
-import { clearAll } from "../services/idb";
 import { useActiveInstance } from "@/integrations/evolution/contexts/ActiveInstanceContext";
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";

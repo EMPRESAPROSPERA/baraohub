@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { StockFilters, stockRepository } from '@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository';
-import { api } from '@/services/api';
 
 // Re-export interface for compatibility if needed, or use the one from repository
 interface UseCatalogItemsOptions extends StockFilters {

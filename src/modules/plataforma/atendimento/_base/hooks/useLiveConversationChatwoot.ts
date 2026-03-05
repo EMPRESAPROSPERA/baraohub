@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { ConversationSelection, LiveConversationState } from '../whatsapp-live/types';
 import { LiveMsg } from '../whatsapp-live/types/LiveMsg';
 import { useChatwootMessages, useChatwootSender } from './useChatwoot';
-import { ChatwootMessage } from '../services/ChatwootService';
 
 // Adapter function
 function chatwootToLiveMsg(cw: ChatwootMessage): LiveMsg {

@@ -4,7 +4,6 @@
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { ArrowDownToLine, ArrowUpFromLine, Boxes, ClipboardList, FileCheck, History, LayoutList, Package, Search, Tags, Warehouse } from 'lucide-react';
-import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 
 export const estoqueMenuConfig: MenuItemConfig[] = [
   // Grupo Estoque

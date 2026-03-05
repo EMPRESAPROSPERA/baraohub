@@ -8,7 +8,6 @@ import { MessageSendData } from "../types/index";
 import { debug } from '@/core/modules/debug-control';
 import { convertAudioForWhatsApp, isWhatsAppCompatible } from "../utils/audio-converter";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { sendMessageViaN8N } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
 import { useChatwootClient } from '../../hooks/useChatwoot';
 
 export function useMessageSender() {

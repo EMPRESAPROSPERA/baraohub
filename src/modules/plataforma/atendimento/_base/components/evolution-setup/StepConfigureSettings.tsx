@@ -11,7 +11,6 @@ import { AlertCircle, CheckCircle, Loader2, Settings } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { supabase } from '@/integrations/supabase/client';
-import { executeSetupStep } from '../../services/n8nSetupService';
 import type { SetupData } from '../EvolutionN8nSetup';
 
 interface StepConfigureSettingsProps {

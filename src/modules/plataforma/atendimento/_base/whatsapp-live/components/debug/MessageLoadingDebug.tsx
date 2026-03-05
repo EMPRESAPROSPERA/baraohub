@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useLiveConversation } from '../../hooks/useLiveConversation';
-import { LiveConversationService } from '../../services';
 
 interface DebugInfo {
   conversationState: unknown;

@@ -6,7 +6,6 @@
 import React from 'react';
 import { DragDropContext, DropResult, Droppable } from '@hello-pangea/dnd';
 import { KanbanColumn } from './KanbanColumn';
-import { Negocio } from '../../services/negociosService';
 
 interface StageWithNegocios {
   id: string;

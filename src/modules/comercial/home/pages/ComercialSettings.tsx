@@ -1,5 +1,5 @@
 import React from 'react';
-import { PageLayout } from '@/modules/comercial/crm/nicho/madereira/shared/components/PageLayout';
+import { PageLayout } from '@/modules/comercial/crm/_base/components/PageLayout';
 import { SequenceSettingsCard } from '@/modules/comercial/home/components/SequenceSettingsCard';
 import { WoodQuotationDefaultDatesCard } from '@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationDefaultDatesCard';
 import { SettingsPage } from '@/core/ui/library/SettingsPage';

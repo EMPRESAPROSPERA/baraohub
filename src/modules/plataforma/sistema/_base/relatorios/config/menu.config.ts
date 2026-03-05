@@ -1,6 +1,5 @@
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { FileText } from 'lucide-react';
-import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 
 export const relatoriosMenuConfig: MenuItemConfig[] = [
   {

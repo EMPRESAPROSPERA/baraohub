@@ -7,7 +7,6 @@ import { toast } from "@/core/ui/library/use-toast";
 import { useProductVariations } from "../../hooks/useProductVariations";
 import { useStandardDimensions } from "../../hooks/useStandardDimensions";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { api } from "@/services/api";
 import { StepProps } from "@/core/registry/ModuleRegistry";
 
 export const VariationsStep = ({ data }: StepProps) => {

@@ -9,7 +9,6 @@ import type { ChatConversation } from '@/modules/plataforma/atendimento/_base/ty
 import { auditFromConversationState } from '@/modules/plataforma/atendimento/_base/whatsapp-live/debug/auditMessageLoading';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { triggerConversationImport } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
 
 export interface ChatColumnContentProps {
   liveSelection: unknown;

@@ -159,51 +159,101 @@ ALWAYS use design tokens, never hardcode colors:
 
 ---
 
-## 📁 Frontend Module Organization (Normalized)
+## 📁 Frontend Module Organization (Normalized - March 2026)
 
-### Standard Structure
+### The Standard (Official)
 
-Each module follows this exact hierarchy:
+Every module MUST follow this exact structure:
 
 ```
-src/modules/[system]/[area]/
+src/modules/[SYSTEM]/[AREA]/
 ├── nicho/
-│   ├── madereira/                    ← Implementation for this niche
-│   │   ├── components/
-│   │   ├── config/
-│   │   ├── hooks/
-│   │   ├── pages/
-│   │   ├── types/
-│   │   ├── utils/
-│   │   ├── ModuleName.tsx            ← Entry point
-│   │   └── index.ts                  ← Barrel export
-│   └── [other-niches]/
-├── _base/                            ← Shared code across all niches
+│   ├── madereira/                          ← Niche-specific implementation
+│   │   ├── components/         (REQUIRED)  ← React components
+│   │   ├── config/             (REQUIRED)  ← Menu & module config
+│   │   ├── hooks/              (REQUIRED)  ← Custom React hooks
+│   │   ├── pages/              (REQUIRED)  ← Page components
+│   │   ├── types/              (REQUIRED)  ← TypeScript types
+│   │   ├── utils/              (REQUIRED)  ← Helper functions
+│   │   ├── [AreaName]Module.tsx (REQUIRED)  ← Entry point
+│   │   └── index.ts            (REQUIRED)  ← Barrel export
+│   │
+│   └── corretora/                         ← Another niche (same structure)
+│
+├── _base/                      (OPTIONAL)  ← Shared between niches
 │   ├── components/
 │   ├── hooks/
-│   └── config/
-└── index.tsx                         ← Main module exports
-
+│   └── types/
+│
+└── index.tsx                   (REQUIRED)  ← System/area entry point
 ```
 
-### Key Rules
+### Optional Folders (Add Only If Needed)
 
-1. **No Duplicate Names** — Area name MUST NOT repeat system name
+Add these ONLY when your module actually needs them:
+
+```
+├── database/      ← DB queries/operations
+├── repositories/  ← Repository pattern
+├── schemas/       ← Validation (Zod, etc)
+├── constants/     ← Module-specific constants
+├── lib/          ← Internal library code
+├── context/      ← React Context for state
+├── settings/     ← Settings UI
+└── docs/         ← Module documentation
+```
+
+### Rules (STRICT)
+
+#### ✅ MUST DO
+
+1. **Every module has ALL 8 required folders**
+   - `components/`, `config/`, `hooks/`, `pages/`, `types/`, `utils/`
+   - `[AreaName]Module.tsx`, `index.ts`
+
+2. **Use _base for code shared between niches**
+   ```
+   comercial/crm/_base/        ← Shared between madereira & corretora
+   ├── components/ContactForm.tsx
+   └── hooks/useContactData.ts
+   ```
+
+3. **No Duplicate Names** — Area MUST NOT repeat system name
    - ❌ `comercial/comercial/` → ✅ `comercial/home/`
    - ❌ `financeiro/financeiro/` → ✅ `financeiro/contas/`
    - ❌ `gestao/gestao/` → ✅ `gestao/direcionamento/`
 
-2. **Flat Niche Structure** — NO subfolders between area and niche
+4. **Flat Niche Structure** — NO subfolders between area and niche
    - ❌ `crm/nicho/madereira/comercial/components/`
    - ✅ `crm/nicho/madereira/components/`
 
-3. **Module-to-Module Mapping** (Frontend → Backend)
-   - `comercial/crm/` → `backend/src/customers/`
-   - `comercial/vendas/` → `backend/src/sales/`
-   - `operacional/catalogo/` → `backend/src/products/`
-   - `operacional/estoque/` → `backend/src/stock/`
-   - `financeiro/contas/` → `backend/src/finance/`
-   - See: `docs/refactoring/REFACTORING-EXECUTION-COMPLETE.md`
+#### ❌ MUST NOT DO
+
+- ❌ Use `shared/` folder (use `_base/` instead)
+- ❌ Create `services/` folder (use `hooks/` for logic)
+- ❌ Create `store/` folder (use `context/` if needed)
+- ❌ Skip any required folder
+- ❌ Duplicate folder structures across modules
+
+### Module-to-Module Mapping (Frontend → Backend)
+
+```
+Frontend                          Backend
+╔═══════════════════════════════════════════════════════════════╗
+comercial/crm/                   ← → backend/src/customers/
+comercial/vendas/                ← → backend/src/sales/
+comercial/marketing/             ← → backend/src/marketing/
+operacional/catalogo/            ← → backend/src/products/
+operacional/estoque/             ← → backend/src/stock/
+financeiro/contas/               ← → backend/src/finance/
+gestao/direcionamento/           ← → backend/src/internal-management/
+gestao/rh/                       ← → backend/src/rh/
+gestao/parceiros/                ← → backend/src/partners/
+plataforma/atendimento/          ← → backend/src/chatwoot/evolution/messaging/
+╚═══════════════════════════════════════════════════════════════╝
+```
+
+**See:** `docs/architecture/MODULE-STRUCTURE-STANDARD.md` (complete guide)
 
 ---
 

@@ -16,7 +16,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/core/ui/library/dialog";
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
-import { createSetupProcess, executeSetupStep } from '@/modules/plataforma/atendimento/_base/services/n8nSetupService';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 // import { getContactsByInstance, deleteContact, deleteAllContactsFromInstance, getContactHistory } from '@/modules/plataforma/atendimento/_base/services/contactsService'; // Módulo isolado
 import { getN8nWebhookUrl } from '@/core/helpers/getN8nWebhookUrl';

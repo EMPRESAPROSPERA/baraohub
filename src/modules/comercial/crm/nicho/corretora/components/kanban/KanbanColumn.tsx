@@ -10,7 +10,6 @@ import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
 import { CheckSquare, Plus, Square } from 'lucide-react';
 import { KanbanCardList } from './KanbanCardList';
-import { Negocio } from '../../services/negociosService';
 import { formatCurrency } from '../../utils/formatters';
 import { mapColorToToken } from '@/modules/comercial/crm/utils/colorMappings';
 

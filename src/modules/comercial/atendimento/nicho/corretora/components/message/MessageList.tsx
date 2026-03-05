@@ -5,7 +5,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { MessageBubble } from './MessageBubble';
-import { ConversationMessage } from '../../services/messageService';
 import { Button } from '@/core/ui/library/button';
 
 interface MessageListProps {

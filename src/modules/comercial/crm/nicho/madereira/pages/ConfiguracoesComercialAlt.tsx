@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PageLayout } from '@/modules/comercial/crm/nicho/madereira/shared/components/PageLayout';
+import { PageLayout } from '@/modules/comercial/crm/_base/components/PageLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";

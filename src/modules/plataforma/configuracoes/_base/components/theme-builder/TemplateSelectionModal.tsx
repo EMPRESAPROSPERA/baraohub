@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { Button } from '@/core/ui/library/button';
-import { BuilderPreset, PresetService } from '@/core/modules/visual-builder/services/PresetService';
 import { LayoutTemplate, Loader2, Search } from 'lucide-react';
 import { Input } from '@/core/ui/library/input';
 

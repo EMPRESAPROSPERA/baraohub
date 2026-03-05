@@ -1,4 +1,3 @@
-import { api } from "@/services/api";
 import { PaginatedResponse, PaginationParams } from "@/core/types/api";
 
 export interface Customer {
