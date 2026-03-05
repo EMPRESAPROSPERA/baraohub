@@ -5,7 +5,7 @@ import { scheduleIdle } from "../utils/idle";
 import { metricsFirstPaint, metricsRecordCacheHit, metricsRecordNetworkFetch, metricsStartSelection } from "../utils/metrics";
 import { compareIdentifiers, debugIdentifiers, generateLID, getBestIdentifier } from "../utils/identifierUtils";
 import { debug } from '@/core/modules/debug-control';
-import { staticClient as supabase } from '@/integrations/supabase/staticClient';
+import { staticClient } from '@/integrations/supabase/staticClient';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { 
   AUTO_SCROLL_DELAY, 
