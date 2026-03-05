@@ -16,14 +16,12 @@ export interface Customer {
   city: string | null;
   customer_type: string;
   full_address: string;
-  created_at?: string; // Adding created_at for frontend compatibility
-  entity_type?: 'PF' | 'PJ'; // Adding entity_type for frontend compatibility
 }
 
 export const useCustomers = (companyId: string | null, options: UseCustomersOptions = {}) => {
   const { 
     page = 1, 
-    pageSize = 50, 
+    pageSize = 20, 
     search = '' 
   } = options;
 
@@ -42,15 +40,8 @@ export const useCustomers = (companyId: string | null, options: UseCustomersOpti
           }
         });
         
-        // Map backend DTO to frontend interface if needed
-        const items = (data.items || []).map((item: unknown) => ({
-             ...item,
-             // Adapter to match existing component expectations
-             entity_type: item.customer_type === 'PJ' ? 'PJ' : 'PF', 
-        }));
-
         return { 
-          items: items, 
+          items: data.items || [], 
           count: data.total || 0 
         };
       } catch (error) {

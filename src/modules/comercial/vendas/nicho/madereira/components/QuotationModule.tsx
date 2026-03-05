@@ -43,7 +43,7 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useFinancialIntegration } from "@/modules/financeiro/contas/hooks/useFinancialIntegration";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
-import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/gestao/comercial/nicho/madereira/components/MadereiraPDFTemplates';
+import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/comercial/vendas/_base/lib/MadereiraPDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
 import { useSales } from '../hooks/useSales';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";

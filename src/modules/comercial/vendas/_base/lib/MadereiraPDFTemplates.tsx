@@ -1,12 +1,12 @@
 import React from 'react';
-import { 
-  Document, 
-  Font, 
-  Image, 
-  Page, 
-  StyleSheet, 
-  Text, 
-  View 
+import {
+  Document,
+  Font,
+  Image,
+  Page,
+  StyleSheet,
+  Text,
+  View
 } from '@react-pdf/renderer';
 import { format } from 'date-fns';
 
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   colUnit: { width: '10%', textAlign: 'right' },
   colTotal: { width: '10%', textAlign: 'right' },
   colM3: { width: '10%', textAlign: 'right' },
-  
+
   totalsContainer: {
     marginTop: 15,
     alignItems: 'flex-end',
@@ -179,7 +179,7 @@ export const MadereiraOrderPDF = ({ data, logoUrl }: PDFProps) => (
           <Text style={styles.colTotal}>TOTAL</Text>
           <Text style={styles.colM3}>M3</Text>
         </View>
-        
+
         {data.items?.map((item: unknown, i: number) => (
           <View key={i} style={styles.tableRow}>
             <Text style={styles.colCode}>{item.product?.code}</Text>
