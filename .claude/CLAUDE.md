@@ -15,7 +15,7 @@ This is a **monorepo** with a **3-layer architecture**:
 
 ---
 
-## 🗂️ Project Structure
+## 🗂️ Project Structure (Normalized - March 2026)
 
 ```
 baron-uni-nexus/
@@ -25,21 +25,44 @@ baron-uni-nexus/
 │   │   ├── ui/                     # Design system, form components
 │   │   ├── hooks/                  # Custom hooks (useCompanyScope, etc)
 │   │   └── lib/                    # Security, integrations, observability
-│   ├── modules/                     # Business logic (system/area/module structure)
-│   │   ├── operacional/
-│   │   │   ├── catalogo/          # Catalog management
-│   │   │   └── estoque/           # Stock management
-│   │   └── [other modules]/
-│   └── integrations/                # External APIs (Zapier, n8n, etc)
+│   ├── modules/                     # Business logic (system/area/niche structure)
+│   │   ├── comercial/              # Sales, CRM, Marketing, Post-sales
+│   │   │   ├── home/               # Commercial home/dashboard
+│   │   │   ├── crm/nicho/madereira/        # Leads, contacts, negotiations
+│   │   │   ├── vendas/nicho/madereira/     # Quotations, proposals
+│   │   │   ├── marketing/nicho/madereira/  # Campaigns, copywriting, AI
+│   │   │   └── [other areas]/
+│   │   ├── operacional/            # Catalog, Stock, Logistics, Production
+│   │   │   ├── catalogo/nicho/madereira/   # Product catalog, variations
+│   │   │   ├── estoque/nicho/madereira/    # Stock management by level
+│   │   │   ├── logistica/nicho/madereira/  # Delivery management
+│   │   │   └── [other areas]/
+│   │   ├── financeiro/             # Accounts, Cash flow, Pricing
+│   │   │   ├── contas/             # A/R, A/P, cash flow (was financeiro/financeiro)
+│   │   │   ├── contas/nicho/madereira/
+│   │   │   └── precificacao/nicho/madereira/ # Pricing tables, markup
+│   │   ├── gestao/                 # Management, Planning, RH, Partnerships
+│   │   │   ├── direcionamento/     # Strategic planning (was gestao/gestao)
+│   │   │   ├── direcionamento/nicho/madereira/
+│   │   │   ├── rh/nicho/madereira/          # Human resources
+│   │   │   ├── parceiros/nicho/madereira/   # Partnerships
+│   │   │   └── indicadores/nicho/madereira/ # Indicators/metrics
+│   │   ├── plataforma/             # Platform-wide: Live chat, Settings, Home, Integrations
+│   │   │   ├── atendimento/        # Customer service, WhatsApp live
+│   │   │   ├── home/               # Dashboard/main page
+│   │   │   ├── configuracoes/      # User settings, integrations
+│   │   │   └── sistema/            # Health, logs, system info
+│   │   └── automations/            # Automation workflows (n8n, Zapier)
+│   └── integrations/                # External APIs (Evolution, Chatwoot, etc)
 │
-├── backend/                          # NestJS Backend
+├── backend/                          # NestJS Backend (Feature-based)
 │   ├── src/
-│   │   ├── [modules]/              # Feature modules
+│   │   ├── [modules]/              # Feature modules (customers, sales, stock, etc)
 │   │   ├── filters/                # Exception filters
 │   │   ├── guards/                 # JWT, RLS guards
 │   │   └── main.ts                 # App bootstrap
 │   ├── prisma/
-│   │   ├── schema.prisma           # Data model (TypeScript-adjacent)
+│   │   ├── schema.prisma           # Data model
 │   │   └── migrations/             # Auto-generated migrations
 │   └── package.json                # NestJS configuration
 │
@@ -49,10 +72,20 @@ baron-uni-nexus/
 │
 └── docs/
     ├── stories/                    # Development stories (1.1, 1.2, etc)
+    ├── architecture/               # Architecture decisions & patterns
+    ├── refactoring/                # Refactoring documentation
     ├── WORKFLOW_E_ESTRUTURA.md     # Project structure guide
     ├── AI_CONTEXT.md               # AI-specific context
     └── [other documentation]/
 ```
+
+**Note:** This structure was normalized in March 2026 via comprehensive refactoring:
+- `comercial/comercial` → `comercial/home`
+- `crm/nicho/madereira/comercial/` → `crm/nicho/madereira/` (flat)
+- `financeiro/financeiro` → `financeiro/contas`
+- `gestao/gestao` → `gestao/direcionamento`
+
+See: `docs/refactoring/REFACTORING-EXECUTION-COMPLETE.md`
 
 ---
 
@@ -62,20 +95,34 @@ baron-uni-nexus/
 - **Core Layer** (`src/core/`) — Portable utilities with ZERO dependencies on modules
   - Design tokens, form components, hooks, utilities
   - Never import from `modules/` or `integrations/`
-- **Modules Layer** (`src/modules/`) — Business logic organized as `system/area/module`
+- **Modules Layer** (`src/modules/`) — Business logic organized as `system/area/niche`
+  - Frontend: DDD pattern by business domain (comercial, operacional, financeiro, gestao, plataforma)
+  - Backend: Feature-based pattern (customers, sales, stock, products, finance, rh, etc)
   - Can import from `core/` and other modules
   - Each module can register itself in `ModuleRegistry`
+  - ✅ 100% normalized as of March 2026 (see refactoring docs)
 - **Integration Layer** (`src/integrations/`) — External API connectors
   - Isolated from business logic
 
-### 2. **Everything is a View**
+### 2. **Module Dependencies (March 2026 Normalized)**
+Most modules depend ONLY on Core layer (auth, common, prisma). However, **3 legitimate cross-module dependencies** exist:
+
+| Dependency | Reason | Details |
+|-----------|--------|---------|
+| **RH → Auth** | Employee user creation | `CreateEmployeeUserService` needed for user onboarding |
+| **Products → Stock** | Catalog validation | `CatalogValidationService` validates material existence |
+| **Evolution → Chatwoot** | WhatsApp forwarding | `ChatwootService` routes incoming messages |
+
+These are **ACCEPTED** and documented in: `docs/architecture/ACCEPTED-ARCHITECTURAL-DEPENDENCIES.md`
+
+### 3. **Everything is a View**
 The database uses an "abstraction layer" pattern:
 - Frontend **never** accesses physical tables directly
 - All CRUD operations point to **Updateable Views** (e.g., `vw_mod_crm_leads`)
 - Views provide security (`security_invoker`), flexibility, and version control
 - **Realtime** uses physical tables for WAL performance
 
-### 3. **Multi-Tenancy**
+### 4. **Multi-Tenancy**
 Every table MUST include:
 ```sql
 hub_company_id UUID REFERENCES core_hub_companies(id)
@@ -105,9 +152,58 @@ ALWAYS use design tokens, never hardcode colors:
 | React Components | PascalCase | `ProductWizard.tsx`, `UserCard.tsx` |
 | Custom Hooks | camelCase + `use` prefix | `useCompanyScope.ts`, `useAuth.ts` |
 | Folders | kebab-case | `user-management/`, `product-catalog/` |
+| Module Folders | lowercase, descriptive | `home`, `contas`, `direcionamento` (NOT repeated names) |
 | SQL Tables/Views | snake_case + prefix | `core_users`, `mod_crm_leads`, `vw_mod_crm_leads` |
 | Fields | snake_case everywhere | `first_name`, `product_id`, `created_at` |
 | Constants | SCREAMING_SNAKE_CASE | `DEFAULT_PAGE_SIZE`, `MAX_UPLOAD_MB` |
+
+---
+
+## 📁 Frontend Module Organization (Normalized)
+
+### Standard Structure
+
+Each module follows this exact hierarchy:
+
+```
+src/modules/[system]/[area]/
+├── nicho/
+│   ├── madereira/                    ← Implementation for this niche
+│   │   ├── components/
+│   │   ├── config/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── types/
+│   │   ├── utils/
+│   │   ├── ModuleName.tsx            ← Entry point
+│   │   └── index.ts                  ← Barrel export
+│   └── [other-niches]/
+├── _base/                            ← Shared code across all niches
+│   ├── components/
+│   ├── hooks/
+│   └── config/
+└── index.tsx                         ← Main module exports
+
+```
+
+### Key Rules
+
+1. **No Duplicate Names** — Area name MUST NOT repeat system name
+   - ❌ `comercial/comercial/` → ✅ `comercial/home/`
+   - ❌ `financeiro/financeiro/` → ✅ `financeiro/contas/`
+   - ❌ `gestao/gestao/` → ✅ `gestao/direcionamento/`
+
+2. **Flat Niche Structure** — NO subfolders between area and niche
+   - ❌ `crm/nicho/madereira/comercial/components/`
+   - ✅ `crm/nicho/madereira/components/`
+
+3. **Module-to-Module Mapping** (Frontend → Backend)
+   - `comercial/crm/` → `backend/src/customers/`
+   - `comercial/vendas/` → `backend/src/sales/`
+   - `operacional/catalogo/` → `backend/src/products/`
+   - `operacional/estoque/` → `backend/src/stock/`
+   - `financeiro/contas/` → `backend/src/finance/`
+   - See: `docs/refactoring/REFACTORING-EXECUTION-COMPLETE.md`
 
 ---
 
@@ -226,16 +322,60 @@ FOR SELECT USING (hub_company_id = auth.jwt() -> 'company_id'::text::uuid);
 
 ---
 
-## 📝 Cursor Rules Integration
+## 📝 Architecture & Code Rules
 
-Key rules from `.cursorrules` that Claude Code must follow:
+Key rules that Claude Code must follow:
 
 1. **Imports** — Always use `@/` alias (never `../../../`)
+   - All 108 backend imports standardized (March 2026)
+   - Pre-commit hooks validate this automatically
+
 2. **Naming** — PascalCase (components), camelCase (hooks), kebab-case (folders), snake_case (SQL)
+   - Module folders must be descriptive and NOT repeat parent system name
+   - See: Naming Conventions section above
+
 3. **Design** — Always use design tokens, NEVER hardcode colors
+   - `bg-[--color-primary]` instead of `bg-blue-500`
+
 4. **Multi-Tenancy** — Always include company_id/scope_set_id in SQL tables
-5. **Documentation** — Add JSDoc to components, create README.md for new modules
-6. **Language** — Respond in Portuguese (PT-BR) when appropriate
+   - Apply RLS policies to all tables
+   - Filter with `useCompanyScope()` hook
+
+5. **Module Structure** — Follow DDD pattern for frontend, feature-based for backend
+   - Frontend: `system/area/nicho/[implementation]`
+   - Backend: `backend/src/[feature]/[module]/`
+   - See: Frontend Module Organization section above
+
+6. **Documentation** — Add JSDoc to components, create README.md for new modules
+   - Document module public APIs in `index.ts` barrel exports
+
+7. **Language** — Respond in Portuguese (PT-BR) when appropriate
+
+---
+
+## 🏗️ Architecture Validation
+
+The system includes automated validation to maintain architecture standards:
+
+```bash
+# Run architecture validation manually
+bash scripts/validate-architecture.sh
+
+# Pre-commit hook runs this automatically
+# Prevents commits that violate:
+# ✓ No relative imports in backend
+# ✓ No circular dependencies
+# ✓ All modules have index.ts barrel exports
+# ✓ Core layer has no module dependencies
+```
+
+**Status:** ✅ 100% compliant as of March 2026
+- **Build:** PASSING
+- **Imports:** 108/108 standardized
+- **Modules:** 19/19 have barrel exports
+- **Circular deps:** 0 detected
+
+See: `docs/architecture/PHASE-3-CI-CD.md`
 
 ---
 
