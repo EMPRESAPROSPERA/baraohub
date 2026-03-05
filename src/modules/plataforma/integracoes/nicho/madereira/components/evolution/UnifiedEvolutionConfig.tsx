@@ -42,8 +42,8 @@ const N8nWebhookConfig: React.FC = () => {
 // Importar componente EvolutionN8nSetup do módulo de atendimento
 import { EvolutionN8nSetup } from '@/modules/plataforma/atendimento/_base/components/evolution-setup/EvolutionN8nSetup';
 import { N8nWebhookPayloadConfig } from '@/modules/plataforma/sistema/_base/settings/components/N8nWebhookPayloadConfig';
-import { 
-  evolutionAPIService
+import { evolutionAPIService } from '@/integrations/evolution/services/evolutionAPI';
+import { LastMessageService } from '../../services/LastMessageService';
 
 // Interfaces
 interface EvolutionConfig {
@@ -748,8 +748,9 @@ export function UnifiedEvolutionConfig() {
 
     try {
       console.log(`?? [LoadContactStates] Carregando estatísticas para Instância: ${instanceToSync}`);
-      
-      
+
+      const result = await LastMessageService.getContactStats(instanceToSync.trim());
+
       if (result.success) {
         setContactStates(result.stats);
         console.log(`?? [LoadContactStates] estatísticas carregadas:`, result.stats);
@@ -796,7 +797,8 @@ export function UnifiedEvolutionConfig() {
         testLimit: testLimit
       } : selectedFilters;
 
-        instanceToSync.trim(), 
+      const result = await LastMessageService.checkAndUpdateLastMessagesForAllContacts(
+        instanceToSync.trim(),
         50,
         finalFilters,
         (progress) => {
