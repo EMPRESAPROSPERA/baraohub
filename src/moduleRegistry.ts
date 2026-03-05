@@ -12,7 +12,7 @@ import comercialConfig from '@/modules/comercial/crm/nicho/madereira/config'; //
 // import atendimentoConfig from '@/modules/plataforma/atendimento/_base/config'; // Módulo isolado
 import posVendaConfig from '@/modules/comercial/pos-venda/nicho/madereira/config';
 import financeiroConfig from '@/modules/financeiro/contas/config';
-import marketingConfig from '@/modules/comercial/marketing/nicho/madereira/config';
+import marketingConfig from '@/modules/marketing/nicho/madereira/config';
 import integracoesConfig from '@/modules/plataforma/integracoes/nicho/madereira/config';
 // whatsappLiveConfig removido - agora é submódulo de atendimento
 import sistemaConfig from '@/modules/plataforma/sistema/_base/config';

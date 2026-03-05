@@ -47,7 +47,7 @@ const Index = lazy(() => import("@/core/pages/Index.tsx"));
 const Auth = lazy(() => import("@/core/pages/Auth.tsx"));
 const ResetPassword = lazy(() => import("@/core/pages/ResetPassword.tsx"));
 const Home = lazy(() => import("@/modules/plataforma/home/_base/pages/Home.tsx"));
-const Marketing = lazy(() => import("@/modules/comercial/marketing").then(m => ({ default: m.MarketingModule })));
+const Marketing = lazy(() => import("@/modules/marketing").then(m => ({ default: m.MarketingModule })));
 const Comercial = lazy(() => import("@/modules/comercial/CommercialModuleFacade.tsx"));
 const ComercialSettings = lazy(() => import("@/modules/comercial/home/pages/ComercialSettings.tsx").then(m => ({ default: m.ComercialSettings })));
 const Financeiro = lazy(() => import("@/modules/financeiro/contas/pages/Financeiro.tsx"));

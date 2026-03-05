@@ -6,7 +6,7 @@
  *
  * Consolidated from 12 duplicate implementations:
  * - modules/comercial/indicacoes
- * - modules/comercial/marketing/nicho/madereira
+ * - modules/marketing/nicho/madereira
  * - modules/comercial/pos-venda/nicho/madereira
  * - modules/comercial/vendas/nicho/madereira
  * - modules/financeiro/financeiro
