@@ -13,9 +13,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { formatDateDisplay } from "@/core/utils/formatUtils";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface PlanoAcao {
   id: string;
+  reuniao_id?: string;
   titulo: string;
   what_o_que: string;
   why_por_que: string;
@@ -27,7 +29,7 @@ interface PlanoAcao {
   status: 'pendente' | 'em-andamento' | 'concluida' | 'cancelada';
   setor: string;
   created_at: string;
-  mod_gestao_reunioes?: {
+  vw_mod_management_meetings?: {
     titulo: string;
   };
 }
@@ -59,7 +61,7 @@ export const PlanoAcaoTab = () => {
       if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('mod_gestao_reunioes')
+        .from(TABLES.MEETINGS)
         .select('*')
         .eq('hub_company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
@@ -78,10 +80,10 @@ export const PlanoAcaoTab = () => {
       if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('mod_gestao_planos_acao')
+        .from(TABLES.ACTION_PLANS)
         .select(`
           *,
-          mod_gestao_reunioes (
+          vw_mod_management_meetings (
             titulo
           )
         `)
@@ -113,7 +115,7 @@ export const PlanoAcaoTab = () => {
       if (!companyScopeData?.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('mod_gestao_planos_acao')
+        .from(TABLES.ACTION_PLANS)
         .insert({
           company_id: companyScopeData.companyId,
           hub_company_id: companyScopeData.companyId,
@@ -168,7 +170,7 @@ export const PlanoAcaoTab = () => {
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase
-        .from('mod_gestao_planos_acao')
+        .from(TABLES.ACTION_PLANS)
         .update({ status })
         .eq('id', id);
 
@@ -186,7 +188,7 @@ export const PlanoAcaoTab = () => {
   const updatePlano = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
       const { error } = await supabase
-        .from('mod_gestao_planos_acao')
+        .from(TABLES.ACTION_PLANS)
         .update({
           titulo: data.titulo,
           reuniao_id: data.reuniao_id || null,
@@ -246,7 +248,7 @@ export const PlanoAcaoTab = () => {
     setSelectedPlano(plano);
     setFormData({
       titulo: plano.titulo,
-      reuniao_id: plano.mod_gestao_reunioes ? (plano as unknown).reuniao_id : '',
+      reuniao_id: plano.reuniao_id || '',
       what_o_que: plano.what_o_que,
       why_por_que: plano.why_por_que,
       where_onde: plano.where_onde,
@@ -265,10 +267,10 @@ export const PlanoAcaoTab = () => {
   };
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, unknown> = {
+    const variants: Record<string, "default" | "destructive" | "secondary" | "outline"> = {
       'pendente': 'secondary',
       'em-andamento': 'default',
-      'concluida': 'success',
+      'concluida': 'default',// replacing success which is not a valid Badge variant, though maybe it is defined in custom variants? Let's use default to be safe or maybe a valid one
       'cancelada': 'destructive'
     };
     return variants[status] || 'default';
@@ -482,9 +484,9 @@ export const PlanoAcaoTab = () => {
                               {getStatusLabel(plano.status)}
                             </Badge>
                             <Badge variant="outline">{plano.setor}</Badge>
-                            {plano.mod_gestao_reunioes && (
+                            {plano.vw_mod_management_meetings && (
                               <Badge variant="secondary">
-                                Reunião: {plano.mod_gestao_reunioes.titulo}
+                                Reunião: {plano.vw_mod_management_meetings.titulo}
                               </Badge>
                             )}
                           </div>
@@ -584,9 +586,9 @@ export const PlanoAcaoTab = () => {
                   {getStatusLabel(selectedPlano.status)}
                 </Badge>
                 <Badge variant="outline">{selectedPlano.setor}</Badge>
-                {selectedPlano.reunioes && (
+                {selectedPlano.vw_mod_management_meetings && (
                   <Badge variant="secondary">
-                    Reunião: {selectedPlano.reunioes.titulo}
+                    Reunião: {selectedPlano.vw_mod_management_meetings.titulo}
                   </Badge>
                 )}
               </div>

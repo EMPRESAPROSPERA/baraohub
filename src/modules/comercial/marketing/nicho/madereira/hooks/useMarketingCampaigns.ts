@@ -14,7 +14,7 @@ export const useMarketingCampaigns = () => {
 
       // ✅ CORRIGIDO: Usar hub_company_id (novo modelo multi-tenant)
       const { data, error } = await supabase
-        .from('mod_marketing_campaigns')
+        .from('vw_mod_marketing_campaigns')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });

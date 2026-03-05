@@ -28,7 +28,7 @@ import { useProductMutation } from "../../../comum/hooks/useProductMutation";
 import { registerCatalogModule } from "../registerCatalogModule"; 
 import { FeatureBundle } from "@/core/registry/ModuleRegistry"; 
 import { CatalogList } from "../components/CatalogList";
-import { ProductList } from "../components/ProductList";
+// import { ProductList } from "../components/ProductList"; // Removido: Página de Produtos API (Evolution API) removida para evitar confusão em 03/03/2026
 import { ProductDetail } from "../components/ProductDetail";
 import { CatalogFilters, CatalogFiltersData } from "../components/CatalogFilters";
 import { ModuleColumnConfig } from "@/core/ui/Layout/module-ui";
@@ -91,8 +91,8 @@ const Catalogo = () => {
     setCurrentModuleTab('catalogo');
 
     // Default matchers
-    if (path.includes('/produtos-api')) setActiveSection('produtos-api');
-    else if (path.includes('/materiais/materiais-lista')) setActiveSection('materiais');
+    // if (path.includes('/produtos-api')) setActiveSection('produtos-api'); // Removido em 03/03/2026 - Integração Evolution API confundida com produto físico
+    if (path.includes('/materiais/materiais-lista')) setActiveSection('materiais');
     else if (path.includes('/materiais/categorias')) setActiveSection('categorias');
     else if (path.includes('/materiais/tags')) setActiveSection('tags');
     else if (path.includes('/materiais/padroes')) setActiveSection('padroes');
@@ -407,7 +407,7 @@ const Catalogo = () => {
       title: "Cadastros",
       items: [
         { id: 'produtos', label: 'Produtos', icon: Box, path: '/produtos/catalogo/produtos' },
-        { id: 'produtos-api', label: 'Produtos (API)', icon: Package, path: '/produtos/catalogo/produtos-api' },
+        // { id: 'produtos-api', label: 'Produtos (API)', icon: Package, path: '/produtos/catalogo/produtos-api' }, // Removido em 03/03/2026 - Referia-se à Evolution API (WhatsApp)
         { id: 'materiais', label: 'Materiais', icon: Layers, path: '/produtos/catalogo/materiais/materiais-lista' },
         ...(isMadereira ? [{ id: 'especies', label: 'Espécies', icon: Sprout, path: '/produtos/catalogo/madeiras' }] : [])
       ]
@@ -600,7 +600,12 @@ const Catalogo = () => {
                              </div>
                         )}
 
-                        {activeSection === 'produtos-api' && (
+                        {/* 
+                            NOTA (03/03/2026): A seção 'produtos-api' foi removida porque causava confusão ao usuário.
+                            Ela não representava produtos físicos, mas sim a listagem técnica da Evolution API (WhatsApp).
+                            A lógica permanece comentada abaixo para referência futura, se necessário.
+                        */}
+                        {/* {activeSection === 'produtos-api' && (
                             <div className="flex-1 overflow-y-auto p-6 animate-in fade-in zoom-in-95 duration-200">
                                 <ProductList
                                     companyId={effectiveCompanyId}
@@ -617,7 +622,7 @@ const Catalogo = () => {
                                     }}
                                 />
                             </div>
-                        )}
+                        )} */}
 
                         {activeSection === 'materiais' && (
                             <div className="flex-1 h-full overflow-hidden animate-in fade-in slide-in-from-bottom-2">

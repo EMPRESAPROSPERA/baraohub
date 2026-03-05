@@ -19,7 +19,7 @@ export function useFurnitureQuotes() {
         companyId: userCompany,
         type: 'furniture'
       });
-      return response.data;
+      return response.items || [];
     },
     enabled: (!!userCompany || isAdmin === true) && companyData !== undefined
   });

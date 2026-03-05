@@ -31,7 +31,7 @@ export const useImportedLeads = (campaignId?: string) => {
       console.log('useImportedLeads: Buscando leads importados...');
       
       let query = supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from('vw_mod_comercial_vendas_imported_leads')
         .select('*')
         .order('created_at', { ascending: false });
 
@@ -82,7 +82,7 @@ export const useImportLeads = () => {
 
       console.log('useImportLeads: Inserindo leads no banco...', leadsToInsert.length);
       const { data, error } = await supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from('vw_mod_comercial_vendas_imported_leads')
         .insert(leadsToInsert)
         .select();
 

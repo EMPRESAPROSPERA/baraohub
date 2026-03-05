@@ -1590,7 +1590,7 @@ export async function sendMessageViaN8N(
   // 1) webhook com fallbacks (instância -> empresa -> global)
   // Tentar primeiro configuração específica da instância em mod_comercial_atendimento_integracao_configs
   const { data: instanceConfig } = await supabase
-    .from('mod_comercial_atendimento_integracao_configs')
+    .from('vw_mod_comercial_atendimento_integracao_configs')
     .select('config_data')
     .eq('integration_type', 'n8n')
     .eq('is_active', true)

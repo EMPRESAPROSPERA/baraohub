@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from "@/core/ui/library/label";
 import { useMarketing } from "@/modules/comercial/marketing/nicho/madereira/context/MarketingContext";
 import { CalendarPlus } from 'lucide-react';
+import { useAIAvailability } from "@/core/hooks/useAIAvailability";
 
 const AICreatives = () => {
   const { toast } = useToast();
@@ -46,6 +47,8 @@ const AICreatives = () => {
   const [viewingHistoryCreative, setViewingHistoryCreative] = useState<unknown>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportFormat, setExportFormat] = useState<'zip' | 'pdf' | null>(null);
+
+  const ai = useAIAvailability('marketing-creatives');
 
   // Preencher descrição automaticamente quando uma copy for selecionada
   useEffect(() => {
@@ -760,14 +763,21 @@ const AICreatives = () => {
             </div>
           </div>
 
-          <Button className="w-full" onClick={handleGenerate} disabled={isGenerating}>
-            {isGenerating ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <ImagePlus className="h-4 w-4 mr-2" />
+          <div className="flex flex-col gap-2 pt-2">
+            {!ai.isLoading && !ai.isAvailable && (
+              <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-lg flex items-center justify-center">
+                A Inteligência Artificial não está configurada para esta função. Habilite-a nas Configurações.
+              </div>
             )}
-            Gerar Criativo
-          </Button>
+            <Button className="w-full" onClick={handleGenerate} disabled={isGenerating || ai.isLoading || !ai.isAvailable}>
+              {isGenerating || ai.isLoading ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <ImagePlus className="h-4 w-4 mr-2" />
+              )}
+              Gerar Criativo
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

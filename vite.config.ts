@@ -64,6 +64,9 @@ export default defineConfig(({ mode }) => ({
     // OTIMIZAÇÃO FASE 3: PWA melhorado com estratégias de cache agressivas
     VitePWA({
       registerType: 'autoUpdate',
+      devOptions: {
+        enabled: false // Desativa service worker em desenvolvimento para evitar logs
+      },
       includeAssets: ['favicon.ico', 'robots.txt', '*.png', '*.svg'],
       manifest: {
         name: 'Barão Hub - Sistema de Gestão',

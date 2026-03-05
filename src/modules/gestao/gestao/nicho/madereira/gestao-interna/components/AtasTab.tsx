@@ -14,6 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Input } from "@/core/ui/library/input";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 interface AtaReuniao {
   id: string;
@@ -23,7 +24,7 @@ interface AtaReuniao {
   proximos_passos: string[];
   created_by: string;
   created_at: string;
-  mod_gestao_reunioes: {
+  vw_mod_management_meetings?: {
     titulo: string;
     data_hora: string;
     tipo: string;
@@ -51,7 +52,7 @@ export const AtasTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('mod_gestao_reunioes')
+        .from(TABLES.MEETINGS)
         .select('*')
         .eq('hub_company_id', companyScopeData.companyId)
         .order('data_hora', { ascending: false });
@@ -71,10 +72,10 @@ export const AtasTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('mod_gestao_atas_reuniao')
+        .from(TABLES.MEETING_MINUTES)
         .select(`
           *,
-          mod_gestao_reunioes (
+          vw_mod_management_meetings (
             titulo,
             data_hora,
             tipo
@@ -110,7 +111,7 @@ export const AtasTab = () => {
       if (!companyScopeData.companyId) throw new Error('Empresa não identificada');
 
       const { data, error } = await supabase
-        .from('mod_gestao_atas_reuniao')
+        .from(TABLES.MEETING_MINUTES)
         .insert({
           reuniao_id: ata.reuniao_id,
           company_id: companyScopeData.companyId,
@@ -153,7 +154,7 @@ export const AtasTab = () => {
   const updateAta = useMutation({
     mutationFn: async ({ id, ata }: { id: string; ata: typeof formData }) => {
       const { data, error } = await supabase
-        .from('mod_gestao_atas_reuniao')
+        .from(TABLES.MEETING_MINUTES)
         .update({
           reuniao_id: ata.reuniao_id,
           conteudo: ata.conteudo,
@@ -194,7 +195,7 @@ export const AtasTab = () => {
   const deleteAta = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_gestao_atas_reuniao')
+        .from(TABLES.MEETING_MINUTES)
         .delete()
         .eq('id', id);
 
@@ -252,8 +253,8 @@ export const AtasTab = () => {
     });
   };
 
-  const handleOpenChange = (open: boolean) => {
-    if (open) {
+  const handleOpenChange = (isOpenValue: boolean) => {
+    if (isOpenValue) {
       open();
     } else {
       handleCloseDialog();
@@ -369,14 +370,14 @@ export const AtasTab = () => {
                      <div className="space-y-4">
                        <div className="flex items-start justify-between">
                          <div>
-                           <h4 className="font-semibold text-lg">{ata.mod_gestao_reunioes.titulo}</h4>
+                           <h4 className="font-semibold text-lg">{ata.vw_mod_management_meetings?.titulo || 'Reunião não encontrada'}</h4>
                            <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                              <Calendar className="h-4 w-4" />
-                             {new Date(ata.mod_gestao_reunioes.data_hora).toLocaleString('pt-BR')}
+                             {ata.vw_mod_management_meetings ? new Date(ata.vw_mod_management_meetings.data_hora).toLocaleString('pt-BR') : ''}
                             <Badge variant="outline">
-                              {ata.mod_gestao_reunioes.tipo === 'missao' ? 'Missão' : 
-                               ata.mod_gestao_reunioes.tipo === 'one-on-one' ? 'One-on-One' : 
-                               ata.mod_gestao_reunioes.tipo === 'daily' ? 'Daily' : 'Setor'}
+                              {ata.vw_mod_management_meetings?.tipo === 'missao' ? 'Missão' : 
+                               ata.vw_mod_management_meetings?.tipo === 'one-on-one' ? 'One-on-One' : 
+                               ata.vw_mod_management_meetings?.tipo === 'daily' ? 'Daily' : 'Setor'}
                             </Badge>
                            </div>
                          </div>

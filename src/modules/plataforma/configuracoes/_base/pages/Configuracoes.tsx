@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
+import { Checkbox } from "@/core/ui/library/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Switch } from "@/core/ui/library/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -22,6 +23,7 @@ import {
   AlertTriangle,
   ArrowLeft, 
   Bell, 
+  Bot,
   CheckCircle, 
   Database, 
   Edit, 
@@ -37,7 +39,7 @@ import {
   Zap
 } from "lucide-react";
 import { mapAnyRoleToCoreRole } from "@/core/modules/users/adapters/roleAdapter";
-import { OFFICIAL_ROLES_ARRAY, getRoleMetadata } from "@/core/modules/users/types/officialRoles";
+import { OFFICIAL_ROLES_ARRAY, getRoleMetadata, mapLegacyRoleToOfficial } from "@/core/modules/users/types/officialRoles";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
@@ -97,7 +99,7 @@ const Configuracoes = () => {
   const [systemSelectorOpen, setSystemSelectorOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedUserRole, setSelectedUserRole] = useState("");
-  const [selectedUserCompany, setSelectedUserCompany] = useState("");
+  const [selectedUserCompanies, setSelectedUserCompanies] = useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
   const { isSidebarVisible, setSidebarVisible } = useSidebarPreference();
@@ -115,8 +117,8 @@ const Configuracoes = () => {
       language: 'pt-br',
       timezone: 'america/sao_paulo',
       showSidebar: isSidebarVisible ?? false,
-      showBackendHealth: isBackendHealthVisible ?? true,
-      showImpersonation: isImpersonationEnabled ?? true
+      showBackendHealth: isBackendHealthVisible ?? false,
+      showImpersonation: isImpersonationEnabled ?? false
     }
   });
 
@@ -178,9 +180,25 @@ const Configuracoes = () => {
         throw error;
       }
       
-      console.log('[AllUsers] Usuários carregados:', users?.map(u => ({ email: u.email, role: u.role })));
+      const { data: userCompanies, error: ucError } = await supabase
+        .from(TABLES.CORE_USER_COMPANIES)
+        .select('user_id, company_id');
+        
+      if (ucError) {
+        console.error('Error fetching user_companies:', ucError);
+      }
       
-      return users || [];
+      const usersWithCompanies = users?.map(u => {
+        const linkedCompanyIds = userCompanies?.filter(uc => uc.user_id === u.user_id)?.map(uc => uc.company_id) || [];
+        return {
+          ...u,
+          companyIds: linkedCompanyIds
+        };
+      });
+      
+      console.log('[AllUsers] Usuários carregados com empresas:', usersWithCompanies?.map(u => ({ email: u.email, role: u.role, companies: u.companyIds })));
+      
+      return usersWithCompanies || [];
     },
     enabled: isAdmin && !!userProfile,
     staleTime: 0, // Força recarregamento dos dados
@@ -252,7 +270,7 @@ const Configuracoes = () => {
 
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role, companyId }: { userId: string; role: unknown; companyId?: string }) => {
+    mutationFn: async ({ userId, role, companyIds }: { userId: string; role: unknown; companyIds?: string[] }) => {
       const mappedRole = mapAnyRoleToCoreRole(role);
       
       console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
@@ -269,43 +287,44 @@ const Configuracoes = () => {
       
       console.log('[UpdateRole] Role atualizado com sucesso');
 
-      if (companyId) {
-        const { data: existingAssoc } = await supabase
-          .from(TABLES.USER_COMPANIES)
-          .select('*')
+      if (companyIds && companyIds.length > 0) {
+        // Exclui os relacionamentos atuais que não estão na nova lista
+        await supabase
+          .from(TABLES.CORE_USER_COMPANIES)
+          .delete()
           .eq('user_id', userId)
-          .eq('company_id', companyId)
-          .maybeSingle();
-
-        if (!existingAssoc) {
-          await supabase
-            .from(TABLES.USER_COMPANIES)
-            .update({ is_default: false })
-            .eq('user_id', userId);
-
+          .not('company_id', 'in', `(${companyIds.join(',')})`);
+          
+        // Verifica relacionamentos que já existem
+        const { data: existingAssoc } = await supabase
+          .from(TABLES.CORE_USER_COMPANIES)
+          .select('company_id')
+          .eq('user_id', userId);
+          
+        const existingIds = existingAssoc?.map(a => a.company_id) || [];
+        
+        // Separa os novos IDs que precisam ser criados
+        const newIds = companyIds.filter(id => !existingIds.includes(id));
+        
+        if (newIds.length > 0) {
+          const insertData = newIds.map(cId => ({
+            user_id: userId,
+            company_id: cId,
+            is_default: existingIds.length === 0 && cId === newIds[0] // Defina como padrão apenas se não havia nenhum
+          }));
+          
           const { error: companyError } = await supabase
-            .from(TABLES.USER_COMPANIES)
-            .insert({
-              user_id: userId,
-              company_id: companyId,
-              is_default: true
-            });
-
-          if (companyError) throw companyError;
-        } else {
-          await supabase
-            .from(TABLES.USER_COMPANIES)
-            .update({ is_default: false })
-            .eq('user_id', userId);
-
-          const { error: companyError } = await supabase
-            .from(TABLES.USER_COMPANIES)
-            .update({ is_default: true })
-            .eq('user_id', userId)
-            .eq('company_id', companyId);
+            .from(TABLES.CORE_USER_COMPANIES)
+            .insert(insertData);
 
           if (companyError) throw companyError;
         }
+      } else {
+         // Se array estiver limpo, removemos todos
+         await supabase
+          .from(TABLES.CORE_USER_COMPANIES)
+          .delete()
+          .eq('user_id', userId);
       }
     },
     onSuccess: async () => {
@@ -437,7 +456,7 @@ const Configuracoes = () => {
       if (profileError) throw profileError;
 
       const { error: companyError } = await supabase
-        .from(TABLES.USER_COMPANIES)
+        .from(TABLES.CORE_USER_COMPANIES)
         .insert({
           user_id: userId,
           company_id: companyId,
@@ -655,11 +674,24 @@ const Configuracoes = () => {
     }
   };
 
-  const handleEditUser = (userId: string, currentRole: string, currentCompanyId?: string) => {
+  const handleEditUser = async (userId: string, currentRole: string, currentCompanyId?: string) => {
     setSelectedUserId(userId);
-    setSelectedUserRole(currentRole);
-    setSelectedUserCompany(currentCompanyId || "none");
+    setSelectedUserRole(mapLegacyRoleToOfficial(currentRole));
     setEditUserDialogOpen(true);
+    
+    // Buscar todas as empresas que este usuário já pertence
+    const { data } = await supabase
+      .from(TABLES.CORE_USER_COMPANIES)
+      .select('company_id')
+      .eq('user_id', userId);
+      
+    if (data && data.length > 0) {
+      setSelectedUserCompanies(data.map(d => d.company_id));
+    } else if (currentCompanyId) {
+      setSelectedUserCompanies([currentCompanyId]);
+    } else {
+      setSelectedUserCompanies([]);
+    }
   };
 
   const handleUpdateUserRole = () => {
@@ -667,7 +699,7 @@ const Configuracoes = () => {
     updateUserRoleMutation.mutate({
       userId: selectedUserId,
       role: selectedUserRole,
-      companyId: selectedUserCompany === "none" ? null : selectedUserCompany
+      companyIds: selectedUserCompanies
     });
   };
 
@@ -742,6 +774,7 @@ const Configuracoes = () => {
   if (isSuperAdmin) {
     sidebarItems.push({ id: "visual-builder", title: "Visual Builder", icon: Paintbrush, description: "Editor de temas" });
     sidebarItems.push({ id: "fluxos", title: "Fluxos", icon: Zap, description: "LogicFlow" });
+    sidebarItems.push({ id: "ia", title: "IA", icon: Bot, description: "Gerenciar Provedores e Prompts" });
   }
 
 
@@ -1218,98 +1251,130 @@ const Configuracoes = () => {
                      </p>
                    </div>
                    <Separator />
-                   <Card>
+                   <Card className="overflow-hidden">
                      <CardContent className="p-0">
-                       <Table>
-                         <TableHeader>
-                           <TableRow>
-                             <TableHead className="pl-6">Nome</TableHead>
-                             <TableHead>E-mail</TableHead>
-                             <TableHead>Perfil</TableHead>
-                             <TableHead>Status</TableHead>
-                             <TableHead>Empresa</TableHead>
-                             <TableHead>Criado em</TableHead>
-                             <TableHead className="text-right pr-6">Ações</TableHead>
-                           </TableRow>
-                         </TableHeader>
-                         <TableBody>
-                           {allUsers?.map((user) => (
-                             <TableRow key={user.id}>
-                               <TableCell className="font-medium">{user.name}</TableCell>
-                               <TableCell>{user.email}</TableCell>
-                               <TableCell>
-                                 <Badge variant="outline">
-                                   {getRoleMetadata(user.role)?.label || user.role}
-                                 </Badge>
-                               </TableCell>
-                               <TableCell>
-                                 <Badge 
-                                   variant={
-                                     user.status === 'approved' ? 'default' : 
-                                     user.status === 'pending' ? 'secondary' : 'destructive'
-                                   }
-                                 >
-                                   {user.status === 'approved' ? 'Aprovado' : 
-                                    user.status === 'pending' ? 'Pendente' : 'Congelado'}
-                                 </Badge>
-                               </TableCell>
-                               <TableCell>
-                                 {user.companies?.name || '-'}
-                               </TableCell>
-                               <TableCell>
-                                 {new Date(user.created_at).toLocaleDateString('pt-BR')}
-                               </TableCell>
-                               <TableCell className="text-right">
-                                 <DropdownMenu>
-                                   <DropdownMenuTrigger asChild>
-                                     <Button variant="ghost" className="h-8 w-8 p-0">
-                                       <span className="sr-only">Abrir menu</span>
-                                       <MoreHorizontal className="h-4 w-4" />
-                                     </Button>
-                                   </DropdownMenuTrigger>
-                                   <DropdownMenuContent align="end">
-                                     {user.status === 'pending' && (
-                                       <>
-                                         <DropdownMenuItem 
-                                           onClick={() => handleApproveUser(user.user_id)}
-                                           className="cursor-pointer text-green-600 focus:text-green-600"
-                                         >
-                                           <CheckCircle className="mr-2 h-4 w-4" />
-                                           Aprovar
-                                         </DropdownMenuItem>
-                                         <DropdownMenuSeparator />
-                                       </>
-                                     )}
-                                      <DropdownMenuItem 
-                                        onClick={() => handleEditUser(user.user_id, user.role, user.company_id)}
-                                        className="cursor-pointer"
-                                      >
-                                       <Edit className="mr-2 h-4 w-4" />
-                                       Editar Perfil
-                                     </DropdownMenuItem>
-                                     <DropdownMenuItem 
-                                       onClick={() => handleToggleUserStatus(user.user_id, user.status)}
-                                       className="cursor-pointer"
-                                     >
-                                       <Lock className="mr-2 h-4 w-4" />
-                                       {user.status === 'approved' ? 'Congelar' : 'Descongelar'}
-                                     </DropdownMenuItem>
-                                     <DropdownMenuSeparator />
-                                     <DropdownMenuItem 
-                                       onClick={() => handleDeleteUser(user.user_id)}
-                                       className="cursor-pointer text-destructive focus:text-destructive"
-                                     >
-                                       <Trash2 className="mr-2 h-4 w-4" />
-                                       Excluir
-                                     </DropdownMenuItem>
-                                   </DropdownMenuContent>
-                                 </DropdownMenu>
-                               </TableCell>
-                             </TableRow>
-                           ))}
-                         </TableBody>
-                       </Table>
-                     </CardContent>
+                                               {isSuperAdmin && (
+                          <div className="bg-muted/30 p-4 border-b border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                            <div>
+                              <h4 className="font-semibold text-foreground">Gestão Global Disponível</h4>
+                              <p className="text-sm text-muted-foreground">Você tem permissão para gerenciar usuários de todas as empresas no painel global.</p>
+                            </div>
+                            <Button variant="outline" onClick={() => navigate('/configuracoes/usuarios')} className="whitespace-nowrap">
+                              <Database className="w-4 h-4 mr-2" />
+                              Ir para Gestão Global
+                            </Button>
+                          </div>
+                        )}
+                        
+                        {(() => {
+                          const currentCompanyId = userProfile?.company_id;
+                          const currentCompanyUsers = allUsers?.filter(u => u.companyIds?.includes(currentCompanyId)) || [];
+                          const currentCompany = companies?.find(c => c.id === currentCompanyId);
+                          
+                          if (!currentCompanyId || currentCompanyUsers.length === 0) {
+                             return <div className="p-6 text-center text-muted-foreground">Nenhum usuário encontrado para a empresa atual.</div>;
+                          }
+                          
+                          return (
+                            <div className="border-b border-border last:border-0">
+                              <div className="bg-muted/30 p-3 px-6 border-b border-border flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <Users className="w-4 h-4 text-muted-foreground" />
+                                  <h4 className="font-semibold text-foreground">Equipe {currentCompany?.name} <span className="text-muted-foreground font-normal text-sm ml-1">({currentCompany?.code})</span></h4>
+                                </div>
+                                <Badge variant="secondary" className="bg-background/50 border-border text-foreground">{currentCompanyUsers.length} {currentCompanyUsers.length === 1 ? 'membro' : 'membros'}</Badge>
+                              </div>
+                              <Table>
+                                <TableHeader className="bg-muted/10">
+                                  <TableRow className="hover:bg-transparent border-border">
+                                    <TableHead className="pl-6 w-[250px] text-muted-foreground">Nome</TableHead>
+                                    <TableHead className="text-muted-foreground">E-mail</TableHead>
+                                    <TableHead className="text-muted-foreground">Perfil</TableHead>
+                                    <TableHead className="text-muted-foreground">Status</TableHead>
+                                    <TableHead className="text-muted-foreground">Criado em</TableHead>
+                                    <TableHead className="text-right pr-6 text-muted-foreground">Ações</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {currentCompanyUsers.map((user) => (
+                                    <TableRow key={user.id} className="border-border hover:bg-muted/20">
+                                      <TableCell className="font-medium pl-6 text-foreground">{user.name}</TableCell>
+                                      <TableCell className="text-muted-foreground">{user.email}</TableCell>
+                                      <TableCell>
+                                        <Badge variant="outline" className="border-border bg-background text-foreground">
+                                          {getRoleMetadata(mapLegacyRoleToOfficial(user.role))?.label || user.role}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell>
+                                        <Badge 
+                                          variant={
+                                            user.status === 'approved' ? 'default' : 
+                                            user.status === 'pending' ? 'secondary' : 'destructive'
+                                          }
+                                          className={user.status === 'approved' ? 'bg-primary/90 text-primary-foreground' : ''}
+                                        >
+                                          {user.status === 'approved' ? 'Aprovado' : 
+                                           user.status === 'pending' ? 'Pendente' : 'Congelado'}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell className="text-muted-foreground">
+                                        {new Date(user.created_at).toLocaleDateString('pt-BR')}
+                                      </TableCell>
+                                      <TableCell className="text-right pr-6">
+                                        <DropdownMenu>
+                                          <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-muted">
+                                              <span className="sr-only">Abrir menu</span>
+                                              <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
+                                            </Button>
+                                          </DropdownMenuTrigger>
+                                          <DropdownMenuContent align="end" className="bg-popover border-border">
+                                            {user.status === 'pending' && (
+                                              <>
+                                                <DropdownMenuItem 
+                                                  onClick={() => handleApproveUser(user.user_id)}
+                                                  className="cursor-pointer text-green-600 dark:text-green-400 focus:bg-green-100 dark:focus:bg-green-900/30 focus:text-green-700 dark:focus:text-green-300"
+                                                >
+                                                  <CheckCircle className="mr-2 h-4 w-4" />
+                                                  Aprovar
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator className="bg-border" />
+                                              </>
+                                            )}
+                                             <DropdownMenuItem 
+                                               onClick={() => handleEditUser(user.user_id, user.role, currentCompanyId)}
+                                               className="cursor-pointer focus:bg-muted"
+                                             >
+                                              <Edit className="mr-2 h-4 w-4" />
+                                              Editar Perfil
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem 
+                                              onClick={() => handleToggleUserStatus(user.user_id, user.status)}
+                                              className="cursor-pointer focus:bg-muted"
+                                            >
+                                              <Lock className="mr-2 h-4 w-4" />
+                                              {user.status === 'approved' ? 'Congelar' : 'Descongelar'}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator className="bg-border" />
+                                            <DropdownMenuItem 
+                                              onClick={() => handleDeleteUser(user.user_id)}
+                                              className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                            >
+                                              <Trash2 className="mr-2 h-4 w-4" />
+                                              Excluir
+                                            </DropdownMenuItem>
+                                          </DropdownMenuContent>
+                                        </DropdownMenu>
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </div>
+                          );
+                        })()}
+
+                      </CardContent>
                    </Card>
    
                    {/* Edit User Dialog */}
@@ -1351,20 +1416,33 @@ const Configuracoes = () => {
                           </div>
                           
                           <div className="space-y-2">
-                            <Label htmlFor="company-select">Empresa</Label>
-                            <Select value={selectedUserCompany} onValueChange={setSelectedUserCompany}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione a empresa" />
-                              </SelectTrigger>
-                               <SelectContent>
-                                 <SelectItem value="none">Nenhuma empresa</SelectItem>
-                                 {companies?.map((company) => (
-                                   <SelectItem key={company.id} value={company.id}>
-                                     {company.name} ({company.code})
-                                   </SelectItem>
-                                 ))}
-                               </SelectContent>
-                            </Select>
+                            <Label htmlFor="company-select">Empresas Vinculadas</Label>
+                            <div className="space-y-3 max-h-[200px] overflow-y-auto border p-4 rounded-md bg-muted/30">
+                              {companies?.map((company) => (
+                                <div key={company.id} className="flex items-center space-x-2">
+                                  <Checkbox 
+                                    id={`company-${company.id}`} 
+                                    checked={selectedUserCompanies.includes(company.id)}
+                                    onCheckedChange={(checked) => {
+                                      if (checked) {
+                                        setSelectedUserCompanies(prev => [...prev, company.id]);
+                                      } else {
+                                        setSelectedUserCompanies(prev => prev.filter(id => id !== company.id));
+                                      }
+                                    }}
+                                  />
+                                  <Label htmlFor={`company-${company.id}`} className="font-normal cursor-pointer text-sm">
+                                    {company.name} ({company.code})
+                                  </Label>
+                                </div>
+                              ))}
+                              {companies?.length === 0 && (
+                                <p className="text-sm text-muted-foreground text-center py-2">Nenhuma empresa encontrada.</p>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Gerentes e Admins só terão acesso às empresas marcadas acima.
+                            </p>
                           </div>
                         </div>
                        <DialogFooter>
@@ -1575,6 +1653,60 @@ const Configuracoes = () => {
                  <div className="space-y-6">
                    <LogicBuilderPage />
                  </div>
+            )}
+
+            {isSuperAdmin && activeTab === "ia" && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-lg font-medium">Gerenciamento de Inteligência Artificial</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Configure chaves de API, modelos e instruções personalizadas para os agentes do sistema.
+                  </p>
+                </div>
+                <Separator />
+                <Card className="border-primary/20 bg-primary/5">
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Bot className="w-5 h-5 text-primary" />
+                      Painel Central de IA
+                    </CardTitle>
+                    <CardDescription>
+                      O gerenciamento avançado foi movido para um módulo especializado.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Para garantir a segurança das chaves de API e permitir a configuração detalhada de comandos (prompts), utilize o novo Painel de Gerenciamento.
+                    </p>
+                    <Button 
+                      onClick={() => navigate('/configuracoes/ia')}
+                      className="flex items-center gap-2"
+                    >
+                      <Database className="w-4 h-4" />
+                      Acessar Gerenciador de IA
+                    </Button>
+                  </CardContent>
+                </Card>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Card className="opacity-60 grayscale cursor-not-allowed">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm">Logs de Consumo</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-xs text-muted-foreground">Em breve: Relatórios de uso de tokens e custo por empresa.</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="opacity-60 grayscale cursor-not-allowed">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm">Limites por Equipe</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-xs text-muted-foreground">Em breve: Controle de teto de gastos por departamento.</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
             )}
             </div>
           </main>

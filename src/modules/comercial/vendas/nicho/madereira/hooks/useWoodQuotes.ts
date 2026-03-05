@@ -20,7 +20,7 @@ export function useWoodQuotes() {
         type: 'wood'
       });
       
-      return response.data;
+      return response.items || [];
     },
     enabled: (!!userCompany || isAdmin === true) && companyData !== undefined,
   });

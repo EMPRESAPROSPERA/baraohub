@@ -11,9 +11,9 @@ const BackendHealthPreferenceContext = createContext<BackendHealthPreferenceCont
 
 export function BackendHealthPreferenceProvider({ children }: { children: ReactNode }) {
   const [isBackendHealthVisible, setIsBackendHealthVisible] = useState<boolean>(() => {
-    // Inicializa com o valor do localStorage, padrão é true (ativado)
+    // Inicializa com o valor do localStorage, padrão é false (desativado)
     const stored = localStorage.getItem(BACKEND_HEALTH_VISIBLE_KEY);
-    return stored === null ? true : stored === 'true';
+    return stored === null ? false : stored === 'true';
   });
 
   useEffect(() => {

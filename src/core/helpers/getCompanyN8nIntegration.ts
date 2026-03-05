@@ -54,7 +54,7 @@ export async function getN8nIntegration(companyId?: string): Promise<N8nIntegrat
     // 3. Fallback: Tabela de integrações do atendimento
     console.log('[getN8nIntegration] Tentando fallback para mod_comercial_atendimento_integracao_configs...');
     const { data: atendimentoData, error: atendimentoError } = await supabase
-      .from('mod_comercial_atendimento_integracao_configs')
+      .from('vw_mod_comercial_atendimento_integracao_configs')
       .select('config_data')
       .eq('integration_type', 'n8n')
       .eq('is_active', true)

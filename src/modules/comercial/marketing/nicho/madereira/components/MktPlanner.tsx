@@ -11,6 +11,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useMarketing } from "../context/MarketingContext";
+import { useAIAvailability } from "@/core/hooks/useAIAvailability";
 
 const MktPlanner = () => {
   const { toast } = useToast();
@@ -30,6 +31,8 @@ const MktPlanner = () => {
     audience: ''
   });
 
+  const ai = useAIAvailability('marketing-strategy');
+
   // Carregar último planejamento salvo ao montar componente
   useEffect(() => {
     const loadLastStrategy = async () => {
@@ -43,13 +46,13 @@ const MktPlanner = () => {
         if (!user) return;
 
         const { data, error } = await supabase
-          .from('marketing_strategies')
+          .from('vw_mod_marketing_strategies')
           .select('*')
           .eq('company_id', companyId)
           .eq('user_id', user.id)
           .order('created_at', { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
         if (!error && data) {
           setSavedStrategyId(data.id);
@@ -98,7 +101,22 @@ const MktPlanner = () => {
 
       if (error) {
         console.error('Erro da edge function:', error);
-        throw new Error(error.message || 'Erro ao invocar função');
+        let errorMsg = error.message || 'Erro ao invocar função';
+        
+        // Extrair payload real de erro se disponível (FunctionsHttpError)
+        try {
+          if (error.context && typeof error.context.json === 'function') {
+            const errBody = await error.context.json();
+            if (errBody && errBody.error) {
+              errorMsg = errBody.error;
+              console.error('Detalhe interno da Função:', errBody.error);
+            }
+          }
+        } catch (e) {
+          // Ignora se não conseguir ler o json
+        }
+        
+        throw new Error(errorMsg);
       }
 
       if (!data || !data.strategy) {
@@ -145,7 +163,7 @@ const MktPlanner = () => {
       // Se já existe um salvamento, atualiza, senão insere
       if (savedStrategyId) {
         const { error } = await supabase
-          .from('marketing_strategies')
+          .from('vw_mod_marketing_strategies')
           .update({
             objective: formData.objective,
             budget: parseFloat(formData.budget),
@@ -154,12 +172,14 @@ const MktPlanner = () => {
             target_audience: formData.audience,
             strategy_content: strategy.strategy_content || {}
           })
-          .eq('id', savedStrategyId);
+          .eq('id', savedStrategyId)
+          .select()
+          .single();
 
         if (error) throw error;
       } else {
         const { data, error } = await supabase
-          .from('marketing_strategies')
+          .from('vw_mod_marketing_strategies')
           .insert({
             company_id: companyId,
             user_id: user.id,
@@ -300,49 +320,56 @@ const MktPlanner = () => {
             />
           </div>
 
-          <div className="flex gap-2">
-            <Button 
-              onClick={handleGenerate} 
-              disabled={isGenerating}
-              className="flex-1"
-            >
-              {isGenerating ? (
+          <div className="flex flex-col gap-2">
+            {!ai.isLoading && !ai.isAvailable && (
+              <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-lg flex items-center justify-center">
+                A Inteligência Artificial não está configurada para esta função. Habilite-a nas Configurações.
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Button 
+                onClick={handleGenerate} 
+                disabled={isGenerating || ai.isLoading || !ai.isAvailable}
+                className="flex-1"
+              >
+                {isGenerating || ai.isLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Gerando estratégia...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    Gerar Estratégia com IA
+                  </>
+                )}
+              </Button>
+              {strategy && (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Gerando estratégia...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Gerar Estratégia com IA
+                  <Button 
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    variant="outline"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        Salvar
+                      </>
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={handleContinueToMining}
+                    variant="default"
+                  >
+                    <ArrowRight className="h-4 w-4 mr-2" />
+                    Continuar para Garimpo
+                  </Button>
                 </>
               )}
-            </Button>
-            {strategy && (
-              <>
-                <Button 
-                  onClick={handleSave}
-                  disabled={isSaving}
-                  variant="outline"
-                >
-                  {isSaving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Salvar
-                    </>
-                  )}
-                </Button>
-                <Button 
-                  onClick={handleContinueToMining}
-                  variant="default"
-                >
-                  <ArrowRight className="h-4 w-4 mr-2" />
-                  Continuar para Garimpo
-                </Button>
-              </>
-            )}
+            </div>
           </div>
         </CardContent>
       </Card>

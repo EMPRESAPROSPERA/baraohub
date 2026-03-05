@@ -11,4 +11,4 @@ export type {
   ActionHandlers,
 } from './UnifiedClientDetailsModal';
 
-export default UnifiedClientDetailsModal;
+export { UnifiedClientDetailsModal as default } from './UnifiedClientDetailsModal';

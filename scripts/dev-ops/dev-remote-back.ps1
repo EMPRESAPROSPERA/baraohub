@@ -40,14 +40,17 @@ if ([string]::IsNullOrWhiteSpace($Url)) {
     exit 1
 }
 
-if (-not $Url.EndsWith("/v1") -and -not $Url.EndsWith("/v1/")) {
-    Write-Host "AVISO: A URL nao termina com '/v1'. Isso pode causar problemas se a API esperar versionamento." -ForegroundColor Yellow
-    $Confirm = Read-Host "Deseja adicionar '/v1' automaticamente? (S/N)"
+if (-not $Url.EndsWith("/api/v1") -and -not $Url.EndsWith("/api/v1/")) {
+    Write-Host "AVISO: A URL nao termina com '/api/v1'. Isso pode causar problemas na rota." -ForegroundColor Yellow
+    $Confirm = Read-Host "Deseja reparar a URL automaticamente? (S/N)"
     if ($Confirm -eq 'S' -or $Confirm -eq 's' -or $Confirm -eq '') {
-        if ($Url.EndsWith("/")) {
-            $Url = $Url + "v1"
+        # Limpa caso o usuário tenha digitado apenas /api final
+        if ($Url.EndsWith("/api") -or $Url.EndsWith("/api/")) {
+            $Url = $Url.TrimEnd('/') + "/v1"
+        } elseif ($Url.EndsWith("/")) {
+            $Url = $Url + "api/v1"
         } else {
-            $Url = $Url + "/v1"
+            $Url = $Url + "/api/v1"
         }
     }
 }

@@ -6,7 +6,7 @@
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
-import { Download, Paintbrush, Settings, Shield, Wrench } from 'lucide-react';
+import { Download, Paintbrush, Settings, Shield, Wrench, Bot } from 'lucide-react';
 
 export const configuracoesMenuConfig: MenuItemConfig[] = [
   {
@@ -53,6 +53,16 @@ export const configuracoesMenuConfig: MenuItemConfig[] = [
         path: '/configuracoes/usuarios',
         group: 'core',
         show: (permissions) => permissions?.role === 'admin' || permissions?.role === 'superadmin'
+      },
+
+      // 3.5 Gerenciador de Inteligência Artificial
+      {
+        id: 'config-ia',
+        label: 'Inteligência Artificial',
+        icon: Bot,
+        path: '/configuracoes/ia',
+        group: 'core',
+        show: (permissions) => permissions?.role === 'superadmin' // Apenas superadmin acessa chaves secretas
       },
 
       // 4. Empresas e escopos

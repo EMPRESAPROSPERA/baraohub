@@ -249,7 +249,8 @@ Retorne apenas o array JSON com os 3 resultados.`,
       this.logger.debug(`Saving content mining results to database...`);
 
       const { error } = await this.supabaseAdmin
-        .from('content_mining_results')
+        .schema('mod_marketing')
+        .from('content_mining')
         .insert({
           company_id: companyId,
           user_id: userId,

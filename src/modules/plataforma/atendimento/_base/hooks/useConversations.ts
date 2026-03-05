@@ -272,7 +272,8 @@ export function useConversations() {
 
   // useRealtimeSync para atualização automática
   useRealtimeSync({
-    table: TABLES.CHAT_CONVERSATIONS,
+    table: 'conversations',
+    schema: 'mod_attendance',
     queryKey: ['conversations-grouped', companyId, allInstances, connectedInstances],
     filter: companyId ? `hub_company_id=eq.${companyId}` : undefined,
     enabled: !!companyId || (!!companyData?.role && (companyData.role === 'superadmin' || companyData.role === 'admin'))

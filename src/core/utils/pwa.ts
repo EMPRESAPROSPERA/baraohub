@@ -14,7 +14,7 @@ export function initPWA() {
       );
       
       await Promise.all(oldCaches.map(name => caches.delete(name)));
-      console.log('🧹 Caches antigos limpos:', oldCaches.length);
+      // console.log('🧹 Caches antigos limpos:', oldCaches.length);
     } catch (error) {
       console.error('❌ Erro ao limpar caches:', error);
     }
@@ -26,7 +26,7 @@ export function initPWA() {
       const registrations = await navigator.serviceWorker.getRegistrations();
       for (const registration of registrations) {
         await registration.unregister();
-        console.log('🗑️ Service worker antigo desregistrado');
+        // console.log('🗑️ Service worker antigo desregistrado');
       }
     } catch (error) {
       console.error('❌ Erro ao desregistrar SW:', error);
@@ -35,18 +35,18 @@ export function initPWA() {
 
   // Executar limpeza antes de registrar novo SW
   Promise.all([clearOldCaches(), unregisterOldSW()]).then(() => {
-    console.log('✅ Limpeza completa, registrando novo service worker...');
+    // console.log('✅ Limpeza completa, registrando novo service worker...');
     
     const updateSW = registerSW({
       immediate: true,
       onNeedRefresh() {
-        console.log('🔄 Nova versão disponível, atualizando...');
+        // console.log('🔄 Nova versão disponível, atualizando...');
         updateSW(true).then(() => {
           window.location.reload();
         });
       },
       onOfflineReady() {
-        console.log('📱 App pronto para uso offline');
+        // console.log('📱 App pronto para uso offline');
       },
       onRegisteredSW(_swUrl, registration) {
         if (!registration) return;
@@ -68,7 +68,7 @@ export function initPWA() {
           
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              console.log('🔄 Nova versão instalada, recarregando...');
+              // console.log('🔄 Nova versão instalada, recarregando...');
               updateSW(true).then(() => {
                 window.location.reload();
               });

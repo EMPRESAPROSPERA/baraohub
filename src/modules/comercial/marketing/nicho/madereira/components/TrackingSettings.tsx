@@ -24,7 +24,7 @@ const TrackingSettings = () => {
 
       // ✅ CORRIGIDO: integration_configs usa company_id
       const { data } = await supabase
-        .from('mod_comercial_atendimento_integracao_configs')
+        .from('vw_mod_comercial_atendimento_integracao_configs')
         .select('*')
         .eq('company_id', companyId)
         .eq('integration_type', 'tracking')
@@ -63,19 +63,39 @@ const TrackingSettings = () => {
 
       if (!profile) throw new Error('Perfil não encontrado');
 
-      const { data, error } = await supabase
-        .from('mod_comercial_atendimento_integracao_configs')
-        .upsert({
-          company_id: profile.company_id,
-          integration_type: 'tracking',
-          config_data: configData,
-          is_active: true
-        })
-        .select()
-        .single();
+      const { data: existing } = await supabase
+        .from('vw_mod_comercial_atendimento_integracao_configs')
+        .select('id')
+        .eq('company_id', profile.company_id)
+        .eq('integration_type', 'tracking')
+        .maybeSingle();
 
-      if (error) throw error;
-      return data;
+      let result;
+      if (existing) {
+        result = await supabase
+          .from('vw_mod_comercial_atendimento_integracao_configs')
+          .update({
+            config_data: configData,
+            is_active: true
+          })
+          .eq('id', existing.id)
+          .select()
+          .single();
+      } else {
+        result = await supabase
+          .from('vw_mod_comercial_atendimento_integracao_configs')
+          .insert({
+            company_id: profile.company_id,
+            integration_type: 'tracking',
+            config_data: configData,
+            is_active: true
+          })
+          .select()
+          .single();
+      }
+
+      if (result.error) throw result.error;
+      return result.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tracking-configs'] });

@@ -59,7 +59,7 @@ import { Calendar } from "@/core/ui/library/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import logoBaraoMadeiras from "@/assets/barao-madeiras-logo.jpg";
-import { DEFAULT_WOOD_ORDER_TEMPLATE, DEFAULT_WOOD_QUOTE_TEMPLATE } from "./WoodDefaultTemplates";
+import { DEFAULT_WOOD_ORDER_TEMPLATE, DEFAULT_WOOD_QUOTE_TEMPLATE } from "@/core/lib/templates/wood";
 import { QuotationViewDialog } from "./QuotationViewDialog";
 import { ModuleDataTable, ModuleTableColumn } from "@/core/ui/Layout/module-ui/ModuleDataTable";
 import { ModuleTableProvider } from "@/core/ui/Layout/module-ui/ModuleTableContext";
@@ -2058,9 +2058,13 @@ export function WoodQuotationModule({ quotes: externalQuotes, searchTerm = "", o
     {/* Dialogs logic kept for Edit/Delete actions, but New Quote is handled by parent */}
     <SalesQuotationDialog 
         open={isOpen} 
-        onOpenChange={(open) => {
-            setIsDialogOpen(open);
-            if (!open) setQuotationToEdit(null);
+        onOpenChange={(openVal) => {
+            if (openVal) {
+              open();
+            } else {
+              close();
+              setQuotationToEdit(null);
+            }
         }} 
         userCompany={userCompany}
         quotationToEdit={quotationToEdit}

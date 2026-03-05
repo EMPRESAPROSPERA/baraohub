@@ -178,9 +178,10 @@ export const TABLES = {
   CATALOG_DIMENSION_SCHEMA_ALLOWED_UNITS: 'vw_mod_stock_catalog_dimension_schema_allowed_units',
   
   // ============================================================================
-  // GESTÃO ESTRATÉGICA (Views)
+  // GESTÃO ESTRATÉGICA (Views/Tables)
   // ============================================================================
   MEETINGS: 'vw_mod_management_meetings',
+  MEETING_MINUTES: 'vw_mod_management_meeting_minutes',
   ACTION_PLANS: 'vw_mod_management_action_plans',
   
   // Attendance (Internal)

@@ -8,6 +8,7 @@ import { ArrowRight, Copy, Lightbulb, PenLine, RefreshCw } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMarketing } from "@/modules/comercial/marketing/nicho/madereira/context/MarketingContext";
+import { useAIAvailability } from "@/core/hooks/useAIAvailability";
 
 const AICopywriter = () => {
   const { toast } = useToast();
@@ -24,6 +25,8 @@ const AICopywriter = () => {
   const [objective, setObjective] = useState("");
   const [productInfo, setProductInfo] = useState("");
   const [generatedCopies, setGeneratedCopies] = useState<unknown[]>([]);
+
+  const ai = useAIAvailability('marketing-copywriter');
 
   // Preencher campo combinando informações do Planejamento + Hook do Garimpo
   useEffect(() => {
@@ -163,20 +166,27 @@ const AICopywriter = () => {
             />
           </div>
 
-          <Button 
-            onClick={handleGenerate} 
-            disabled={isGenerating}
-            className="w-full"
-          >
-            {isGenerating ? (
-              <>Gerando copies...</>
-            ) : (
-              <>
-                <PenLine className="h-4 w-4 mr-2" />
-                Gerar Copy com IA
-              </>
+          <div className="flex flex-col gap-2">
+            {!ai.isLoading && !ai.isAvailable && (
+              <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-lg flex items-center justify-center">
+                A Inteligência Artificial não está configurada para esta função. Habilite-a nas Configurações.
+              </div>
             )}
-          </Button>
+            <Button 
+              onClick={handleGenerate} 
+              disabled={isGenerating || ai.isLoading || !ai.isAvailable}
+              className="w-full"
+            >
+              {isGenerating || ai.isLoading ? (
+                <>Gerando copies...</>
+              ) : (
+                <>
+                  <PenLine className="h-4 w-4 mr-2" />
+                  Gerar Copy com IA
+                </>
+              )}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

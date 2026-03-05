@@ -18,7 +18,7 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
 
       try {
         const { data, error } = await supabase
-          .from('mod_erp_stock_dof_cargas')
+          .from('vw_mod_stock_dof_cargas')
           .select('remaining_quantity')
           .eq('product_id', productId)
           .eq('hub_company_id', companyId)

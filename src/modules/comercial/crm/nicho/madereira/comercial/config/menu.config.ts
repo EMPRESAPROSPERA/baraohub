@@ -24,21 +24,21 @@ export const comercialMenuConfig: MenuItemConfig[] = [
         label: 'CRM',
         path: '/comercial/crm',
         description: 'Gestão de funis e negócios',
-        show: true
+        show: false
       },
       {
         id: 'comercial-atendimento',
         label: 'Atendimento Live',
         path: '/comercial/atendimento-live',
         description: 'Atendimento em tempo real via WhatsApp',
-        show: true
+        show: false
       },
       {
         id: 'comercial-vendas',
         label: 'Vendas',
         path: '/comercial/vendas',
         description: 'Gestão de vendas',
-        show: true
+        show: false
       },
       {
         id: 'comercial-disparo',

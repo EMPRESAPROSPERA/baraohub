@@ -287,6 +287,7 @@ Retorne apenas o array JSON com as 3 variações.`;
 
       for (const variation of variations) {
         const { data: savedCopy, error } = await this.supabaseAdmin
+          .schema('mod_marketing')
           .from('generated_copies')
           .insert({
             company_id: companyId,

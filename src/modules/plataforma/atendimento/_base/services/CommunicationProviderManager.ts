@@ -27,8 +27,7 @@ export class CommunicationProviderManager {
    * It merges the Provider default URL with Tenant overrides.
    */
   static async getChatwootConfig(companyId: string): Promise<ChatwootConfig | null> {
-    const { data, error } = await db
-      .schema('mod_attendance')
+    const { data, error } = await (db as any)
       .from('tenant_configs')
       .select(`
         config,
@@ -50,8 +49,8 @@ export class CommunicationProviderManager {
 
     if (!data) return null;
 
-    const providerDefaults = data.provider as unknown; // Cast for safety if types are complex join types
-    const rawConfig = data.config as unknown;
+    const providerDefaults = data.provider as any; // Cast for safety if types are complex join types
+    const rawConfig = data.config as any;
 
     return {
       api_access_token: rawConfig.api_access_token,

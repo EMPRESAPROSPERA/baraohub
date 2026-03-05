@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useMarketing } from "../context/MarketingContext";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
+import { useAIAvailability } from "@/core/hooks/useAIAvailability";
 
 interface ReferenceItem {
   id: string;
@@ -47,13 +48,14 @@ const ContentMiningAI = () => {
   const [adaptedHooks, setAdaptedHooks] = useState<Map<number, string>>(new Map());
   const [adaptingIndex, setAdaptingIndex] = useState<number | null>(null);
   
+  const ai = useAIAvailability('marketing-mining');
   // Carregar referências salvas
   useEffect(() => {
     const loadSavedReferences = async () => {
       if (!companyId) return;
       
       const { data, error } = await supabase
-        .from('reference_library')
+        .from('vw_core_reference_library')
         .select('*')
         .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
@@ -115,7 +117,7 @@ const ContentMiningAI = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('reference_library')
+        .from('vw_core_reference_library')
         .insert({
           hub_company_id: companyId,
           user_id: user.id,
@@ -257,8 +259,8 @@ const ContentMiningAI = () => {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               />
-              <Button onClick={handleSearch} disabled={isSearching}>
-                {isSearching ? (
+              <Button onClick={handleSearch} disabled={isSearching || ai.isLoading || !ai.isAvailable}>
+                {isSearching || ai.isLoading ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 ) : (
                   <SearchCheck className="h-4 w-4 mr-2" />
@@ -266,6 +268,12 @@ const ContentMiningAI = () => {
                 Buscar
               </Button>
             </div>
+            
+            {!ai.isLoading && !ai.isAvailable && (
+              <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-lg flex items-center justify-center">
+                A Inteligência Artificial não está configurada para esta função. Habilite-a nas Configurações.
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">

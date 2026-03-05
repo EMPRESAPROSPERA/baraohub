@@ -69,7 +69,7 @@ export const useConversationFilters = ({
 }: UseConversationFiltersProps) => {
   
   // Função auxiliar para verificar se uma conversa pertence à instância selecionada
-  const matchesInstance = useCallback((conv: unknown, instanceId: string): boolean => {
+  const matchesInstance = useCallback((conv: any, instanceId: string): boolean => {
     if (instanceId === 'all') return true;
     
     // 1. Tentar por instance_id (padrão correto)
@@ -143,7 +143,7 @@ export const useConversationFilters = ({
       let query = supabase
         .from(TABLES.CHAT_CONVERSATIONS)
         .select('*', { count: 'exact', head: true })
-        .in('category', ['crm', 'CRM']);
+        .in('category', ['crm']);
       
       if (companyId) query = query.eq('hub_company_id', companyId);
       if (selectedInstance && selectedInstance !== 'all') query = query.eq('instance_id', selectedInstance);
@@ -165,7 +165,7 @@ export const useConversationFilters = ({
       let query = supabase
         .from(TABLES.CHAT_CONVERSATIONS)
         .select('*', { count: 'exact', head: true })
-        .in('category', ['pos_venda', 'pos', 'PÓS']);
+        .in('category', ['pos_venda']);
       
       if (companyId) query = query.eq('hub_company_id', companyId);
       if (selectedInstance && selectedInstance !== 'all') query = query.eq('instance_id', selectedInstance);
@@ -185,44 +185,44 @@ export const useConversationFilters = ({
   const filaIds = useMemo(() => {
     let filtered = queueConversations || [];
     if (selectedInstance !== 'all') {
-      filtered = filtered.filter((c: unknown) => matchesInstance(c, selectedInstance));
+      filtered = filtered.filter((c: any) => matchesInstance(c, selectedInstance));
     }
-    return new Set(filtered.map(c => getConversationIdentifier(c as unknown as Record<string, unknown>)).filter(Boolean) as string[]);
+    return new Set(filtered.map(c => getConversationIdentifier(c as any)).filter(Boolean) as string[]);
   }, [queueConversations, selectedInstance, matchesInstance]);
   
   const ativasIds = useMemo(() => {
     let filtered = activeConversations || [];
     if (selectedInstance !== 'all') {
-      filtered = filtered.filter((c: unknown) => matchesInstance(c, selectedInstance));
+      filtered = filtered.filter((c: any) => matchesInstance(c, selectedInstance));
     }
-    return new Set(filtered.map(c => getConversationIdentifier(c as unknown as Record<string, unknown>)).filter(Boolean) as string[]);
+    return new Set(filtered.map(c => getConversationIdentifier(c as any)).filter(Boolean) as string[]);
   }, [activeConversations, selectedInstance, matchesInstance]);
   
   const crmIds = useMemo(() => {
     let filtered = allConversations || [];
     if (selectedInstance !== 'all') {
-      filtered = filtered.filter((c: unknown) => matchesInstance(c, selectedInstance));
+      filtered = filtered.filter((c: any) => matchesInstance(c, selectedInstance));
     }
     return new Set(filtered
       .filter(c => {
-        const cat = (c as unknown).category;
+        const cat = (c as any).category;
         return cat === 'crm' || cat === 'CRM';
       })
-      .map(c => getConversationIdentifier(c as unknown as Record<string, unknown>))
+      .map(c => getConversationIdentifier(c as any))
       .filter(Boolean) as string[]);
   }, [allConversations, selectedInstance, matchesInstance]);
   
   const posIds = useMemo(() => {
     let filtered = allConversations || [];
     if (selectedInstance !== 'all') {
-      filtered = filtered.filter((c: unknown) => matchesInstance(c, selectedInstance));
+      filtered = filtered.filter((c: any) => matchesInstance(c, selectedInstance));
     }
     return new Set(filtered
       .filter(c => {
-        const cat = (c as unknown).category;
+        const cat = (c as any).category;
         return cat === 'pos_venda' || cat === 'pos' || cat === 'PÓS';
       })
-      .map(c => getConversationIdentifier(c as unknown as Record<string, unknown>))
+      .map(c => getConversationIdentifier(c as any))
       .filter(Boolean) as string[]);
   }, [allConversations, selectedInstance, matchesInstance]);
 
@@ -243,7 +243,7 @@ export const useConversationFilters = ({
       return false;
     }
     
-    const categoryRaw: string = c.conversationCategory || (c as unknown).category || '';
+    const categoryRaw: string = c.conversationCategory || (c as any).category || '';
     const statusRaw: string = c.status || '';
     const category = String(categoryRaw).toLowerCase();
     const status = String(statusRaw).toLowerCase();
@@ -341,7 +341,7 @@ export const useConversationFilters = ({
     
     // Debug: verificar estrutura das primeiras conversas
     if (allConversations.length > 0) {
-      const firstConv = allConversations[0] as unknown;
+      const firstConv = allConversations[0] as any;
       console.log('📋 [useConversationFilters] Primeira conversa (estrutura):', {
         id: firstConv.id,
         instance_id: firstConv.instance_id,
@@ -380,7 +380,7 @@ export const useConversationFilters = ({
     }
     
     // Filtrar por instância antes de converter (usando instance_id)
-    let conversationsToConvert = allConversations;
+    let conversationsToConvert: any[] = allConversations;
     if (selectedInstance !== 'all') {
       console.log('🔍 [useConversationFilters] Aplicando filtro de instância:', selectedInstance);
       const selectedInstanceInfo = instances.find(i => i.id === selectedInstance);
@@ -394,7 +394,7 @@ export const useConversationFilters = ({
       
       // Calcular distribuição de instance_ids (fora do bloco condicional para estar disponível em todo o escopo)
       const distribution = allConversations.length > 0
-        ? allConversations.reduce((acc: unknown, c: unknown) => {
+        ? allConversations.reduce((acc: any, c: any) => {
             const id = c.instance_id || c.wa_instance_id || 'null';
             acc[id] = (acc[id] || 0) + 1;
             return acc;
@@ -404,7 +404,7 @@ export const useConversationFilters = ({
       // Mostrar amostra de instance_ids nas conversas para debug
       if (allConversations.length > 0) {
         const sampleInstanceIds = [...new Set(
-          allConversations.slice(0, 10).map((c: unknown) => 
+          allConversations.slice(0, 10).map((c: any) => 
             c.instance_id || c.wa_instance_id || 'null'
           )
         )];
@@ -412,7 +412,7 @@ export const useConversationFilters = ({
         console.log('📊 [useConversationFilters] Distribuição de instance_ids:', distribution);
       }
       
-      conversationsToConvert = allConversations.filter((conv: unknown) => {
+      conversationsToConvert = allConversations.filter((conv: any) => {
         const matches = matchesInstance(conv, selectedInstance);
         
         if (process.env.NODE_ENV === 'development') {
@@ -444,16 +444,16 @@ export const useConversationFilters = ({
           totalConversations: allConversations.length,
           filteredConversations: conversationsToConvert.length,
           distribution,
-          sampleFiltered: conversationsToConvert.slice(0, 3).map((c: unknown) => ({
+          sampleFiltered: conversationsToConvert.slice(0, 3).map((c: any) => ({
             id: c.id,
             instance_id: c.instance_id || c.wa_instance_id,
             wa_instance_name: c.wa_instance_name,
             contact_name: c.contact_name || c.client_name
           })),
           sampleFilteredOut: allConversations
-            .filter((c: unknown) => !conversationsToConvert.includes(c))
+            .filter((c: any) => !conversationsToConvert.includes(c))
             .slice(0, 5)
-            .map((c: unknown) => ({
+            .map((c: any) => ({
               id: c.id,
               instance_id: c.instance_id || c.wa_instance_id,
               wa_instance_name: c.wa_instance_name,
@@ -469,10 +469,10 @@ export const useConversationFilters = ({
           totalConversations: allConversations.length,
           sampleConversation: allConversations[0] ? {
             id: allConversations[0].id,
-            instance_id: (allConversations[0] as unknown).instance_id,
-            wa_instance_id: (allConversations[0] as unknown).wa_instance_id,
-            wa_instance_name: (allConversations[0] as unknown).wa_instance_name,
-            contact_name: (allConversations[0] as unknown).contact_name,
+            instance_id: (allConversations[0] as any).instance_id,
+            wa_instance_id: (allConversations[0] as any).wa_instance_id,
+            wa_instance_name: (allConversations[0] as any).wa_instance_name,
+            contact_name: (allConversations[0] as any).contact_name,
             allInstanceFields: Object.keys(allConversations[0] || {}).filter(k => k.toLowerCase().includes('instance'))
           } : null,
           distribution: distribution
@@ -487,7 +487,7 @@ export const useConversationFilters = ({
       console.log('✅ [useConversationFilters] Usando todas as conversas (selectedInstance = "all")');
     }
     
-    const converted = conversationsToConvert.map((conv: unknown) => {
+    const converted = conversationsToConvert.map((conv: any) => {
       // Debug: verificar campos disponíveis na primeira conversa
       if (process.env.NODE_ENV === 'development' && conversationsToConvert.indexOf(conv) === 0) {
         console.log('📋 [useConversationFilters] Campos disponíveis na primeira conversa:', {
@@ -644,7 +644,7 @@ export const useConversationFilters = ({
       });
     }
     
-    return converted;
+    return converted as any[];
   }, [chats, allConversations, selectedInstance, conversationsByIdentifier, matchesInstance, instances]);
 
   // Contadores por filtro - usar o total real do banco de dados

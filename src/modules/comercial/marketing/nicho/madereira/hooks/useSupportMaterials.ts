@@ -31,7 +31,7 @@ export const useSupportMaterials = () => {
     queryKey: ['support-materials'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('support_materials')
+        .from('vw_mod_marketing_support_materials')
         .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
@@ -65,7 +65,7 @@ export const useCreateSupportMaterial = () => {
 
       // Salvar no banco
       const { data: material, error: dbError } = await supabase
-        .from('support_materials')
+        .from('vw_mod_marketing_support_materials')
         .insert({
           title: data.title,
           description: data.description || null,
@@ -106,7 +106,7 @@ export const useDeleteSupportMaterial = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('support_materials')
+        .from('vw_mod_marketing_support_materials')
         .update({ is_active: false })
         .eq('id', id);
 
@@ -136,7 +136,7 @@ export const useUpdateSupportMaterial = () => {
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<SupportMaterial> }) => {
       const { error } = await supabase
-        .from('support_materials')
+        .from('vw_mod_marketing_support_materials')
         .update(data)
         .eq('id', id);
 

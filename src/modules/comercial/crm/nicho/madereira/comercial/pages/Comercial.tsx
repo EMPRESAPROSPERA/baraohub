@@ -64,11 +64,11 @@ const AtendimentoModule: React.FC = () => {
 // Mapeamento de valores de tabs para rotas URL
 const TAB_TO_ROUTE: Record<string, string> = {
   'indicators': 'indicadores',
-  'atendimento': 'atendimento',
-  'contacts': 'contatos',
-  'crm': 'crm',
+  // 'atendimento': 'atendimento',
+  // 'contacts': 'contatos',
+  // 'crm': 'crm',
   'quotations': 'orcamentos',
-  'templates': 'templates-pdf',
+  // 'templates': 'templates-pdf',
   'settings': 'configuracoes',
   // 'bulk-send': 'disparo-em-massa', // Desativado
 };
@@ -76,13 +76,13 @@ const TAB_TO_ROUTE: Record<string, string> = {
 // Mapeamento de rotas URL para valores de tabs
 const ROUTE_TO_TAB: Record<string, string> = {
   'indicadores': 'indicators',
-  'atendimento': 'atendimento',
-  'contatos': 'contacts',
+  // 'atendimento': 'atendimento',
+  // 'contatos': 'contacts',
   'leads': 'contacts', // Redirecionar leads para contatos
-  'crm': 'crm',
+  // 'crm': 'crm',
   'clientes': 'contacts', // Redirecionar clientes para contatos
   'orcamentos': 'quotations',
-  'templates-pdf': 'templates',
+  // 'templates-pdf': 'templates',
   'configuracoes': 'settings',
   // 'disparo-em-massa': 'bulk-send', // Desativado
 };
@@ -235,6 +235,7 @@ const Comercial: React.FC = () => {
                    <BarChart3 className="h-4 w-4" />
                    <span>Indicadores</span>
                  </TabsTrigger>
+                 {/* 
                  <TabsTrigger value="atendimento" className={tabTriggerClass}>
                    <MessageSquare className="h-4 w-4" />
                    <span>Atendimento</span>
@@ -247,14 +248,17 @@ const Comercial: React.FC = () => {
                    <Users className="h-4 w-4" />
                    <span>Vendas (CRM)</span>
                  </TabsTrigger>
+                 */}
                  <TabsTrigger value="quotations" className={tabTriggerClass}>
                    <Target className="h-4 w-4" />
                    <span>Orçamentos</span>
                  </TabsTrigger>
+                 {/*
                  <TabsTrigger value="templates" className={tabTriggerClass}>
                    <FileText className="h-4 w-4" />
                    <span>Templates</span>
                  </TabsTrigger>
+                 */}
               </TabsList>
             </div>
 
@@ -266,6 +270,7 @@ const Comercial: React.FC = () => {
                   </div>
                </TabsContent>
 
+               {/* 
                <TabsContent value="atendimento" className="h-full m-0 data-[state=inactive]:hidden">
                   <AtendimentoModule />
                </TabsContent>
@@ -277,14 +282,17 @@ const Comercial: React.FC = () => {
                <TabsContent value="crm" className="h-full m-0 data-[state=inactive]:hidden">
                   <CRMKanban />
                </TabsContent>
+               */}
 
                <TabsContent value="quotations" className="h-full m-0 data-[state=inactive]:hidden">
                   <SalesModule />
                </TabsContent>
 
+               {/*
                <TabsContent value="templates" className="h-full m-0 data-[state=inactive]:hidden">
                   <PDFTemplatesManager />
                </TabsContent>
+               */}
 
                <TabsContent value="settings" className="h-full m-0 data-[state=inactive]:hidden">
                   <div className="h-full overflow-y-auto">

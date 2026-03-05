@@ -16,7 +16,7 @@ export const useTags = () => {
     queryKey: ['tags'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('mod_comercial_vendas_tags')
+        .from('vw_mod_comercial_vendas_tags')
         .select('*')
         .order('name');
 
@@ -36,7 +36,7 @@ export const useCreateTag = () => {
       if (!user) throw new Error('Usuário não autenticado');
 
       const { data, error } = await supabase
-        .from('mod_comercial_vendas_tags')
+        .from('vw_mod_comercial_vendas_tags')
         .insert([{ ...tag, user_id: user.id }])
         .select()
         .single();
@@ -101,7 +101,7 @@ export const useDeleteTag = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_comercial_vendas_tags')
+        .from('vw_mod_comercial_vendas_tags')
         .delete()
         .eq('id', id);
 

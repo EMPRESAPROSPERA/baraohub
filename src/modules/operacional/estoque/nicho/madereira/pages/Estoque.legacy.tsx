@@ -42,8 +42,8 @@ const Estoque = () => {
 
   // Habilitar sincronização em tempo real para movimentações
   useRealtimeSync({
-    table: 'stock_movements',
     schema: 'mod_stock',
+    table: 'stock_movements',
     queryKey: ['stock-movements'],
     enabled: !!effectiveCompanyId
   });

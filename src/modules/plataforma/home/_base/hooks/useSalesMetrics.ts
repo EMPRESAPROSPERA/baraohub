@@ -16,7 +16,7 @@ export const useSalesMetrics = (companyId: string) => {
   // Sync em tempo real para orçamentos ganhos
   useRealtimeSync({
     schema: 'mod_crm',
-    table: TABLES.QUOTES,
+    table: 'orcamentos',
     queryKey: ['sales_metrics', companyId],
     filter: `hub_company_id=eq.${companyId}`,
     enabled: !!companyId
@@ -102,8 +102,8 @@ export const useSalesMetrics = (companyId: string) => {
         totalRevenue += quote.amount_total || 0;
 
         // Extrair MC% dos snapshots dos itens
-        quote.quote_items?.forEach((item: unknown) => {
-          if (item.calc_snapshot?.mc_percent) {
+        quote.quote_items?.forEach((item: any) => {
+          if (item?.calc_snapshot?.mc_percent) {
             totalMCPercent += parseFloat(item.calc_snapshot.mc_percent);
             itemsWithMC++;
           }

@@ -52,7 +52,8 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             customer_name: customerName,
             status: 'draft',
             quote_type: 'furniture', // Specific to this dialog context
-            total: 0
+            total: 0,
+            items: [] // Required by CreateProposalDto in backend
         }, props.userCompany);
 
         console.log("Quote Reserved via API:", quote);

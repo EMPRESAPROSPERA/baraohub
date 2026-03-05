@@ -1,0 +1,9 @@
+
+Invalid `this.prisma.catalog_items.findMany()` invocation in
+D:\github\barao\baron-uni-nexus\backend\src\products\products.service.ts:247:35
+
+  244 
+  245 try {
+  246   const [items, total] = await Promise.all([
+→ 247     this.prisma.catalog_items.findMany(
+The column `units.is_deleted` does not exist in the current database.

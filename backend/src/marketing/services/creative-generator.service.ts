@@ -581,6 +581,7 @@ Professional, high quality, optimized for social media.`;
       this.logger.debug(`Saving creative to database...`);
 
       const { data: savedCreative, error } = await this.supabaseAdmin
+        .schema('mod_marketing')
         .from('generated_creatives')
         .insert({
           company_id: companyId,

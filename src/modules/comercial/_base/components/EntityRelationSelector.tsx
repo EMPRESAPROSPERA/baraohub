@@ -49,12 +49,12 @@ export const EntityRelationSelector: React.FC<EntityRelationSelectorProps> = ({
         )}
       </div>
 
-      <Popover open={isOpen} onOpenChange={setOpen}>
+      <Popover open={isOpen} onOpenChange={(v) => v ? open() : close()}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
             role="combobox"
-            aria-expanded={open}
+            aria-expanded={isOpen}
             className="w-full justify-between h-10 font-normal hover:bg-accent/50 transition-colors"
             disabled={disabled}
           >

@@ -60,6 +60,8 @@ const Logistica = lazy(() => import("@/modules/operacional/logistica/nicho/mader
 const Relatorios = lazy(() => import("@/modules/plataforma/sistema/_base/relatorios/pages/Relatorios.tsx"));
 const GestaoInterna = lazy(() => import("@/modules/gestao/gestao").then(m => ({ default: m.GestaoInternaModule })));
 const Configuracoes = lazy(() => import("@/modules/plataforma/configuracoes/_base/pages/Configuracoes.tsx"));
+const GlobalUsers = lazy(() => import("@/modules/plataforma/configuracoes/usuarios/pages/GlobalUsers.tsx"));
+const AIManager = lazy(() => import("@/modules/plataforma/configuracoes/ia/pages/AIManager.tsx"));
 const DynamicSettingsPage = lazy(() => import("@/core/modules/settings-system/pages/DynamicSettingsPage").then(m => ({ default: m.DynamicSettingsPage })));
 const Precificacao = lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/pages/Precificacao.tsx"));
 const PrecificacaoMoveis = lazy(() => import("@/modules/financeiro/precificacao/nicho/moveis/pages/PrecificacaoMoveis.tsx"));
@@ -315,6 +317,18 @@ const App = () => {
                             <Route path={ROUTES.CONFIGURACOES} element={
                               <ProtectedRoute>
                                 <Configuracoes />
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/configuracoes/usuarios" element={
+                              <ProtectedRoute>
+                                <GlobalUsers />
+                              </ProtectedRoute>
+                            } />
+                            <Route path="/configuracoes/ia" element={
+                              <ProtectedRoute>
+                                <ModularLayout>
+                                  <AIManager />
+                                </ModularLayout>
                               </ProtectedRoute>
                             } />
                             <Route path="/configuracoes/integracoes" element={

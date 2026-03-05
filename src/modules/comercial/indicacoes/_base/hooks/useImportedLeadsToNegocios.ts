@@ -25,7 +25,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Buscar os leads selecionados
       const { data: leads, error: leadsError } = await supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from('vw_mod_comercial_vendas_imported_leads')
         .select('*')
         .in('id', leadIds)
         .eq('user_id', user.id);
@@ -107,7 +107,7 @@ export const useConvertLeadsToNegocios = () => {
 
       // Marcar leads como processados (opcional - poderia adicionar um campo status)
       await supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from('vw_mod_comercial_vendas_imported_leads')
         .update({ status: 'convertido' })
         .in('id', leadIds);
 
@@ -150,7 +150,7 @@ export const useAutoConvertLeadsAfterImport = () => {
 
       // Buscar leads não convertidos (status diferente de 'convertido')
       const { data: unconvertedLeads, error } = await supabase
-        .from('mod_comercial_vendas_imported_leads')
+        .from('vw_mod_comercial_vendas_imported_leads')
         .select('id')
         .eq('user_id', user.id)
         .neq('status', 'convertido')

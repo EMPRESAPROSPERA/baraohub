@@ -6,7 +6,7 @@
  */
 
 import { initializeModules, registerModulesManually } from './registerModules';
-import { AutomationIntegrationService } from '../../modules/automation/services/automationIntegrationService';
+import { AutomationIntegrationService } from '@/core/lib/automation';
 
 /**
  * Configurações de inicialização da aplicação

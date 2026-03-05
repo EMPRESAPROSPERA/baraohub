@@ -260,7 +260,8 @@ Retorne uma estratégia em formato JSON com:
       this.logger.debug(`Saving strategy to database...`);
 
       const { data: savedStrategy, error } = await this.supabaseAdmin
-        .from('marketing_strategies')
+        .schema('mod_marketing')
+        .from('strategies')
         .insert({
           company_id: companyId,
           user_id: userId,

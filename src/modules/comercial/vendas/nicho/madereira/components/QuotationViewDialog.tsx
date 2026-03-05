@@ -76,6 +76,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   open,
   onOpenChange,
   generatePDF,
+  quotation,
   onEdit,
   onDelete,
   isDeleting = false,

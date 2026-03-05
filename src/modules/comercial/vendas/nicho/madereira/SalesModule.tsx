@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export const SalesModule = () => {
   const { data: companyScopeData, isLoading } = useCompanyScope();
   const [searchTerm, setSearchTerm] = React.useState("");
-  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
+  const { isOpen, open, close } = useModalState();
   const [listViewMode, setListViewMode] = React.useState<'list' | 'grid'>('list');
   const [isFiltersOpen, setIsFiltersOpen] = React.useState(false);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
@@ -266,7 +266,7 @@ export const SalesModule = () => {
       {/* Dialog Unificado para Madeira e Móveis */}
       <SalesQuotationDialog 
           open={isOpen} 
-          onOpenChange={setIsDialogOpen} 
+          onOpenChange={(val) => val ? open() : close()}
           userCompany={companyScopeData?.companyId || ''}
           onSuccess={() => {
                 refetch();

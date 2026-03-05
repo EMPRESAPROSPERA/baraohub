@@ -201,7 +201,7 @@ export const useSyncCampaignData = () => {
 
       // Update sync status to 'syncing'
       await supabase
-        .from('mod_marketing_campaigns')
+        .from('vw_mod_marketing_campaigns')
         .update({ sync_status: 'syncing' })
         .eq('id', campaignId);
 

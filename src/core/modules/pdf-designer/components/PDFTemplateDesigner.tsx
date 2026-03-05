@@ -59,7 +59,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
 import { Switch } from "@/core/ui/library/switch";
 import { PlusCircle, RefreshCw, Trash } from "lucide-react";
-import { DEFAULT_WOOD_ORDER_TEMPLATE } from "../../../../modules/comercial/vendas/nicho/madereira/components/WoodDefaultTemplates";
+import { DEFAULT_WOOD_ORDER_TEMPLATE } from "@/core/lib/templates/wood";
 
 // Constants
 const A4_MM_WIDTH = 210;

@@ -11,9 +11,9 @@ const ImpersonationPreferenceContext = createContext<ImpersonationPreferenceCont
 
 export function ImpersonationPreferenceProvider({ children }: { children: ReactNode }) {
   const [isImpersonationEnabled, setIsImpersonationEnabled] = useState<boolean>(() => {
-    // Inicializa com o valor do localStorage, padrão é true (ativado)
+    // Inicializa com o valor do localStorage, padrão é false (desativado)
     const stored = localStorage.getItem(IMPERSONATION_VISIBLE_KEY);
-    return stored === null ? true : stored === 'true';
+    return stored === null ? false : stored === 'true';
   });
 
   useEffect(() => {

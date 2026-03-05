@@ -11,7 +11,8 @@ import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
 export const useNegocios = (companyId?: string) => {
   // Sync real-time para negócios
   useRealtimeSync({
-    table: 'mod_comercial_crm_deals',
+    schema: 'mod_crm',
+    table: 'funnel_stages',
     queryKey: ['negocios', companyId],
     filter: companyId ? `company_id=eq.${companyId}` : undefined,
     enabled: !!companyId
