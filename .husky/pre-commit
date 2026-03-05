@@ -1,8 +1,15 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
+#!/bin/sh
+# Pre-commit hook for architecture validation
+# Prevents commits that violate architectural principles
 
-# Run linting before commit
-bun run lint
+set -e
 
-# Run prettier
-bun run format
+echo "🏛️  Running architecture validation..."
+
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# Run architecture validation
+bash "$PROJECT_ROOT/scripts/validate-architecture.sh"
+
+echo ""
+echo "✅ Architecture validation passed - proceeding with commit"
