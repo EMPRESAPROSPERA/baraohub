@@ -42,7 +42,7 @@ import { FluxoCaixaVisualizado } from "@/modules/financeiro/contas/components/Fl
 import { ImportadorFinanceiroCompleto } from "@/modules/financeiro/contas/components/ImportadorFinanceiroCompleto";
 import { useHasRole } from "@/modules/financeiro/contas/lib/users/useUserRole";
 import { useFinanceAccountTypes, useFinanceTransactionStatuses } from "@/modules/financeiro/contas/hooks/useFinanceDomain";
-import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
+import { PaymentTermsSelect } from "@/modules/financeiro/_base/components";
 
 interface CashEntryForm {
   type: "in" | "out";

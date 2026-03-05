@@ -23,7 +23,7 @@ import { AlertTriangle, Check, ChevronLeft, ChevronRight, ChevronsUpDown, Coins,
   Send, ThumbsDown, ThumbsUp, Trash, Trash2, UserPlus, Wrench, X } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
-import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
+import { PaymentTermsSelect } from "@/modules/financeiro/_base/components";
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
 import { deductStockByLength } from "@/modules/comercial/crm/_base/hooks/useWoodStockByLength";

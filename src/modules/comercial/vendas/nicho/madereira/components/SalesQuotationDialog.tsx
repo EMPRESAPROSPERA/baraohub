@@ -1,6 +1,6 @@
 
 import React, { useEffect } from "react";
-import { GenericSalesWizard } from "@/modules/comercial/comum/components/SalesWizard/GenericSalesWizard";
+import { GenericSalesWizard } from "@/modules/comercial/vendas/_base/components/SalesWizard";
 import { WOOD_SALES_CONFIG, registerMadereiraModule } from "../registerModule";
 import { ModuleConfig } from "@/core/registry/ModuleConfig";
 

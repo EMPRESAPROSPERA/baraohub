@@ -5,8 +5,7 @@ import { ModuleConfig } from "@/core/registry/ModuleConfig";
 // Steps
 import { WoodCustomerStepAdapter } from "./components/steps/WoodCustomerStepAdapter";
 import { WoodItemSelectionStep } from "./components/steps/WoodItemSelectionStep";
-import { GenericPaymentStep } from "@/modules/comercial/comum/components/steps/GenericPaymentStep";
-import { GenericReviewStep } from "@/modules/comercial/comum/components/steps/GenericReviewStep";
+import { GenericPaymentStep, GenericReviewStep } from "@/modules/comercial/vendas/_base/components/steps";
 
 // Stock Components
 import { StockDashboard } from "@/modules/operacional/estoque/nicho/madereira/components/StockDashboard";
