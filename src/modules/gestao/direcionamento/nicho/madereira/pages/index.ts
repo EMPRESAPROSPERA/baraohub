@@ -1,2 +1,1 @@
-export { default } from './Gestao';
-
+export * from '...';

@@ -1,5 +1,1 @@
-/**
- * Integrações Hooks
- */
-
-export * from './useIntegrationConfig';
+export * from '...';

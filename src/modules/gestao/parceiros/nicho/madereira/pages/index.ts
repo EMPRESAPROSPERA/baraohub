@@ -1,2 +1,1 @@
-export { default } from './Parceiros';
-
+export * from '...';

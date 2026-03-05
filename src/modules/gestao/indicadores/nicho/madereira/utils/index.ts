@@ -1,6 +1,1 @@
-/**
- * Utilities do módulo Indicadores
- */
-
-export * from './objectUtils';
-
+export * from '...';
