@@ -2,7 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/core/ui/library/chart";
 import { Bar, BarChart, Line, LineChart, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import { useCashFlowReports } from '@/modules/financeiro/financeiro/hooks/useFinancialReports';
+import { useCashFlowReports } from '@/modules/financeiro/contas/hooks/useFinancialReports';
 import { formatCurrency } from '../../utils/formatters';
 import { DollarSign, Loader2, TrendingDown, TrendingUp } from 'lucide-react';
 

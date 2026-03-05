@@ -1,5 +1,5 @@
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { useFinancialExpenses } from "@/modules/financeiro/financeiro/hooks/useFinancialExpenses";
+import { useFinancialExpenses } from "@/modules/financeiro/contas/hooks/useFinancialExpenses";
 import { useSalesMetrics } from "@/modules/plataforma/home/_base/hooks/useSalesMetrics";
 import { Card } from "@/core/ui/library/card";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";

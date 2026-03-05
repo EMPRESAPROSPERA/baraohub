@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
-import { type CostCenter, useCostCenters, useCreateCostCenter, useDeleteCostCenter, useUpdateCostCenter } from '@/modules/financeiro/financeiro/hooks/useCostCenters';
+import { type CostCenter, useCostCenters, useCreateCostCenter, useDeleteCostCenter, useUpdateCostCenter } from '@/modules/financeiro/contas/hooks/useCostCenters';
 import { Building2, Edit, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 
 const costCenterSchema = z.object({

@@ -1,7 +1,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
-import { useDREReports } from '@/modules/financeiro/financeiro/hooks/useFinancialReports';
+import { useDREReports } from '@/modules/financeiro/contas/hooks/useFinancialReports';
 import { formatCurrency } from '../../utils/formatters';
 // Nota: exportToPDF e exportToExcel devem ser implementados localmente se necess�rio
 import { Download, FileSpreadsheet, Loader2, TrendingDown, TrendingUp } from 'lucide-react';

@@ -40,7 +40,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { cn } from "@/core/ui/utils";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { useFinancialIntegration } from "@/modules/financeiro/financeiro/hooks/useFinancialIntegration";
+import { useFinancialIntegration } from "@/modules/financeiro/contas/hooks/useFinancialIntegration";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/gestao/comercial/nicho/madereira/components/MadereiraPDFTemplates';

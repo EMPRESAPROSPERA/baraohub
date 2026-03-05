@@ -6,7 +6,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/core/ui/library/dropdown-menu";
-import { useDeleteFinancialTransaction, useFinancialTransactions } from '@/modules/financeiro/financeiro/hooks/useFinancialTransactions';
+import { useDeleteFinancialTransaction, useFinancialTransactions } from '@/modules/financeiro/contas/hooks/useFinancialTransactions';
 import { TransactionForm } from './TransactionForm';
 import { Edit, MoreHorizontal, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';

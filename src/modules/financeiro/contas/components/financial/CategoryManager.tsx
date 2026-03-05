@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
-import { useCreateFinancialCategory, useFinancialCategories } from '@/modules/financeiro/financeiro/hooks/useFinancialCategories';
+import { useCreateFinancialCategory, useFinancialCategories } from '@/modules/financeiro/contas/hooks/useFinancialCategories';
 import { Plus, Tag } from 'lucide-react';
 
 const categorySchema = z.object({
