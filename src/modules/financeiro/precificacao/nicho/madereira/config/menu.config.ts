@@ -1,4 +1,5 @@
 import { MenuItemConfig } from '@/core/systems/module-loader';
+import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { Calculator } from 'lucide-react';
 
 export const precificacaoMenuConfig: MenuItemConfig[] = [

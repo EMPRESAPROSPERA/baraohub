@@ -3,6 +3,7 @@
  */
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
+import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
 import { ArrowDownToLine, ArrowUpFromLine, Boxes, ClipboardList, FileCheck, History, LayoutList, Package, Search, Tags, Warehouse } from 'lucide-react';
 
 export const estoqueMenuConfig: MenuItemConfig[] = [
