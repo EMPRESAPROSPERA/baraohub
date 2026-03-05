@@ -6,8 +6,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
-import { usePDFTemplates } from '../../../hooks/usePDFTemplates';
-import { useCustomers } from '../../../crm/nicho/madereira/hooks/useCustomers';
+import { usePDFTemplates } from '@/modules/comercial/vendas/nicho/madereira/hooks/usePDFTemplates';
+import { useCustomers } from '@/modules/comercial/crm/nicho/madereira/hooks/useCustomers';
 import type { QuoteWithDetails } from '../types/quotation.types';
 
 interface UseQuotationQueriesProps {

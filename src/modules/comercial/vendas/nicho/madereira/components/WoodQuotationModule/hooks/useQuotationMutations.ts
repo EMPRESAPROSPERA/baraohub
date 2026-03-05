@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from '@/core/ui/hooks/useToast';
-import { useSales } from '../../../vendas/nicho/madereira/hooks/useSales';
+import { useSales } from '@/modules/comercial/vendas/nicho/madereira/hooks/useSales';
 import type { QuoteWithDetails } from '../types/quotation.types';
 
 interface UseQuotationMutationsProps {
