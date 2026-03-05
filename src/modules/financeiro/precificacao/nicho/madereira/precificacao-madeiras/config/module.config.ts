@@ -9,9 +9,9 @@ import { precificacaoSettingsConfig } from './settings.config';
 
 const PrecificacaoPage = lazy(() => import('../pages/PrecificacaoPage'));
 
-export const precificacaoModuleConfig: ModuleConfig = {
-  id: 'precificacao',
-  name: 'Precificação',
+export const precificacaoMadeirasModuleConfig: ModuleConfig = {
+  id: 'precificacao-madeiras',
+  name: 'Precificação Madeiras',
   version: '1.0.0',
   description: 'Sistema de precificação para Madeiras',
   
@@ -40,5 +40,5 @@ export const precificacaoModuleConfig: ModuleConfig = {
   enabled: true
 };
 
-export default precificacaoModuleConfig;
+export default precificacaoMadeirasModuleConfig;
 
