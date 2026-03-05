@@ -35,14 +35,19 @@ export function WoodQuotationModule({
   isLoading: externalLoading,
   onAdd
 }: WoodQuotationModuleProps) {
-  const { data: companyData } = useCompanyScope();
+  const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId || null;
 
   // State management
   const modalStates = useQuotationState();
 
   // Data queries
-  const { quotes, products, isLoading, error } = useQuotationQueries(userCompany);
+  const { quotes, allWoodProducts, quotesLoading, quotesError } = useQuotationQueries({
+    userCompany,
+    isAdmin: isAdmin || false,
+    companyData,
+    externalQuotes
+  });
 
   // Mutations
   const mutations = useQuotationMutations(userCompany);
@@ -52,7 +57,7 @@ export function WoodQuotationModule({
     !searchTerm || q.customer_name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const isLoadingState = externalLoading || isLoading;
+  const isLoadingState = externalLoading || quotesLoading;
 
   return (
     <div className="h-full flex flex-col gap-4">
@@ -85,7 +90,7 @@ export function WoodQuotationModule({
         ) : (
           <WoodQuotationTable
             quotes={filteredQuotes}
-            allWoodProducts={products || []}
+            allWoodProducts={allWoodProducts || []}
             selectedIds={modalStates.selectedIds}
             onSelectionChange={(ids) => modalStates.setSelectedIds(new Set(ids))}
             onRowClick={(quote) => {
@@ -115,7 +120,7 @@ export function WoodQuotationModule({
         pdfUrl={modalStates.previewPdfUrl}
         pdfBlob={modalStates.previewPdfBlob}
         isLoading={false}
-        error={error}
+        error={quotesError}
         quotationNumber={modalStates.selectedQuotation?.id}
         onDownload={() => {}}
       />
