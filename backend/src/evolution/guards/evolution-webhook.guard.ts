@@ -35,6 +35,3 @@ export class EvolutionWebhookGuard implements CanActivate {
     return true;
   }
 }
-
-// Need to import Logger correctly, it was a copy paste error above in Logger name
-import { EvolutionWebhookController } from '@/evolution/evolution.webhook.controller';
