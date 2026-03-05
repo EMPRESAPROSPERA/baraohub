@@ -156,10 +156,28 @@ export const useCompanyScopeCache = ({
         .eq('user_id', userId)
         .maybeSingle();
 
-      // Buscar empresas normais
-      const { data: myCompanies } = await supabase.rpc('get_user_accessible_companies');
+      // Buscar empresas do usuário via relationship
+      const { data: userCompanies, error: rolesError } = await supabase
+        .from(TABLES.CORE_USER_COMPANIES)
+        .select('company_id')
+        .eq('user_id', userId);
 
-      const defaultCompany = (myCompanies || []).find((c: unknown) => c.is_default);
+      if (rolesError) throw rolesError;
+
+      let userCompaniesData: unknown[] = [];
+      const companyIds = userCompanies?.map(r => r.company_id) || [];
+
+      if (companyIds.length > 0) {
+        const { data: companies, error: compError } = await supabase
+          .from(TABLES.CORE_COMPANIES)
+          .select('id, trade_name, fantasy_name, code, is_default')
+          .in('id', companyIds);
+
+        if (compError) throw compError;
+        userCompaniesData = companies || [];
+      }
+
+      const defaultCompany = (userCompaniesData || []).find((c: unknown) => c.is_default);
       const defaultId = defaultCompany?.id || null;
       const defaultCode = defaultCompany?.code || null;
 
@@ -167,9 +185,9 @@ export const useCompanyScopeCache = ({
         userId: userId,
         role: profile?.role,
         status: profile?.status,
-        companies: (myCompanies || []).map((c: unknown) => ({
+        companies: userCompaniesData.map((c: unknown) => ({
           id: c.id,
-          name: c.trade_name || 'Sem nome',
+          name: c.trade_name || c.fantasy_name || 'Sem nome',
           code: c.code
         })),
         defaultCompanyId: defaultId,
