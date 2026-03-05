@@ -8,7 +8,7 @@ import { initializeModuleSystem, registerModule } from '@/core/systems/module-lo
 
 // Importar configurações dos módulos
 import homeConfig from '@/modules/plataforma/home/_base/config';
-import comercialConfig from '@/modules/comercial/crm/nicho/madereira/comercial/config'; // Supermódulo mantido temporariamente
+import comercialConfig from '@/modules/comercial/crm/nicho/madereira/config'; // Supermódulo mantido temporariamente
 // import atendimentoConfig from '@/modules/plataforma/atendimento/_base/config'; // Módulo isolado
 import posVendaConfig from '@/modules/comercial/pos-venda/nicho/madereira/config';
 import financeiroConfig from '@/modules/financeiro/financeiro/config';

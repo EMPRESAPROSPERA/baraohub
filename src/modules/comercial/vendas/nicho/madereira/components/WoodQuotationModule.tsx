@@ -26,7 +26,7 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { PaymentTermsSelect } from "@/modules/comercial/comum/financeiro/components/PaymentTermsSelect";
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert"; // Restore
-import { deductStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
+import { deductStockByLength } from "@/modules/comercial/crm/nicho/madereira/shared/hooks/useWoodStockByLength";
 import {
   AlertDialog,
   AlertDialogAction,

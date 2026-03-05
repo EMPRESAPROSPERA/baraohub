@@ -1,4 +1,4 @@
-import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/types';
+import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/shared/types';
 import type { PropostaClienteData } from '../types/PropostaClienteData';
 
 /**

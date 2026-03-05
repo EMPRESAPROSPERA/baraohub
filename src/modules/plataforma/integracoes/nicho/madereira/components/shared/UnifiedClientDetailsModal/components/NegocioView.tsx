@@ -16,7 +16,7 @@ import { DealActionsPanel } from '../../deal/DealActionsPanel';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { formatCurrency } from '../utils/formatters';
-import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/comercial/shared/types';
+import type { Negocio } from '@/modules/comercial/crm/nicho/madereira/shared/types';
 
 interface NegocioViewProps {
   negocio: Negocio;

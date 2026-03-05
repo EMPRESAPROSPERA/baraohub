@@ -1,7 +1,10 @@
-export * from './components';
-export * from './hooks';
-export * from './pages';
-export * from './types';
+/**
+ * Exportações do módulo Comercial - Nicho Madereira
+ */
+
 export * from './config';
-export * from './comercial';
-export { CRMModule } from './CRMModule';
+export * from './pages';
+export * from './shared/components';
+export * from './shared/hooks';
+export * from './shared/types';
+

@@ -7,7 +7,7 @@ import { useAuth } from "@/core/systems/auth/context/AuthContext";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { addDays, format } from "date-fns";
 import { useDebounce } from "@/core/hooks/useDebounce";
-import { useWoodStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
+import { useWoodStockByLength } from "@/modules/comercial/crm/nicho/madereira/shared/hooks/useWoodStockByLength";
 import { SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
 
 export interface QuoteForm {

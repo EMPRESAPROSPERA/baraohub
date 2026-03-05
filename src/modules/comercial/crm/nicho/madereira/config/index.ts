@@ -1,6 +1,7 @@
 /**
- * Exportações de configuração do módulo CRM - Nicho Madereira
+ * Configuração do Módulo Comercial
  */
 
-export { crmSettingsConfig } from './settings.config';
+export { comercialModuleConfig as default } from './module.config';
+export { comercialMenuConfig } from './menu.config';
 

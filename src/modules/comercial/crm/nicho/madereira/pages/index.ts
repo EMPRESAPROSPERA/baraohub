@@ -1,7 +1,7 @@
 /**
- * Exportações de páginas do módulo CRM - Nicho Madereira
+ * Exportações de páginas do módulo Comercial
  */
 
-export { default as CRMPage } from './CRMPage';
-export { default as CRMSettings } from './CRMSettings';
+export { default as Comercial } from './Comercial';
+export { default as SupportMaterialsPage } from './SupportMaterialsPage';
 

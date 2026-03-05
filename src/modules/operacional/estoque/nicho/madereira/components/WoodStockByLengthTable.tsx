@@ -6,7 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/l
 import { ChevronDown, Save } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
-import { useWoodStockByLength } from "@/modules/comercial/crm/nicho/madereira/comercial/shared/hooks/useWoodStockByLength";
+import { useWoodStockByLength } from "@/modules/comercial/crm/nicho/madereira/shared/hooks/useWoodStockByLength";
 import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 
 // Tamanhos de 1,0 a 9,0 metros (de 0,5 em 0,5)

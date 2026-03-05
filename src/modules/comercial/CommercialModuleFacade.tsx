@@ -3,8 +3,8 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Skeleton } from "@/core/ui/library/skeleton";
 
 // Lazy load unified commercial layout
-const MadereiraComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/comercial/pages/Comercial.tsx"));
-// const GeneralComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/comercial/pages/ComercialAlt.tsx")); // Deprecated
+const MadereiraComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/pages/Comercial.tsx"));
+// const GeneralComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/pages/ComercialAlt.tsx")); // Deprecated
 
 const PageLoader = () => (
   <div className="min-h-screen bg-background p-6 space-y-4">
