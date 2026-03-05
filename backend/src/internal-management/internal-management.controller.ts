@@ -17,8 +17,8 @@ import {
 } from '@nestjs/swagger';
 import { InternalManagementService } from './internal-management.service';
 import { CreateMeetingDto } from './dto/create-meeting.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { UserPayload } from '../common/decorators/user-payload.decorator';
+import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
+import { UserPayload } from '@/common/decorators/user-payload.decorator';
 
 /**
  * Controller para Gestão Interna

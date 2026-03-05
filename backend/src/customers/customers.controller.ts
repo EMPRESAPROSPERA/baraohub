@@ -14,11 +14,11 @@ import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { UserPayload } from '../common/decorators/user-payload.decorator';
-import type { JwtPayload } from '../common/types/jwt-payload.type';
-import { CompanyScope } from '../common/decorators/company-scope.decorator';
-import { CompanyScopeInterceptor } from '../common/interceptors/company-scope.interceptor';
+import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
+import { UserPayload } from '@/common/decorators/user-payload.decorator';
+import type { JwtPayload } from '@/common/types/jwt-payload.type';
+import { CompanyScope } from '@/common/decorators/company-scope.decorator';
+import { CompanyScopeInterceptor } from '@/common/interceptors/company-scope.interceptor';
 
 @ApiTags('customers')
 @Controller('customers')

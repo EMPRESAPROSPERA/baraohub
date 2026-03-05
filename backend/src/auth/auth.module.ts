@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { SupabaseModule } from '../common/supabase.module';
+import { SupabaseModule } from '@/common/supabase.module';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { ConfigModule } from '@nestjs/config';

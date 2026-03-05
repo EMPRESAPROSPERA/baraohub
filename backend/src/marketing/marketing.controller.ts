@@ -45,8 +45,8 @@ import {
   GenerateMarketingStrategyResponseDto,
 } from './dto/strategy-generator.dto';
 import { AuthGuard } from '@nestjs/passport';
-import { UserPayload } from '../common/decorators/user-payload.decorator';
-import type { JwtPayload } from '../common/types/jwt-payload.type';
+import { UserPayload } from '@/common/decorators/user-payload.decorator';
+import type { JwtPayload } from '@/common/types/jwt-payload.type';
 
 /**
  * Marketing API endpoints

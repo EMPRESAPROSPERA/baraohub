@@ -6,12 +6,12 @@ import {
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import {
   MessagePayloadDto,
   MessageType,
   MessageWebhookResponseDto,
-} from '../dto/webhook-message.dto';
+} from '@/n8n/dto/webhook-message.dto';
 
 /**
  * N8N Message Webhook Service

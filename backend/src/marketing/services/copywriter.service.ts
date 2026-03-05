@@ -12,7 +12,7 @@ import {
   CopyVariation,
   GenerateCopyDto,
   GenerateCopyResponseDto,
-} from '../dto/copywriter.dto';
+} from '@/marketing/dto/copywriter.dto';
 
 /**
  * Copywriter Service

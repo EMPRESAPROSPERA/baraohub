@@ -12,9 +12,9 @@ import {
 import { SalesService } from './sales.service';
 import { CreateProposalDto } from './dto/create-proposal.dto';
 import { UpdateProposalDto } from './dto/update-proposal.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { UserPayload } from '../common/decorators/user-payload.decorator';
-import type { JwtPayload } from '../common/types/jwt-payload.type';
+import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
+import { UserPayload } from '@/common/decorators/user-payload.decorator';
+import type { JwtPayload } from '@/common/types/jwt-payload.type';
 
 @Controller('sales')
 @UseGuards(JwtAuthGuard)

@@ -11,7 +11,7 @@ import {
   ContentMiningResultDto,
   MineContentDto,
   MineContentResponseDto,
-} from '../dto/content-mining.dto';
+} from '@/marketing/dto/content-mining.dto';
 
 /**
  * Content Mining Service

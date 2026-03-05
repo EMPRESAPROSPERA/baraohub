@@ -11,7 +11,7 @@ import {
   GenerateMarketingStrategyDto,
   GenerateMarketingStrategyResponseDto,
   StrategyContent,
-} from '../dto/strategy-generator.dto';
+} from '@/marketing/dto/strategy-generator.dto';
 
 /**
  * Marketing Strategy Generator Service

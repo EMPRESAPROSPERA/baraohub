@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { SupabaseModule } from '../common/supabase.module';
-import { AuthModule } from '../auth/auth.module';
-import { PrismaModule } from '../prisma/prisma.module';
+import { SupabaseModule } from '@/common/supabase.module';
+import { AuthModule } from '@/auth/auth.module';
+import { PrismaModule } from '@/prisma/prisma.module';
 import { RhController } from './rh.controller';
 import { RhService } from './rh.service';
 import { UserCreationService } from './services/user-creation.service';
-import { CreateEmployeeUserService } from '../auth/services/create-employee-user.service';
+import { CreateEmployeeUserService } from '@/auth/services/create-employee-user.service';
 import { ResendEmployeeCredentialsService } from './services/resend-employee-credentials.service';
 import { UserManagementService } from './services/user-management.service';
 

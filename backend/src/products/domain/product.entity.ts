@@ -1,7 +1,7 @@
 import {
   TenantAwareEntity,
   TenantAwareEntityProps,
-} from '../../common/domain/tenant-aware.entity';
+} from '@/common/domain/tenant-aware.entity';
 import { Money } from './value-objects/money.vo';
 
 export enum ProductType {

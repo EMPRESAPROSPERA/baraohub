@@ -15,7 +15,7 @@ import {
   GenerateCreativeDto,
   GenerateCreativeResponseDto,
   GeneratedCreative,
-} from '../dto/creative-generator.dto';
+} from '@/marketing/dto/creative-generator.dto';
 
 /**
  * Creative Generator Service

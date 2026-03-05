@@ -21,9 +21,9 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { UnitsConfigService } from '../services/units-config.service';
-import { CreateUnitsConfigDto } from '../dto/create-units-config.dto';
-import { UpdateUnitsConfigDto } from '../dto/update-units-config.dto';
+import { UnitsConfigService } from '@/stock/services/units-config.service';
+import { CreateUnitsConfigDto } from '@/stock/dto/create-units-config.dto';
+import { UpdateUnitsConfigDto } from '@/stock/dto/update-units-config.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 

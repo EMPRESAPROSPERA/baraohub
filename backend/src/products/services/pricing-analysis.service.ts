@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   PricingAnalysisDto,
   PricingAnalysisResponseDto,
-} from '../dto/pricing-analysis.dto';
+} from '@/products/dto/pricing-analysis.dto';
 
 /**
  * Pricing Analysis Service

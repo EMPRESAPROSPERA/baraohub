@@ -22,14 +22,14 @@ import {
 } from '@nestjs/swagger';
 import { RhService } from './rh.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { UserPayload } from '../common/decorators/user-payload.decorator';
-import type { JwtPayload } from '../common/types/jwt-payload.type';
-import { CreateEmployeeUserService } from '../auth/services/create-employee-user.service';
+import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
+import { UserPayload } from '@/common/decorators/user-payload.decorator';
+import type { JwtPayload } from '@/common/types/jwt-payload.type';
+import { CreateEmployeeUserService } from '@/auth/services/create-employee-user.service';
 import {
   CreateEmployeeUserDto,
   CreateEmployeeUserResponseDto,
-} from '../auth/dto/create-employee-user.dto';
+} from '@/auth/dto/create-employee-user.dto';
 import { ResendEmployeeCredentialsService } from './services/resend-employee-credentials.service';
 import {
   ResendEmployeeCredentialsDto,

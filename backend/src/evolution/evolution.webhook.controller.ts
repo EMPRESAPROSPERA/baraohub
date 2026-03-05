@@ -1,6 +1,6 @@
 import { Body, Controller, Logger, Post, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ChatwootService } from '../chatwoot/chatwoot.service';
+import { ChatwootService } from '@/chatwoot/chatwoot.service';
 import { WebhookPayloadDto } from './dto/webhook-payload.dto';
 import { ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { EvolutionWebhookGuard } from './guards/evolution-webhook.guard';

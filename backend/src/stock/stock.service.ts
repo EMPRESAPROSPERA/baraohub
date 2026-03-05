@@ -6,9 +6,9 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { JwtPayload } from '../common/types/jwt-payload.type';
+import { JwtPayload } from '@/common/types/jwt-payload.type';
 import {
   CreateStockMovementDto,
   MovementType,
@@ -22,7 +22,7 @@ import { UpdateMaterialDto } from './dto/update-material.dto';
 import { ListMaterialsQueryDto } from './dto/list-materials-query.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 import { UnitsValidationService } from './services/units-validation.service';
-import { castAs, DataObject } from '../common/types/data-shape';
+import { castAs, DataObject } from '@/common/types/data-shape';
 
 @Injectable()
 export class StockService {

@@ -1,9 +1,9 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { JwtPayload } from '../common/types/jwt-payload.type';
+import { JwtPayload } from '@/common/types/jwt-payload.type';
 
 @Injectable()
 export class CustomersService {

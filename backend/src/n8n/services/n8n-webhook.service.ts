@@ -4,14 +4,14 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import {
   AuthorRole,
   MessageDirection,
   MessageType,
   WebhookMessageDto,
   WebhookResponseDto,
-} from '../dto/webhook-message.dto';
+} from '@/n8n/dto/webhook-message.dto';
 
 /**
  * N8N Webhook Service

@@ -16,7 +16,7 @@ import {
 } from '@nestjs/swagger';
 import { AuditService } from './services/audit.service';
 import { LogAuditDto, LogAuditResponseDto } from './dto/audit.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 
 /**
  * Audit Controller

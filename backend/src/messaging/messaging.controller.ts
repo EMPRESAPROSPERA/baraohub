@@ -21,7 +21,7 @@ import {
   SendMessageDto,
   SendMessageResponseDto,
 } from './dto/send-message.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 
 /**
  * Messaging Controller

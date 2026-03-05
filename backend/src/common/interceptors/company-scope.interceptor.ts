@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
-import { COMPANY_SCOPE_KEY } from '../decorators/company-scope.decorator';
+import { COMPANY_SCOPE_KEY } from '@/common/decorators/company-scope.decorator';
 
 @Injectable()
 export class CompanyScopeInterceptor implements NestInterceptor {

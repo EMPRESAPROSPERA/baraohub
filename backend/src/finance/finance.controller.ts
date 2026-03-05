@@ -25,9 +25,9 @@ import {
   SendMessageDto,
   SendMessageResponseDto,
 } from './dto/financial-assistant.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { UserPayload } from '../common/decorators/user-payload.decorator';
-import type { JwtPayload } from '../common/types/jwt-payload.type';
+import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
+import { UserPayload } from '@/common/decorators/user-payload.decorator';
+import type { JwtPayload } from '@/common/types/jwt-payload.type';
 
 @ApiTags('Finance')
 @Controller('finance')

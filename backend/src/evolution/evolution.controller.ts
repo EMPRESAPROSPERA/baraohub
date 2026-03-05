@@ -19,9 +19,9 @@ import {
   EvolutionProxyDto,
   EvolutionProxyResponseDto,
 } from './dto/evo-proxy.dto';
-import { UserPayload } from '../common/decorators/user-payload.decorator';
+import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import { HttpCode, HttpStatus } from '@nestjs/common';
-import type { JwtPayload } from '../common/types/jwt-payload.type';
+import type { JwtPayload } from '@/common/types/jwt-payload.type';
 
 @ApiTags('Evolution')
 @ApiBearerAuth()

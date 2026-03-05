@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 const request = require('supertest');
-import { AppModule } from '../app.module';
+import { AppModule } from '@/app.module';
 
 describe('Sales Controller - Proposals E2E (Story 8.3)', () => {
   let app: INestApplication;

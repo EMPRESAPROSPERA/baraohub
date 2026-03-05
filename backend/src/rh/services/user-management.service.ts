@@ -19,7 +19,7 @@ import {
   DeleteUserResponseDto,
   RejectUserDto,
   RejectUserResponseDto,
-} from '../dto/user-management.dto';
+} from '@/rh/dto/user-management.dto';
 
 /**
  * User Management Service

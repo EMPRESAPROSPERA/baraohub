@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UserCreationService as AuthUserCreationService } from '../../auth/services/user-creation.service';
+import { UserCreationService as AuthUserCreationService } from '@/auth/services/user-creation.service';
 
 /**
  * RH User Creation Service

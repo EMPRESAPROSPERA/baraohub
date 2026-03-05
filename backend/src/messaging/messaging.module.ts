@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { SupabaseModule } from '../common/supabase.module';
+import { SupabaseModule } from '@/common/supabase.module';
 import { MessagingController } from './messaging.controller';
 import { MessagingService } from './services/messaging.service';
 

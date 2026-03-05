@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import { InternalManagementService } from './internal-management.service';
 import { InternalManagementController } from './internal-management.controller';
 

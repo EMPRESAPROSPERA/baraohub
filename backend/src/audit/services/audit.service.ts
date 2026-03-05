@@ -6,7 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
-import { LogAuditDto, LogAuditResponseDto } from '../dto/audit.dto';
+import { LogAuditDto, LogAuditResponseDto } from '@/audit/dto/audit.dto';
 
 /**
  * Audit Service

@@ -8,7 +8,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
-import { MaterialType } from '../enums/material-type.enum';
+import { MaterialType } from '@/stock/enums/material-type.enum';
 
 /**
  * DTO para atualização de material

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { SupabaseModule } from '../common/supabase.module';
+import { SupabaseModule } from '@/common/supabase.module';
 import { ConfigModule } from '@nestjs/config';
 import { MarketingController } from './marketing.controller';
 import { StrategyAiService } from './services/strategy-ai.service';

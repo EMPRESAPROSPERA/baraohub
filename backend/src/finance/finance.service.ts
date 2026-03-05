@@ -3,8 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { JwtPayload } from '../common/types/jwt-payload.type';
+import { PrismaService } from '@/prisma/prisma.service';
+import { JwtPayload } from '@/common/types/jwt-payload.type';
 
 interface QueryFilters {
   startDate?: string;

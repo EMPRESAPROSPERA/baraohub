@@ -9,8 +9,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
-import { CreateUnitsConfigDto } from '../dto/create-units-config.dto';
-import { UpdateUnitsConfigDto } from '../dto/update-units-config.dto';
+import { CreateUnitsConfigDto } from '@/stock/dto/create-units-config.dto';
+import { UpdateUnitsConfigDto } from '@/stock/dto/update-units-config.dto';
 
 @Injectable()
 export class UnitsConfigService {

@@ -14,7 +14,7 @@ import {
   AdaptHookDto,
   AdaptHookResponseDto,
   CompanyContextDto,
-} from '../dto/adapt-hook.dto';
+} from '@/marketing/dto/adapt-hook.dto';
 
 /**
  * Marketing AI Service

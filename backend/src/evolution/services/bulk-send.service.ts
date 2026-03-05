@@ -6,9 +6,9 @@ import {
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import { firstValueFrom } from 'rxjs';
-import { BulkSendMessageDto } from '../dto/bulk-send-message.dto';
+import { BulkSendMessageDto } from '@/evolution/dto/bulk-send-message.dto';
 import { EvolutionMessagingService } from './evolution-messaging.service';
 
 @Injectable()

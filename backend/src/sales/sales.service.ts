@@ -9,7 +9,7 @@ import {
   CreateProposalItemDto,
 } from './dto/create-proposal.dto';
 import { UpdateProposalDto } from './dto/update-proposal.dto';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '@/prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { QuoteStatus } from './enums/quote-status.enum';
 

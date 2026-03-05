@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 const request = require('supertest');
-import { AppModule } from '../app.module';
+import { AppModule } from '@/app.module';
 
 describe('Marketing Edge Functions - RLS Security (E2E)', () => {
   let app: INestApplication;

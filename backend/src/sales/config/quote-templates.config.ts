@@ -1,4 +1,4 @@
-import { QuoteTemplate } from '../enums/quote-template.enum';
+import { QuoteTemplate } from '@/sales/enums/quote-template.enum';
 
 /**
  * Quote template configuration

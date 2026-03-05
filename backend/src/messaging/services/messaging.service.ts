@@ -13,8 +13,8 @@ import {
   BulkSendResultDto,
   SendMessageDto,
   SendMessageResponseDto,
-} from '../dto/send-message.dto';
-import { castAs, UserData } from '../../common/types/data-shape';
+} from '@/messaging/dto/send-message.dto';
+import { castAs, UserData } from '@/common/types/data-shape';
 
 /**
  * Messaging Service

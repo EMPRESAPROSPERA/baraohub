@@ -6,7 +6,7 @@ import {
   IsOptional,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { InterviewType } from '../enums/interview-type.enum';
+import { InterviewType } from '@/rh/enums/interview-type.enum';
 
 /**
  * DTO para criação de agendamento de entrevista

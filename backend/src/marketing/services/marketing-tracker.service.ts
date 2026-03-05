@@ -9,7 +9,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import {
   TrackMarketingEventDto,
   TrackMarketingEventResponseDto,
-} from '../dto/marketing-tracker.dto';
+} from '@/marketing/dto/marketing-tracker.dto';
 
 /**
  * Marketing Tracker Service

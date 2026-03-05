@@ -1,6 +1,6 @@
 import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { MaterialBaseType } from '../enums/material-base-type.enum';
+import { MaterialBaseType } from '@/stock/enums/material-base-type.enum';
 
 /**
  * DTO for creating a dimension schema.

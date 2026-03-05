@@ -13,8 +13,8 @@ import {
   FinancialAssistantAction,
   SendMessageDto,
   SendMessageResponseDto,
-} from '../dto/financial-assistant.dto';
-import { FinancialEntry, castAs } from '../../common/types/data-shape';
+} from '@/finance/dto/financial-assistant.dto';
+import { FinancialEntry, castAs } from '@/common/types/data-shape';
 
 /**
  * Financial Assistant Service

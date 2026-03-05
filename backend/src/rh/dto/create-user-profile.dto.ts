@@ -1,6 +1,6 @@
 import { IsEnum, IsString, IsUUID } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { ProfileType } from '../enums/profile-type.enum';
+import { ProfileType } from '@/rh/enums/profile-type.enum';
 
 /**
  * DTO para criação de perfil de usuário
