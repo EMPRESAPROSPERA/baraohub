@@ -35,8 +35,7 @@ export interface ContextProfile {
 }
 
 interface UseCompanyScopeCacheProps {
-  impersonatedUserId: string | null;
-  isRealSuperAdmin: boolean;
+  impersonatedUserId: string | null | undefined;
 }
 
 interface UseCompanyScopeCacheReturn {
@@ -58,8 +57,7 @@ interface UseCompanyScopeCacheReturn {
  * Hook para gerenciar queries e cache de dados de empresa/usuário
  */
 export const useCompanyScopeCache = ({
-  impersonatedUserId,
-  isRealSuperAdmin
+  impersonatedUserId
 }: UseCompanyScopeCacheProps): UseCompanyScopeCacheReturn => {
   // 1. QUERY REAL USER (Security Source of Truth)
   const realUserQuery = useQuery({
@@ -87,6 +85,13 @@ export const useCompanyScopeCache = ({
     if (!realUserQuery.data?.role) return false;
     const level = ROLE_TO_LEVEL[realUserQuery.data.role.toLowerCase()] ?? 99;
     return level <= AccessLevel.LEVEL_1;
+  }, [realUserQuery.data]);
+
+  // Computed: isRealSuperAdmin (if real user is super admin)
+  const isRealSuperAdmin = useMemo(() => {
+    if (!realUserQuery.data?.role) return false;
+    const role = realUserQuery.data.role.toLowerCase();
+    return role === 'super_admin' || role === 'superadmin';
   }, [realUserQuery.data]);
 
   // 2. QUERY CONTEXT DATA (Real OR Impersonated)

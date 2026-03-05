@@ -49,19 +49,16 @@ export const useCompanyScope = () => {
     typeof window !== 'undefined' ? localStorage.getItem('currentCompanyId') : null
   );
 
-  // 1. Impersonation Hook (manages impersonation state)
-  const { impersonatedRole, impersonatedUserId, setImpersonation } = useImpersonation({
-    isRealSuperAdmin: false // Will be set after cache hook runs
+  // 1. Cache Hook (queries and data management) - calculates isRealSuperAdmin internally
+  // NOTE: Initially passes undefined for impersonatedUserId, will be set after Impersonation hook
+  const { realUserQuery, contextQuery, isRealAdmin, isRealSuperAdmin } = useCompanyScopeCache({
+    impersonatedUserId: undefined
   });
 
-  // 2. Cache Hook (queries and data management)
-  const { realUserQuery, contextQuery, isRealAdmin, isRealSuperAdmin } = useCompanyScopeCache({
-    impersonatedUserId,
+  // 2. Impersonation Hook (manages impersonation state) - needs isRealSuperAdmin from cache
+  const { impersonatedRole, impersonatedUserId, setImpersonation } = useImpersonation({
     isRealSuperAdmin
   });
-
-  // Re-create impersonation hook with correct isRealSuperAdmin (this is a pattern to avoid circular deps)
-  const impersonationHook = useImpersonation({ isRealSuperAdmin });
 
   // Sincronizar empresa ao montar
   useEffect(() => {
@@ -85,12 +82,12 @@ export const useCompanyScope = () => {
   // Compute effective role
   const effectiveRole = useMemo(() => {
     // Se override de role manual (Modo Cargo)
-    if (impersonationHook.impersonatedRole && isRealSuperAdmin && !impersonationHook.impersonatedUserId) {
-      return impersonationHook.impersonatedRole;
+    if (impersonatedRole && isRealSuperAdmin && !impersonatedUserId) {
+      return impersonatedRole;
     }
     // Se modo usuário, vem do contextQuery
     return contextQuery.data?.role;
-  }, [impersonationHook.impersonatedRole, impersonationHook.impersonatedUserId, contextQuery.data?.role, isRealSuperAdmin]);
+  }, [impersonatedRole, impersonatedUserId, contextQuery.data?.role, isRealSuperAdmin]);
 
   const companiesList = useMemo(() => {
     return contextQuery.data?.companies || [];
@@ -105,13 +102,13 @@ export const useCompanyScope = () => {
       const exists = companiesList.some(c => c.id === overrideCompanyId);
       if (exists) return overrideCompanyId;
 
-      if (impersonationHook.impersonatedUserId || impersonationHook.impersonatedRole) {
+      if (impersonatedUserId || impersonatedRole) {
         if (companiesList.length > 0) return companiesList[0].id;
       }
     }
 
     return overrideCompanyId || contextQuery.data?.defaultCompanyId || companiesList[0]?.id || null;
-  }, [overrideCompanyId, contextQuery.data, companiesList, impersonationHook.impersonatedUserId, impersonationHook.impersonatedRole, contextQuery.isLoading]);
+  }, [overrideCompanyId, contextQuery.data, companiesList, impersonatedUserId, impersonatedRole, contextQuery.isLoading]);
 
   // 3. Sync Hook (real-time sync)
   const { overrideCompanyCode, setOverrideCompanyCode } = useCompanyScopeSync({
@@ -160,7 +157,7 @@ export const useCompanyScope = () => {
       companyCode: effectiveCompanyCode,
       role: effectiveRole,
       status: contextQuery.data?.status,
-      isImpersonating: !!(impersonationHook.impersonatedRole || impersonationHook.impersonatedUserId)
+      isImpersonating: !!(impersonatedRole || impersonatedUserId)
     },
     isLoading: contextQuery.isLoading || realUserQuery.isLoading,
     isCompanyScopeReady: !contextQuery.isLoading && !!effectiveRole,
@@ -169,6 +166,6 @@ export const useCompanyScope = () => {
     isRealSuperAdmin,
     companies: companiesList,
     setCompanyId,
-    setImpersonation: impersonationHook.setImpersonation
+    setImpersonation
   };
 };
