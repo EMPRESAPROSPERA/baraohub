@@ -88,7 +88,7 @@ const ROUTE_TO_TAB: Record<string, string> = {
 };
 
 // Importar o novo componente
-import { ComercialSettingsContent } from '@/modules/comercial/comercial/pages/ComercialSettings';
+import { ComercialSettingsContent } from '@/modules/comercial/home/pages/ComercialSettings';
 
 const Comercial: React.FC = () => {
   const navigate = useNavigate();

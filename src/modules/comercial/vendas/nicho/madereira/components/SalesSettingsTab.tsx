@@ -1,7 +1,7 @@
 
 import { WebhookSettingsCard } from './WebhookSettingsCard';
 import { DefaultDatesSettingsCard } from './DefaultDatesSettingsCard';
-import { SequenceSettingsCard } from '@/modules/comercial/comercial/components/SequenceSettingsCard';
+import { SequenceSettingsCard } from '@/modules/comercial/home/components/SequenceSettingsCard';
 import { Separator } from "@/core/ui/library/separator";
 import { Settings2 } from "lucide-react";
 
