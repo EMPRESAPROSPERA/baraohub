@@ -135,7 +135,8 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
              customer_phone: quoteData.customer?.phone,
              total: Math.max(total, 0.01), // Ensure minimum positive value
              payment_terms: quoteData.payment?.terms,
-             status: 'draft',
+             // ⚠️ Don't update status in UPDATE - backend rejects "draft → draft"
+             // Status transitions are: draft → sent, draft → cancelled
              notes: quoteData.payment?.notes,
         };
 
