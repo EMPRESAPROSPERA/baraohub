@@ -54,8 +54,8 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             customer_name: customerName,
             status: 'draft',
             quote_type: 'furniture', // Specific to this dialog context
-            total: 0,
-            quote_items: [] // ✅ Using correct field name from Quotation interface
+            total: 0.01, // ✅ Backend requires positive number (0 rejected)
+            items: [] // ✅ CREATE endpoint expects 'items' (not 'quote_items')
         }, props.userCompany);
 
         console.log("Quote Reserved via API:", quote);
@@ -165,7 +165,8 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         onDataChange={(data) => {
             // Trigger Reservation on Customer Select
             if (data.customer?.id && !reservedQuote && !props.quotationToEdit) {
-                reserveQuote(data.customer.id, data.customer.name);
+                const customerName = data.customer.name || data.customer.customer_name || 'Cliente';
+                reserveQuote(data.customer.id, customerName);
             }
         }}
         initialData={props.quotationToEdit ? {
