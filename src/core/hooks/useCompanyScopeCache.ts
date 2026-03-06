@@ -157,11 +157,20 @@ export const useCompanyScopeCache = ({
         .maybeSingle();
 
       // Buscar empresas normais via RPC (padrão original - sem problemas de RLS)
-      const { data: myCompanies } = await supabase.rpc('get_user_accessible_companies');
+      const { data: myCompanies, error: rpcError } = await supabase.rpc('get_user_accessible_companies');
+
+      if (rpcError) {
+        console.error('[useCompanyScopeCache] ❌ RPC Error:', rpcError);
+        throw rpcError;
+      }
+
+      console.log('[useCompanyScopeCache] ✅ RPC Companies:', myCompanies);
 
       const defaultCompany = (myCompanies || []).find((c: any) => c.is_default);
       const defaultId = defaultCompany?.id || null;
       const defaultCode = defaultCompany?.code || null;
+
+      console.log('[useCompanyScopeCache] 🏢 Default Company:', { defaultId, defaultCode });
 
       return {
         userId: userId,
