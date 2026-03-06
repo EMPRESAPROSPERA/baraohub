@@ -89,7 +89,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const [isStagingExpanded, setIsStagingExpanded] = useState(true);
 
   // -- Queries --
-  const { data: productsData } = useQuery({
+  const { data: productsData, isLoading: isLoadingProducts, error: productsError } = useQuery({
       queryKey: ['products-catalog-wood', userCompany, productSearchFilters],
       queryFn: async () => {
           const filters = {
@@ -97,8 +97,12 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
               essence: productSearchFilters.category_essence !== 'all' ? productSearchFilters.category_essence : '',
               pageSize: 50
           };
-          return stockRepository.getCatalogItems(userCompany, filters);
+          console.log("Fetching catalog items with filters:", filters, "for company:", userCompany);
+          const result = await stockRepository.getCatalogItems(userCompany, filters);
+          console.log("Catalog items result:", result);
+          return result;
       },
+      enabled: !!userCompany,
       enabled: !!userCompany
   });
   const products = productsData?.items || [];
@@ -277,6 +281,21 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar">
+                        {isLoadingProducts && (
+                            <div className="p-4 text-center text-muted-foreground">
+                                <p className="text-sm">Carregando catálogo...</p>
+                            </div>
+                        )}
+                        {productsError && (
+                            <div className="p-4 text-center text-destructive">
+                                <p className="text-sm">Erro ao carregar catálogo: {(productsError as Error)?.message}</p>
+                            </div>
+                        )}
+                        {!isLoadingProducts && products.length === 0 && (
+                            <div className="p-4 text-center text-muted-foreground">
+                                <p className="text-sm">Nenhum produto encontrado no catálogo</p>
+                            </div>
+                        )}
                         {products.map((product: CatalogItem) => (
                             <div key={product.id} 
                                  className="group flex items-stretch border rounded-[4px] cursor-pointer transition-all hover:shadow-sm relative overflow-hidden bg-background border-border/60 hover:border-primary/40 hover:bg-muted/30"
