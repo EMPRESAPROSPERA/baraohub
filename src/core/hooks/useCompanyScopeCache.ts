@@ -166,11 +166,43 @@ export const useCompanyScopeCache = ({
 
       console.log('[useCompanyScopeCache] ✅ RPC Companies:', myCompanies);
 
-      const defaultCompany = (myCompanies || []).find((c: any) => c.is_default);
+      // Debug: Log detailed structure of each company
+      if (myCompanies && myCompanies.length > 0) {
+        myCompanies.forEach((c: any, idx: number) => {
+          console.log(`[useCompanyScopeCache] Company ${idx}:`, {
+            id: c.id,
+            code: c.code,
+            trade_name: c.trade_name,
+            is_default: c.is_default,
+            keys: Object.keys(c)
+          });
+        });
+      }
+
+      // Tentar buscar empresa padrão via RPC is_default field
+      let defaultCompany = (myCompanies || []).find((c: any) => c.is_default);
+
+      // Se não encontrou via is_default, usar função SQL get_user_default_company() como fallback
+      if (!defaultCompany && myCompanies && myCompanies.length > 0) {
+        console.log('[useCompanyScopeCache] ⚠️ is_default not working, trying get_user_default_company() fallback');
+        const { data: defaultCompanyId } = await supabase.rpc('get_user_default_company');
+
+        if (defaultCompanyId) {
+          defaultCompany = myCompanies.find((c: any) => c.id === defaultCompanyId);
+          console.log('[useCompanyScopeCache] ✅ Found default via fallback:', defaultCompanyId);
+        }
+      }
+
+      // Se ainda não encontrou, usar a primeira empresa
+      if (!defaultCompany && myCompanies && myCompanies.length > 0) {
+        console.log('[useCompanyScopeCache] ⚠️ Using first company as default');
+        defaultCompany = myCompanies[0];
+      }
+
       const defaultId = defaultCompany?.id || null;
       const defaultCode = defaultCompany?.code || null;
 
-      console.log('[useCompanyScopeCache] 🏢 Default Company:', { defaultId, defaultCode });
+      console.log('[useCompanyScopeCache] 🏢 Default Company:', { defaultId, defaultCode, found: !!defaultCompany });
 
       return {
         userId: userId,
