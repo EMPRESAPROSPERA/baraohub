@@ -62,14 +62,20 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         console.log("All quote fields:", Object.keys(quote));
 
         // Try different possible field names for quote number
+        // If document_number is null, use UUID prefix as temporary number
         const quoteNumber = String(
           quote.number ||
           quote.quote_number ||
-          quote.document_number ||
+          (quote.document_number && quote.document_number !== null ? quote.document_number : null) ||
           quote.doc_number ||
-          '---'
+          (quote.id ? quote.id.substring(0, 8).toUpperCase() : '---')  // Fallback: use UUID prefix
         );
-        console.log("Quote number detected as:", quoteNumber, "from fields:", { number: quote.number, quote_number: quote.quote_number, document_number: quote.document_number });
+        console.log("Quote number detected as:", quoteNumber, "from fields:", {
+          number: quote.number,
+          quote_number: quote.quote_number,
+          document_number: quote.document_number,
+          id_prefix: quote.id ? quote.id.substring(0, 8) : undefined
+        });
 
         setReservedQuote({
           id: quote.id,
