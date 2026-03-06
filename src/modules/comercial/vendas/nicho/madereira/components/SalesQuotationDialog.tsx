@@ -59,11 +59,17 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         }, props.userCompany);
 
         console.log("Quote Reserved via API:", quote);
-        console.log("Quote number from API:", quote.number, "Type:", typeof quote.number);
+        console.log("All quote fields:", Object.keys(quote));
 
-        // Keep number as string to preserve formatting (e.g., "001" not "1")
-        const quoteNumber = String(quote.number || '---');
-        console.log("Setting document_number to:", quoteNumber);
+        // Try different possible field names for quote number
+        const quoteNumber = String(
+          quote.number ||
+          quote.quote_number ||
+          quote.document_number ||
+          quote.doc_number ||
+          '---'
+        );
+        console.log("Quote number detected as:", quoteNumber, "from fields:", { number: quote.number, quote_number: quote.quote_number, document_number: quote.document_number });
 
         setReservedQuote({
           id: quote.id,

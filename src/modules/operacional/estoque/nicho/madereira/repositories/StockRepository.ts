@@ -1,4 +1,4 @@
-
+import { api } from "@/services/api";
 
 export interface StockFilters {
   page?: number;
