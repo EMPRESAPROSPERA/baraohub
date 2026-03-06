@@ -703,22 +703,6 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
               />
             ) : viewMode === 'list' ? (
               <ModuleTableProvider storageKey="furniture_quotations">
-                <div className="p-4 pb-0 flex items-center gap-4">
-                  <div className="flex-1" />
-                  <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-48 h-9">
-                      <SelectValue placeholder="Filtrar status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todos</SelectItem>
-                      <SelectItem value="draft">Rascunho</SelectItem>
-                      <SelectItem value="sent">Enviado</SelectItem>
-                      <SelectItem value="approved">Aprovado</SelectItem>
-                      <SelectItem value="lost">Rejeitado</SelectItem>
-                      <SelectItem value="won">Ganho</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
                 <ModuleDataTable
                   columns={columns}
                   data={quotations}
