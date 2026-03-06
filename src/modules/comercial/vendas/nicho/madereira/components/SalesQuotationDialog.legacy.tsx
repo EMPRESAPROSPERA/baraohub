@@ -848,20 +848,25 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
       // For draft, we might relax customer requirement? 
       // Current logic: wait for customer. 
       if (!quotationForm.customer_id) throw new Error("Selecione um cliente");
+      if (!quotationForm.customer_name) throw new Error("Nome do cliente é obrigatório");
 
       const proposalData = {
         customer_id: quotationForm.customer_id,
+        customer_name: quotationForm.customer_name,
+        customer_phone: quotationForm.customer_phone,
+        customer_email: quotationForm.customer_email || null,
         quote_type: quoteType,
         status: targetStatus,
         gross_amount: items.reduce((acc, item) => acc + item.total, 0),
         discount_amount: quotationForm.discount || 0,
         total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
         payment_terms: quotationForm.payment_terms || null,
-        payment_method: quotationForm.payment_method || "Dinheiro",
+        payment_method_id: quotationForm.payment_method || "Dinheiro",
         valid_until: quotationForm.valid_until || null,
         delivery_forecast: quotationForm.delivery_forecast || null,
+        salesperson_id: session?.user?.id || null,
         notes: quotationForm.notes,
-        items: items.map(item => {
+        quote_items: items.map(item => {
           // Construct Snapshot
           const snapshot = {
             essence: item.essence,
