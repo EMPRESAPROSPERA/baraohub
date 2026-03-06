@@ -37,8 +37,7 @@ export const useQuotationQueries = ({
 
       let query = supabase
         .from(TABLES.PROPOSALS)
-        .select('*')
-        .eq('quote_type', 'wood');
+        .select('*');
 
       if (userCompany) {
         query = query.eq('hub_company_id', userCompany);
@@ -74,6 +73,7 @@ export const useQuotationQueries = ({
         // Merge items with quotes
         return data.map((quote: any) => ({
           ...quote,
+          number: quote.document_number,
           quote_items: itemsByQuoteId.get(quote.id) || [],
           mod_comercial_orcamentos_itens: itemsByQuoteId.get(quote.id) || []
         })) as QuoteWithDetails[];

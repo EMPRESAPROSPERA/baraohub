@@ -142,6 +142,7 @@ export class SalesService {
     const { companyId, page = 1, pageSize = 20, search, type } = query;
     const skip = (Number(page) - 1) * Number(Number(pageSize));
     const take = Number(pageSize);
+    const normalizedType = type ? String(type) : null;
 
     const targetCompanyId = String(
       companyId || (user as any)?.user_metadata?.company_id || '',
@@ -167,7 +168,7 @@ export class SalesService {
             SELECT COUNT(*)::int as count
             FROM public.vw_mod_crm_proposals
             WHERE hub_company_id = ${targetCompanyId}::uuid
-            AND (${type}::text IS NULL OR quote_type = ${type}::text)
+            AND (${normalizedType}::text IS NULL OR quote_type = ${normalizedType}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
         `;
       const countsData = counts[0] as any;
@@ -178,7 +179,7 @@ export class SalesService {
             SELECT *
             FROM public.vw_mod_crm_proposals
             WHERE hub_company_id = ${targetCompanyId}::uuid
-            AND (${type}::text IS NULL OR quote_type = ${type}::text)
+            AND (${normalizedType}::text IS NULL OR quote_type = ${normalizedType}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
             ORDER BY created_at DESC
             LIMIT ${take} OFFSET ${skip}

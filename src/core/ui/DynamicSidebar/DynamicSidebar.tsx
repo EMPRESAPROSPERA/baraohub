@@ -33,6 +33,8 @@ import {
   useSidebar,
 } from "@/core/ui/library/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/core/ui/library/tooltip";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/core/ui/library/hover-card";
 import { SIDEBAR_THEME, getSidebarItemClassName } from "./sidebar-utils"
 import { Separator } from "@/core/ui/library/separator";
 import { 
@@ -230,7 +232,7 @@ export function DynamicSidebar({
             <React.Fragment key={systemKey}>
               {/* Separador elegante entre sistemas */}
               {systemIndex > 0 && (
-                <div className="relative mx-3 my-0.5">
+                <div className="relative mx-3 my-0.5 group-data-[collapsible=icon]:hidden">
                   <Separator className="bg-gradient-to-r from-transparent via-border/50 to-transparent" />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="h-px w-12 bg-gradient-to-r from-transparent via-muted-foreground/30 to-transparent" />
@@ -240,14 +242,17 @@ export function DynamicSidebar({
               
               <SidebarGroup 
                 data-system-id={systemKey}
-                className={cn("transition-all duration-300", SIDEBAR_THEME.variants.root.padding)}
+                className={cn("transition-all duration-300 group-data-[collapsible=icon]:p-0", SIDEBAR_THEME.variants.root.padding)}
               >
                 <Collapsible
                   open={isSystemExpanded}
                   onOpenChange={(isOpen) => setExpandedSystem(isOpen ? systemKey : null)}
                 >
+                  <TooltipProvider disableHoverableContent>
+                    <Tooltip delayDuration={0}>
+                      <TooltipTrigger asChild>
                         <CollapsibleTrigger asChild>
-                    <SidebarGroupLabel 
+                          <SidebarGroupLabel 
                       className={cn(
                         SIDEBAR_THEME.animations,
                         SIDEBAR_THEME.variants.system.height,
@@ -262,7 +267,8 @@ export function DynamicSidebar({
                         "group/system relative overflow-hidden",
                         "hover:shadow-md",
                         isSystemExpanded && systemStyle.glow,
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2",
+                        "group-data-[collapsible=icon]:!mt-0 group-data-[collapsible=icon]:!opacity-100 group-data-[collapsible=icon]:!p-1 group-data-[collapsible=icon]:!mx-auto group-data-[collapsible=icon]:!w-10 group-data-[collapsible=icon]:!h-10 group-data-[collapsible=icon]:justify-center"
                       )}
                       style={{
                         backgroundImage: 'var(--sys-bg-gradient)',
@@ -277,8 +283,8 @@ export function DynamicSidebar({
                         systemStyle.gradient
                       )} />
                       
-                      <div className="relative flex items-center justify-between w-full">
-                        <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.root.gap)}>
+                      <div className="relative flex items-center justify-between w-full group-data-[collapsible=icon]:justify-center">
+                        <div className={cn("flex items-center flex-1 min-w-0 group-data-[collapsible=icon]:flex-none group-data-[collapsible=icon]:justify-center", SIDEBAR_THEME.variants.root.gap)}>
                           <div 
                             data-slot="icon-container"
                             className={cn(
@@ -299,7 +305,7 @@ export function DynamicSidebar({
                               style={{ color: 'var(--sys-text-icon)' }}
                               />
                           </div>
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
                             <span 
                               data-slot="system-text"
                               className={cn(
@@ -326,7 +332,8 @@ export function DynamicSidebar({
                               systemStyle.textColor,
                               "bg-background/80 border-border/20",
                               "transition-all duration-300",
-                              "group-hover/system:bg-background group-hover/system:scale-105"
+                              "group-hover/system:bg-background group-hover/system:scale-105",
+                              "group-data-[collapsible=icon]:hidden"
                             )}>
                               {totalItems}
                             </span>
@@ -340,13 +347,20 @@ export function DynamicSidebar({
                             "ml-2 flex-shrink-0",
                             systemStyle.color,
                             "opacity-50 group-hover/system:opacity-100",
-                            isSystemExpanded && "rotate-90 opacity-100 scale-110"
+                            isSystemExpanded && "rotate-90 opacity-100 scale-110",
+                            "group-data-[collapsible=icon]:hidden"
                           )} 
                           style={{ color: 'var(--sys-text-icon)' }}
                           />
                       </div>
                     </SidebarGroupLabel>
                   </CollapsibleTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="right" align="center" hidden={!isMobile && collapsible !== "icon"}>
+                  {systemGroup.systemName || systemGroup.system}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
                   
                   <CollapsibleContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-1 data-[state=open]:slide-in-from-top-1 overflow-hidden">
                     <SidebarGroupContent className="mt-1 space-y-0.5 pl-1">
@@ -377,85 +391,112 @@ export function DynamicSidebar({
                                   open={isAreaExpanded}
                                   onOpenChange={(isOpen) => setExpandedArea(isOpen ? areaKey : null)}
                                 >
-                                  <CollapsibleTrigger asChild>
-                                      <SidebarMenuButton 
-                                        data-sidebar="menu-button"
-                                        className={getSidebarItemClassName({
-                                          isActive: isItemActive || isAreaExpanded,
-                                          systemStyle,
-                                          className: cn(
-                                            "group/item",
-                                            SIDEBAR_THEME.variants.root.height,
-                                            SIDEBAR_THEME.variants.root.padding,
-                                            SIDEBAR_THEME.variants.root.container,
-                                            "hover:translate-x-1 hover:shadow-sm", 
-                                            // Remove default open styles which were causing conflict
-                                            "data-[state=open]:!bg-none",
-                                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1"
-                                          )
-                                        })}
-                                        style={{
-                                          color: (isItemActive || isAreaExpanded) ? 'var(--sys-text-main)' : undefined
-                                        }}
-                                    >
-                                      <div className={cn("flex items-center flex-1 min-w-0", SIDEBAR_THEME.variants.root.gap)}>
-                                        {Icon && (
-                                          <div 
-                                            data-slot="icon-container"
-                                            className={cn(
-                                              SIDEBAR_THEME.decorations.iconContainer, 
-                                              (isItemActive || isAreaExpanded)
-                                                ? cn("bg-current/15 text-current") 
-                                                : cn("bg-muted/30 text-muted-foreground group-hover/item:bg-current/10 group-hover/item:text-current"),
-                                              "transition-all duration-300"
-                                            )}>
-                                            <Icon className={cn(
-                                              SIDEBAR_THEME.variants.root.iconSize,
-                                              SIDEBAR_THEME.animations,
-                                              "flex-shrink-0 text-current",
-                                              (isItemActive || isAreaExpanded) ? "scale-110" : "opacity-70 group-hover/item:opacity-100"
-                                            )} />
-                                          </div>
-                                        )}
-                                        <span className={cn(
-                                          SIDEBAR_THEME.variants.root.fontSize,
-                                          SIDEBAR_THEME.variants.root.fontWeight,
-                                          SIDEBAR_THEME.animations,
-                                          "flex-1 min-w-0 truncate"
-                                        )}>
-                                          {menuItem.label}
-                                        </span>
-                                      </div>
-                                      <div className={cn("flex items-center", SIDEBAR_THEME.variants.nested.gap)}>
-                                        {(menuItem.badge || (hasChildren && menuItem.children!.length > 0)) && (
-                                          <span 
-                                            data-slot="badge"
-                                            className={cn(
-                                              "ml-auto font-bold px-2 py-0.5 rounded-full flex-shrink-0 border shadow-sm backdrop-blur-sm",
-                                              SIDEBAR_THEME.variants.nested.fontSize,
-                                              systemStyle.textColor,
-                                              "bg-background/80 border-border/20",
-                                              "transition-all duration-300",
-                                              "group-hover/item:scale-105"
-                                            )}>
-                                            {menuItem.badge || menuItem.children!.length}
+                                  <HoverCard openDelay={0} closeDelay={100}>
+                                    <HoverCardTrigger asChild>
+                                      <CollapsibleTrigger asChild>
+                                        <SidebarMenuButton 
+                                          data-sidebar="menu-button"
+                                          className={getSidebarItemClassName({
+                                            isActive: isItemActive || isAreaExpanded,
+                                            systemStyle,
+                                            className: cn(
+                                              "group/item",
+                                              SIDEBAR_THEME.variants.root.height,
+                                              SIDEBAR_THEME.variants.root.padding,
+                                              SIDEBAR_THEME.variants.root.container,
+                                              "hover:translate-x-1 hover:shadow-sm", 
+                                              // Remove default open styles which were causing conflict
+                                              "data-[state=open]:!bg-none",
+                                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1"
+                                            )
+                                          })}
+                                          style={{
+                                            color: (isItemActive || isAreaExpanded) ? 'var(--sys-text-main)' : undefined
+                                          }}
+                                      >
+                                        <div className={cn("flex items-center flex-1 min-w-0 group-data-[collapsible=icon]:justify-center", SIDEBAR_THEME.variants.root.gap)}>
+                                          {Icon && (
+                                            <div 
+                                              data-slot="icon-container"
+                                              className={cn(
+                                                SIDEBAR_THEME.decorations.iconContainer,
+                                                "group-data-[collapsible=icon]:!bg-transparent group-data-[collapsible=icon]:!shadow-none",
+                                                (isItemActive || isAreaExpanded)
+                                                  ? cn("bg-current/15 text-current") 
+                                                  : cn("bg-muted/30 text-muted-foreground group-hover/item:bg-current/10 group-hover/item:text-current"),
+                                                "transition-all duration-300"
+                                              )}>
+                                              <Icon className={cn(
+                                                SIDEBAR_THEME.variants.root.iconSize,
+                                                SIDEBAR_THEME.animations,
+                                                "flex-shrink-0 text-current group-data-[collapsible=icon]:w-5 group-data-[collapsible=icon]:h-5",
+                                                (isItemActive || isAreaExpanded) ? "scale-110" : "opacity-70 group-hover/item:opacity-100"
+                                              )} />
+                                            </div>
+                                          )}
+                                          <span className={cn(
+                                            SIDEBAR_THEME.variants.root.fontSize,
+                                            SIDEBAR_THEME.variants.root.fontWeight,
+                                            SIDEBAR_THEME.animations,
+                                            "flex-1 min-w-0 truncate group-data-[collapsible=icon]:hidden"
+                                          )}>
+                                            {menuItem.label}
                                           </span>
-                                        )}
-                                      <ChevronRight 
-                                        data-slot="chevron"
-                                        className={cn(
-                                          SIDEBAR_THEME.variants.root.iconSize,
-                                          SIDEBAR_THEME.animations,
-                                          "flex-shrink-0",
-                                          systemStyle.color,
-                                          "opacity-50 group-hover/item:opacity-100",
-                                          "group-data-[state=open]/item:rotate-90 group-data-[state=open]/item:opacity-100 group-data-[state=open]/item:scale-110"
-                                        )} />
-                                      </div>
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
+                                        </div>
+                                        <div className={cn("flex items-center group-data-[collapsible=icon]:hidden", SIDEBAR_THEME.variants.nested.gap)}>
+                                          {(menuItem.badge || (hasChildren && menuItem.children!.length > 0)) && (
+                                            <span 
+                                              data-slot="badge"
+                                              className={cn(
+                                                "ml-auto font-bold px-2 py-0.5 rounded-full flex-shrink-0 border shadow-sm backdrop-blur-sm",
+                                                SIDEBAR_THEME.variants.nested.fontSize,
+                                                systemStyle.textColor,
+                                                "bg-background/80 border-border/20",
+                                                "transition-all duration-300",
+                                                "group-hover/item:scale-105"
+                                              )}>
+                                              {menuItem.badge || menuItem.children!.length}
+                                            </span>
+                                          )}
+                                        <ChevronRight 
+                                          data-slot="chevron"
+                                          className={cn(
+                                            SIDEBAR_THEME.variants.root.iconSize,
+                                            SIDEBAR_THEME.animations,
+                                            "flex-shrink-0",
+                                            systemStyle.color,
+                                            "opacity-50 group-hover/item:opacity-100",
+                                            "group-data-[state=open]/item:rotate-90 group-data-[state=open]/item:opacity-100 group-data-[state=open]/item:scale-110"
+                                          )} />
+                                        </div>
+                                      </SidebarMenuButton>
+                                      </CollapsibleTrigger>
+                                    </HoverCardTrigger>
+                                    <HoverCardContent side="right" align="start" className="w-56 p-2 z-[60]" hidden={!isMobile && collapsible !== "icon"}>
+                                      <div className="font-semibold text-sm mb-2 px-2 text-foreground/80">{menuItem.label}</div>
+                                      <Separator className="mb-2" />
+                                      <SidebarMenuSub className="space-y-1 relative border-none border-l-0 pl-0 ml-0 gap-1 w-full flex flex-col items-start pr-0">
+                                        {menuItem.children?.map((child) => (
+                                          <div key={child.id} className="w-full">
+                                            {/* We rely on regular render for the items but style them to look good inside HoverCard */}
+                                            <span 
+                                              className={cn(
+                                                "block w-full text-left text-sm py-1.5 px-2 rounded-md hover:bg-muted/50 cursor-pointer pointer-events-auto",
+                                                isActive(child.path) && "bg-muted text-foreground font-medium"
+                                              )}
+                                              onClick={() => {
+                                                if (child.path) window.location.href = child.path;
+                                              }}
+                                            >
+                                              {child.label}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </SidebarMenuSub>
+                                    </HoverCardContent>
+                                  </HoverCard>
                                   
-                                  <CollapsibleContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 overflow-hidden">
+                                  <CollapsibleContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 overflow-hidden group-data-[collapsible=icon]:hidden">
                                     <SidebarMenuSub className="ml-4 mt-2 space-y-1 relative">
                                       {/* Linha indicadora vertical com gradiente */}
                                       <div className={cn(SIDEBAR_THEME.decorations.indicatorLine, "absolute left-0 top-0 bottom-0 bg-gradient-to-b from-primary/40 via-primary/20 to-transparent")} />
@@ -671,75 +712,84 @@ export function DynamicSidebar({
                                                       </Collapsible>
                                                     ) : (
                                                       // Submenu simples (sem children)
-                                                      <SidebarMenuSubButton 
-                                                        data-sidebar="menu-button"
-                                                        asChild
-                                                        isActive={isChildActive}
-                                                        className={getSidebarItemClassName({
-                                                            isActive: isChildActive,
-                                                            systemStyle,
-                                                            className: cn(
-                                                              SIDEBAR_THEME.variants.nested.height,
-                                                              SIDEBAR_THEME.variants.nested.padding,
-                                                              SIDEBAR_THEME.variants.nested.container,
-                                                              "w-full justify-start cursor-pointer transition-all duration-300",
-                                                              SIDEBAR_THEME.variants.nested.border,
-                                                              "backdrop-blur-sm",
-                                                              "hover:translate-x-1 hover:shadow-sm",
-                                                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1",
-                                                              "group/subitem"
-                                                            )
-                                                          })}
-                                                        style={{
-                                                          animationDelay: `${childIndex * 25}ms`,
-                                                          color: isChildActive ? 'var(--sys-text-main)' : undefined
-                                                        }}
-                                                      >
-                                                        <Link 
-                                                          to={child.path || '#'} 
-                                                          onClick={() => setOpenMobile(false)}
-                                                          className={cn("flex items-center w-full", SIDEBAR_THEME.variants.nested.gap)}
-                                                        >
-                                                           <div 
-                                                             data-slot="icon-container"
-                                                             className={cn(
-                                                               SIDEBAR_THEME.decorations.iconContainer,
-                                                               isChildActive 
-                                                                 ? cn("bg-current/15 text-current") 
-                                                                 : cn("bg-muted/30 text-muted-foreground group-hover/subitem:bg-current/10 group-hover/subitem:text-current"),
-                                                               "transition-all duration-300"
-                                                             )}>
-                                                            <ChildIcon className={cn(
-                                                                                                                                 SIDEBAR_THEME.variants.nested.iconSize,
-                                                                   SIDEBAR_THEME.animations,
-                                                                   "flex-shrink-0 text-current",
-                                                              isChildActive ? "scale-110" : "opacity-70 group-hover/subitem:opacity-100",
-                                                              !child.icon && "opacity-50"
-                                                            )} />
-                                                          </div>
-                                                          <span className={cn(
-                                                                                                                         SIDEBAR_THEME.variants.nested.fontSize,
-                                                             SIDEBAR_THEME.animations,
-                                                             "flex-1 min-w-0",
-                                                            "font-semibold",
-                                                            isChildActive ? systemStyle.textColor : "text-muted-foreground group-hover/subitem:text-foreground"
-                                                          )}>
+                                                      <TooltipProvider disableHoverableContent>
+                                                        <Tooltip key={child.id} delayDuration={0}>
+                                                          <TooltipTrigger asChild>
+                                                            <SidebarMenuSubButton 
+                                                              data-sidebar="menu-button"
+                                                              asChild
+                                                              isActive={isChildActive}
+                                                              className={getSidebarItemClassName({
+                                                                  isActive: isChildActive,
+                                                                  systemStyle,
+                                                                  className: cn(
+                                                                    SIDEBAR_THEME.variants.nested.height,
+                                                                    SIDEBAR_THEME.variants.nested.padding,
+                                                                    SIDEBAR_THEME.variants.nested.container,
+                                                                    "w-full justify-start cursor-pointer transition-all duration-300",
+                                                                    SIDEBAR_THEME.variants.nested.border,
+                                                                    "backdrop-blur-sm",
+                                                                    "hover:translate-x-1 hover:shadow-sm",
+                                                                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-1",
+                                                                    "group/subitem"
+                                                                  )
+                                                                })}
+                                                              style={{
+                                                                animationDelay: `${childIndex * 25}ms`,
+                                                                color: isChildActive ? 'var(--sys-text-main)' : undefined
+                                                              }}
+                                                            >
+                                                              <Link 
+                                                                to={child.path || '#'} 
+                                                                onClick={() => setOpenMobile(false)}
+                                                                className={cn("flex items-center w-full", SIDEBAR_THEME.variants.nested.gap)}
+                                                              >
+                                                                 <div 
+                                                                   data-slot="icon-container"
+                                                                   className={cn(
+                                                                     SIDEBAR_THEME.decorations.iconContainer,
+                                                                     isChildActive 
+                                                                       ? cn("bg-current/15 text-current") 
+                                                                       : cn("bg-muted/30 text-muted-foreground group-hover/subitem:bg-current/10 group-hover/subitem:text-current"),
+                                                                     "transition-all duration-300"
+                                                                   )}>
+                                                                  <ChildIcon className={cn(
+                                                                                                                                       SIDEBAR_THEME.variants.nested.iconSize,
+                                                                       SIDEBAR_THEME.animations,
+                                                                       "flex-shrink-0 text-current group-data-[collapsible=icon]:w-5 group-data-[collapsible=icon]:h-5",
+                                                                  isChildActive ? "scale-110" : "opacity-70 group-hover/subitem:opacity-100",
+                                                                  !child.icon && "opacity-50"
+                                                                )} />
+                                                              </div>
+                                                              <span className={cn(
+                                                                                                                             SIDEBAR_THEME.variants.nested.fontSize,
+                                                                 SIDEBAR_THEME.animations,
+                                                                 "flex-1 min-w-0 group-data-[collapsible=icon]:hidden",
+                                                                "font-semibold",
+                                                                isChildActive ? systemStyle.textColor : "text-muted-foreground group-hover/subitem:text-foreground"
+                                                              )}>
+                                                                {child.label}
+                                                              </span>
+                                                              {child.badge && (
+                                                                <span className={cn(
+                                                                  SIDEBAR_THEME.variants.nested.badgeSize,
+                                                                  "ml-auto font-bold rounded-full flex-shrink-0 backdrop-blur-sm border group-data-[collapsible=icon]:hidden",
+                                                                  systemStyle.textColor,
+                                                                  "bg-current/15 border-current/20",
+                                                                  "transition-all duration-300",
+                                                                  "group-hover/subitem:scale-110 group-hover/subitem:bg-current/25"
+                                                                )}>
+                                                                  {child.badge}
+                                                                </span>
+                                                              )}
+                                                            </Link>
+                                                          </SidebarMenuSubButton>
+                                                          </TooltipTrigger>
+                                                          <TooltipContent side="right" align="center" hidden={!isMobile && collapsible !== "icon"}>
                                                             {child.label}
-                                                          </span>
-                                                          {child.badge && (
-                                                            <span className={cn(
-                                                              SIDEBAR_THEME.variants.nested.badgeSize,
-                                                              "ml-auto font-bold rounded-full flex-shrink-0 backdrop-blur-sm border",
-                                                              systemStyle.textColor,
-                                                              "bg-current/15 border-current/20",
-                                                              "transition-all duration-300",
-                                                              "group-hover/subitem:scale-110 group-hover/subitem:bg-current/25"
-                                                            )}>
-                                                              {child.badge}
-                                                            </span>
-                                                          )}
-                                                        </Link>
-                                                      </SidebarMenuSubButton>
+                                                          </TooltipContent>
+                                                        </Tooltip>
+                                                      </TooltipProvider>
                                                     )}
                                                   </React.Fragment>
                                                 );
