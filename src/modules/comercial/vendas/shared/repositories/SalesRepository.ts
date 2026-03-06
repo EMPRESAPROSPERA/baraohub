@@ -1,4 +1,5 @@
 import { PaginatedResponse, PaginationParams } from "@/core/types/api";
+import { api } from "@/services/api";
 
 export interface SalesItem {
   id?: string;
