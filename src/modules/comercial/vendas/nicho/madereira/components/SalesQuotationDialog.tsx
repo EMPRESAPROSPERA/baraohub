@@ -39,7 +39,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
       stock_module: { enabled: true, tabs: [] } // Placeholder
   }), []);
 
-  const [reservedQuote, setReservedQuote] = React.useState<{ id: string; document_number: number; customer_id?: string } | null>(null);
+  const [reservedQuote, setReservedQuote] = React.useState<{ id: string; document_number: string | number; customer_id?: string } | null>(null);
 
   // OPTIMIZATION: useCallback to prevent recreating function on every render
   const reserveQuote = useCallback(async (customerId: string, customerName: string) => {
@@ -59,14 +59,24 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         }, props.userCompany);
 
         console.log("Quote Reserved via API:", quote);
+        console.log("Quote number from API:", quote.number, "Type:", typeof quote.number);
+
+        // Keep number as string to preserve formatting (e.g., "001" not "1")
+        const quoteNumber = String(quote.number || '---');
+        console.log("Setting document_number to:", quoteNumber);
+
         setReservedQuote({
           id: quote.id,
-          document_number: Number(quote.number || 0),
+          document_number: quoteNumber,
           customer_id: customerId // ✅ Store customer_id for fallback in update
         });
 
       } catch (error) {
           console.error("Error reserving quote:", error);
+          // Log specific error details
+          if (error instanceof Error) {
+            console.error("Error message:", error.message);
+          }
       }
   }, [props.userCompany]);
 
