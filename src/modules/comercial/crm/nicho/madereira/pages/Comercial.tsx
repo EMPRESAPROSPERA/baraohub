@@ -168,13 +168,28 @@ const Comercial: React.FC = () => {
     }
   }, [location.pathname, navigate]);
 
+  // Debug: Log loading state
+  useEffect(() => {
+    console.log('[Comercial] 🔄 Scope Status:', {
+      isLoading: companyScopeLoading,
+      companyId: companyScopeData.companyId,
+      companyCode: companyScopeData.companyCode,
+      companies: companies.length
+    });
+  }, [companyScopeLoading, companyScopeData.companyId]);
+
   if (companyScopeLoading || !companyScopeData.companyId) {
+    console.warn('[Comercial] ⏳ Still loading or no company:', {
+      isLoading: companyScopeLoading,
+      companyId: companyScopeData.companyId
+    });
     return (
       <ModularLayout>
         <div className="flex items-center justify-center h-full">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
               <p className="mt-4 text-muted-foreground">Carregando dados da empresa...</p>
+              <p className="mt-2 text-xs text-muted-foreground/70">{companyScopeData.companyId ? 'Inicializando...' : 'Aguardando empresa...'}</p>
             </div>
           </div>
       </ModularLayout>

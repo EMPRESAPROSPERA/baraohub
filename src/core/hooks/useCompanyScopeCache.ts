@@ -182,20 +182,10 @@ export const useCompanyScopeCache = ({
       // Tentar buscar empresa padrão via RPC is_default field
       let defaultCompany = (myCompanies || []).find((c: any) => c.is_default);
 
-      // Se não encontrou via is_default, usar função SQL get_user_default_company() como fallback
+      // Se não encontrou via is_default, usar a primeira empresa como fallback
+      // (get_user_default_company RPC não existe - foi removido)
       if (!defaultCompany && myCompanies && myCompanies.length > 0) {
-        console.log('[useCompanyScopeCache] ⚠️ is_default not working, trying get_user_default_company() fallback');
-        const { data: defaultCompanyId } = await supabase.rpc('get_user_default_company');
-
-        if (defaultCompanyId) {
-          defaultCompany = myCompanies.find((c: any) => c.id === defaultCompanyId);
-          console.log('[useCompanyScopeCache] ✅ Found default via fallback:', defaultCompanyId);
-        }
-      }
-
-      // Se ainda não encontrou, usar a primeira empresa
-      if (!defaultCompany && myCompanies && myCompanies.length > 0) {
-        console.log('[useCompanyScopeCache] ⚠️ Using first company as default');
+        console.log('[useCompanyScopeCache] ⚠️ is_default not found, using first company as default');
         defaultCompany = myCompanies[0];
       }
 
