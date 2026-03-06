@@ -125,19 +125,34 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         }));
 
         // 2. Prepare Payload (Sanitize)
-        // ✅ OPTIMIZATION: Use fallback values to ensure required fields are present
-        const payload: unknown = {
-             customer_id: quoteData.customer?.id || reservedQuote?.customer_id, // Fallback to reserved customer
-             customer_name: quoteData.customer?.name, // From reservation
+        // ⚠️ IMPORTANT: UPDATE endpoint has different field requirements than CREATE
+        const discount = quoteData.payment?.discount || 0;
+        const total = (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - discount;
+
+        const payload: any = {
+             customer_id: quoteData.customer?.id || reservedQuote?.customer_id,
+             customer_name: quoteData.customer?.name,
              customer_phone: quoteData.customer?.phone,
-             total: (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - (quoteData.payment?.discount || 0),
+             total: Math.max(total, 0.01), // Ensure minimum positive value
              payment_terms: quoteData.payment?.terms,
-             payment_method_id: quoteData.payment?.method,
              status: 'draft',
              notes: quoteData.payment?.notes,
-             discount_amount: quoteData.payment?.discount || 0,
-             quote_items: mappedItems // ✅ Using correct field name
         };
+
+        // Only include payment_method_id if it looks like a UUID (avoid invalid values)
+        if (quoteData.payment?.method && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(quoteData.payment.method)) {
+            payload.payment_method_id = quoteData.payment.method;
+        }
+
+        // Only include discount_amount if > 0 (backend requires positive number)
+        if (discount > 0) {
+            payload.discount_amount = discount;
+        }
+
+        // For UPDATE: Use 'items' not 'quote_items'
+        if (mappedItems.length > 0) {
+            payload.items = mappedItems;
+        }
 
         // Handle Dates safely
         if (quoteData.valid_date) {
