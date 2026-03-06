@@ -1,5 +1,5 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo, useCallback } from "react";
 import { GenericSalesWizard } from "@/modules/comercial/vendas/_base/components/SalesWizard";
 import { WOOD_SALES_CONFIG, registerMadereiraModule } from "../registerModule";
 import { ModuleConfig } from "@/core/registry/ModuleConfig";
@@ -32,15 +32,17 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   // Detect if quotation is in non-draft status (readonly)
   const isReadOnly = !!(props.quotationToEdit?.status && props.quotationToEdit.status !== 'draft');
 
-  const config: ModuleConfig = {
+  // OPTIMIZATION: Memoize config to prevent unnecessary re-renders
+  const config: ModuleConfig = useMemo(() => ({
       module_niche: 'madereira',
       sales_flow: WOOD_SALES_CONFIG,
       stock_module: { enabled: true, tabs: [] } // Placeholder
-  };
+  }), []);
 
-  const [reservedQuote, setReservedQuote] = React.useState<{ id: string; document_number: number } | null>(null);
+  const [reservedQuote, setReservedQuote] = React.useState<{ id: string; document_number: number; customer_id?: string } | null>(null);
 
-  const reserveQuote = async (customerId: string, customerName: string) => {
+  // OPTIMIZATION: useCallback to prevent recreating function on every render
+  const reserveQuote = useCallback(async (customerId: string, customerName: string) => {
       // Avoid if already editing (especially if readonly), or reserved
       if (props.quotationToEdit || isReadOnly || reservedQuote) return;
 
@@ -53,16 +55,20 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             status: 'draft',
             quote_type: 'furniture', // Specific to this dialog context
             total: 0,
-            items: [] // Required by CreateProposalDto in backend
+            quote_items: [] // ✅ Using correct field name from Quotation interface
         }, props.userCompany);
 
         console.log("Quote Reserved via API:", quote);
-        setReservedQuote({ id: quote.id, document_number: Number(quote.number || 0) });
+        setReservedQuote({
+          id: quote.id,
+          document_number: Number(quote.number || 0),
+          customer_id: customerId // ✅ Store customer_id for fallback in update
+        });
 
       } catch (error) {
           console.error("Error reserving quote:", error);
       }
-  };
+  }, [props.userCompany]);
 
   const createQuoteMutation = useMutation({
     mutationFn: async (quoteData: unknown) => {
@@ -97,9 +103,10 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         }));
 
         // 2. Prepare Payload (Sanitize)
+        // ✅ OPTIMIZATION: Use fallback values to ensure required fields are present
         const payload: unknown = {
-             customer_id: quoteData.customer?.id,
-             customer_name: quoteData.customer?.name,
+             customer_id: quoteData.customer?.id || reservedQuote?.customer_id, // Fallback to reserved customer
+             customer_name: quoteData.customer?.name, // From reservation
              customer_phone: quoteData.customer?.phone,
              total: (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - (quoteData.payment?.discount || 0),
              payment_terms: quoteData.payment?.terms,
@@ -107,7 +114,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
              status: 'draft',
              notes: quoteData.payment?.notes,
              discount_amount: quoteData.payment?.discount || 0,
-             quote_items: mappedItems
+             quote_items: mappedItems // ✅ Using correct field name
         };
 
         // Handle Dates safely
@@ -133,19 +140,20 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
     }
   });
 
-  const handleFinish = (data: unknown) => {
+  // OPTIMIZATION: useCallback to prevent recreating function on every render
+  const handleFinish = useCallback((data: unknown) => {
       // Always Update (Edit Mode OR Reserved Mode)
       if (props.quotationToEdit || reservedQuote) {
           updateQuoteMutation.mutate(data);
       } else {
-          // Fallback if reservation failed? 
+          // Fallback if reservation failed?
           console.warn("No reservation found, attempting create...");
           // In a perfect world we would create here, but let's assume reservation works for now
           // or we can implement a fallback create.
           // For now, let's just error or try to create on fly (but we need sequence)
           toast({ title: "Erro", description: "Orçamento não iniciado corretamente.", variant: "destructive" });
       }
-  };
+  }, [props.quotationToEdit, reservedQuote, updateQuoteMutation, toast]);
 
   return (
     <GenericSalesWizard

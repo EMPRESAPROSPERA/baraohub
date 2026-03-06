@@ -53,24 +53,31 @@ export const useCustomers = (initialCompanyId?: string) => {
     queryFn: async () => {
       if (!companyId) return [];
 
+      // OPTIMIZATION: Select only required fields (id, name) for autocomplete
       const { data, error } = await supabase
         .from(TABLES.CRM_CUSTOMERS)
-        .select('*')
+        .select('id, name, document, phone, email, is_active, hub_company_id, created_at, updated_at')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
+        // OPTIMIZATION: Filter fake customers in SQL (not in JavaScript)
+        .not('name', 'ilike', '%tarifa%')
+        .not('name', 'ilike', '%empréstimo%')
+        .not('name', 'ilike', '%devolução%')
+        .not('name', 'ilike', '%cheque%')
+        .not('name', 'ilike', '%propaganda%')
         .order('name', { ascending: true });
-      
+
       if (error) {
         console.error('[useCustomers] Erro ao buscar clientes:', error);
         throw error;
       }
 
-      return (data || []).filter((customer: unknown) => {
-        return !isFakeCustomer(customer.name || '');
-      }) as Customer[];
+      return (data || []) as Customer[];
     },
     enabled: !!companyId,
-    staleTime: 30000,
+    staleTime: 5 * 60 * 1000,  // ✅ OPTIMIZATION: 5 minutes instead of 30 seconds
+    gcTime: 10 * 60 * 1000,    // Cache for 10 minutes
+    refetchOnWindowFocus: false, // ✅ Prevent excessive refetches
   });
 
   // 2. Criar Cliente (Supabase Direct)

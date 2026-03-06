@@ -124,21 +124,23 @@ export const useCreateMarketingCampaign = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
-      const companyId = campaign.company_id;
-      if (!companyId) {
+      // NOTE: company_id parameter is actually hub_company_id (multi-tenant standard)
+      // This comes from useCompanyScope().companyId which returns hub_company_id
+      const hubCompanyId = campaign.company_id;
+      if (!hubCompanyId) {
         throw new Error('Empresa não identificada');
       }
 
       // Mapear campos do formulário para a estrutura real da tabela
+      // RLS Policy validates access via core_user_companies → hub_company_id
       const { data, error } = await supabase
-        .schema('mod_marketing') // Explicit schema for WRITE
-        .from('campaigns')
-        .insert([{ 
-          company_id: companyId,
-          hub_company_id: companyId, // ✅ Adicionar hub_company_id (padrão multi-tenant)
+        .from('campaigns')  // Use default (public) schema for campaigns
+        .insert([{
+          company_id: hubCompanyId,     // legacy field (populated for compatibility)
+          hub_company_id: hubCompanyId, // ✅ Multi-tenant standard (validated by RLS)
           name: campaign.name,
-          platform: campaign.channel, // channel → platform
-          budget: campaign.investment, // investment → budget
+          platform: campaign.channel,   // channel → platform
+          budget: campaign.investment,  // investment → budget
           start_date: campaign.start_date,
           end_date: campaign.end_date,
           user_id: user.id,

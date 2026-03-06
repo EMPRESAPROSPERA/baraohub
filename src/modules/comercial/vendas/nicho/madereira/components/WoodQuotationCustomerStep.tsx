@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -18,6 +18,7 @@ import { formatCNPJ, formatCPF } from "@/core/utils/formatUtils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Switch } from "@/core/ui/library/switch";
 import { MessageSquare } from "lucide-react";
+import { NewCustomerModal } from "./NewCustomerModal";
 
 interface WoodQuotationCustomerStepProps {
   selectedCustomerId: string;
@@ -31,7 +32,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [isEditing, setIsEditing] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
 
-  // Search Filters State
+  // OPTIMIZATION: Debounce state for search filters
   const [searchFilters, setSearchFilters] = useState({
     name: '',
     document: '',
@@ -40,28 +41,6 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   });
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [newCustomer, setNewCustomer] = useState<Partial<Customer> & { related_pj_id?: string | null; attributes?: Partial<ContactAttribute>[] }>({
-    name: '',
-    document: '',
-    phone: '',
-    email: '',
-    customer_type: 'PF',
-    street_type: '',
-    street_name: '',
-    number: '',
-    complement: '',
-    neighborhood: '',
-    city: '',
-    state: '',
-    zip_code: '',
-    block: '',
-    lot: '',
-    condominium: '',
-    km: '',
-    reference: '',
-    related_pj_id: null,
-    attributes: []
-  });
 
 
 
@@ -95,48 +74,11 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const { useUpdateCustomer } = useCustomers();
   const updateCustomerMutation = useUpdateCustomer(selectedCustomerId);
 
-  const { useCreateCustomer } = useCustomers();
-  const createCustomerMutation = useCreateCustomer();
-
-  const handleCreateCustomer = async (customerData: Partial<Customer>) => {
-    try {
-      const { 
-        customer_type: rawType, // Alias to avoid conflict
-        attributes, 
-        related_pj_id, 
-        block, 
-        lot, 
-        condominium, 
-        km, 
-        reference, 
-        complement, 
-        phone_secondary,
-        ...cleanData 
-      } = customerData as unknown;
-
-      const customer_type = (rawType ?? 'PF') as string;
-
-      const result = await createCustomerMutation.mutateAsync({
-        ...cleanData,
-        customer_type,
-        // We keep the other fields if the backend supports them, 
-        // but for now we follow the same logic as the original implementation
-        // which was stripping them before sending to Supabase view.
-      });
-
-      onSelectCustomer(result.id);
-      setIsCreateModalOpen(false);
-      setNewCustomer({
-        name: '', document: '', phone: '', email: '', customer_type: 'PF',
-        street_type: '', street_name: '', number: '', complement: '',
-        neighborhood: '', city: '', state: '', zip_code: '',
-        block: '', lot: '', condominium: '', km: '', reference: ''
-      });
-      toast({ title: "Cliente criado com sucesso!" });
-    } catch (error: unknown) {
-      toast({ title: "Erro ao criar cliente", description: error.message, variant: "destructive" });
-    }
-  };
+  // OPTIMIZATION: useCallback for handling new customer creation
+  const handleNewCustomerCreated = useCallback((customerId: string) => {
+    onSelectCustomer(customerId);
+    setIsCreateModalOpen(false);
+  }, [onSelectCustomer]);
 
   const getAddressString = (c: Customer) => {
     const parts = [];
@@ -210,319 +152,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                 <div className="bg-muted text-muted-foreground px-2 py-0.5 rounded-full text-[10px] font-medium border">
                     {filteredCustomers.length} clientes encontrados
                 </div>
-                <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-                    <DialogTrigger asChild>
-                        <Button 
-                            variant="default" 
-                            size="sm" 
-                            className="h-8 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-[11px] font-bold uppercase tracking-wider gap-2 shadow-sm"
-                        >
-                            <UserPlus className="h-3.5 w-3.5" />
-                            Novo Cliente
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                        <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
-                                <UserPlus className="h-5 w-5" />
-                                Adicionar Novo Cliente
-                            </DialogTitle>
-                            <DialogDescription>
-                                Preencha os dados para cadastrar um novo cliente
-                            </DialogDescription>
-                        </DialogHeader>
-
-                        <div className="space-y-4 py-4">
-                            {/* Tipo de Cliente */}
-                            <div className="space-y-2">
-                                <Label htmlFor="customer_type">Tipo de Cliente</Label>
-                                <Select
-                                    value={newCustomer.customer_type || 'PF'}
-                                    onValueChange={(value: 'PF' | 'PJ') => setNewCustomer({ ...newCustomer, customer_type: value })}
-                                >
-                                    <SelectTrigger id="customer_type">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="PF">Pessoa Física (PF)</SelectItem>
-                                        <SelectItem value="PJ">Pessoa Jurídica (PJ)</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            {/* Nome */}
-                            <div className="space-y-2">
-                                <Label htmlFor="new_name">
-                                    Nome {newCustomer.customer_type === 'PJ' ? 'da Empresa' : 'Completo'} *
-                                </Label>
-                                <Input
-                                    id="new_name"
-                                    value={newCustomer.name || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })}
-                                    placeholder={newCustomer.customer_type === 'PJ' ? 'Nome da empresa' : 'Nome completo'}
-                                    required
-                                />
-                            </div>
-
-                            {/* Documento */}
-                            <div className="space-y-2">
-                                <Label htmlFor="new_document">
-                                    {newCustomer.customer_type === 'PJ' ? 'CNPJ' : 'CPF'}
-                                </Label>
-                                <Input
-                                    id="new_document"
-                                    value={newCustomer.document || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, document: e.target.value.replace(/\D/g, '') })}
-                                    placeholder={newCustomer.customer_type === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
-                                />
-                            </div>
-
-                            {/* Telefone */}
-                            <div className="space-y-2">
-                                <Label htmlFor="new_phone">Telefone</Label>
-                                <Input
-                                    id="new_phone"
-                                    value={newCustomer.phone || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })}
-                                    placeholder="(00) 00000-0000"
-                                />
-                            </div>
-
-                            {/* Email */}
-                            <div className="space-y-2">
-                                <Label htmlFor="new_email">Email</Label>
-                                <Input
-                                    id="new_email"
-                                    type="email"
-                                    value={newCustomer.email || ''}
-                                    onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })}
-                                    placeholder="email@exemplo.com"
-                                />
-                            </div>
-
-                            {/* Seção de Endereço */}
-                            <div className="pt-4 border-t mt-4">
-                                <h3 className="text-sm font-semibold flex items-center gap-2 mb-4">
-                                    <MapPin className="h-4 w-4" />
-                                    Endereço
-                                </h3>
-                                
-                                <div className="grid grid-cols-2 gap-4">
-                                    {/* Tipo de Logradouro */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_street_type">Tipo</Label>
-                                        <Select
-                                            value={newCustomer.street_type || ''}
-                                            onValueChange={(value) => setNewCustomer({ ...newCustomer, street_type: value })}
-                                        >
-                                            <SelectTrigger id="new_street_type">
-                                                <SelectValue placeholder="Selecione..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Rua">Rua</SelectItem>
-                                                <SelectItem value="Avenida">Avenida</SelectItem>
-                                                <SelectItem value="Alameda">Alameda</SelectItem>
-                                                <SelectItem value="Travessa">Travessa</SelectItem>
-                                                <SelectItem value="Rodovia">Rodovia</SelectItem>
-                                                <SelectItem value="Estrada">Estrada</SelectItem>
-                                                <SelectItem value="Chácara">Chácara</SelectItem>
-                                                <SelectItem value="Fazenda">Fazenda</SelectItem>
-                                                <SelectItem value="Outro">Outro</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    
-                                    {/* Nome do Logradouro */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_street_name">Logradouro</Label>
-                                        <Input
-                                            id="new_street_name"
-                                            value={newCustomer.street_name || ''}
-                                            onChange={(e) => setNewCustomer({ ...newCustomer, street_name: e.target.value })}
-                                            placeholder="Nome da rua/avenida"
-                                        />
-                                    </div>
-                                    
-                                    {/* Número */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_number">Número</Label>
-                                        <Input
-                                            id="new_number"
-                                            value={newCustomer.number || ''}
-                                            onChange={(e) => setNewCustomer({ ...newCustomer, number: e.target.value })}
-                                            placeholder="Nº"
-                                        />
-                                    </div>
-                                    
-                                    {/* Complemento */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_complement">Complemento</Label>
-                                        <Input
-                                            id="new_complement"
-                                            value={newCustomer.complement || ''}
-                                            onChange={(e) => setNewCustomer({ ...newCustomer, complement: e.target.value })}
-                                            placeholder="Apto, Sala, etc."
-                                        />
-                                    </div>
-                                    
-                                    {/* Bairro */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_neighborhood">Bairro</Label>
-                                        <Input
-                                            id="new_neighborhood"
-                                            value={newCustomer.neighborhood || ''}
-                                            onChange={(e) => setNewCustomer({ ...newCustomer, neighborhood: e.target.value })}
-                                            placeholder="Bairro"
-                                        />
-                                    </div>
-                                    
-                                    {/* Cidade */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_city">Cidade</Label>
-                                        <Input
-                                            id="new_city"
-                                            value={newCustomer.city || ''}
-                                            onChange={(e) => setNewCustomer({ ...newCustomer, city: e.target.value })}
-                                            placeholder="Cidade"
-                                        />
-                                    </div>
-                                    
-                                    {/* Estado */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_state">Estado</Label>
-                                        <Input
-                                            id="new_state"
-                                            value={newCustomer.state || ''}
-                                            onChange={(e) => setNewCustomer({ ...newCustomer, state: e.target.value.toUpperCase().slice(0, 2) })}
-                                            placeholder="UF"
-                                            maxLength={2}
-                                        />
-                                    </div>
-                                    
-                                    {/* CEP */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="new_zip_code">CEP</Label>
-                                        <Input
-                                            id="new_zip_code"
-                                            value={newCustomer.zip_code || ''}
-                                            onChange={(e) => setNewCustomer({ ...newCustomer, zip_code: e.target.value.replace(/\D/g, '').slice(0, 8) })}
-                                            placeholder="00000-000"
-                                        />
-                                    </div>
-                                </div>
-                                
-                                {/* Campos adicionais para contexto Madereira */}
-                                <div className="mt-4 pt-4 border-t">
-                                    <p className="text-xs font-medium text-muted-foreground mb-3">Campos adicionais</p>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        {/* Quadra */}
-                                        <div className="space-y-2">
-                                            <Label htmlFor="new_block">Quadra</Label>
-                                            <Input
-                                                id="new_block"
-                                                value={newCustomer.block || ''}
-                                                onChange={(e) => setNewCustomer({ ...newCustomer, block: e.target.value })}
-                                                placeholder="Quadra"
-                                            />
-                                        </div>
-                                        
-                                        {/* Lote */}
-                                        <div className="space-y-2">
-                                            <Label htmlFor="new_lot">Lote</Label>
-                                            <Input
-                                                id="new_lot"
-                                                value={newCustomer.lot || ''}
-                                                onChange={(e) => setNewCustomer({ ...newCustomer, lot: e.target.value })}
-                                                placeholder="Lote"
-                                            />
-                                        </div>
-                                        
-                                        {/* Condomínio */}
-                                        <div className="space-y-2">
-                                            <Label htmlFor="new_condominium">Condomínio</Label>
-                                            <Input
-                                                id="new_condominium"
-                                                value={newCustomer.condominium || ''}
-                                                onChange={(e) => setNewCustomer({ ...newCustomer, condominium: e.target.value })}
-                                                placeholder="Nome do condomínio"
-                                            />
-                                        </div>
-                                        
-                                        {/* km */}
-                                        <div className="space-y-2">
-                                            <Label htmlFor="new_km">Km</Label>
-                                            <Input
-                                                id="new_km"
-                                                value={newCustomer.km || ''}
-                                                onChange={(e) => setNewCustomer({ ...newCustomer, km: e.target.value })}
-                                                placeholder="km"
-                                            />
-                                        </div>
-                                        
-                                        {/* Referência */}
-                                        <div className="space-y-2 col-span-2">
-                                            <Label htmlFor="new_reference">Ponto de Referência</Label>
-                                            <Input
-                                                id="new_reference"
-                                                value={newCustomer.reference || ''}
-                                                onChange={(e) => setNewCustomer({ ...newCustomer, reference: e.target.value })}
-                                                placeholder="Próximo a..."
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            </div>
-
-                            {/* Vínculo Corporativo - Enterprise Gold */}
-                            {newCustomer.customer_type === 'PF' && (
-                                <div className="bg-purple-50/50 p-4 rounded-xl border border-purple-100 space-y-4">
-                                    <h3 className="text-sm font-semibold flex items-center gap-2 text-purple-700">
-                                        <Building2 className="h-4 w-4" />
-                                        Vínculo Corporativo
-                                    </h3>
-                                    <EntityRelationSelector
-                                        selectedPjId={newCustomer.related_pj_id || null}
-                                        onSelect={(id) => setNewCustomer({ ...newCustomer, related_pj_id: id })}
-                                    />
-                                </div>
-                            )}
-
-                            {/* Atributos Adicionais - Enterprise Gold */}
-                            <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
-                                <DynamicAttributeManager
-                                    attributes={newCustomer.attributes || []}
-                                    onChange={(attr) => setNewCustomer({ ...newCustomer, attributes: attr as unknown })}
-                                />
-                            </div>
-
-                        <DialogFooter>
-                            <Button
-                                variant="outline"
-                                onClick={() => setIsCreateModalOpen(false)}
-                                disabled={createCustomerMutation.isPending}
-                            >
-                                Cancelar
-                            </Button>
-                            <Button
-                                onClick={() => handleCreateCustomer(newCustomer)}
-                                disabled={createCustomerMutation.isPending || !newCustomer.name}
-                            >
-                                {createCustomerMutation.isPending ? (
-                                    <>
-                                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                        Criando...
-                                    </>
-                                ) : (
-                                    <>
-                                        <UserPlus className="h-4 w-4 mr-2" />
-                                        Criar Cliente
-                                    </>
-                                )}
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                {/* OPTIMIZATION: Separated NewCustomerModal component prevents re-renders */}
+                <NewCustomerModal
+                  open={isCreateModalOpen}
+                  onOpenChange={setIsCreateModalOpen}
+                  onCustomerCreated={handleNewCustomerCreated}
+                />
               </div>
           </div>
 
