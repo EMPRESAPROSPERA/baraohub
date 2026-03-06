@@ -124,7 +124,7 @@ export const useCompanyScopeCache = ({
         if (companyIds.length > 0) {
           const { data: companies, error: compError } = await supabase
             .from(TABLES.CORE_COMPANIES)
-            .select('id, trade_name, fantasy_name, code')
+            .select('id, trade_name, legal_name, code')
             .in('id', companyIds);
 
           if (compError) throw compError;
@@ -135,9 +135,9 @@ export const useCompanyScopeCache = ({
           userId: targetProfile.user_id,
           role: targetProfile.role,
           status: targetProfile.status,
-          companies: targetCompanies.map((c: unknown) => ({
+          companies: targetCompanies.map((c: any) => ({
             id: c.id,
-            name: c.trade_name || c.fantasy_name || 'Sem nome',
+            name: c.trade_name || c.legal_name || 'Sem nome',
             code: c.code
           })),
           defaultCompanyId: targetCompanies?.[0]?.id || null,
@@ -159,7 +159,7 @@ export const useCompanyScopeCache = ({
       // Buscar empresas do usuário via relationship
       const { data: userCompanies, error: rolesError } = await supabase
         .from(TABLES.CORE_USER_COMPANIES)
-        .select('company_id')
+        .select('company_id, is_default')
         .eq('user_id', userId);
 
       if (rolesError) throw rolesError;
@@ -170,14 +170,15 @@ export const useCompanyScopeCache = ({
       if (companyIds.length > 0) {
         const { data: companies, error: compError } = await supabase
           .from(TABLES.CORE_COMPANIES)
-          .select('id, trade_name, fantasy_name, code, is_default')
+          .select('id, trade_name, legal_name, code')
           .in('id', companyIds);
 
         if (compError) throw compError;
         userCompaniesData = companies || [];
       }
 
-      const defaultCompany = (userCompaniesData || []).find((c: unknown) => c.is_default);
+      const defaultUserCompany = (userCompanies || []).find((c: any) => c.is_default);
+      const defaultCompany = (userCompaniesData || []).find((c: any) => c.id === defaultUserCompany?.company_id) || userCompaniesData?.[0] as any;
       const defaultId = defaultCompany?.id || null;
       const defaultCode = defaultCompany?.code || null;
 
@@ -185,9 +186,9 @@ export const useCompanyScopeCache = ({
         userId: userId,
         role: profile?.role,
         status: profile?.status,
-        companies: userCompaniesData.map((c: unknown) => ({
+        companies: userCompaniesData.map((c: any) => ({
           id: c.id,
-          name: c.trade_name || c.fantasy_name || 'Sem nome',
+          name: c.trade_name || c.legal_name || 'Sem nome',
           code: c.code
         })),
         defaultCompanyId: defaultId,
