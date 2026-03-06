@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/core/ui/libr
 import { useCreateMarketingCampaign } from '../../hooks/useMarketingCampaignsOptimized';
 import { useCostCenters } from '@/modules/financeiro/contas/hooks/useCostCenters';
 import { useMarketingChannels } from '../../hooks/useMarketingDomain';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 interface MarketingCampaignFormProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const MarketingCampaignForm: React.FC<MarketingCampaignFormProps> = ({ is
   const createCampaign = useCreateMarketingCampaign();
   const { data: costCenters } = useCostCenters();
   const { data: channels, isLoading: isLoadingChannels } = useMarketingChannels();
+  const { data: companyScope } = useCompanyScope();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +42,8 @@ export const MarketingCampaignForm: React.FC<MarketingCampaignFormProps> = ({ is
         lead_goal: parseInt(formData.lead_goal) || 0,
         start_date: formData.start_date || undefined,
         end_date: formData.end_date || undefined,
-        cost_center_id: formData.cost_center_id || undefined
+        cost_center_id: formData.cost_center_id || undefined,
+        company_id: companyScope?.companyId
       });
       
       // Reset form and close
@@ -173,7 +176,7 @@ export const MarketingCampaignForm: React.FC<MarketingCampaignFormProps> = ({ is
             </Button>
             <Button
               type="submit"
-              disabled={createCampaign.isPending}
+              disabled={createCampaign.isPending || !companyScope?.companyId}
             >
               {createCampaign.isPending ? 'Criando...' : 'Criar Campanha'}
             </Button>

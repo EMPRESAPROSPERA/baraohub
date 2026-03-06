@@ -124,17 +124,7 @@ export const useCreateMarketingCampaign = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
-      // Buscar company_id do usuário se não foi fornecido
-      let companyId = campaign.company_id;
-      if (!companyId) {
-        // ✅ PADRÃO OURO: Usar RPC para obter empresa padrão do contexto atual
-        const { data: userCompanyId } = await supabase.rpc('get_current_user_company_id');
-        
-        if (userCompanyId) {
-          companyId = userCompanyId;
-        }
-      }
-
+      const companyId = campaign.company_id;
       if (!companyId) {
         throw new Error('Empresa não identificada');
       }
