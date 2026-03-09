@@ -12,7 +12,7 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/services/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
@@ -179,17 +179,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: companiesMap = {} } = useQuery({
     queryKey: ['companies-map', sharedScopeIds],
     queryFn: async () => {
-      const { data } = await supabase
-        .schema('core')
-        .from('vw_core_companies')
-        .select('id, legal_name, trade_name')
-        .in('id', sharedScopeIds);
-      
-      const map: Record<string, { legal_name: string; trade_name: string }> = {};
-      data?.forEach(c => {
-        map[c.id] = c;
-      });
-      return map;
+      try {
+        const { data } = await api.get('/companies/lookup', {
+          params: { ids: sharedScopeIds.join(',') }
+        });
+
+        const map: Record<string, { legal_name: string; trade_name: string }> = {};
+        data?.forEach((c: any) => {
+          map[c.id] = c;
+        });
+        return map;
+      } catch (error) {
+        console.error('Error fetching companies map:', error);
+        return {};
+      }
     },
     enabled: sharedScopeIds.length > 0
   });
@@ -211,11 +214,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/chart-accounts');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch chart accounts: ${response.statusText}`);
-        }
-        return response.json();
+        const { data } = await api.get('/finance/chart-accounts');
+        return data;
       } catch (error) {
         console.error('Error fetching chart accounts:', error);
         throw error;
@@ -228,11 +228,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['cost-centers', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/cost-centers');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch cost centers: ${response.statusText}`);
-        }
-        return response.json();
+        const { data } = await api.get('/finance/cost-centers');
+        return data;
       } catch (error) {
         console.error('Error fetching cost centers:', error);
         throw error;
@@ -245,11 +242,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['monthly-targets', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/monthly-targets');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch monthly targets: ${response.statusText}`);
-        }
-        return response.json();
+        const { data } = await api.get('/finance/monthly-targets');
+        return data;
       } catch (error) {
         console.error('Error fetching monthly targets:', error);
         throw error;
@@ -262,11 +256,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-methods', companyId],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/payment-methods');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch payment methods: ${response.statusText}`);
-        }
-        return response.json();
+        const { data } = await api.get('/finance/payment-methods');
+        return data;
       } catch (error) {
         console.error('Error fetching payment methods:', error);
         throw error;
@@ -279,11 +270,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/bank-accounts');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch bank accounts: ${response.statusText}`);
-        }
-        return response.json();
+        const { data } = await api.get('/finance/bank-accounts');
+        return data;
       } catch (error) {
         console.error('Error fetching bank accounts:', error);
         throw error;
@@ -296,11 +284,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-rules', companyId],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/payment-rules');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch payment rules: ${response.statusText}`);
-        }
-        return response.json();
+        const { data } = await api.get('/finance/payment-rules');
+        return data;
       } catch (error) {
         console.error('Error fetching payment rules:', error);
         throw error;
@@ -313,11 +298,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-configs', companyId],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/payment-configurations');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch payment configurations: ${response.statusText}`);
-        }
-        return response.json();
+        const { data } = await api.get('/finance/payment-configurations');
+        return data;
       } catch (error) {
         console.error('Error fetching payment configurations:', error);
         throw error;
@@ -330,11 +312,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['card-brands', companyId],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/card-brands');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch card brands: ${response.statusText}`);
-        }
-        return response.json() as Promise<CardBrand[]>;
+        const { data } = await api.get('/finance/card-brands');
+        return data;
       } catch (error) {
         console.error('Error fetching card brands:', error);
         return []; // Fallback if table doesn't exist yet
@@ -347,11 +326,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['chart-categories', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/chart-categories');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch chart categories: ${response.statusText}`);
-        }
-        return response.json() as Promise<ChartCategory[]>;
+        const { data } = await api.get('/finance/chart-categories');
+        return data;
       } catch (error) {
         console.error('Error fetching chart categories:', error);
         throw error;
@@ -364,11 +340,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['chart-subcategories', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const response = await fetch('/api/v1/finance/chart-subcategories');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch chart subcategories: ${response.statusText}`);
-        }
-        return response.json() as Promise<ChartSubcategory[]>;
+        const { data } = await api.get('/finance/chart-subcategories');
+        return data;
       } catch (error) {
         console.error('Error fetching chart subcategories:', error);
         throw error;
@@ -403,16 +376,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // Mutations
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
-      const response = await fetch('/api/v1/finance/chart-accounts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create chart account');
-      }
-      return response.json();
+      const { data: result } = await api.post('/finance/chart-accounts', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Conta criada com sucesso!" });
@@ -426,16 +391,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; account_type: string }) => {
-      const response = await fetch('/api/v1/finance/chart-categories', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create chart category');
-      }
-      return response.json();
+      const { data: result } = await api.post('/finance/chart-categories', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Categoria criada!" });
@@ -446,14 +403,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/v1/finance/chart-categories/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete chart category');
-      }
-      return response.json();
+      const { data } = await api.delete(`/finance/chart-categories/${id}`);
+      return data;
     },
     onSuccess: () => {
       toast({ title: "Categoria removida" });
@@ -464,16 +415,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
-      const response = await fetch('/api/v1/finance/chart-subcategories', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create chart subcategory');
-      }
-      return response.json();
+      const { data: result } = await api.post('/finance/chart-subcategories', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Subcategoria criada!" });
@@ -484,14 +427,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/v1/finance/chart-subcategories/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete chart subcategory');
-      }
-      return response.json();
+      const { data } = await api.delete(`/finance/chart-subcategories/${id}`);
+      return data;
     },
     onSuccess: () => {
       toast({ title: "Subcategoria removida" });
@@ -502,16 +439,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createCostCenterMutation = useMutation({
     mutationFn: async (data: CostCenterForm) => {
-      const response = await fetch('/api/v1/finance/cost-centers', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create cost center');
-      }
-      return response.json();
+      const { data: result } = await api.post('/finance/cost-centers', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Centro de custo criado com sucesso!" });
@@ -525,11 +454,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createTargetMutation = useMutation({
     mutationFn: async (data: MonthlyTargetForm) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_monthly_targets')
-        .insert([{ ...data, hub_company_id: companyId }]);
-      if (error) throw error;
+      const { data: result } = await api.post('/finance/monthly-targets', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Meta criada com sucesso!" });
@@ -537,21 +463,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['monthly-targets'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao criar meta", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao criar meta", description: (error as Error).message, variant: "destructive" });
     }
   });
   const createPaymentMethodMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
-      const response = await fetch('/api/v1/finance/payment-methods', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create payment method');
-      }
-      return response.json();
+      const { data: result } = await api.post('/finance/payment-methods', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Forma de pagamento criada com sucesso!" });
@@ -566,16 +484,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
-      const response = await fetch('/api/v1/finance/bank-accounts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || `Failed to create bank account: ${response.statusText}`);
-      }
-      return response.json();
+      const { data: result } = await api.post('/finance/bank-accounts', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Conta bancária criada com sucesso!" });
@@ -598,19 +508,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       const maxCode = numericCodes.length > 0 ? Math.max(...numericCodes) : 0;
       const nextCode = String(maxCode + 1).padStart(3, '0');
 
-      const response = await fetch('/api/v1/finance/payment-rules', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...data,
-          code: data.code || nextCode
-        })
+      const { data: result } = await api.post('/finance/payment-rules', {
+        ...data,
+        code: data.code || nextCode
       });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create payment rule');
-      }
-      return response.json();
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Regra criada!" });
@@ -622,16 +524,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createCardBrandMutation = useMutation({
     mutationFn: async (data: CardBrandForm) => {
-      const response = await fetch('/api/v1/finance/card-brands', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create card brand');
-      }
-      return response.json();
+      const { data: result } = await api.post('/finance/card-brands', data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Bandeira criada!" });
@@ -645,13 +539,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     mutationFn: async () => {
       const updates: unknown[] = [];
       const now = new Date().toISOString();
-      
+
       // Iterate all combinations: Method x Rule x Brand
       paymentMethods.forEach((method: unknown) => {
         paymentRules.forEach((rule: unknown) => {
            // For non-card methods, we use 'none' as brandId in state
            // If it's a card method, we might want to iterate brands
-           const brandsToIterate = method.name.toLowerCase().includes('cartão') 
+           const brandsToIterate = method.name.toLowerCase().includes('cartão')
              ? (cardBrands.length > 0 ? cardBrands : [{ id: null }])
              : [{ id: null }];
 
@@ -659,43 +553,31 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
               const brandId = brand.id;
               const key = `${method.id}|${rule.id}|${brandId || 'none'}`;
               const config = matrixState.get(key);
-              
+
               if (config && config.is_active) {
                 updates.push({
-                  hub_company_id: companyId,
                   payment_method_id: method.id,
                   payment_rule_id: rule.id,
                   card_brand_id: brandId,
                   is_active: true,
                   interest_rate: config.interest_rate || 0,
                   anticipation_rate: config.anticipation_rate || 0,
-                  interest_allocation: config.interest_allocation || 'internal',
-                  created_at: now
+                  interest_allocation: config.interest_allocation || 'internal'
                 });
               } else {
-                // If it was active before, we might need to deactivate it
-                // To simplify, we'll upsert all possible combinations or use a more surgical approach
-                // But for now, let's just push active ones and maybe handle deactivation if necessary
-                // Actually, the conflict handled is (hub_company_id, payment_method_id, payment_rule_id, card_brand_id)
-                // If we want to deactivate, we MUST push is_active: false
                 updates.push({
-                  hub_company_id: companyId,
                   payment_method_id: method.id,
                   payment_rule_id: rule.id,
                   card_brand_id: brandId,
-                  is_active: false,
-                  created_at: now
+                  is_active: false
                 });
               }
            });
         });
       });
 
-      const { error } = await supabase
-        .from('vw_mod_finance_payment_configurations')
-        .upsert(updates, { onConflict: 'hub_company_id, payment_method_id, payment_rule_id, card_brand_id' });
-        
-      if (error) throw error;
+      const { data } = await api.post('/finance/payment-configurations/batch-upsert', { configurations: updates });
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payment-configs'] });
@@ -703,20 +585,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       setHasChanges(false);
       toast({ title: "Matriz salva com sucesso!" });
     },
-    onError: (e: unknown) => toast({ title: "Erro ao salvar matriz", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro ao salvar matriz", description: (e as Error).message, variant: "destructive" })
   });
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => {
       // Backend vai lidar com cascade delete (remover configurações vinculadas primeiro)
-      const response = await fetch(`/api/v1/finance/payment-rules/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete payment rule');
-      }
-      return response.json();
+      const { data } = await api.delete(`/finance/payment-rules/${id}`);
+      return data;
     },
     onSuccess: () => {
       toast({ title: "Regra removida" });
@@ -728,16 +604,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // Edit mutations
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
-      const response = await fetch(`/api/v1/finance/chart-accounts/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update chart account');
-      }
-      return response.json();
+      const { data: result } = await api.put(`/finance/chart-accounts/${id}`, data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Conta atualizada com sucesso!" });
@@ -752,16 +620,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updateCostCenterMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CostCenterForm }) => {
-      const response = await fetch(`/api/v1/finance/cost-centers/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update cost center');
-      }
-      return response.json();
+      const { data: result } = await api.put(`/finance/cost-centers/${id}`, data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Centro de custo atualizado com sucesso!" });
@@ -776,16 +636,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updatePaymentMethodMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
-      const response = await fetch(`/api/v1/finance/payment-methods/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update payment method');
-      }
-      return response.json();
+      const { data: result } = await api.put(`/finance/payment-methods/${id}`, data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Forma de pagamento atualizada com sucesso!" });
@@ -800,16 +652,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updateBankAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
-      const response = await fetch(`/api/v1/finance/bank-accounts/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update bank account');
-      }
-      return response.json();
+      const { data: result } = await api.put(`/finance/bank-accounts/${id}`, data);
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Conta bancária atualizada com sucesso!" });
@@ -825,22 +669,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updatePaymentRuleMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentRuleForm }) => {
-      const response = await fetch(`/api/v1/finance/payment-rules/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...data,
-          display_name: data.display_name,
-          interest_rate: data.interest_rate || 0,
-          description: data.description,
-          observation: data.observation
-        })
+      const { data: result } = await api.put(`/finance/payment-rules/${id}`, {
+        ...data,
+        display_name: data.display_name,
+        interest_rate: data.interest_rate || 0,
+        description: data.description,
+        observation: data.observation
       });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update payment rule');
-      }
-      return response.json();
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Regra atualizada com sucesso!" });
@@ -856,14 +692,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // Delete mutations
   const deleteAccountMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/v1/finance/chart-accounts/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete chart account');
-      }
-      return response.json();
+      const { data } = await api.delete(`/finance/chart-accounts/${id}`);
+      return data;
     },
     onSuccess: () => {
       toast({ title: "Conta excluída com sucesso!" });
@@ -876,14 +706,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteCostCenterMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/v1/finance/cost-centers/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete cost center');
-      }
-      return response.json();
+      const { data } = await api.delete(`/finance/cost-centers/${id}`);
+      return data;
     },
     onSuccess: () => {
       toast({ title: "Centro de custo excluído com sucesso!" });
@@ -896,14 +720,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deletePaymentMethodMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/v1/finance/payment-methods/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete payment method');
-      }
-      return response.json();
+      const { data } = await api.delete(`/finance/payment-methods/${id}`);
+      return data;
     },
     onSuccess: () => {
       toast({ title: "Forma de pagamento excluída com sucesso!" });
@@ -917,14 +735,8 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteBankAccountMutation = useMutation({
     mutationFn: async (id: string) => {
       // Backend vai lidar com limpeza de referências em transactions
-      const response = await fetch(`/api/v1/finance/bank-accounts/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete bank account');
-      }
-      return response.json();
+      const { data } = await api.delete(`/finance/bank-accounts/${id}`);
+      return data;
     },
     onSuccess: () => {
       toast({
