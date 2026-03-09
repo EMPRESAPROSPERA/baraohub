@@ -45,7 +45,7 @@ export class CustomersService {
   }
 
   async findAll(query: Record<string, unknown>, user?: JwtPayload) {
-    const { companyId, page = 1, pageSize = 20, search } = query as unknown;
+    const { companyId, page = 1, pageSize = 20, search } = query as Record<string, unknown>;
     this.logger.log(`Buscando clientes no backend...`, {
       companyId,
       page,

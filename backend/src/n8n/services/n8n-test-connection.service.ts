@@ -283,7 +283,7 @@ export class N8nTestConnectionService {
     }
 
     if (data && typeof data === 'object') {
-      const dataObj = data as unknown;
+      const dataObj = data as Record<string, unknown>;
       if (Array.isArray(dataObj.data)) {
         return dataObj.data.length;
       }

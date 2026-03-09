@@ -35,7 +35,7 @@ export class SuppliersService {
       ORDER BY name ASC
     `;
 
-    const supplierList = (suppliers as unknown[]) || [];
+    const supplierList = (suppliers as Record<string, unknown>[]) || [];
     return {
       data: supplierList,
       meta: {
@@ -55,7 +55,7 @@ export class SuppliersService {
       LIMIT 1
     `;
 
-    const supplierList = (supplier as unknown[]) || [];
+    const supplierList = (supplier as Record<string, unknown>[]) || [];
     if (!supplierList || supplierList.length === 0) {
       throw new NotFoundException('Supplier not found');
     }
@@ -74,7 +74,7 @@ export class SuppliersService {
       WHERE (contact_info->>'email') = ${dto.contact_info.email}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown[];
+    `) as Record<string, unknown>[];
 
     if (existing && existing.length > 0) {
       throw new ConflictException(
@@ -207,7 +207,7 @@ export class SuppliersService {
       WHERE supplier_id = ${supplierId}
       AND catalog_item_id = ${catalogItemId}
       LIMIT 1
-    `) as unknown[];
+    `) as Record<string, unknown>[];
 
     if (existing && existing.length > 0) {
       throw new ConflictException('Material already linked to this supplier');
@@ -254,7 +254,7 @@ export class SuppliersService {
       AND catalog_item_id = ${catalogItemId}
       AND hub_company_id = ${hubCompanyId}
       LIMIT 1
-    `) as unknown[];
+    `) as Record<string, unknown>[];
 
     if (!relation || relation.length === 0) {
       throw new NotFoundException('Material link not found');
@@ -287,7 +287,7 @@ export class SuppliersService {
       WHERE sm.supplier_id = ${supplierId}
       AND sm.hub_company_id = ${hubCompanyId}
       ORDER BY ci.name ASC
-    `) as unknown[];
+    `) as Record<string, unknown>[];
 
     return {
       data: materials || [],
@@ -315,7 +315,7 @@ export class SuppliersService {
       AND LOWER(ci.name) LIKE LOWER(${'%' + materialName + '%'})
       GROUP BY s.id, s.name
       ORDER BY s.name ASC
-    `) as unknown[];
+    `) as Record<string, unknown>[];
 
     return {
       data: results || [],

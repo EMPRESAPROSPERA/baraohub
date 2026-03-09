@@ -258,11 +258,11 @@ export class UserManagementService {
           authData = data;
         }
       } catch (authErr: unknown) {
-        this.logger.error(`Auth creation error: ${(authErr as unknown).message}`);
+        this.logger.error(`Auth creation error: ${(authErr as Record<string, unknown>).message}`);
         throw authErr;
       }
 
-      const authDataTyped = authData as unknown;
+      const authDataTyped = authData as Record<string, unknown>;
       if (!authDataTyped?.user?.id) {
         throw new InternalServerErrorException('Failed to obtain user ID');
       }
@@ -375,7 +375,7 @@ export class UserManagementService {
         );
       }
 
-      const authDataTyped = authData as unknown;
+      const authDataTyped = authData as Record<string, unknown>;
 
       // Step 2: Update profile with additional data
       const { error: profileError } = await this.supabaseAdmin

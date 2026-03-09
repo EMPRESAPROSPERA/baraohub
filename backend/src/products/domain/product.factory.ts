@@ -2,9 +2,27 @@ import { Product, ProductType } from './product.entity';
 import { DimensionalProduct } from './dimensional-product.entity';
 import { UnitaryProduct } from './unitary-product.entity';
 
+interface RawProductData {
+  type?: string;
+  is_wood?: boolean;
+  width?: string | number;
+  length?: string | number;
+  height?: string | number;
+  thickness?: string | number;
+  material_type?: string;
+  planing_surcharge_percent?: string | number;
+  tags?: unknown;
+  materials?: unknown;
+  categories?: unknown;
+  commercialUomCode?: string;
+  uom_code?: string;
+  uom?: string;
+  [key: string]: unknown;
+}
+
 export class ProductFactory {
   static create(data: unknown): Product {
-    const d = data as unknown;
+    const d = data as RawProductData;
     if (!d.type) {
       // Fallback or inference if type is missing?
       // For legacy data, we might infer based on fields.

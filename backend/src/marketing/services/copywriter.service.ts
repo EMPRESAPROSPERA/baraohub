@@ -224,7 +224,7 @@ Retorne apenas o array JSON com as 3 variações.`;
         const parsedData = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
 
         variations = parsedData.map((item: unknown) => {
-          const itemData = item as unknown;
+          const itemData = item as Record<string, unknown>;
           return {
             text: itemData.text,
             explanation: itemData.explanation,

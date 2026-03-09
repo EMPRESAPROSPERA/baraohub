@@ -61,12 +61,12 @@ export class FinanceService {
 
     // Get total count for pagination from view
     const total = await this.prisma.transactions.count({
-      where: whereClause as unknown,
+      where: whereClause as Record<string, unknown>,
     });
 
     // Fetch transactions with pagination from view
     const transactions = await this.prisma.transactions.findMany({
-      where: whereClause as unknown,
+      where: whereClause as Record<string, unknown>,
       orderBy: { created_at: 'desc' },
       take: limit,
       skip: offset,
