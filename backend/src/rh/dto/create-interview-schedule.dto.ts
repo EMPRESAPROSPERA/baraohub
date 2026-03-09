@@ -1,9 +1,9 @@
 import {
-  IsUUID,
   IsDateString,
-  IsString,
   IsEnum,
   IsOptional,
+  IsString,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { InterviewType } from '@/rh/enums/interview-type.enum';

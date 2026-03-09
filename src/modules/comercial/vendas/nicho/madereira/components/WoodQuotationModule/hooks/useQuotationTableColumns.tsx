@@ -9,7 +9,7 @@ import { ptBR } from 'date-fns/locale';
 import { Badge } from '@/core/ui/library/badge';
 import { ModuleTableColumn } from '@/core/ui/Layout/module-ui/ModuleDataTable';
 import type { QuoteWithDetails } from '../types/quotation.types';
-import { getStatusBadge, formatCurrency, formatQuotationNumber } from '../utils/quotationFormatters';
+import { formatCurrency, formatQuotationNumber, getStatusBadge } from '../utils/quotationFormatters';
 
 interface UseQuotationTableColumnsProps {
   allWoodProducts: Array<{ id: string; stock_quantity: number }>;
@@ -92,7 +92,7 @@ export const useQuotationTableColumns = ({ allWoodProducts }: UseQuotationTableC
   // Check if quotation has insufficient stock
   const checkInsufficientStock = (quote: QuoteWithDetails): boolean => {
     const items = quote.quote_items || quote.mod_comercial_orcamentos_itens || [];
-    return items.some((item: any) => {
+    return items.some((item: unknown) => {
       const product = allWoodProducts.find(p => p.id === (item.product_id || item.productId));
       return product && (product.stock_quantity || 0) < (item.quantity || 0);
     });

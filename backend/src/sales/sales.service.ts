@@ -21,10 +21,10 @@ export class SalesService {
 
   async create(dto: CreateProposalDto, user: unknown, companyId?: string) {
     const targetCompanyId = String(
-      companyId || (user as any)?.user_metadata?.company_id || '',
+      companyId || (user as unknown)?.user_metadata?.company_id || '',
     );
 
-    if (!targetCompanyId && (user as any)?.role !== 'service_role') {
+    if (!targetCompanyId && (user as unknown)?.role !== 'service_role') {
       throw new Error('Company ID is required');
     }
 
@@ -78,7 +78,7 @@ export class SalesService {
         ) RETURNING id;
       `;
 
-      const proposalId = (result[0] as any).id;
+      const proposalId = (result[0] as unknown).id;
 
       // 2. Create Items if provided
       if (dto.items && dto.items.length > 0) {
@@ -124,7 +124,7 @@ export class SalesService {
       const proposals: unknown[] = await tx.$queryRaw`
         SELECT * FROM public.vw_mod_crm_proposals WHERE id = ${proposalId}::uuid
       `;
-      const proposal = proposals[0] as any;
+      const proposal = proposals[0] as unknown;
 
       const items: unknown[] = await tx.$queryRaw`
         SELECT * FROM public.vw_mod_crm_quote_items WHERE quote_id = ${proposalId}::uuid
@@ -145,10 +145,10 @@ export class SalesService {
     const normalizedType = type ? String(type) : null;
 
     const targetCompanyId = String(
-      companyId || (user as any)?.user_metadata?.company_id || '',
+      companyId || (user as unknown)?.user_metadata?.company_id || '',
     );
 
-    if (!targetCompanyId && (user as any)?.role !== 'service_role') {
+    if (!targetCompanyId && (user as unknown)?.role !== 'service_role') {
       throw new Error('Company ID is required');
     }
 
@@ -171,7 +171,7 @@ export class SalesService {
             AND (${normalizedType}::text IS NULL OR quote_type = ${normalizedType}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
         `;
-      const countsData = counts[0] as any;
+      const countsData = counts[0] as unknown;
       const total = countsData?.count || 0;
 
       // RLS: filtrado por hub_company_id do JWT
@@ -190,7 +190,7 @@ export class SalesService {
       }
 
       const quoteIds = items.map((q) => {
-        const qData = q as any;
+        const qData = q as unknown;
         return qData.id;
       });
 
@@ -201,17 +201,17 @@ export class SalesService {
 
       const itemsMap = allItems.reduce(
         (acc, item) => {
-          const itemData = item as any;
+          const itemData = item as unknown;
           const qId = itemData.quote_id;
           if (!acc[qId]) acc[qId] = [];
           acc[qId].push(itemData);
           return acc;
         },
-        {} as Record<string, any[]>,
+        {} as Record<string, unknown[]>,
       );
 
       const formattedItems = items.map((item) => {
-        const itemData = item as any;
+        const itemData = item as unknown;
         return {
           ...itemData,
           number:
@@ -242,7 +242,7 @@ export class SalesService {
   ) {
     const client = tx || this.prisma;
     const targetCompanyId = String(
-      companyId || (user as any)?.user_metadata?.company_id || '',
+      companyId || (user as unknown)?.user_metadata?.company_id || '',
     );
 
     // RLS: filtrado por hub_company_id do JWT
@@ -256,7 +256,7 @@ export class SalesService {
       throw new NotFoundException('Orçamento não encontrado');
     }
 
-    const proposal = proposals[0] as any;
+    const proposal = proposals[0] as unknown;
 
     const items: unknown[] = await client.$queryRaw`
       SELECT * FROM public.vw_mod_crm_quote_items
@@ -278,7 +278,7 @@ export class SalesService {
     companyId?: string,
   ) {
     const targetCompanyId = String(
-      companyId || (user as any)?.user_metadata?.company_id || '',
+      companyId || (user as unknown)?.user_metadata?.company_id || '',
     );
 
     return this.prisma.$transaction(async (tx) => {
@@ -382,7 +382,7 @@ export class SalesService {
 
   async remove(id: string, user: unknown, companyId?: string) {
     const targetCompanyId = String(
-      companyId || (user as any)?.user_metadata?.company_id || '',
+      companyId || (user as unknown)?.user_metadata?.company_id || '',
     );
 
     // 1. Check status before delete
@@ -395,7 +395,7 @@ export class SalesService {
       throw new NotFoundException('Orçamento não encontrado');
     }
 
-    const status = (proposal as any).status;
+    const status = (proposal as unknown).status;
     if (status === QuoteStatus.ACCEPTED || status === 'IN_PAYMENT') {
       throw new ConflictException(
         `Não é possível excluir um orçamento com status ${status}`,

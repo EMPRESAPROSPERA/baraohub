@@ -22,7 +22,7 @@ export class InternalManagementService {
    * Story 8.23: Criar reunião com participantes
    * POST /api/internal-management/meetings
    */
-  async createMeeting(dto: CreateMeetingDto, companyId: string): Promise<any> {
+  async createMeeting(dto: CreateMeetingDto, companyId: string): Promise<unknown> {
     this.logger.log(
       `Creating meeting: "${dto.title}", company: ${companyId}, participants: ${dto.participant_ids.length}`,
     );
@@ -144,7 +144,7 @@ export class InternalManagementService {
    * Listar reuniões da empresa
    * GET /api/internal-management/meetings
    */
-  async listMeetings(companyId: string): Promise<any[]> {
+  async listMeetings(companyId: string): Promise<unknown[]> {
     return this.prisma.internal_management_meetings.findMany({
       where: { hub_company_id: companyId },
       include: {
@@ -164,7 +164,7 @@ export class InternalManagementService {
    * Obter detalhes de uma reunião
    * GET /api/internal-management/meetings/{id}
    */
-  async getMeeting(id: string, companyId: string): Promise<any> {
+  async getMeeting(id: string, companyId: string): Promise<unknown> {
     const meeting = await this.prisma.internal_management_meetings.findFirst({
       where: { id, hub_company_id: companyId },
       include: {

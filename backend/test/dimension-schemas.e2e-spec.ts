@@ -129,7 +129,7 @@ describe('Dimension Schemas E2E Tests (Story 8.28)', () => {
 
       const schemas = response.body;
       if (schemas.length > 0) {
-        schemas.forEach((schema: any) => {
+        schemas.forEach((schema: unknown) => {
           expect(schema.hub_company_id).toBe(companyId);
         });
       }

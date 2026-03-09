@@ -59,7 +59,7 @@ export class ProductsService {
       // Build Prisma-ready data directly from DTO
       // (bypasses DDD Factory/Entity/Mapper which produced NaN for missing prices
       //  and stripped fields like uom_code and base_material_id)
-      const productData: any = {
+      const productData: unknown = {
         name: data.name,
         sku: data.sku || null,
         hub_company_id: data.hub_company_id,
@@ -163,7 +163,7 @@ export class ProductsService {
 
         // Handle Measurements (Multi-Role)
         if (measurements && measurements.length > 0) {
-          await (tx as any).catalog_item_measurements.createMany({
+          await (tx as unknown).catalog_item_measurements.createMany({
             data: measurements.map((m) => ({
               hub_company_id: productData.hub_company_id,
               catalog_item_id: product.id,
@@ -181,7 +181,7 @@ export class ProductsService {
         return product;
       });
     } catch (error: unknown) {
-      const err = error as any;
+      const err = error as unknown;
       this.logger.error(`[CREATE] Failed: ${err.message}`, err.stack);
       throw new HttpException(
         `Product creation failed: ${err.message}`,
@@ -201,7 +201,7 @@ export class ProductsService {
     const take = isShowAll ? undefined : pageSizeNum;
 
     const targetCompanyId = String(
-      companyId || (user as any)?.user_metadata?.company_id || '',
+      companyId || (user as unknown)?.user_metadata?.company_id || '',
     );
     const isValidUuid = (uuid: string) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -286,21 +286,21 @@ export class ProductsService {
       ]);
 
       const formattedItems = items.map((item: unknown) => {
-        const itemData = item as any;
+        const itemData = item as unknown;
         return {
           ...itemData,
           category_name: itemData.item_categories?.[0]?.categories?.name || '-',
           category_list:
             itemData.item_categories
               ?.map((ic: unknown) => {
-                const icData = ic as any;
+                const icData = ic as unknown;
                 return icData.categories?.name;
               })
               .filter(Boolean) || [],
           category_ids:
             itemData.item_categories
               ?.map((ic: unknown) => {
-                const icData = ic as any;
+                const icData = ic as unknown;
                 return icData.category_id;
               })
               .filter(Boolean) || [],
@@ -309,7 +309,7 @@ export class ProductsService {
           material:
             itemData.item_materials
               ?.map((im: unknown) => {
-                const imData = im as any;
+                const imData = im as unknown;
                 return imData.material?.name;
               })
               .filter(Boolean)
@@ -320,7 +320,7 @@ export class ProductsService {
           material_list:
             itemData.item_materials
               ?.map((im: unknown) => {
-                const imData = im as any;
+                const imData = im as unknown;
                 return imData.material?.name;
               })
               .filter(Boolean) || [],
@@ -351,7 +351,7 @@ export class ProductsService {
           tags:
             itemData.item_tags
               ?.map((it: unknown) => {
-                const itData = it as any;
+                const itData = it as unknown;
                 return itData.stock_tags?.name;
               })
               .filter(Boolean) || [],
@@ -366,7 +366,7 @@ export class ProductsService {
 
           images:
             itemData.product_images?.map((img: unknown) => {
-              const imgData = img as any;
+              const imgData = img as unknown;
               return {
                 id: imgData.id,
                 url: imgData.image_url,
@@ -375,7 +375,7 @@ export class ProductsService {
             }) || [],
           main_image:
             itemData.product_images?.find((img: unknown) => {
-              const imgData = img as any;
+              const imgData = img as unknown;
               return imgData.is_main;
             })?.image_url ||
             itemData.product_images?.[0]?.image_url ||
@@ -383,7 +383,7 @@ export class ProductsService {
 
           variations:
             itemData.product_variations?.map((v: unknown) => {
-              const vData = v as any;
+              const vData = v as unknown;
               return {
                 id: vData.id,
                 width: Number(vData.width),
@@ -394,7 +394,7 @@ export class ProductsService {
                 allow_dynamic_lengths: vData.allow_dynamic_lengths,
                 lengths:
                   vData.product_variation_lengths?.map((l: unknown) => {
-                    const lData = l as any;
+                    const lData = l as unknown;
                     return {
                       id: lData.id,
                       length: Number(lData.length),
@@ -452,7 +452,7 @@ export class ProductsService {
       categories,
       measurements,
       ...data
-    } = updateProductDto as any;
+    } = updateProductDto as unknown;
 
     const existingProduct = await this.prisma.catalog_items.findUnique({
       where: { id },
@@ -474,7 +474,7 @@ export class ProductsService {
         categoryId,
         status,
         measurements: measurements?.map((m: unknown) => {
-          const mData = m as any;
+          const mData = m as unknown;
           return {
             ...mData,
             metric: mData.metric ?? 'DEFAULT',
@@ -595,7 +595,7 @@ export class ProductsService {
         // Assumimos que o frontend validou ou que implementaremos validação completa de update depois.
         // Aqui, apenas persistimos.
 
-        await (tx as any).catalog_item_measurements.deleteMany({
+        await (tx as unknown).catalog_item_measurements.deleteMany({
           where: { catalog_item_id: id },
         });
 
@@ -603,9 +603,9 @@ export class ProductsService {
           // Retrieve hub_company_id from product if not in data?
           // product variable is available in scope (const product = await tx.catalog_items.update...)
 
-          await (tx as any).catalog_item_measurements.createMany({
+          await (tx as unknown).catalog_item_measurements.createMany({
             data: measurements.map((m: unknown) => {
-              const mData = m as any;
+              const mData = m as unknown;
               return {
                 hub_company_id: product.hub_company_id,
                 catalog_item_id: id,
@@ -656,7 +656,7 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
-    const dtoData = dto as any;
+    const dtoData = dto as unknown;
     return this.prisma.product_variations.create({
       data: {
         product_id: productId,
@@ -686,7 +686,7 @@ export class ProductsService {
   }
 
   async setInitialStock(productId: string, entries: unknown[], user?: unknown) {
-    const companyId = (user as any)?.user_metadata?.company_id;
+    const companyId = (user as unknown)?.user_metadata?.company_id;
 
     if (!companyId) {
       throw new HttpException(
@@ -706,7 +706,7 @@ export class ProductsService {
     const results = [];
 
     for (const entry of entries) {
-      const entryData = entry as any;
+      const entryData = entry as unknown;
       if (!entryData.quantity || entryData.quantity <= 0) {
         continue; // Skip entries with no quantity
       }

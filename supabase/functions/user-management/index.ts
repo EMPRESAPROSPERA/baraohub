@@ -63,7 +63,7 @@ serve(async (req) => {
         // Generate a temporary password
         const tempPassword = `temp${Math.random().toString(36).slice(-8)}`;
 
-        let authData: any = null;
+        let authData: unknown = null;
 
         // Create auth user with email_exists handling
         try {
@@ -171,7 +171,7 @@ serve(async (req) => {
           } else {
             authData = data;
           }
-        } catch (authErr: any) {
+        } catch (authErr: unknown) {
           console.error('❌ Exceção ao criar usuário:', authErr);
           return new Response(JSON.stringify({
             success: false,
@@ -193,7 +193,7 @@ serve(async (req) => {
         }
 
         // Sanitize additional data: convert empty strings to null for database compatibility
-        const sanitizedData: any = {};
+        const sanitizedData: unknown = {};
         for (const [key, value] of Object.entries(additionalData)) {
           if (value === '' || value === null || value === undefined) {
             sanitizedData[key] = null;

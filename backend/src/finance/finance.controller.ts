@@ -22,6 +22,8 @@ import {
 import { FinanceService } from './finance.service';
 import { FinancialAssistantService } from './services/financial-assistant.service';
 import { BankAccountsService } from './services/bank-accounts.service';
+import { ChartOfAccountsService } from './services/chart-of-accounts.service';
+import { ChartCategoriesService } from './services/chart-categories.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
@@ -34,6 +36,15 @@ import {
   UpdateBankAccountDto,
   BankAccountResponseDto,
 } from './dto/bank-accounts.dto';
+import {
+  CreateChartAccountDto,
+  UpdateChartAccountDto,
+  ChartAccountResponseDto,
+  CreateChartCategoryDto,
+  ChartCategoryResponseDto,
+  CreateChartSubcategoryDto,
+  ChartSubcategoryResponseDto,
+} from './dto/chart-of-accounts.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
@@ -46,6 +57,8 @@ export class FinanceController {
     private readonly financeService: FinanceService,
     private readonly financialAssistantService: FinancialAssistantService,
     private readonly bankAccountsService: BankAccountsService,
+    private readonly chartOfAccountsService: ChartOfAccountsService,
+    private readonly chartCategoriesService: ChartCategoriesService,
   ) {}
 
   /**
@@ -350,5 +363,273 @@ export class FinanceController {
       throw new BadRequestException('User company context is required');
     }
     return this.bankAccountsService.delete(user.company_id, id);
+  }
+
+  // ============= CHART OF ACCOUNTS =============
+
+  /**
+   * List chart of accounts for the company
+   * GET /api/finance/chart-accounts
+   */
+  @Get('chart-accounts')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List chart of accounts for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of chart accounts',
+    type: [ChartAccountResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getChartAccounts(
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('active_only') activeOnly?: boolean,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartOfAccountsService.findByCompany(
+      user.company_id,
+      activeOnly ?? true,
+    );
+  }
+
+  /**
+   * Create a new chart account
+   * POST /api/finance/chart-accounts
+   */
+  @Post('chart-accounts')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new chart account' })
+  @ApiResponse({
+    status: 201,
+    description: 'Chart account created successfully',
+    type: ChartAccountResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createChartAccount(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createChartAccountDto: CreateChartAccountDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartOfAccountsService.create(
+      user.company_id,
+      createChartAccountDto,
+    );
+  }
+
+  /**
+   * Update a chart account
+   * PUT /api/finance/chart-accounts/:id
+   */
+  @Put('chart-accounts/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a chart account' })
+  @ApiResponse({
+    status: 200,
+    description: 'Chart account updated successfully',
+    type: ChartAccountResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Chart account not found' })
+  async updateChartAccount(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+    @Body() updateChartAccountDto: UpdateChartAccountDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartOfAccountsService.update(
+      user.company_id,
+      id,
+      updateChartAccountDto,
+    );
+  }
+
+  /**
+   * Delete a chart account
+   * DELETE /api/finance/chart-accounts/:id
+   */
+  @Delete('chart-accounts/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a chart account' })
+  @ApiResponse({
+    status: 200,
+    description: 'Chart account deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Chart account not found' })
+  async deleteChartAccount(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartOfAccountsService.delete(user.company_id, id);
+  }
+
+  // ============= CHART CATEGORIES =============
+
+  /**
+   * List chart categories for the company
+   * GET /api/finance/chart-categories
+   */
+  @Get('chart-categories')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List chart categories for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of chart categories',
+    type: [ChartCategoryResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getChartCategories(@UserPayload() user: JwtPayload | undefined) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartCategoriesService.findCategoriesByCompany(
+      user.company_id,
+    );
+  }
+
+  /**
+   * Create a new chart category
+   * POST /api/finance/chart-categories
+   */
+  @Post('chart-categories')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new chart category' })
+  @ApiResponse({
+    status: 201,
+    description: 'Chart category created successfully',
+    type: ChartCategoryResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createChartCategory(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createChartCategoryDto: CreateChartCategoryDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartCategoriesService.createCategory(
+      user.company_id,
+      createChartCategoryDto,
+    );
+  }
+
+  /**
+   * Delete a chart category
+   * DELETE /api/finance/chart-categories/:id
+   */
+  @Delete('chart-categories/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a chart category' })
+  @ApiResponse({
+    status: 200,
+    description: 'Chart category deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Chart category not found' })
+  async deleteChartCategory(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartCategoriesService.deleteCategory(user.company_id, id);
+  }
+
+  // ============= CHART SUBCATEGORIES =============
+
+  /**
+   * List chart subcategories for the company
+   * GET /api/finance/chart-subcategories
+   */
+  @Get('chart-subcategories')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List chart subcategories for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of chart subcategories',
+    type: [ChartSubcategoryResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getChartSubcategories(
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('category_id') categoryId?: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    if (categoryId) {
+      return this.chartCategoriesService.findSubcategoriesByCategory(
+        user.company_id,
+        categoryId,
+      );
+    }
+    return this.chartCategoriesService.findSubcategoriesByCompany(
+      user.company_id,
+    );
+  }
+
+  /**
+   * Create a new chart subcategory
+   * POST /api/finance/chart-subcategories
+   */
+  @Post('chart-subcategories')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new chart subcategory' })
+  @ApiResponse({
+    status: 201,
+    description: 'Chart subcategory created successfully',
+    type: ChartSubcategoryResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createChartSubcategory(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createChartSubcategoryDto: CreateChartSubcategoryDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartCategoriesService.createSubcategory(
+      user.company_id,
+      createChartSubcategoryDto,
+    );
+  }
+
+  /**
+   * Delete a chart subcategory
+   * DELETE /api/finance/chart-subcategories/:id
+   */
+  @Delete('chart-subcategories/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a chart subcategory' })
+  @ApiResponse({
+    status: 200,
+    description: 'Chart subcategory deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Chart subcategory not found' })
+  async deleteChartSubcategory(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.chartCategoriesService.deleteSubcategory(
+      user.company_id,
+      id,
+    );
   }
 }

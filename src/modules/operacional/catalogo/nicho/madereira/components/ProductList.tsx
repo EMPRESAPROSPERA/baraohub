@@ -1,6 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useDebounce } from '@/core/hooks/useDebounce';
-import { useProductList, ProductListFilters } from '../hooks/useProductList';
+import { ProductListFilters, useProductList } from '../hooks/useProductList';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Badge } from '@/core/ui/library/badge';
@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/core/ui/library/select';
 import { Card, CardContent } from '@/core/ui/library/card';
-import { ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react';
 import { cn } from '@/core/ui/utils';
 import {
   DropdownMenu,
@@ -136,7 +136,7 @@ export function ProductList({
 
             <div className="w-[140px]">
               <label className="text-[10px] font-bold text-muted-foreground uppercase mb-1 block">Status</label>
-              <Select value={selectedStatus} onValueChange={(v: any) => {
+              <Select value={selectedStatus} onValueChange={(v: unknown) => {
                 setSelectedStatus(v);
                 setPage(1);
               }}>

@@ -47,7 +47,7 @@ export interface StatusBadgeConfig {
 
 export interface QuotationAction {
   label: string;
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<unknown>;
   onClick: () => void | Promise<void>;
   show?: boolean;
   className?: string;

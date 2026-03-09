@@ -210,13 +210,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
     queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_chart_of_accounts') // View/Table in public (or properly exposed)
-        .select('*')
-        .in('hub_company_id', sharedScopeIds) // Shared scope for Accounts too? Usually Plan of Accounts is shared.
-        .order('code');
-      if (error) throw error;
-      return data;
+      try {
+        const response = await fetch('/api/v1/finance/chart-accounts');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch chart accounts: ${response.statusText}`);
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching chart accounts:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });
@@ -327,14 +330,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartCategories = [] } = useQuery({
     queryKey: ['chart-categories', companyId, sisterCompanyIds],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_chart_categories') // Uses public VIEW
-        .select('*')
-        .in('hub_company_id', sharedScopeIds) // Categories are SHARED
-        .order('name');
-      
-      if (error) throw error;
-      return data as ChartCategory[];
+      try {
+        const response = await fetch('/api/v1/finance/chart-categories');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch chart categories: ${response.statusText}`);
+        }
+        return response.json() as Promise<ChartCategory[]>;
+      } catch (error) {
+        console.error('Error fetching chart categories:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });
@@ -342,13 +347,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartSubcategories = [] } = useQuery({
     queryKey: ['chart-subcategories', companyId, sisterCompanyIds],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_chart_subcategories') // Uses public VIEW
-        .select('*')
-        .in('hub_company_id', sharedScopeIds) // Subcategories are SHARED
-        .order('name');
-      if (error) throw error;
-      return data as ChartSubcategory[];
+      try {
+        const response = await fetch('/api/v1/finance/chart-subcategories');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch chart subcategories: ${response.statusText}`);
+        }
+        return response.json() as Promise<ChartSubcategory[]>;
+      } catch (error) {
+        console.error('Error fetching chart subcategories:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });
@@ -371,47 +379,24 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     }
   }, [paymentConfigs, hasChanges, matrixState.size]);
 
-  // Realtime Subscriptions
-  useEffect(() => {
-    const channel = supabase
-      .channel('finance-changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'mod_finance', table: 'chart_of_accounts' },
-        () => queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] })
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'mod_finance', table: 'chart_categories' },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
-          queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] }); 
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'mod_finance', table: 'chart_subcategories' },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
-          queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
+  // Note: Realtime subscriptions for chart of accounts/categories/subcategories
+  // are no longer needed since we're using API-first architecture with React Query
+  // invalidation on mutations
 
 
   // Mutations
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_chart_of_accounts')
-        .insert([{ ...data, hub_company_id: companyId }]);
-      if (error) throw error;
+      const response = await fetch('/api/v1/finance/chart-accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create chart account');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Conta criada com sucesso!" });
@@ -419,70 +404,84 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao criar conta", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao criar conta", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; account_type: string }) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_chart_categories')
-        .insert([{ ...data, hub_company_id: companyId }]);
-      if (error) throw error;
+      const response = await fetch('/api/v1/finance/chart-categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create chart category');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Categoria criada!" });
       queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
     },
-    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: (e as Error).message, variant: "destructive" })
   });
 
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_chart_categories')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/chart-categories/${id}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete chart category');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Categoria removida" });
       queryClient.invalidateQueries({ queryKey: ['chart-categories'] });
     },
-    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: (e as Error).message, variant: "destructive" })
   });
 
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_chart_subcategories')
-        .insert([{ ...data, hub_company_id: companyId }]);
-      if (error) throw error;
+      const response = await fetch('/api/v1/finance/chart-subcategories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create chart subcategory');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Subcategoria criada!" });
       queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
     },
-    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: (e as Error).message, variant: "destructive" })
   });
 
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_chart_subcategories')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/chart-subcategories/${id}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete chart subcategory');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Subcategoria removida" });
       queryClient.invalidateQueries({ queryKey: ['chart-subcategories'] });
     },
-    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: (e as Error).message, variant: "destructive" })
   });
 
   const createCostCenterMutation = useMutation({

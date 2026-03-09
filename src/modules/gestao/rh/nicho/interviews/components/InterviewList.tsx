@@ -25,9 +25,9 @@ export function InterviewList() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-  const [editingData, setEditingData] = useState<any>(null);
+  const [editingData, setEditingData] = useState<unknown>(null);
 
-  const handleCreate = async (data: any) => {
+  const handleCreate = async (data: unknown) => {
     try {
       await createSchedule(data);
       setShowForm(false);
@@ -37,7 +37,7 @@ export function InterviewList() {
     }
   };
 
-  const handleUpdate = async (data: any) => {
+  const handleUpdate = async (data: unknown) => {
     try {
       if (editingId) {
         await updateSchedule({ id: editingId, data });
@@ -60,12 +60,12 @@ export function InterviewList() {
     }
   };
 
-  const handleEdit = (schedule: any) => {
+  const handleEdit = (schedule: unknown) => {
     setEditingId(schedule.id);
     setEditingData(schedule);
   };
 
-  const handleFilterChange = (newFilters: any) => {
+  const handleFilterChange = (newFilters: unknown) => {
     setFilters(newFilters);
     setPage(1);
   };
@@ -242,7 +242,7 @@ export function InterviewList() {
                 </td>
               </tr>
             ) : (
-              schedules.map((schedule: any) => (
+              schedules.map((schedule: unknown) => (
                 <tr key={schedule.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 text-sm text-gray-900">
                     {schedule.candidate_id}

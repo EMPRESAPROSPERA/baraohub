@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 interface InterviewSchedule {
@@ -71,7 +71,7 @@ export function useInterviewSchedules() {
 
   // Mutation: criar agendamento
   const createMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: unknown) => {
       const response = await fetch('/api/rh/interview-schedules', {
         method: 'POST',
         headers: {
@@ -95,7 +95,7 @@ export function useInterviewSchedules() {
 
   // Mutation: atualizar agendamento
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+    mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
       const response = await fetch(`/api/rh/interview-schedules/${id}`, {
         method: 'PATCH',
         headers: {

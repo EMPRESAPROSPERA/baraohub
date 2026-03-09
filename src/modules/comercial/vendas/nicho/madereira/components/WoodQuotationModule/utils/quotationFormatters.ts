@@ -3,7 +3,7 @@
  * Centralized formatting utilities for quotation display
  */
 
-import type { StatusBadgeConfig, QuoteWithDetails } from '../types/quotation.types';
+import type { QuoteWithDetails, StatusBadgeConfig } from '../types/quotation.types';
 
 /**
  * Get status badge configuration
@@ -29,7 +29,7 @@ export const checkInsufficientStock = (
   allWoodProducts: Array<{ id: string; stock_quantity: number }>
 ): boolean => {
   const items = quote.quote_items || quote.mod_comercial_orcamentos_itens || [];
-  return items.some((item: any) => {
+  return items.some((item: unknown) => {
     const product = allWoodProducts.find(p => p.id === (item.product_id || item.productId));
     return product && (product.stock_quantity || 0) < (item.quantity || 0);
   });

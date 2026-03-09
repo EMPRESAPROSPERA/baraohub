@@ -1,5 +1,5 @@
 // Cliente Supabase com credenciais HARDCODED (fallback)
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { SupabaseClient, createClient } from '@supabase/supabase-js';
 
 // Credenciais hardcoded (fallback)
 export const SUPABASE_URL = "https://soaajmlthzewgdqlcwuj.supabase.co";
@@ -33,7 +33,7 @@ export function getStaticClient(): SupabaseClient<unknown> {
 /**
  * Lazy singleton export - só cria quando primeiro acessado
  */
-export const staticClient = new Proxy<any>({}, {
+export const staticClient = new Proxy<unknown>({}, {
   get(target, prop) {
     const client = getStaticClient();
     return Reflect.get(client, prop);

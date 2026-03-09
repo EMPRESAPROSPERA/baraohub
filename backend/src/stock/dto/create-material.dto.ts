@@ -1,9 +1,9 @@
 import {
-  IsString,
-  IsEnum,
   IsBoolean,
-  IsUUID,
+  IsEnum,
   IsOptional,
+  IsString,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { MaterialType } from '@/stock/enums/material-type.enum';

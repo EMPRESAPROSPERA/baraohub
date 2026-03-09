@@ -1,11 +1,11 @@
 import {
-  IsString,
-  IsNotEmpty,
-  IsArray,
-  IsUUID,
-  IsOptional,
-  IsDateString,
   ArrayMinSize,
+  IsArray,
+  IsDateString,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 

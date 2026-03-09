@@ -44,7 +44,7 @@ export const useQuotationMutations = ({
       });
       onSuccess?.();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: 'Erro',
         description: error.message || 'Erro ao atualizar status',
@@ -76,7 +76,7 @@ export const useQuotationMutations = ({
       });
       onSuccess?.();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: 'Erro',
         description: error.message || 'Erro ao enviar para CRM',
@@ -104,7 +104,7 @@ export const useQuotationMutations = ({
       });
       onSuccess?.();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: 'Erro',
         description: error.message || 'Erro ao deletar orçamento',
@@ -132,7 +132,7 @@ export const useQuotationMutations = ({
       });
       onSuccess?.();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: 'Erro',
         description: error.message || 'Erro ao deletar permanentemente',
@@ -160,7 +160,7 @@ export const useQuotationMutations = ({
       });
       onSuccess?.();
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       toast({
         title: 'Erro',
         description: error.message || 'Erro ao deletar orçamentos',

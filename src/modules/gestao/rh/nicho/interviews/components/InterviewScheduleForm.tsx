@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 interface InterviewScheduleFormProps {
   candidateId: string;
   scheduledInterviewId?: string;
-  onSave: (data: any) => Promise<void>;
+  onSave: (data: unknown) => Promise<void>;
   onCancel: () => void;
 }
 

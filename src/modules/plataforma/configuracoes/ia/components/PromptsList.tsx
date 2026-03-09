@@ -7,7 +7,7 @@ import { Textarea } from '@/core/ui/library/textarea';
 import { Badge } from '@/core/ui/library/badge';
 import { Switch } from '@/core/ui/library/switch';
 import { toast } from 'sonner';
-import { Loader2, MessageSquare, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Loader2, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -76,7 +76,7 @@ export function PromptsList() {
 
     // Busca Catálogo de Features
     const { data: feats } = await supabase.from('vw_ai_features').select('*').order('module_name');
-    if (feats) setFeatures(feats as any);
+    if (feats) setFeatures(feats as unknown);
 
     // Busca Prompts
     const { data: prompts, error } = await supabase
@@ -88,7 +88,7 @@ export function PromptsList() {
       toast.error('Erro ao carregar prompts.');
       console.error(error);
     } else {
-      setPrompts(prompts as any);
+      setPrompts(prompts as unknown);
     }
     setLoading(false);
   };

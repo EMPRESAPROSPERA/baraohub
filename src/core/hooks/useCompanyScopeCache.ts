@@ -135,7 +135,7 @@ export const useCompanyScopeCache = ({
           userId: targetProfile.user_id,
           role: targetProfile.role,
           status: targetProfile.status,
-          companies: targetCompanies.map((c: any) => ({
+          companies: targetCompanies.map((c: unknown) => ({
             id: c.id,
             name: c.trade_name || c.legal_name || 'Sem nome',
             code: c.code
@@ -168,7 +168,7 @@ export const useCompanyScopeCache = ({
 
       // Debug: Log detailed structure of each company
       if (myCompanies && myCompanies.length > 0) {
-        myCompanies.forEach((c: any, idx: number) => {
+        myCompanies.forEach((c: unknown, idx: number) => {
           console.log(`[useCompanyScopeCache] Company ${idx}:`, {
             id: c.id,
             code: c.code,
@@ -180,7 +180,7 @@ export const useCompanyScopeCache = ({
       }
 
       // Tentar buscar empresa padrão via RPC is_default field
-      let defaultCompany = (myCompanies || []).find((c: any) => c.is_default);
+      let defaultCompany = (myCompanies || []).find((c: unknown) => c.is_default);
 
       // Se não encontrou via is_default, usar a primeira empresa como fallback
       // (get_user_default_company RPC não existe - foi removido)
@@ -198,7 +198,7 @@ export const useCompanyScopeCache = ({
         userId: userId,
         role: profile?.role,
         status: profile?.status,
-        companies: (myCompanies || []).map((c: any) => ({
+        companies: (myCompanies || []).map((c: unknown) => ({
           id: c.id,
           name: c.trade_name || 'Sem nome',
           code: c.code

@@ -333,7 +333,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       toast({ title: "Orçamento excluído", description: "O orçamento foi excluído com sucesso" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       if (error?.response?.status === 404) {
         // If it was already deleted, still invalidate to clear it from UI
         queryClient.invalidateQueries({ queryKey: ['quotations'] });
@@ -368,7 +368,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       setQuoteToHardDelete(null);
       toast({ title: "HARD DELETE REALIZADO", variant: "destructive" });
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       if (error?.response?.status === 404) {
         queryClient.invalidateQueries({ queryKey: ['quotations'] });
         queryClient.invalidateQueries({ queryKey: ['quotes'] });

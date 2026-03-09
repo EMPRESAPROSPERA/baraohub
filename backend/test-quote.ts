@@ -7,7 +7,7 @@ async function main() {
   const paramsCompanyId = "f7e8d9c0-1234-5678-9abc-def012345678";
   
   console.log('Querying raw proposals...');
-  const res: any = await prisma.$queryRaw`SELECT * FROM public.vw_mod_crm_proposals WHERE id = ${quoteId}::uuid`;
+  const res: unknown = await prisma.$queryRaw`SELECT * FROM public.vw_mod_crm_proposals WHERE id = ${quoteId}::uuid`;
   console.log('Result length:', res.length);
   if (res.length > 0) {
     console.log('Found:', JSON.stringify(res[0], null, 2));

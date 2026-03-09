@@ -596,7 +596,7 @@ describe('Stock Catalog - Schema Validation (e2e)', () => {
       if (response.status === 200) {
         // Should NOT see Barão Móveis products
         const items = response.body?.data || response.body?.items || [];
-        items.forEach((item: any) => {
+        items.forEach((item: unknown) => {
           if (item.hub_company_id) {
             expect(item.hub_company_id).toBe(baraoMadeiras);
           }

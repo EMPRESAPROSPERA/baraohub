@@ -25,7 +25,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { 
   AlertCircle, ArrowLeft, ArrowLeftRight, ArrowRight, BarChart3, 
   Building2, Calendar, CheckCircle2, ChevronRight, CreditCard, DollarSign, 
@@ -74,15 +74,12 @@ interface BankAccountForm {
 
   const Financeiro = () => {
     const navigate = useNavigate();
-    const [searchParams, setSearchParams] = useSearchParams();
+    const { tab } = useParams();
     
     // URL-based Tab State
-    const currentTab = searchParams.get('tab') || 'dashboard';
+    const currentTab = tab || 'dashboard';
     const setTab = (value: string) => {
-      setSearchParams(prev => {
-        prev.set('tab', value);
-        return prev;
-      });
+      navigate(`/financeiro/${value}`);
     };
     const { toast } = useToast();
     const queryClient = useQueryClient();
@@ -326,24 +323,11 @@ interface BankAccountForm {
   const { data: sisterCompanyIds = [] } = useQuery({
     queryKey: ['sister-companies', effectiveCompanyId],
     queryFn: async () => {
+      // 📌 FIX: A consolidação de empresas irmãs estava quebrando a 
+      // separação de contexto do filtro global. Desativado para forçar
+      // acesso apenas aos dados da empresa efetivamente selecionada.
       if (!effectiveCompanyId) return [];
-      
-      const { data: currentCompany } = await supabase
-        .from('vw_core_companies')
-        .select('org_group_id')
-        .eq('id', effectiveCompanyId)
-        .maybeSingle();
-        
-      if (!currentCompany?.org_group_id) return [effectiveCompanyId];
-      
-      const { data: sisters } = await supabase
-        .from('vw_core_companies')
-        .select('id')
-        .eq('org_group_id', currentCompany.org_group_id)
-        .eq('status', 'active');
-        
-      const ids = sisters?.map(c => c.id) || [];
-      return ids.length > 0 ? ids : [effectiveCompanyId];
+      return [effectiveCompanyId];
     },
     enabled: !!effectiveCompanyId,
     staleTime: 5 * 60 * 1000 

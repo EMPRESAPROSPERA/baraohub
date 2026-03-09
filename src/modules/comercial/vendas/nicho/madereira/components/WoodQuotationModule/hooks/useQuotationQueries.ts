@@ -13,7 +13,7 @@ import type { QuoteWithDetails } from '../types/quotation.types';
 interface UseQuotationQueriesProps {
   userCompany: string | null;
   isAdmin: boolean;
-  companyData: any;
+  companyData: unknown;
   externalQuotes?: QuoteWithDetails[];
 }
 
@@ -63,7 +63,7 @@ export const useQuotationQueries = ({
 
         // Group items by quote
         const itemsByQuoteId = new Map();
-        (itemsData || []).forEach((item: any) => {
+        (itemsData || []).forEach((item: unknown) => {
           if (!itemsByQuoteId.has(item.quote_id)) {
             itemsByQuoteId.set(item.quote_id, []);
           }
@@ -71,7 +71,7 @@ export const useQuotationQueries = ({
         });
 
         // Merge items with quotes
-        return data.map((quote: any) => ({
+        return data.map((quote: unknown) => ({
           ...quote,
           number: quote.document_number,
           quote_items: itemsByQuoteId.get(quote.id) || [],

@@ -22,7 +22,7 @@ import { UpdateMaterialDto } from './dto/update-material.dto';
 import { ListMaterialsQueryDto } from './dto/list-materials-query.dto';
 import { CatalogValidationService } from './validation/catalog-validation.service';
 import { UnitsValidationService } from './services/units-validation.service';
-import { castAs, DataObject } from '@/common/types/data-shape';
+import { DataObject, castAs } from '@/common/types/data-shape';
 
 @Injectable()
 export class StockService {
@@ -103,7 +103,7 @@ export class StockService {
     query?: unknown,
   ) {
     const q = castAs<DataObject>(query || {});
-    const { page = 1, pageSize = 50, search = '', type = '' } = q as any;
+    const { page = 1, pageSize = 50, search = '', type = '' } = q as unknown;
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -207,7 +207,7 @@ export class StockService {
     const product = await this.prisma.catalog_items.findFirst({
       where: {
         id: dto.product_id,
-        hub_company_id: targetCompanyId as any,
+        hub_company_id: targetCompanyId as unknown,
       },
     });
 
@@ -216,7 +216,7 @@ export class StockService {
     }
 
     // Validate unit of measure via UnitsValidationService
-    const productData = product as any;
+    const productData = product as unknown;
     if (productData.commercial_uom_code && productData.material_type) {
       const result = await this.unitsValidation.validateUnit(
         productData.material_type,
@@ -272,7 +272,7 @@ export class StockService {
             : null,
           cost_center: dto.cost_center,
           location: dto.location,
-          hub_company_id: targetCompanyId as any,
+          hub_company_id: targetCompanyId as unknown,
           supplier_id: dto.supplier_id,
           length: dto.length ? new Prisma.Decimal(dto.length) : 0,
           width: dto.width ? new Prisma.Decimal(dto.width) : 0,
@@ -685,7 +685,7 @@ export class StockService {
   /**
    * Lista produtos do catálogo com paginação, filtros e ordenação
    */
-  async listProducts(query: any, companyId: string): Promise<any> {
+  async listProducts(query: unknown, companyId: string): Promise<unknown> {
     this.logger.log(
       `Listing products for company: ${companyId} with query: ${JSON.stringify(query)}`,
     );
@@ -697,7 +697,7 @@ export class StockService {
     const sortOrder = (query.sort_order || 'ASC').toUpperCase();
 
     // Build where clause for filters
-    const where: any = {
+    const where: unknown = {
       hub_company_id: companyId,
     };
 
@@ -748,7 +748,7 @@ export class StockService {
     }
 
     // Build order by clause
-    const orderBy: any = {};
+    const orderBy: unknown = {};
     const validSortFields = [
       'name',
       'price',
@@ -759,7 +759,7 @@ export class StockService {
     const sortField = validSortFields.includes(sortBy) ? sortBy : 'name';
 
     // Map frontend field names to schema field names
-    const fieldMapping: any = {
+    const fieldMapping: unknown = {
       price: 'sale_price',
       name: 'name',
       created_at: 'created_at',
@@ -803,7 +803,7 @@ export class StockService {
       });
 
       // Transform response
-      const data = products.map((product: any) => ({
+      const data = products.map((product: unknown) => ({
         id: product.id,
         name: product.name,
         sku: product.sku,
@@ -841,7 +841,7 @@ export class StockService {
   /**
    * Obtém um item do catálogo por ID (para edição)
    */
-  async getCatalogItem(productId: string, companyId: string): Promise<any> {
+  async getCatalogItem(productId: string, companyId: string): Promise<unknown> {
     this.logger.log(
       `Fetching catalog item ${productId} for company: ${companyId}`,
     );
@@ -905,10 +905,10 @@ export class StockService {
    * Cria um novo schema de dimensões
    */
   async createDimensionSchema(
-    user: any,
+    user: unknown,
     companyId: string,
-    dto: any,
-  ): Promise<any> {
+    dto: unknown,
+  ): Promise<unknown> {
     this.logger.log(`Creating dimension schema for company: ${companyId}`);
 
     // Validar material_base_type
@@ -951,7 +951,7 @@ export class StockService {
   /**
    * Obtém todos os schemas de dimensões da empresa
    */
-  async getDimensionSchemas(user: any, companyId: string): Promise<any[]> {
+  async getDimensionSchemas(user: unknown, companyId: string): Promise<unknown[]> {
     this.logger.log(`Fetching dimension schemas for company: ${companyId}`);
 
     return await this.prisma.catalog_dimension_schemas.findMany({
@@ -975,10 +975,10 @@ export class StockService {
    * Obtém um schema de dimensões específico
    */
   async getDimensionSchemaById(
-    user: any,
+    user: unknown,
     companyId: string,
     schemaId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     this.logger.log(
       `Fetching dimension schema ${schemaId} for company: ${companyId}`,
     );
@@ -1011,7 +1011,7 @@ export class StockService {
   async createMaterial(
     dto: CreateMaterialDto,
     companyId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     this.logger.log(`Creating material: ${dto.name} for company: ${companyId}`);
 
     // Validar unicidade de nome na empresa
@@ -1042,7 +1042,7 @@ export class StockService {
   async listMaterials(
     query: ListMaterialsQueryDto,
     companyId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     const { page = 1, limit = 20, material_type, supplier_id, search } = query;
     const skip = (page - 1) * limit;
 
@@ -1094,7 +1094,7 @@ export class StockService {
   /**
    * Obtém detalhe de um material
    */
-  async getMaterial(id: string, companyId: string): Promise<any> {
+  async getMaterial(id: string, companyId: string): Promise<unknown> {
     this.logger.log(`Fetching material ${id} for company: ${companyId}`);
 
     const material = await this.prisma.stock_materials.findFirst({
@@ -1118,7 +1118,7 @@ export class StockService {
     id: string,
     dto: UpdateMaterialDto,
     companyId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     this.logger.log(`Updating material ${id} for company: ${companyId}`);
 
     // Verificar se material existe e pertence à empresa
@@ -1197,7 +1197,7 @@ export class StockService {
       const originalMovement = await tx.stock_movements.findFirst({
         where: {
           id: movementId,
-          hub_company_id: targetCompanyId as any,
+          hub_company_id: targetCompanyId as unknown,
         },
       });
 
@@ -1216,7 +1216,7 @@ export class StockService {
           order_reference: dto.reversal_reference || null,
           location: originalMovement.location,
           cost_center: originalMovement.cost_center,
-          hub_company_id: targetCompanyId as any,
+          hub_company_id: targetCompanyId as unknown,
           created_at: new Date(),
         },
       });

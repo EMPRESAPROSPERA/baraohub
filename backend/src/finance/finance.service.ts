@@ -61,12 +61,12 @@ export class FinanceService {
 
     // Get total count for pagination from view
     const total = await this.prisma.transactions.count({
-      where: whereClause as any,
+      where: whereClause as unknown,
     });
 
     // Fetch transactions with pagination from view
     const transactions = await this.prisma.transactions.findMany({
-      where: whereClause as any,
+      where: whereClause as unknown,
       orderBy: { created_at: 'desc' },
       take: limit,
       skip: offset,
@@ -134,7 +134,7 @@ export class FinanceService {
 
     // Create reversal entry to zero out balance on base table
     if (totalBalance !== 0) {
-      const adjustment: any = {
+      const adjustment: unknown = {
         hub_company_id: companyId,
         type: totalBalance > 0 ? 'despesa' : 'receita', // If positive balance, we need an expense to zero it
         amount: Math.abs(totalBalance),

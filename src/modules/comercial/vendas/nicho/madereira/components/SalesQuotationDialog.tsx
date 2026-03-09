@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useCallback } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { GenericSalesWizard } from "@/modules/comercial/vendas/_base/components/SalesWizard";
 import { WOOD_SALES_CONFIG, registerMadereiraModule } from "../registerModule";
 import { ModuleConfig } from "@/core/registry/ModuleConfig";
@@ -109,7 +109,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         if (!quoteId) throw new Error("ID do orçamento não encontrado (nem edição, nem reserva)");
 
         // 1. Prepare Items
-        const mappedItems = (quoteData.items || []).map((item: any) => ({
+        const mappedItems = (quoteData.items || []).map((item: unknown) => ({
             product_id: item.id || null,
             product_name: item.name || null,
             product_code: item.product_code || item.sku || null, // Backend demands this explicitly
@@ -135,9 +135,9 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         // 2. Prepare Payload (Sanitize)
         // ⚠️ IMPORTANT: UPDATE endpoint has different field requirements than CREATE
         const discount = quoteData.payment?.discount || 0;
-        const total = (quoteData.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0) - discount;
+        const total = (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - discount;
 
-        const payload: any = {
+        const payload: unknown = {
              customer_id: quoteData.customer?.id || reservedQuote?.customer_id || null,
              customer_name: quoteData.customer?.name || null,
              customer_phone: quoteData.customer?.phone || null,

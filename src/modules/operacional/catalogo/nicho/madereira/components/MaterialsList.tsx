@@ -26,7 +26,7 @@ export function MaterialsList() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
-  const handleCreate = async (data: any) => {
+  const handleCreate = async (data: unknown) => {
     try {
       await createMaterial(data);
       setShowForm(false);
@@ -36,7 +36,7 @@ export function MaterialsList() {
     }
   };
 
-  const handleUpdate = async (data: any) => {
+  const handleUpdate = async (data: unknown) => {
     try {
       if (editingId) {
         await updateMaterial(editingId, data);
@@ -64,7 +64,7 @@ export function MaterialsList() {
     }
   };
 
-  const handleFilterChange = (newFilters: any) => {
+  const handleFilterChange = (newFilters: unknown) => {
     setFilters(newFilters);
     setPage(1); // Reset para primeira página
   };

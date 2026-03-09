@@ -46,7 +46,7 @@ export const validateItems = (quote: Partial<QuoteWithDetails>): boolean => {
 /**
  * Validate customer data
  */
-export const validateCustomer = (customer: any): {
+export const validateCustomer = (customer: unknown): {
   isValid: boolean;
   errors: string[];
 } => {

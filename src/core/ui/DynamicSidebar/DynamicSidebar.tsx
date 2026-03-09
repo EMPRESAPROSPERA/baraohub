@@ -33,7 +33,7 @@ import {
   useSidebar,
 } from "@/core/ui/library/sidebar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/core/ui/library/collapsible";
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/core/ui/library/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/core/ui/library/hover-card";
 import { SIDEBAR_THEME, getSidebarItemClassName } from "./sidebar-utils"
 import { Separator } from "@/core/ui/library/separator";

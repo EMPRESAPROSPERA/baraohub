@@ -3,7 +3,7 @@
  * Convertido de negociosService.ts para padrão React hooks
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';

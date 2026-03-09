@@ -1,10 +1,10 @@
 import {
+  IsBoolean,
+  IsNumber,
   IsOptional,
   IsString,
-  IsNumber,
-  IsBoolean,
-  Min,
   Max,
+  Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';

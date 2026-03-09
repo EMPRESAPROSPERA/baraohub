@@ -4,7 +4,7 @@ import { ProductType } from './product.entity';
 
 export class ProductMapper {
   static toDomain(raw: unknown): Product {
-    const rawData = raw as any;
+    const rawData = raw as unknown;
     const type = rawData.is_wood
       ? ProductType.DIMENSIONAL
       : ProductType.UNITARY;
@@ -34,7 +34,7 @@ export class ProductMapper {
       sku: product.sku,
       description: product.description,
       is_active: product.isActive,
-      hub_company_id: (product as any).hub_company_id,
+      hub_company_id: (product as unknown).hub_company_id,
       cost_price: product.costPrice.amount,
       sale_price: product.salePrice.amount,
       tags: product.tags,
@@ -43,7 +43,7 @@ export class ProductMapper {
     };
 
     if (product.type === ProductType.DIMENSIONAL) {
-      const p = product as any; // Cast to access specific props
+      const p = product as unknown; // Cast to access specific props
       return {
         ...base,
         width: p.dimensions.width,
@@ -53,7 +53,7 @@ export class ProductMapper {
         is_wood: true,
       };
     } else {
-      const p = product as any;
+      const p = product as unknown;
       return {
         ...base,
         uom: p.uom,

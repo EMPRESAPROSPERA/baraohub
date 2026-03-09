@@ -88,7 +88,7 @@ export class StrategyGeneratorService {
         strategyContent,
       );
 
-      const strategy = savedStrategy as any;
+      const strategy = savedStrategy as unknown;
       this.logger.log(`Strategy generated and saved: ${strategy.id}`);
 
       return {

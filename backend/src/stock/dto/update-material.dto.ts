@@ -1,9 +1,9 @@
 import {
-  IsString,
   IsEnum,
   IsNumber,
-  IsUUID,
   IsOptional,
+  IsString,
+  IsUUID,
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';

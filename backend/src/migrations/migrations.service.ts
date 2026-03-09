@@ -162,7 +162,7 @@ export class MigrationsService {
       });
     } catch (error: unknown) {
       this.logger.error(
-        `⚠️ Validation query failed: ${(error as any).message}`,
+        `⚠️ Validation query failed: ${(error as unknown).message}`,
       );
     }
 

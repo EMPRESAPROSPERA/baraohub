@@ -6,7 +6,7 @@ import { Label } from '@/core/ui/library/label';
 import { Badge } from '@/core/ui/library/badge';
 import { Switch } from '@/core/ui/library/switch';
 import { toast } from 'sonner';
-import { Loader2, Key, Globe, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Globe, Key, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,

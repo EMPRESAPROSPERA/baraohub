@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 export type AIAvailabilityStatus = {
@@ -46,7 +46,7 @@ export function useAIAvailability(featureCode: string): AIAvailabilityStatus {
           error: null,
           config: data || null,
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         setStatus({
           isAvailable: false,
           isLoading: false,

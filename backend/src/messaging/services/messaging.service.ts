@@ -14,7 +14,7 @@ import {
   SendMessageDto,
   SendMessageResponseDto,
 } from '@/messaging/dto/send-message.dto';
-import { castAs, UserData } from '@/common/types/data-shape';
+import { UserData, castAs } from '@/common/types/data-shape';
 
 /**
  * Messaging Service
@@ -321,7 +321,7 @@ export class MessagingService {
     campaignId: string,
     companyId: string,
   ): Promise<BulkSendResultDto> {
-    const leadData = lead as any;
+    const leadData = lead as unknown;
     try {
       // Step 1: Find or create conversation
       let { data: conversation } = await this.supabaseAdmin
@@ -359,7 +359,7 @@ export class MessagingService {
       const { data: messageData, error: msgError } = await this.supabaseAdmin
         .from('conversation_messages')
         .insert({
-          conversation_id: (conversation as any).id,
+          conversation_id: (conversation as unknown).id,
           content: message,
           message_type: 'text',
           is_from_me: true,

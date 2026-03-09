@@ -128,7 +128,7 @@ export class N8nTestService {
    * @returns True if fallback should be attempted
    */
   private shouldTryFallback(result: unknown): boolean {
-    const res = result as any;
+    const res = result as unknown;
     return (
       res.status === 401 ||
       (res.details &&
@@ -148,7 +148,7 @@ export class N8nTestService {
     if (Array.isArray(data)) {
       return data.length;
     }
-    const dataObj = data as any;
+    const dataObj = data as unknown;
     if (Array.isArray(dataObj?.data)) {
       return dataObj.data.length;
     }

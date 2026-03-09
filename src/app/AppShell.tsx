@@ -9,7 +9,7 @@ import { Toaster as Sonner } from '@/core/ui/library/sonner';
 import { useDynamicRoutes } from '@/core/systems/routing/DynamicRoutes';
 import { ImpersonationControls } from '@/core/components/ImpersonationControls';
 import { BackendHealthIndicator } from '@/core/components/BackendHealthIndicator';
-import { ROUTES, Pages } from './routes';
+import { Pages, ROUTES } from './routes';
 
 /**
  * AppShell - Componente que define toda a estrutura de roteamento
@@ -142,7 +142,7 @@ export const AppShell = () => {
           } />
 
           {/* CRM Configuracoes - Módulo isolado temporariamente */}
-          <Route path={ROUTES.FINANCEIRO} element={
+          <Route path={`${ROUTES.FINANCEIRO}/:tab?`} element={
             <ProtectedRoute>
               <ModularLayout>
                 <Pages.Financeiro />

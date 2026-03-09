@@ -6,7 +6,7 @@
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
-import { Download, Paintbrush, Settings, Shield, Wrench, Bot } from 'lucide-react';
+import { Bot, Download, Paintbrush, Settings, Shield, Wrench } from 'lucide-react';
 
 export const configuracoesMenuConfig: MenuItemConfig[] = [
   {

@@ -73,7 +73,7 @@ export class ProductsController {
   ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!updateProductDto.hub_company_id && user?.user_metadata?.company_id) {
-      (updateProductDto as any).hub_company_id = String(
+      (updateProductDto as unknown).hub_company_id = String(
         user.user_metadata.company_id,
       );
     }

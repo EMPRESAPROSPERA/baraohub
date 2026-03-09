@@ -4,7 +4,7 @@ import { UnitaryProduct } from './unitary-product.entity';
 
 export class ProductFactory {
   static create(data: unknown): Product {
-    const d = data as any;
+    const d = data as unknown;
     if (!d.type) {
       // Fallback or inference if type is missing?
       // For legacy data, we might infer based on fields.

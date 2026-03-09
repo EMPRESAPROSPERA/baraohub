@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
@@ -20,34 +20,34 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { Label } from "@/core/ui/library/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { 
+  Activity,
   AlertTriangle,
   ArrowLeft,
-  CheckCircle,
-  Database,
-  Edit,
-  Lock,
-  MoreHorizontal,
-  Trash2,
-  Users,
-  Shield,
-  Settings,
-  History,
+  ArrowUpNarrowWide,
   ChartColumn,
-  Activity,
-  UserPlus,
-  TrendingUp,
-  Search,
-  Filter,
-  Plus,
-  Grid3X3,
+  CheckCircle,
+  ChevronDown,
+  CircleCheck,
   Columns2,
   Copy,
-  SquarePen,
-  CircleCheck,
+  Database,
+  Edit,
+  Filter,
+  Grid3X3,
+  History,
   List,
-  ChevronDown,
-  ArrowUpNarrowWide,
-  Package
+  Lock,
+  MoreHorizontal,
+  Package,
+  Plus,
+  Search,
+  Settings,
+  Shield,
+  SquarePen,
+  Trash2,
+  TrendingUp,
+  UserPlus,
+  Users
 } from "lucide-react";
 import { Input } from "@/core/ui/library/input";
 
@@ -102,7 +102,7 @@ export default function GlobalUsers() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_user_accessible_companies');
       if (error) throw error;
-      return (data || []).map((c: any) => ({
+      return (data || []).map((c: unknown) => ({
         id: c.id,
         code: c.code,
         name: c.trade_name,
@@ -113,7 +113,7 @@ export default function GlobalUsers() {
 
   // Mutations
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role, companyIds }: { userId: string; role: any; companyIds?: string[] }) => {
+    mutationFn: async ({ userId, role, companyIds }: { userId: string; role: unknown; companyIds?: string[] }) => {
       const mappedRole = mapAnyRoleToCoreRole(role);
       const { error: roleError } = await supabase.from(TABLES.PROFILES).update({ role: mappedRole }).eq('user_id', userId);
       if (roleError) throw roleError;
@@ -152,7 +152,7 @@ export default function GlobalUsers() {
       
       toast({ title: "Usuário excluído" });
       queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: "Erro ao excluir", description: e.message, variant: "destructive" });
     }
   };
@@ -561,7 +561,7 @@ export default function GlobalUsers() {
 
                               {/* Sort Filter */}
                               <div className="bg-background rounded-lg border-2 border-orange-200 hover:border-orange-400 dark:border-orange-900/30 dark:hover:border-orange-800 transition-colors shadow-sm">
-                                <Select value={userSortOrder} onValueChange={(val: any) => setUserSortOrder(val)}>
+                                <Select value={userSortOrder} onValueChange={(val: unknown) => setUserSortOrder(val)}>
                                   <SelectTrigger className="border-0 focus:ring-0 h-11 bg-transparent">
                                     <div className="flex items-center gap-2">
                                       <ArrowUpNarrowWide className="h-4 w-4 text-orange-600" />
@@ -821,7 +821,7 @@ export default function GlobalUsers() {
                         <CardContent className="space-y-4">
                           <div className="grid grid-cols-3 gap-3">
                             <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/50">
-                              <p className="text-2xl font-bold text-foreground">{(getRoleMetadata(role.key) as any)?.security_level ?? '?'}</p>
+                              <p className="text-2xl font-bold text-foreground">{(getRoleMetadata(role.key) as unknown)?.security_level ?? '?'}</p>
                               <p className="text-[10px] text-muted-foreground font-bold uppercase">Nível</p>
                             </div>
                             <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/50">
@@ -1008,7 +1008,7 @@ export default function GlobalUsers() {
             <div className="space-y-3">
               <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Unidades de Negócio (Empresas)</Label>
               <div className="grid grid-cols-1 gap-2 p-1 max-h-[220px] overflow-y-auto pr-2 scrollbar-thin">
-                {companies?.map((company: any) => (
+                {companies?.map((company: unknown) => (
                   <div key={company.id} 
                        className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${selectedUserCompanies.includes(company.id) ? 'bg-primary/5 border-primary shadow-sm' : 'bg-muted/30 border-border/50 hover:border-primary/40'}`}
                        onClick={() => {

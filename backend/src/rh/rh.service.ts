@@ -59,7 +59,7 @@ export class RhService {
 
     // Criar registro no banco de dados
     const targetHubCompanyId =
-      dto.hub_company_id || (user as any)?.user_metadata?.company_id;
+      dto.hub_company_id || (user as unknown)?.user_metadata?.company_id;
 
     if (!targetHubCompanyId) {
       throw new BadRequestException('hub_company_id é obrigatório');
@@ -146,7 +146,7 @@ export class RhService {
 
     // Criar registro no banco de dados
     const targetHubCompanyId =
-      dto.hub_company_id || (user as any)?.user_metadata?.company_id;
+      dto.hub_company_id || (user as unknown)?.user_metadata?.company_id;
 
     if (!targetHubCompanyId) {
       throw new BadRequestException('hub_company_id é obrigatório');
@@ -175,7 +175,7 @@ export class RhService {
             email: dto.email,
             position_applied: dto.position_applied || 'Não especificado',
             status: dto.status || 'novo',
-            created_by: (user as any)?.sub || userId,
+            created_by: (user as unknown)?.sub || userId,
           },
         });
       });
@@ -206,13 +206,13 @@ export class RhService {
   async createInterviewSchedule(
     dto: CreateInterviewScheduleDto,
     companyId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     this.logger.log(
       `Creating interview schedule for candidate: ${dto.candidate_id}, company: ${companyId}`,
     );
 
     // Validar candidato existe
-    const candidate = await (this.prisma as any).candidates.findFirst({
+    const candidate = await (this.prisma as unknown).candidates.findFirst({
       where: {
         id: dto.candidate_id,
         hub_company_id: companyId,
@@ -224,7 +224,7 @@ export class RhService {
     }
 
     // Validar entrevistador existe
-    const interviewer = await (this.prisma as any).employees.findFirst({
+    const interviewer = await (this.prisma as unknown).employees.findFirst({
       where: {
         id: dto.interviewer_id,
         hub_company_id: companyId,
@@ -241,7 +241,7 @@ export class RhService {
     const windowStart = new Date(scheduledDate.getTime() - bufferMs);
     const windowEnd = new Date(scheduledDate.getTime() + bufferMs);
 
-    const conflict = await (this.prisma as any).interview_schedules.findFirst({
+    const conflict = await (this.prisma as unknown).interview_schedules.findFirst({
       where: {
         interviewer_id: dto.interviewer_id,
         scheduled_date: {
@@ -260,7 +260,7 @@ export class RhService {
       );
     }
 
-    return await (this.prisma as any).interview_schedules.create({
+    return await (this.prisma as unknown).interview_schedules.create({
       data: {
         ...dto,
         status: InterviewStatus.SCHEDULED,
@@ -275,7 +275,7 @@ export class RhService {
   async listInterviewSchedules(
     query: ListInterviewSchedulesQueryDto,
     companyId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     const {
       page = 1,
       limit = 20,
@@ -289,7 +289,7 @@ export class RhService {
       `Listing interview schedules for company: ${companyId}, page: ${page}`,
     );
 
-    const where: any = {
+    const where: unknown = {
       hub_company_id: companyId,
     };
 
@@ -306,13 +306,13 @@ export class RhService {
     }
 
     const [items, total] = await Promise.all([
-      (this.prisma as any).interview_schedules.findMany({
+      (this.prisma as unknown).interview_schedules.findMany({
         where,
         skip,
         take: limit,
         orderBy: { scheduled_date: 'asc' },
       }),
-      (this.prisma as any).interview_schedules.count({ where }),
+      (this.prisma as unknown).interview_schedules.count({ where }),
     ]);
 
     return {
@@ -331,12 +331,12 @@ export class RhService {
   /**
    * Obtém detalhe de um agendamento
    */
-  async getInterviewSchedule(id: string, companyId: string): Promise<any> {
+  async getInterviewSchedule(id: string, companyId: string): Promise<unknown> {
     this.logger.log(
       `Fetching interview schedule ${id} for company: ${companyId}`,
     );
 
-    const schedule = await (this.prisma as any).interview_schedules.findFirst({
+    const schedule = await (this.prisma as unknown).interview_schedules.findFirst({
       where: {
         id,
         hub_company_id: companyId,
@@ -357,7 +357,7 @@ export class RhService {
     id: string,
     dto: UpdateInterviewScheduleDto,
     companyId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     this.logger.log(
       `Updating interview schedule ${id} for company: ${companyId}`,
     );
@@ -367,7 +367,7 @@ export class RhService {
 
     // Validar novo candidato se informado
     if (dto.candidate_id) {
-      const candidate = await (this.prisma as any).candidates.findFirst({
+      const candidate = await (this.prisma as unknown).candidates.findFirst({
         where: {
           id: dto.candidate_id,
           hub_company_id: companyId,
@@ -381,7 +381,7 @@ export class RhService {
 
     // Validar novo entrevistador se informado
     if (dto.interviewer_id) {
-      const interviewer = await (this.prisma as any).employees.findFirst({
+      const interviewer = await (this.prisma as unknown).employees.findFirst({
         where: {
           id: dto.interviewer_id,
           hub_company_id: companyId,
@@ -395,7 +395,7 @@ export class RhService {
 
     // Verificar conflito se mudando data/horário
     if (dto.scheduled_date || dto.interviewer_id) {
-      const current = await (this.prisma as any).interview_schedules.findUnique(
+      const current = await (this.prisma as unknown).interview_schedules.findUnique(
         {
           where: { id },
         },
@@ -406,7 +406,7 @@ export class RhService {
         const scheduledDate = dto.scheduled_date || current.scheduled_date;
 
         const conflict = await (
-          this.prisma as any
+          this.prisma as unknown
         ).interview_schedules.findFirst({
           where: {
             interviewer_id: interviewerId,
@@ -426,7 +426,7 @@ export class RhService {
       }
     }
 
-    return await (this.prisma as any).interview_schedules.update({
+    return await (this.prisma as unknown).interview_schedules.update({
       where: { id },
       data: dto,
     });
@@ -453,7 +453,7 @@ export class RhService {
       );
     }
 
-    await (this.prisma as any).interview_schedules.delete({
+    await (this.prisma as unknown).interview_schedules.delete({
       where: { id },
     });
   }

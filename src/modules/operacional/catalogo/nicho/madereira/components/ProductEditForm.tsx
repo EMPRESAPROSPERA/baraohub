@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Product } from '../hooks/useProductDetail';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';

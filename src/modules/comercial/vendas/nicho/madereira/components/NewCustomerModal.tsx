@@ -4,7 +4,7 @@
  * Prevents re-renders when parent component changes
  */
 
-import React, { useReducer, useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useReducer } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/core/ui/library/select';
-import { UserPlus, MapPin, Loader2 } from 'lucide-react';
+import { Loader2, MapPin, UserPlus } from 'lucide-react';
 import { type Customer, useCustomers } from '@/modules/comercial/crm/nicho/madereira/hooks/useCustomers';
 import { toast } from '@/core/ui/hooks/useToast';
 

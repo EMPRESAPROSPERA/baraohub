@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useProductDetail, Product } from '../hooks/useProductDetail';
+import { Product, useProductDetail } from '../hooks/useProductDetail';
 import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
-import { Loader2, Edit2, AlertCircle } from 'lucide-react';
+import { AlertCircle, Edit2, Loader2 } from 'lucide-react';
 import { ProductEditForm } from './ProductEditForm';
 import { useToast } from '@/core/ui/hooks/useToast';
 

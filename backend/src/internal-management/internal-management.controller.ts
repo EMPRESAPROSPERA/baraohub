@@ -52,7 +52,7 @@ export class InternalManagementController {
     status: 404,
     description: 'Participant not found',
   })
-  async createMeeting(@Body() dto: CreateMeetingDto, @UserPayload() user: any) {
+  async createMeeting(@Body() dto: CreateMeetingDto, @UserPayload() user: unknown) {
     const companyId = user.company_id;
     return this.internalManagementService.createMeeting(dto, companyId);
   }
@@ -67,7 +67,7 @@ export class InternalManagementController {
     status: 200,
     description: 'List of meetings',
   })
-  async listMeetings(@UserPayload() user: any) {
+  async listMeetings(@UserPayload() user: unknown) {
     const companyId = user.company_id;
     return this.internalManagementService.listMeetings(companyId);
   }
@@ -86,7 +86,7 @@ export class InternalManagementController {
     status: 404,
     description: 'Meeting not found',
   })
-  async getMeeting(@Param('id') id: string, @UserPayload() user: any) {
+  async getMeeting(@Param('id') id: string, @UserPayload() user: unknown) {
     const companyId = user.company_id;
     return this.internalManagementService.getMeeting(id, companyId);
   }
@@ -106,7 +106,7 @@ export class InternalManagementController {
     status: 404,
     description: 'Plan not found',
   })
-  async delete5W2HPlan(@Param('id') id: string, @UserPayload() user: any) {
+  async delete5W2HPlan(@Param('id') id: string, @UserPayload() user: unknown) {
     const companyId = user.company_id;
     await this.internalManagementService.delete5W2HPlan(id, companyId);
   }

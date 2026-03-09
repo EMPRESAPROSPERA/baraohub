@@ -102,7 +102,7 @@ export const useSalesMetrics = (companyId: string) => {
         totalRevenue += quote.amount_total || 0;
 
         // Extrair MC% dos snapshots dos itens
-        quote.quote_items?.forEach((item: any) => {
+        quote.quote_items?.forEach((item: unknown) => {
           if (item?.calc_snapshot?.mc_percent) {
             totalMCPercent += parseFloat(item.calc_snapshot.mc_percent);
             itemsWithMC++;

@@ -2,7 +2,7 @@
  * Hook para gerenciar últimas mensagens (WhatsApp)
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface ContactWithLastMessage {
@@ -77,7 +77,7 @@ export function useLastMessages() {
           undefined: 0,
         };
 
-        const categorizedContacts = allContacts.map((contact: any) => {
+        const categorizedContacts = allContacts.map((contact: unknown) => {
           const isGroup =
             contact.wa_is_group === true ||
             (contact.wa_remote_jid && contact.wa_remote_jid.includes('@g.us')) ||

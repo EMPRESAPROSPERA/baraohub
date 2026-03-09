@@ -142,7 +142,7 @@ export class EvolutionProxyService {
       };
 
       if (!['GET', 'HEAD', 'DELETE'].includes(method.toUpperCase())) {
-        (config as any).data = payload;
+        (config as unknown).data = payload;
       }
 
       this.logger.debug(`Forwarding to: ${url} (${method})`);
@@ -150,7 +150,7 @@ export class EvolutionProxyService {
       const response = await firstValueFrom(
         this.httpService.request({
           url,
-          ...(config as any),
+          ...(config as unknown),
         }),
       );
 
@@ -176,7 +176,7 @@ export class EvolutionProxyService {
         data: responseData,
       };
     } catch (error: unknown) {
-      const err = error as any;
+      const err = error as unknown;
       this.logger.error(`Evolution API error: ${err.message}`);
 
       const statusCode = err.response?.status || 500;
