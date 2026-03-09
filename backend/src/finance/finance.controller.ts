@@ -2,11 +2,14 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   InternalServerErrorException,
+  Param,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -18,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { FinanceService } from './finance.service';
 import { FinancialAssistantService } from './services/financial-assistant.service';
+import { BankAccountsService } from './services/bank-accounts.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
@@ -25,6 +29,11 @@ import {
   SendMessageDto,
   SendMessageResponseDto,
 } from './dto/financial-assistant.dto';
+import {
+  CreateBankAccountDto,
+  UpdateBankAccountDto,
+  BankAccountResponseDto,
+} from './dto/bank-accounts.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
@@ -36,6 +45,7 @@ export class FinanceController {
   constructor(
     private readonly financeService: FinanceService,
     private readonly financialAssistantService: FinancialAssistantService,
+    private readonly bankAccountsService: BankAccountsService,
   ) {}
 
   /**
@@ -234,5 +244,111 @@ export class FinanceController {
         `Failed to send message: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  /**
+   * List bank accounts for the company
+   * GET /api/finance/bank-accounts
+   */
+  @Get('bank-accounts')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List bank accounts for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of bank accounts',
+    type: [BankAccountResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getBankAccounts(
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('active_only') activeOnly?: boolean,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.bankAccountsService.findByCompany(
+      user.company_id,
+      activeOnly ?? true,
+    );
+  }
+
+  /**
+   * Create a new bank account
+   * POST /api/finance/bank-accounts
+   */
+  @Post('bank-accounts')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new bank account' })
+  @ApiResponse({
+    status: 201,
+    description: 'Bank account created successfully',
+    type: BankAccountResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createBankAccount(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createBankAccountDto: CreateBankAccountDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.bankAccountsService.create(
+      user.company_id,
+      createBankAccountDto,
+    );
+  }
+
+  /**
+   * Update a bank account
+   * PUT /api/finance/bank-accounts/:id
+   */
+  @Put('bank-accounts/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a bank account' })
+  @ApiResponse({
+    status: 200,
+    description: 'Bank account updated successfully',
+    type: BankAccountResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Bank account not found' })
+  async updateBankAccount(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+    @Body() updateBankAccountDto: UpdateBankAccountDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.bankAccountsService.update(
+      user.company_id,
+      id,
+      updateBankAccountDto,
+    );
+  }
+
+  /**
+   * Delete a bank account
+   * DELETE /api/finance/bank-accounts/:id
+   */
+  @Delete('bank-accounts/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a bank account' })
+  @ApiResponse({
+    status: 200,
+    description: 'Bank account deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Bank account not found' })
+  async deleteBankAccount(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.bankAccountsService.delete(user.company_id, id);
   }
 }

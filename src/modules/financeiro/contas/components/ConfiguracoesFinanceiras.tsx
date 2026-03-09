@@ -266,18 +266,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: bankAccounts = [] } = useQuery({
-    queryKey: ['bank-accounts', companyId, sisterCompanyIds],
+    queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
-      const { data, error } = await supabase
-
-        .from('vw_mod_finance_bank_accounts')
-        .select('*')
-        .in('hub_company_id', targetIds) // Bank Accounts are STRICTLY specific (standardized to hub_company_id)
-        .order('bank_name');
-      if (error) throw error;
-      return data;
+      try {
+        const response = await fetch('/api/v1/finance/bank-accounts');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch bank accounts: ${response.statusText}`);
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching bank accounts:', error);
+        throw error;
+      }
     },
-    enabled: !!companyId
+    enabled: !!companyId,
   });
 
   const { data: paymentRules = [] } = useQuery({
@@ -539,11 +541,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
-      const { error } = await supabase
-
-        .from('vw_mod_finance_bank_accounts')
-        .insert([{ ...data, hub_company_id: companyId, current_balance: data.initial_balance || 0 }]);
-      if (error) throw error;
+      const response = await fetch('/api/v1/finance/bank-accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || `Failed to create bank account: ${response.statusText}`);
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Conta bancária criada com sucesso!" });
@@ -551,8 +558,9 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao criar conta bancária", description: error.message, variant: "destructive" });
-    }
+      const message = error instanceof Error ? error.message : 'Erro desconhecido';
+      toast({ title: "Erro ao criar conta bancária", description: message, variant: "destructive" });
+    },
   });
 
   const createPaymentRuleMutation = useMutation({
