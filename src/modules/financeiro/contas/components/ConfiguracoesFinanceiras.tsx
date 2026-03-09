@@ -707,32 +707,36 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => {
-      // 1. Deletar configurações vinculadas na matriz primeiro (Garantia de FK)
-      await supabase
-        .from('vw_mod_finance_payment_configurations')
-        .delete()
-        .eq('payment_rule_id', id);
-
-      // 2. Deletar a regra propriamente dita
-      const { error } = await supabase.from('vw_mod_finance_payment_rules').delete().eq('id', id);
-      if (error) throw error;
+      // Backend vai lidar com cascade delete (remover configurações vinculadas primeiro)
+      const response = await fetch(`/api/v1/finance/payment-rules/${id}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete payment rule');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Regra removida" });
       queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
     },
-    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: (e as Error).message, variant: "destructive" })
   });
 
   // Edit mutations
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_chart_of_accounts')
-        .update(data)
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/chart-accounts/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update chart account');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Conta atualizada com sucesso!" });
@@ -741,18 +745,22 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao atualizar conta", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao atualizar conta", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   const updateCostCenterMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CostCenterForm }) => {
-      const { error } = await supabase
-
-        .from('vw_mod_finance_cost_centers')
-        .update(data)
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/cost-centers/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update cost center');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Centro de custo atualizado com sucesso!" });
@@ -761,18 +769,22 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao atualizar centro de custo", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao atualizar centro de custo", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   const updatePaymentMethodMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_payment_methods')
-        .update(data)
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/payment-methods/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update payment method');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Forma de pagamento atualizada com sucesso!" });
@@ -781,18 +793,22 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao atualizar forma de pagamento", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao atualizar forma de pagamento", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   const updateBankAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_bank_accounts')
-        .update(data)
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/bank-accounts/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update bank account');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Conta bancária atualizada com sucesso!" });
@@ -801,27 +817,29 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao atualizar conta bancária", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao atualizar conta bancária", description: (error as Error).message, variant: "destructive" });
     }
   });
 
 
   const updatePaymentRuleMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentRuleForm }) => {
-      // Logic for name generation if needed, but usually edit allows manual override or keep
-      // Let's rely on display_name mainly.
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_payment_rules')
-        .update({
+      const response = await fetch(`/api/v1/finance/payment-rules/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           ...data,
           display_name: data.display_name,
           interest_rate: data.interest_rate || 0,
           description: data.description,
           observation: data.observation
         })
-        .eq('id', id);
-      if (error) throw error;
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to update payment rule');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Regra atualizada com sucesso!" });
@@ -830,98 +848,96 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao atualizar regra", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao atualizar regra", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   // Delete mutations
   const deleteAccountMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_chart_of_accounts')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/chart-accounts/${id}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete chart account');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Conta excluída com sucesso!" });
       queryClient.invalidateQueries({ queryKey: ['chart-of-accounts'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao excluir conta", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao excluir conta", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   const deleteCostCenterMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_cost_centers')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/cost-centers/${id}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete cost center');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Centro de custo excluído com sucesso!" });
       queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao excluir centro de custo", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao excluir centro de custo", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   const deletePaymentMethodMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_payment_methods')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
+      const response = await fetch(`/api/v1/finance/payment-methods/${id}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete payment method');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Forma de pagamento excluída com sucesso!" });
       queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao excluir forma de pagamento", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao excluir forma de pagamento", description: (error as Error).message, variant: "destructive" });
     }
   });
 
   const deleteBankAccountMutation = useMutation({
     mutationFn: async (id: string) => {
-      // Primeiro, remover referências da conta nos lançamentos
-      const { error: updateError } = await supabase
-        
-        .from('vw_mod_finance_transactions')
-        .update({ bank_account_id: null })
-        .eq('bank_account_id', id);
-      
-      if (updateError) throw updateError;
-      
-      // Depois excluir a conta
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_bank_accounts')
-        .delete()
-        .eq('id', id);
-      
-      if (error) throw error;
+      // Backend vai lidar com limpeza de referências em transactions
+      const response = await fetch(`/api/v1/finance/bank-accounts/${id}`, {
+        method: 'DELETE'
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete bank account');
+      }
+      return response.json();
     },
     onSuccess: () => {
-      toast({ 
-        title: "Conta bancária excluída com sucesso!", 
-        description: "Os lançamentos vinculados foram mantidos sem vinculação de conta." 
+      toast({
+        title: "Conta bancária excluída com sucesso!",
+        description: "Os lançamentos vinculados foram mantidos sem vinculação de conta."
       });
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
     },
     onError: (error: unknown) => {
-      toast({ 
-        title: "Erro ao excluir conta bancária", 
-        description: error.message, 
-        variant: "destructive" 
+      toast({
+        title: "Erro ao excluir conta bancária",
+        description: (error as Error).message,
+        variant: "destructive"
       });
     }
   });
