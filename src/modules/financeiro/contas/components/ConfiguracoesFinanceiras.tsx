@@ -311,12 +311,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: paymentConfigs = [] } = useQuery({
     queryKey: ['payment-configs', companyId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_payment_configurations') // Uses public VIEW
-        .select('*')
-        .in('hub_company_id', targetIds); // Gold Standard: Strict isolation
-      if (error) throw error;
-      return data;
+      try {
+        const response = await fetch('/api/v1/finance/payment-configurations');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch payment configurations: ${response.statusText}`);
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching payment configurations:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });

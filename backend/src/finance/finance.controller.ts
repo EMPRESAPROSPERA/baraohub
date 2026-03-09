@@ -27,6 +27,7 @@ import { ChartCategoriesService } from './services/chart-categories.service';
 import { CostCentersService } from './services/cost-centers.service';
 import { PaymentMethodsService } from './services/payment-methods.service';
 import { PaymentRulesService } from './services/payment-rules.service';
+import { PaymentConfigurationsService } from './services/payment-configurations.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
@@ -63,6 +64,11 @@ import {
   UpdatePaymentRuleDto,
   PaymentRuleResponseDto,
 } from './dto/payment-rules.dto';
+import {
+  CreatePaymentConfigDto,
+  UpdatePaymentConfigDto,
+  PaymentConfigResponseDto,
+} from './dto/payment-configurations.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
@@ -80,6 +86,7 @@ export class FinanceController {
     private readonly costCentersService: CostCentersService,
     private readonly paymentMethodsService: PaymentMethodsService,
     private readonly paymentRulesService: PaymentRulesService,
+    private readonly paymentConfigurationsService: PaymentConfigurationsService,
   ) {}
 
   /**
@@ -976,5 +983,107 @@ export class FinanceController {
       throw new BadRequestException('User company context is required');
     }
     return this.paymentRulesService.delete(user.company_id, id);
+  }
+
+  // ============= PAYMENT CONFIGURATIONS =============
+
+  /**
+   * List payment configurations for the company
+   * GET /api/finance/payment-configurations
+   */
+  @Get('payment-configurations')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List payment configurations for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of payment configurations',
+    type: [PaymentConfigResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getPaymentConfigurations(@UserPayload() user: JwtPayload | undefined) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentConfigurationsService.findByCompany(user.company_id);
+  }
+
+  /**
+   * Create a new payment configuration
+   * POST /api/finance/payment-configurations
+   */
+  @Post('payment-configurations')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new payment configuration' })
+  @ApiResponse({
+    status: 201,
+    description: 'Payment configuration created successfully',
+    type: PaymentConfigResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createPaymentConfiguration(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createPaymentConfigDto: CreatePaymentConfigDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentConfigurationsService.create(
+      user.company_id,
+      createPaymentConfigDto,
+    );
+  }
+
+  /**
+   * Update a payment configuration
+   * PUT /api/finance/payment-configurations/:id
+   */
+  @Put('payment-configurations/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a payment configuration' })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment configuration updated successfully',
+    type: PaymentConfigResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Payment configuration not found' })
+  async updatePaymentConfiguration(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+    @Body() updatePaymentConfigDto: UpdatePaymentConfigDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentConfigurationsService.update(
+      user.company_id,
+      id,
+      updatePaymentConfigDto,
+    );
+  }
+
+  /**
+   * Delete a payment configuration
+   * DELETE /api/finance/payment-configurations/:id
+   */
+  @Delete('payment-configurations/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a payment configuration' })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment configuration deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Payment configuration not found' })
+  async deletePaymentConfiguration(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentConfigurationsService.delete(user.company_id, id);
   }
 }
