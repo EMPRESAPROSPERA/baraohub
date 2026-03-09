@@ -173,3 +173,11 @@ logs/
 .aios-core/local/
 .claude/settings.local.json
 .aios/install-log.txt
+
+# Backend test & debug files
+backend/test*.txt
+backend/test*.ts
+backend/debug*.ts
+backend/verify*.ts
+backend/tmp*.ts
+supabase_backup*.sql
