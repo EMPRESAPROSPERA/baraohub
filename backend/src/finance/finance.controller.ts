@@ -24,6 +24,7 @@ import { FinancialAssistantService } from './services/financial-assistant.servic
 import { BankAccountsService } from './services/bank-accounts.service';
 import { ChartOfAccountsService } from './services/chart-of-accounts.service';
 import { ChartCategoriesService } from './services/chart-categories.service';
+import { CostCentersService } from './services/cost-centers.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
@@ -45,6 +46,11 @@ import {
   CreateChartSubcategoryDto,
   ChartSubcategoryResponseDto,
 } from './dto/chart-of-accounts.dto';
+import {
+  CreateCostCenterDto,
+  UpdateCostCenterDto,
+  CostCenterResponseDto,
+} from './dto/cost-centers.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
@@ -59,6 +65,7 @@ export class FinanceController {
     private readonly bankAccountsService: BankAccountsService,
     private readonly chartOfAccountsService: ChartOfAccountsService,
     private readonly chartCategoriesService: ChartCategoriesService,
+    private readonly costCentersService: CostCentersService,
   ) {}
 
   /**
@@ -631,5 +638,113 @@ export class FinanceController {
       user.company_id,
       id,
     );
+  }
+
+  // ============= COST CENTERS =============
+
+  /**
+   * List cost centers for the company
+   * GET /api/finance/cost-centers
+   */
+  @Get('cost-centers')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List cost centers for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of cost centers',
+    type: [CostCenterResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getCostCenters(
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('active_only') activeOnly?: boolean,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.costCentersService.findByCompany(
+      user.company_id,
+      activeOnly ?? true,
+    );
+  }
+
+  /**
+   * Create a new cost center
+   * POST /api/finance/cost-centers
+   */
+  @Post('cost-centers')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new cost center' })
+  @ApiResponse({
+    status: 201,
+    description: 'Cost center created successfully',
+    type: CostCenterResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createCostCenter(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createCostCenterDto: CreateCostCenterDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.costCentersService.create(
+      user.company_id,
+      createCostCenterDto,
+    );
+  }
+
+  /**
+   * Update a cost center
+   * PUT /api/finance/cost-centers/:id
+   */
+  @Put('cost-centers/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a cost center' })
+  @ApiResponse({
+    status: 200,
+    description: 'Cost center updated successfully',
+    type: CostCenterResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Cost center not found' })
+  async updateCostCenter(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+    @Body() updateCostCenterDto: UpdateCostCenterDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.costCentersService.update(
+      user.company_id,
+      id,
+      updateCostCenterDto,
+    );
+  }
+
+  /**
+   * Delete a cost center
+   * DELETE /api/finance/cost-centers/:id
+   */
+  @Delete('cost-centers/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a cost center' })
+  @ApiResponse({
+    status: 200,
+    description: 'Cost center deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Cost center not found' })
+  async deleteCostCenter(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.costCentersService.delete(user.company_id, id);
   }
 }

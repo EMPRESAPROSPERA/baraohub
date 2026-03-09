@@ -227,13 +227,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: costCenters = [] } = useQuery({
     queryKey: ['cost-centers', companyId, sisterCompanyIds],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_cost_centers')
-        .select('*')
-        .in('hub_company_id', sharedScopeIds) // Cost Centers might be shared
-        .order('code');
-      if (error) throw error;
-      return data;
+      try {
+        const response = await fetch('/api/v1/finance/cost-centers');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch cost centers: ${response.statusText}`);
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching cost centers:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });
@@ -486,11 +489,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createCostCenterMutation = useMutation({
     mutationFn: async (data: CostCenterForm) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_cost_centers')
-        .insert([{ ...data, hub_company_id: companyId }]);
-      if (error) throw error;
+      const response = await fetch('/api/v1/finance/cost-centers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create cost center');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Centro de custo criado com sucesso!" });
@@ -498,7 +506,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['cost-centers'] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao criar centro de custo", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao criar centro de custo", description: (error as Error).message, variant: "destructive" });
     }
   });
 
