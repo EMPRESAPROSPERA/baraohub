@@ -1,5 +1,11 @@
+/**
+ * Hook centralizado para dados de estoque
+ *
+ * MIGRADO: StockRepository (Supabase direto) → API Backend (/stock/*)
+ * Padrão API-First — ver: docs/architecture/API-FIRST-PATTERN.md
+ */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { StockMovement as RepoStockMovement, stockRepository } from '../repositories/StockRepository';
+import { api } from '@/services/api';
 
 export interface StockStats {
   totalProducts: number;
@@ -35,82 +41,101 @@ export interface StockBalance {
  */
 export const useStock = (companyId: string | null) => {
   const queryClient = useQueryClient();
-  
+
   // 1. Estatísticas do Dashboard
   const useStats = () => useQuery<StockStats>({
     queryKey: ['stock-stats', companyId],
     queryFn: async () => {
       if (!companyId) return { totalProducts: 0, totalCost: 0, totalSell: 0, criticalProducts: 0 };
-      return stockRepository.getDashboardStats(companyId);
+
+      try {
+        const { data } = await api.get('/stock/stats', {
+          params: { companyId },
+        });
+        return data as StockStats;
+      } catch (err) {
+        console.error('[useStock.useStats] Erro:', err);
+        return { totalProducts: 0, totalCost: 0, totalSell: 0, criticalProducts: 0 };
+      }
     },
     enabled: !!companyId,
+    staleTime: 60000, // 1 minute
   });
 
   // 2. Movimentações de Estoque
-  const useMovements = (filters: unknown = {}) => useQuery<{ items: StockMovement[], total: number }>({
-    queryKey: ['stock-movements', companyId, filters],
-    queryFn: async () => {
-      if (!companyId) return { items: [], total: 0 };
-      const result = await stockRepository.getStockMovements(companyId, filters);
-      return { items: result.items as unknown as StockMovement[], total: result.total };
-    },
-    enabled: !!companyId,
-  });
+  const useMovements = (filters: Record<string, unknown> = {}) =>
+    useQuery<{ items: StockMovement[]; total: number }>({
+      queryKey: ['stock-movements', companyId, filters],
+      queryFn: async () => {
+        if (!companyId) return { items: [], total: 0 };
+
+        try {
+          const { data } = await api.get('/stock/movements', {
+            params: { companyId, ...filters },
+          });
+          return {
+            items: (data?.items || data || []) as StockMovement[],
+            total: data?.total || 0,
+          };
+        } catch (err) {
+          console.error('[useStock.useMovements] Erro:', err);
+          return { items: [], total: 0 };
+        }
+      },
+      enabled: !!companyId,
+      staleTime: 30000,
+    });
 
   // 3. Saldos por Produto (Comprimentos)
-  const useBalancesByProduct = (productId: string | null) => useQuery<StockBalance[]>({
-    queryKey: ['stock-balances', productId, companyId],
-    queryFn: async () => {
-      if (!companyId || !productId) return [];
-      const data = await stockRepository.getBalancesByLength(companyId, productId);
-      // Map to expected interface if needed, but getBalancesByLength returns mostly matching structure
-      return data.map((d: unknown) => ({
-          id: d.id || `${d.product_id}-${d.length}`, 
-          length: d.length,
-          quantity: d.quantity,
-          updated_at: new Date().toISOString() // View might not have updated_at
-      }));
-    },
-    enabled: !!companyId && !!productId,
-  });
+  const useBalancesByProduct = (productId: string | null) =>
+    useQuery<StockBalance[]>({
+      queryKey: ['stock-balances', productId, companyId],
+      queryFn: async () => {
+        if (!companyId || !productId) return [];
+
+        try {
+          const { data } = await api.get(`/stock/balances/${productId}`, {
+            params: { companyId },
+          });
+          return (data || []).map((d: Record<string, unknown>) => ({
+            id: (d.id as string) || `${d.product_id}-${d.length}`,
+            length: d.length as number,
+            quantity: d.quantity as number,
+            updated_at: (d.updated_at as string) || new Date().toISOString(),
+          })) as StockBalance[];
+        } catch (err) {
+          console.error('[useStock.useBalancesByProduct] Erro:', err);
+          return [];
+        }
+      },
+      enabled: !!companyId && !!productId,
+      staleTime: 30000,
+    });
 
   // 4. Registrar Movimentação
-  const useCreateMovement = () => useMutation({
-    mutationFn: async (data: unknown) => {
-      if (!companyId) throw new Error("Company ID required");
-      // Use repository to create movement (which uses Supabase directly)
-      // Note: Repository createMovement takes (companyId, userId, data)
-      // We need userId here. Ideally passed or from context.
-      // For now, assuming data has it or we can get it.
-      // But repo signature is: createMovement(companyId, userId, data)
-      // Let's check how to get userId here.
-      // We might need to change useStock signature or get session.
-      // To keep it simple and fix errors fast:
-      // The current data payload in useCreateMovement call usually includes user_id if coming from form?
-      // No, form usually doesn't have it.
-      // Let's use supabase.auth.getUser() here or adapt repository.
-      
-      // Checking StockRepository.createMovement signature: (companyId: string, userId: string, data: StockMovementEntry)
-      
-      const { data: { user } } = await import('@/core/lib/supabase').then(m => m.supabase.auth.getUser());
-      if (!user) throw new Error("User not authenticated");
+  const useCreateMovement = () =>
+    useMutation({
+      mutationFn: async (data: Record<string, unknown>) => {
+        if (!companyId) throw new Error('Company ID required');
 
-      await stockRepository.createMovement(companyId, user.id, data);
-      return { success: true };
-    },
-    onSuccess: () => {
-      // Invalida cache para atualizar UI
-      queryClient.invalidateQueries({ queryKey: ['stock-stats', companyId] });
-      queryClient.invalidateQueries({ queryKey: ['stock-movements', companyId] });
-      queryClient.invalidateQueries({ queryKey: ['stock-balances'] });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-    }
-  });
+        const { data: response } = await api.post('/stock/movements', {
+          ...data,
+          companyId,
+        });
+        return response;
+      },
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['stock-stats', companyId] });
+        queryClient.invalidateQueries({ queryKey: ['stock-movements', companyId] });
+        queryClient.invalidateQueries({ queryKey: ['stock-balances'] });
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+      },
+    });
 
   return {
     useStats,
     useMovements,
     useBalancesByProduct,
-    useCreateMovement
+    useCreateMovement,
   };
 };

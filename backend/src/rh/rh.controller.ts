@@ -632,4 +632,70 @@ export class RhController {
     );
     await this.rhService.deleteInterviewSchedule(id, targetCompanyId);
   }
+
+  /**
+   * GET /api/rh/employees/:employeeId/history — Listar histórico de um funcionário
+   */
+  @Get('employees/:employeeId/history')
+  async listEmployeeHistory(
+    @Param('employeeId') employeeId: string,
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
+    return this.rhService.listEmployeeHistory(employeeId, targetCompanyId);
+  }
+
+  /**
+   * POST /api/rh/employees/:employeeId/history — Adicionar entrada ao histórico
+   */
+  @Post('employees/:employeeId/history')
+  @HttpCode(HttpStatus.CREATED)
+  async addEmployeeHistory(
+    @Param('employeeId') employeeId: string,
+    @Body() dto: Record<string, unknown>,
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
+    return this.rhService.addEmployeeHistory(employeeId, targetCompanyId, dto, user);
+  }
+
+  /**
+   * PATCH /api/rh/employees/:employeeId/history/:historyId — Atualizar entrada
+   */
+  @Patch('employees/:employeeId/history/:historyId')
+  async updateEmployeeHistory(
+    @Param('employeeId') employeeId: string,
+    @Param('historyId') historyId: string,
+    @Body() dto: Record<string, unknown>,
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
+    return this.rhService.updateEmployeeHistory(historyId, targetCompanyId, dto);
+  }
+
+  /**
+   * DELETE /api/rh/employees/:employeeId/history/:historyId — Remover entrada
+   */
+  @Delete('employees/:employeeId/history/:historyId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteEmployeeHistory(
+    @Param('employeeId') employeeId: string,
+    @Param('historyId') historyId: string,
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('companyId') companyId?: string,
+  ) {
+    const targetCompanyId = String(
+      companyId || user?.user_metadata?.company_id || '',
+    );
+    await this.rhService.deleteEmployeeHistory(historyId, targetCompanyId);
+  }
 }

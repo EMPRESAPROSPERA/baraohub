@@ -1,13 +1,15 @@
 /**
  * Hook para gerenciar contatos (CRUD)
+ * 
+ * MIGRADO: Supabase direto → API Backend (/crm/contacts)
+ * Padrão API-First — ver: docs/architecture/API-FIRST-PATTERN.md
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { api } from '@/services/api';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { useToast } from '@/core/ui/hooks/useToast';
 import type { Contact, ContactFilters, CreateContactData, UpdateContactData } from '../types/Contact';
-import { TABLES } from '@/core/utils/supabase-tables';
 
 export const useContacts = (filters?: ContactFilters) => {
   const { data: companyScope, isCompanyScopeReady } = useCompanyScope();
@@ -19,38 +21,22 @@ export const useContacts = (filters?: ContactFilters) => {
         throw new Error('Empresa não identificada');
       }
 
-      let query = supabase
-        .from(TABLES.CRM_CUSTOMERS)
-        .select('*')
-        .eq('hub_company_id', companyScope.companyId);
-
-      // Aplicar filtros (apenas campos que existem na view vw_mod_crm_customers)
+      const params: Record<string, unknown> = {};
       if (filters) {
-        if (filters.created_from) {
-          query = query.gte('created_at', filters.created_from);
-        }
-
-        if (filters.created_to) {
-          query = query.lte('created_at', filters.created_to);
-        }
-
-        // Busca textual - apenas campos que existem na view
-        if (filters.search) {
-          const searchTerm = filters.search.toLowerCase();
-          query = query.or(`name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%,document.ilike.%${searchTerm}%`);
-        }
+        if (filters.search) params.search = filters.search;
+        if (filters.status) params.status = Array.isArray(filters.status) ? filters.status.join(',') : filters.status;
+        if (filters.source) params.source = Array.isArray(filters.source) ? filters.source.join(',') : filters.source;
+        if (filters.assigned_to) params.assigned_to = filters.assigned_to;
+        if (filters.priority) params.priority = Array.isArray(filters.priority) ? filters.priority.join(',') : filters.priority;
+        if (filters.entity_type) params.entity_type = Array.isArray(filters.entity_type) ? filters.entity_type.join(',') : filters.entity_type;
+        if (filters.hub_unit_id) params.hub_unit_id = filters.hub_unit_id;
+        if (filters.created_from) params.created_from = filters.created_from;
+        if (filters.created_to) params.created_to = filters.created_to;
       }
 
-      query = query.order('created_at', { ascending: false });
+      const { data } = await api.get('/crm/contacts', { params });
 
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('[useContacts] Erro ao buscar contatos:', error);
-        throw error;
-      }
-
-      return (data || []) as Contact[];
+      return (data?.data || []) as Contact[];
     },
     enabled: isCompanyScopeReady && !!companyScope?.companyId,
     staleTime: 30000, // 30 segundos
@@ -63,23 +49,12 @@ export const useContact = (contactId: string) => {
   return useQuery({
     queryKey: ['contact', contactId, companyScope?.companyId],
     queryFn: async () => {
-      if (!companyScope?.companyId) {
-        throw new Error('Empresa não identificada');
+      if (!companyScope?.companyId || !contactId) {
+        throw new Error('Empresa ou contato não identificado');
       }
 
-      const { data, error } = await supabase
-        .from(TABLES.CRM_CUSTOMERS)
-        .select('*')
-        .eq('id', contactId)
-        .eq('hub_company_id', companyScope.companyId)
-        .single();
-
-      if (error) {
-        console.error('[useContact] Erro ao buscar contato:', error);
-        throw error;
-      }
-
-      return data as Contact;
+      const { data } = await api.get(`/crm/contacts/${contactId}`);
+      return data?.data as Contact;
     },
     enabled: !!contactId && !!companyScope?.companyId,
   });
@@ -100,76 +75,12 @@ export const useCreateContact = () => {
         throw new Error('Nome é obrigatório');
       }
 
-      const { data, error } = await supabase
-        .from(TABLES.CRM_CUSTOMERS)
-        .insert([{
-          name: contactData.name.trim(),
-          document: contactData.document || null,
-          phone: contactData.phone || null,
-          email: contactData.email || null,
-          customer_type: contactData.entity_type || 'PF',
-          street_type: contactData.street_type || null,
-          street_name: contactData.street_name || null,
-          number: contactData.number || null,
-          neighborhood: contactData.neighborhood || null,
-          city: contactData.city || null,
-          state: contactData.state || null,
-          zip_code: contactData.zip_code || null,
-          hub_company_id: companyScope.companyId,
-          company_id: companyScope.companyId,
-        }])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('[useCreateContact] Erro ao criar contato:', error);
-        throw error;
-      }
-
-      // Se houver atributos dinâmicos, salvá-los
-      if (contactData.attributes && contactData.attributes.length > 0) {
-        const attributesToInsert = contactData.attributes.map(attr => ({
-          contact_id: data.id,
-          attr_type: attr.attr_type,
-          attr_label: attr.attr_label,
-          attr_value: attr.attr_value,
-          is_primary: attr.is_primary || false,
-        }));
-
-        const { error: attrError } = await supabase
-          .from('mod_crm.contact_attributes')
-          .insert(attributesToInsert);
-
-        if (attrError) {
-          console.error('[useCreateContact] Erro ao criar atributos:', attrError);
-        }
-      }
-
-      const createdContact = data as unknown as Contact;
-
-      // Se houver atributos dinâmicos, salvá-los
-      if (contactData.attributes && (contactData.attributes as unknown[]).length > 0) {
-        const attributesToInsert = (contactData.attributes as unknown[]).map(attr => ({
-          contact_id: createdContact.id,
-          attr_type: attr.attr_type,
-          attr_label: attr.attr_label,
-          attr_value: attr.attr_value,
-          is_primary: attr.is_primary || false,
-        }));
-
-        const { error: attrError } = await supabase
-          .from(TABLES.CRM_CONTACT_ATTRIBUTES)
-          .insert(attributesToInsert);
-
-        if (attrError) {
-          console.error('[useCreateContact] Erro ao criar atributos:', attrError);
-        }
-      }
-
-      return createdContact;
+      const { data } = await api.post('/crm/contacts', contactData);
+      return data?.data as Contact;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      queryClient.invalidateQueries({ queryKey: ['contacts-stats'] });
       toast({
         title: "Contato criado!",
         description: "Contato cadastrado com sucesso.",
@@ -197,34 +108,8 @@ export const useUpdateContact = () => {
       }
 
       const { id, ...updateData } = contactData;
-
-      // Remover campos undefined
-      const cleanData: unknown = {};
-      Object.keys(updateData).forEach(key => {
-        const value = (updateData as unknown)[key];
-        if (value !== undefined) {
-          if (typeof value === 'string') {
-            cleanData[key] = value.trim() || null;
-          } else {
-            cleanData[key] = value;
-          }
-        }
-      });
-
-      const { data, error } = await supabase
-        .from(TABLES.CRM_CUSTOMERS)
-        .update(cleanData)
-        .eq('id', id)
-        .eq('hub_company_id', companyScope.companyId)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('[useUpdateContact] Erro ao atualizar contato:', error);
-        throw error;
-      }
-
-      return data as Contact;
+      const { data } = await api.patch(`/crm/contacts/${id}`, updateData);
+      return data?.data as Contact;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
@@ -255,20 +140,11 @@ export const useDeleteContact = () => {
         throw new Error('Empresa não identificada');
       }
 
-      // Soft delete (marcar como inativo)
-      const { error } = await supabase
-        .from(TABLES.CRM_CUSTOMERS)
-        .update({ is_active: false })
-        .eq('id', contactId)
-        .eq('hub_company_id', companyScope.companyId);
-
-      if (error) {
-        console.error('[useDeleteContact] Erro ao deletar contato:', error);
-        throw error;
-      }
+      await api.delete(`/crm/contacts/${contactId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      queryClient.invalidateQueries({ queryKey: ['contacts-stats'] });
       toast({
         title: "Contato removido!",
         description: "Contato removido com sucesso.",
@@ -283,4 +159,3 @@ export const useDeleteContact = () => {
     },
   });
 };
-

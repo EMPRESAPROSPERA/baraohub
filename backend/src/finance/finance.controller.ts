@@ -77,6 +77,7 @@ import {
 } from './dto/card-brands.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
+import { SupabaseService } from '@/common/supabase/supabase.service';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
 
 @ApiTags('Finance')
@@ -94,6 +95,7 @@ export class FinanceController {
     private readonly paymentRulesService: PaymentRulesService,
     private readonly paymentConfigurationsService: PaymentConfigurationsService,
     private readonly cardBrandsService: CardBrandsService,
+    private readonly supabaseService: SupabaseService,
   ) {}
 
   /**
@@ -1197,5 +1199,43 @@ export class FinanceController {
       throw new BadRequestException('User company context is required');
     }
     return this.cardBrandsService.delete(user.company_id, id);
+  }
+
+  /**
+   * List monthly targets for the company
+   * GET /api/finance/monthly-targets
+   */
+  @Get('monthly-targets')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List monthly financial targets' })
+  @ApiResponse({ status: 200, description: 'List of monthly targets' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getMonthlyTargets(@UserPayload() user: JwtPayload | undefined) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+
+    // Return monthly targets for the company
+    // This is a read-only operation from vw_mod_finance_monthly_targets
+    try {
+      const { data, error } = await this.supabaseService.client
+        .from('vw_mod_finance_monthly_targets')
+        .select('*')
+        .eq('hub_company_id', user.company_id)
+        .order('year', { ascending: false })
+        .order('month');
+
+      if (error) {
+        throw new BadRequestException(
+          'Failed to fetch monthly targets: ' + error.message
+        );
+      }
+
+      return data || [];
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Failed to fetch monthly targets: ' + error?.message
+      );
+    }
   }
 }

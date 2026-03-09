@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SupabaseClient, createClient } from '@supabase/supabase-js';
+import { SupabaseService } from './supabase/supabase.service';
 
 /**
  * Supabase Module
@@ -44,7 +45,8 @@ import { SupabaseClient, createClient } from '@supabase/supabase-js';
       },
       inject: [ConfigService],
     },
+    SupabaseService,
   ],
-  exports: ['SupabaseClient'],
+  exports: ['SupabaseClient', SupabaseService],
 })
 export class SupabaseModule {}

@@ -1,6 +1,15 @@
+/**
+ * Hook para gerenciar o histórico de funcionários
+ *
+ * MIGRADO: Supabase direto → API Backend (/rh/employees/:id/history)
+ * Padrão API-First — ver: docs/architecture/API-FIRST-PATTERN.md
+ *
+ * Upload de arquivos mantém Supabase Storage (funcionalidade de storage,
+ * não de dados — fora do escopo da migração API-First de dados).
+ */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/services/api';
 import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 import { useState } from 'react';
 
@@ -34,20 +43,18 @@ export const useEmployeeHistory = (employeeId: string, companyId: string) => {
   return useQuery({
     queryKey: ['employee-history', employeeId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from(TABLES.RH_EMPLOYEE_HISTORY)
-        .select('*')
-        .eq('employee_id', employeeId)
-        .eq('company_id', companyId)
-        .order('event_date', { ascending: false });
-
-      if (error) throw error;
-      return data as EmployeeHistoryEntry[];
+      const { data } = await api.get(`/rh/employees/${employeeId}/history`, {
+        params: { companyId },
+      });
+      return (data?.data || data || []) as EmployeeHistoryEntry[];
     },
     enabled: !!employeeId && !!companyId,
   });
 };
 
+/**
+ * Upload de arquivos via Supabase Storage (mantido — storage não é substituído pela API-First)
+ */
 export const useFileUpload = () => {
   const [isUploading, setIsUploading] = useState(false);
 
@@ -70,7 +77,7 @@ export const useFileUpload = () => {
 
       return data.publicUrl;
     } catch (error) {
-      console.error('Erro ao fazer upload:', error);
+      console.error('[useFileUpload] Erro ao fazer upload:', error);
       toast.error('Erro ao fazer upload do arquivo');
       return null;
     } finally {
@@ -86,22 +93,19 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
 
   return useMutation({
     mutationFn: async (data: EmployeeHistoryFormData) => {
-      const { error } = await supabase
-        .from(TABLES.RH_EMPLOYEE_HISTORY)
-        .insert({
-          employee_id: employeeId,
-          company_id: companyId,
-          ...data,
-        });
-
-      if (error) throw error;
+      const { data: response } = await api.post(
+        `/rh/employees/${employeeId}/history`,
+        data,
+        { params: { companyId } },
+      );
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['employee-history', employeeId] });
       toast.success('Entrada adicionada ao histórico');
     },
-    onError: (error: unknown) => {
-      toast.error('Erro ao adicionar entrada: ' + error.message);
+    onError: (error: Error) => {
+      toast.error('Erro ao adicionar entrada: ' + (error.message || 'Erro desconhecido'));
     },
   });
 };
@@ -111,19 +115,18 @@ export const useUpdateEmployeeHistory = (employeeId: string) => {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<EmployeeHistoryFormData> }) => {
-      const { error } = await supabase
-        .from(TABLES.RH_EMPLOYEE_HISTORY)
-        .update(data)
-        .eq('id', id);
-
-      if (error) throw error;
+      const { data: response } = await api.patch(
+        `/rh/employees/${employeeId}/history/${id}`,
+        data,
+      );
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['employee-history', employeeId] });
       toast.success('Entrada atualizada');
     },
-    onError: (error: unknown) => {
-      toast.error('Erro ao atualizar entrada: ' + error.message);
+    onError: (error: Error) => {
+      toast.error('Erro ao atualizar entrada: ' + (error.message || 'Erro desconhecido'));
     },
   });
 };
@@ -133,19 +136,14 @@ export const useDeleteEmployeeHistory = (employeeId: string) => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from(TABLES.RH_EMPLOYEE_HISTORY)
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
+      await api.delete(`/rh/employees/${employeeId}/history/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['employee-history', employeeId] });
       toast.success('Entrada removida do histórico');
     },
-    onError: (error: unknown) => {
-      toast.error('Erro ao remover entrada: ' + error.message);
+    onError: (error: Error) => {
+      toast.error('Erro ao remover entrada: ' + (error.message || 'Erro desconhecido'));
     },
   });
 };

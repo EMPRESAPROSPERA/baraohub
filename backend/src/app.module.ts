@@ -24,6 +24,7 @@ import { AuditModule } from './audit/audit.module';
 import { MigrationsModule } from './migrations/migrations.module';
 import { SuppliersModule } from './suppliers/suppliers.module';
 import { InternalManagementModule } from './internal-management/internal-management.module';
+import { CrmModule } from './crm/crm.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { InternalManagementModule } from './internal-management/internal-managem
     MigrationsModule,
     SuppliersModule,
     InternalManagementModule,
+    CrmModule,
   ],
   controllers: [AppController],
   providers: [

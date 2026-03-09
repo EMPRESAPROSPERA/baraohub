@@ -1,33 +1,73 @@
-import axios from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
-// Detecta se está em dev ou prod (para futuro deploy)
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const IS_DEV = import.meta.env.DEV;
+
+// Retry config — erros de rede e 503/504 são retentados com backoff exponencial
+const MAX_RETRIES = 2;
+const RETRY_BASE_DELAY_MS = 300;
+const RETRYABLE_STATUS = new Set([503, 504]);
 
 export const api = axios.create({
   baseURL: API_URL,
-  timeout: 30000, // 30 seconds for remote stability
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  timeout: 30000,
+  headers: { 'Content-Type': 'application/json' },
 });
 
-// Interceptor to inject Supabase Token
+// --- Interceptor de Request: injeta JWT + marca timestamp ---
 import { supabase } from '@/core/lib/supabase';
 
-api.interceptors.request.use(async (config) => {
+api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   const { data: { session } } = await supabase.auth.getSession();
-  
   if (session?.access_token) {
     config.headers.Authorization = `Bearer ${session.access_token}`;
   }
-
+  // Timestamp para o interceptor de performance
+  (config as InternalAxiosRequestConfig & { _startTime?: number })._startTime = Date.now();
   return config;
 });
 
+// --- Interceptor de Response: performance log + retry exponencial ---
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    console.error('[API Error]', JSON.stringify(error.response?.data || error.message, null, 2));
+  (response) => {
+    if (IS_DEV) {
+      const config = response.config as InternalAxiosRequestConfig & { _startTime?: number };
+      const elapsed = config._startTime ? Date.now() - config._startTime : -1;
+      const icon = elapsed > 1000 ? '🟡' : '✅';
+      console.debug(`${icon} [API] ${config.method?.toUpperCase()} ${config.url} → ${response.status} | ${elapsed}ms`);
+    }
+    return response;
+  },
+  async (error: AxiosError) => {
+    const config = error.config as (InternalAxiosRequestConfig & { _retryCount?: number; _startTime?: number }) | undefined;
+
+    if (!config) {
+      return Promise.reject(error);
+    }
+
+    config._retryCount = config._retryCount ?? 0;
+
+    const isNetworkError = !error.response;
+    const isRetryableStatus = error.response && RETRYABLE_STATUS.has(error.response.status);
+
+    if ((isNetworkError || isRetryableStatus) && config._retryCount < MAX_RETRIES) {
+      config._retryCount += 1;
+      const delay = RETRY_BASE_DELAY_MS * config._retryCount;
+
+      if (IS_DEV) {
+        console.warn(
+          `🔄 [API] Retrying ${config.method?.toUpperCase()} ${config.url} (attempt ${config._retryCount}/${MAX_RETRIES}) in ${delay}ms`,
+        );
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      return api(config);
+    }
+
+    if (IS_DEV) {
+      console.error('[API Error]', JSON.stringify(error.response?.data || error.message, null, 2));
+    }
+
     return Promise.reject(error);
-  }
+  },
 );

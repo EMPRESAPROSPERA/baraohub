@@ -1,5 +1,12 @@
+/**
+ * Hook para gerenciar agendamentos de entrevista
+ *
+ * MELHORADO: fetch raw com localStorage token → api client (axios + interceptor JWT)
+ * Padrão API-First — ver: docs/architecture/API-FIRST-PATTERN.md
+ */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
+import { api } from '@/services/api';
 
 interface InterviewSchedule {
   id: string;
@@ -41,29 +48,20 @@ export function useInterviewSchedules() {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<ListFilters>({});
 
-  // Query: listar agendamentos
+  // Query: listar agendamentos via api client (token injetado automaticamente)
   const { data, isLoading, error } = useQuery({
     queryKey: ['interview-schedules', { page, ...filters }],
     queryFn: async () => {
-      const params = new URLSearchParams({
+      const params: Record<string, string> = {
         page: page.toString(),
         limit: '20',
-        ...(filters.candidate_id && { candidate_id: filters.candidate_id }),
-        ...(filters.interviewer_id && { interviewer_id: filters.interviewer_id }),
-        ...(filters.status && { status: filters.status }),
-      });
+      };
+      if (filters.candidate_id) params.candidate_id = filters.candidate_id;
+      if (filters.interviewer_id) params.interviewer_id = filters.interviewer_id;
+      if (filters.status) params.status = filters.status;
 
-      const response = await fetch(`/api/rh/interview-schedules?${params}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('supabase-token')}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch schedules: ${response.statusText}`);
-      }
-
-      return response.json() as Promise<ListResponse>;
+      const { data } = await api.get('/rh/interview-schedules', { params });
+      return data as ListResponse;
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
@@ -71,22 +69,9 @@ export function useInterviewSchedules() {
 
   // Mutation: criar agendamento
   const createMutation = useMutation({
-    mutationFn: async (data: unknown) => {
-      const response = await fetch('/api/rh/interview-schedules', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('supabase-token')}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to create schedule');
-      }
-
-      return response.json();
+    mutationFn: async (scheduleData: unknown) => {
+      const { data } = await api.post('/rh/interview-schedules', scheduleData);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['interview-schedules'] });
@@ -95,22 +80,9 @@ export function useInterviewSchedules() {
 
   // Mutation: atualizar agendamento
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
-      const response = await fetch(`/api/rh/interview-schedules/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('supabase-token')}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to update schedule');
-      }
-
-      return response.json();
+    mutationFn: async ({ id, data: updateData }: { id: string; data: unknown }) => {
+      const { data } = await api.patch(`/rh/interview-schedules/${id}`, updateData);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['interview-schedules'] });
@@ -120,24 +92,18 @@ export function useInterviewSchedules() {
   // Mutation: deletar agendamento
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/rh/interview-schedules/${id}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('supabase-token')}`,
-        },
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to delete schedule');
-      }
-
+      await api.delete(`/rh/interview-schedules/${id}`);
       return id;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['interview-schedules'] });
     },
   });
+
+  const applyFilters = useCallback((newFilters: ListFilters) => {
+    setFilters(newFilters);
+    setPage(1);
+  }, []);
 
   return {
     schedules: data?.data || [],
@@ -147,7 +113,7 @@ export function useInterviewSchedules() {
     page,
     setPage,
     filters,
-    setFilters,
+    setFilters: applyFilters,
     createSchedule: createMutation.mutateAsync,
     updateSchedule: updateMutation.mutateAsync,
     deleteSchedule: deleteMutation.mutateAsync,

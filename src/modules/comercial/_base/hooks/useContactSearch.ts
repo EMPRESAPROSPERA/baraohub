@@ -1,9 +1,12 @@
 /**
  * Hook para busca e filtros avançados de contatos
+ *
+ * MIGRADO: Supabase direto → API Backend (/crm/contacts)
+ * Padrão API-First — ver: docs/architecture/API-FIRST-PATTERN.md
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { api } from '@/services/api';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import type { Contact, ContactFilters, ContactStats } from '../types/Contact';
 
@@ -17,83 +20,38 @@ export const useContactSearch = (filters: ContactFilters) => {
         throw new Error('Empresa não identificada');
       }
 
-      let query = supabase
-        .from('vw_mod_comercial_contacts')
-        .select('*')
-        .eq('hub_company_id', companyScope.companyId)
-        .eq('is_active', true);
+      // Build query params from filters
+      const params: Record<string, unknown> = {};
 
-      // Aplicar todos os filtros
       if (filters.status) {
-        if (Array.isArray(filters.status)) {
-          query = query.in('status', filters.status);
-        } else {
-          query = query.eq('status', filters.status);
-        }
+        params.status = Array.isArray(filters.status)
+          ? filters.status.join(',')
+          : filters.status;
       }
-
       if (filters.source) {
-        if (Array.isArray(filters.source)) {
-          query = query.in('source', filters.source);
-        } else {
-          query = query.eq('source', filters.source);
-        }
+        params.source = Array.isArray(filters.source)
+          ? filters.source.join(',')
+          : filters.source;
       }
-
-      if (filters.assigned_to) {
-        query = query.eq('assigned_to', filters.assigned_to);
-      }
-
-      if (filters.priority) {
-        if (Array.isArray(filters.priority)) {
-          query = query.in('priority', filters.priority);
-        } else {
-          query = query.eq('priority', filters.priority);
-        }
-      }
-
       if (filters.entity_type) {
-        if (Array.isArray(filters.entity_type)) {
-          query = query.in('entity_type', filters.entity_type);
-        } else {
-          query = query.eq('entity_type', filters.entity_type);
-        }
+        params.entity_type = Array.isArray(filters.entity_type)
+          ? filters.entity_type.join(',')
+          : filters.entity_type;
       }
-
-      if (filters.hub_unit_id) {
-        query = query.eq('hub_unit_id', filters.hub_unit_id);
+      if (filters.priority) {
+        params.priority = Array.isArray(filters.priority)
+          ? filters.priority.join(',')
+          : filters.priority;
       }
+      if (filters.assigned_to) params.assigned_to = filters.assigned_to;
+      if (filters.hub_unit_id) params.hub_unit_id = filters.hub_unit_id;
+      if (filters.created_from) params.created_from = filters.created_from;
+      if (filters.created_to) params.created_to = filters.created_to;
+      if (filters.search) params.search = filters.search;
 
-      if (filters.tags && filters.tags.length > 0) {
-        query = query.contains('tags', filters.tags);
-      }
+      const { data } = await api.get('/crm/contacts', { params });
 
-      if (filters.created_from) {
-        query = query.gte('created_at', filters.created_from);
-      }
-
-      if (filters.created_to) {
-        query = query.lte('created_at', filters.created_to);
-      }
-
-      // Busca textual (name, email, phone, document)
-      if (filters.search) {
-        const searchTerm = filters.search.toLowerCase();
-        query = query.or(
-          `name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%,document.ilike.%${searchTerm}%`
-        );
-      }
-
-      query = query.order('created_at', { ascending: false });
-
-      const { data, error } = await query;
-
-      if (error) {
-        console.error('[useContactSearch] Erro ao buscar contatos:', error);
-        throw error;
-      }
-
-      return (data || []) as Contact[];
+      return (data?.data || []) as Contact[];
     },
     enabled: isCompanyScopeReady && !!companyScope?.companyId,
     staleTime: 30000,
@@ -110,41 +68,10 @@ export const useContactStats = () => {
         throw new Error('Empresa não identificada');
       }
 
-      const { data, error } = await supabase
-        .from('vw_mod_comercial_contacts')
-        .select('status')
-        .eq('hub_company_id', companyScope.companyId)
-        .eq('is_active', true);
-
-      if (error) {
-        console.error('[useContactStats] Erro ao buscar estatísticas:', error);
-        throw error;
-      }
-
-      const stats: ContactStats = {
-        total: data?.length || 0,
-        prospect: 0,
-        lead: 0,
-        qualified: 0,
-        opportunity: 0,
-        proposal: 0,
-        negotiation: 0,
-        customer: 0,
-        lost: 0,
-        inactive: 0,
-      };
-
-      data?.forEach(contact => {
-        const status = contact.status as keyof ContactStats;
-        if (status in stats) {
-          stats[status]++;
-        }
-      });
-
-      return stats;
+      const { data } = await api.get('/crm/contacts/stats');
+      return data?.data as ContactStats;
     },
     enabled: isCompanyScopeReady && !!companyScope?.companyId,
     staleTime: 60000, // 1 minuto
   });
 };
-

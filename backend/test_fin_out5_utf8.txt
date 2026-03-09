@@ -1,0 +1,27 @@
+﻿
+> backend@0.0.1 test:e2e
+> jest --config ./test/jest-e2e.json test/finance.e2e-spec.ts
+
+node.exe : PASS test/finance.e2e-spec.ts (7.572 s)
+No C:\Program Files\nodejs\npm.ps1:29 caractere:3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS test/finance. 
+   e2e-spec.ts (7.572 s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Finance Controller - Transactions (E2E)
+    GET /finance/transactions - List Transactions
+      ÔêÜ should return 200 with data list (306 ms)
+      ÔêÜ should filter by type=income (70 ms)
+      ÔêÜ should filter by date range (57 ms)
+      ÔêÜ should prevent cross-company access (Multi-tenancy) 
+(102 ms)
+    POST /finance/transactions/zero - Zero Balance
+      ÔêÜ should execute zero balance adjustment (40 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        8.389 s
+Ran all test suites matching test/finance.e2e-spec.ts.

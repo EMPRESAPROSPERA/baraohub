@@ -244,15 +244,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: monthlyTargets = [] } = useQuery({
     queryKey: ['monthly-targets', companyId, sisterCompanyIds],
     queryFn: async () => {
-      const { data, error } = await supabase
-
-        .from('vw_mod_finance_monthly_targets')
-        .select('*')
-        .in('hub_company_id', targetIds) // Targets are usually specific to company
-        .order('year', { ascending: false })
-        .order('month');
-      if (error) throw error;
-      return data;
+      try {
+        const response = await fetch('/api/v1/finance/monthly-targets');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch monthly targets: ${response.statusText}`);
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching monthly targets:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });

@@ -457,4 +457,159 @@ export class RhService {
       where: { id },
     });
   }
+
+  /**
+   * Lista o histórico de um funcionário
+   */
+  async listEmployeeHistory(employeeId: string, companyId: string) {
+    this.logger.log(`[${companyId}] Listing history for employee: ${employeeId}`);
+
+    // Tentar na tabela do schema mod_rh primeiro
+    try {
+      const result = await this.prisma.$queryRawUnsafe(
+        `SELECT * FROM mod_rh.employee_history
+         WHERE employee_id = $1 AND company_id = $2
+         ORDER BY event_date DESC`,
+        employeeId,
+        companyId,
+      );
+      return { status: 'success', data: result || [] };
+    } catch {
+      // Fallback para a tabela no schema public
+      try {
+        const result = await this.prisma.$queryRawUnsafe(
+          `SELECT * FROM employee_history
+           WHERE employee_id = $1 AND company_id = $2
+           ORDER BY event_date DESC`,
+          employeeId,
+          companyId,
+        );
+        return { status: 'success', data: result || [] };
+      } catch {
+        return { status: 'success', data: [] };
+      }
+    }
+  }
+
+  /**
+   * Adiciona uma entrada ao histórico de um funcionário
+   */
+  async addEmployeeHistory(
+    employeeId: string,
+    companyId: string,
+    dto: Record<string, unknown>,
+    user?: unknown,
+  ) {
+    this.logger.log(`[${companyId}] Adding history entry for employee: ${employeeId}`);
+
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const userId = (user as unknown)?.sub || (user as unknown)?.id || null;
+
+    try {
+      await this.prisma.$executeRawUnsafe(
+        `INSERT INTO mod_rh.employee_history
+         (id, employee_id, company_id, entry_type, title, description, severity,
+          event_date, attachments, metadata, created_by, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12)`,
+        id,
+        employeeId,
+        companyId,
+        dto.entry_type || 'observacao',
+        dto.title,
+        dto.description || null,
+        dto.severity || null,
+        dto.event_date || now,
+        JSON.stringify(dto.attachments || []),
+        JSON.stringify(dto.metadata || {}),
+        userId,
+        now,
+      );
+    } catch {
+      // Fallback para schema public
+      await this.prisma.$executeRawUnsafe(
+        `INSERT INTO employee_history
+         (id, employee_id, company_id, entry_type, title, description, severity,
+          event_date, attachments, metadata, created_by, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12)`,
+        id,
+        employeeId,
+        companyId,
+        dto.entry_type || 'observacao',
+        dto.title,
+        dto.description || null,
+        dto.severity || null,
+        dto.event_date || now,
+        JSON.stringify(dto.attachments || []),
+        JSON.stringify(dto.metadata || {}),
+        userId,
+        now,
+      );
+    }
+
+    this.logger.log(`[${companyId}] History entry created: ${id}`);
+    return { status: 'success', data: { id, ...dto } };
+  }
+
+  /**
+   * Atualiza uma entrada do histórico
+   */
+  async updateEmployeeHistory(
+    historyId: string,
+    companyId: string,
+    dto: Record<string, unknown>,
+  ) {
+    this.logger.log(`[${companyId}] Updating history entry: ${historyId}`);
+
+    // Build dynamic SET clause
+    const allowed = ['entry_type', 'title', 'description', 'severity', 'event_date', 'attachments', 'metadata'];
+    const sets = Object.keys(dto)
+      .filter(k => allowed.includes(k))
+      .map((k, i) => `${k} = $${i + 3}`)
+      .join(', ');
+    const values = Object.keys(dto)
+      .filter(k => allowed.includes(k))
+      .map(k => typeof dto[k] === 'object' ? JSON.stringify(dto[k]) : dto[k]);
+
+    if (!sets) return { status: 'success', data: { id: historyId } };
+
+    try {
+      await this.prisma.$executeRawUnsafe(
+        `UPDATE mod_rh.employee_history SET ${sets}, updated_at = NOW() WHERE id = $1 AND company_id = $2`,
+        historyId,
+        companyId,
+        ...values,
+      );
+    } catch {
+      await this.prisma.$executeRawUnsafe(
+        `UPDATE employee_history SET ${sets}, updated_at = NOW() WHERE id = $1 AND company_id = $2`,
+        historyId,
+        companyId,
+        ...values,
+      );
+    }
+
+    return { status: 'success', data: { id: historyId, ...dto } };
+  }
+
+  /**
+   * Remove uma entrada do histórico
+   */
+  async deleteEmployeeHistory(historyId: string, companyId: string) {
+    this.logger.log(`[${companyId}] Deleting history entry: ${historyId}`);
+
+    try {
+      await this.prisma.$executeRawUnsafe(
+        `DELETE FROM mod_rh.employee_history WHERE id = $1 AND company_id = $2`,
+        historyId,
+        companyId,
+      );
+    } catch {
+      await this.prisma.$executeRawUnsafe(
+        `DELETE FROM employee_history WHERE id = $1 AND company_id = $2`,
+        historyId,
+        companyId,
+      );
+    }
+  }
 }

@@ -3,6 +3,8 @@ import { AppModule } from './app.module';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
+import { PerformanceInterceptor } from './common/interceptors/performance.interceptor';
+import { CacheControlInterceptor } from './common/interceptors/cache-control.interceptor';
 import helmet from 'helmet';
 import compression from 'compression';
 import { winstonLogger } from './common/config/winston.config';
@@ -46,6 +48,12 @@ async function bootstrap() {
   // 7. Global Exception Filter
   const httpAdapter = app.get(HttpAdapterHost);
   app.useGlobalFilters(new AllExceptionsFilter(httpAdapter));
+
+  // 8. Global Interceptors
+  app.useGlobalInterceptors(
+    new PerformanceInterceptor(),
+    new CacheControlInterceptor(),
+  );
 
   // 8. Swagger Configuration
   const config = new DocumentBuilder()
