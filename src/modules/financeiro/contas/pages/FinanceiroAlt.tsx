@@ -284,7 +284,7 @@ const Financeiro = () => {
           event: '*',
           schema: 'mod_finance',
           table: 'bank_accounts',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['bank-accounts', effectiveCompanyId] });
@@ -296,7 +296,7 @@ const Financeiro = () => {
           event: '*',
           schema: 'public',
           table: 'chart_of_accounts',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['chart-of-accounts', effectiveCompanyId] });
@@ -308,7 +308,7 @@ const Financeiro = () => {
           event: '*',
           schema: 'public',
           table: 'cost_centers',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['cost-centers', effectiveCompanyId] });
@@ -320,7 +320,7 @@ const Financeiro = () => {
           event: '*',
           schema: 'public',
           table: 'payment_methods',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['payment-methods', effectiveCompanyId] });
