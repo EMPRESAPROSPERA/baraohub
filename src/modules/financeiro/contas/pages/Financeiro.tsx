@@ -23,6 +23,7 @@ import {
 import { Controller, useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/services/api";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
@@ -147,49 +148,32 @@ interface BankAccountForm {
   const { data: chartOfAccounts = [] } = useQuery({
     queryKey: ['chart-of-accounts', effectiveCompanyId],
     queryFn: async () => {
-      
       if (!effectiveCompanyId) return [];
-      
-      // 📌 NOTA: chart_of_accounts usa company_id (tabela de configuração, não multi-tenant ainda)
-      const { data, error } = await supabase
-        .from('vw_mod_finance_chart_of_accounts')
-        .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
-        //.eq('is_active', true)
-        .order('code');
-      
-      if (error) {
+      try {
+        const { data } = await api.get('/finance/chart-accounts');
+        return data;
+      } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar plano de contas:', error);
-        throw error;
+        return [];
       }
-      
-      return data;
     },
     enabled: !!effectiveCompanyId,
-    staleTime: 0, // Sempre considerar dados como stale para refetch
-    refetchInterval: 30000, // Refetch a cada 30 segundos
-    refetchOnWindowFocus: true // Refetch quando voltar à janela
+    staleTime: 0,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true
   });
 
   const { data: costCenters = [] } = useQuery({
     queryKey: ['cost-centers', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
-      
-      // 📌 NOTA: cost_centers usa company_id (tabela de configuração)
-      const { data, error } = await supabase
-        .from('vw_mod_finance_cost_centers')
-        .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
-        //.eq('is_active', true)
-        .order('name');
-      
-      if (error) {
+      try {
+        const { data } = await api.get('/finance/cost-centers');
+        return data || [];
+      } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar centros de custo:', error);
-        throw error;
+        return [];
       }
-      
-      return data;
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0,
@@ -201,21 +185,13 @@ interface BankAccountForm {
     queryKey: ['payment-methods', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
-      
-      // ? NOTA: payment_methods usa company_id (tabela de configurao)
-      const { data, error } = await supabase
-        .from('vw_mod_finance_payment_methods')
-        .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
-        .eq('is_active', true)
-        .order('name');
-      
-      if (error) {
-        console.error('[Financeiro] ? Erro ao buscar mtodos de pagamento:', error);
-        throw error;
+      try {
+        const { data } = await api.get('/finance/payment-methods');
+        return data || [];
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar métodos de pagamento:', error);
+        return [];
       }
-      
-      return data;
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0,
@@ -227,21 +203,13 @@ interface BankAccountForm {
     queryKey: ['bank-accounts', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
-      
-      // 📌 NOTA: bank_accounts uses hub_company_id (multi-tenancy standard)
-      const { data, error } = await supabase
-        .from('vw_mod_finance_bank_accounts')
-        .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
-        .eq('is_active', true)
-        .order('bank_name');
-      
-      if (error) {
+      try {
+        const { data } = await api.get('/finance/bank-accounts');
+        return data || [];
+      } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar contas bancárias:', error);
-        throw error;
+        return [];
       }
-      
-      return data;
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0,
@@ -253,17 +221,13 @@ interface BankAccountForm {
     queryKey: ['payment-rules', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
-      const { data, error } = await supabase
-        .from('vw_mod_finance_payment_rules')
-        .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
-        .eq('is_active', true)
-        .order('name');
-      if (error) {
+      try {
+        const { data } = await api.get('/finance/payment-rules');
+        return data || [];
+      } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar regras de pagamento:', error);
-        throw error;
+        return [];
       }
-      return data;
     },
     enabled: !!effectiveCompanyId,
     staleTime: 0,
@@ -275,14 +239,13 @@ interface BankAccountForm {
     queryKey: ['card-brands', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
-      const { data, error } = await supabase
-        .from('vw_mod_finance_card_brands' as unknown)
-        .select('*')
-        .eq('hub_company_id', effectiveCompanyId)
-        .eq('is_active', true)
-        .order('name');
-      if (error) return [];
-      return data;
+      try {
+        const { data } = await api.get('/finance/card-brands');
+        return data || [];
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar marcas de cartão:', error);
+        return [];
+      }
     },
     enabled: !!effectiveCompanyId
   });
@@ -291,12 +254,13 @@ interface BankAccountForm {
     queryKey: ['payment-configs', effectiveCompanyId],
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
-      const { data, error } = await supabase
-        .from('vw_mod_finance_payment_configurations')
-        .select('*')
-        .eq('hub_company_id', effectiveCompanyId);
-      if (error) throw error;
-      return data;
+      try {
+        const { data } = await api.get('/finance/payment-configurations');
+        return data || [];
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao buscar configurações de pagamento:', error);
+        return [];
+      }
     },
     enabled: !!effectiveCompanyId
   });
@@ -338,48 +302,26 @@ interface BankAccountForm {
   const { data: cashEntries = [], isLoading: isLoadingCashEntries, error: cashEntriesError } = useQuery({
     queryKey: ['cash-entries', effectiveCompanyId, sisterCompanyIds],
     queryFn: async () => {
-      
       if (!effectiveCompanyId) {
         console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio! Não é possível buscar lançamentos.');
         return [];
       }
 
-      // Diagnóstico: Verificar se há dados na tabela antiga (deprecated)
       try {
-        const { data: oldData, count: oldCount } = await supabase
-          .from('vw_mod_finance_transactions')
-          .select('*', { count: 'exact', head: true })
-          .eq('company_id', effectiveCompanyId);
-        
-      } catch (oldError) {
-        console.warn('[Financeiro] ⚠️ Não foi possível verificar tabela antiga:', oldError);
-      }
-
-
-
-      // Query principal sem JOINs (views não suportam hints de FK)
-      const { data, error, count } = await supabase
-        .from('vw_mod_finance_transactions')
-        .select('*', { count: 'exact' })
-        .in('hub_company_id', sisterCompanyIds.length > 0 ? sisterCompanyIds : [effectiveCompanyId])
-        .order('date', { ascending: false });
-      
-      if (error) {
+        const { data } = await api.get('/finance/transactions');
+        return data || [];
+      } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar lançamentos de caixa:', error);
-        throw error;
+        return [];
       }
-      
-      return data || [];
-      
-      return data || [];
     },
     enabled: !!effectiveCompanyId,
-    staleTime: 0, // Dados financeiros sempre frescos
-    gcTime: 0, // Não manter em cache
-    refetchInterval: 10000, // Refetch a cada 10 segundos para lançamentos
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: 10000,
     refetchOnWindowFocus: true,
-    retry: 2, // Tentar 2 vezes em caso de erro
-    retryDelay: 1000 // Esperar 1 segundo entre tentativas
+    retry: 2,
+    retryDelay: 1000
   });
 
 
@@ -519,16 +461,16 @@ interface BankAccountForm {
       const netAmountPerInstallment = (data.amount / installments) - (operatorFeeAmount / installments) - (anticipationFeeAmount / installments);
 
       const entries = [];
-      
+
       // 5. Criar os lançamentos parcelados
       for (let i = 0; i < installments; i++) {
         const paymentDate = data.payment_date ? new Date(data.payment_date) : new Date(data.date);
         paymentDate.setDate(paymentDate.getDate() + (i * intervalDays));
-        
-        const description = installments > 1 
+
+        const description = installments > 1
           ? `${data.description || 'Sem descrição'} - Parcela ${i + 1}/${installments}`
           : data.description || 'Sem descrição';
-        
+
         entries.push({
           type: data.type === 'in' ? 'receita' : 'despesa',
           chart_account_id: data.chart_account_id,
@@ -547,14 +489,13 @@ interface BankAccountForm {
         });
       }
 
-      const { error } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
-        .insert(entries);
-
-      if (error) throw error;
-      
-      return { installments };
+      try {
+        const { data: result } = await api.post('/finance/transactions', entries);
+        return { installments };
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao criar lançamentos:', error);
+        throw error;
+      }
     },
     onSuccess: (result) => {
       const installmentsCount = result?.installments || 1;
@@ -588,17 +529,18 @@ interface BankAccountForm {
     mutationFn: async (data: BankAccountForm) => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
-      const { error } = await supabase
-        .schema('mod_finance')
-        .from('bank_accounts')
-        .insert([{
+      try {
+        const { data: result } = await api.post('/finance/bank-accounts', {
           ...data,
           company_id: effectiveCompanyId,
           hub_company_id: effectiveCompanyId,
           current_balance: data.initial_balance
-        }]);
-
-      if (error) throw error;
+        });
+        return result;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao criar conta bancária:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       toast({
@@ -642,13 +584,13 @@ interface BankAccountForm {
         customer_supplier_id: validData.customer_supplier_id,
       };
 
-      const { error } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
-        .update(updatePayload)
-        .eq('id', id);
-
-      if (error) throw error;
+      try {
+        const { data: result } = await api.put(`/finance/transactions/${id}`, updatePayload);
+        return result;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao atualizar lançamento:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       toast({
@@ -671,14 +613,13 @@ interface BankAccountForm {
 
   const deleteCashEntryMutation = useMutation({
     mutationFn: async (id: string) => {
-      // Usar tabela base para DELETE, não a view
-      const { error } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
+      try {
+        const { data } = await api.delete(`/finance/transactions/${id}`);
+        return data;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao excluir lançamento:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       toast({
@@ -700,16 +641,16 @@ interface BankAccountForm {
     mutationFn: async (id: string) => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
 
-      const { error } = await supabase
-        .schema('mod_finance')
-        .from('transactions')
-        .update({
+      try {
+        const { data } = await api.put(`/finance/transactions/${id}`, {
           status: 'pago',
           payment_date: getTodayDate()
-        })
-        .eq('id', id);
-
-      if (error) throw error;
+        });
+        return data;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao dar baixa no lançamento:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       toast({
@@ -865,22 +806,19 @@ interface BankAccountForm {
     mutationFn: async () => {
       if (!effectiveCompanyId) throw new Error("Empresa não selecionada");
       console.log('[Financeiro] 🗑️ ZERANDO FINANCEIRO PARA:', effectiveCompanyId);
-      
-      const { error } = await supabase
-        .schema('mod_finance')
-        .from('vw_mod_finance_transactions')
-        .delete()
-        .eq('hub_company_id', effectiveCompanyId);
 
-      if (error) {
+      try {
+        const { data } = await api.delete('/finance/transactions');
+        return data;
+      } catch (error) {
         console.error('[Financeiro] ❌ Erro ao zerar financeiro:', error);
         throw error;
       }
     },
     onSuccess: () => {
-      toast({ 
-        title: "Financeiro zerado com sucesso!", 
-        description: "Todos os lançamentos foram removidos." 
+      toast({
+        title: "Financeiro zerado com sucesso!",
+        description: "Todos os lançamentos foram removidos."
       });
       setResetDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
@@ -889,10 +827,10 @@ interface BankAccountForm {
       queryClient.invalidateQueries({ queryKey: ['dashboard-totals'] });
     },
     onError: (error: unknown) => {
-      toast({ 
-        title: "Erro ao zerar financeiro", 
-        description: error.message, 
-        variant: "destructive" 
+      toast({
+        title: "Erro ao zerar financeiro",
+        description: error.message,
+        variant: "destructive"
       });
     }
   });

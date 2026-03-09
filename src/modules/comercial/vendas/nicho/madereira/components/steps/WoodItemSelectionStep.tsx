@@ -102,7 +102,6 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           console.log("Catalog items result:", result);
           return result;
       },
-      enabled: !!userCompany,
       enabled: !!userCompany
   });
   const products = productsData?.items || [];
