@@ -28,6 +28,7 @@ import { CostCentersService } from './services/cost-centers.service';
 import { PaymentMethodsService } from './services/payment-methods.service';
 import { PaymentRulesService } from './services/payment-rules.service';
 import { PaymentConfigurationsService } from './services/payment-configurations.service';
+import { CardBrandsService } from './services/card-brands.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
@@ -69,6 +70,11 @@ import {
   UpdatePaymentConfigDto,
   PaymentConfigResponseDto,
 } from './dto/payment-configurations.dto';
+import {
+  CreateCardBrandDto,
+  UpdateCardBrandDto,
+  CardBrandResponseDto,
+} from './dto/card-brands.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
@@ -87,6 +93,7 @@ export class FinanceController {
     private readonly paymentMethodsService: PaymentMethodsService,
     private readonly paymentRulesService: PaymentRulesService,
     private readonly paymentConfigurationsService: PaymentConfigurationsService,
+    private readonly cardBrandsService: CardBrandsService,
   ) {}
 
   /**
@@ -1085,5 +1092,110 @@ export class FinanceController {
       throw new BadRequestException('User company context is required');
     }
     return this.paymentConfigurationsService.delete(user.company_id, id);
+  }
+
+  // ============= CARD BRANDS =============
+
+  /**
+   * List card brands for the company
+   * GET /api/finance/card-brands
+   */
+  @Get('card-brands')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List card brands for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of card brands',
+    type: [CardBrandResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getCardBrands(
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('active_only') activeOnly?: boolean,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.cardBrandsService.findByCompany(
+      user.company_id,
+      activeOnly ?? true,
+    );
+  }
+
+  /**
+   * Create a new card brand
+   * POST /api/finance/card-brands
+   */
+  @Post('card-brands')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new card brand' })
+  @ApiResponse({
+    status: 201,
+    description: 'Card brand created successfully',
+    type: CardBrandResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createCardBrand(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createCardBrandDto: CreateCardBrandDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.cardBrandsService.create(user.company_id, createCardBrandDto);
+  }
+
+  /**
+   * Update a card brand
+   * PUT /api/finance/card-brands/:id
+   */
+  @Put('card-brands/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a card brand' })
+  @ApiResponse({
+    status: 200,
+    description: 'Card brand updated successfully',
+    type: CardBrandResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Card brand not found' })
+  async updateCardBrand(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+    @Body() updateCardBrandDto: UpdateCardBrandDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.cardBrandsService.update(
+      user.company_id,
+      id,
+      updateCardBrandDto,
+    );
+  }
+
+  /**
+   * Delete a card brand
+   * DELETE /api/finance/card-brands/:id
+   */
+  @Delete('card-brands/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a card brand' })
+  @ApiResponse({
+    status: 200,
+    description: 'Card brand deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Card brand not found' })
+  async deleteCardBrand(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.cardBrandsService.delete(user.company_id, id);
   }
 }

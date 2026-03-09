@@ -328,13 +328,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: cardBrands = [] } = useQuery({
     queryKey: ['card-brands', companyId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_card_brands' as unknown)
-        .select('*')
-        .in('hub_company_id', targetIds)
-        .order('name');
-      if (error) return []; // Fallback if table doesn't exist yet
-      return data as CardBrand[];
+      try {
+        const response = await fetch('/api/v1/finance/card-brands');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch card brands: ${response.statusText}`);
+        }
+        return response.json() as Promise<CardBrand[]>;
+      } catch (error) {
+        console.error('Error fetching card brands:', error);
+        return []; // Fallback if table doesn't exist yet
+      }
     },
     enabled: !!companyId
   });
@@ -618,17 +621,23 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createCardBrandMutation = useMutation({
     mutationFn: async (data: CardBrandForm) => {
-      const { error } = await supabase
-        .from('vw_mod_finance_card_brands' as unknown)
-        .insert([{ ...data, hub_company_id: companyId }]);
-      if (error) throw error;
+      const response = await fetch('/api/v1/finance/card-brands', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create card brand');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Bandeira criada!" });
       resetBrand();
       queryClient.invalidateQueries({ queryKey: ['card-brands'] });
     },
-    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: (e as Error).message, variant: "destructive" })
   });
 
   const saveMatrixMutation = useMutation({
