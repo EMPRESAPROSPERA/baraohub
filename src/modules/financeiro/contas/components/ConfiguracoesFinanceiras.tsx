@@ -294,14 +294,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: paymentRules = [] } = useQuery({
     queryKey: ['payment-rules', companyId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_payment_rules') // Uses public VIEW
-        .select('*')
-        .in('hub_company_id', targetIds) // Gold Standard: Strict isolation
-        .order('installments')
-        .order('days_interval');
-      if (error) throw error;
-      return data;
+      try {
+        const response = await fetch('/api/v1/finance/payment-rules');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch payment rules: ${response.statusText}`);
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching payment rules:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });
@@ -584,28 +586,30 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       const numericCodes = paymentRules
         .map((r: unknown) => parseInt(r.code || "0", 10))
         .filter((n: number) => !isNaN(n));
-      
+
       const maxCode = numericCodes.length > 0 ? Math.max(...numericCodes) : 0;
       const nextCode = String(maxCode + 1).padStart(3, '0');
 
-      // Usar tabela base para INSERT, não a view
-      const { error } = await supabase
-        .schema('mod_finance')
-        .from('payment_rules')
-        .insert([{ 
+      const response = await fetch('/api/v1/finance/payment-rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           ...data,
-          name: data.name,
-          code: data.code || nextCode,
-          hub_company_id: companyId 
-        }]);
-      if (error) throw error;
+          code: data.code || nextCode
+        })
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create payment rule');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Regra criada!" });
       resetRule();
       queryClient.invalidateQueries({ queryKey: ['payment-rules'] });
     },
-    onError: (e: unknown) => toast({ title: "Erro", description: e.message, variant: "destructive" })
+    onError: (e: unknown) => toast({ title: "Erro", description: (e as Error).message, variant: "destructive" })
   });
 
   const createCardBrandMutation = useMutation({

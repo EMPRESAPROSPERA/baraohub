@@ -26,6 +26,7 @@ import { ChartOfAccountsService } from './services/chart-of-accounts.service';
 import { ChartCategoriesService } from './services/chart-categories.service';
 import { CostCentersService } from './services/cost-centers.service';
 import { PaymentMethodsService } from './services/payment-methods.service';
+import { PaymentRulesService } from './services/payment-rules.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
@@ -57,6 +58,11 @@ import {
   UpdatePaymentMethodDto,
   PaymentMethodResponseDto,
 } from './dto/payment-methods.dto';
+import {
+  CreatePaymentRuleDto,
+  UpdatePaymentRuleDto,
+  PaymentRuleResponseDto,
+} from './dto/payment-rules.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
@@ -73,6 +79,7 @@ export class FinanceController {
     private readonly chartCategoriesService: ChartCategoriesService,
     private readonly costCentersService: CostCentersService,
     private readonly paymentMethodsService: PaymentMethodsService,
+    private readonly paymentRulesService: PaymentRulesService,
   ) {}
 
   /**
@@ -861,5 +868,113 @@ export class FinanceController {
       throw new BadRequestException('User company context is required');
     }
     return this.paymentMethodsService.delete(user.company_id, id);
+  }
+
+  // ============= PAYMENT RULES =============
+
+  /**
+   * List payment rules for the company
+   * GET /api/finance/payment-rules
+   */
+  @Get('payment-rules')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List payment rules for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of payment rules',
+    type: [PaymentRuleResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getPaymentRules(
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('active_only') activeOnly?: boolean,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentRulesService.findByCompany(
+      user.company_id,
+      activeOnly ?? true,
+    );
+  }
+
+  /**
+   * Create a new payment rule
+   * POST /api/finance/payment-rules
+   */
+  @Post('payment-rules')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new payment rule' })
+  @ApiResponse({
+    status: 201,
+    description: 'Payment rule created successfully',
+    type: PaymentRuleResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createPaymentRule(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createPaymentRuleDto: CreatePaymentRuleDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentRulesService.create(
+      user.company_id,
+      createPaymentRuleDto,
+    );
+  }
+
+  /**
+   * Update a payment rule
+   * PUT /api/finance/payment-rules/:id
+   */
+  @Put('payment-rules/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a payment rule' })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment rule updated successfully',
+    type: PaymentRuleResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Payment rule not found' })
+  async updatePaymentRule(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+    @Body() updatePaymentRuleDto: UpdatePaymentRuleDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentRulesService.update(
+      user.company_id,
+      id,
+      updatePaymentRuleDto,
+    );
+  }
+
+  /**
+   * Delete a payment rule
+   * DELETE /api/finance/payment-rules/:id
+   */
+  @Delete('payment-rules/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a payment rule' })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment rule deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Payment rule not found' })
+  async deletePaymentRule(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentRulesService.delete(user.company_id, id);
   }
 }
