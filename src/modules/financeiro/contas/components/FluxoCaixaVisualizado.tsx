@@ -34,7 +34,7 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
       const { data: bankAccounts } = await supabase
         .from('vw_mod_finance_bank_accounts')
         .select('current_balance')
-        .in('company_id', targetIds) // bank_accounts usa company_id nas views públicas compatíveis
+        .in('hub_company_id', targetIds) // Standardized to hub_company_id for multi-tenancy
         .eq('is_active', true);
 
       const saldoInicial = bankAccounts?.reduce((sum, acc) => sum + parseFloat(acc.current_balance.toString()), 0) || 0;

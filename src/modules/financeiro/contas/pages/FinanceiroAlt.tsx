@@ -178,10 +178,10 @@ const Financeiro = () => {
         .schema('mod_finance')
         .from('vw_mod_finance_bank_accounts')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('bank_name');
-      
+
       if (error) {
         console.error('[Financeiro] ? Erro ao buscar contas banc�rias:', error);
         throw error;
@@ -428,7 +428,7 @@ const Financeiro = () => {
         .from('vw_mod_finance_bank_accounts')
         .insert([{
           ...data,
-          company_id: effectiveCompanyId,
+          hub_company_id: effectiveCompanyId,
           current_balance: data.initial_balance
         }]);
 

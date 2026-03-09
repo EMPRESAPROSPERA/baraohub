@@ -231,11 +231,11 @@ interface BankAccountForm {
     queryFn: async () => {
       if (!effectiveCompanyId) return [];
       
-      // 📌 NOTA: bank_accounts usa company_id (tabela de configuração)
+      // 📌 NOTA: bank_accounts uses hub_company_id (multi-tenancy standard)
       const { data, error } = await supabase
         .from('vw_mod_finance_bank_accounts')
         .select('*')
-        .eq('company_id', effectiveCompanyId)
+        .eq('hub_company_id', effectiveCompanyId)
         .eq('is_active', true)
         .order('bank_name');
       
@@ -431,7 +431,7 @@ interface BankAccountForm {
           event: '*',
           schema: 'mod_finance',
           table: 'bank_accounts',
-          filter: `company_id=eq.${effectiveCompanyId}`
+          filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['bank-accounts', effectiveCompanyId] });

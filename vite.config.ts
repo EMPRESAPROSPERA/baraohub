@@ -93,6 +93,9 @@ export default defineConfig(({ mode }) => ({
         ]
       },
       workbox: {
+        mode: 'production',
+        disableDevLogs: true,
+        sourcemap: false,
         // Aumentar limite de tamanho de arquivo para cache
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3 MB
         // Cache de assets estáticos

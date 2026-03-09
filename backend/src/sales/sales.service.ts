@@ -98,22 +98,22 @@ export class SalesService {
               calc_snapshot
             ) VALUES (
               ${proposalId}::uuid,
-              ${item.product_id}::uuid,
-              ${item.product_name},
-              ${item.product_code},
-              ${item.quantity},
-              ${item.unit_price},
-              ${item.total_price || Number(item.quantity) * Number(item.unit_price)},
+              ${item.product_id || null}::uuid,
+              ${item.product_name || null},
+              ${item.product_code || null},
+              ${item.quantity || 1},
+              ${item.unit_price || 0},
+              ${item.total_price || Number(item.quantity || 1) * Number(item.unit_price || 0)},
               ${item.unit || 'UN'},
-              ${item.description},
-              ${item.dof_lote_id}::uuid,
+              ${item.description || null},
+              ${item.dof_lote_id || null}::uuid,
               ${JSON.stringify({
-                width: item.width,
-                height: item.height,
-                length: item.length,
-                essence: item.essence,
-                caliber: item.caliber,
-                category_name: item.category_name,
+                width: item.width || null,
+                height: item.height || null,
+                length: item.length || null,
+                essence: item.essence || null,
+                caliber: item.caliber || null,
+                category_name: item.category_name || null,
               })}::jsonb
             )
           `;
@@ -287,7 +287,7 @@ export class SalesService {
         const current = await this.findOne(id, user, targetCompanyId);
         const currentStatus = current?.status;
         const validTransitions: Record<string, string[]> = {
-          draft: ['sent', 'cancelled'],
+          draft: ['sent', 'cancelled', 'draft'], // Allow self-transition for drafts since DTO defaults to draft
           sent: ['accepted', 'cancelled'],
           accepted: ['completed', 'cancelled'],
           completed: [],
@@ -301,76 +301,32 @@ export class SalesService {
         }
       }
 
-      // 1. Update Proposal (only fields provided)
-      const updateFields: string[] = [];
+      // 1. Update Proposal (only fields provided) using Prisma.sql to avoid injection
+      const updateFields: Prisma.Sql[] = [];
 
-      if (dto.customer_id !== undefined) {
-        updateFields.push(`customer_id = '${dto.customer_id}'::uuid`);
-      }
-      if (dto.status !== undefined) {
-        updateFields.push(`status = '${dto.status}'`);
-      }
-      if (dto.notes !== undefined) {
-        updateFields.push(`notes = ${dto.notes ? `'${dto.notes}'` : 'NULL'}`);
-      }
-      if (dto.total !== undefined) {
-        updateFields.push(`total = ${dto.total}`);
-      }
-      if (dto.gross_amount !== undefined) {
-        updateFields.push(`gross_amount = ${dto.gross_amount}`);
-      }
-      if (dto.discount_amount !== undefined) {
-        updateFields.push(`discount_amount = ${dto.discount_amount}`);
-      }
-      if (dto.payment_terms !== undefined) {
-        updateFields.push(
-          `payment_terms = ${dto.payment_terms ? `'${dto.payment_terms}'` : 'NULL'}`,
-        );
-      }
-      if (dto.payment_method_id !== undefined) {
-        updateFields.push(
-          `payment_method_id = ${dto.payment_method_id ? `'${dto.payment_method_id}'::uuid` : 'NULL'}`,
-        );
-      }
-      if (dto.customer_name !== undefined) {
-        updateFields.push(
-          `customer_name = ${dto.customer_name ? `'${dto.customer_name}'` : 'NULL'}`,
-        );
-      }
-      if (dto.customer_phone !== undefined) {
-        updateFields.push(
-          `customer_phone = ${dto.customer_phone ? `'${dto.customer_phone}'` : 'NULL'}`,
-        );
-      }
-      if (dto.customer_email !== undefined) {
-        updateFields.push(
-          `customer_email = ${dto.customer_email ? `'${dto.customer_email}'` : 'NULL'}`,
-        );
-      }
-      if (dto.valid_until !== undefined) {
-        updateFields.push(
-          `valid_until = ${dto.valid_until ? `'${new Date(dto.valid_until).toISOString()}'::timestamptz` : 'NULL'}`,
-        );
-      }
-      if (dto.delivery_forecast !== undefined) {
-        updateFields.push(
-          `delivery_forecast = ${dto.delivery_forecast ? `'${new Date(dto.delivery_forecast).toISOString()}'::timestamptz` : 'NULL'}`,
-        );
-      }
-      if (dto.salesperson_id !== undefined) {
-        updateFields.push(
-          `salesperson_id = ${dto.salesperson_id ? `'${dto.salesperson_id}'::uuid` : 'NULL'}`,
-        );
-      }
+      if (dto.customer_id !== undefined) updateFields.push(dto.customer_id ? Prisma.sql`customer_id = ${dto.customer_id}::uuid` : Prisma.sql`customer_id = NULL`);
+      if (dto.status !== undefined) updateFields.push(dto.status ? Prisma.sql`status = ${dto.status}` : Prisma.sql`status = NULL`);
+      if (dto.notes !== undefined) updateFields.push(dto.notes ? Prisma.sql`notes = ${dto.notes}` : Prisma.sql`notes = NULL`);
+      if (dto.total !== undefined) updateFields.push(dto.total !== null ? Prisma.sql`total = ${dto.total}` : Prisma.sql`total = NULL`);
+      if (dto.gross_amount !== undefined) updateFields.push(dto.gross_amount !== null ? Prisma.sql`gross_amount = ${dto.gross_amount}` : Prisma.sql`gross_amount = NULL`);
+      if (dto.discount_amount !== undefined) updateFields.push(dto.discount_amount !== null ? Prisma.sql`discount_amount = ${dto.discount_amount}` : Prisma.sql`discount_amount = NULL`);
+      if (dto.payment_terms !== undefined) updateFields.push(dto.payment_terms ? Prisma.sql`payment_terms = ${dto.payment_terms}` : Prisma.sql`payment_terms = NULL`);
+      if (dto.payment_method_id !== undefined) updateFields.push(dto.payment_method_id ? Prisma.sql`payment_method_id = ${dto.payment_method_id}::uuid` : Prisma.sql`payment_method_id = NULL`);
+      if (dto.customer_name !== undefined) updateFields.push(dto.customer_name ? Prisma.sql`customer_name = ${dto.customer_name}` : Prisma.sql`customer_name = NULL`);
+      if (dto.customer_phone !== undefined) updateFields.push(dto.customer_phone ? Prisma.sql`customer_phone = ${dto.customer_phone}` : Prisma.sql`customer_phone = NULL`);
+      if (dto.customer_email !== undefined) updateFields.push(dto.customer_email ? Prisma.sql`customer_email = ${dto.customer_email}` : Prisma.sql`customer_email = NULL`);
+      if (dto.valid_until !== undefined) updateFields.push(dto.valid_until ? Prisma.sql`valid_until = ${new Date(dto.valid_until)}::timestamptz` : Prisma.sql`valid_until = NULL`);
+      if (dto.delivery_forecast !== undefined) updateFields.push(dto.delivery_forecast ? Prisma.sql`delivery_forecast = ${new Date(dto.delivery_forecast)}::timestamptz` : Prisma.sql`delivery_forecast = NULL`);
+      if (dto.salesperson_id !== undefined) updateFields.push(dto.salesperson_id ? Prisma.sql`salesperson_id = ${dto.salesperson_id}::uuid` : Prisma.sql`salesperson_id = NULL`);
 
       if (updateFields.length > 0) {
-        const query = `
+        const query = Prisma.sql`
           UPDATE public.vw_mod_crm_proposals
-          SET ${updateFields.join(', ')}
-          WHERE id = '${id}'::uuid
-          AND hub_company_id = '${targetCompanyId}'::uuid
+          SET ${Prisma.join(updateFields, ', ')}
+          WHERE id = ${id}::uuid
+          AND hub_company_id = ${targetCompanyId}::uuid
         `;
-        await tx.$executeRawUnsafe(query);
+        await tx.$executeRaw(query);
       }
 
       // 2. Sync Items (Delete and Insert)
@@ -397,22 +353,22 @@ export class SalesService {
                 calc_snapshot
               ) VALUES (
                 ${id}::uuid,
-                ${item.product_id}::uuid,
-                ${item.product_name},
-                ${item.product_code},
-                ${item.quantity},
-                ${item.unit_price},
-                ${item.total_price || Number(item.quantity) * Number(item.unit_price)},
+                ${item.product_id || null}::uuid,
+                ${item.product_name || null},
+                ${item.product_code || null},
+                ${item.quantity || 1},
+                ${item.unit_price || 0},
+                ${item.total_price || Number(item.quantity || 1) * Number(item.unit_price || 0)},
                 ${item.unit || 'UN'},
-                ${item.description},
-                ${item.dof_lote_id}::uuid,
+                ${item.description || null},
+                ${item.dof_lote_id || null}::uuid,
                 ${JSON.stringify({
-                  width: item.width,
-                  height: item.height,
-                  length: item.length,
-                  essence: item.essence,
-                  caliber: item.caliber,
-                  category_name: item.category_name,
+                  width: item.width || null,
+                  height: item.height || null,
+                  length: item.length || null,
+                  essence: item.essence || null,
+                  caliber: item.caliber || null,
+                  category_name: item.category_name || null,
                 })}::jsonb
               )
             `;

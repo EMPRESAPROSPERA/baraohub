@@ -18,9 +18,11 @@ interface GenericSalesWizardProps {
   initialData?: unknown;
   onDataChange?: (data: unknown) => void;
   generatedBudgetNumber?: string | number | null;
+  onCancel?: (data: unknown) => void;
+  onSaveDraft?: (data: unknown) => void;
 }
 
-export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initialData, onDataChange, generatedBudgetNumber }: GenericSalesWizardProps) {
+export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initialData, onDataChange, generatedBudgetNumber, onCancel, onSaveDraft }: GenericSalesWizardProps) {
   const { toast } = useToast();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [quoteData, setQuoteData] = useState<unknown>(initialData || { 
@@ -208,7 +210,10 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
                     <Button 
                         variant="ghost" 
                         className="h-12 py-3 px-4 font-medium text-red-600 hover:bg-red-50 hover:text-red-700 rounded-2xl"
-                        onClick={() => onOpenChange(false)}
+                        onClick={() => {
+                            if (onCancel) onCancel(quoteData);
+                            else onOpenChange(false);
+                        }}
                     >
                         Cancelar e Sair
                     </Button>
@@ -218,7 +223,10 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
                     <Button 
                         variant="outline" 
                         className="h-12 px-6 py-3 border-primary/30 text-primary hover:bg-primary/5 gap-2 rounded-2xl"
-                        onClick={() => toast({ title: "Rascunho salvo!" })}
+                        onClick={() => {
+                            if (onSaveDraft) onSaveDraft(quoteData);
+                            else toast({ title: "Rascunho salvo!" });
+                        }}
                     >
                         <FilePen className="w-3.5 h-3.5" />
                         Salvar Rascunho

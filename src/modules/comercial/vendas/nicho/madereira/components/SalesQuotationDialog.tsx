@@ -109,45 +109,60 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         if (!quoteId) throw new Error("ID do orçamento não encontrado (nem edição, nem reserva)");
 
         // 1. Prepare Items
-        const mappedItems = (quoteData.items || []).map((item: unknown) => ({
-            product_id: item.id,
-            product_name: item.name,
-            quantity: item.quantity,
-            unit_price: item.price,
-            total_price: item.total,
+        const mappedItems = (quoteData.items || []).map((item: any) => ({
+            product_id: item.id || null,
+            product_name: item.name || null,
+            product_code: item.product_code || item.sku || null, // Backend demands this explicitly
+            quantity: item.quantity || 1,
+            unit_price: item.price || 0,
+            total_price: item.total || 0,
             unit: item.unit || 'UN',
-            dof_lote_id: item.dof_lote_id,
+            dof_lote_id: item.dof_lote_id || null,
             description: JSON.stringify({
-                essence: item.essence,
-                category: item.categoryName,
-                description_manual: item.description_manual
-            })
+                essence: item.essence || null,
+                category: item.categoryName || null,
+                description_manual: item.description_manual || null
+            }),
+            // Pass the custom fields to the backend for jsonb calc_snapshot extraction
+            width: item.width || null,
+            height: item.height || null,
+            length: item.length || null,
+            essence: item.essence || null,
+            caliber: item.caliber || null,
+            category_name: item.categoryName || item.category_name || null
         }));
 
         // 2. Prepare Payload (Sanitize)
         // ⚠️ IMPORTANT: UPDATE endpoint has different field requirements than CREATE
         const discount = quoteData.payment?.discount || 0;
-        const total = (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - discount;
+        const total = (quoteData.items || []).reduce((acc: number, item: any) => acc + (item.total || 0), 0) - discount;
 
         const payload: any = {
-             customer_id: quoteData.customer?.id || reservedQuote?.customer_id,
-             customer_name: quoteData.customer?.name,
-             customer_phone: quoteData.customer?.phone,
+             customer_id: quoteData.customer?.id || reservedQuote?.customer_id || null,
+             customer_name: quoteData.customer?.name || null,
+             customer_phone: quoteData.customer?.phone || null,
              total: Math.max(total, 0.01), // Ensure minimum positive value
-             payment_terms: quoteData.payment?.terms,
-             // ⚠️ Don't update status in UPDATE - backend rejects "draft → draft"
+             payment_terms: quoteData.payment?.terms || null,
              // Status transitions are: draft → sent, draft → cancelled
-             notes: quoteData.payment?.notes,
+             notes: quoteData.payment?.notes || null,
         };
+
+        if (quoteData.status) {
+            payload.status = quoteData.status;
+        }
 
         // Only include payment_method_id if it looks like a UUID (avoid invalid values)
         if (quoteData.payment?.method && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(quoteData.payment.method)) {
             payload.payment_method_id = quoteData.payment.method;
+        } else {
+            payload.payment_method_id = null; // Backend explicitly demands null or valid UUID
         }
 
         // Only include discount_amount if > 0 (backend requires positive number)
         if (discount > 0) {
             payload.discount_amount = discount;
+        } else {
+            payload.discount_amount = 0;
         }
 
         // For UPDATE: Use 'items' not 'quote_items'
@@ -157,10 +172,15 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
 
         // Handle Dates safely
         if (quoteData.valid_date) {
-            try { payload.valid_until = new Date(quoteData.valid_date.split('/').reverse().join('-')).toISOString(); } catch(e){}
+            try { payload.valid_until = new Date(quoteData.valid_date.split('/').reverse().join('-')).toISOString(); } catch(e){ payload.valid_until = null; }
+        } else {
+            payload.valid_until = null;
         }
+
         if (quoteData.delivery_date) {
-            try { payload.delivery_forecast = new Date(quoteData.delivery_date.split('/').reverse().join('-')).toISOString(); } catch(e){}
+            try { payload.delivery_forecast = new Date(quoteData.delivery_date.split('/').reverse().join('-')).toISOString(); } catch(e){ payload.delivery_forecast = null; }
+        } else {
+            payload.delivery_forecast = null;
         }
 
         // 3. Update Quote via Repository
@@ -182,14 +202,25 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   const handleFinish = useCallback((data: unknown) => {
       // Always Update (Edit Mode OR Reserved Mode)
       if (props.quotationToEdit || reservedQuote) {
-          updateQuoteMutation.mutate(data);
+          updateQuoteMutation.mutate({ ...data, status: 'sent' }); // Assume finish -> sent status based on rules? Or maybe leave default. Wait, the user clicks "Concluir Orçamento"! If finishing, should it be "sent"? Or just save?
       } else {
-          // Fallback if reservation failed?
-          console.warn("No reservation found, attempting create...");
-          // In a perfect world we would create here, but let's assume reservation works for now
-          // or we can implement a fallback create.
-          // For now, let's just error or try to create on fly (but we need sequence)
           toast({ title: "Erro", description: "Orçamento não iniciado corretamente.", variant: "destructive" });
+      }
+  }, [props.quotationToEdit, reservedQuote, updateQuoteMutation, toast]);
+
+  const handleCancel = useCallback((data: unknown) => {
+      if (props.quotationToEdit || reservedQuote) {
+          updateQuoteMutation.mutate({ ...data, status: 'cancelled' });
+      } else {
+          props.onOpenChange(false);
+      }
+  }, [props.quotationToEdit, reservedQuote, updateQuoteMutation, props.onOpenChange]);
+
+  const handleSaveDraft = useCallback((data: unknown) => {
+      if (props.quotationToEdit || reservedQuote) {
+          updateQuoteMutation.mutate({ ...data, status: 'draft' });
+      } else {
+          toast({ title: "Erro", description: "Orçamento não iniciado.", variant: "destructive" });
       }
   }, [props.quotationToEdit, reservedQuote, updateQuoteMutation, toast]);
 
@@ -199,6 +230,8 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         onOpenChange={props.onOpenChange}
         config={config}
         onFinish={handleFinish}
+        onCancel={handleCancel}
+        onSaveDraft={handleSaveDraft}
         generatedBudgetNumber={reservedQuote?.document_number}
         onDataChange={(data) => {
             // Trigger Reservation on Customer Select

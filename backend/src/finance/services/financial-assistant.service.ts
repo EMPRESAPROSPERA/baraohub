@@ -208,7 +208,7 @@ export class FinancialAssistantService {
       const { data: cashEntries, error: cashError } = await this.supabaseAdmin
         .from('cash_entries')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('date', { ascending: false })
         .limit(50);
 
@@ -216,7 +216,7 @@ export class FinancialAssistantService {
       const { data: bankAccounts, error: bankError } = await this.supabaseAdmin
         .from('bank_accounts')
         .select('*')
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
 
       if (cashError || bankError) {
         this.logger.warn(

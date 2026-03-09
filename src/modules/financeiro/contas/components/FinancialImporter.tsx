@@ -111,11 +111,11 @@ export function FinancialImporter({ companyId, onImportComplete }: ImporterProps
   const loadRequiredData = useCallback(async () => {
     if (!companyId) return;
     
-    // Carregar contas bancárias - ✅ CORRIGIDO: usa company_id
+    // Carregar contas bancárias - Standardized to hub_company_id
     const { data: banks } = await supabase
       .from('vw_mod_finance_bank_accounts')
       .select('*')
-      .eq('company_id', companyId)
+      .eq('hub_company_id', companyId)
       .eq('is_active', true);
     setBankAccounts(banks || []);
 

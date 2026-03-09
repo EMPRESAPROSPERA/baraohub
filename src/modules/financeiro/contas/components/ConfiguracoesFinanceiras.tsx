@@ -272,7 +272,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
         .from('vw_mod_finance_bank_accounts')
         .select('*')
-        .in('company_id', targetIds) // Bank Accounts are STRICTLY specific
+        .in('hub_company_id', targetIds) // Bank Accounts are STRICTLY specific (standardized to hub_company_id)
         .order('bank_name');
       if (error) throw error;
       return data;
@@ -542,7 +542,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       const { error } = await supabase
 
         .from('vw_mod_finance_bank_accounts')
-        .insert([{ ...data, company_id: companyId, current_balance: data.initial_balance || 0 }]);
+        .insert([{ ...data, hub_company_id: companyId, current_balance: data.initial_balance || 0 }]);
       if (error) throw error;
     },
     onSuccess: () => {

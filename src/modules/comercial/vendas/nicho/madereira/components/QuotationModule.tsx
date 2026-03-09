@@ -260,7 +260,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       return quoteId;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
       if (variables.status === 'won') {
         createProductionOrderMutation.mutate(variables.quoteId);
         toast({ title: "✅ Orçamento marcado como GANHO!", description: "Gerando Ordem de Serviço automaticamente...", duration: 6000 });
@@ -269,7 +271,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       }
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao atualizar status", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao atualizar status", description: (error as Error).message || "Erro desconhecido", variant: "destructive" });
     },
   });
 
@@ -280,7 +282,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       const { data: existingOrders } = await supabase.schema('mod_production').from('orders').select('id').eq('quote_id', quoteId).limit(1);
       if (existingOrders && existingOrders.length > 0) return 0;
 
-      const { data: quote } = await supabase.from(TABLES.PROPOSALS).select('*').eq('id', quoteId).single();
+      const { data: quote } = await supabase.from(TABLES.PROPOSALS).select('*').eq('id', quoteId).maybeSingle();
       if (!quote) throw new Error('Orçamento não encontrado');
 
       const { data: quoteItems } = await supabase.from(TABLES.PROPOSAL_ITEMS).select('*').eq('quote_id', quoteId);
@@ -293,11 +295,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         mod_quote_id: null,
         mod_customer_id: quote.customer_id,
         customer_id: null,
-        product_name: item.product_name,
-        quantity: item.quantity,
+        product_name: (item as QuoteItem).product_name,
+        quantity: (item as QuoteItem).quantity,
         status: 'aguardando',
         payment_terms: quote.payment_terms,
-        quality_notes: `${item.description || ''}\n\nCriado do orçamento ORC-${new Date(quote.created_at).getFullYear()}-${quoteId.slice(0, 4).toUpperCase()}`
+        quality_notes: `${(item as QuoteItem).description || ''}\n\nCriado do orçamento ORC-${new Date(quote.created_at).getFullYear()}-${quoteId.slice(0, 4).toUpperCase()}`
       }));
 
       const { error } = await supabase.schema('mod_production').from('orders').insert(productionItems);
@@ -312,7 +314,12 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
   const deleteQuoteWithDependencies = async (quoteId: string) => {
     // We still handle production orders here if they exist, but commercial delete goes to API
-    await supabase.schema('mod_production').from('orders').delete().or(`quote_id.eq.${quoteId},mod_quote_id.eq.${quoteId}`);
+    // Using try-catch to ignore 406 errors from Supabase REST when orders table hasn't rows or schema is hidden
+    try {
+      await supabase.schema('mod_production').from('orders').delete().or(`quote_id.eq.${quoteId},mod_quote_id.eq.${quoteId}`);
+    } catch (e) {
+      console.warn("Could not delete from mod_production.orders", e);
+    }
     await SalesRepository.delete(quoteId, userCompany || undefined);
   };
 
@@ -321,14 +328,27 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       await deleteQuoteWithDependencies(quoteId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['quotations', userCompany, userRole] });
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
       toast({ title: "Orçamento excluído", description: "O orçamento foi excluído com sucesso" });
+    },
+    onError: (error: any) => {
+      if (error?.response?.status === 404) {
+        // If it was already deleted, still invalidate to clear it from UI
+        queryClient.invalidateQueries({ queryKey: ['quotations'] });
+        queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        queryClient.invalidateQueries({ queryKey: ['sales'] });
+        toast({ title: "Aviso", description: "O orçamento já havia sido excluído." });
+      } else {
+        toast({ title: "Erro na exclusão", description: "Não foi possível excluir o orçamento.", variant: "destructive" });
+      }
     }
   });
 
   const hardDeleteQuoteMutation = useMutation({
     mutationFn: async (quoteId: string) => {
-      const { data: quoteData } = await supabase.from(TABLES.PROPOSALS_TABLE).select('pdf_url').eq('id', quoteId).single();
+      const { data: quoteData } = await supabase.from(TABLES.PROPOSALS_TABLE).select('pdf_url').eq('id', quoteId).maybeSingle();
       if (quoteData?.pdf_url) {
           const url = quoteData.pdf_url;
           const bucketName = 'quotations';
@@ -342,9 +362,23 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
       setShowHardDeleteConfirm(false);
       setQuoteToHardDelete(null);
       toast({ title: "HARD DELETE REALIZADO", variant: "destructive" });
+    },
+    onError: (error: any) => {
+      if (error?.response?.status === 404) {
+        queryClient.invalidateQueries({ queryKey: ['quotations'] });
+        queryClient.invalidateQueries({ queryKey: ['quotes'] });
+        queryClient.invalidateQueries({ queryKey: ['sales'] });
+        setShowHardDeleteConfirm(false);
+        setQuoteToHardDelete(null);
+        toast({ title: "Aviso", description: "O orçamento já havia sido excluído." });
+      } else {
+        toast({ title: "Erro no Hard Delete", description: "Ocorreu um erro ao excluir permanentemente.", variant: "destructive" });
+      }
     }
   });
 
