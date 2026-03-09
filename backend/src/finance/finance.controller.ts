@@ -25,6 +25,7 @@ import { BankAccountsService } from './services/bank-accounts.service';
 import { ChartOfAccountsService } from './services/chart-of-accounts.service';
 import { ChartCategoriesService } from './services/chart-categories.service';
 import { CostCentersService } from './services/cost-centers.service';
+import { PaymentMethodsService } from './services/payment-methods.service';
 import {
   CreateThreadDto,
   CreateThreadResponseDto,
@@ -51,6 +52,11 @@ import {
   UpdateCostCenterDto,
   CostCenterResponseDto,
 } from './dto/cost-centers.dto';
+import {
+  CreatePaymentMethodDto,
+  UpdatePaymentMethodDto,
+  PaymentMethodResponseDto,
+} from './dto/payment-methods.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 import type { JwtPayload } from '@/common/types/jwt-payload.type';
@@ -66,6 +72,7 @@ export class FinanceController {
     private readonly chartOfAccountsService: ChartOfAccountsService,
     private readonly chartCategoriesService: ChartCategoriesService,
     private readonly costCentersService: CostCentersService,
+    private readonly paymentMethodsService: PaymentMethodsService,
   ) {}
 
   /**
@@ -746,5 +753,113 @@ export class FinanceController {
       throw new BadRequestException('User company context is required');
     }
     return this.costCentersService.delete(user.company_id, id);
+  }
+
+  // ============= PAYMENT METHODS =============
+
+  /**
+   * List payment methods for the company
+   * GET /api/finance/payment-methods
+   */
+  @Get('payment-methods')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List payment methods for company' })
+  @ApiResponse({
+    status: 200,
+    description: 'List of payment methods',
+    type: [PaymentMethodResponseDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getPaymentMethods(
+    @UserPayload() user: JwtPayload | undefined,
+    @Query('active_only') activeOnly?: boolean,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentMethodsService.findByCompany(
+      user.company_id,
+      activeOnly ?? true,
+    );
+  }
+
+  /**
+   * Create a new payment method
+   * POST /api/finance/payment-methods
+   */
+  @Post('payment-methods')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Create a new payment method' })
+  @ApiResponse({
+    status: 201,
+    description: 'Payment method created successfully',
+    type: PaymentMethodResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async createPaymentMethod(
+    @UserPayload() user: JwtPayload | undefined,
+    @Body() createPaymentMethodDto: CreatePaymentMethodDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentMethodsService.create(
+      user.company_id,
+      createPaymentMethodDto,
+    );
+  }
+
+  /**
+   * Update a payment method
+   * PUT /api/finance/payment-methods/:id
+   */
+  @Put('payment-methods/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a payment method' })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment method updated successfully',
+    type: PaymentMethodResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Payment method not found' })
+  async updatePaymentMethod(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+    @Body() updatePaymentMethodDto: UpdatePaymentMethodDto,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentMethodsService.update(
+      user.company_id,
+      id,
+      updatePaymentMethodDto,
+    );
+  }
+
+  /**
+   * Delete a payment method
+   * DELETE /api/finance/payment-methods/:id
+   */
+  @Delete('payment-methods/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a payment method' })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment method deleted successfully',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Payment method not found' })
+  async deletePaymentMethod(
+    @UserPayload() user: JwtPayload | undefined,
+    @Param('id') id: string,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+    return this.paymentMethodsService.delete(user.company_id, id);
   }
 }

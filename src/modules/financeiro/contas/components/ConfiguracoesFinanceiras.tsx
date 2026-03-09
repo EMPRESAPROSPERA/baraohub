@@ -260,13 +260,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: paymentMethods = [] } = useQuery({
     queryKey: ['payment-methods', companyId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_finance_payment_methods') // Uses public VIEW
-        .select('*')
-        .in('hub_company_id', targetIds) // Gold Standard: Strict isolation
-        .order('name');
-      if (error) throw error;
-      return data;
+      try {
+        const response = await fetch('/api/v1/finance/payment-methods');
+        if (!response.ok) {
+          throw new Error(`Failed to fetch payment methods: ${response.statusText}`);
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Error fetching payment methods:', error);
+        throw error;
+      }
     },
     enabled: !!companyId
   });
@@ -529,11 +532,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
   const createPaymentMethodMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
-      const { error } = await supabase
-        
-        .from('vw_mod_finance_payment_methods')
-        .insert([{ ...data, hub_company_id: companyId }]);
-      if (error) throw error;
+      const response = await fetch('/api/v1/finance/payment-methods', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create payment method');
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Forma de pagamento criada com sucesso!" });
@@ -542,7 +550,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
       queryClient.invalidateQueries({ queryKey: ['payment-methods', companyId] });
     },
     onError: (error: unknown) => {
-      toast({ title: "Erro ao criar forma de pagamento", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao criar forma de pagamento", description: (error as Error).message, variant: "destructive" });
     }
   });
 

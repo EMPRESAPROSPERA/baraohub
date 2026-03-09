@@ -8,6 +8,7 @@ import { BankAccountsService } from './services/bank-accounts.service';
 import { ChartOfAccountsService } from './services/chart-of-accounts.service';
 import { ChartCategoriesService } from './services/chart-categories.service';
 import { CostCentersService } from './services/cost-centers.service';
+import { PaymentMethodsService } from './services/payment-methods.service';
 import { PrismaService } from '@/prisma/prisma.service';
 
 @Module({
@@ -20,6 +21,7 @@ import { PrismaService } from '@/prisma/prisma.service';
     ChartOfAccountsService,
     ChartCategoriesService,
     CostCentersService,
+    PaymentMethodsService,
     PrismaService,
   ],
   exports: [
@@ -29,6 +31,7 @@ import { PrismaService } from '@/prisma/prisma.service';
     ChartOfAccountsService,
     ChartCategoriesService,
     CostCentersService,
+    PaymentMethodsService,
   ],
 })
 export class FinanceModule {}
