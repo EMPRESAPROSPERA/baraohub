@@ -43,6 +43,7 @@ import { FluxoCaixaVisualizado } from "@/modules/financeiro/contas/components/Fl
 import { ImportadorFinanceiroCompleto } from "@/modules/financeiro/contas/components/ImportadorFinanceiroCompleto";
 import { useHasRole } from "@/modules/financeiro/contas/lib/users/useUserRole";
 import { useFinanceAccountTypes, useFinanceTransactionStatuses } from "@/modules/financeiro/contas/hooks/useFinanceDomain";
+import { useFinanceRealtime } from "@/modules/financeiro/contas/hooks/useFinanceRealtime";
 import { PaymentTermsSelect } from "@/modules/financeiro/_base/components";
 
 interface CashEntryForm {
@@ -327,93 +328,8 @@ interface BankAccountForm {
 
 
   // Realtime subscriptions para atualizações instantâneas
-  useEffect(() => {
-    if (!effectiveCompanyId) {
-      console.log('[Financeiro] ⏸️ Realtime: effectiveCompanyId vazio, não criando subscription');
-      return;
-    }
-
-    console.log('[Financeiro] 📡 Criando subscription realtime para company:', effectiveCompanyId);
-    console.log('[Financeiro] 📋 Tabela:', TABLES.FINANCEIRO_LANCAMENTOS_CAIXA);
-
-    const channel = supabase
-      .channel(`financial-changes-${effectiveCompanyId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'mod_finance',
-          table: 'cash_entries',
-          filter: `hub_company_id=eq.${effectiveCompanyId}`
-        },
-        (payload) => {
-          console.log('[Financeiro] 🔔 Realtime: Mudança detectada em transactions:', payload.eventType);
-          queryClient.invalidateQueries({ queryKey: ['cash-entries', effectiveCompanyId] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'mod_finance',
-          table: 'bank_accounts',
-          filter: `hub_company_id=eq.${effectiveCompanyId}`
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['bank-accounts', effectiveCompanyId] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'mod_finance',
-          table: 'chart_of_accounts',
-          filter: `hub_company_id=eq.${effectiveCompanyId}`
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['chart-of-accounts', effectiveCompanyId] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'mod_finance',
-          table: 'cost_centers',
-          filter: `hub_company_id=eq.${effectiveCompanyId}`
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['cost-centers', effectiveCompanyId] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'mod_finance',
-          table: 'payment_methods',
-          filter: `hub_company_id=eq.${effectiveCompanyId}`
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['payment-methods', effectiveCompanyId] });
-        }
-      )
-      .subscribe((status) => {
-        console.log('[Financeiro] 📡 Status da subscription:', status);
-        if (status === 'SUBSCRIBED') {
-          console.log('[Financeiro] ✅ Subscription ativa!');
-        } else if (status === 'CHANNEL_ERROR') {
-          console.error('[Financeiro] ❌ Erro na subscription realtime');
-        }
-      });
-
-    return () => {
-      console.log('[Financeiro] 🛑 Removendo subscription realtime');
-      supabase.removeChannel(channel);
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveCompanyId]);
+  // Real-time updates via SSE (Server-Sent Events) API
+  useFinanceRealtime(effectiveCompanyId, !!effectiveCompanyId);
 
   const calculateProgress = (current: number, target: number) => {
     return Math.min((current / target) * 100, 100);

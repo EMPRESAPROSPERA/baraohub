@@ -11,7 +11,9 @@ import {
   Post,
   Put,
   Query,
+  Res,
   UseGuards,
+  MessageEvent,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -1237,5 +1239,115 @@ export class FinanceController {
         'Failed to fetch monthly targets: ' + error?.message
       );
     }
+  }
+
+  /**
+   * Server-Sent Events (SSE) Realtime Stream
+   * GET /api/finance/realtime-stream
+   *
+   * Subscribes to real-time updates for financial transactions
+   * Returns a stream of events when data changes in the company
+   */
+  @Get('realtime-stream')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Subscribe to real-time finance updates via SSE' })
+  @ApiResponse({ status: 200, description: 'SSE stream opened' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  realTimeStream(
+    @Res() res: any,
+    @UserPayload() user: JwtPayload | undefined,
+  ) {
+    if (!user?.company_id) {
+      throw new BadRequestException('User company context is required');
+    }
+
+    // Set SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET');
+
+    // Send initial connection message
+    res.write(`data: ${JSON.stringify({ type: 'connection', status: 'connected' })}\n\n`);
+
+    const companyId = user.company_id;
+    let isActive = true;
+
+    // Subscribe to Supabase realtime for this company
+    const channel = this.supabaseService.client.channel(
+      `financial-changes:${companyId}`,
+    );
+
+    // Listen to transaction changes
+    channel.on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'mod_finance',
+        table: 'transactions',
+        filter: `hub_company_id=eq.${companyId}`,
+      },
+      (payload: any) => {
+        if (isActive) {
+          res.write(
+            `data: ${JSON.stringify({
+              type: 'transaction.updated',
+              event: payload.eventType,
+              data: payload.new,
+              timestamp: new Date().toISOString(),
+            })}\n\n`,
+          );
+        }
+      },
+    );
+
+    // Listen to bank account changes
+    channel.on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'mod_finance',
+        table: 'bank_accounts',
+        filter: `hub_company_id=eq.${companyId}`,
+      },
+      (payload: any) => {
+        if (isActive) {
+          res.write(
+            `data: ${JSON.stringify({
+              type: 'bank_account.updated',
+              event: payload.eventType,
+              data: payload.new,
+              timestamp: new Date().toISOString(),
+            })}\n\n`,
+          );
+        }
+      },
+    );
+
+    // Subscribe to channel
+    channel.subscribe((status: string) => {
+      if (status === 'CHANNEL_ERROR') {
+        res.write(
+          `data: ${JSON.stringify({ type: 'error', message: 'Channel error' })}\n\n`,
+        );
+      }
+    });
+
+    // Handle client disconnect
+    res.on('close', () => {
+      isActive = false;
+      channel.unsubscribe();
+      res.end();
+    });
+
+    // Keep connection alive with heartbeat
+    const heartbeat = setInterval(() => {
+      if (isActive) {
+        res.write(': heartbeat\n\n');
+      } else {
+        clearInterval(heartbeat);
+      }
+    }, 30000); // Every 30 seconds
   }
 }
