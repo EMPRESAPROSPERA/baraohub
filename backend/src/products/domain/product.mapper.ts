@@ -2,36 +2,9 @@ import { Product } from './product.entity';
 import { ProductFactory } from './product.factory';
 import { ProductType } from './product.entity';
 
-interface RawProductData {
-  is_wood?: boolean;
-  width?: string | number;
-  length?: string | number;
-  height?: string | number;
-  thickness?: string | number;
-  hub_company_id?: string;
-  cost_price?: string | number;
-  sale_price?: string | number;
-  is_active?: boolean;
-  [key: string]: unknown;
-}
-
-interface DimensionalProductData {
-  dimensions: {
-    width: number;
-    height: number;
-    length: number;
-  };
-  [key: string]: unknown;
-}
-
-interface UnitaryProductData {
-  uom: string;
-  [key: string]: unknown;
-}
-
 export class ProductMapper {
   static toDomain(raw: unknown): Product {
-    const rawData = raw as RawProductData;
+    const rawData = raw as unknown;
     const type = rawData.is_wood
       ? ProductType.DIMENSIONAL
       : ProductType.UNITARY;
@@ -61,7 +34,7 @@ export class ProductMapper {
       sku: product.sku,
       description: product.description,
       is_active: product.isActive,
-      hub_company_id: (product as Record<string, unknown>).hub_company_id,
+      hub_company_id: (product as unknown).hub_company_id,
       cost_price: product.costPrice.amount,
       sale_price: product.salePrice.amount,
       tags: product.tags,
@@ -70,7 +43,7 @@ export class ProductMapper {
     };
 
     if (product.type === ProductType.DIMENSIONAL) {
-      const p = product as Record<string, unknown> as DimensionalProductData;
+      const p = product as unknown; // Cast to access specific props
       return {
         ...base,
         width: p.dimensions.width,
@@ -80,7 +53,7 @@ export class ProductMapper {
         is_wood: true,
       };
     } else {
-      const p = product as Record<string, unknown> as UnitaryProductData;
+      const p = product as unknown;
       return {
         ...base,
         uom: p.uom,

@@ -103,7 +103,7 @@ export class StockService {
     query?: unknown,
   ) {
     const q = castAs<DataObject>(query || {});
-    const { page = 1, pageSize = 50, search = '', type = '' } = q as Record<string, unknown>;
+    const { page = 1, pageSize = 50, search = '', type = '' } = q as unknown;
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -207,7 +207,7 @@ export class StockService {
     const product = await this.prisma.catalog_items.findFirst({
       where: {
         id: dto.product_id,
-        hub_company_id: targetCompanyId as Record<string, unknown>,
+        hub_company_id: targetCompanyId as unknown,
       },
     });
 
@@ -216,7 +216,7 @@ export class StockService {
     }
 
     // Validate unit of measure via UnitsValidationService
-    const productData = product as Record<string, unknown>;
+    const productData = product as unknown;
     if (productData.commercial_uom_code && productData.material_type) {
       const result = await this.unitsValidation.validateUnit(
         productData.material_type,
@@ -272,7 +272,7 @@ export class StockService {
             : null,
           cost_center: dto.cost_center,
           location: dto.location,
-          hub_company_id: targetCompanyId as Record<string, unknown>,
+          hub_company_id: targetCompanyId as unknown,
           supplier_id: dto.supplier_id,
           length: dto.length ? new Prisma.Decimal(dto.length) : 0,
           width: dto.width ? new Prisma.Decimal(dto.width) : 0,
@@ -1197,7 +1197,7 @@ export class StockService {
       const originalMovement = await tx.stock_movements.findFirst({
         where: {
           id: movementId,
-          hub_company_id: targetCompanyId as Record<string, unknown>,
+          hub_company_id: targetCompanyId as unknown,
         },
       });
 
@@ -1216,7 +1216,7 @@ export class StockService {
           order_reference: dto.reversal_reference || null,
           location: originalMovement.location,
           cost_center: originalMovement.cost_center,
-          hub_company_id: targetCompanyId as Record<string, unknown>,
+          hub_company_id: targetCompanyId as unknown,
           created_at: new Date(),
         },
       });

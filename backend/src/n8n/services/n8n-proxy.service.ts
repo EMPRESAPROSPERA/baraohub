@@ -100,7 +100,7 @@ export class N8nProxyService {
         isBinary: false,
       };
     } catch (error: unknown) {
-      const err = error as Record<string, unknown>;
+      const err = error as unknown;
       this.logger.error(`Proxy error: ${err.message}`);
 
       let errorMessage = 'Proxy request failed';

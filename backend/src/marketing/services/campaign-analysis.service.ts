@@ -229,10 +229,10 @@ Format your analysis as clear, actionable bullet points.`;
             this.timeout,
           ),
         ),
-      ])) as Record<string, unknown>;
+      ])) as unknown;
 
       const textContent = message.content.find((block: unknown) => {
-        const blockData = block as Record<string, unknown>;
+        const blockData = block as unknown;
         return blockData.type === 'text';
       });
       if (!textContent || textContent.type !== 'text') {
@@ -288,7 +288,7 @@ Format your analysis as clear, actionable bullet points.`;
       return error;
     }
 
-    const err = error as Record<string, unknown>;
+    const err = error as unknown;
     const message = err?.message || 'Unknown error';
 
     // API configuration errors

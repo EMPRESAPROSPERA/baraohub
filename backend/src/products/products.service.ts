@@ -11,77 +11,6 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CatalogValidationService } from '@/stock/validation/catalog-validation.service';
 
-// Type definitions for product data
-interface ProductDataInput {
-  name: string;
-  sku?: string | null;
-  hub_company_id: string;
-  description?: string | null;
-  is_active?: boolean;
-  is_wood?: boolean;
-  uom_code?: string | null;
-  base_material_id?: string | null;
-  species_id?: string | null;
-  height?: number | null;
-  width?: number | null;
-  length?: number | null;
-  sale_price?: number | null;
-  cost_price?: number | null;
-  min_stock?: number | null;
-  planing_surcharge_percent?: number;
-  status?: string;
-  supplier_code?: string | null;
-  commercial_unit?: string | null;
-  [key: string]: unknown;
-}
-
-interface CatalogItemData {
-  item_categories?: Array<{ categories?: { name?: string; dimension_schema?: string }; category_id?: string }>;
-  species_catalog?: { popular_name?: string };
-  item_materials?: Array<{ material?: { name?: string } }>;
-  stock_balances?: Array<{ quantity?: string | number }>;
-  stock_quantity?: string | number;
-  height?: string | number;
-  width?: string | number;
-  thickness?: string | number;
-  length?: string | number;
-  sale_price?: string | number;
-  cost_price?: string | number;
-  planing_surcharge_percent?: string | number;
-  dof_required?: boolean;
-  catalog_fiscal_data?: { dof_required?: boolean; ncm?: string };
-  ncm?: string;
-  species_id?: string | null;
-  item_tags?: Array<{ stock_tags?: { name?: string } }>;
-  is_wood?: boolean;
-  uom?: string;
-  units?: { label?: string };
-  uom_code?: string | null;
-  product_images?: Array<{ id: string; image_url: string; is_main: boolean }>;
-  product_variations?: Array<{
-    id: string;
-    width: string | number;
-    thickness: string | number;
-    sale_price?: string | number;
-    cost_price?: string | number;
-    species_id?: string;
-    allow_dynamic_lengths?: boolean;
-    product_variation_lengths?: Array<{ id: string; length: string | number }>;
-  }>;
-  [key: string]: unknown;
-}
-
-interface MeasurementData {
-  role?: string;
-  metric?: string;
-  schemaId?: string;
-  uomCode?: string;
-  dim1?: unknown;
-  dim2?: unknown;
-  dim3?: unknown;
-  [key: string]: unknown;
-}
-
 @Injectable()
 export class ProductsService {
   private readonly logger = new Logger(ProductsService.name);
@@ -130,7 +59,7 @@ export class ProductsService {
       // Build Prisma-ready data directly from DTO
       // (bypasses DDD Factory/Entity/Mapper which produced NaN for missing prices
       //  and stripped fields like uom_code and base_material_id)
-      const productData: ProductDataInput = {
+      const productData: unknown = {
         name: data.name,
         sku: data.sku || null,
         hub_company_id: data.hub_company_id,
@@ -157,7 +86,7 @@ export class ProductsService {
 
       return this.prisma.$transaction(async (tx) => {
         const product = await tx.catalog_items.create({
-          data: productData as Prisma.catalog_itemsCreateInput,
+          data: productData,
         });
 
         if (ncm !== undefined || dof_required !== undefined) {
@@ -234,7 +163,7 @@ export class ProductsService {
 
         // Handle Measurements (Multi-Role)
         if (measurements && measurements.length > 0) {
-          await (tx as Record<string, unknown>).catalog_item_measurements.createMany({
+          await (tx as unknown).catalog_item_measurements.createMany({
             data: measurements.map((m) => ({
               hub_company_id: productData.hub_company_id,
               catalog_item_id: product.id,
@@ -252,7 +181,7 @@ export class ProductsService {
         return product;
       });
     } catch (error: unknown) {
-      const err = error as Record<string, unknown>;
+      const err = error as unknown;
       this.logger.error(`[CREATE] Failed: ${err.message}`, err.stack);
       throw new HttpException(
         `Product creation failed: ${err.message}`,
@@ -272,7 +201,7 @@ export class ProductsService {
     const take = isShowAll ? undefined : pageSizeNum;
 
     const targetCompanyId = String(
-      companyId || (user as Record<string, unknown>)?.user_metadata?.company_id || '',
+      companyId || (user as unknown)?.user_metadata?.company_id || '',
     );
     const isValidUuid = (uuid: string) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -357,21 +286,21 @@ export class ProductsService {
       ]);
 
       const formattedItems = items.map((item: unknown) => {
-        const itemData = item as Record<string, unknown>;
+        const itemData = item as unknown;
         return {
           ...itemData,
           category_name: itemData.item_categories?.[0]?.categories?.name || '-',
           category_list:
             itemData.item_categories
               ?.map((ic: unknown) => {
-                const icData = ic as Record<string, unknown>;
+                const icData = ic as unknown;
                 return icData.categories?.name;
               })
               .filter(Boolean) || [],
           category_ids:
             itemData.item_categories
               ?.map((ic: unknown) => {
-                const icData = ic as Record<string, unknown>;
+                const icData = ic as unknown;
                 return icData.category_id;
               })
               .filter(Boolean) || [],
@@ -380,7 +309,7 @@ export class ProductsService {
           material:
             itemData.item_materials
               ?.map((im: unknown) => {
-                const imData = im as Record<string, unknown>;
+                const imData = im as unknown;
                 return imData.material?.name;
               })
               .filter(Boolean)
@@ -391,7 +320,7 @@ export class ProductsService {
           material_list:
             itemData.item_materials
               ?.map((im: unknown) => {
-                const imData = im as Record<string, unknown>;
+                const imData = im as unknown;
                 return imData.material?.name;
               })
               .filter(Boolean) || [],
@@ -422,7 +351,7 @@ export class ProductsService {
           tags:
             itemData.item_tags
               ?.map((it: unknown) => {
-                const itData = it as Record<string, unknown>;
+                const itData = it as unknown;
                 return itData.stock_tags?.name;
               })
               .filter(Boolean) || [],
@@ -437,7 +366,7 @@ export class ProductsService {
 
           images:
             itemData.product_images?.map((img: unknown) => {
-              const imgData = img as Record<string, unknown>;
+              const imgData = img as unknown;
               return {
                 id: imgData.id,
                 url: imgData.image_url,
@@ -446,7 +375,7 @@ export class ProductsService {
             }) || [],
           main_image:
             itemData.product_images?.find((img: unknown) => {
-              const imgData = img as Record<string, unknown>;
+              const imgData = img as unknown;
               return imgData.is_main;
             })?.image_url ||
             itemData.product_images?.[0]?.image_url ||
@@ -454,7 +383,7 @@ export class ProductsService {
 
           variations:
             itemData.product_variations?.map((v: unknown) => {
-              const vData = v as Record<string, unknown>;
+              const vData = v as unknown;
               return {
                 id: vData.id,
                 width: Number(vData.width),
@@ -465,7 +394,7 @@ export class ProductsService {
                 allow_dynamic_lengths: vData.allow_dynamic_lengths,
                 lengths:
                   vData.product_variation_lengths?.map((l: unknown) => {
-                    const lData = l as Record<string, unknown>;
+                    const lData = l as unknown;
                     return {
                       id: lData.id,
                       length: Number(lData.length),
@@ -523,7 +452,7 @@ export class ProductsService {
       categories,
       measurements,
       ...data
-    } = updateProductDto as Record<string, unknown>;
+    } = updateProductDto as unknown;
 
     const existingProduct = await this.prisma.catalog_items.findUnique({
       where: { id },
@@ -545,7 +474,7 @@ export class ProductsService {
         categoryId,
         status,
         measurements: measurements?.map((m: unknown) => {
-          const mData = m as Record<string, unknown>;
+          const mData = m as unknown;
           return {
             ...mData,
             metric: mData.metric ?? 'DEFAULT',
@@ -666,7 +595,7 @@ export class ProductsService {
         // Assumimos que o frontend validou ou que implementaremos validação completa de update depois.
         // Aqui, apenas persistimos.
 
-        await (tx as Record<string, unknown>).catalog_item_measurements.deleteMany({
+        await (tx as unknown).catalog_item_measurements.deleteMany({
           where: { catalog_item_id: id },
         });
 
@@ -674,9 +603,9 @@ export class ProductsService {
           // Retrieve hub_company_id from product if not in data?
           // product variable is available in scope (const product = await tx.catalog_items.update...)
 
-          await (tx as Record<string, unknown>).catalog_item_measurements.createMany({
+          await (tx as unknown).catalog_item_measurements.createMany({
             data: measurements.map((m: unknown) => {
-              const mData = m as Record<string, unknown>;
+              const mData = m as unknown;
               return {
                 hub_company_id: product.hub_company_id,
                 catalog_item_id: id,
@@ -727,7 +656,7 @@ export class ProductsService {
       throw new NotFoundException('Product not found');
     }
 
-    const dtoData = dto as Record<string, unknown>;
+    const dtoData = dto as unknown;
     return this.prisma.product_variations.create({
       data: {
         product_id: productId,
@@ -757,7 +686,7 @@ export class ProductsService {
   }
 
   async setInitialStock(productId: string, entries: unknown[], user?: unknown) {
-    const companyId = (user as Record<string, unknown>)?.user_metadata?.company_id;
+    const companyId = (user as unknown)?.user_metadata?.company_id;
 
     if (!companyId) {
       throw new HttpException(
@@ -777,7 +706,7 @@ export class ProductsService {
     const results = [];
 
     for (const entry of entries) {
-      const entryData = entry as Record<string, unknown>;
+      const entryData = entry as unknown;
       if (!entryData.quantity || entryData.quantity <= 0) {
         continue; // Skip entries with no quantity
       }

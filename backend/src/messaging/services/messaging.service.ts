@@ -321,7 +321,7 @@ export class MessagingService {
     campaignId: string,
     companyId: string,
   ): Promise<BulkSendResultDto> {
-    const leadData = lead as Record<string, unknown>;
+    const leadData = lead as unknown;
     try {
       // Step 1: Find or create conversation
       let { data: conversation } = await this.supabaseAdmin
@@ -359,7 +359,7 @@ export class MessagingService {
       const { data: messageData, error: msgError } = await this.supabaseAdmin
         .from('conversation_messages')
         .insert({
-          conversation_id: (conversation as Record<string, unknown>).id,
+          conversation_id: (conversation as unknown).id,
           content: message,
           message_type: 'text',
           is_from_me: true,

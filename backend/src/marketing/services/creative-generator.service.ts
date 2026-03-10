@@ -119,7 +119,7 @@ export class CreativeGeneratorService {
         uploadedUrls,
       );
 
-      const savedCreativeData = savedCreative as Record<string, unknown>;
+      const savedCreativeData = savedCreative as unknown;
       const response: GenerateCreativeResponseDto = {
         creative: {
           id: savedCreativeData.id,
