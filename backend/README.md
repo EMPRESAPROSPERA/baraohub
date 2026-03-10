@@ -318,10 +318,18 @@ docker run -p 3000:3000 \
 
 ---
 
-## 📚 Documentação Adicional
+## 📚 Documentação Completa
 
+### Core Documentation
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** ⭐ — Visão completa da arquitetura, fluxos de dados, padrões
+- **[README.md](./README.md)** — Quick start e overview (este arquivo)
+
+### Developer Guides
+- **[Adding New Module](./docs/GUIDES/adding-new-module.md)** ⭐ — Passo a passo para criar novo módulo
+- **[Debugging Guide](./docs/GUIDES/debugging.md)** ⭐ — Troubleshooting comum e ferramentas
+
+### Reference Documentation
 - **[Endpoints Reference](../docs/ENDPOINTS.md)** — Todos os 40+ endpoints com exemplos
-- **[Architecture Guide](../docs/ARCHITECTURE_MIGRATION.md)** — Detalhes da migração
 - **[CHANGELOG](../docs/CHANGELOG.md)** — Histórico de mudanças
 - **[RLS Policies](../docs/migrations/GUIA_MIGRACAO_MULTI_TENANT.md)** — Security policies
 
