@@ -31,14 +31,22 @@ export function useFinanceRealtime(companyId: string | undefined, enabled = true
       return;
     }
 
-    const connectRealtime = () => {
-      // Obter API URL do environment
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
-      const streamUrl = `${apiUrl}/finance/realtime-stream`;
-
-      console.log('[useFinanceRealtime] 🔌 Conectando ao SSE:', streamUrl);
-
+    const connectRealtime = async () => {
       try {
+        // Obter token e company_id da sessão Supabase
+        const { data: { session } } = await (await import('@/core/lib/supabase')).supabase.auth.getSession();
+
+        if (!session?.access_token || !companyId) {
+          console.warn('[useFinanceRealtime] ⚠️ Sessão ou company_id não disponível');
+          return;
+        }
+
+        // Obter API URL do environment
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+        const streamUrl = `${apiUrl}/finance/realtime-stream?token=${session.access_token}&hub_company_id=${companyId}`;
+
+        console.log('[useFinanceRealtime] 🔌 Conectando ao SSE com hub_company_id:', companyId);
+
         eventSourceRef.current = new EventSource(streamUrl, {
           withCredentials: true,
         });

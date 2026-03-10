@@ -14,7 +14,7 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// --- Interceptor de Request: injeta JWT + marca timestamp ---
+// --- Interceptor de Request: injeta JWT + hub_company_id + marca timestamp ---
 import { supabase } from '@/core/lib/supabase';
 
 api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
@@ -22,6 +22,12 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   if (session?.access_token) {
     config.headers.Authorization = `Bearer ${session.access_token}`;
   }
+
+  // Extrair hub_company_id do JWT (está em user_metadata)
+  if (session?.user?.user_metadata?.company_id) {
+    config.headers['X-Hub-Company-ID'] = session.user.user_metadata.company_id;
+  }
+
   // Timestamp para o interceptor de performance
   (config as InternalAxiosRequestConfig & { _startTime?: number })._startTime = Date.now();
   return config;
