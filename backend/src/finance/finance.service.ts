@@ -134,7 +134,16 @@ export class FinanceService {
 
     // Create reversal entry to zero out balance on base table
     if (totalBalance !== 0) {
-      const adjustment: unknown = {
+      interface TransactionAdjustment {
+        hub_company_id: string;
+        type: string;
+        amount: number;
+        description: string;
+        status: string;
+        date: Date;
+      }
+
+      const adjustment: TransactionAdjustment = {
         hub_company_id: companyId,
         type: totalBalance > 0 ? 'despesa' : 'receita', // If positive balance, we need an expense to zero it
         amount: Math.abs(totalBalance),
@@ -144,7 +153,7 @@ export class FinanceService {
       };
 
       await this.prisma.transactions.create({
-        data: adjustment,
+        data: adjustment as any, // Prisma requires additional fields; cast as any for flexibility
       });
     }
 

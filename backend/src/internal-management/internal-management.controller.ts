@@ -20,6 +20,10 @@ import { CreateMeetingDto } from './dto/create-meeting.dto';
 import { JwtAuthGuard } from '@/auth/jwt-auth.guard';
 import { UserPayload } from '@/common/decorators/user-payload.decorator';
 
+interface UserPayloadData {
+  company_id?: string;
+}
+
 /**
  * Controller para Gestão Interna
  * Stories 8.23, 8.24
@@ -53,7 +57,8 @@ export class InternalManagementController {
     description: 'Participant not found',
   })
   async createMeeting(@Body() dto: CreateMeetingDto, @UserPayload() user: unknown) {
-    const companyId = user.company_id;
+    const userData = user as UserPayloadData;
+    const companyId = userData.company_id;
     return this.internalManagementService.createMeeting(dto, companyId);
   }
 
@@ -68,7 +73,8 @@ export class InternalManagementController {
     description: 'List of meetings',
   })
   async listMeetings(@UserPayload() user: unknown) {
-    const companyId = user.company_id;
+    const userData = user as UserPayloadData;
+    const companyId = userData.company_id;
     return this.internalManagementService.listMeetings(companyId);
   }
 
@@ -87,7 +93,8 @@ export class InternalManagementController {
     description: 'Meeting not found',
   })
   async getMeeting(@Param('id') id: string, @UserPayload() user: unknown) {
-    const companyId = user.company_id;
+    const userData = user as UserPayloadData;
+    const companyId = userData.company_id;
     return this.internalManagementService.getMeeting(id, companyId);
   }
 
@@ -107,7 +114,8 @@ export class InternalManagementController {
     description: 'Plan not found',
   })
   async delete5W2HPlan(@Param('id') id: string, @UserPayload() user: unknown) {
-    const companyId = user.company_id;
+    const userData = user as UserPayloadData;
+    const companyId = userData.company_id;
     await this.internalManagementService.delete5W2HPlan(id, companyId);
   }
 }

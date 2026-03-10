@@ -91,6 +91,12 @@ export class N8nMessageWebhookService {
       );
 
       // Step 3: Save message to database
+      interface MessageMetadataInput {
+        [key: string]: unknown;
+      }
+
+      const metadataForDb: MessageMetadataInput = messageMetadata || {};
+
       const savedMessage = await this.prisma.conversation_messages.create({
         data: {
           conversation_id: dto.conversation_id,
@@ -99,7 +105,7 @@ export class N8nMessageWebhookService {
           is_from_me: dto.direction === 'outbound',
           sender_is_agent: dto.direction === 'outbound',
           hub_company_id: conversation.hub_company_id,
-          metadata: messageMetadata as unknown,
+          metadata: metadataForDb as any, // Prisma InputJsonValue
           whatsapp_message_id: `${dto.conversation_id}_${Date.now()}`,
         },
       });

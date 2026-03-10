@@ -119,10 +119,15 @@ export class CreativeGeneratorService {
         uploadedUrls,
       );
 
-      const savedCreativeData = savedCreative as unknown;
+      interface SavedCreative {
+        id?: string;
+        created_at?: string;
+      }
+
+      const savedCreativeData = savedCreative as SavedCreative;
       const response: GenerateCreativeResponseDto = {
         creative: {
-          id: savedCreativeData.id,
+          id: savedCreativeData.id || '',
           creativeType: dto.creativeType,
           format: dto.format,
           imageUrl: uploadedUrls.imageUrl,
@@ -133,13 +138,13 @@ export class CreativeGeneratorService {
               ? uploadedUrls.imageUrl
               : undefined,
           style: dto.style || 'modern',
-          createdAt: savedCreativeData.created_at,
+          createdAt: savedCreativeData.created_at || '',
         },
         generatedHeadline: !dto.headline ? finalHeadline : undefined,
       };
 
       this.logger.log(
-        `Creative generated successfully: ${savedCreativeData.id}`,
+        `Creative generated successfully: ${savedCreativeData.id || 'unknown'}`,
       );
       return response;
     } catch (error) {

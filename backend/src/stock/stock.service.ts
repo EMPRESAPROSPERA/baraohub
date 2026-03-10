@@ -24,6 +24,79 @@ import { CatalogValidationService } from './validation/catalog-validation.servic
 import { UnitsValidationService } from './services/units-validation.service';
 import { DataObject, castAs } from '@/common/types/data-shape';
 
+// Type definitions for query objects
+interface ListProductsQuery {
+  page?: number;
+  limit?: number;
+  sort_by?: string;
+  sort_order?: 'ASC' | 'DESC';
+  category?: string;
+  is_active?: boolean;
+  sku?: string;
+  search?: string;
+  min_price?: number;
+  max_price?: number;
+  [key: string]: unknown;
+}
+
+interface CatalogItemWhereInput extends Record<string, unknown> {
+  hub_company_id?: string;
+  is_active?: boolean;
+  item_categories?: unknown;
+  sku?: unknown;
+  name?: unknown;
+  sale_price?: unknown;
+}
+
+interface OrderByInput extends Record<string, unknown> {
+  [key: string]: 'asc' | 'desc';
+}
+
+interface FieldMappingInput extends Record<string, string> {
+  [key: string]: string;
+}
+
+interface ProductListItem {
+  id: string;
+  name: string;
+  sku: string | null;
+  description: string | null;
+  sale_price: unknown;
+  cost_price: unknown;
+  min_stock: unknown;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+  item_categories?: Array<{ categories?: { name: string } }>;
+}
+
+interface DimensionSchemaInput {
+  name: string;
+  material_base_type?: 'LUMBER' | 'FURNITURE';
+  label_width?: string;
+  label_height?: string;
+  label_length?: string;
+  is_wood_schema?: boolean;
+  is_active?: boolean;
+  [key: string]: unknown;
+}
+
+interface UserPayload {
+  user_metadata?: {
+    company_id?: string;
+  };
+  role?: string;
+  [key: string]: unknown;
+}
+
+interface MovementQuery {
+  page?: number | string;
+  pageSize?: number | string;
+  search?: string;
+  type?: string;
+  [key: string]: unknown;
+}
+
 @Injectable()
 export class StockService {
   private readonly logger = new Logger(StockService.name);
@@ -102,8 +175,8 @@ export class StockService {
     companyId?: string,
     query?: unknown,
   ) {
-    const q = castAs<DataObject>(query || {});
-    const { page = 1, pageSize = 50, search = '', type = '' } = q as unknown;
+    const q = (query || {}) as MovementQuery;
+    const { page = 1, pageSize = 50, search = '', type = '' } = q;
     const targetCompanyId = companyId || user?.user_metadata?.company_id;
 
     if (!targetCompanyId && user?.role !== 'service_role') {
@@ -207,7 +280,7 @@ export class StockService {
     const product = await this.prisma.catalog_items.findFirst({
       where: {
         id: dto.product_id,
-        hub_company_id: targetCompanyId as unknown,
+        hub_company_id: targetCompanyId as string,
       },
     });
 
@@ -216,11 +289,12 @@ export class StockService {
     }
 
     // Validate unit of measure via UnitsValidationService
-    const productData = product as unknown;
-    if (productData.commercial_uom_code && productData.material_type) {
+    const commercialUomCode = (product as Record<string, unknown>).commercial_uom_code;
+    const materialType = (product as Record<string, unknown>).material_type;
+    if (commercialUomCode && materialType) {
       const result = await this.unitsValidation.validateUnit(
-        productData.material_type,
-        productData.commercial_uom_code,
+        materialType as string,
+        commercialUomCode as string,
         targetCompanyId as string,
       );
       if (!result.valid) {
@@ -272,7 +346,7 @@ export class StockService {
             : null,
           cost_center: dto.cost_center,
           location: dto.location,
-          hub_company_id: targetCompanyId as unknown,
+          hub_company_id: targetCompanyId as string,
           supplier_id: dto.supplier_id,
           length: dto.length ? new Prisma.Decimal(dto.length) : 0,
           width: dto.width ? new Prisma.Decimal(dto.width) : 0,
@@ -685,29 +759,56 @@ export class StockService {
   /**
    * Lista produtos do catálogo com paginação, filtros e ordenação
    */
-  async listProducts(query: unknown, companyId: string): Promise<unknown> {
+  async listProducts(
+    query: ListProductsQuery | unknown,
+    companyId: string,
+  ): Promise<{
+    data: Array<{
+      id: string;
+      name: string;
+      sku: string | null;
+      description: string | null;
+      price: number | null;
+      cost_price: number | null;
+      sale_price: number | null;
+      min_stock: number | null;
+      is_active: boolean;
+      category_name: string;
+      created_at: Date;
+      updated_at: Date;
+    }>;
+    meta: {
+      total: number;
+      page: number;
+      limit: number;
+      pages: number;
+      hasNextPage: boolean;
+      hasPreviousPage: boolean;
+    };
+  }> {
     this.logger.log(
       `Listing products for company: ${companyId} with query: ${JSON.stringify(query)}`,
     );
 
-    const page = query.page || 1;
-    const limit = Math.min(query.limit || 20, 1000);
+    const q = (query || {}) as ListProductsQuery;
+    const page = q.page || 1;
+    const limit = Math.min(q.limit || 20, 1000);
     const skip = (page - 1) * limit;
-    const sortBy = query.sort_by || 'name';
-    const sortOrder = (query.sort_order || 'ASC').toUpperCase();
+    const sortBy = q.sort_by || 'name';
+    const sortOrder = (q.sort_order || 'ASC').toUpperCase();
 
     // Build where clause for filters
-    const where: unknown = {
+    const where: CatalogItemWhereInput = {
       hub_company_id: companyId,
     };
 
     // Category filter
-    if (query.category) {
+    if (q.category) {
       where.item_categories = {
         some: {
           category: {
             name: {
-              contains: query.category,
+              contains: q.category,
               mode: 'insensitive',
             },
           },
@@ -716,39 +817,39 @@ export class StockService {
     }
 
     // Active status filter
-    if (query.is_active !== undefined) {
-      where.is_active = query.is_active;
+    if (q.is_active !== undefined) {
+      where.is_active = q.is_active;
     }
 
     // SKU filter
-    if (query.sku) {
+    if (q.sku) {
       where.sku = {
-        contains: query.sku,
+        contains: q.sku,
         mode: 'insensitive',
       };
     }
 
     // Search filter (by name)
-    if (query.search) {
+    if (q.search) {
       where.name = {
-        contains: query.search,
+        contains: q.search,
         mode: 'insensitive',
       };
     }
 
     // Price range filter
-    if (query.min_price !== undefined || query.max_price !== undefined) {
+    if (q.min_price !== undefined || q.max_price !== undefined) {
       where.sale_price = {};
-      if (query.min_price !== undefined) {
-        where.sale_price.gte = query.min_price;
+      if (q.min_price !== undefined) {
+        (where.sale_price as Record<string, unknown>).gte = q.min_price;
       }
-      if (query.max_price !== undefined) {
-        where.sale_price.lte = query.max_price;
+      if (q.max_price !== undefined) {
+        (where.sale_price as Record<string, unknown>).lte = q.max_price;
       }
     }
 
     // Build order by clause
-    const orderBy: unknown = {};
+    const orderBy: OrderByInput = {};
     const validSortFields = [
       'name',
       'price',
@@ -759,7 +860,7 @@ export class StockService {
     const sortField = validSortFields.includes(sortBy) ? sortBy : 'name';
 
     // Map frontend field names to schema field names
-    const fieldMapping: unknown = {
+    const fieldMapping: FieldMappingInput = {
       price: 'sale_price',
       name: 'name',
       created_at: 'created_at',
@@ -767,7 +868,8 @@ export class StockService {
       sku: 'sku',
     };
 
-    orderBy[fieldMapping[sortField]] = sortOrder === 'DESC' ? 'desc' : 'asc';
+    const mappedField = fieldMapping[sortField] || 'name';
+    orderBy[mappedField] = sortOrder === 'DESC' ? 'desc' : 'asc';
 
     try {
       // Get total count
@@ -803,7 +905,7 @@ export class StockService {
       });
 
       // Transform response
-      const data = products.map((product: unknown) => ({
+      const data = products.map((product: ProductListItem) => ({
         id: product.id,
         name: product.name,
         sku: product.sku,
@@ -814,7 +916,7 @@ export class StockService {
         min_stock: product.min_stock ? Number(product.min_stock) : null,
         is_active: product.is_active,
         category_name:
-          product.item_categories?.[0]?.category?.name || 'Uncategorized',
+          product.item_categories?.[0]?.categories?.name || 'Uncategorized',
         created_at: product.created_at,
         updated_at: product.updated_at,
       }));
@@ -905,17 +1007,30 @@ export class StockService {
    * Cria um novo schema de dimensões
    */
   async createDimensionSchema(
-    user: unknown,
+    user: UserPayload | unknown,
     companyId: string,
-    dto: unknown,
-  ): Promise<unknown> {
+    dto: DimensionSchemaInput | unknown,
+  ): Promise<{
+    id: string;
+    name: string;
+    material_base_type: string;
+    label_width: string;
+    label_height: string;
+    label_length: string;
+    is_wood_schema: boolean;
+    is_active: boolean;
+    hub_company_id: string;
+    created_at: Date;
+  }> {
     this.logger.log(`Creating dimension schema for company: ${companyId}`);
+
+    const schemaInput = (dto || {}) as DimensionSchemaInput;
 
     // Validar material_base_type
     const validTypes = ['LUMBER', 'FURNITURE'];
     if (
-      dto.material_base_type &&
-      !validTypes.includes(dto.material_base_type)
+      schemaInput.material_base_type &&
+      !validTypes.includes(schemaInput.material_base_type)
     ) {
       throw new BadRequestException(
         `Invalid material_base_type. Must be one of: ${validTypes.join(', ')}`,
@@ -926,13 +1041,13 @@ export class StockService {
       const schema = await this.prisma.catalog_dimension_schemas.create({
         data: {
           hub_company_id: companyId,
-          name: dto.name,
-          material_base_type: dto.material_base_type || 'LUMBER',
-          label_width: dto.label_width || 'Largura',
-          label_height: dto.label_height || 'Altura',
-          label_length: dto.label_length || 'Comprimento',
-          is_wood_schema: dto.is_wood_schema || false,
-          is_active: dto.is_active !== false,
+          name: schemaInput.name,
+          material_base_type: schemaInput.material_base_type || 'LUMBER',
+          label_width: schemaInput.label_width || 'Largura',
+          label_height: schemaInput.label_height || 'Altura',
+          label_length: schemaInput.label_length || 'Comprimento',
+          is_wood_schema: schemaInput.is_wood_schema || false,
+          is_active: schemaInput.is_active !== false,
         },
       });
 
@@ -951,7 +1066,25 @@ export class StockService {
   /**
    * Obtém todos os schemas de dimensões da empresa
    */
-  async getDimensionSchemas(user: unknown, companyId: string): Promise<unknown[]> {
+  async getDimensionSchemas(
+    user: UserPayload | unknown,
+    companyId: string,
+  ): Promise<
+    Array<{
+      id: string;
+      name: string;
+      material_base_type: string;
+      label_width: string;
+      label_height: string;
+      label_length: string;
+      is_wood_schema: boolean;
+      is_active: boolean;
+      hub_company_id: string;
+      created_at: Date;
+      updated_at: Date;
+      allowed_units: unknown;
+    }>
+  > {
     this.logger.log(`Fetching dimension schemas for company: ${companyId}`);
 
     return await this.prisma.catalog_dimension_schemas.findMany({
@@ -1197,7 +1330,7 @@ export class StockService {
       const originalMovement = await tx.stock_movements.findFirst({
         where: {
           id: movementId,
-          hub_company_id: targetCompanyId as unknown,
+          hub_company_id: targetCompanyId as string,
         },
       });
 
@@ -1216,7 +1349,7 @@ export class StockService {
           order_reference: dto.reversal_reference || null,
           location: originalMovement.location,
           cost_center: originalMovement.cost_center,
-          hub_company_id: targetCompanyId as unknown,
+          hub_company_id: targetCompanyId as string,
           created_at: new Date(),
         },
       });

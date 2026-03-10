@@ -44,7 +44,7 @@ export class ProductsController {
   create(
     @Body() createProductDto: CreateProductDto,
     @UserPayload() user: JwtPayload | undefined,
-  ) {
+  ): Promise<any> {
     // Inject hub_company_id from JWT if not provided in body
     if (!createProductDto.hub_company_id && user?.user_metadata?.company_id) {
       createProductDto.hub_company_id = String(user.user_metadata.company_id);
@@ -56,7 +56,7 @@ export class ProductsController {
   findAll(
     @Query() query: Record<string, unknown>,
     @UserPayload() user: JwtPayload | undefined,
-  ) {
+  ): Promise<any> {
     return this.productsService.findAll(query, user);
   }
 
@@ -73,9 +73,12 @@ export class ProductsController {
   ) {
     // Inject hub_company_id from JWT if not provided in body
     if (!updateProductDto.hub_company_id && user?.user_metadata?.company_id) {
-      (updateProductDto as unknown).hub_company_id = String(
-        user.user_metadata.company_id,
-      );
+      interface UpdateDtoWithCompany {
+        hub_company_id?: string;
+      }
+
+      const dtoWithCompany = updateProductDto as any as UpdateDtoWithCompany;
+      dtoWithCompany.hub_company_id = String(user.user_metadata.company_id);
     }
     return this.productsService.update(id, updateProductDto);
   }
@@ -111,7 +114,15 @@ export class ProductsController {
     @Body() body: { entries: unknown[] },
     @UserPayload() user: JwtPayload | undefined,
   ) {
-    return this.productsService.setInitialStock(productId, body.entries, user);
+    interface ControllerStockEntry {
+      quantity: number;
+      variation_id: string;
+      length: number;
+      unit_price?: number;
+    }
+
+    const typedEntries = (body.entries || []) as ControllerStockEntry[];
+    return this.productsService.setInitialStock(productId, typedEntries, user);
   }
 
   /**

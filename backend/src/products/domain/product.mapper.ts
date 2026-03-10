@@ -1,16 +1,38 @@
 import { Product } from './product.entity';
 import { ProductFactory } from './product.factory';
 import { ProductType } from './product.entity';
+import { DimensionalProduct } from './dimensional-product.entity';
+import { UnitaryProduct } from './unitary-product.entity';
+
+interface RawProductData {
+  is_wood?: boolean;
+  width?: unknown;
+  height?: unknown;
+  thickness?: unknown;
+  length?: unknown;
+  hub_company_id?: string;
+  cost_price?: unknown;
+  sale_price?: unknown;
+  is_active?: boolean;
+  id?: string;
+  name?: string;
+  sku?: string;
+  description?: string;
+  tags?: string[];
+  materials?: string[];
+  categories?: string[];
+  [key: string]: unknown;
+}
 
 export class ProductMapper {
   static toDomain(raw: unknown): Product {
-    const rawData = raw as unknown;
+    const rawData = raw as RawProductData;
     const type = rawData.is_wood
       ? ProductType.DIMENSIONAL
       : ProductType.UNITARY;
 
     return ProductFactory.create({
-      ...rawData,
+      ...(rawData as object),
       type,
       hub_company_id: rawData.hub_company_id,
       // Map other fields as necessary
@@ -34,7 +56,7 @@ export class ProductMapper {
       sku: product.sku,
       description: product.description,
       is_active: product.isActive,
-      hub_company_id: (product as unknown).hub_company_id,
+      hub_company_id: (product as any).hub_company_id,
       cost_price: product.costPrice.amount,
       sale_price: product.salePrice.amount,
       tags: product.tags,
@@ -43,7 +65,7 @@ export class ProductMapper {
     };
 
     if (product.type === ProductType.DIMENSIONAL) {
-      const p = product as unknown; // Cast to access specific props
+      const p = product as DimensionalProduct;
       return {
         ...base,
         width: p.dimensions.width,
@@ -53,7 +75,7 @@ export class ProductMapper {
         is_wood: true,
       };
     } else {
-      const p = product as unknown;
+      const p = product as UnitaryProduct;
       return {
         ...base,
         uom: p.uom,

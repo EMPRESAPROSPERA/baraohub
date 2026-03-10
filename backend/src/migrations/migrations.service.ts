@@ -161,8 +161,13 @@ export class MigrationsService {
         data: validation[0],
       });
     } catch (error: unknown) {
+      interface ErrorLike {
+        message?: string;
+      }
+
+      const err = error as ErrorLike;
       this.logger.error(
-        `⚠️ Validation query failed: ${(error as unknown).message}`,
+        `⚠️ Validation query failed: ${err?.message || 'Unknown error'}`,
       );
     }
 

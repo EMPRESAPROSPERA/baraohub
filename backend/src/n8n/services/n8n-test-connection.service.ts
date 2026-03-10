@@ -283,7 +283,12 @@ export class N8nTestConnectionService {
     }
 
     if (data && typeof data === 'object') {
-      const dataObj = data as unknown;
+      interface DataWithArray {
+        data?: unknown[];
+        id?: unknown;
+      }
+
+      const dataObj = data as DataWithArray;
       if (Array.isArray(dataObj.data)) {
         return dataObj.data.length;
       }

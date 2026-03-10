@@ -164,7 +164,13 @@ export class UserManagementService {
       // Generate temporary password
       const tempPassword = this.generateTemporaryPassword();
 
-      let authData: unknown = null;
+      interface AuthUser {
+        user: {
+          id: string;
+        };
+      }
+
+      let authData: AuthUser | null = null;
 
       // Step 1: Try to create auth user, handle email_exists
       try {
@@ -258,12 +264,16 @@ export class UserManagementService {
           authData = data;
         }
       } catch (authErr: unknown) {
-        this.logger.error(`Auth creation error: ${(authErr as unknown).message}`);
+        interface ErrorLike {
+          message?: string;
+        }
+
+        const err = authErr as ErrorLike;
+        this.logger.error(`Auth creation error: ${err?.message || String(err)}`);
         throw authErr;
       }
 
-      const authDataTyped = authData as unknown;
-      if (!authDataTyped?.user?.id) {
+      if (!authData?.user?.id) {
         throw new InternalServerErrorException('Failed to obtain user ID');
       }
 
@@ -290,7 +300,7 @@ export class UserManagementService {
           status,
           ...sanitizedData,
         })
-        .eq('user_id', authDataTyped.user.id);
+        .eq('user_id', authData.user.id);
 
       if (profileError) {
         this.logger.error(`Profile update failed: ${profileError.message}`);
@@ -304,7 +314,7 @@ export class UserManagementService {
         .from('user_roles')
         .upsert(
           {
-            user_id: authDataTyped.user.id,
+            user_id: authData.user.id,
             role: role,
           },
           { onConflict: 'user_id,role' },
@@ -317,18 +327,18 @@ export class UserManagementService {
       }
 
       this.logger.log(
-        `User created successfully: ${email} (${authDataTyped.user.id})`,
+        `User created successfully: ${email} (${authData.user.id})`,
       );
 
       return {
         success: true,
-        userId: authDataTyped.user.id,
+        userId: authData.user.id,
         email,
         name,
         message: 'Usuário criado com sucesso',
       };
     } catch (error) {
-      this.logger.error(`Create user error: ${error.message}`);
+      this.logger.error(`Create user error: ${error instanceof Error ? error.message : String(error)}`);
 
       if (
         error instanceof BadRequestException ||
@@ -375,8 +385,6 @@ export class UserManagementService {
         );
       }
 
-      const authDataTyped = authData as unknown;
-
       // Step 2: Update profile with additional data
       const { error: profileError } = await this.supabaseAdmin
         .from('profiles')
@@ -386,7 +394,7 @@ export class UserManagementService {
           role,
           status,
         })
-        .eq('user_id', authDataTyped.user.id);
+        .eq('user_id', authData.user.id);
 
       if (profileError) {
         throw new InternalServerErrorException(
@@ -399,7 +407,7 @@ export class UserManagementService {
         .from('user_roles')
         .upsert(
           {
-            user_id: authDataTyped.user.id,
+            user_id: authData.user.id,
             role: role,
           },
           { onConflict: 'user_id,role' },
@@ -412,18 +420,18 @@ export class UserManagementService {
       }
 
       this.logger.log(
-        `User created successfully: ${email} (${authDataTyped.user.id})`,
+        `User created successfully: ${email} (${authData.user.id})`,
       );
 
       return {
         success: true,
-        userId: authDataTyped.user.id,
+        userId: authData.user.id,
         email,
         name,
         message: 'Usuário criado com sucesso',
       };
     } catch (error) {
-      this.logger.error(`Create user with password error: ${error.message}`);
+      this.logger.error(`Create user with password error: ${error instanceof Error ? error.message : String(error)}`);
 
       if (error instanceof InternalServerErrorException) {
         throw error;
@@ -531,7 +539,7 @@ export class UserManagementService {
         },
       };
     } catch (error) {
-      this.logger.error(`Delete user error: ${error.message}`);
+      this.logger.error(`Delete user error: ${error instanceof Error ? error.message : String(error)}`);
 
       if (
         error instanceof BadRequestException ||

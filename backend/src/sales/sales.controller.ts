@@ -26,7 +26,7 @@ export class SalesController {
     @Body() dto: CreateProposalDto,
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
-  ) {
+  ): Promise<any> {
     return this.salesService.create(dto, user, companyId);
   }
 
@@ -34,7 +34,7 @@ export class SalesController {
   findAll(
     @Query() query: Record<string, unknown>,
     @UserPayload() user: JwtPayload | undefined,
-  ) {
+  ): Promise<any> {
     return this.salesService.findAll(query, user);
   }
 
@@ -43,7 +43,7 @@ export class SalesController {
     @Param('id') id: string,
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
-  ) {
+  ): Promise<any> {
     return this.salesService.findOne(id, user, companyId);
   }
 
@@ -53,7 +53,7 @@ export class SalesController {
     @Body() dto: UpdateProposalDto,
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
-  ) {
+  ): Promise<any> {
     return this.salesService.update(id, dto, user, companyId);
   }
 
@@ -62,7 +62,7 @@ export class SalesController {
     @Param('id') id: string,
     @UserPayload() user: JwtPayload | undefined,
     @Query('companyId') companyId?: string,
-  ) {
+  ): Promise<any> {
     return this.salesService.remove(id, user, companyId);
   }
 }

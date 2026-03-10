@@ -13,6 +13,56 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { QuoteStatus } from './enums/quote-status.enum';
 
+interface AuthUser {
+  user_metadata?: {
+    company_id?: string;
+  };
+  role?: string;
+}
+
+interface ProposalRow {
+  id: string;
+  customer_id?: string;
+  hub_company_id?: string;
+  status?: string;
+  total?: number;
+  gross_amount?: number;
+  discount_amount?: number;
+  notes?: string;
+  quote_type?: string;
+  payment_terms?: string;
+  payment_method_id?: string;
+  customer_name?: string;
+  customer_phone?: string;
+  customer_email?: string;
+  document_number?: string;
+  valid_until?: string;
+  delivery_forecast?: string;
+  salesperson_id?: string;
+  created_at?: string;
+  [key: string]: unknown;
+}
+
+interface QuoteItemRow {
+  id: string;
+  quote_id: string;
+  product_id?: string;
+  product_name?: string;
+  product_code?: string;
+  quantity?: number;
+  unit_price?: number;
+  total_price?: number;
+  unit?: string;
+  description?: string;
+  dof_lote_id?: string;
+  calc_snapshot?: unknown;
+  [key: string]: unknown;
+}
+
+interface CountRow {
+  count: number;
+}
+
 @Injectable()
 export class SalesService {
   private readonly logger = new Logger(SalesService.name);
@@ -20,11 +70,12 @@ export class SalesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateProposalDto, user: unknown, companyId?: string) {
+    const authUser = user as AuthUser;
     const targetCompanyId = String(
-      companyId || (user as unknown)?.user_metadata?.company_id || '',
+      companyId || authUser?.user_metadata?.company_id || '',
     );
 
-    if (!targetCompanyId && (user as unknown)?.role !== 'service_role') {
+    if (!targetCompanyId && authUser?.role !== 'service_role') {
       throw new Error('Company ID is required');
     }
 
@@ -78,7 +129,7 @@ export class SalesService {
         ) RETURNING id;
       `;
 
-      const proposalId = (result[0] as unknown).id;
+      const proposalId = (result[0] as ProposalRow).id;
 
       // 2. Create Items if provided
       if (dto.items && dto.items.length > 0) {
@@ -121,12 +172,12 @@ export class SalesService {
       }
 
       // Return the complete object
-      const proposals: unknown[] = await tx.$queryRaw`
+      const proposals = await tx.$queryRaw<ProposalRow[]>`
         SELECT * FROM public.vw_mod_crm_proposals WHERE id = ${proposalId}::uuid
       `;
-      const proposal = proposals[0] as unknown;
+      const proposal = proposals[0] as ProposalRow;
 
-      const items: unknown[] = await tx.$queryRaw`
+      const items = await tx.$queryRaw<QuoteItemRow[]>`
         SELECT * FROM public.vw_mod_crm_quote_items WHERE quote_id = ${proposalId}::uuid
       `;
 
@@ -144,11 +195,12 @@ export class SalesService {
     const take = Number(pageSize);
     const normalizedType = type ? String(type) : null;
 
+    const authUser = user as AuthUser;
     const targetCompanyId = String(
-      companyId || (user as unknown)?.user_metadata?.company_id || '',
+      companyId || authUser?.user_metadata?.company_id || '',
     );
 
-    if (!targetCompanyId && (user as unknown)?.role !== 'service_role') {
+    if (!targetCompanyId && authUser?.role !== 'service_role') {
       throw new Error('Company ID is required');
     }
 
@@ -164,18 +216,18 @@ export class SalesService {
       const searchPattern = search ? `%${search}%` : null;
 
       // RLS: filtrado por hub_company_id do JWT
-      const counts: unknown[] = await this.prisma.$queryRaw`
+      const counts = await this.prisma.$queryRaw<CountRow[]>`
             SELECT COUNT(*)::int as count
             FROM public.vw_mod_crm_proposals
             WHERE hub_company_id = ${targetCompanyId}::uuid
             AND (${normalizedType}::text IS NULL OR quote_type = ${normalizedType}::text)
             AND (${searchPattern}::text IS NULL OR customer_name ILIKE ${searchPattern}::text OR document_number ILIKE ${searchPattern}::text)
         `;
-      const countsData = counts[0] as unknown;
+      const countsData = counts[0] as CountRow;
       const total = countsData?.count || 0;
 
       // RLS: filtrado por hub_company_id do JWT
-      const items: unknown[] = await this.prisma.$queryRaw`
+      const items = await this.prisma.$queryRaw<ProposalRow[]>`
             SELECT *
             FROM public.vw_mod_crm_proposals
             WHERE hub_company_id = ${targetCompanyId}::uuid
@@ -189,41 +241,36 @@ export class SalesService {
         return { items: [], total: 0 };
       }
 
-      const quoteIds = items.map((q) => {
-        const qData = q as unknown;
-        return qData.id;
-      });
+      const quoteIds = items.map((q: ProposalRow) => q.id);
 
-      const allItems: unknown[] = await this.prisma.$queryRaw`
+      const allItems = await this.prisma.$queryRaw<QuoteItemRow[]>`
             SELECT * FROM public.vw_mod_crm_quote_items
             WHERE quote_id = ANY(${quoteIds}::uuid[])
         `;
 
       const itemsMap = allItems.reduce(
-        (acc, item) => {
-          const itemData = item as unknown;
-          const qId = itemData.quote_id;
+        (acc, item: QuoteItemRow) => {
+          const qId = item.quote_id;
           if (!acc[qId]) acc[qId] = [];
-          acc[qId].push(itemData);
+          acc[qId].push(item);
           return acc;
         },
-        {} as Record<string, unknown[]>,
+        {} as Record<string, QuoteItemRow[]>,
       );
 
-      const formattedItems = items.map((item) => {
-        const itemData = item as unknown;
+      const formattedItems = items.map((item: ProposalRow) => {
         return {
-          ...itemData,
+          ...item,
           number:
-            itemData.document_number ||
-            `ORC-${new Date(itemData.created_at).getFullYear()}-${itemData.id.slice(0, 4).toUpperCase()}`,
-          customer_name: itemData.customer_name || 'Cliente (Não identificado)',
-          quote_items: itemsMap[itemData.id] || [],
-          subtotal: Number(itemData.gross_amount || itemData.total || 0),
-          total: Number(itemData.total || 0),
-          discount: Number(itemData.discount_amount || 0),
-          status: itemData.status || 'draft',
-          created_at: itemData.created_at || new Date().toISOString(),
+            item.document_number ||
+            `ORC-${new Date(item.created_at || '').getFullYear()}-${item.id.slice(0, 4).toUpperCase()}`,
+          customer_name: item.customer_name || 'Cliente (Não identificado)',
+          quote_items: itemsMap[item.id] || [],
+          subtotal: Number(item.gross_amount || item.total || 0),
+          total: Number(item.total || 0),
+          discount: Number(item.discount_amount || 0),
+          status: item.status || 'draft',
+          created_at: item.created_at || new Date().toISOString(),
         };
       });
 
@@ -241,12 +288,13 @@ export class SalesService {
     tx?: Prisma.TransactionClient,
   ) {
     const client = tx || this.prisma;
+    const authUser = user as AuthUser;
     const targetCompanyId = String(
-      companyId || (user as unknown)?.user_metadata?.company_id || '',
+      companyId || authUser?.user_metadata?.company_id || '',
     );
 
     // RLS: filtrado por hub_company_id do JWT
-    const proposals: unknown[] = await client.$queryRaw`
+    const proposals = await client.$queryRaw<ProposalRow[]>`
       SELECT * FROM public.vw_mod_crm_proposals
       WHERE id = ${id}::uuid
       AND hub_company_id = ${targetCompanyId}::uuid
@@ -256,9 +304,9 @@ export class SalesService {
       throw new NotFoundException('Orçamento não encontrado');
     }
 
-    const proposal = proposals[0] as unknown;
+    const proposal = proposals[0] as ProposalRow;
 
-    const items: unknown[] = await client.$queryRaw`
+    const items = await client.$queryRaw<QuoteItemRow[]>`
       SELECT * FROM public.vw_mod_crm_quote_items
       WHERE quote_id = ${id}::uuid
     `;
@@ -277,8 +325,9 @@ export class SalesService {
     user: unknown,
     companyId?: string,
   ) {
+    const authUser = user as AuthUser;
     const targetCompanyId = String(
-      companyId || (user as unknown)?.user_metadata?.company_id || '',
+      companyId || authUser?.user_metadata?.company_id || '',
     );
 
     return this.prisma.$transaction(async (tx) => {
@@ -381,21 +430,22 @@ export class SalesService {
   }
 
   async remove(id: string, user: unknown, companyId?: string) {
+    const authUser = user as AuthUser;
     const targetCompanyId = String(
-      companyId || (user as unknown)?.user_metadata?.company_id || '',
+      companyId || authUser?.user_metadata?.company_id || '',
     );
 
     // 1. Check status before delete
-    const proposal = await this.prisma.$queryRaw`
-      SELECT status FROM public.vw_mod_crm_proposals 
+    const proposals = await this.prisma.$queryRaw<ProposalRow[]>`
+      SELECT status FROM public.vw_mod_crm_proposals
       WHERE id = ${id}::uuid AND hub_company_id = ${targetCompanyId}::uuid
     `;
 
-    if (!proposal || (proposal as unknown[]).length === 0) {
+    if (!proposals || proposals.length === 0) {
       throw new NotFoundException('Orçamento não encontrado');
     }
 
-    const status = (proposal as unknown).status;
+    const status = proposals[0].status;
     if (status === QuoteStatus.ACCEPTED || status === 'IN_PAYMENT') {
       throw new ConflictException(
         `Não é possível excluir um orçamento com status ${status}`,

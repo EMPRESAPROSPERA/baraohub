@@ -229,17 +229,28 @@ Format your analysis as clear, actionable bullet points.`;
             this.timeout,
           ),
         ),
-      ])) as unknown;
+      ])) as any;
 
-      const textContent = message.content.find((block: unknown) => {
-        const blockData = block as unknown;
+      interface ContentBlock {
+        type?: string;
+        text?: string;
+      }
+
+      interface ClaudeMessage {
+        content?: ContentBlock[];
+      }
+
+      const msg = message as ClaudeMessage;
+      const textContent = msg.content?.find((block: unknown) => {
+        const blockData = block as ContentBlock;
         return blockData.type === 'text';
-      });
+      }) as ContentBlock | undefined;
+
       if (!textContent || textContent.type !== 'text') {
         throw new Error('No text content in Claude response');
       }
 
-      return textContent.text;
+      return textContent.text || '';
     } catch (error) {
       const err = error;
       if (err.message === 'Claude API timeout') {
@@ -288,7 +299,11 @@ Format your analysis as clear, actionable bullet points.`;
       return error;
     }
 
-    const err = error as unknown;
+    interface ErrorLike {
+      message?: string;
+    }
+
+    const err = error as ErrorLike;
     const message = err?.message || 'Unknown error';
 
     // API configuration errors

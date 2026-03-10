@@ -100,8 +100,16 @@ export class N8nProxyService {
         isBinary: false,
       };
     } catch (error: unknown) {
-      const err = error as unknown;
-      this.logger.error(`Proxy error: ${err.message}`);
+      interface ProxyError {
+        message?: string;
+        code?: string;
+        response?: {
+          status?: number;
+        };
+      }
+
+      const err = error as ProxyError;
+      this.logger.error(`Proxy error: ${err.message || 'Unknown error'}`);
 
       let errorMessage = 'Proxy request failed';
       if (err.code === 'ECONNREFUSED') {

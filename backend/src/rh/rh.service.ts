@@ -15,6 +15,14 @@ import { UpdateInterviewScheduleDto } from './dto/update-interview-schedule.dto'
 import { ListInterviewSchedulesQueryDto } from './dto/list-interview-schedules-query.dto';
 import { InterviewStatus } from './enums/interview-status.enum';
 
+interface AuthUser {
+  user_metadata?: {
+    company_id?: string;
+  };
+  sub?: string;
+  id?: string;
+}
+
 /**
  * Serviço principal do módulo RH
  * Coordena criação de funcionários com integração ao Supabase Auth
@@ -58,8 +66,9 @@ export class RhService {
     );
 
     // Criar registro no banco de dados
+    const authUser = user as AuthUser;
     const targetHubCompanyId =
-      dto.hub_company_id || (user as unknown)?.user_metadata?.company_id;
+      dto.hub_company_id || authUser?.user_metadata?.company_id;
 
     if (!targetHubCompanyId) {
       throw new BadRequestException('hub_company_id é obrigatório');
@@ -145,8 +154,9 @@ export class RhService {
     );
 
     // Criar registro no banco de dados
+    const authUser = user as AuthUser;
     const targetHubCompanyId =
-      dto.hub_company_id || (user as unknown)?.user_metadata?.company_id;
+      dto.hub_company_id || authUser?.user_metadata?.company_id;
 
     if (!targetHubCompanyId) {
       throw new BadRequestException('hub_company_id é obrigatório');
@@ -175,7 +185,7 @@ export class RhService {
             email: dto.email,
             position_applied: dto.position_applied || 'Não especificado',
             status: dto.status || 'novo',
-            created_by: (user as unknown)?.sub || userId,
+            created_by: authUser?.sub || userId,
           },
         });
       });
@@ -212,7 +222,7 @@ export class RhService {
     );
 
     // Validar candidato existe
-    const candidate = await (this.prisma as unknown).candidates.findFirst({
+    const candidate = await (this.prisma.candidates as any).findFirst({
       where: {
         id: dto.candidate_id,
         hub_company_id: companyId,
@@ -224,7 +234,7 @@ export class RhService {
     }
 
     // Validar entrevistador existe
-    const interviewer = await (this.prisma as unknown).employees.findFirst({
+    const interviewer = await (this.prisma.employees as any).findFirst({
       where: {
         id: dto.interviewer_id,
         hub_company_id: companyId,
@@ -241,32 +251,35 @@ export class RhService {
     const windowStart = new Date(scheduledDate.getTime() - bufferMs);
     const windowEnd = new Date(scheduledDate.getTime() + bufferMs);
 
-    const conflict = await (this.prisma as unknown).interview_schedules.findFirst({
-      where: {
-        interviewer_id: dto.interviewer_id,
-        scheduled_date: {
-          gte: windowStart,
-          lte: windowEnd,
-        },
-        status: {
-          in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS],
-        },
-      },
-    });
+    // Check for conflicts using raw query since table might not be in schema
+    const conflicts: any[] = await (this.prisma as any).$queryRaw`
+      SELECT * FROM interview_schedules
+      WHERE interviewer_id = ${dto.interviewer_id}
+      AND scheduled_date >= ${windowStart}
+      AND scheduled_date <= ${windowEnd}
+      AND status IN ('SCHEDULED', 'IN_PROGRESS')
+      LIMIT 1
+    `;
 
-    if (conflict) {
+    if (conflicts && conflicts.length > 0) {
       throw new ConflictException(
         'Interviewer has a conflict within 15 minutes of this time',
       );
     }
 
-    return await (this.prisma as unknown).interview_schedules.create({
-      data: {
-        ...dto,
-        status: InterviewStatus.SCHEDULED,
-        hub_company_id: companyId,
-      },
-    });
+    // Create interview schedule
+    const result: any[] = await (this.prisma as any).$queryRaw`
+      INSERT INTO interview_schedules (
+        candidate_id, interviewer_id, scheduled_date, status, hub_company_id,
+        created_at, updated_at
+      ) VALUES (
+        ${dto.candidate_id}, ${dto.interviewer_id}, ${new Date(dto.scheduled_date)},
+        'SCHEDULED', ${companyId}, NOW(), NOW()
+      )
+      RETURNING *
+    `;
+
+    return result[0];
   }
 
   /**
@@ -289,7 +302,7 @@ export class RhService {
       `Listing interview schedules for company: ${companyId}, page: ${page}`,
     );
 
-    const where: unknown = {
+    const where: any = {
       hub_company_id: companyId,
     };
 
@@ -305,15 +318,19 @@ export class RhService {
       where.status = status;
     }
 
-    const [items, total] = await Promise.all([
-      (this.prisma as unknown).interview_schedules.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { scheduled_date: 'asc' },
-      }),
-      (this.prisma as unknown).interview_schedules.count({ where }),
-    ]);
+    // Use raw queries since interview_schedules might not be in schema
+    const items: any[] = await (this.prisma as any).$queryRaw`
+      SELECT * FROM interview_schedules
+      WHERE hub_company_id = ${companyId}
+      ORDER BY scheduled_date ASC
+      LIMIT ${limit} OFFSET ${skip}
+    `;
+
+    const countResult: any[] = await (this.prisma as any).$queryRaw`
+      SELECT COUNT(*) as count FROM interview_schedules
+      WHERE hub_company_id = ${companyId}
+    `;
+    const total = countResult[0]?.count || 0;
 
     return {
       data: items,
@@ -336,18 +353,16 @@ export class RhService {
       `Fetching interview schedule ${id} for company: ${companyId}`,
     );
 
-    const schedule = await (this.prisma as unknown).interview_schedules.findFirst({
-      where: {
-        id,
-        hub_company_id: companyId,
-      },
-    });
+    const schedules: any[] = await (this.prisma as any).$queryRaw`
+      SELECT * FROM interview_schedules
+      WHERE id = ${id} AND hub_company_id = ${companyId}
+    `;
 
-    if (!schedule) {
+    if (!schedules || schedules.length === 0) {
       throw new NotFoundException('Interview schedule not found');
     }
 
-    return schedule;
+    return schedules[0];
   }
 
   /**
@@ -367,7 +382,7 @@ export class RhService {
 
     // Validar novo candidato se informado
     if (dto.candidate_id) {
-      const candidate = await (this.prisma as unknown).candidates.findFirst({
+      const candidate = await (this.prisma.candidates as any).findFirst({
         where: {
           id: dto.candidate_id,
           hub_company_id: companyId,
@@ -381,7 +396,7 @@ export class RhService {
 
     // Validar novo entrevistador se informado
     if (dto.interviewer_id) {
-      const interviewer = await (this.prisma as unknown).employees.findFirst({
+      const interviewer = await (this.prisma.employees as any).findFirst({
         where: {
           id: dto.interviewer_id,
           hub_company_id: companyId,
@@ -395,30 +410,25 @@ export class RhService {
 
     // Verificar conflito se mudando data/horário
     if (dto.scheduled_date || dto.interviewer_id) {
-      const current = await (this.prisma as unknown).interview_schedules.findUnique(
-        {
-          where: { id },
-        },
-      );
+      const currentSchedules: any[] = await (this.prisma as any).$queryRaw`
+        SELECT * FROM interview_schedules WHERE id = ${id}
+      `;
 
-      if (current) {
+      if (currentSchedules && currentSchedules.length > 0) {
+        const current = currentSchedules[0];
         const interviewerId = dto.interviewer_id || current.interviewer_id;
-        const scheduledDate = dto.scheduled_date || current.scheduled_date;
+        const scheduledDate = dto.scheduled_date ? new Date(dto.scheduled_date) : current.scheduled_date;
 
-        const conflict = await (
-          this.prisma as unknown
-        ).interview_schedules.findFirst({
-          where: {
-            interviewer_id: interviewerId,
-            scheduled_date: scheduledDate,
-            id: { not: id },
-            status: {
-              in: [InterviewStatus.SCHEDULED, InterviewStatus.IN_PROGRESS],
-            },
-          },
-        });
+        const conflicts: any[] = await (this.prisma as any).$queryRaw`
+          SELECT * FROM interview_schedules
+          WHERE interviewer_id = ${interviewerId}
+          AND scheduled_date = ${scheduledDate}
+          AND id != ${id}
+          AND status IN ('SCHEDULED', 'IN_PROGRESS')
+          LIMIT 1
+        `;
 
-        if (conflict) {
+        if (conflicts && conflicts.length > 0) {
           throw new ConflictException(
             'Interviewer has a conflict at this time',
           );
@@ -426,10 +436,25 @@ export class RhService {
       }
     }
 
-    return await (this.prisma as unknown).interview_schedules.update({
-      where: { id },
-      data: dto,
-    });
+    // Update interview schedule
+    const updateData = Object.entries(dto)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => `${k} = ${v instanceof Date ? `'${v.toISOString()}'` : typeof v === 'string' ? `'${v}'` : v}`)
+      .join(', ');
+
+    if (updateData) {
+      await (this.prisma as any).$executeRaw`
+        UPDATE interview_schedules
+        SET ${(this.prisma as any).raw(updateData)}, updated_at = NOW()
+        WHERE id = ${id}
+      `;
+    }
+
+    // Return updated schedule
+    const updated: any[] = await (this.prisma as any).$queryRaw`
+      SELECT * FROM interview_schedules WHERE id = ${id}
+    `;
+    return updated[0];
   }
 
   /**
@@ -444,18 +469,19 @@ export class RhService {
     const schedule = await this.getInterviewSchedule(id, companyId);
 
     // Validar status: só pode deletar se SCHEDULED ou CANCELLED
+    const scheduleData = schedule as any;
     if (
-      schedule.status !== InterviewStatus.SCHEDULED &&
-      schedule.status !== InterviewStatus.CANCELLED
+      scheduleData.status !== InterviewStatus.SCHEDULED &&
+      scheduleData.status !== InterviewStatus.CANCELLED
     ) {
       throw new ConflictException(
-        `Cannot delete interview with status: ${schedule.status}`,
+        `Cannot delete interview with status: ${scheduleData.status}`,
       );
     }
 
-    await (this.prisma as unknown).interview_schedules.delete({
-      where: { id },
-    });
+    await (this.prisma as any).$executeRaw`
+      DELETE FROM interview_schedules WHERE id = ${id}
+    `;
   }
 
   /**
@@ -504,7 +530,8 @@ export class RhService {
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
-    const userId = (user as unknown)?.sub || (user as unknown)?.id || null;
+    const authUser = user as AuthUser;
+    const userId = authUser?.sub || authUser?.id || null;
 
     try {
       await this.prisma.$executeRawUnsafe(

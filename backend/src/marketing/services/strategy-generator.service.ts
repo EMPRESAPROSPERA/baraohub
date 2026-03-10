@@ -88,18 +88,23 @@ export class StrategyGeneratorService {
         strategyContent,
       );
 
-      const strategy = savedStrategy as unknown;
-      this.logger.log(`Strategy generated and saved: ${strategy.id}`);
+      interface SavedStrategy {
+        id?: string;
+        created_at?: string;
+      }
+
+      const strategy = savedStrategy as SavedStrategy;
+      this.logger.log(`Strategy generated and saved: ${strategy.id || 'unknown'}`);
 
       return {
-        id: strategy.id,
+        id: strategy.id || '',
         objective: dto.objective,
         budget: dto.budget,
         productInfo: dto.productInfo,
         duration: dto.duration,
         targetAudience: dto.targetAudience || 'Não especificado',
         strategyContent,
-        createdAt: strategy.created_at,
+        createdAt: strategy.created_at || '',
       };
     } catch (error) {
       this.logger.error(

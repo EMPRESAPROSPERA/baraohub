@@ -233,7 +233,17 @@ export class MarketingTrackerService {
         this.logger.debug(`Updating existing lead: ${existingLead.id}`);
 
         // Update existing lead with new information
-        const updateData: unknown = {};
+        interface UpdateData {
+          name?: string;
+          phone?: string;
+          utm_source?: string;
+          utm_medium?: string;
+          utm_campaign?: string;
+          utm_content?: string;
+          utm_term?: string;
+        }
+
+        const updateData: UpdateData = {};
         if (name) updateData.name = name;
         if (phone) updateData.phone = phone;
         if (utmSource) updateData.utm_source = utmSource;

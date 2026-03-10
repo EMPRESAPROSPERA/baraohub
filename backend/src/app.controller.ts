@@ -3,6 +3,10 @@ import type { Request } from 'express';
 import { AppService } from './app.service';
 import { AuthGuard } from '@nestjs/passport';
 
+interface RequestWithUser {
+  user?: unknown;
+}
+
 @Controller()
 export class AppController {
   constructor(private readonly appService: AppService) {}
@@ -14,7 +18,7 @@ export class AppController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get('protected')
-  getProtected(@Req() req: unknown): unknown {
+  getProtected(@Req() req: RequestWithUser): unknown {
     return { message: 'Authenticated', user: req.user };
   }
 }

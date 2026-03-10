@@ -218,16 +218,22 @@ Retorne apenas o array JSON com as 3 variações.`;
       this.logger.debug(`AI response received, parsing variations...`);
 
       // Parse JSON from AI response
+      interface ParsedCopyItem {
+        text?: string;
+        explanation?: string;
+        triggers?: string[];
+      }
+
       let variations: CopyVariation[] = [];
       try {
         const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
         const parsedData = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
 
         variations = parsedData.map((item: unknown) => {
-          const itemData = item as unknown;
+          const itemData = item as ParsedCopyItem;
           return {
-            text: itemData.text,
-            explanation: itemData.explanation,
+            text: itemData.text || '',
+            explanation: itemData.explanation || '',
             triggers: Array.isArray(itemData.triggers) ? itemData.triggers : [],
           };
         });

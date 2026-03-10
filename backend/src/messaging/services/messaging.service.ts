@@ -16,6 +16,21 @@ import {
 } from '@/messaging/dto/send-message.dto';
 import { UserData, castAs } from '@/common/types/data-shape';
 
+interface LeadData {
+  id: string;
+  name: string;
+  phone: string;
+  hub_company_id: string;
+}
+
+interface ConversationData {
+  id: string;
+}
+
+interface MessageData {
+  id: string;
+}
+
 /**
  * Messaging Service
  *
@@ -321,7 +336,7 @@ export class MessagingService {
     campaignId: string,
     companyId: string,
   ): Promise<BulkSendResultDto> {
-    const leadData = lead as unknown;
+    const leadData = lead as LeadData;
     try {
       // Step 1: Find or create conversation
       let { data: conversation } = await this.supabaseAdmin
@@ -352,14 +367,14 @@ export class MessagingService {
           );
         }
 
-        conversation = newConv;
+        conversation = newConv as ConversationData;
       }
 
       // Step 2: Insert message record
       const { data: messageData, error: msgError } = await this.supabaseAdmin
         .from('conversation_messages')
         .insert({
-          conversation_id: (conversation as unknown).id,
+          conversation_id: (conversation as ConversationData).id,
           content: message,
           message_type: 'text',
           is_from_me: true,
@@ -369,7 +384,7 @@ export class MessagingService {
             campaign_id: campaignId,
             bulk_send: true,
           },
-          whatsapp_message_id: `${conversation.id}_${Date.now()}`,
+          whatsapp_message_id: `${(conversation as ConversationData).id}_${Date.now()}`,
         })
         .select('id')
         .single();
@@ -382,7 +397,7 @@ export class MessagingService {
       this.sendViaEvolutionAsync(
         leadData.phone,
         message,
-        conversation.id,
+        (conversation as ConversationData).id,
         leadData.name,
       ).catch((error) => {
         this.logger.warn(
@@ -394,7 +409,7 @@ export class MessagingService {
         leadId: leadData.id,
         phone: leadData.phone,
         status: 'sent',
-        messageId: messageData.id,
+        messageId: (messageData as MessageData).id,
       };
     } catch (error) {
       this.logger.error(

@@ -133,7 +133,16 @@ export class EvolutionProxyService {
    */
   private async executeRequest(url: string, method: string, payload?: unknown) {
     try {
-      const config: unknown = {
+      interface RequestConfig {
+        method: string;
+        headers: {
+          'Content-Type': string;
+          apikey: string;
+        };
+        data?: unknown;
+      }
+
+      const config: RequestConfig = {
         method: method.toUpperCase(),
         headers: {
           'Content-Type': 'application/json',
@@ -142,7 +151,7 @@ export class EvolutionProxyService {
       };
 
       if (!['GET', 'HEAD', 'DELETE'].includes(method.toUpperCase())) {
-        (config as unknown).data = payload;
+        config.data = payload;
       }
 
       this.logger.debug(`Forwarding to: ${url} (${method})`);
@@ -150,7 +159,7 @@ export class EvolutionProxyService {
       const response = await firstValueFrom(
         this.httpService.request({
           url,
-          ...(config as unknown),
+          ...config,
         }),
       );
 
@@ -176,8 +185,17 @@ export class EvolutionProxyService {
         data: responseData,
       };
     } catch (error: unknown) {
-      const err = error as unknown;
-      this.logger.error(`Evolution API error: ${err.message}`);
+      interface EvolutionError {
+        message?: string;
+        code?: string;
+        response?: {
+          status?: number;
+          data?: unknown;
+        };
+      }
+
+      const err = error as EvolutionError;
+      this.logger.error(`Evolution API error: ${err.message || 'Unknown error'}`);
 
       const statusCode = err.response?.status || 500;
       let errorMessage = 'Evolution API request failed';
