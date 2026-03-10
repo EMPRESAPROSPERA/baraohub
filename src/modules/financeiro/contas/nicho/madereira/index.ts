@@ -1,6 +1,8 @@
-// Re-export all from the current financeiro module (Lumber implementation)
-// This maintains backward compatibility while we refactor
-export * from '../financeiro';
-
-// Export lumber-specific FinancialModule
-export { FinancialModule } from './FinancialModule';
+// Main exports for Madereira niche financial module
+export { ContasModule } from './ContasModule';
+export * from './pages';
+export * from './components';
+export * from './constants';
+export * from './hooks';
+export * from './types';
+export * from './utils';

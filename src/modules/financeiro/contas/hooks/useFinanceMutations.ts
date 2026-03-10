@@ -1,0 +1,298 @@
+/**
+ * useFinanceMutations Hook
+ * Centralized hook for all financial data mutations
+ * Extracts all useMutation calls from the main component
+ */
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/core/ui/hooks/useToast';
+import { api } from '@/services/api';
+import type { CashEntryForm, BankAccountForm, PaymentRule, PaymentConfig } from '../types/finance';
+
+interface UseFinanceMutationsParams {
+  companyId: string | null;
+  paymentRules: PaymentRule[];
+  paymentConfigs: PaymentConfig[];
+}
+
+/**
+ * All financial mutations in one hook
+ * Returns an object with all mutation functions
+ */
+export const useFinanceMutations = ({
+  companyId,
+  paymentRules,
+  paymentConfigs
+}: UseFinanceMutationsParams) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // ========== CREATE CASH ENTRY ==========
+  const createCashEntryMutation = useMutation({
+    mutationFn: async (data: CashEntryForm) => {
+      if (!companyId) throw new Error('Empresa não selecionada');
+
+      // 1. Find payment rule to determine installments
+      const rule = paymentRules.find(r => r.id === data.payment_rule_id);
+      const installments = rule?.installments || 1;
+      const intervalDays = rule?.days_interval || 30;
+
+      // 2. Find payment config for rates
+      const config = paymentConfigs.find((c: any) =>
+        c.payment_method_id === data.payment_method_id &&
+        c.payment_rule_id === data.payment_rule_id &&
+        (c.card_brand_id === data.card_brand_id || (!c.card_brand_id && !data.card_brand_id))
+      );
+
+      const interestRate = config?.interest_rate || 0;
+      const anticipationRate = config?.anticipation_rate || 0;
+      const allocation = config?.interest_allocation || 'internal';
+
+      // 3. Apply interest if allocated to customer
+      let totalAmount = data.amount;
+      if (allocation === 'customer' && interestRate > 0) {
+        totalAmount = totalAmount * (1 + interestRate / 100);
+      }
+
+      const installmentAmount = totalAmount / installments;
+
+      // 4. Calculate net amount per installment
+      const operatorFeeAmount = (data.amount * interestRate) / 100;
+      const anticipationFeeAmount = (data.amount * anticipationRate) / 100;
+      const netAmountPerInstallment =
+        (data.amount / installments) -
+        (operatorFeeAmount / installments) -
+        (anticipationFeeAmount / installments);
+
+      const entries = [];
+
+      // 5. Create installment entries
+      for (let i = 0; i < installments; i++) {
+        const paymentDate = data.payment_date ? new Date(data.payment_date) : new Date(data.date);
+        paymentDate.setDate(paymentDate.getDate() + i * intervalDays);
+
+        const description =
+          installments > 1
+            ? `${data.description || 'Sem descrição'} - Parcela ${i + 1}/${installments}`
+            : data.description || 'Sem descrição';
+
+        entries.push({
+          type: data.type === 'in' ? 'receita' : 'despesa',
+          chart_account_id: data.chart_account_id,
+          cost_center_id: data.cost_center_id,
+          bank_account_id: data.bank_account_id,
+          payment_method_id: data.payment_method_id,
+          amount: installmentAmount,
+          description,
+          account: description,
+          date: data.date,
+          payment_date: paymentDate.toISOString().split('T')[0],
+          status: data.status,
+          document_number: data.document_number,
+          customer_supplier_id: data.customer_supplier_id,
+          card_brand_id: data.card_brand_id,
+          installment_index: i,
+          total_installments: installments
+        });
+      }
+
+      // Send entries to API
+      const { data: result } = await api.post('/finance/transactions', { entries });
+      return result;
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Lançamento criado',
+        description: 'A movimentação foi registrada com sucesso.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao criar lançamento',
+        description: (error as any).message || 'Erro desconhecido',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // ========== UPDATE CASH ENTRY ==========
+  const updateCashEntryMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: CashEntryForm }) => {
+      if (!companyId) throw new Error('Empresa não selecionada');
+
+      const validData = {
+        type: data.type === 'in' ? 'receita' : 'despesa',
+        chart_account_id: data.chart_account_id,
+        cost_center_id: data.cost_center_id,
+        bank_account_id: data.bank_account_id,
+        payment_method_id: data.payment_method_id,
+        amount: data.amount,
+        description: data.description,
+        date: data.date,
+        payment_date: data.payment_date,
+        status: data.status,
+        document_number: data.document_number,
+        customer_supplier_id: data.customer_supplier_id,
+        card_brand_id: data.card_brand_id
+      };
+
+      try {
+        const { data: result } = await api.put(`/finance/transactions/${id}`, validData);
+        return result;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao atualizar lançamento:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Lançamento atualizado',
+        description: 'As alterações foram salvas com sucesso.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao atualizar lançamento',
+        description: (error as any).message || 'Erro desconhecido',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // ========== DELETE CASH ENTRY ==========
+  const deleteCashEntryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        const { data } = await api.delete(`/finance/transactions/${id}`);
+        return data;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao excluir lançamento:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Lançamento excluído',
+        description: 'O lançamento foi excluído com sucesso.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao excluir lançamento',
+        description: (error as any).message || 'Erro desconhecido',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // ========== SETTLE CASH ENTRY ==========
+  const settleCashEntryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!companyId) throw new Error('Empresa não selecionada');
+
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      const todayDate = `${year}-${month}-${day}`;
+
+      try {
+        const { data } = await api.put(`/finance/transactions/${id}`, {
+          status: 'pago',
+          payment_date: todayDate
+        });
+        return data;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao dar baixa no lançamento:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Baixa realizada',
+        description: 'O lançamento foi marcado como pago com sucesso.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao dar baixa',
+        description: (error as any).message || 'Erro desconhecido',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // ========== CREATE BANK ACCOUNT ==========
+  const createBankAccountMutation = useMutation({
+    mutationFn: async (data: BankAccountForm) => {
+      try {
+        const { data: result } = await api.post('/finance/bank-accounts', data);
+        return result;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao criar conta bancária:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Conta bancária criada',
+        description: 'A nova conta foi registrada com sucesso.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['bank-accounts', companyId] });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao criar conta bancária',
+        description: (error as any).message || 'Erro desconhecido',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // ========== RESET FINANCIAL DATA ==========
+  const resetFinancialDataMutation = useMutation({
+    mutationFn: async () => {
+      if (!companyId) throw new Error('Empresa não selecionada');
+      console.log('[Financeiro] 🗑️ ZERANDO FINANCEIRO PARA:', companyId);
+
+      try {
+        const { data } = await api.delete('/finance/transactions');
+        return data;
+      } catch (error) {
+        console.error('[Financeiro] ❌ Erro ao zerar financeiro:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Financeiro zerado com sucesso!',
+        description: 'Todos os lançamentos foram removidos.'
+      });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['financial-metrics'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-totals'] });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao zerar financeiro',
+        description: (error as any).message || 'Erro desconhecido',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  return {
+    createCashEntryMutation,
+    updateCashEntryMutation,
+    deleteCashEntryMutation,
+    settleCashEntryMutation,
+    createBankAccountMutation,
+    resetFinancialDataMutation
+  };
+};
