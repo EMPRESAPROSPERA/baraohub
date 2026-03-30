@@ -8,20 +8,25 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import {
+  SUPABASE_PUBLISHABLE_KEY as STATIC_SUPABASE_PUBLISHABLE_KEY,
+  SUPABASE_URL as STATIC_SUPABASE_URL,
+} from '@/integrations/supabase/staticClient';
 
 // Validar variáveis de ambiente
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)?.trim();
+const envSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+const envSupabaseAnonKey = (
+  import.meta.env.VITE_SUPABASE_ANON_KEY ??
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+)?.trim();
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('[Core Supabase] Variáveis de ambiente não configuradas:');
-  console.error('- VITE_SUPABASE_URL:', supabaseUrl ? '✓' : '✗');
-  console.error('- VITE_SUPABASE_ANON_KEY:', supabaseAnonKey ? '✓' : '✗');
-  
-  throw new Error(
-    'Core: Variáveis de ambiente do Supabase não configuradas. ' +
-    'Verifique VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env'
-  );
+const supabaseUrl = envSupabaseUrl || STATIC_SUPABASE_URL;
+const supabaseAnonKey = envSupabaseAnonKey || STATIC_SUPABASE_PUBLISHABLE_KEY;
+
+if (!envSupabaseUrl || !envSupabaseAnonKey) {
+  console.warn('[Core Supabase] Variáveis de ambiente ausentes no preview; usando fallback estático.');
+  console.warn('- VITE_SUPABASE_URL:', envSupabaseUrl ? '✓' : '✗');
+  console.warn('- VITE_SUPABASE_ANON_KEY/PUBLISHABLE_KEY:', envSupabaseAnonKey ? '✓' : '✗');
 }
 
 /**
