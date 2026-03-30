@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '@/services/api';
+import { api, HAS_BACKEND } from '@/services/api';
 import { cn } from '@/core/ui/utils';
 import { Loader2, Wifi, WifiOff } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/core/ui/library/tooltip';
@@ -11,21 +11,24 @@ export const BackendHealthIndicator: React.FC = () => {
   const { isBackendHealthVisible } = useBackendHealthPreference();
 
   const checkHealth = async () => {
+    if (!HAS_BACKEND) {
+      setStatus('offline');
+      setLastCheck(new Date());
+      return;
+    }
+
     try {
-      // Usa o endpoint de health check oficial do backend
       const response = await api.get('/health', { timeout: 5000 }); 
-      
-      // Valida se a resposta é JSON (se vier HTML, a URL está errada)
       const contentType = response.headers['content-type'] || '';
       if (contentType.includes('text/html')) {
         setStatus('offline');
       } else {
         setStatus('online');
       }
-    } catch (error: unknown) {
-      // Se for 404 (provavelmente a raiz não tem rota), mas respondeu JSON ou erro de API, está online
+    } catch (err: unknown) {
+      const error = err as { response?: { headers?: Record<string, string> } };
       if (error.response) {
-        const contentType = error.response.headers['content-type'] || '';
+        const contentType = error.response.headers?.['content-type'] || '';
         if (contentType.includes('text/html')) {
           setStatus('offline');
         } else {

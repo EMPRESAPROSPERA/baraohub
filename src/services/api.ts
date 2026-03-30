@@ -1,15 +1,22 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const API_URL = import.meta.env.VITE_API_URL || '';
 const IS_DEV = import.meta.env.DEV;
+const HAS_BACKEND = Boolean(API_URL);
+
+if (IS_DEV && !HAS_BACKEND) {
+  console.warn('[API] VITE_API_URL não configurada — chamadas ao backend NestJS serão ignoradas.');
+}
 
 // Retry config — erros de rede e 503/504 são retentados com backoff exponencial
 const MAX_RETRIES = 2;
 const RETRY_BASE_DELAY_MS = 300;
 const RETRYABLE_STATUS = new Set([503, 504]);
 
+export { HAS_BACKEND };
+
 export const api = axios.create({
-  baseURL: API_URL,
+  baseURL: API_URL || undefined,
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' },
 });
