@@ -140,7 +140,7 @@ const Layout = ({ children }: LayoutProps) => {
                         console.log('[CLICK] Barão das Madeiras clicado');
                         console.log('[CLICK] Companies disponíveis:', companies);
                         
-                        const baraoDasMadeiras = companies.find((c: unknown) => c.code === 'MADEIRAS');
+                        const baraoDasMadeiras = companies.find((c: unknown) => (c as CompanyRecord).code === 'MADEIRAS') as CompanyRecord | undefined;
                         console.log('[CLICK] Empresa encontrada:', baraoDasMadeiras);
                         
                         if (baraoDasMadeiras) {
