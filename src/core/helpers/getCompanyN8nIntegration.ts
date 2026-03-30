@@ -61,7 +61,7 @@ export async function getN8nIntegration(companyId?: string): Promise<N8nIntegrat
       .maybeSingle();
 
     if (!atendimentoError && atendimentoData?.config_data) {
-      const cd = atendimentoData.config_data as unknown;
+      const cd = atendimentoData.config_data as Record<string, string | undefined>;
       return {
         id: 'atendimento-config',
         n8n_url: cd.url || '',

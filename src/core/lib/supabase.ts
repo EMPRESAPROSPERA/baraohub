@@ -65,10 +65,10 @@ export async function testSupabaseConnection(): Promise<{
       success: true,
       message: 'Conexão com Supabase estabelecida com sucesso!',
     };
-  } catch (error: unknown) {
+  } catch (err: unknown) {
     return {
       success: false,
-      message: `Falha ao conectar: ${error.message || 'Erro desconhecido'}`,
+      message: `Falha ao conectar: ${err instanceof Error ? err.message : 'Erro desconhecido'}`,
     };
   }
 }

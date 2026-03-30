@@ -1,5 +1,12 @@
 import { ReactNode, useMemo } from "react";
 import { Link } from "react-router-dom";
+
+interface CompanyRecord {
+  id: string;
+  code?: string | null;
+  trade_name?: string | null;
+  legal_name?: string | null;
+}
 import { DynamicSidebar } from "@/core/ui/DynamicSidebar/DynamicSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/core/ui/library/sidebar";
 import { Button } from "@/core/ui/library/button";

@@ -92,7 +92,7 @@ export function useMultiTenantQuery<T = unknown>(
  * ```
  */
 export function withCompanyFilter<T = unknown>(
-  query: unknown,
+  query: { eq: (column: string, value: string) => typeof query },
   companyId: string | null | undefined,
   options: Omit<MultiTenantQueryOptions, 'allowGlobal'> = {}
 ) {
