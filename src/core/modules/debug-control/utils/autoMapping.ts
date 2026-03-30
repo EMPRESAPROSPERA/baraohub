@@ -233,7 +233,7 @@ export class AutoMappingManager {
     depth: number, 
     mappings: AutoDebugMapping[]
   ) {
-    for (const item of items) {
+    for (const item of items as DebugMenuItemLike[]) {
       const currentPath = parentPath ? `${parentPath}.${item.id}` : item.id;
       
       // Gera mapeamento para o item atual
@@ -250,7 +250,7 @@ export class AutoMappingManager {
   /**
    * 🎯 Cria mapeamento para um item específico
    */
-  private createMapping(item: unknown, menuPath: string, depth: number): AutoDebugMapping {
+  private createMapping(item: DebugMenuItemLike, menuPath: string, depth: number): AutoDebugMapping {
     const type = this.detector.detectType(item);
     const debugControls = this.detector.mapDebugControls(item, depth);
     const rules = this.detector.generateMappingRules(item);

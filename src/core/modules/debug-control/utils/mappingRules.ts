@@ -285,7 +285,7 @@ export class MappingRulesManager {
   }> {
     const results = new Map();
     
-    const processMenuItem = (item: unknown) => {
+    const processMenuItem = (item: DebugMenuItemLike) => {
       const result = this.applyRulesToMenuItem(item);
       results.set(item.id, result);
       
@@ -490,7 +490,7 @@ class RuleEvaluator {
    */
   private evaluateRegexCondition(value: unknown, menuItem: DebugMenuItemLike, operator?: string): boolean {
     try {
-      const regex = new RegExp(value, 'i');
+      const regex = new RegExp(String(value), 'i');
       const itemValue = this.extractItemValue(menuItem);
       return regex.test(String(itemValue));
     } catch (error) {
