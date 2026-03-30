@@ -120,7 +120,7 @@ const CompanyManagementPage: React.FC = () => {
   // Estados dos modais - UNIDADE
   const [isAddUnitOpen, setIsAddUnitOpen] = useState(false);
   const [isEditUnitOpen, setIsEditUnitOpen] = useState(false);
-  const [selectedUnit, setSelectedUnit] = useState<unknown>(null);
+  const [selectedUnit, setSelectedUnit] = useState<{ id: string; name: string; code: string; status: string } | null>(null);
   const [selectedCompanyForUnit, setSelectedCompanyForUnit] = useState<{ id: string; name: string } | null>(null);
   
   // Estados do dialog de delete
