@@ -7,6 +7,20 @@
 
 import type { LogContextFilter } from '../types/logControl';
 
+/** Loose shape for menu items flowing through the debug system */
+interface DebugMenuItemLike {
+  id?: string;
+  label?: string;
+  description?: string;
+  children?: DebugMenuItemLike[];
+  name?: string;
+  defaultCategories?: string[];
+  defaultSubcategories?: string[];
+  defaultThirdLevel?: string[];
+  metadata?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 /**
  * 🎯 TEMPLATE DE CONTEXTO DE DEBUG
  */

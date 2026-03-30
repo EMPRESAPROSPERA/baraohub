@@ -7,6 +7,20 @@
 
 import type { AutoDebugMapping, DebugMappingRule } from '../types/logControl';
 
+/** Loose shape for menu items flowing through the debug system */
+interface DebugMenuItemLike {
+  id?: string;
+  label?: string;
+  description?: string;
+  children?: DebugMenuItemLike[];
+  path?: string;
+  name?: string;
+  conditions?: unknown[];
+  actions?: unknown;
+  metadata?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 /**
  * 🎯 REGRA DE MAPEAMENTO PERSONALIZÁVEL
  */

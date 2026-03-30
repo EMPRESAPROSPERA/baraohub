@@ -12,6 +12,18 @@ import type {
   LogContextFilter 
 } from '../types/logControl';
 
+/** Loose shape for menu items flowing through the debug system */
+interface DebugMenuItemLike {
+  id?: string;
+  label?: string;
+  description?: string;
+  children?: DebugMenuItemLike[];
+  component?: unknown;
+  path?: string;
+  name?: string;
+  [key: string]: unknown;
+}
+
 /**
  * 🎯 DETECTOR AUTOMÁTICO DE FUNCIONALIDADES
  * 
