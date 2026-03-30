@@ -5831,6 +5831,324 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_production_order_history: {
+        Row: {
+          action_description: string | null
+          action_details: Json | null
+          action_type: string | null
+          created_at: string | null
+          hub_company_id: string | null
+          id: string | null
+          performed_by: string | null
+          performed_by_name: string | null
+          production_order_id: string | null
+        }
+        Insert: {
+          action_description?: string | null
+          action_details?: Json | null
+          action_type?: string | null
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id?: string | null
+        }
+        Update: {
+          action_description?: string | null
+          action_details?: Json | null
+          action_type?: string | null
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          performed_by?: string | null
+          performed_by_name?: string | null
+          production_order_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_order_steps: {
+        Row: {
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string | null
+          executor_observation: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_completed: boolean | null
+          production_order_id: string | null
+          step_description: string | null
+          step_name: string | null
+          step_order: number | null
+          updated_at: string | null
+          vendor_observation: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          executor_observation?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_completed?: boolean | null
+          production_order_id?: string | null
+          step_description?: string | null
+          step_name?: string | null
+          step_order?: number | null
+          updated_at?: string | null
+          vendor_observation?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string | null
+          executor_observation?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_completed?: boolean | null
+          production_order_id?: string | null
+          step_description?: string | null
+          step_name?: string | null
+          step_order?: number | null
+          updated_at?: string | null
+          vendor_observation?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_orders: {
+        Row: {
+          assigned_operator: string | null
+          created_at: string | null
+          customer_id: string | null
+          dof_color_tag: string | null
+          dof_lote_id: string | null
+          dof_number: string | null
+          execution_process: string | null
+          expected_finish_date: string | null
+          finish_date: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          issue_notes: string | null
+          mod_customer_id: string | null
+          mod_quote_id: string | null
+          order_id: string | null
+          payment_terms: string | null
+          product_name: string | null
+          production_finished_at: string | null
+          production_paused_at: string | null
+          production_started_at: string | null
+          quality_notes: string | null
+          quantity: number | null
+          quote_id: string | null
+          start_date: string | null
+          status: string | null
+          total_pause_time_minutes: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_operator?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
+          execution_process?: string | null
+          expected_finish_date?: string | null
+          finish_date?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          issue_notes?: string | null
+          mod_customer_id?: string | null
+          mod_quote_id?: string | null
+          order_id?: string | null
+          payment_terms?: string | null
+          product_name?: string | null
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
+          quality_notes?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          total_pause_time_minutes?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_operator?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
+          execution_process?: string | null
+          expected_finish_date?: string | null
+          finish_date?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          issue_notes?: string | null
+          mod_customer_id?: string | null
+          mod_quote_id?: string | null
+          order_id?: string | null
+          payment_terms?: string | null
+          product_name?: string | null
+          production_finished_at?: string | null
+          production_paused_at?: string | null
+          production_started_at?: string | null
+          quality_notes?: string | null
+          quantity?: number | null
+          quote_id?: string | null
+          start_date?: string | null
+          status?: string | null
+          total_pause_time_minutes?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_pause_reasons: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_default: boolean | null
+          reason_text: string | null
+          usage_count: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          reason_text?: string | null
+          usage_count?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          reason_text?: string | null
+          usage_count?: number | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_pauses: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string | null
+          id: string | null
+          pause_duration_minutes: number | null
+          pause_reason: string | null
+          paused_at: string | null
+          paused_by: string | null
+          production_order_id: string | null
+          resumed_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          pause_duration_minutes?: number | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          paused_by?: string | null
+          production_order_id?: string | null
+          resumed_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          pause_duration_minutes?: number | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          paused_by?: string | null
+          production_order_id?: string | null
+          resumed_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_quality_control: {
+        Row: {
+          created_at: string | null
+          customer_id: string | null
+          hub_company_id: string | null
+          id: string | null
+          inspected_at: string | null
+          inspection_notes: string | null
+          inspector_id: string | null
+          issues_found: string | null
+          production_order_id: string | null
+          resolution_notes: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          customer_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          inspected_at?: string | null
+          inspection_notes?: string | null
+          inspector_id?: string | null
+          issues_found?: string | null
+          production_order_id?: string | null
+          resolution_notes?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          customer_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          inspected_at?: string | null
+          inspection_notes?: string | null
+          inspector_id?: string | null
+          issues_found?: string | null
+          production_order_id?: string | null
+          resolution_notes?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_step_templates: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_default: boolean | null
+          step_description: string | null
+          step_name: string | null
+          updated_at: string | null
+          usage_count: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          step_description?: string | null
+          step_name?: string | null
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_default?: boolean | null
+          step_description?: string | null
+          step_name?: string | null
+          updated_at?: string | null
+          usage_count?: number | null
+        }
+        Relationships: []
+      }
       vw_mod_stock_balances: {
         Row: {
           hub_company_id: string | null
