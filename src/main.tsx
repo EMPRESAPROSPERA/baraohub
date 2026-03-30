@@ -1,7 +1,4 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-
-const App = () => <div id="iso-app-import-ok">ISO APP IMPORT OK</div>;
+const AppMarkup = '<div id="iso-app-import-ok">ISO APP IMPORT OK</div>';
 
 const reportWebVitals = () => {
   console.log("[ISO A] reportWebVitals stub");
@@ -66,15 +63,11 @@ requestIdleCallback(() => {
 });
 
 const rootElement = document.getElementById("root");
-console.log("[BOOT 03] main.tsx before createRoot", {
+console.log("[BOOT 03] main.tsx before manual mount", {
   hasRootElement: Boolean(rootElement),
 });
 
-const root = createRoot(rootElement!);
-
-console.log("[BOOT 04] main.tsx before render");
-root.render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+console.log("[BOOT 04] main.tsx before innerHTML mount");
+if (rootElement) {
+  rootElement.innerHTML = AppMarkup;
+}
