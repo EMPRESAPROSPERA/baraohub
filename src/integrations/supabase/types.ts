@@ -5486,6 +5486,63 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_finance_cost_profiles: {
+        Row: {
+          card_fee_percent: number | null
+          channel: string | null
+          commission_percent: number | null
+          created_at: string | null
+          freight_cost: number | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          logistics_out_cost: number | null
+          loss_percent: number | null
+          marketplace_fee_percent: number | null
+          product_id: string | null
+          purchase_cost: number | null
+          purchase_unit: string | null
+          tax_out_percent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          created_at?: string | null
+          freight_cost?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          logistics_out_cost?: number | null
+          loss_percent?: number | null
+          marketplace_fee_percent?: number | null
+          product_id?: string | null
+          purchase_cost?: number | null
+          purchase_unit?: string | null
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          card_fee_percent?: number | null
+          channel?: string | null
+          commission_percent?: number | null
+          created_at?: string | null
+          freight_cost?: number | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          logistics_out_cost?: number | null
+          loss_percent?: number | null
+          marketplace_fee_percent?: number | null
+          product_id?: string | null
+          purchase_cost?: number | null
+          purchase_unit?: string | null
+          tax_out_percent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       vw_mod_finance_payment_configurations: {
         Row: {
           anticipation_rate: number | null
@@ -5705,6 +5762,132 @@ export type Database = {
           recurrence_end_date?: string | null
           recurrence_type?: string | null
           source_ref?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_logistics_deliveries: {
+        Row: {
+          created_at: string | null
+          customer_id: string | null
+          customer_phone: string | null
+          delivery_address: string | null
+          delivery_date: string | null
+          delivery_photos: Json | null
+          distance_km: number | null
+          dof_color_tag: string | null
+          dof_lote_id: string | null
+          dof_number: string | null
+          driver_name: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          mod_customer_id: string | null
+          notes: string | null
+          order_id: string | null
+          payment_terms: string | null
+          scheduled_date: string | null
+          signature_data: string | null
+          signed_at: string | null
+          signed_by_name: string | null
+          status: string | null
+          tracking_code: string | null
+          tracking_sent_at: string | null
+          updated_at: string | null
+          vehicle_info: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          customer_id?: string | null
+          customer_phone?: string | null
+          delivery_address?: string | null
+          delivery_date?: string | null
+          delivery_photos?: Json | null
+          distance_km?: number | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
+          driver_name?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          mod_customer_id?: string | null
+          notes?: string | null
+          order_id?: string | null
+          payment_terms?: string | null
+          scheduled_date?: string | null
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
+          status?: string | null
+          tracking_code?: string | null
+          tracking_sent_at?: string | null
+          updated_at?: string | null
+          vehicle_info?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          customer_id?: string | null
+          customer_phone?: string | null
+          delivery_address?: string | null
+          delivery_date?: string | null
+          delivery_photos?: Json | null
+          distance_km?: number | null
+          dof_color_tag?: string | null
+          dof_lote_id?: string | null
+          dof_number?: string | null
+          driver_name?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          mod_customer_id?: string | null
+          notes?: string | null
+          order_id?: string | null
+          payment_terms?: string | null
+          scheduled_date?: string | null
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
+          status?: string | null
+          tracking_code?: string | null
+          tracking_sent_at?: string | null
+          updated_at?: string | null
+          vehicle_info?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_logistics_vehicles: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          km: number | null
+          plate: string | null
+          status: string | null
+          type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          km?: number | null
+          plate?: string | null
+          status?: string | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          km?: number | null
+          plate?: string | null
           status?: string | null
           type?: string | null
           updated_at?: string | null
@@ -6146,6 +6329,282 @@ export type Database = {
           step_name?: string | null
           updated_at?: string | null
           usage_count?: number | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_candidatos: {
+        Row: {
+          classification: string | null
+          classification_score: number | null
+          created_at: string | null
+          created_by: string | null
+          education_level: string | null
+          email: string | null
+          experience_years: number | null
+          hub_company_id: string | null
+          id: string | null
+          linkedin_profile: string | null
+          name: string | null
+          phone: string | null
+          position_applied: string | null
+          resume_file_url: string | null
+          resume_url: string | null
+          skills: Json | null
+          source: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          classification?: string | null
+          classification_score?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          education_level?: string | null
+          email?: string | null
+          experience_years?: number | null
+          hub_company_id?: string | null
+          id?: string | null
+          linkedin_profile?: string | null
+          name?: string | null
+          phone?: string | null
+          position_applied?: string | null
+          resume_file_url?: string | null
+          resume_url?: string | null
+          skills?: Json | null
+          source?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          classification?: string | null
+          classification_score?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          education_level?: string | null
+          email?: string | null
+          experience_years?: number | null
+          hub_company_id?: string | null
+          id?: string | null
+          linkedin_profile?: string | null
+          name?: string | null
+          phone?: string | null
+          position_applied?: string | null
+          resume_file_url?: string | null
+          resume_url?: string | null
+          skills?: Json | null
+          source?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_controle_ponto: {
+        Row: {
+          break_end_time: string | null
+          break_start_time: string | null
+          check_in_time: string | null
+          check_out_time: string | null
+          created_at: string | null
+          date: string | null
+          hub_company_id: string | null
+          id: string | null
+          notes: string | null
+          overtime_hours: number | null
+          status: string | null
+          total_hours: number | null
+          user_id: string | null
+        }
+        Insert: {
+          break_end_time?: string | null
+          break_start_time?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
+          created_at?: string | null
+          date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          notes?: string | null
+          overtime_hours?: number | null
+          status?: string | null
+          total_hours?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          break_end_time?: string | null
+          break_start_time?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
+          created_at?: string | null
+          date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          notes?: string | null
+          overtime_hours?: number | null
+          status?: string | null
+          total_hours?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_entrevistas: {
+        Row: {
+          approved: boolean | null
+          candidate_id: string | null
+          created_at: string | null
+          duration_minutes: number | null
+          hub_company_id: string | null
+          id: string | null
+          interview_type: string | null
+          interviewer_id: string | null
+          location: string | null
+          meeting_link: string | null
+          notes: string | null
+          scheduled_date: string | null
+          score: number | null
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          approved?: boolean | null
+          candidate_id?: string | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          hub_company_id?: string | null
+          id?: string | null
+          interview_type?: string | null
+          interviewer_id?: string | null
+          location?: string | null
+          meeting_link?: string | null
+          notes?: string | null
+          scheduled_date?: string | null
+          score?: number | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          approved?: boolean | null
+          candidate_id?: string | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          hub_company_id?: string | null
+          id?: string | null
+          interview_type?: string | null
+          interviewer_id?: string | null
+          location?: string | null
+          meeting_link?: string | null
+          notes?: string | null
+          scheduled_date?: string | null
+          score?: number | null
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_funcionarios: {
+        Row: {
+          address: string | null
+          birth_date: string | null
+          cpf: string | null
+          created_at: string | null
+          department: string | null
+          email: string | null
+          hire_date: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_archived: boolean | null
+          name: string | null
+          phone: string | null
+          position: string | null
+          role: string | null
+          salary: number | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          address?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string | null
+          department?: string | null
+          email?: string | null
+          hire_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_archived?: boolean | null
+          name?: string | null
+          phone?: string | null
+          position?: string | null
+          role?: string | null
+          salary?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string | null
+          department?: string | null
+          email?: string | null
+          hire_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_archived?: boolean | null
+          name?: string | null
+          phone?: string | null
+          position?: string | null
+          role?: string | null
+          salary?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_historico_funcionario: {
+        Row: {
+          attachments: Json | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          employee_id: string | null
+          entry_type: string | null
+          event_date: string | null
+          hub_company_id: string | null
+          id: string | null
+          metadata: Json | null
+          severity: string | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          attachments?: Json | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string | null
+          entry_type?: string | null
+          event_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          metadata?: Json | null
+          severity?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          attachments?: Json | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string | null
+          entry_type?: string | null
+          event_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          metadata?: Json | null
+          severity?: string | null
+          title?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -7190,6 +7649,57 @@ export type Database = {
           phone?: string | null
           status?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_supply_pedidos_compra: {
+        Row: {
+          created_at: string | null
+          delivery_date: string | null
+          expected_delivery_date: string | null
+          financial_entry_id: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          notes: string | null
+          order_number: string | null
+          status: string | null
+          supplier_id: string | null
+          total_amount: number | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          delivery_date?: string | null
+          expected_delivery_date?: string | null
+          financial_entry_id?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          notes?: string | null
+          order_number?: string | null
+          status?: string | null
+          supplier_id?: string | null
+          total_amount?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          delivery_date?: string | null
+          expected_delivery_date?: string | null
+          financial_entry_id?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          notes?: string | null
+          order_number?: string | null
+          status?: string | null
+          supplier_id?: string | null
+          total_amount?: number | null
+          updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
