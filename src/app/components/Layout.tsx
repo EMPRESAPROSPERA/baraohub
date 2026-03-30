@@ -112,7 +112,7 @@ const Layout = ({ children }: LayoutProps) => {
                         console.log('[CLICK] Companies disponíveis:', companies);
                         console.log('[CLICK] setCompanyId function:', typeof setCompanyId);
                         
-                        const baraoDosMoveis = companies.find((c: unknown) => c.code === 'MOVEIS');
+                        const baraoDosMoveis = companies.find((c: unknown) => (c as CompanyRecord).code === 'MOVEIS') as CompanyRecord | undefined;
                         console.log('[CLICK] Empresa encontrada:', baraoDosMoveis);
                         
                         if (baraoDosMoveis) {
