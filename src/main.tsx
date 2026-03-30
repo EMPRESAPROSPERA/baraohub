@@ -1,8 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
 import "./index.css";
 import "@/core/ui/design-tokens/design-tokens.css";
+
+const App = () => <div id="iso-app-import-ok">ISO APP IMPORT OK</div>;
 
 const reportWebVitals = () => {
   console.log("[ISO A] reportWebVitals stub");
