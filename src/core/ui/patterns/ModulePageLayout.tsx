@@ -30,7 +30,7 @@ import { LucideIcon } from 'lucide-react';
  *   sidebar={<CustomSidebar />}
  *   toolbar={<CustomToolbar />}
  * >
- *   {/* Page content */}
+ *   // Page content
  * </ModulePageLayout>
  */
 

@@ -53,7 +53,7 @@ export function UnitsTable({
     if (editingConfig) {
       onUpdate({ ...data, id: editingConfig.id });
     } else {
-      onCreat e(data);
+      onCreate(data);
     }
     setOpenDialog(false);
   };

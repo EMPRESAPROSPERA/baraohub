@@ -31,7 +31,9 @@
   "exclude": [
     "src/core/modules/visual-builder/divi",
     "src/lib/divi",
-    "src/pages/lab"
+    "src/pages/lab",
+    "**/*.test.ts",
+    "**/*.test.tsx"
   ],
   "include": [
     "src"
