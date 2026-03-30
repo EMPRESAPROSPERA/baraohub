@@ -178,7 +178,7 @@ const CompanyManagementPage: React.FC = () => {
       handleSuccess();
     } catch (error: unknown) {
       console.error('Erro ao deletar unidade:', error);
-      toast.error(error.message || 'Erro ao deletar unidade');
+      toast.error(error instanceof Error ? error.message : 'Erro ao deletar unidade');
     } finally {
       setDeleteDialog({ isOpen: false, type: null, id: null, name: '' });
     }
