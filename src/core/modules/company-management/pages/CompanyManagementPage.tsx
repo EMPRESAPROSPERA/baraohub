@@ -113,7 +113,7 @@ const CompanyManagementPage: React.FC = () => {
   // Estados dos modais - EMPRESA
   const [isAddCompanyOpen, setIsAddCompanyOpen] = useState(false);
   const [isEditCompanyOpen, setIsEditCompanyOpen] = useState(false);
-  const [selectedCompany, setSelectedCompany] = useState<unknown>(null);
+  const [selectedCompany, setSelectedCompany] = useState<{ id: string; trade_name: string; legal_name: string; cnpj?: string | null; code: string; company_type: string; status: string } | null>(null);
   const [isCompanyThemeOpen, setIsCompanyThemeOpen] = useState(false);
   const [selectedCompanyForTheme, setSelectedCompanyForTheme] = useState<{ id: string; name: string } | null>(null);
   
