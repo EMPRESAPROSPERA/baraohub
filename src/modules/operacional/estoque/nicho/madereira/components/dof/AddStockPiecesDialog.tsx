@@ -391,6 +391,7 @@ export function AddStockPiecesDialog({ lote, open, onOpenChange }: AddStockPiece
               <Package className="h-4 w-4 mr-2" />
               {addPieces.isPending ? 'Lançando...' : 'Confirmar Lançamento'}
             </Button>
+           </div>
           </div>
         </ScrollArea>
       </DialogContent>

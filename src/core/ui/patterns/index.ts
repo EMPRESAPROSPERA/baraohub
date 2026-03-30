@@ -33,7 +33,7 @@
  *       sidebar={<CustomSidebar />}
  *       toolbar={<SearchAndFilters filters={filters} />}
  *     >
- *       {/* Content based on activeSection */}
+ *       // Content based on activeSection
  *     </ModulePageLayout>
  *   );
  * }

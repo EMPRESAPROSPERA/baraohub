@@ -25,13 +25,17 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": false,
+    "useUnknownInCatchVariables": false,
+    "strictNullChecks": false,
     "target": "ES2020",
     "useDefineForClassFields": true
   },
   "exclude": [
     "src/core/modules/visual-builder/divi",
     "src/lib/divi",
-    "src/pages/lab"
+    "src/pages/lab",
+    "**/*.test.ts",
+    "**/*.test.tsx"
   ],
   "include": [
     "src"
