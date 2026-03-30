@@ -19,6 +19,14 @@ export interface CompanyOption {
   code?: string | null;
 }
 
+interface CompanyRow {
+  id: string;
+  trade_name?: string | null;
+  legal_name?: string | null;
+  code?: string | null;
+  is_default?: boolean | null;
+}
+
 export interface RealUserProfile {
   id: string;
   role?: string;
