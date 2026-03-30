@@ -18,7 +18,6 @@ interface DebugMenuItemLike {
   defaultSubcategories?: string[];
   defaultThirdLevel?: string[];
   metadata?: Record<string, unknown>;
-  [key: string]: unknown;
 }
 
 /**
@@ -549,13 +548,16 @@ export class ContextTemplateManager {
         data.templates.forEach((templateData: DebugMenuItemLike) => {
           try {
             if (this.validateTemplateData(templateData)) {
-              const template: DebugContextTemplate = {
+              const template = {
                 ...templateData,
                 metadata: {
-                  ...templateData.metadata,
-                  created: new Date(templateData.metadata.created)
+                  created: new Date(),
+                  author: 'imported',
+                  examples: [],
+                  documentation: '',
+                  ...(templateData.metadata || {}),
                 }
-              };
+              } as unknown as DebugContextTemplate;
               
               this.addTemplate(template);
               imported++;

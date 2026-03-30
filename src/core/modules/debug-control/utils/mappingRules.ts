@@ -18,7 +18,6 @@ interface DebugMenuItemLike {
   conditions?: unknown[];
   actions?: unknown;
   metadata?: Record<string, unknown>;
-  [key: string]: unknown;
 }
 
 /**
@@ -366,13 +365,17 @@ export class MappingRulesManager {
         data.rules.forEach((ruleData: DebugMenuItemLike) => {
           try {
             if (this.validateRuleData(ruleData)) {
-              const rule: CustomMappingRule = {
+              const rule = {
                 ...ruleData,
                 metadata: {
-                  ...ruleData.metadata,
-                  modified: new Date()
+                  created: new Date(),
+                  modified: new Date(),
+                  author: 'imported',
+                  tags: [],
+                  version: '1.0.0',
+                  ...(ruleData.metadata || {}),
                 }
-              };
+              } as unknown as CustomMappingRule;
               
               this.addRule(rule);
               imported++;

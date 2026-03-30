@@ -346,8 +346,8 @@ export class RealMenuConnector {
    */
   private static saveMenu(menuItems: ContentMenuItem[]): void {
     try {
-      if (typeof window !== 'undefined') {
-        debugWindow?.__DEBUG_MENU_CACHE__ = {
+      if (debugWindow) {
+        debugWindow.__DEBUG_MENU_CACHE__ = {
           menu: menuItems,
           timestamp: new Date().toISOString()
         };
