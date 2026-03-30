@@ -9,6 +9,7 @@ interface QueryCacheContextType {
 const QueryCacheContext = createContext<QueryCacheContextType | undefined>(undefined);
 
 export const QueryCacheProvider = ({ children }: { children: ReactNode }) => {
+  console.log('[BOOT 31] QueryCacheProvider start');
   const queryClient = useQueryClient();
 
   const invalidateQueries = (queryKeys: string[]) => {

@@ -45,6 +45,7 @@ interface ActiveInstanceProviderProps {
  * - Selecionar automaticamente uma instância conectada ao iniciar
  */
 export const ActiveInstanceProvider: React.FC<ActiveInstanceProviderProps> = ({ children }) => {
+  console.log('[BOOT 32] ActiveInstanceProvider start');
   const [activeInstance, setActiveInstanceState] = useState<WhatsAppIntegration | null>(null);
   const { integrations, isLoading } = useWhatsAppIntegration();
 

@@ -13,6 +13,8 @@ import baraoHubLogo from "@/assets/logo-barao-hub.png";
 import { notifyCompanyChange, syncUserCompany } from "@/core/utils/companySync";
 
 const Auth = () => {
+  console.log('[BOOT 40] Auth.tsx component start');
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");

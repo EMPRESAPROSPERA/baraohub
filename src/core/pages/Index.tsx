@@ -7,6 +7,8 @@ import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { ThemeSelector } from "@/core/ui/components/ThemeSelector";
 
 const Index = () => {
+  console.log('[BOOT 30] Index.tsx component start');
+
   const navigate = useNavigate();
   const [hoveredCompany, setHoveredCompany] = useState<string | null>(null);
 
