@@ -3,8 +3,27 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import "@/core/ui/design-tokens/design-tokens.css";
-import { reportWebVitals, requestIdleCallback } from "@/core/utils/performance";
-import { initPWA } from "@/core/utils/pwa";
+
+const reportWebVitals = () => {
+  console.log("[ISO A] reportWebVitals stub");
+};
+
+const requestIdleCallback =
+  window.requestIdleCallback ||
+  function (cb: IdleRequestCallback) {
+    console.log("[ISO A] requestIdleCallback stub");
+    const start = Date.now();
+    return setTimeout(() => {
+      cb({
+        didTimeout: false,
+        timeRemaining: () => Math.max(0, 50 - (Date.now() - start)),
+      });
+    }, 1);
+  };
+
+const initPWA = () => {
+  console.log("[ISO A] initPWA stub");
+};
 
 console.log("[BOOT 01] main.tsx module loaded");
 
