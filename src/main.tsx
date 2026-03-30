@@ -1,7 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
-import "@/core/ui/design-tokens/design-tokens.css";
 
 const App = () => <div id="iso-app-import-ok">ISO APP IMPORT OK</div>;
 
