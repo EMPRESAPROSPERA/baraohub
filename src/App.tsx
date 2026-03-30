@@ -11,13 +11,17 @@ import { initializeBaraoHub, setupGlobalListeners } from '@/app/bootstrap';
  */
 
 const App = () => {
+  console.log('[BOOT 05] App.tsx component start');
+
   // 🚀 Inicializar Sistema Core
   useEffect(() => {
+    console.log('[BOOT 06] App.tsx initializeBaraoHub effect');
     initializeBaraoHub();
   }, []);
 
   // 🔄 Setup listeners globais
   useEffect(() => {
+    console.log('[BOOT 07] App.tsx setupGlobalListeners effect');
     return setupGlobalListeners();
   }, []);
 

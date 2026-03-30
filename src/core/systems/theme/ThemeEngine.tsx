@@ -13,8 +13,12 @@ import { themeRepository } from '@/core/repositories/ThemeRepository';
  * sem necessidade de deploy ou alteração de código CSS hardcoded.
  */
 export const ThemeEngine = () => {
+  console.log('[BOOT 26] ThemeEngine start');
   const { data } = useCompanyScope();
   const companyId = data?.companyId;
+  console.log('[BOOT 27] ThemeEngine after useCompanyScope', {
+    companyId,
+  });
 
   useEffect(() => {
     if (!companyId) return;

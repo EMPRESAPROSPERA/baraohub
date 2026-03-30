@@ -16,7 +16,11 @@ import type { ModuleConfig, RouteConfig } from '@/core/systems/module-loader/typ
  * Usado diretamente dentro de <Routes>
  */
 export function useDynamicRoutes() {
+  console.log('[BOOT 22] useDynamicRoutes start');
   const modules = useModules(); // Reativo - atualiza quando módulos são carregados
+  console.log('[BOOT 23] useDynamicRoutes after useModules', {
+    modulesCount: modules.length,
+  });
   
   // console.log('[DynamicRoutes] 🎯 Registrando rotas de', modules.length, 'módulos');
   

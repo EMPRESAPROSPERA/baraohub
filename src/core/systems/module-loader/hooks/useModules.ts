@@ -12,8 +12,13 @@ import type { ModuleConfig } from '../types';
  * @returns Array de configurações de módulos
  */
 export function useModules(): ModuleConfig[] {
+  console.log('[BOOT 24] useModules hook start');
+
   const [modules, setModules] = useState<ModuleConfig[]>(() => {
     const initialModules = getModules();
+    console.log('[BOOT 25] useModules initial state', {
+      modulesCount: initialModules.length,
+    });
     // console.log('[useModules] 📦 Módulos iniciais:', initialModules.length);
     return initialModules;
   });

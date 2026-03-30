@@ -6,12 +6,34 @@ import "@/core/ui/design-tokens/design-tokens.css";
 import { reportWebVitals, requestIdleCallback } from "@/core/utils/performance";
 import { initPWA } from "@/core/utils/pwa";
 
+console.log("[BOOT 01] main.tsx module loaded");
+
+window.addEventListener("error", (event) => {
+  console.error("[BOOT ERR] window.error", {
+    message: event.message,
+    filename: event.filename,
+    lineno: event.lineno,
+    colno: event.colno,
+    stack: event.error instanceof Error ? event.error.stack : undefined,
+  });
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  const reason = event.reason;
+  console.error("[BOOT ERR] window.unhandledrejection", {
+    message: reason instanceof Error ? reason.message : String(reason),
+    stack: reason instanceof Error ? reason.stack : undefined,
+    reason,
+  });
+});
+
 // OTIMIZAÇÃO FASE 3: Monitorar Web Vitals em produção
 if (import.meta.env.PROD) {
   reportWebVitals();
 }
 
 // PWA: garantir atualização automática ao publicar novas versões
+console.log("[BOOT 02] main.tsx before initPWA");
 initPWA();
 
 // OTIMIZAÇÃO FASE 3: Prefetch de rotas críticas
@@ -25,7 +47,15 @@ requestIdleCallback(() => {
   });
 });
 
-createRoot(document.getElementById("root")!).render(
+const rootElement = document.getElementById("root");
+console.log("[BOOT 03] main.tsx before createRoot", {
+  hasRootElement: Boolean(rootElement),
+});
+
+const root = createRoot(rootElement!);
+
+console.log("[BOOT 04] main.tsx before render");
+root.render(
   <StrictMode>
     <App />
   </StrictMode>
