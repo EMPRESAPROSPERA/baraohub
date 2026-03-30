@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 export interface CostProfile {
   id: string;
-  company_id: string;
+  hub_company_id: string;
   product_id: string;
   channel: string;
   purchase_unit: string | null;
