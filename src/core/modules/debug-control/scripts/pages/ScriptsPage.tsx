@@ -96,7 +96,7 @@ export const ScriptsPage: React.FC = () => {
           />
         </div>
         
-        <Select value={filter} onValueChange={(v: unknown) => setFilter(v)}>
+        <Select value={filter} onValueChange={(v: string) => setFilter(v as "all" | ScriptCategory)}>
           <SelectTrigger className="w-full md:w-[200px]">
             <SelectValue placeholder="Filtrar por tipo" />
           </SelectTrigger>

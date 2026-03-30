@@ -8,6 +8,25 @@
 import type { ContentMenuItem } from '@/core/modules/page-system';
 import type { AutoDebugMapping, LogContextFilter } from '../types/logControl';
 
+/** Extended window for debug menu globals */
+interface DebugWindow extends Window {
+  __APP_MENU__?: ContentMenuItem[];
+  menuService?: { getMenu: () => Promise<ContentMenuItem[]> };
+  useMenu?: () => ContentMenuItem[];
+  __ROUTER_CONFIG__?: { routes?: DebugRouteLike[] };
+  routes?: DebugRouteLike[];
+  __DEBUG_MENU_CACHE__?: { menu: ContentMenuItem[]; timestamp: string };
+}
+
+interface DebugRouteLike {
+  path?: string;
+  name?: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
+const debugWindow = typeof window !== 'undefined' ? (window as unknown as DebugWindow) : undefined;
+
 /**
  * 🎯 CONECTOR REAL DE MENU
  * 
@@ -98,21 +117,21 @@ export class RealMenuConnector {
   private static async getRealMenuFromApp(): Promise<ContentMenuItem[] | null> {
     try {
       // 🎯 Tentativa 1: Verificar se existe um contexto de menu global
-      if (typeof window !== 'undefined' && (window as unknown).__APP_MENU__) {
+      if (debugWindow?.__APP_MENU__) {
         console.log('🔍 Menu encontrado em contexto global');
-        return (window as unknown).__APP_MENU__;
+        return debugWindow?.__APP_MENU__;
       }
       
       // 🎯 Tentativa 2: Verificar se existe um serviço de menu
-      if (typeof window !== 'undefined' && (window as unknown).menuService) {
+      if (debugWindow?.menuService) {
         console.log('🔍 Menu encontrado em serviço');
-        return await (window as unknown).menuService.getMenu();
+        return await debugWindow?.menuService.getMenu();
       }
       
       // 🎯 Tentativa 3: Verificar se existe um hook de menu
-      if (typeof window !== 'undefined' && (window as unknown).useMenu) {
+      if (debugWindow?.useMenu) {
         console.log('🔍 Menu encontrado em hook');
-        return (window as unknown).useMenu();
+        return debugWindow?.useMenu();
       }
       
       return null;
@@ -128,16 +147,16 @@ export class RealMenuConnector {
   private static async getMenuFromRouting(): Promise<ContentMenuItem[] | null> {
     try {
       // 🎯 Tentativa 1: Verificar se existe um router configurado
-      if (typeof window !== 'undefined' && (window as unknown).__ROUTER_CONFIG__) {
+      if (debugWindow?.__ROUTER_CONFIG__) {
         console.log('🔍 Configuração de roteamento encontrada');
-        const routerConfig = (window as unknown).__ROUTER_CONFIG__;
+        const routerConfig = debugWindow?.__ROUTER_CONFIG__;
         return this.convertRouterConfigToMenu(routerConfig);
       }
       
       // 🎯 Tentativa 2: Verificar se existe um sistema de rotas
-      if (typeof window !== 'undefined' && (window as unknown).routes) {
+      if (debugWindow?.routes) {
         console.log('🔍 Rotas encontradas');
-        const routes = (window as unknown).routes;
+        const routes = debugWindow?.routes;
         return this.convertRoutesToMenu(routes);
       }
       
@@ -151,13 +170,13 @@ export class RealMenuConnector {
   /**
    * 🔄 Converte configuração de router para menu
    */
-  private static convertRouterConfigToMenu(routerConfig: unknown): ContentMenuItem[] {
+  private static convertRouterConfigToMenu(routerConfig: DebugWindow['__ROUTER_CONFIG__']): ContentMenuItem[] {
     try {
       const menuItems: ContentMenuItem[] = [];
       
       // Processa configuração do router
       if (routerConfig.routes) {
-        routerConfig.routes.forEach((route: unknown) => {
+        routerConfig.routes.forEach((route: DebugRouteLike) => {
           if (route.path && route.path !== '*' && route.path !== '/') {
             menuItems.push({
               id: route.path.replace(/\//g, '-').replace(/^-/, ''),
@@ -179,11 +198,11 @@ export class RealMenuConnector {
   /**
    * 🔄 Converte rotas para menu
    */
-  private static convertRoutesToMenu(routes: unknown[]): ContentMenuItem[] {
+  private static convertRoutesToMenu(routes: DebugRouteLike[]): ContentMenuItem[] {
     try {
       const menuItems: ContentMenuItem[] = [];
       
-      routes.forEach((route: unknown) => {
+      routes.forEach((route: DebugRouteLike) => {
         if (route.path && route.path !== '*' && route.path !== '/') {
           menuItems.push({
             id: route.path.replace(/\//g, '-').replace(/^-/, ''),
@@ -328,7 +347,7 @@ export class RealMenuConnector {
   private static saveMenu(menuItems: ContentMenuItem[]): void {
     try {
       if (typeof window !== 'undefined') {
-        (window as unknown).__DEBUG_MENU_CACHE__ = {
+        debugWindow?.__DEBUG_MENU_CACHE__ = {
           menu: menuItems,
           timestamp: new Date().toISOString()
         };
@@ -343,8 +362,8 @@ export class RealMenuConnector {
    */
   private static getPreviousMenu(): ContentMenuItem[] | null {
     try {
-      if (typeof window !== 'undefined' && (window as unknown).__DEBUG_MENU_CACHE__) {
-        return (window as unknown).__DEBUG_MENU_CACHE__.menu;
+      if (debugWindow?.__DEBUG_MENU_CACHE__) {
+        return debugWindow?.__DEBUG_MENU_CACHE__.menu;
       }
       return null;
     } catch (error) {
