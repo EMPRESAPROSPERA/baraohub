@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react';
-import { useAvailableThemes, useSemanticColor, useTheme } from '@/core/ui/design-tokens/hooks';
+import { useAvailableThemes, useSemanticColor, useTheme } from '@/core/ui/design-tokens/hooks/index';
 import type { CreateThemeData, DesignTheme } from '@/core/ui/design-tokens/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/core/ui/library/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
