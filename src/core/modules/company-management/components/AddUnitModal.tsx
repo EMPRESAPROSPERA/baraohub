@@ -56,7 +56,7 @@ export function AddUnitModal({ companyId, companyName, isOpen, onClose, onSucces
       onClose();
     } catch (error: unknown) {
       console.error('Erro ao criar unidade:', error);
-      toast.error(error.message || 'Erro ao criar unidade');
+      toast.error(error instanceof Error ? error.message : 'Erro ao criar unidade');
     } finally {
       setIsLoading(false);
     }

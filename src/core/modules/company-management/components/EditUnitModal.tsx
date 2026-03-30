@@ -66,7 +66,7 @@ export function EditUnitModal({ unit, isOpen, onClose, onSuccess }: EditUnitModa
       onClose();
     } catch (error: unknown) {
       console.error('Erro ao atualizar unidade:', error);
-      toast.error(error.message || 'Erro ao atualizar unidade');
+      toast.error(error instanceof Error ? error.message : 'Erro ao atualizar unidade');
     } finally {
       setIsLoading(false);
     }

@@ -91,7 +91,7 @@ export function useCreateCompanyType() {
     },
     onError: (error: unknown) => {
       console.error('Erro ao criar tipo:', error);
-      toast.error(error.message || 'Erro ao criar tipo de empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao criar tipo de empresa');
     },
   });
 }
@@ -124,7 +124,7 @@ export function useUpdateCompanyType() {
     },
     onError: (error: unknown) => {
       console.error('Erro ao atualizar tipo:', error);
-      toast.error(error.message || 'Erro ao atualizar tipo de empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao atualizar tipo de empresa');
     },
   });
 }
@@ -152,7 +152,7 @@ export function useDeleteCompanyType() {
     },
     onError: (error: unknown) => {
       console.error('Erro ao deletar tipo:', error);
-      toast.error(error.message || 'Erro ao deletar tipo de empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao deletar tipo de empresa');
     },
   });
 }

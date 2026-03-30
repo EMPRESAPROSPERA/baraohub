@@ -89,7 +89,7 @@ export function AddCompanyModal({ orgGroupId, isOpen, onClose, onSuccess }: AddC
       onClose();
     } catch (error: unknown) {
       console.error('Erro ao criar empresa:', error);
-      toast.error(error.message || 'Erro ao criar empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao criar empresa');
     } finally {
       setIsLoading(false);
     }

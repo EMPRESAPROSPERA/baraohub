@@ -60,7 +60,7 @@ export function EditGroupModal({ group, isOpen, onClose, onSuccess }: EditGroupM
       onClose();
     } catch (error: unknown) {
       console.error('Erro ao atualizar grupo:', error);
-      toast.error(error.message || 'Erro ao atualizar grupo');
+      toast.error(error instanceof Error ? error.message : 'Erro ao atualizar grupo');
     } finally {
       setIsLoading(false);
     }
