@@ -55,8 +55,8 @@ const Layout = ({ children }: LayoutProps) => {
   const selectedCompanyType = useMemo(() => {
     if (!companyId || companies.length === 0) return null;
     
-    const currentCompany = companies.find((c: unknown) => c.id === companyId);
-    const code = currentCompany?.code;
+    const currentCompany = companies.find((c: unknown) => (c as CompanyRecord).id === companyId);
+    const code = (currentCompany as CompanyRecord | undefined)?.code;
     
     console.log('[Layout] useMemo - selectedCompanyType calculado:', {
       companyId,
