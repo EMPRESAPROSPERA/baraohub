@@ -124,7 +124,7 @@ export function useUpdateCompanyType() {
     },
     onError: (error: unknown) => {
       console.error('Erro ao atualizar tipo:', error);
-      toast.error(error.message || 'Erro ao atualizar tipo de empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao atualizar tipo de empresa');
     },
   });
 }
