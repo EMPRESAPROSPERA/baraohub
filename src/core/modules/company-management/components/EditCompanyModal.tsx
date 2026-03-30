@@ -95,7 +95,7 @@ export function EditCompanyModal({ company, isOpen, onClose, onSuccess }: EditCo
       onClose();
     } catch (error: unknown) {
       console.error('Erro ao atualizar empresa:', error);
-      toast.error(error.message || 'Erro ao atualizar empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao atualizar empresa');
     } finally {
       setIsLoading(false);
     }

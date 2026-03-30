@@ -152,7 +152,7 @@ export function useDeleteCompanyType() {
     },
     onError: (error: unknown) => {
       console.error('Erro ao deletar tipo:', error);
-      toast.error(error.message || 'Erro ao deletar tipo de empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao deletar tipo de empresa');
     },
   });
 }

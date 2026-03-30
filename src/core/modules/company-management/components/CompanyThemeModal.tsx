@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { Building2, Check, Eye, Globe2, Info, Paintbrush, Sparkles } from 'lucide-react';
-import { useAvailableThemes, useTheme } from '@/core/ui/design-tokens/hooks';
+import { useTheme } from '@/core/ui/design-tokens/hooks/useTheme';
+import { useAvailableThemes } from '@/core/ui/design-tokens/hooks/useAvailableThemes';
 import { ThemeService } from '@/core/ui/design-tokens/services/ThemeService';
 
 interface CompanyThemeModalProps {

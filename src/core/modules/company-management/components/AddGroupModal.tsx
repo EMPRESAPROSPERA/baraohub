@@ -60,7 +60,7 @@ export function AddGroupModal({ isOpen, onClose, onSuccess }: AddGroupModalProps
       onClose();
     } catch (error: unknown) {
       console.error('Erro ao criar grupo:', error);
-      toast.error(error.message || 'Erro ao criar grupo econômico');
+      toast.error(error instanceof Error ? error.message : 'Erro ao criar grupo econômico');
     } finally {
       setIsLoading(false);
     }
