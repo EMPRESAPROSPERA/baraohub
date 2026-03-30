@@ -18,7 +18,6 @@ interface DebugMenuItemLike {
   conditions?: unknown[];
   actions?: unknown;
   metadata?: Record<string, unknown>;
-  [key: string]: unknown;
 }
 
 /**
