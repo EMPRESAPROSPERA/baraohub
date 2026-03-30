@@ -18,7 +18,6 @@ interface DebugMenuItemLike {
   defaultSubcategories?: string[];
   defaultThirdLevel?: string[];
   metadata?: Record<string, unknown>;
-  [key: string]: unknown;
 }
 
 /**
