@@ -11,7 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 
 // Validar variáveis de ambiente
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)?.trim();
 
 if (!supabaseUrl || !supabaseAnonKey) {
   console.error('[Core Supabase] Variáveis de ambiente não configuradas:');
