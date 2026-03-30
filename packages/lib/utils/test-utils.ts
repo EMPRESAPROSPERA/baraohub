@@ -89,7 +89,7 @@ export function createMockResponse(data: unknown, status: number = 200): Respons
     statusText: status === 200 ? 'OK' : 'Error',
     json: vi.fn().mockResolvedValue(data),
     text: vi.fn().mockResolvedValue(JSON.stringify(data)),
-  } as unknown;
+  } as unknown as Response;
 }
 
 /**

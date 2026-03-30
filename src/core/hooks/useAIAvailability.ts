@@ -50,7 +50,7 @@ export function useAIAvailability(featureCode: string): AIAvailabilityStatus {
         setStatus({
           isAvailable: false,
           isLoading: false,
-          error: err,
+          error: err instanceof Error ? err : new Error(String(err)),
           config: null,
         });
       }

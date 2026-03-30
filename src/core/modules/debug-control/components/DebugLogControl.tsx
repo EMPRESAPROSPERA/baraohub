@@ -220,8 +220,8 @@ const Category = ({ title, icon, isEnabled, onToggle, children, color = "blue", 
   const [isExpanded, setIsExpanded] = useState(false);
   
   // Check if any subcategories are active
-  const hasActiveSubcategories = children ? React.Children.toArray(children).some((child: unknown) => 
-    child?.props?.isEnabled
+  const hasActiveSubcategories = children ? React.Children.toArray(children).some((child) => 
+    React.isValidElement(child) && (child.props as Record<string, unknown>)?.isEnabled
   ) : false;
   
   const colorClasses = {
