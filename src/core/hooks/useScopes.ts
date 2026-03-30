@@ -168,7 +168,7 @@ export function useScopes() {
       console.error('[useScopes] ❌ Erro ao criar scope:', error);
       toast({
         title: '❌ Erro ao criar scope',
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Erro desconhecido',
         variant: 'destructive'
       });
     }

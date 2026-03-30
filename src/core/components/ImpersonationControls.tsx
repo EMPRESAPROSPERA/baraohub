@@ -38,12 +38,21 @@ import { ROLE_TO_LEVEL } from "@/core/modules/users/types/accessLevels";
 import { supabase } from "@/core/lib/supabase";
 import { cn } from "@/core/ui/utils";
 
+interface ProfileResult {
+  user_id: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  email?: string | null;
+  role?: string | null;
+  company_id?: string | null;
+}
+
 export const ImpersonationControls = () => {
   const { isRealSuperAdmin, setImpersonation, data } = useCompanyScope();
   const { isImpersonationEnabled } = useImpersonationPreference();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("user");
-  const [userResults, setUserResults] = useState<unknown[]>([]);
+  const [userResults, setUserResults] = useState<ProfileResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   // Toggle with keyboard shortcut

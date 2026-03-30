@@ -39,7 +39,7 @@ export const usePaginatedData = <T = unknown>({
       const end = start + pageSize - 1;
 
       let supabaseQuery = supabase
-        .from(tableName as unknown)
+        .from(tableName as string & keyof never)
         .select(select, { count: 'exact' })
         .range(start, end)
         .order(orderBy.column, { ascending: orderBy.ascending });

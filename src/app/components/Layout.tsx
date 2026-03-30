@@ -1,5 +1,12 @@
 import { ReactNode, useMemo } from "react";
 import { Link } from "react-router-dom";
+
+interface CompanyRecord {
+  id: string;
+  code?: string | null;
+  trade_name?: string | null;
+  legal_name?: string | null;
+}
 import { DynamicSidebar } from "@/core/ui/DynamicSidebar/DynamicSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/core/ui/library/sidebar";
 import { Button } from "@/core/ui/library/button";
@@ -48,8 +55,8 @@ const Layout = ({ children }: LayoutProps) => {
   const selectedCompanyType = useMemo(() => {
     if (!companyId || companies.length === 0) return null;
     
-    const currentCompany = companies.find((c: unknown) => c.id === companyId);
-    const code = currentCompany?.code;
+    const currentCompany = companies.find((c: unknown) => (c as CompanyRecord).id === companyId);
+    const code = (currentCompany as CompanyRecord | undefined)?.code;
     
     console.log('[Layout] useMemo - selectedCompanyType calculado:', {
       companyId,
@@ -105,7 +112,7 @@ const Layout = ({ children }: LayoutProps) => {
                         console.log('[CLICK] Companies disponíveis:', companies);
                         console.log('[CLICK] setCompanyId function:', typeof setCompanyId);
                         
-                        const baraoDosMoveis = companies.find((c: unknown) => c.code === 'MOVEIS');
+                        const baraoDosMoveis = companies.find((c: unknown) => (c as CompanyRecord).code === 'MOVEIS') as CompanyRecord | undefined;
                         console.log('[CLICK] Empresa encontrada:', baraoDosMoveis);
                         
                         if (baraoDosMoveis) {
@@ -114,7 +121,7 @@ const Layout = ({ children }: LayoutProps) => {
                           console.log('[CLICK] setCompanyId chamado com sucesso!');
                         } else {
                           console.error('[CLICK] ❌ Empresa Barão dos Móveis (loja) não encontrada!');
-                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => c.code));
+                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => (c as CompanyRecord).code));
                         }
                       }}
                       className={`flex items-center space-x-2 transition-all ${
@@ -133,7 +140,7 @@ const Layout = ({ children }: LayoutProps) => {
                         console.log('[CLICK] Barão das Madeiras clicado');
                         console.log('[CLICK] Companies disponíveis:', companies);
                         
-                        const baraoDasMadeiras = companies.find((c: unknown) => c.code === 'MADEIRAS');
+                        const baraoDasMadeiras = companies.find((c: unknown) => (c as CompanyRecord).code === 'MADEIRAS') as CompanyRecord | undefined;
                         console.log('[CLICK] Empresa encontrada:', baraoDasMadeiras);
                         
                         if (baraoDasMadeiras) {
@@ -142,7 +149,7 @@ const Layout = ({ children }: LayoutProps) => {
                           console.log('[CLICK] setCompanyId chamado com sucesso!');
                         } else {
                           console.error('[CLICK] ❌ Empresa Barão das Madeiras (madereira) não encontrada!');
-                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => c.code));
+                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => (c as CompanyRecord).code));
                         }
                       }}
                       className={`flex items-center space-x-2 transition-all ${

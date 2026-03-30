@@ -19,6 +19,14 @@ export interface CompanyOption {
   code?: string | null;
 }
 
+interface CompanyRow {
+  id: string;
+  trade_name?: string | null;
+  legal_name?: string | null;
+  code?: string | null;
+  is_default?: boolean | null;
+}
+
 export interface RealUserProfile {
   id: string;
   role?: string;
@@ -118,7 +126,7 @@ export const useCompanyScopeCache = ({
 
         if (rolesError) throw rolesError;
 
-        let targetCompanies: unknown[] = [];
+        let targetCompanies: CompanyRow[] = [];
         const companyIds = userCompanies?.map(r => r.company_id) || [];
 
         if (companyIds.length > 0) {
@@ -128,14 +136,14 @@ export const useCompanyScopeCache = ({
             .in('id', companyIds);
 
           if (compError) throw compError;
-          targetCompanies = companies || [];
+          targetCompanies = (companies || []) as unknown as CompanyRow[];
         }
 
         return {
           userId: targetProfile.user_id,
           role: targetProfile.role,
           status: targetProfile.status,
-          companies: targetCompanies.map((c: unknown) => ({
+          companies: targetCompanies.map((c) => ({
             id: c.id,
             name: c.trade_name || c.legal_name || 'Sem nome',
             code: c.code
@@ -164,11 +172,11 @@ export const useCompanyScopeCache = ({
         throw rpcError;
       }
 
-      console.log('[useCompanyScopeCache] ✅ RPC Companies:', myCompanies);
+      const rpcCompanies = (myCompanies || []) as unknown as CompanyRow[];
 
       // Debug: Log detailed structure of each company
-      if (myCompanies && myCompanies.length > 0) {
-        myCompanies.forEach((c: unknown, idx: number) => {
+      if (rpcCompanies.length > 0) {
+        rpcCompanies.forEach((c, idx: number) => {
           console.log(`[useCompanyScopeCache] Company ${idx}:`, {
             id: c.id,
             code: c.code,
@@ -180,13 +188,12 @@ export const useCompanyScopeCache = ({
       }
 
       // Tentar buscar empresa padrão via RPC is_default field
-      let defaultCompany = (myCompanies || []).find((c: unknown) => c.is_default);
+      let defaultCompany = rpcCompanies.find((c) => c.is_default);
 
       // Se não encontrou via is_default, usar a primeira empresa como fallback
-      // (get_user_default_company RPC não existe - foi removido)
-      if (!defaultCompany && myCompanies && myCompanies.length > 0) {
+      if (!defaultCompany && rpcCompanies.length > 0) {
         console.log('[useCompanyScopeCache] ⚠️ is_default not found, using first company as default');
-        defaultCompany = myCompanies[0];
+        defaultCompany = rpcCompanies[0];
       }
 
       const defaultId = defaultCompany?.id || null;
@@ -198,7 +205,7 @@ export const useCompanyScopeCache = ({
         userId: userId,
         role: profile?.role,
         status: profile?.status,
-        companies: (myCompanies || []).map((c: unknown) => ({
+        companies: rpcCompanies.map((c) => ({
           id: c.id,
           name: c.trade_name || 'Sem nome',
           code: c.code
