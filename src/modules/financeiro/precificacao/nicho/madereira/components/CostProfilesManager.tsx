@@ -61,7 +61,7 @@ export const CostProfilesManager = () => {
 
     const payload = {
       ...formData,
-      company_id: companyData.companyId
+      hub_company_id: companyData.companyId
     };
 
     if (editingId) {
@@ -124,7 +124,7 @@ export const CostProfilesManager = () => {
               Gerenciamento de custos por produto e canal
             </CardDescription>
           </div>
-          <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
+          <Dialog open={isOpen} onOpenChange={(val) => { if (val) open(); else { close(); resetForm(); } }}>
             <DialogTrigger asChild>
               <Button className="gap-2">
                 <Plus className="h-4 w-4" />
