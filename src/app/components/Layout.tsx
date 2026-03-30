@@ -149,7 +149,7 @@ const Layout = ({ children }: LayoutProps) => {
                           console.log('[CLICK] setCompanyId chamado com sucesso!');
                         } else {
                           console.error('[CLICK] ❌ Empresa Barão das Madeiras (madereira) não encontrada!');
-                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => c.code));
+                          console.log('[CLICK] Códigos disponíveis:', companies.map((c: unknown) => (c as CompanyRecord).code));
                         }
                       }}
                       className={`flex items-center space-x-2 transition-all ${
