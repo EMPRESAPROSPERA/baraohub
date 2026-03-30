@@ -126,7 +126,7 @@ export const useCompanyScopeCache = ({
 
         if (rolesError) throw rolesError;
 
-        let targetCompanies: unknown[] = [];
+        let targetCompanies: CompanyRow[] = [];
         const companyIds = userCompanies?.map(r => r.company_id) || [];
 
         if (companyIds.length > 0) {
@@ -136,14 +136,14 @@ export const useCompanyScopeCache = ({
             .in('id', companyIds);
 
           if (compError) throw compError;
-          targetCompanies = companies || [];
+          targetCompanies = (companies || []) as unknown as CompanyRow[];
         }
 
         return {
           userId: targetProfile.user_id,
           role: targetProfile.role,
           status: targetProfile.status,
-          companies: targetCompanies.map((c: unknown) => ({
+          companies: targetCompanies.map((c) => ({
             id: c.id,
             name: c.trade_name || c.legal_name || 'Sem nome',
             code: c.code
