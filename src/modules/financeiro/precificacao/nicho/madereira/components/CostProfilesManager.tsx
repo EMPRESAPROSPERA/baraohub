@@ -61,7 +61,7 @@ export const CostProfilesManager = () => {
 
     const payload = {
       ...formData,
-      company_id: companyData.companyId
+      hub_company_id: companyData.companyId
     };
 
     if (editingId) {
