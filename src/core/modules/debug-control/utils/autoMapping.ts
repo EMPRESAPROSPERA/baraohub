@@ -21,7 +21,6 @@ interface DebugMenuItemLike {
   component?: unknown;
   path?: string;
   name?: string;
-  [key: string]: unknown;
 }
 
 /**
