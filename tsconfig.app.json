@@ -25,6 +25,8 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": false,
+    "useUnknownInCatchVariables": false,
+    "strictNullChecks": false,
     "target": "ES2020",
     "useDefineForClassFields": true
   },
