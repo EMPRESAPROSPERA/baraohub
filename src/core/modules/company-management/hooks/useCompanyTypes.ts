@@ -91,7 +91,7 @@ export function useCreateCompanyType() {
     },
     onError: (error: unknown) => {
       console.error('Erro ao criar tipo:', error);
-      toast.error(error.message || 'Erro ao criar tipo de empresa');
+      toast.error(error instanceof Error ? error.message : 'Erro ao criar tipo de empresa');
     },
   });
 }
