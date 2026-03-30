@@ -21,10 +21,19 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// --- Interceptor de Request: injeta JWT + hub_company_id + marca timestamp ---
+// --- Interceptor de Request: bloqueia chamadas sem backend + injeta JWT ---
 import { supabase } from '@/core/lib/supabase';
 
 api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  // Bloqueia qualquer request real quando o backend não está configurado
+  if (!HAS_BACKEND) {
+    const error = new Error(
+      `[API] Backend não configurado (VITE_API_URL ausente). Request bloqueado: ${config.method?.toUpperCase()} ${config.url}`
+    );
+    error.name = 'BackendNotConfiguredError';
+    return Promise.reject(error);
+  }
+
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.access_token) {
     config.headers.Authorization = `Bearer ${session.access_token}`;
