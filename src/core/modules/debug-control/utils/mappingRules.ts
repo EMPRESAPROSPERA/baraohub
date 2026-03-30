@@ -227,7 +227,7 @@ export class MappingRulesManager {
   /**
    * 🎯 Aplica regras a um item de menu
    */
-  applyRulesToMenuItem(menuItem: unknown): {
+  applyRulesToMenuItem(menuItem: DebugMenuItemLike): {
     categories: string[];
     subcategories: string[];
     thirdLevel: string[];
@@ -363,7 +363,7 @@ export class MappingRulesManager {
       const errors: string[] = [];
       
       if (data.rules && Array.isArray(data.rules)) {
-        data.rules.forEach((ruleData: unknown) => {
+        data.rules.forEach((ruleData: DebugMenuItemLike) => {
           try {
             if (this.validateRuleData(ruleData)) {
               const rule: CustomMappingRule = {
@@ -395,7 +395,7 @@ export class MappingRulesManager {
   /**
    * ✅ Valida dados de uma regra
    */
-  private validateRuleData(ruleData: unknown): boolean {
+  private validateRuleData(ruleData: DebugMenuItemLike): boolean {
     return !!(
       ruleData.id &&
       ruleData.name &&
@@ -414,7 +414,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia se uma regra deve ser aplicada
    */
-  evaluateRule(rule: CustomMappingRule, menuItem: unknown): boolean {
+  evaluateRule(rule: CustomMappingRule, menuItem: DebugMenuItemLike): boolean {
     // Todas as condições devem ser verdadeiras (AND lógico)
     return rule.conditions.every(condition => 
       this.evaluateCondition(condition, menuItem)
@@ -424,7 +424,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia uma condição específica
    */
-  private evaluateCondition(condition: CustomMappingRule['conditions'][0], menuItem: unknown): boolean {
+  private evaluateCondition(condition: CustomMappingRule['conditions'][0], menuItem: DebugMenuItemLike): boolean {
     const { type, value, operator } = condition;
     
     switch (type) {
@@ -448,7 +448,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição exata
    */
-  private evaluateExactCondition(value: unknown, menuItem: unknown, operator?: string): boolean {
+  private evaluateExactCondition(value: unknown, menuItem: DebugMenuItemLike, operator?: string): boolean {
     const itemValue = this.extractItemValue(menuItem);
     
     switch (operator) {
@@ -468,7 +468,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição de padrão
    */
-  private evaluatePatternCondition(value: unknown, menuItem: unknown, operator?: string): boolean {
+  private evaluatePatternCondition(value: unknown, menuItem: DebugMenuItemLike, operator?: string): boolean {
     const itemValue = this.extractItemValue(menuItem);
     const pattern = String(value).toLowerCase();
     const itemStr = String(itemValue).toLowerCase();
@@ -488,7 +488,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição de regex
    */
-  private evaluateRegexCondition(value: unknown, menuItem: unknown, operator?: string): boolean {
+  private evaluateRegexCondition(value: unknown, menuItem: DebugMenuItemLike, operator?: string): boolean {
     try {
       const regex = new RegExp(value, 'i');
       const itemValue = this.extractItemValue(menuItem);
@@ -502,7 +502,7 @@ class RuleEvaluator {
   /**
    * 🔍 Avalia condição de função
    */
-  private evaluateFunctionCondition(value: unknown, menuItem: unknown): boolean {
+  private evaluateFunctionCondition(value: unknown, menuItem: DebugMenuItemLike): boolean {
     try {
       if (typeof value === 'function') {
         return value(menuItem);
@@ -517,7 +517,7 @@ class RuleEvaluator {
   /**
    * 🔍 Extrai valor do item para avaliação
    */
-  private extractItemValue(menuItem: unknown): string {
+  private extractItemValue(menuItem: DebugMenuItemLike): string {
     // Tenta diferentes campos do item
     return menuItem.id || menuItem.label || menuItem.path || menuItem.name || '';
   }

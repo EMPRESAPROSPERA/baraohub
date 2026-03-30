@@ -37,7 +37,7 @@ export class AutoFeatureDetector implements AutoFeatureDetection {
   /**
    * 🔍 Detecta automaticamente o tipo de funcionalidade
    */
-  detectType(menuItem: unknown): 'page' | 'integration' | 'feature' | 'subsystem' {
+  detectType(menuItem: DebugMenuItemLike): 'page' | 'integration' | 'feature' | 'subsystem' {
     const { id, label, description, children, component } = menuItem;
     
     // Análise baseada em padrões
@@ -52,7 +52,7 @@ export class AutoFeatureDetector implements AutoFeatureDetection {
   /**
    * 🎛️ Mapeia automaticamente controles de debug
    */
-  mapDebugControls(menuItem: unknown, depth: number) {
+  mapDebugControls(menuItem: DebugMenuItemLike, depth: number) {
     const type = this.detectType(menuItem);
     const hasChildren = menuItem.children && menuItem.children.length > 0;
     
@@ -83,7 +83,7 @@ export class AutoFeatureDetector implements AutoFeatureDetection {
   /**
    * 📋 Gera regras de mapeamento automático
    */
-  generateMappingRules(menuItem: unknown): DebugMappingRule[] {
+  generateMappingRules(menuItem: DebugMenuItemLike): DebugMappingRule[] {
     const type = this.detectType(menuItem);
     const hasChildren = menuItem.children && menuItem.children.length > 0;
     
@@ -216,7 +216,7 @@ export class AutoMappingManager {
   /**
    * 🔄 Gera mapeamentos automáticos para toda a estrutura do menu
    */
-  generateAutoMappings(menuItems: unknown[]): AutoDebugMapping[] {
+  generateAutoMappings(menuItems: DebugMenuItemLike[]): AutoDebugMapping[] {
     const mappings: AutoDebugMapping[] = [];
     
     this.processMenuItems(menuItems, '', 0, mappings);
@@ -228,7 +228,7 @@ export class AutoMappingManager {
    * 🔄 Processa itens do menu recursivamente
    */
   private processMenuItems(
-    items: unknown[], 
+    items: DebugMenuItemLike[], 
     parentPath: string, 
     depth: number, 
     mappings: AutoDebugMapping[]

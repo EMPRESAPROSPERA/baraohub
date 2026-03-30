@@ -344,7 +344,7 @@ export class ContextTemplateManager {
   /**
    * 🎯 Aplica template a um item de menu
    */
-  applyTemplate(templateId: string, menuItem: unknown): {
+  applyTemplate(templateId: string, menuItem: DebugMenuItemLike): {
     success: boolean;
     context: Partial<LogContextFilter> | null;
     appliedTemplate: DebugContextTemplate | null;
@@ -395,7 +395,7 @@ export class ContextTemplateManager {
   /**
    * 🔍 Verifica se um template é aplicável a um item
    */
-  private isTemplateApplicable(template: DebugContextTemplate, menuItem: unknown): boolean {
+  private isTemplateApplicable(template: DebugContextTemplate, menuItem: DebugMenuItemLike): boolean {
     // Verifica se o item tem as características necessárias para o template
     const itemText = `${menuItem.id} ${menuItem.label} ${menuItem.description || ''}`.toLowerCase();
     
@@ -408,7 +408,7 @@ export class ContextTemplateManager {
   /**
    * 🎯 Sugere template para um item de menu
    */
-  suggestTemplate(menuItem: unknown): {
+  suggestTemplate(menuItem: DebugMenuItemLike): {
     bestMatch: DebugContextTemplate | null;
     suggestions: Array<{
       template: DebugContextTemplate;
@@ -445,7 +445,7 @@ export class ContextTemplateManager {
   /**
    * 📊 Calcula score de compatibilidade entre template e item
    */
-  private calculateTemplateScore(template: DebugContextTemplate, menuItem: unknown): number {
+  private calculateTemplateScore(template: DebugContextTemplate, menuItem: DebugMenuItemLike): number {
     let score = 0;
     const itemText = `${menuItem.id} ${menuItem.label} ${menuItem.description || ''}`.toLowerCase();
     
@@ -472,7 +472,7 @@ export class ContextTemplateManager {
   /**
    * 💡 Obtém razão da sugestão de template
    */
-  private getTemplateMatchReason(template: DebugContextTemplate, menuItem: unknown): string {
+  private getTemplateMatchReason(template: DebugContextTemplate, menuItem: DebugMenuItemLike): string {
     const itemText = `${menuItem.id} ${menuItem.label} ${menuItem.description || ''}`.toLowerCase();
     const matchingTags = template.config.tags.filter(tag => 
       itemText.includes(tag.toLowerCase())
@@ -546,7 +546,7 @@ export class ContextTemplateManager {
       const errors: string[] = [];
       
       if (data.templates && Array.isArray(data.templates)) {
-        data.templates.forEach((templateData: unknown) => {
+        data.templates.forEach((templateData: DebugMenuItemLike) => {
           try {
             if (this.validateTemplateData(templateData)) {
               const template: DebugContextTemplate = {
@@ -578,7 +578,7 @@ export class ContextTemplateManager {
   /**
    * ✅ Valida dados de um template
    */
-  private validateTemplateData(templateData: unknown): boolean {
+  private validateTemplateData(templateData: DebugMenuItemLike): boolean {
     return !!(
       templateData.id &&
       templateData.name &&
