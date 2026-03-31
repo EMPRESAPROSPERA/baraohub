@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { objective, budget, product_info, duration, target_audience } = await req.json();
+    const { objective, budget, product_info, duration, target_audience, company_id } = await req.json();
     
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -25,13 +25,18 @@ serve(async (req) => {
 
     if (!user) throw new Error('Usuário não autenticado');
 
-    const { data: profile } = await supabaseClient
-      .from('vw_core_profiles')
-      .select('hub_company_id')
-      .eq('user_id', user.id)
-      .single();
+    // Validar company_id recebido do frontend
+    if (!company_id) throw new Error('company_id é obrigatório');
 
-    if (!profile || !profile.hub_company_id) throw new Error('Perfil não encontrado');
+    // Verificar se o usuário tem acesso a essa empresa
+    const { data: userCompany } = await supabaseClient
+      .from('vw_core_user_companies')
+      .select('company_id')
+      .eq('user_id', user.id)
+      .eq('company_id', company_id)
+      .maybeSingle();
+
+    if (!userCompany) throw new Error('Usuário não tem acesso a esta empresa');
 
     const { data: config, error: configError } = await supabaseClient
       .from('vw_ai_prompts')
@@ -112,7 +117,7 @@ serve(async (req) => {
       const { data: saved, error } = await supabaseClient
         .from('vw_mod_marketing_strategies')
         .insert({
-          company_id: profile.hub_company_id,
+          company_id: company_id,
           user_id: user.id,
           objective,
           budget,
