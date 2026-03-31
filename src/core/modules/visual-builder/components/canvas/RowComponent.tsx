@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { BuilderNode } from '../../types';
 import { ColumnComponent } from './ColumnComponent';

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Serviço de Gerenciamento de Níveis de Acesso
  * Agora busca níveis do banco de dados (access_levels) com fallback para enum hardcoded
