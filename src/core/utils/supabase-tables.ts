@@ -180,9 +180,9 @@ export const TABLES = {
   // ============================================================================
   // GESTÃO ESTRATÉGICA (Views/Tables)
   // ============================================================================
-  MEETINGS: 'vw_mod_management_meetings',
-  MEETING_MINUTES: 'vw_mod_management_meeting_minutes',
-  ACTION_PLANS: 'vw_mod_management_action_plans',
+  MEETINGS: 'mod_gestao_reunioes',
+  MEETING_MINUTES: 'mod_gestao_atas_reuniao',
+  ACTION_PLANS: 'mod_gestao_planos_acao',
   
   // Attendance (Internal)
   SELLER_ASSIGNMENTS_TABLE: 'vw_mod_comercial_atendimento_whatsapp_seller_assignments', // Public view found in DB scan
