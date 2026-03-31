@@ -58,7 +58,7 @@ export const WoodPageSettingsModal = ({ editor, onClose }: WoodPageSettingsModal
         }).run();
     };
 
-    const updateAttributes = (newAttrs: unknown) => {
+    const updateAttributes = (newAttrs: any) => {
          // Merge into layout
          const merged = { ...attrs, ...newAttrs };
          editor.chain().command(({ tr }) => {

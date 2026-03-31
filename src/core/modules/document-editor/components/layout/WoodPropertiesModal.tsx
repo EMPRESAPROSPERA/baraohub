@@ -108,7 +108,7 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
     const attrs = activePanel === 'wood-doc' ? (editor.state.doc.attrs || {}) : getAttributes();
     const isDoc = activePanel === 'wood-doc';
 
-    const handleDocUpdate = (newAttrs: unknown) => {
+    const handleDocUpdate = (newAttrs: any) => {
         const newLayout = { ...(attrs.layout || {}), ...newAttrs };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);

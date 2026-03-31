@@ -145,7 +145,7 @@ export const SelectControl = ({ label, value, options, onChange }: SelectControl
                     value={effectiveValue}
                     onChange={(e) => handleUpdate(e.target.value)}
                 >
-                    {options.map((opt: unknown) => (
+                    {options.map((opt: any) => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                 </select>

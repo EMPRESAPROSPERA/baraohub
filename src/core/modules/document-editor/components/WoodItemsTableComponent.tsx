@@ -113,7 +113,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
                     style={{ gridTemplateColumns: gridTemplate }}
                    >
                        {/* DYNAMIC ROW RENDERING BASED ON COLUMNS */}
-                       {safeColumns.map((col: unknown) => {
+                       {safeColumns.map((col: any) => {
                            if (col.id === 'code') return (
                                <input key={col.id} className="w-full h-full bg-transparent px-2 text-center outline-none" value={item.code} onChange={(e) => updateItem(index, 'code', e.target.value)} />
                            );

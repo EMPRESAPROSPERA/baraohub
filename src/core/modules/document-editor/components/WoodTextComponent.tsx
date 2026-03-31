@@ -16,7 +16,7 @@ export const WoodTextComponent = (props: NodeViewProps) => {
         paddingRight: `${attrs.paddingRight}px`,
         // Basic positioning
         position: 'relative',
-        zIndex: attrs.zIndex as unknown,
+        zIndex: attrs.zIndex as any,
     };
 
     // Tiptap selection combined with hover
