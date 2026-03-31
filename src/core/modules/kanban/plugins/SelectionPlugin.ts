@@ -10,7 +10,7 @@ export interface SelectionPluginOptions {
 export const SelectionPlugin: KanbanPlugin = {
   name: 'selection',
   version: '1.0.0',
-  install: (kanban: unknown, options: SelectionPluginOptions = {}) => {
+  install: (kanban: any, options: SelectionPluginOptions = {}) => {
     const {
       allowMultiSelect = true,
       allowSelectAll = true,
