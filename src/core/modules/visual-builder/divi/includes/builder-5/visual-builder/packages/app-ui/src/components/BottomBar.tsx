@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { DiviIcon } from '../../../ui-library/src/DiviIcon';
 

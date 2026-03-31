@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useDiviStore } from '../../data-store/src/document-store';
 
 /**

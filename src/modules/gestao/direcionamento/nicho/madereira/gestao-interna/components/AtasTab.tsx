@@ -24,7 +24,7 @@ interface AtaReuniao {
   proximos_passos: string[];
   created_by: string;
   created_at: string;
-  vw_mod_management_meetings?: {
+  mod_gestao_reunioes?: {
     titulo: string;
     data_hora: string;
     tipo: string;

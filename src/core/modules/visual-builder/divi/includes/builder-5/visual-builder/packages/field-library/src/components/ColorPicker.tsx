@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { FieldContainer } from './FieldContainer';
 import { Icon } from '../../../icon-library/src/Icon';

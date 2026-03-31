@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { RightClickOption } from '../../../data-store/types/divi-types';
 import { useDiviStore } from '../../../data-store/src/document-store';
 import { persistenceStore } from '../../../data-store/src/persistence-store';

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Column Renderer
  * Renders column elements

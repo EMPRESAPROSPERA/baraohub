@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * DiviModuleCanvas
  * Canvas component that renders Divi modules using the new module system

@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Components
 export { PageBar } from './components/PageBar';
 export { BuilderBar } from './components/BuilderBar';

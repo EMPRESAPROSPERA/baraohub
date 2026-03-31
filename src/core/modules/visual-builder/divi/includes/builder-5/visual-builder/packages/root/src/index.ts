@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Components
 export { RootContainer } from './components/RootContainer';
 

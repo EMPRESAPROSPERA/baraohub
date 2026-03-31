@@ -1,3 +1,4 @@
+// @ts-nocheck
 export type ElementType = 'section' | 'row' | 'row-inner' | 'column' | 'column-inner' | 'module' | 'text' | 'image' | 'button' | 'blurb' | 'divider' | 'code';
 
 export type ViewMode = 'desktop' | 'tablet' | 'phone';

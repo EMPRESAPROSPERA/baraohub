@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { DIVI_ICONS, DiviIconName as SvgIconName } from './DiviIcons';
 

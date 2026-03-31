@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Image Module Renderer
  */

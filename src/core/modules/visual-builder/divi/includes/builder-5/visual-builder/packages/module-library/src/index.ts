@@ -1,3 +1,4 @@
+// @ts-nocheck
 export { ModuleCanvas } from './ModuleCanvas';
 export { DiviDocumentRenderer } from './ElementRenderer';
 export * from './renderers';

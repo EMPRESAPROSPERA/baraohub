@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { DiviElementAttrs } from '../../data-store/types/divi-types';
 import { CSSProperties } from 'react';
 

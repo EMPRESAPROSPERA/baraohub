@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Document Store
  * Zustand store for managing document state

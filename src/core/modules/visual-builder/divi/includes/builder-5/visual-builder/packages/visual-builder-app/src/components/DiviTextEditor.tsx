@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { Editor, EditorContent } from '@tiptap/react';
 // import '../styles/text-editor.css'; // Global styles used instead

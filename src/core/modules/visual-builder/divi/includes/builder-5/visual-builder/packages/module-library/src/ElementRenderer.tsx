@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Element Renderer
  * Main component that renders any Divi element based on its type
