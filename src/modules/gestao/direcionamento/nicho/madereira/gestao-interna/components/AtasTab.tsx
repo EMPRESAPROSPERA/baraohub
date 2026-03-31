@@ -75,7 +75,7 @@ export const AtasTab = () => {
         .from(TABLES.MEETING_MINUTES)
         .select(`
           *,
-          vw_mod_management_meetings (
+          mod_gestao_reunioes (
             titulo,
             data_hora,
             tipo
