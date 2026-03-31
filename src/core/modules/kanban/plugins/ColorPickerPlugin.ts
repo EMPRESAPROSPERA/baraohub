@@ -44,7 +44,7 @@ export const ColorPickerPlugin: KanbanPlugin = {
       },
       
       changeColumnColor: (columnId: string, color: string) => {
-        const column = kanban.columns.find((col: unknown) => col.id === columnId);
+        const column = kanban.columns.find((col: any) => col.id === columnId);
         if (column) {
           column.color = color;
           onColorChange?.(columnId, color);
