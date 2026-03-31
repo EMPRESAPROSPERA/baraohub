@@ -11,7 +11,7 @@ export interface ColorPickerPluginOptions {
 export const ColorPickerPlugin: KanbanPlugin = {
   name: 'color-picker',
   version: '1.0.0',
-  install: (kanban: unknown, options: ColorPickerPluginOptions = {}) => {
+  install: (kanban: any, options: ColorPickerPluginOptions = {}) => {
     const {
       defaultColors = [
         // Grayscale
