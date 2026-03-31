@@ -200,7 +200,7 @@ export default function InstallationPage() {
                   const isActive = selectedSubmodule === sub.id;
                   const migrationsCount = sub.coreSubmodule 
                     ? sub.coreSubmodule.migrations.length 
-                    : sub.database?.migrations?.length || 0;
+                    : (sub.database as any)?.migrations?.length || 0;
                   
                   // Ícone dinâmico
                   const IconComponent = sub.coreSubmodule?.icon === 'Shield' ? Shield :
@@ -287,7 +287,7 @@ export default function InstallationPage() {
                     key={submodule.id} // ✓ FORÇA NOVA INSTÂNCIA ao trocar módulo
                     moduleId={submodule.id}
                     moduleName={submodule.name}
-                    databaseConfig={submodule.database}
+                    databaseConfig={submodule.database as any}
                     parentModuleName={submodule.parentName}
                   />
                 );

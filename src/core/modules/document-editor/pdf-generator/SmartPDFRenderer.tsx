@@ -671,7 +671,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: any, data: a
 
 export const SmartPDFDocument = ({ content, data }: { content: SmartTemplateContent, data: any }) => {
     // Get doc layout from content attributes if available
-    const docAttr = resolve((content as unknown).attrs?.layout) || {};
+    const docAttr = resolve((content as any).attrs?.layout) || {};
     const layout = {
         paddingTop: docAttr.paddingTop ?? 40,
         paddingBottom: docAttr.paddingBottom ?? 40,

@@ -12,7 +12,7 @@ import {
   FileCode, FileText, Layers, Settings 
 } from 'lucide-react';
 
-const CATEGORY_ICONS: Record<string, unknown> = {
+const CATEGORY_ICONS: Record<string, any> = {
   'Sistema de Roles': Settings,
   'Migrações': Database,
   'Auditorias': AlertCircle,

@@ -10,7 +10,7 @@ export interface SelectionPluginOptions {
 export const SelectionPlugin: KanbanPlugin = {
   name: 'selection',
   version: '1.0.0',
-  install: (kanban: unknown, options: SelectionPluginOptions = {}) => {
+  install: (kanban: any, options: SelectionPluginOptions = {}) => {
     const {
       allowMultiSelect = true,
       allowSelectAll = true,
@@ -81,7 +81,7 @@ export const SelectionPlugin: KanbanPlugin = {
     kanban.getColumnSelectionCount = kanban.selection.getSelectedCount;
   },
   
-  uninstall: (kanban: unknown) => {
+  uninstall: (kanban: any) => {
     delete kanban.selection;
     delete kanban.selectItem;
     delete kanban.deselectItem;

@@ -63,7 +63,7 @@ export const KanbanContainer: React.FC<KanbanContainerProps> = ({
 }) => {
   // Handler para drag start
   const handleDragStart = (start: unknown) => {
-    onDragStart(start.draggableId);
+    onDragStart((start as any).draggableId);
   };
 
   // Handler para drag end
