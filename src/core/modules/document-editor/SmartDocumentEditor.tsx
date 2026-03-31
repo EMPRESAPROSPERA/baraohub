@@ -206,7 +206,7 @@ export const SmartDocumentEditor = () => {
         setUpdateCount(curr => curr + 1);
 
         // CRITICAL FIX: Ignore attribute updates (like margin changes) to prevent panel jumping.
-        if (transaction && (!transaction.selectionSet || transaction.getMeta('layoutUpdate'))) {
+        if (transaction && (!(transaction as any).selectionSet || (transaction as any).getMeta('layoutUpdate'))) {
              return;
         }
 
