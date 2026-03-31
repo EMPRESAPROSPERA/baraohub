@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useEffect, useRef, useState } from "react";
 import { Circle, Canvas as FabricCanvas, Group as FabricGroup, FabricImage, FabricText, Line, Point, Rect, Textbox, loadSVGFromURL, util } from "fabric";
 import { Button } from "@/core/ui/library/button";

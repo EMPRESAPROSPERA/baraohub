@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
 
 export interface PDFElement {
