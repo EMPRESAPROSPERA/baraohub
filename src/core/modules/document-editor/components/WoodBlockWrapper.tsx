@@ -176,9 +176,9 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         lineHeight: P('bodyLineHeight'),
         letterSpacing: P('bodyLetterSpacing'),
         fontWeight: P('bodyFontWeight'),
-        textAlign: P('textOrientation') as unknown,
-        fontStyle: P('bodyFontStyle') as unknown,
-        textDecoration: P('bodyTextDecoration') as unknown,
+        textAlign: P('textOrientation') as any,
+        fontStyle: P('bodyFontStyle') as any,
+        textDecoration: P('bodyTextDecoration') as any,
     };
 
     // Apply Custom CSS

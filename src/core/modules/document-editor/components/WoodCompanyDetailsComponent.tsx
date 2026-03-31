@@ -6,7 +6,7 @@ export const WoodCompanyDetailsComponent = (props: NodeViewProps) => {
     const { node } = props;
     const { title, subtitle, titleStyle, subtitleStyle } = node.attrs;
 
-    const getFontStyle = (style: unknown) => ({
+    const getFontStyle = (style: any) => ({
         fontSize: style?.fontSize || 'inherit',
         fontWeight: style?.fontWeight || 'normal',
         color: style?.color || 'inherit',

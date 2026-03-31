@@ -91,9 +91,9 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
                 className="grid text-white font-bold text-center items-center py-1 transition-colors"
                 style={{ gridTemplateColumns: gridTemplate, backgroundColor: themeColor }}
            >
-               {safeColumns.map((col: unknown) => (
-                   <div key={col.id} className="border-r border-white/20 h-full flex items-center justify-center px-1">
-                       {col.label}
+                {safeColumns.map((col: any) => (
+                    <div key={col.id} className="border-r border-white/20 h-full flex items-center justify-center px-1">
+                        {col.label}
                    </div>
                ))}
                <div className="w-8"></div> {/* Actions column */}

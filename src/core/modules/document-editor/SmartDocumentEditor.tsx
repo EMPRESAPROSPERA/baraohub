@@ -217,7 +217,7 @@ export const SmartDocumentEditor = () => {
         const selectedNodeName = isNodeSelection ? selection.node.type.name : null;
 
         if (selectedNodeName) {
-            if (activePropertyPanel !== 'none' && !transaction.docChanged) {
+            if (activePropertyPanel !== 'none' && !(transaction as any).docChanged) {
                 // If a panel is already open and we just clicked the SAME node, do nothing
                 return;
             }

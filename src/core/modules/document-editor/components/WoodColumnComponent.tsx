@@ -28,7 +28,7 @@ export const WoodColumnComponent = (props: NodeViewProps) => {
         display: 'flex',
         flexDirection: 'column',
         position: 'relative',
-        zIndex: attrs.zIndex as unknown,
+        zIndex: attrs.zIndex as any,
     };
 
     return (
