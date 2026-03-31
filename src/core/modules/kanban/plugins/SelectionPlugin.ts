@@ -81,7 +81,7 @@ export const SelectionPlugin: KanbanPlugin = {
     kanban.getColumnSelectionCount = kanban.selection.getSelectedCount;
   },
   
-  uninstall: (kanban: unknown) => {
+  uninstall: (kanban: any) => {
     delete kanban.selection;
     delete kanban.selectItem;
     delete kanban.deselectItem;

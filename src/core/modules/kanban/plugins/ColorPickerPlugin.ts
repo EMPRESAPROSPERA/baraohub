@@ -86,7 +86,7 @@ export const ColorPickerPlugin: KanbanPlugin = {
     kanban.removeCustomColor = kanban.colorPicker.removeCustomColor;
   },
   
-  uninstall: (kanban: unknown) => {
+  uninstall: (kanban: any) => {
     delete kanban.colorPicker;
     delete kanban.changeColumnColor;
     delete kanban.getColumnColor;

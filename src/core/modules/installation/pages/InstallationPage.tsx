@@ -287,7 +287,7 @@ export default function InstallationPage() {
                     key={submodule.id} // ✓ FORÇA NOVA INSTÂNCIA ao trocar módulo
                     moduleId={submodule.id}
                     moduleName={submodule.name}
-                    databaseConfig={submodule.database}
+                    databaseConfig={submodule.database as any}
                     parentModuleName={submodule.parentName}
                   />
                 );

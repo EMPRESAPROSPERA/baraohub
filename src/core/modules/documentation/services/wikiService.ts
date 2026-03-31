@@ -116,7 +116,7 @@ export class WikiService {
     tags?: string[];
     date?: Date;
   } {
-    const metadata: unknown = {};
+    const metadata: any = {};
     
     // Tentar extrair # Título (primeira linha)
     const titleMatch = content.match(/^#\s+(.+)$/m);

@@ -69,7 +69,7 @@ export const ColumnEditPlugin: KanbanPlugin = {
     kanban.renameColumn = kanban.columnEdit.renameColumn;
   },
   
-  uninstall: (kanban: unknown) => {
+  uninstall: (kanban: any) => {
     delete kanban.columnEdit;
     delete kanban.toggleColumnEditMode;
     delete kanban.updateColumn;
