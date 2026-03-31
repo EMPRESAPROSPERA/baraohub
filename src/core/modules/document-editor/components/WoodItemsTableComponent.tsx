@@ -44,7 +44,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
      }
   });
 
-  const updateItem = (index: number, field: keyof Item, value: unknown) => {
+  const updateItem = (index: number, field: keyof Item, value: any) => {
       const newItems = [...items];
       newItems[index] = { ...newItems[index], [field]: value };
       setItems(newItems);

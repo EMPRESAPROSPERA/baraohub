@@ -23,7 +23,7 @@ interface WoodBlockWrapperProps {
 // In a real implementation this would read from a global ViewMode context
 const getViewMode = () => 'desktop'; 
 
-const resolve = (val: unknown) => {
+const resolve = (val: any) => {
     if (val === undefined || val === null) return undefined;
     if (typeof val !== 'object') return val;
     // It's a complex object
@@ -62,7 +62,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
     const activeColor = isSection ? SECTION_COLOR : (isRow ? ROW_COLOR : MODULE_COLOR);
 
     // Resolve all attributes to their current view values
-    const P = (key: string, fallback?: unknown) => resolve(attrs[key]) ?? fallback;
+    const P = (key: string, fallback?: any) => resolve(attrs[key]) ?? fallback;
     // Special handling for legacy layout fallback
     const S = (key: string, layoutKey: string, fallback: number) => resolve(attrs[key]) ?? resolve(attrs.layout?.[layoutKey]) ?? fallback;
 

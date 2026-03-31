@@ -24,7 +24,7 @@ export const WoodRowProperties = ({ editor, tab = 'content' }: WoodRowProperties
 
     const attributes = editor.getAttributes('woodMultiColumnRow');
 
-    const updateAttributes = (attrs: unknown) => {
+    const updateAttributes = (attrs: any) => {
         editor.chain().focus().updateAttributes('woodMultiColumnRow', attrs).run();
     };
 

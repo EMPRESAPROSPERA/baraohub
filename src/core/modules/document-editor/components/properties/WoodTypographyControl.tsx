@@ -9,8 +9,8 @@ import { Button } from "@/core/ui/library/button";
 import { ColorControl, RangeControl, SelectControl } from './StyleControls';
 
 interface WoodTypographyControlProps {
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }
 
 const TextStyleButtons: React.FC<{
@@ -98,12 +98,12 @@ const TextAlignButtons: React.FC<{
 
 const FontControls: React.FC<{
     prefix: string; // 'body' | 'header'
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }> = ({ prefix, attributes, updateAttributes }) => {
     // Helper to get attribute key, e.g., bodyFont -> bodyFont
     const getAttr = (key: string) => attributes?.[`${prefix}${key}`];
-    const setAttr = (key: string, val: unknown) => updateAttributes({ [`${prefix}${key}`]: val });
+    const setAttr = (key: string, val: any) => updateAttributes({ [`${prefix}${key}`]: val });
 
     return (
         <div className="space-y-4 pt-2">
@@ -193,8 +193,8 @@ const FontControls: React.FC<{
 };
 
 const ListControls: React.FC<{
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }> = ({ attributes, updateAttributes }) => (
     <div className="space-y-4 pt-2">
          <div className="space-y-2">
@@ -260,8 +260,8 @@ const ListControls: React.FC<{
 );
 
 const TextShadowControls: React.FC<{
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }> = ({ attributes, updateAttributes }) => (
     <div className="space-y-4 pt-2">
         <div className="text-xs text-zinc-500 bg-blue-50 border border-blue-200 rounded p-2 mb-4">
@@ -298,8 +298,8 @@ const TextShadowControls: React.FC<{
 );
 
 const LinkControls: React.FC<{
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }> = ({ attributes, updateAttributes }) => (
     <div className="space-y-4 pt-2">
         <div className="text-xs text-zinc-500 bg-blue-50 border border-blue-200 rounded p-2 mb-4">

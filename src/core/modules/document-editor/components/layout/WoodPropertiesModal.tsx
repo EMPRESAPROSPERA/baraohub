@@ -77,7 +77,7 @@ export const WoodPropertiesModal: React.FC<WoodPropertiesModalProps> = ({ editor
         return node?.attrs || {};
     };
 
-    const updateAttributes = (newAttrs: unknown) => {
+    const updateAttributes = (newAttrs: any) => {
         editor.chain().focus().updateAttributes(editor.state.selection.$from.node().type.name, newAttrs).run();
     };
     

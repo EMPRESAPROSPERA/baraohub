@@ -68,7 +68,7 @@ export const WoodMultiColumnRowComponent = (props: NodeViewProps) => {
         width: attrs.width || '80%', // Default row width
         margin: '0 auto', // Center row
         position: 'relative',
-        zIndex: attrs.zIndex as unknown,
+        zIndex: attrs.zIndex as any,
     } as React.CSSProperties;
 
     // Tiptap selection combined with hover

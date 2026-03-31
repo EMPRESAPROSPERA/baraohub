@@ -50,7 +50,7 @@ export const WoodPageSettingsModal = ({ editor, onClose }: WoodPageSettingsModal
     // Let's use `doc.attrs.layout` as the primary store for page-level CSS
     const attrs = editor.state.doc.attrs.layout || {};
 
-    const updateDoc = (key: string, val: unknown) => {
+    const updateDoc = (key: string, val: any) => {
         const newLayout = { ...(attrs || {}), [key]: val };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);

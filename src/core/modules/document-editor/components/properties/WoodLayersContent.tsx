@@ -98,7 +98,7 @@ export const WoodLayersContent = ({ editor }: WoodLayersContentProps) => {
                 
                 {isExpanded && node.children.length > 0 && (
                     <div className="border-l border-zinc-200 ml-4">
-                        {node.children.map((child: unknown) => (
+                        {node.children.map((child: any) => (
                             <LayerItem key={child.id} node={child} depth={depth + 1} />
                         ))}
                     </div>

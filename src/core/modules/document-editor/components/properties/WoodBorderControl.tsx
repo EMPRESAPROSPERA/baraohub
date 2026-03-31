@@ -6,7 +6,7 @@ import { Link2, Link2Off } from 'lucide-react';
 
 interface BorderProps {
     attrs: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    updateAttributes: (attrs: any) => void;
 }
 
 export const WoodBorderControl = ({ attrs, updateAttributes }: BorderProps) => {
@@ -16,7 +16,7 @@ export const WoodBorderControl = ({ attrs, updateAttributes }: BorderProps) => {
     const getVal = (key: string, def: number | string) => (attrs.layout && attrs.layout[key] !== undefined) ? attrs.layout[key] : def;
     const styles = attrs.layout || {};
     
-    const update = (key: string, value: unknown) => {
+    const update = (key: string, value: any) => {
         updateAttributes({
             ...attrs,
             layout: { ...styles, [key]: value }

@@ -38,7 +38,7 @@ export const WoodDocumentProperties = ({ editor }: Props) => {
       watermarkOpacity: 10,
   };
 
-  const updateLayout = (updates: unknown) => {
+  const updateLayout = (updates: any) => {
       try {
           const currentLayout = editor.state.doc.attrs.layout || {};
           const newLayout = { ...currentLayout, ...updates };

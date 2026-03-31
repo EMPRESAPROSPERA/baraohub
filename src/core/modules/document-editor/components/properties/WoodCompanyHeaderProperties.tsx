@@ -36,9 +36,9 @@ interface Props {
     editor: Editor;
 }
 
-const TextStyleControl = ({ label, value, onChange }: unknown) => {
+const TextStyleControl = ({ label, value, onChange }: any) => {
     const style = value || {};
-    const update = (key: string, val: unknown) => onChange({ ...style, [key]: val });
+    const update = (key: string, val: any) => onChange({ ...style, [key]: val });
     const toggle = (key: string, onVal: string, offVal: string) => update(key, style[key] === onVal ? offVal : onVal);
 
     return (
@@ -79,7 +79,7 @@ const TextStyleControl = ({ label, value, onChange }: unknown) => {
     );
 };
 
-const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: unknown) => {
+const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: any) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const style = { transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 50 : 1 };
     return (
@@ -106,10 +106,10 @@ export const WoodCompanyHeaderProperties = ({ editor }: Props) => {
       { id: 'layout', icon: Move, title: 'Layout' }
   ]);
 
-  const updateConfig = (newConfig: unknown) => editor.commands.updateAttributes('woodCompanyHeader', { config: newConfig });
+  const updateConfig = (newConfig: any) => editor.commands.updateAttributes('woodCompanyHeader', { config: newConfig });
   const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
-  const handleDragEnd = (event: unknown) => {
+  const handleDragEnd = (event: any) => {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
         const oldIndex = tabs.findIndex((t) => t.id === active.id);
@@ -143,13 +143,13 @@ export const WoodCompanyHeaderProperties = ({ editor }: Props) => {
                         <div className="space-y-2">
                             <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 tracking-tight"><Square className="w-3 h-3 text-primary"/> Título da Empresa</span>
                             <input className="w-full bg-muted/40 border border-border rounded px-2 py-1.5 text-sm font-bold focus:bg-background outline-none" value={config.title || ''} onChange={(e) => updateConfig({ ...config, title: e.target.value })} />
-                            <TextStyleControl label="Estilo do Título" value={config.titleStyle} onChange={(style: unknown) => updateConfig({ ...config, titleStyle: style })} />
+                            <TextStyleControl label="Estilo do Título" value={config.titleStyle} onChange={(style: any) => updateConfig({ ...config, titleStyle: style })} />
                         </div>
                          <Separator className="my-2 opacity-50" />
                         <div className="space-y-2">
                              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 tracking-tight">Subtítulo / Infos</span>
                             <textarea className="w-full bg-muted/40 border border-border rounded px-2 py-1.5 text-xs focus:bg-background outline-none min-h-[60px] resize-none" value={config.subtitle || ''} onChange={(e) => updateConfig({ ...config, subtitle: e.target.value })} />
-                            <TextStyleControl label="Estilo do Subtítulo" value={config.subtitleStyle} onChange={(style: unknown) => updateConfig({ ...config, subtitleStyle: style })} />
+                            <TextStyleControl label="Estilo do Subtítulo" value={config.subtitleStyle} onChange={(style: any) => updateConfig({ ...config, subtitleStyle: style })} />
                         </div>
                     </div>
                </div>

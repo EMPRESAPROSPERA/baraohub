@@ -28,7 +28,7 @@ interface Props {
     editor: Editor;
 }
 
-const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: unknown) => {
+const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: any) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const style = { transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 50 : 1 };
     return (
@@ -75,12 +75,12 @@ export const WoodItemsTableProperties = ({ editor }: Props) => {
                        <div className="space-y-2">
                            {[{ id: 'code', label: 'Código' }, { id: 'm3', label: 'M3' }].map(col => {
                                const currentCols = editor.getAttributes('woodItemsTable').columns || [];
-                               const isVisible = (currentCols as unknown[]).find((c: unknown) => c.id === col.id);
+                               const isVisible = (currentCols as unknown[]).find((c: any) => c.id === col.id);
                                return (
                                    <div key={col.id} className="flex items-center justify-between p-2 bg-muted/50 rounded border border-border/60">
                                        <span className="text-sm font-medium">{col.label}</span>
                                        <Button variant={isVisible ? "default" : "outline"} size="sm" className="h-6" onClick={() => {
-                                           const newCols = isVisible ? (currentCols as unknown[]).filter((c: unknown) => c.id !== col.id) : [...(currentCols as unknown[]), col.id === 'code' ? { id: 'code', label: 'CÓDIGO', width: '60px' } : { id: 'm3', label: 'M3', width: '60px' }];
+                                           const newCols = isVisible ? (currentCols as unknown[]).filter((c: any) => c.id !== col.id) : [...(currentCols as unknown[]), col.id === 'code' ? { id: 'code', label: 'CÓDIGO', width: '60px' } : { id: 'm3', label: 'M3', width: '60px' }];
                                            editor.chain().focus().updateAttributes('woodItemsTable', { columns: newCols }).run();
                                        }}>{isVisible ? 'Visível' : 'Oculto'}</Button>
                                    </div>

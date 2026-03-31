@@ -5,8 +5,8 @@ import { Input } from "@/core/ui/library/input";
 import { Disc, Grid3X3, Image as ImageIcon, PaintBucket, Trash2, Video } from 'lucide-react';
 
 interface WoodBackgroundControlProps {
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }
 
 export const WoodBackgroundControl: React.FC<WoodBackgroundControlProps> = ({ attributes, updateAttributes }) => {

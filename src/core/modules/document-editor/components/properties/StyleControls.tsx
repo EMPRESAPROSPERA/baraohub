@@ -65,7 +65,7 @@ const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, sta
 interface ControlProps {
     label: string;
     value: unknown;
-    onChange: (val: unknown) => void;
+    onChange: (val: any) => void;
     min?: number;
     max?: number;
     step?: number;
@@ -117,7 +117,7 @@ export const RangeControl = ({ label, value, onChange, min = 0, max = 100, step 
 export interface SelectControlProps {
   label: string;
   value: unknown;
-  onChange: (val: unknown) => void;
+  onChange: (val: any) => void;
   options: { label: string; value: string }[];
   className?: string; 
 }

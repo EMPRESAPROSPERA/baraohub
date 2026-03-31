@@ -23,7 +23,7 @@ export const WoodSectionProperties = ({ editor, tab = 'content' }: WoodSectionPr
 
     const attributes = editor.getAttributes('woodSection');
 
-    const updateAttributes = (attrs: unknown) => {
+    const updateAttributes = (attrs: any) => {
         editor.chain().focus().updateAttributes('woodSection', attrs).run();
     };
 
