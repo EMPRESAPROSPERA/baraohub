@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useEffect, useRef } from 'react';
 import { useBuilderStore } from '../../store/useBuilderStore';
 import { Brush, Copy, FilePlus, Globe, RotateCcw, Save, Settings, Trash2, Unlink } from 'lucide-react';

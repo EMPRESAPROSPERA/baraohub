@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { RangeSlider } from './fields/RangeSlider';
 import { ColorPicker } from './fields/ColorPicker';

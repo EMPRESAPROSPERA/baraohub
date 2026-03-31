@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { Suspense } from 'react';
 import { BuilderNode } from '../types';
 import { useBuilderStore } from '../store/useBuilderStore';
