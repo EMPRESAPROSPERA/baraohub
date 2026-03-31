@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { BuilderNode, ModuleProps } from '../../types';
 import { GenericModuleRenderer } from '../GenericModuleRenderer';

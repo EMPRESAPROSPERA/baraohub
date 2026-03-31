@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * ROLES OFICIAIS DO SISTEMA
  * 

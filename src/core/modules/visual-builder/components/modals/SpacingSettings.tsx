@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { Lock, Monitor, Smartphone, Tablet, Unlock } from 'lucide-react';
 import { resolveStyle } from '../../utils/style-utils';

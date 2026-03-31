@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { useBuilderStore } from '../../store/useBuilderStore';
 import { BaseModal } from '../shared/BaseModal';

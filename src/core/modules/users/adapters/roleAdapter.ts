@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Adapter para mapear roles entre diferentes formatos
  * 

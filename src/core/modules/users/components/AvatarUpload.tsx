@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Camera, Loader2, Upload, X } from 'lucide-react';

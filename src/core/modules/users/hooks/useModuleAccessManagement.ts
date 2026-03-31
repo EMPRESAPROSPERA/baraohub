@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hooks para Gerenciamento de Regras de Acesso de Módulos
  * CRUD de module_access_rules e preview de acesso

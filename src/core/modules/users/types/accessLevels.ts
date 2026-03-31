@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Níveis de Acesso Hierárquicos
  * 

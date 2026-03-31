@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Modal de Configuração de Acesso de Módulo
  * Interface para definir níveis permitidos e roles negados

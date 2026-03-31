@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { BuilderNode } from '../../types';

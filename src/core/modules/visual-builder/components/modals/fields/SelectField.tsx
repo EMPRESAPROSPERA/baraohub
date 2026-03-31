@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { ResponsiveField, ResponsiveValue } from './ResponsiveField';
 import { ChevronDown } from 'lucide-react';

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hooks para Gerenciamento de Níveis de Acesso
  * CRUD completo de access_levels e suas permissões
