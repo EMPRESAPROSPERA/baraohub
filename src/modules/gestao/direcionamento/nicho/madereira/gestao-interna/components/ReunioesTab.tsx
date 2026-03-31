@@ -158,7 +158,6 @@ export const ReunioesTab = () => {
           participantes: reuniao.participantes,
           pauta: reuniao.pauta,
           status: reuniao.status,
-          company_id: companyScopeData?.companyId,
           hub_company_id: companyScopeData?.companyId,
         })
         .select()

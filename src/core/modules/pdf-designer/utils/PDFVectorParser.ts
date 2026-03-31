@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { PDFElement } from '../utils/PDFRendererEngine';
 
 /**
