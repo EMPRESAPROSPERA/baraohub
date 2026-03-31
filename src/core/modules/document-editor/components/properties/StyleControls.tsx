@@ -45,7 +45,7 @@ const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, sta
 
     if (mode === 'desktop' && state === 'default') {
         // If it was already an object, update desktop key. Else return raw value.
-        if (base && typeof base === 'object' && base.desktop !== undefined) {
+        if (base && typeof base === 'object' && (base as any).desktop !== undefined) {
             return { ...base, desktop: newValue };
         }
          return newValue;
