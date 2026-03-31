@@ -24,7 +24,7 @@ interface AtaReuniao {
   proximos_passos: string[];
   created_by: string;
   created_at: string;
-  vw_mod_management_meetings?: {
+  mod_gestao_reunioes?: {
     titulo: string;
     data_hora: string;
     tipo: string;
@@ -369,14 +369,14 @@ export const AtasTab = () => {
                      <div className="space-y-4">
                        <div className="flex items-start justify-between">
                          <div>
-                           <h4 className="font-semibold text-lg">{ata.vw_mod_management_meetings?.titulo || 'Reunião não encontrada'}</h4>
+                           <h4 className="font-semibold text-lg">{ata.mod_gestao_reunioes?.titulo || 'Reunião não encontrada'}</h4>
                            <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                              <Calendar className="h-4 w-4" />
-                             {ata.vw_mod_management_meetings ? new Date(ata.vw_mod_management_meetings.data_hora).toLocaleString('pt-BR') : ''}
+                             {ata.mod_gestao_reunioes ? new Date(ata.mod_gestao_reunioes.data_hora).toLocaleString('pt-BR') : ''}
                             <Badge variant="outline">
-                              {ata.vw_mod_management_meetings?.tipo === 'missao' ? 'Missão' : 
-                               ata.vw_mod_management_meetings?.tipo === 'one-on-one' ? 'One-on-One' : 
-                               ata.vw_mod_management_meetings?.tipo === 'daily' ? 'Daily' : 'Setor'}
+                              {ata.mod_gestao_reunioes?.tipo === 'missao' ? 'Missão' : 
+                               ata.mod_gestao_reunioes?.tipo === 'one-on-one' ? 'One-on-One' : 
+                               ata.mod_gestao_reunioes?.tipo === 'daily' ? 'Daily' : 'Setor'}
                             </Badge>
                            </div>
                          </div>

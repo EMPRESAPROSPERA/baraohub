@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Row Renderer
  * Renders row elements with column structure

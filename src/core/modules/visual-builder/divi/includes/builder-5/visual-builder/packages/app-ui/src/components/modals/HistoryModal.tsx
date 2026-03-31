@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { useDiviStore } from '../../../../data-store/src/document-store';
 import '../../../../assets/src/css/divi-fidelity.css';

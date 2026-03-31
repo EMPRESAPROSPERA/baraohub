@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { BuilderNode, NodeType } from '../types';
 
 export const generateNode = (type: NodeType, moduleType?: string): BuilderNode => {

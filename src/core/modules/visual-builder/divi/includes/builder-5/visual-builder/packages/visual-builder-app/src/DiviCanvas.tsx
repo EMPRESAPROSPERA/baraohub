@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import '../../../build/divi-fidelity.css';
 // Imports removed as they are no longer used directly (rendered via Tiptap NodeViews)

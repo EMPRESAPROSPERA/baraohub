@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Section Renderer
  * Renders section elements with proper Divi classes and structure

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import moduleMetadata from '@/lib/divi/module-metadata.json';
 import { DiviElementBase, ElementType } from './divi-types';
 

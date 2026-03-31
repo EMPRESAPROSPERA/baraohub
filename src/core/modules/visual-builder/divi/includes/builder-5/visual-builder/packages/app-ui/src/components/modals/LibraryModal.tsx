@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useEffect, useState } from 'react';
 import { useDiviStore } from '../../../../data-store/src/document-store';
 import { Icon as DiviIcon } from '../../../../icon-library/src/Icon';

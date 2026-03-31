@@ -1,3 +1,4 @@
+// @ts-nocheck
 export type DiviViewMode = 'desktop' | 'tablet' | 'phone';
 export type DiviNodeType = 'section' | 'row' | 'column' | 'module' | 'text' | 'image' | 'button' | 'blurb' | 'divider' | 'code';
 

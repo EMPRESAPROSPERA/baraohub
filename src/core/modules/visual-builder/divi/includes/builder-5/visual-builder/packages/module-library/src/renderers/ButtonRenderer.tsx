@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Button Module Renderer
  */

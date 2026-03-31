@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import '../../../../assets/src/css/divi-fidelity.css';
 

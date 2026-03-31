@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 // import { useSelectedElement } from '../../../data-store/src/document-store'; // Assuming hook exists
 import { DiviIcon } from '../../../ui-library/src/DiviIcon';

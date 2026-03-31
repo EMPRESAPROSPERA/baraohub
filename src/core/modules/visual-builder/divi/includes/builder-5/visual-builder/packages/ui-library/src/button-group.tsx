@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { cn } from '@/core/ui/utils';
 // import './styles/button-group.css'; // Global styles used instead

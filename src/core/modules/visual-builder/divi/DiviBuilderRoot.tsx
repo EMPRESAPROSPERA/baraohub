@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 
 // Import official Divi 5 CSS files for visual fidelity

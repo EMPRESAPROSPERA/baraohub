@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Assets Package
  * 

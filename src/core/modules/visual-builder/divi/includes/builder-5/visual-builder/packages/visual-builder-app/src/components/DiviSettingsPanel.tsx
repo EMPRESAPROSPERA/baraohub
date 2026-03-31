@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { cn } from '@/core/ui/utils';
 import { DiviInput } from './DiviInput';

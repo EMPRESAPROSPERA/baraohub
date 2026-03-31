@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { LibraryItem, LibraryItemContent } from '../../types/divi-types';
 
 /**

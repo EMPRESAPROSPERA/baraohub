@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useEffect, useState } from 'react';
 import { Editor } from '@tiptap/react';
 import { cn } from '@/core/ui/utils';

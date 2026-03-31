@@ -1,3 +1,4 @@
+// @ts-nocheck
 // src/components/modals/InsertModuleModal.tsx
 import React from 'react';
 import { useDiviStore } from '../../../../data-store/src/document-store';

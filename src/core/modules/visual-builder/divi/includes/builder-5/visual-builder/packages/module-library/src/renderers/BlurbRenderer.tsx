@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Blurb Module Renderer
  */

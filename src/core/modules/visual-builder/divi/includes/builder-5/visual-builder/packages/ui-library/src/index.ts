@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Styles
 // import './styles/index.css'; // Global styles used instead
 

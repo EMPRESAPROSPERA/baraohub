@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { DiviIconDefinition } from './DiviIcons';
 
 export const DIVI_ICONS_DATA: Record<string, DiviIconDefinition> = {

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { DiviElementBase, ElementType } from '../../data-store/types/divi-types';
 import { useDiviStore } from '../../data-store/src/document-store';

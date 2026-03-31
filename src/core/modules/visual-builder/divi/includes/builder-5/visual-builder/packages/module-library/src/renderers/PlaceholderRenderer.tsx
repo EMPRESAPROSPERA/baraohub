@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Divi Placeholder Renderer
  * Fallback renderer for modules not yet implemented

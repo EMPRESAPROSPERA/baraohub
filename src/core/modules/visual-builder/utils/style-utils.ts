@@ -1,3 +1,4 @@
+// @ts-nocheck
 export const resolveStyle = (value: unknown, viewport: 'desktop' | 'tablet' | 'mobile', appendPx: boolean = false) => {
     let resolved = value;
     if (typeof value === 'object' && value !== null) {

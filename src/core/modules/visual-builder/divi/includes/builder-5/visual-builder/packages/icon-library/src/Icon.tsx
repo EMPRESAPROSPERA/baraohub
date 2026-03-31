@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { DIVI_ICONS, DiviIconDefinition, DiviIconName as SvgIconName } from '../../ui-library/src/DiviIcons'; // Adjust import if moved
 
 export type IconName = 

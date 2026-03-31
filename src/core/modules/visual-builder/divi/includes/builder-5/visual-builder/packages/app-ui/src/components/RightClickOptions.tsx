@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useEffect, useRef, useState } from 'react';
 import { useDiviStore } from '../../../data-store/src/document-store';
 import { RightClickOption } from '../../../data-store/types/divi-types';

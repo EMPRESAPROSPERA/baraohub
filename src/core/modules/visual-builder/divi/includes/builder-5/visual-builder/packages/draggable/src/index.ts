@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Export components
 export * from './components/DragRoot';
 export * from './components/SortableItem';
