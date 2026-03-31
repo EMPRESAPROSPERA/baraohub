@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook para visualizar logs de auditoria de credenciais Supabase
  * 

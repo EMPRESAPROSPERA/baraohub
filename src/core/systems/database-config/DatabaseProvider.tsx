@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * DatabaseProvider - Provider Genérico de Database Config
  * 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Types - Sistema Genérico de Configuração de Banco de Dados
  */

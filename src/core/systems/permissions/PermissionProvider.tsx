@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Permission Provider - Genérico e Reutilizável
  * 

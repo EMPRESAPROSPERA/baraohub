@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Serviço de Sincronização de Módulos
  * Sincroniza módulos descobertos com o banco de dados

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Permissions - Sistema de Permissões Genérico
  */

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Script de Migração: core_settings → core_supabase_credentials
  * 

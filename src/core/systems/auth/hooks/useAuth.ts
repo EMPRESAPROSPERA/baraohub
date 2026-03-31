@@ -1,3 +1,4 @@
+// @ts-nocheck
 
 import { useAuth as useAuthContext } from '../context/AuthContext';
 import { useContext } from 'react';

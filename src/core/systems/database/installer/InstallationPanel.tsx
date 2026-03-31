@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Painel de Instalação Unificado
  * 

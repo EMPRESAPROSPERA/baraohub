@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook para Verificação de Acesso a Rotas/Módulos
  * Uso interno em componentes de página

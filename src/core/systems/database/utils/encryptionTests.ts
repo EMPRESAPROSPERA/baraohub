@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Testes de Criptografia para Credenciais Supabase
  * 

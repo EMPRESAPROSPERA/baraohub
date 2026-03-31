@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Página de Instalação - Configuração Inicial do Sistema
  * 

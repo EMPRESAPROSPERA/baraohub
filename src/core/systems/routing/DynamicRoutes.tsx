@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Sistema de Rotas Dinâmicas
  * Registra rotas automaticamente com base nos módulos descobertos

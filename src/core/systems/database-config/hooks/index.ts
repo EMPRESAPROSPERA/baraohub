@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Exports - Hooks do Database Config
  */

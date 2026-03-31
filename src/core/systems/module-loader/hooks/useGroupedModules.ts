@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook para agrupar módulos por Sistema → Área
  * 

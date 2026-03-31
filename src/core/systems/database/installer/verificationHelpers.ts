@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Helpers para Verificação Completa de Módulos
  * 

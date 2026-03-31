@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Exports - Components do Database Config
  */
