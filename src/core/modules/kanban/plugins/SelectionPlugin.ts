@@ -46,8 +46,8 @@ export const SelectionPlugin: KanbanPlugin = {
       },
       
       deselectAll: (columnId: string) => {
-        const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
-        columnItems.forEach((item: unknown) => {
+        const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
+        columnItems.forEach((item: any) => {
           kanban.selection.selectedItems.delete(item.id);
         });
         onSelectionChange?.(Array.from(kanban.selection.selectedItems));
