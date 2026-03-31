@@ -163,7 +163,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         ...contentStyles,
         // Filters
         filter: (P('filterOpacity') !== undefined || P('filterBlur') !== undefined) ? `hue-rotate(${P('filterHueRotate') ?? 0}deg) saturate(${P('filterSaturate') ?? 100}%) brightness(${P('filterBrightness') ?? 100}%) contrast(${P('filterContrast') ?? 100}%) invert(${P('filterInvert') ?? 0}%) sepia(${P('filterSepia') ?? 0}%) opacity(${P('filterOpacity') ?? 100}%) blur(${P('filterBlur') ?? 0}px)` : undefined,
-        mixBlendMode: (P('mixBlendMode') || P('filterBlendMode')) as unknown,
+        mixBlendMode: (P('mixBlendMode') || P('filterBlendMode')) as any,
 
         // Transform
         transform: hasTransform ? `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY}) rotate(${rotate}deg) skew(${skewX}deg, ${skewY}deg)` : undefined,
