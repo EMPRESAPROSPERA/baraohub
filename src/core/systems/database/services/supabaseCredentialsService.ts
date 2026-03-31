@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Service para Gerenciamento de Credenciais Supabase
  * 

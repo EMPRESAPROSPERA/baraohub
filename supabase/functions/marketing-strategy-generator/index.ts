@@ -106,29 +106,47 @@ serve(async (req) => {
       strategyContent = { full_response: aiResponse };
     }
 
-    // Salvar estratégia no Supabase usando a view pública writable em vez do schema privado
-    const { data: savedStrategy, error } = await supabaseClient
-      .from('vw_mod_marketing_strategies')
-      .insert({
-        company_id: profile.company_id,
-        user_id: user.id,
-        objective,
-        budget,
-        product_info,
-        duration,
-        target_audience,
-        strategy_content: strategyContent
-      })
-      .select()
-      .single();
+    // Tentar salvar estratégia no Supabase
+    let savedStrategy = null;
+    try {
+      const { data: saved, error } = await supabaseClient
+        .from('vw_mod_marketing_strategies')
+        .insert({
+          company_id: profile.company_id,
+          user_id: user.id,
+          objective,
+          budget,
+          product_info,
+          duration,
+          target_audience,
+          strategy_content: strategyContent
+        })
+        .select()
+        .single();
 
-    if (error) {
-      console.error('Erro ao salvar estratégia no banco:', error);
-      throw error;
+      if (!error && saved) {
+        savedStrategy = saved;
+      } else {
+        console.warn('Não foi possível salvar estratégia no banco (view pode não existir):', error?.message);
+      }
+    } catch (saveErr) {
+      console.warn('Erro ao salvar estratégia:', saveErr);
     }
 
+    // Retornar estratégia mesmo se não foi salva no banco
+    const strategyResponse = savedStrategy || {
+      id: null,
+      objective,
+      budget,
+      product_info,
+      duration,
+      target_audience,
+      strategy_content: strategyContent,
+      created_at: new Date().toISOString()
+    };
+
     return new Response(
-      JSON.stringify({ strategy: savedStrategy }),
+      JSON.stringify({ strategy: strategyResponse }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

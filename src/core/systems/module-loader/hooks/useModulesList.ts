@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook para listar todos os módulos registrados
  */

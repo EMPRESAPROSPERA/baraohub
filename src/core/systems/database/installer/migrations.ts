@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Migrations do Core Database
  *

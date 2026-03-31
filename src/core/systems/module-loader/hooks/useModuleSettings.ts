@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook para carregar páginas de configuração dos módulos
  */

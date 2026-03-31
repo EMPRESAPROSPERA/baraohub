@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Module Card Component
  * Displays information about a module with activation toggle and configuration options

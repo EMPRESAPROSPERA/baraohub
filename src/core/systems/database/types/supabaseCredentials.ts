@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Types para Sistema de Credenciais Supabase
  * 

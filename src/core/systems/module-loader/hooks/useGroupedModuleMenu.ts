@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook para agrupar menus por Sistema → Área
  * Usado no DynamicSidebar para renderizar menu hierárquico

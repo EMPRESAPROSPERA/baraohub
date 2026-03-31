@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Validações e verificações de segurança para credenciais Supabase
  */

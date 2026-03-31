@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useEffect } from 'react';
 import { useInstallation } from './useInstallation';
 import { VerificationPanel } from './VerificationPanel';

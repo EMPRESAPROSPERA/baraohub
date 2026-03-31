@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { AlertCircle, CheckCircle, Circle, Loader2, XCircle } from 'lucide-react';

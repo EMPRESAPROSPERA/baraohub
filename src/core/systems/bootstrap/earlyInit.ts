@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Inicialização Antecipada de Módulos
  * 

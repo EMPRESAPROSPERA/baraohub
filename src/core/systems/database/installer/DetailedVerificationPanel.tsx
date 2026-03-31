@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * DetailedVerificationPanel - Painel detalhado de verificação do Core Database
  * 

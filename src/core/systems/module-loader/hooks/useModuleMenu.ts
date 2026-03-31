@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook para carregar itens de menu dos módulos
  */

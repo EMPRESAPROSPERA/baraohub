@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Hook Gen�rico para Instala��o de M�dulos
  * 

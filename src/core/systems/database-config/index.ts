@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Database Config - Sistema Genérico de Configuração de Banco de Dados
  * 

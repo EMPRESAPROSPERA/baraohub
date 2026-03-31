@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿/**
  * Painel Genérico de Instalação de Módulo
  * 

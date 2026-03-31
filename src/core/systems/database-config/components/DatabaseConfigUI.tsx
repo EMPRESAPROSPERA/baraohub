@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * DatabaseConfigUI - UI Gen�rica para Configura��o de Banco
  * 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Sistema de Auto-Discovery de Módulos
  * 

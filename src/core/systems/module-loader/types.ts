@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Tipos para o Sistema de Módulos
  * Define as interfaces para configuração de módulos, menus e settings

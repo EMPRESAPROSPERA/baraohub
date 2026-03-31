@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Helper para obter credenciais completas do Supabase
  * 

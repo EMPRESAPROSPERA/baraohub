@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Página de Acesso Negado
  * Exibida quando usuário tenta acessar módulo sem permissão

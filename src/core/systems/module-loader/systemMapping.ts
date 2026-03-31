@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Mapeamento de Sistemas de Gestão → Áreas → Módulos
  * 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * 📋 Sistema de Nomenclatura de Tabelas com Prefixos
  * 

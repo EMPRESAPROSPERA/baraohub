@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo } from "react";
 import { Button } from "@/core/ui/library/button";

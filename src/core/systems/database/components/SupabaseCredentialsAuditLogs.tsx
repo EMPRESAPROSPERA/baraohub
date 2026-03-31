@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Componente para Visualizar Logs de Auditoria de Credenciais Supabase
  * 

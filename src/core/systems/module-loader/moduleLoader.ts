@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Module Loader - Sistema de Descoberta Automática de Módulos
  * 

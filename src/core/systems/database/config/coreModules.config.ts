@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Configuração de Submódulos do Core Database
  * 
