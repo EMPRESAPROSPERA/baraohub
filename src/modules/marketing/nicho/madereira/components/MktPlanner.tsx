@@ -95,7 +95,8 @@ const MktPlanner = () => {
           budget: parseFloat(formData.budget),
           product_info: formData.product,
           duration: formData.duration,
-          target_audience: formData.audience
+          target_audience: formData.audience,
+          company_id: companyId
         }
       });
 
