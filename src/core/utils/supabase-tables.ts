@@ -94,7 +94,7 @@ export const TABLES = {
   // Aliases
   VEHICLES: 'mod_logistics_vehicles',
   DRIVERS: 'mod_logistics_drivers',
-  DELIVERIES: 'mod_logistics_deliveries',
+  DELIVERIES: 'vw_mod_logistics_deliveries',
 
   // ============================================================================
   // RECURSOS HUMANOS (RH) (Views)
@@ -240,6 +240,7 @@ export const TABLES = {
   PAYMENT_TERMS: 'vw_mod_finance_payment_terms',
   PRICE_LISTS: 'vw_mod_finance_price_lists',
   PRICE_LIST_ITEMS: 'vw_mod_finance_price_list_items',
+  COST_PROFILES: 'vw_mod_finance_cost_profiles',
 } as const;
 
 /**
