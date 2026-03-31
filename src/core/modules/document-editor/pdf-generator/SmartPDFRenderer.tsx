@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
 
 const sanitizeStyle = (attrs: any) => {
     if (!attrs) return {};
-    const sanitized: unknown = {};
+    const sanitized: any = {};
     
     // Spacing - Strip px for react-pdf
     if (resolve(attrs.marginTop) !== undefined) sanitized.marginTop = parseUnit(attrs.marginTop);
@@ -293,7 +293,7 @@ const sanitizeStyle = (attrs: any) => {
 };
 
 // Helper Component for PDF Layering (Backgrounds & Dividers)
-const WoodPDFBlock = ({ node, children }: { node: unknown, children: React.ReactNode }) => {
+const WoodPDFBlock = ({ node, children }: { node: any, children: React.ReactNode }) => {
     const attrs = node.attrs || {};
     const stylesFn = StyleSheet.create({ wrapper: sanitizeStyle(attrs) });
     
@@ -376,7 +376,7 @@ const WoodPDFBlock = ({ node, children }: { node: unknown, children: React.React
     );
 };
 
-const PDFItemsTable = ({ attrs, data }: { attrs: unknown, data: unknown }) => {
+const PDFItemsTable = ({ attrs, data }: { attrs: any, data: any }) => {
     const items = resolve(attrs?.items) || data.items || [];
     const themeColor = resolve(attrs?.themeColor) || '#2F5C34';
     const totalM3 = items.reduce((acc: number, item: any) => acc + (item.m3 || 0), 0);
@@ -394,7 +394,7 @@ const PDFItemsTable = ({ attrs, data }: { attrs: unknown, data: unknown }) => {
 
     const formatCurrency = (val: number) => `R$ ${val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-    const getFieldValue = (item: unknown, colId: string) => {
+    const getFieldValue = (item: any, colId: string) => {
         switch(colId) {
             case 'code': return item.code || '-';
             case 'desc': return item.description || item.product_name || '-';
@@ -411,7 +411,7 @@ const PDFItemsTable = ({ attrs, data }: { attrs: unknown, data: unknown }) => {
             <View style={styles.tableContainer}>
                 {/* Header */}
                 <View style={[styles.tableHeader, { backgroundColor: themeColor }]}>
-                    {columns.map((col: unknown, i: number) => (
+                    {columns.map((col: any, i: number) => (
                         <Text key={i} style={[
                             styles.tableHeaderCell, 
                             { 
@@ -431,9 +431,9 @@ const PDFItemsTable = ({ attrs, data }: { attrs: unknown, data: unknown }) => {
                 </View>
 
                 {/* Rows */}
-                {items.map((item: unknown, idx: number) => (
+                {items.map((item: any, idx: number) => (
                     <View key={idx} style={[styles.tableRow, { backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F9F9F7' }]}>
-                        {columns.map((col: unknown, i: number) => (
+                        {columns.map((col: any, i: number) => (
                             <Text key={i} style={[
                                 styles.tableCell, 
                                 col.id === 'desc' ? styles.tableCellDesc : {},
@@ -477,7 +477,7 @@ const PDFItemsTable = ({ attrs, data }: { attrs: unknown, data: unknown }) => {
     );
 };
 
-const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, data: unknown, inheritedStyles?: unknown }) => {
+const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: any, data: any, inheritedStyles?: any }) => {
     if (!node.type) return null;
 
     const attrs = node.attrs || {};
@@ -486,7 +486,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
         case 'woodSection':
             return (
                 <WoodPDFBlock node={node}>
-                    {node.content?.map((child: unknown, i: number) => (
+                    {node.content?.map((child: any, i: number) => (
                         <NodeRenderer key={i} node={child} data={data} inheritedStyles={inheritedStyles} />
                     ))}
                 </WoodPDFBlock>
@@ -497,7 +497,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
             return (
                 <WoodPDFBlock node={node}>
                     <View style={{ flexDirection: 'row', width: '100%' }}>
-                        {node.content?.map((child: unknown, i: number) => {
+                        {node.content?.map((child: any, i: number) => {
                             return (
                                 <View key={i} style={{ width: colWidths[i] || 'auto' }}>
                                     <NodeRenderer node={child} data={data} inheritedStyles={inheritedStyles} />
@@ -511,7 +511,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
         case 'woodColumn':
             return (
                 <View style={[sanitizeStyle(attrs)]}>
-                    {node.content?.map((child: unknown, i: number) => (
+                    {node.content?.map((child: any, i: number) => (
                         <NodeRenderer key={i} node={child} data={data} inheritedStyles={inheritedStyles} />
                     ))}
                 </View>
@@ -572,9 +572,9 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
                 <View style={[sanitizeStyle(attrs), { marginTop: 10, marginBottom: 10 }]}>
                     {/* Dynamic Fields Section */}
                     <View style={{ gap: 4 }}>
-                        {infoRows.map((row: unknown, rIdx: number) => (
+                        {infoRows.map((row: any, rIdx: number) => (
                             <View key={rIdx} style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
-                                {row.fields.map((field: unknown, fIdx: number) => (
+                                {row.fields.map((field: any, fIdx: number) => (
                                     <View 
                                         key={fIdx} 
                                         style={{ 
@@ -631,7 +631,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
 
              return (
                  <View style={sanitizeStyle(attrs)}>
-                     {node.content?.map((child: unknown, i: number) => (
+                     {node.content?.map((child: any, i: number) => (
                          <NodeRenderer key={i} node={child} data={data} inheritedStyles={textStyles} />
                      ))}
                  </View>
@@ -641,7 +641,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
             if (!node.content) return <Text style={[styles.paragraph, inheritedStyles]}> </Text>;
             return (
                 <View style={[styles.paragraph, inheritedStyles]}>
-                     {node.content.map((child: unknown, i: number) => (
+                     {node.content.map((child: any, i: number) => (
                          <Text key={i} style={{ 
                              fontWeight: child.marks?.find((m: any) => m.type === 'bold') ? 'bold' : (inheritedStyles.fontWeight || 'normal'),
                              fontStyle: child.marks?.find((m: any) => m.type === 'italic') ? 'italic' : (inheritedStyles.fontStyle || 'normal'),
@@ -659,7 +659,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
             const style = resolve(attrs?.level) === 1 ? styles.heading1 : styles.heading2;
              return (
                 <View style={{ marginBottom: 5 }}>
-                     {node.content?.map((child: unknown, i: number) => (
+                     {node.content?.map((child: any, i: number) => (
                          <Text key={i} style={{ ...sanitizeStyle(style), ...inheritedStyles, fontSize: style.fontSize }}>{child.text}</Text>
                      ))}
                 </View>
@@ -669,7 +669,7 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
     }
 }
 
-export const SmartPDFDocument = ({ content, data }: { content: SmartTemplateContent, data: unknown }) => {
+export const SmartPDFDocument = ({ content, data }: { content: SmartTemplateContent, data: any }) => {
     // Get doc layout from content attributes if available
     const docAttr = resolve((content as unknown).attrs?.layout) || {};
     const layout = {
@@ -684,7 +684,7 @@ export const SmartPDFDocument = ({ content, data }: { content: SmartTemplateCont
     };
 
     // Split content into pages based on wood-page-break
-    const pages: unknown[][] = [[]];
+    const pages: any[][] = [[]];
     let currentPageIndex = 0;
 
     content.content.forEach((node: any) => {
