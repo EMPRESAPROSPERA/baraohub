@@ -52,7 +52,7 @@ const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, sta
     }
 
     // Promoting to Responsive Object (if it's not already)
-    const currentObj = (base && typeof base === 'object' && base.desktop !== undefined) 
+    const currentObj = (base && typeof base === 'object' && (base as any).desktop !== undefined) 
         ? base 
         : { desktop: base }; // Promote simple value to desktop
 
