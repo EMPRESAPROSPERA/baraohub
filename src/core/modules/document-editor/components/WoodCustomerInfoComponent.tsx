@@ -9,7 +9,7 @@ export const WoodCustomerInfoComponent = (props: NodeViewProps) => {
     updateAttributes({ [field]: value });
   };
   
-  const getFontStyle = (style: unknown) => ({
+  const getFontStyle = (style: any) => ({
       fontSize: style?.fontSize || 'inherit',
       fontWeight: style?.fontWeight || 'normal',
       color: style?.color || 'inherit',
