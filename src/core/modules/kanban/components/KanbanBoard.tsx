@@ -57,11 +57,11 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   };
 
   // Handlers
-  const handleItemClick = (item: unknown) => {
+  const handleItemClick = (item: any) => {
     config.onItemClick?.(item);
   };
 
-  const handleItemEdit = (item: unknown) => {
+  const handleItemEdit = (item: any) => {
     config.onItemEdit?.(item);
   };
 
