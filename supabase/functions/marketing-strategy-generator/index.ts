@@ -112,7 +112,6 @@ serve(async (req) => {
       const { data: saved, error } = await supabaseClient
         .from('vw_mod_marketing_strategies')
         .insert({
-          company_id: profile.company_id,
           company_id: profile.hub_company_id,
           user_id: user.id,
           objective,
