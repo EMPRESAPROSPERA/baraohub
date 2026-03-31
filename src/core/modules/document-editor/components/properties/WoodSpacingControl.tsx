@@ -31,7 +31,7 @@ export const WoodSpacingControl = ({ label, type, attributes, updateAttributes }
         const finalVal = numVal === undefined ? undefined : `${numVal}${unit}`;
 
         if (linked) {
-            const updates: unknown = {};
+            const updates: any = {};
             sides.forEach(s => updates[`${type}${s}`] = finalVal);
             updateAttributes(updates);
         } else {

@@ -20,10 +20,10 @@ export const WoodLayersContent = ({ editor }: WoodLayersContentProps) => {
 
         const parseStructure = () => {
             const json = editor.getJSON();
-            const nodes: unknown[] = [];
+            const nodes: any[] = [];
             
             // Recursive parser
-            const traverse = (content: unknown[], parentId: string) => {
+            const traverse = (content: any[], parentId: string) => {
                 return content.map((node, index) => {
                     const id = `node-${parentId}-${index}`;
                     const type = node.type;
@@ -62,7 +62,7 @@ export const WoodLayersContent = ({ editor }: WoodLayersContentProps) => {
         setExpandedNodes(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
-    const LayerItem = ({ node, depth = 0 }: { node: unknown, depth?: number }) => {
+    const LayerItem = ({ node, depth = 0 }: { node: any, depth?: number }) => {
         const isExpanded = expandedNodes[node.id] ?? true; // Default expanded
         
         let IconComponent = Box;

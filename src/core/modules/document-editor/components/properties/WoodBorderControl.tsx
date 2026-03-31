@@ -5,7 +5,7 @@ import { ColorControl, SelectControl } from './StyleControls';
 import { Link2, Link2Off } from 'lucide-react';
 
 interface BorderProps {
-    attrs: unknown;
+    attrs: any;
     updateAttributes: (attrs: any) => void;
 }
 

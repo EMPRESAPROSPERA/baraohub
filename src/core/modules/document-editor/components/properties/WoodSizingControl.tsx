@@ -8,7 +8,7 @@ import { DiviIcon } from '../icons/DiviIcon';
 // TODO: Replace Lucide icons with WoodDiviIcon when available for alignments
 
 interface SizingProps {
-    attrs: unknown;
+    attrs: any;
     updateAttributes: (attrs: any) => void;
 }
 

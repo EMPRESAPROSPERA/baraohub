@@ -70,7 +70,7 @@ const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField
             </div>
             {isExpanded && (
                 <div className="p-2 space-y-2 bg-muted/20 border-t border-border">
-                    {row.fields.map((field: unknown, fIndex: number) => (
+                    {row.fields.map((field: any, fIndex: number) => (
                         <div key={field.id} className="bg-card p-3 rounded-md border border-border shadow-sm text-xs space-y-3">
                              <div className="flex items-center justify-between">
                                 <div className="flex border border-border rounded overflow-hidden">
@@ -172,7 +172,7 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
                         <DndContext sensors={rowsSensors} collisionDetection={closestCenter} onDragEnd={handleRowDragEnd}>
                             <SortableContext items={rows.map((r: any) => r.id)} strategy={verticalListSortingStrategy}>
                                 <div className="space-y-1">
-                                    {rows.map((row: unknown, rIndex: number) => (
+                                    {rows.map((row: any, rIndex: number) => (
                                         <SortableRow key={row.id} row={row} rIndex={rIndex} totalRows={rows.length} 
                                             onDelete={() => updateConfig({ ...config, rows: rows.filter((_:unknown, i:number) => i !== rIndex) })}
                                             onAddField={() => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: [...r.fields, { id: `custom_${generateId()}`, label: 'NOVO', width: '50%' }] } : r) })}
