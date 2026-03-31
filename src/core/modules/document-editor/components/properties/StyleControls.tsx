@@ -23,7 +23,7 @@ const getEffectiveValue = (value: any, mode: ViewMode, state: StateMode): any =>
 };
 
 // Helper to create update payload
-const createUpdateValue = (currentValue: unknown, newValue: unknown, mode: ViewMode, state: StateMode): unknown => {
+const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, state: StateMode): any => {
     // This is complex. We need to preserve existing structure while updating specific leaf.
     
     // Case A: Converting simple value to structure
