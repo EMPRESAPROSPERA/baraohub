@@ -37,7 +37,7 @@ const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, sta
     
     // If we are in HOVER mode, we need a wrap
     if (state === 'hover') {
-        if (typeof base !== 'object' || base.default === undefined) {
+        if (typeof base !== 'object' || (base as any).default === undefined) {
             base = { default: base, hover: undefined };
         }
         // now targeting base.hover
