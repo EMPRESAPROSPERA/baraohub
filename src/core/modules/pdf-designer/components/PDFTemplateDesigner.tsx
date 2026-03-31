@@ -102,9 +102,9 @@ const AVAILABLE_VARIABLES = [
 ];
 
 const LayerItem = ({ obj, depth, selectedObject, fabricCanvas, onRefresh, expandedFolders, toggleFolder }: { 
-    obj: unknown, 
+    obj: any, 
     depth: number, 
-    selectedObject: unknown, 
+    selectedObject: any, 
     fabricCanvas: FabricCanvas, 
     onRefresh: () => void,
     expandedFolders: Set<string>,
@@ -184,7 +184,7 @@ const LayerItem = ({ obj, depth, selectedObject, fabricCanvas, onRefresh, expand
 
                     {isFolder && isExpanded && (
                         <div className="flex flex-col border-l border-white/5 ml-3">
-                            {obj.getObjects().map((child: unknown, idx: number) => (
+                            {obj.getObjects().map((child: any, idx: number) => (
                                 <LayerItem 
                                     key={child.data?.id || `${id}-child-${idx}`} 
                                     obj={child} 
@@ -518,7 +518,7 @@ export const PDFTemplateDesigner = () => {
   }, [fabricCanvas, orientation, pageSize, customWidth, customHeight, pages[currentPageIndex]?.bgImage]);
 
   const loadElementsToCanvas = async (elements: PDFElement[], canvas: FabricCanvas, parent?: FabricGroup) => {
-    const elementsToAdd: unknown[] = [];
+    const elementsToAdd: any[] = [];
     const imagePromises: Promise<void>[] = [];
 
     for (const el of elements) {
@@ -527,7 +527,7 @@ export const PDFTemplateDesigner = () => {
         const width = (el.width ?? (el.type === 'text' ? 150 : 20)) * SCALE_FACTOR;
         const height = (el.height ?? (el.type === 'text' ? 10 : 20)) * SCALE_FACTOR;
 
-        let obj: unknown;
+        let obj: any;
         if (el.type === 'text') {
             const fontFam = el.fontFamily?.includes('Times') ? 'serif' : (el.fontFamily || 'Helvetica');
             obj = new Textbox(el.content || '', {
@@ -583,7 +583,7 @@ export const PDFTemplateDesigner = () => {
             });
         } else if ((el.type === 'group' || el.type === 'folder') && el.objects) {
             // Nested Grouping
-            const groupObjects: unknown[] = [];
+            const groupObjects: any[] = [];
             // We need a dummy canvas or similar to coordinate? 
             // Actually we can just load them then group them.
             // But for simplicity, we recursion here.
@@ -683,7 +683,7 @@ export const PDFTemplateDesigner = () => {
   };
 
   // --- Helper: Render Background Image ---
-  const renderPageImage = async (page: unknown, viewport: unknown): Promise<string> => {
+  const renderPageImage = async (page: any, viewport: any): Promise<string> => {
      const canvasEl = document.createElement('canvas');
      const context = canvasEl.getContext('2d');
      canvasEl.height = viewport.height;
@@ -695,7 +695,7 @@ export const PDFTemplateDesigner = () => {
   };
 
   // --- Helper: Extract Text ---
-  const extractPageText = async (page: unknown, pageIndex: number): Promise<PDFElement[]> => {
+  const extractPageText = async (page: any, pageIndex: number): Promise<PDFElement[]> => {
       console.log(`[SmartImport] Starting text extraction for page ${pageIndex}...`);
       const elements: PDFElement[] = [];
       
@@ -778,7 +778,7 @@ export const PDFTemplateDesigner = () => {
 
   // --- Helper: Extract Vectors (SVG) ---
   // --- Helper: Extract Vectors (Custom Parser) ---
-  const extractPageVectors = async (page: unknown, pageIndex: number): Promise<PDFElement[]> => {
+  const extractPageVectors = async (page: any, pageIndex: number): Promise<PDFElement[]> => {
       console.log(`[SmartImport] Starting VECTOR extraction for page ${pageIndex}...`);
       
       try {
@@ -933,7 +933,7 @@ export const PDFTemplateDesigner = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleImportPDF = async (e: unknown) => {
+  const handleImportPDF = async (e: any) => {
     const file = e.target.files?.[0]; 
     if (file) {
         setPendingFile(file);
@@ -942,7 +942,7 @@ export const PDFTemplateDesigner = () => {
     }
   };
 
-  const handleImageUpload = (e: unknown) => {
+  const handleImageUpload = (e: any) => {
     const file = e.target.files?.[0]; 
     if (file) {
         processImage(file);
@@ -1073,13 +1073,13 @@ export const PDFTemplateDesigner = () => {
     }
   };
 
-  const getElementsFromCanvas = (objects?: unknown[]): PDFElement[] => {
+  const getElementsFromCanvas = (objects?: any[]): PDFElement[] => {
       const canvas = fabricCanvasRef.current;
       if (!canvas) return [];
       
       const targetObjects = objects || canvas.getObjects().filter(obj => (obj as unknown).data?.type && (obj as unknown).data.type !== 'system-paper-bg');
       
-      return targetObjects.map((obj: unknown) => {
+      return targetObjects.map((obj: any) => {
           const el: PDFElement = {
               id: obj.data?.id || `el-${Date.now()}-${Math.random()}`,
               name: obj.data?.name || (obj.data?.type || obj.type),
@@ -1191,7 +1191,7 @@ export const PDFTemplateDesigner = () => {
     }
   };
 
-  const updateSelectedProperty = (property: string, value: unknown) => {
+  const updateSelectedProperty = (property: string, value: any) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
     const activeObject = canvas.getActiveObject();
@@ -1243,7 +1243,7 @@ export const PDFTemplateDesigner = () => {
     updateLayerList();
   };
 
-  const updateSelectedData = (key: string, value: unknown) => {
+  const updateSelectedData = (key: string, value: any) => {
     const canvas = fabricCanvasRef.current;
     if (!canvas) return;
     const activeObject = canvas.getActiveObject();
@@ -1353,7 +1353,7 @@ export const PDFTemplateDesigner = () => {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
-    activeObject.clone().then((cloned: unknown) => {
+    activeObject.clone().then((cloned: any) => {
         canvas.discardActiveObject();
         cloned.set({
             left: cloned.left + 10,
@@ -1362,7 +1362,7 @@ export const PDFTemplateDesigner = () => {
         });
         if (cloned.type === 'activeSelection') {
             cloned.canvas = canvas;
-            cloned.forEachObject((obj: unknown) => canvas.add(obj));
+            cloned.forEachObject((obj: any) => canvas.add(obj));
             cloned.setCoords();
         } else {
             canvas.add(cloned);
@@ -1401,7 +1401,7 @@ export const PDFTemplateDesigner = () => {
     
     const objects = (activeSelection as unknown).getObjects();
     canvas.discardActiveObject();
-    objects.forEach((obj: unknown) => canvas.remove(obj));
+    objects.forEach((obj: any) => canvas.remove(obj));
     
     const group = new FabricGroup(objects);
     (group as unknown).data = { type: 'folder', id: `folder-${Date.now()}`, name: 'Nova Pasta' };
@@ -1420,7 +1420,7 @@ export const PDFTemplateDesigner = () => {
     
     const objects = activeObject.getObjects();
     canvas.remove(activeObject);
-    objects.forEach((obj: unknown) => {
+    objects.forEach((obj: any) => {
         // Calculate absolute position before adding back to canvas
         const pos = util.transformPoint(new Point(obj.left, obj.top), activeObject.calcTransformMatrix());
         obj.set({ left: pos.x, top: pos.y });
@@ -1431,7 +1431,7 @@ export const PDFTemplateDesigner = () => {
     setLayers([...canvas.getObjects()].filter(o => (o as unknown).data?.type !== 'system-paper-bg').reverse());
   };
 
-  const toggleLock = (obj: unknown) => {
+  const toggleLock = (obj: any) => {
     obj.set({
         selectable: !obj.selectable,
         evented: !obj.selectable,

@@ -38,7 +38,7 @@ export const ColumnEditPlugin: KanbanPlugin = {
         }
       },
       
-      reorderColumns: (newOrder: unknown[]) => {
+      reorderColumns: (newOrder: any[]) => {
         if (!allowReorder) return;
         
         const reorderedColumns = newOrder.map((col, index) => ({

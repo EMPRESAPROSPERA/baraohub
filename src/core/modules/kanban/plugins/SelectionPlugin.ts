@@ -64,8 +64,8 @@ export const SelectionPlugin: KanbanPlugin = {
       
       getSelectedCount: (columnId?: string) => {
         if (columnId) {
-          const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
-          return columnItems.filter((item: unknown) => kanban.selection.selectedItems.has(item.id)).length;
+          const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
+          return columnItems.filter((item: any) => kanban.selection.selectedItems.has(item.id)).length;
         }
         return kanban.selection.selectedItems.size;
       }

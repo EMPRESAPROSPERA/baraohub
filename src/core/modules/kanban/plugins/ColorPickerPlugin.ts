@@ -52,7 +52,7 @@ export const ColorPickerPlugin: KanbanPlugin = {
       },
       
       getColumnColor: (columnId: string) => {
-        const column = kanban.columns.find((col: unknown) => col.id === columnId);
+        const column = kanban.columns.find((col: any) => col.id === columnId);
         return column?.color || '#3B82F6';
       },
       
