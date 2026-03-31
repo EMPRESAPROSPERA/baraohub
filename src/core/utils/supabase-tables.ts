@@ -94,7 +94,7 @@ export const TABLES = {
   // Aliases
   VEHICLES: 'mod_logistics_vehicles',
   DRIVERS: 'mod_logistics_drivers',
-  DELIVERIES: 'mod_logistics_deliveries',
+  DELIVERIES: 'vw_mod_logistics_deliveries',
 
   // ============================================================================
   // RECURSOS HUMANOS (RH) (Views)
