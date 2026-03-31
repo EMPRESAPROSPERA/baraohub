@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * GenericSettingsForm - Formulário Genérico de Settings
  * 

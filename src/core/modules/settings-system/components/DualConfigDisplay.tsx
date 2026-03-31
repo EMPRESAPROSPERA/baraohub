@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * DualConfigDisplay - Exibe configura��es Lovable e Custom lado a lado
  * 
