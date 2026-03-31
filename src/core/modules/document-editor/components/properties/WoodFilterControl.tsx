@@ -4,7 +4,7 @@ import { Slider } from "@/core/ui/library/slider";
 
 
 interface FilterProps {
-    attrs: unknown;
+    attrs: any;
     updateAttributes: (attrs: any) => void;
 }
 
