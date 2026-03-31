@@ -29,13 +29,13 @@ const resolve = (val: unknown) => {
     // It's a complex object
     const mode = getViewMode();
     // Handle HoverValue wrapper first
-    const responsiveVal = val.default !== undefined ? val.default : val;
+    const responsiveVal = (val as any).default !== undefined ? (val as any).default : val;
     
     if (typeof responsiveVal !== 'object') return responsiveVal;
 
     // Handle ResponsiveValue
-    if (responsiveVal[mode] !== undefined) return responsiveVal[mode];
-    return responsiveVal.desktop || undefined;
+    if ((responsiveVal as any)[mode] !== undefined) return (responsiveVal as any)[mode];
+    return (responsiveVal as any).desktop || undefined;
 };
 
 
