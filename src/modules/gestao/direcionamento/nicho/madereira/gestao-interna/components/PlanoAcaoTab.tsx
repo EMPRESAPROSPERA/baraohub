@@ -117,7 +117,6 @@ export const PlanoAcaoTab = () => {
       const { data, error } = await supabase
         .from(TABLES.ACTION_PLANS)
         .insert({
-          company_id: companyScopeData.companyId,
           hub_company_id: companyScopeData.companyId,
           reuniao_id: plano.reuniao_id || null,
           titulo: plano.titulo,

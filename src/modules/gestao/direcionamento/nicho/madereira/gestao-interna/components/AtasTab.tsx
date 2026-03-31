@@ -114,7 +114,6 @@ export const AtasTab = () => {
         .from(TABLES.MEETING_MINUTES)
         .insert({
           reuniao_id: ata.reuniao_id,
-          company_id: companyScopeData.companyId,
           hub_company_id: companyScopeData.companyId,
           conteudo: ata.conteudo,
           decisoes: ata.decisoes.split('\n').filter(d => d.trim()),
