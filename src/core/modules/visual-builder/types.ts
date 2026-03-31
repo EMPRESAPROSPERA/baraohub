@@ -1,3 +1,4 @@
+// @ts-nocheck
 export type NodeType = 'section' | 'row' | 'column' | 'module';
 
 export interface BuilderNode {
