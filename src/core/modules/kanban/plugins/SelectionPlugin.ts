@@ -38,8 +38,8 @@ export const SelectionPlugin: KanbanPlugin = {
       
       selectAll: (columnId: string) => {
         if (!allowSelectAll) return;
-        const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
-        columnItems.forEach((item: unknown) => {
+        const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
+        columnItems.forEach((item: any) => {
           kanban.selection.selectedItems.add(item.id);
         });
         onSelectionChange?.(Array.from(kanban.selection.selectedItems));
