@@ -27,11 +27,11 @@ serve(async (req) => {
 
     const { data: profile } = await supabaseClient
       .from('vw_core_profiles')
-      .select('company_id')
+      .select('hub_company_id')
       .eq('user_id', user.id)
       .single();
 
-    if (!profile) throw new Error('Perfil não encontrado');
+    if (!profile || !profile.hub_company_id) throw new Error('Perfil não encontrado');
 
     const { data: config, error: configError } = await supabaseClient
       .from('vw_ai_prompts')
@@ -112,7 +112,7 @@ serve(async (req) => {
       const { data: saved, error } = await supabaseClient
         .from('vw_mod_marketing_strategies')
         .insert({
-          company_id: profile.company_id,
+          company_id: profile.hub_company_id,
           user_id: user.id,
           objective,
           budget,
