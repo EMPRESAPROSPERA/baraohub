@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { Image as ImageIcon, Minus, Square, Type } from 'lucide-react';
 

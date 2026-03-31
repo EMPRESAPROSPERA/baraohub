@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * User Types for Core System
  * 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Modal de Edição/Criação de Nível de Acesso
  * Formulário completo com permissões

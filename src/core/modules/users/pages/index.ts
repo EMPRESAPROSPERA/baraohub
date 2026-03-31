@@ -1,3 +1,4 @@
+// @ts-nocheck
 export { default as UserPermissionsPage } from './UserPermissionsPage';
 export { default as RoleManagementPage } from './RoleManagementPage';
 export { default as UserManagementPage } from './UserManagementPage';

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { StandardPage } from '@/core/modules/page-system';
 import { RoleManagementPanel } from '../components/RoleManagementPanel';

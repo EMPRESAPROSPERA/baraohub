@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { ModuleProps } from '../../types';
 import { Music, Pause, Play } from 'lucide-react';

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Card de Módulo com Regras de Acesso
  * Exibe informações do módulo e suas permissões

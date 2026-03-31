@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";

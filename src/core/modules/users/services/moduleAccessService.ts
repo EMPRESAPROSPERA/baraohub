@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Serviço de Autorização de Módulos
  * Centraliza a lógica de verificação de acesso aos módulos

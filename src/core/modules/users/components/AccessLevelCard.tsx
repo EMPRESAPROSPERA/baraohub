@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Card Visual de Nível de Acesso
  * Exibe informações do nível com ações

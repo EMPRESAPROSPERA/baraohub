@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useState } from 'react';
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
 

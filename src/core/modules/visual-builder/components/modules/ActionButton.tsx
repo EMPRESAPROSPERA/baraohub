@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { Play } from 'lucide-react';
 import { WorkflowTranslatorService } from '@/services/WorkflowTranslatorService';

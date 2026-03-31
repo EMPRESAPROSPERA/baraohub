@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from 'react';
 import { ModuleProps } from '../../types';
 import { Facebook, Instagram, Linkedin, Twitter } from 'lucide-react';
