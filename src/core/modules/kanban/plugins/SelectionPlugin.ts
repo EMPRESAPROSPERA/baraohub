@@ -38,16 +38,16 @@ export const SelectionPlugin: KanbanPlugin = {
       
       selectAll: (columnId: string) => {
         if (!allowSelectAll) return;
-        const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
-        columnItems.forEach((item: unknown) => {
+        const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
+        columnItems.forEach((item: any) => {
           kanban.selection.selectedItems.add(item.id);
         });
         onSelectionChange?.(Array.from(kanban.selection.selectedItems));
       },
       
       deselectAll: (columnId: string) => {
-        const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
-        columnItems.forEach((item: unknown) => {
+        const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
+        columnItems.forEach((item: any) => {
           kanban.selection.selectedItems.delete(item.id);
         });
         onSelectionChange?.(Array.from(kanban.selection.selectedItems));
@@ -64,8 +64,8 @@ export const SelectionPlugin: KanbanPlugin = {
       
       getSelectedCount: (columnId?: string) => {
         if (columnId) {
-          const columnItems = kanban.items.filter((item: unknown) => item.stage === columnId);
-          return columnItems.filter((item: unknown) => kanban.selection.selectedItems.has(item.id)).length;
+          const columnItems = kanban.items.filter((item: any) => item.stage === columnId);
+          return columnItems.filter((item: any) => kanban.selection.selectedItems.has(item.id)).length;
         }
         return kanban.selection.selectedItems.size;
       }

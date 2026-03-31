@@ -31,14 +31,14 @@ export const ColumnEditPlugin: KanbanPlugin = {
       },
       
       updateColumn: (columnId: string, updates: unknown) => {
-        const column = kanban.columns.find((col: unknown) => col.id === columnId);
+        const column = kanban.columns.find((col: any) => col.id === columnId);
         if (column) {
           Object.assign(column, updates);
           onColumnUpdate?.(columnId, updates);
         }
       },
       
-      reorderColumns: (newOrder: unknown[]) => {
+      reorderColumns: (newOrder: any[]) => {
         if (!allowReorder) return;
         
         const reorderedColumns = newOrder.map((col, index) => ({
