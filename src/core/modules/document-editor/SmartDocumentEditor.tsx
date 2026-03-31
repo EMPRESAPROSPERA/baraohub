@@ -169,7 +169,7 @@ export const SmartDocumentEditor = () => {
             id: currentTemplate?.id || undefined,
             name: templateName,
             description: `Documento criado via Smart Editor em ${new Date().toLocaleDateString()}`,
-            content: content as unknown,
+            content: content as any,
             type: 'smart',
             is_active: true
         });
