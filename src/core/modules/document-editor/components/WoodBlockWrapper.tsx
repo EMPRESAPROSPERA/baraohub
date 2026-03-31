@@ -125,7 +125,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         backgroundSize: P('backgroundSize'),
         backgroundPosition: P('backgroundPosition'),
         backgroundRepeat: P('backgroundRepeat'),
-        backgroundBlendMode: P('backgroundBlend') as unknown,
+        backgroundBlendMode: P('backgroundBlend') as any,
         borderRadius: `${P('radiusTopLeft') ?? 0}px ${P('radiusTopRight') ?? 0}px ${P('radiusBottomRight') ?? 0}px ${P('radiusBottomLeft') ?? 0}px`, // Radius applies to bg
     };
 
