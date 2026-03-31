@@ -180,7 +180,7 @@ export const SmartDocumentEditor = () => {
         });
 
         if (!currentTemplate) {
-            setCurrentTemplate(result as unknown);
+            setCurrentTemplate(result as any);
             navigate(`/comercial/document-editor/${result.id}`, { replace: true });
         }
     } catch (error) {
