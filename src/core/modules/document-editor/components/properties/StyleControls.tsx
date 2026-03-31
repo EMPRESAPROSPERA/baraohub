@@ -5,7 +5,7 @@ import { StateMode, ViewMode, WoodFieldWrapper } from './WoodFieldWrapper';
 
 // Helper to handle value resolution
 // Value can be T or { desktop: T, tablet: T, phone: T }
-const getEffectiveValue = (value: unknown, mode: ViewMode, state: StateMode): unknown => {
+const getEffectiveValue = (value: any, mode: ViewMode, state: StateMode): any => {
     // 1. Handle Hover
     const stateVal = (value && value.default !== undefined) ? (state === 'hover' ? value.hover : value.default) : value;
     
