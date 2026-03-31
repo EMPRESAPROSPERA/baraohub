@@ -71,7 +71,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
   const totalM3 = safeItems.reduce((acc, item) => acc + (item.m3 || 0), 0);
 
   // Helper to build grid-template-columns string
-  const gridTemplate = safeColumns.map((c: unknown) => c.width || '1fr').join(' ') + ' 30px'; // +30px for actions
+  const gridTemplate = safeColumns.map((c: any) => c.width || '1fr').join(' ') + ' 30px'; // +30px for actions
 
   return (
     <WoodBlockWrapper 
