@@ -83,7 +83,7 @@ export const PlanoAcaoTab = () => {
         .from(TABLES.ACTION_PLANS)
         .select(`
           *,
-          vw_mod_management_meetings (
+          mod_gestao_reunioes (
             titulo
           )
         `)
