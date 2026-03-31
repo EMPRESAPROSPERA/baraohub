@@ -174,18 +174,18 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
                                 <div className="space-y-1">
                                     {rows.map((row: any, rIndex: number) => (
                                         <SortableRow key={row.id} row={row} rIndex={rIndex} totalRows={rows.length} 
-                                            onDelete={() => updateConfig({ ...config, rows: rows.filter((_:unknown, i:number) => i !== rIndex) })}
-                                            onAddField={() => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: [...r.fields, { id: `custom_${generateId()}`, label: 'NOVO', width: '50%' }] } : r) })}
-                                            onDeleteField={(fIndex: number) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: r.fields.filter((_:unknown, fi:number) => fi !== fIndex) } : r) })}
+                                            onDelete={() => updateConfig({ ...config, rows: rows.filter((_:any, i:number) => i !== rIndex) })}
+                                            onAddField={() => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, fields: [...r.fields, { id: `custom_${generateId()}`, label: 'NOVO', width: '50%' }] } : r) })}
+                                            onDeleteField={(fIndex: number) => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, fields: r.fields.filter((_:any, fi:number) => fi !== fIndex) } : r) })}
                                             onMoveField={(fIndex: number, dir: 'left' | 'right') => {
-                                                const newRows = [...rows.map((r:unknown) => ({...r, fields: [...r.fields]}))];
+                                                const newRows = [...rows.map((r:any) => ({...r, fields: [...r.fields]}))];
                                                 const fields = newRows[rIndex].fields;
                                                 if (dir === 'left' && fIndex > 0) [fields[fIndex], fields[fIndex-1]] = [fields[fIndex-1], fields[fIndex]];
                                                 if (dir === 'right' && fIndex < fields.length-1) [fields[fIndex], fields[fIndex+1]] = [fields[fIndex+1], fields[fIndex]];
                                                 updateConfig({ ...config, rows: newRows });
                                             }}
-                                            onUpdateField={(fIndex: number, updates: any) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: r.fields.map((f:unknown, fi:number) => fi === fIndex ? { ...f, ...updates } : f) } : r) })}
-                                            onUpdateRow={(updates: any) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, ...updates } : r) })}
+                                            onUpdateField={(fIndex: number, updates: any) => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, fields: r.fields.map((f:any, fi:number) => fi === fIndex ? { ...f, ...updates } : f) } : r) })}
+                                            onUpdateRow={(updates: any) => updateConfig({ ...config, rows: rows.map((r:any, i:number) => i === rIndex ? { ...r, ...updates } : r) })}
                                         />
                                     ))}
                                 </div>
