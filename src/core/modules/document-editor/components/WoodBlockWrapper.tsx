@@ -23,19 +23,19 @@ interface WoodBlockWrapperProps {
 // In a real implementation this would read from a global ViewMode context
 const getViewMode = () => 'desktop'; 
 
-const resolve = (val: unknown) => {
+const resolve = (val: any) => {
     if (val === undefined || val === null) return undefined;
     if (typeof val !== 'object') return val;
     // It's a complex object
     const mode = getViewMode();
     // Handle HoverValue wrapper first
-    const responsiveVal = val.default !== undefined ? val.default : val;
+    const responsiveVal = (val as any).default !== undefined ? (val as any).default : val;
     
     if (typeof responsiveVal !== 'object') return responsiveVal;
 
     // Handle ResponsiveValue
-    if (responsiveVal[mode] !== undefined) return responsiveVal[mode];
-    return responsiveVal.desktop || undefined;
+    if ((responsiveVal as any)[mode] !== undefined) return (responsiveVal as any)[mode];
+    return (responsiveVal as any).desktop || undefined;
 };
 
 
@@ -62,7 +62,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
     const activeColor = isSection ? SECTION_COLOR : (isRow ? ROW_COLOR : MODULE_COLOR);
 
     // Resolve all attributes to their current view values
-    const P = (key: string, fallback?: unknown) => resolve(attrs[key]) ?? fallback;
+    const P = (key: string, fallback?: any) => resolve(attrs[key]) ?? fallback;
     // Special handling for legacy layout fallback
     const S = (key: string, layoutKey: string, fallback: number) => resolve(attrs[key]) ?? resolve(attrs.layout?.[layoutKey]) ?? fallback;
 
@@ -125,7 +125,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         backgroundSize: P('backgroundSize'),
         backgroundPosition: P('backgroundPosition'),
         backgroundRepeat: P('backgroundRepeat'),
-        backgroundBlendMode: P('backgroundBlend') as unknown,
+        backgroundBlendMode: P('backgroundBlend') as any,
         borderRadius: `${P('radiusTopLeft') ?? 0}px ${P('radiusTopRight') ?? 0}px ${P('radiusBottomRight') ?? 0}px ${P('radiusBottomLeft') ?? 0}px`, // Radius applies to bg
     };
 
@@ -163,7 +163,7 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         ...contentStyles,
         // Filters
         filter: (P('filterOpacity') !== undefined || P('filterBlur') !== undefined) ? `hue-rotate(${P('filterHueRotate') ?? 0}deg) saturate(${P('filterSaturate') ?? 100}%) brightness(${P('filterBrightness') ?? 100}%) contrast(${P('filterContrast') ?? 100}%) invert(${P('filterInvert') ?? 0}%) sepia(${P('filterSepia') ?? 0}%) opacity(${P('filterOpacity') ?? 100}%) blur(${P('filterBlur') ?? 0}px)` : undefined,
-        mixBlendMode: (P('mixBlendMode') || P('filterBlendMode')) as unknown,
+        mixBlendMode: (P('mixBlendMode') || P('filterBlendMode')) as any,
 
         // Transform
         transform: hasTransform ? `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY}) rotate(${rotate}deg) skew(${skewX}deg, ${skewY}deg)` : undefined,
@@ -176,9 +176,9 @@ export const WoodBlockWrapper = ({ node, selected, getPos, updateAttributes, del
         lineHeight: P('bodyLineHeight'),
         letterSpacing: P('bodyLetterSpacing'),
         fontWeight: P('bodyFontWeight'),
-        textAlign: P('textOrientation') as unknown,
-        fontStyle: P('bodyFontStyle') as unknown,
-        textDecoration: P('bodyTextDecoration') as unknown,
+        textAlign: P('textOrientation') as any,
+        fontStyle: P('bodyFontStyle') as any,
+        textDecoration: P('bodyTextDecoration') as any,
     };
 
     // Apply Custom CSS

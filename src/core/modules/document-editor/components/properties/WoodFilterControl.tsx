@@ -5,7 +5,7 @@ import { Slider } from "@/core/ui/library/slider";
 
 interface FilterProps {
     attrs: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    updateAttributes: (attrs: any) => void;
 }
 
 export const WoodFilterControl = ({ attrs, updateAttributes }: FilterProps) => {
@@ -19,7 +19,7 @@ export const WoodFilterControl = ({ attrs, updateAttributes }: FilterProps) => {
         });
     };
 
-    const FilterSlider = ({ label, attr, min = 0, max = 200, def = 100, unit = '%' }: unknown) => (
+    const FilterSlider = ({ label, attr, min = 0, max = 200, def = 100, unit = '%' }: any) => (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold text-zinc-600">{label}</Label>

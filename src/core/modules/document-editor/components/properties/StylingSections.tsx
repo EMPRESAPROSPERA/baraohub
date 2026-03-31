@@ -10,8 +10,8 @@ import { WoodColumnLayoutControl } from './WoodColumnLayoutControl';
 import { WoodTypographyControl } from './WoodTypographyControl';
 
 interface StylingSectionProps {
-  attributes: unknown;
-  updateAttributes: (attrs: unknown) => void;
+  attributes: any;
+  updateAttributes: (attrs: any) => void;
 }
 
 import { WoodBackgroundControl } from './WoodBackgroundControl';

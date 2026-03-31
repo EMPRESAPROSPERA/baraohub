@@ -2,8 +2,8 @@ import React from 'react';
 import { Columns, GripVertical, LayoutTemplate } from 'lucide-react';
 
 interface WoodColumnLayoutControlProps {
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }
 
 const layouts = [
@@ -21,7 +21,7 @@ export const WoodColumnLayoutControl = ({ attributes, updateAttributes }: WoodCo
     const currentCols = attributes.columns || ['100%'];
     const activeLayout = layouts.find(l => JSON.stringify(l.cols) === JSON.stringify(currentCols))?.id || 'custom';
 
-    const handleLayoutChange = (layout: unknown) => {
+    const handleLayoutChange = (layout: any) => {
         updateAttributes({ columns: layout.cols });
     };
 

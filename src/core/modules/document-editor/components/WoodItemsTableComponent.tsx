@@ -44,7 +44,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
      }
   });
 
-  const updateItem = (index: number, field: keyof Item, value: unknown) => {
+  const updateItem = (index: number, field: keyof Item, value: any) => {
       const newItems = [...items];
       newItems[index] = { ...newItems[index], [field]: value };
       setItems(newItems);
@@ -71,7 +71,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
   const totalM3 = safeItems.reduce((acc, item) => acc + (item.m3 || 0), 0);
 
   // Helper to build grid-template-columns string
-  const gridTemplate = safeColumns.map((c: unknown) => c.width || '1fr').join(' ') + ' 30px'; // +30px for actions
+  const gridTemplate = safeColumns.map((c: any) => c.width || '1fr').join(' ') + ' 30px'; // +30px for actions
 
   return (
     <WoodBlockWrapper 
@@ -91,9 +91,9 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
                 className="grid text-white font-bold text-center items-center py-1 transition-colors"
                 style={{ gridTemplateColumns: gridTemplate, backgroundColor: themeColor }}
            >
-               {safeColumns.map((col: unknown) => (
-                   <div key={col.id} className="border-r border-white/20 h-full flex items-center justify-center px-1">
-                       {col.label}
+                {safeColumns.map((col: any) => (
+                    <div key={col.id} className="border-r border-white/20 h-full flex items-center justify-center px-1">
+                        {col.label}
                    </div>
                ))}
                <div className="w-8"></div> {/* Actions column */}
@@ -113,7 +113,7 @@ export const WoodItemsTableComponent = (props: NodeViewProps) => {
                     style={{ gridTemplateColumns: gridTemplate }}
                    >
                        {/* DYNAMIC ROW RENDERING BASED ON COLUMNS */}
-                       {safeColumns.map((col: unknown) => {
+                       {safeColumns.map((col: any) => {
                            if (col.id === 'code') return (
                                <input key={col.id} className="w-full h-full bg-transparent px-2 text-center outline-none" value={item.code} onChange={(e) => updateItem(index, 'code', e.target.value)} />
                            );

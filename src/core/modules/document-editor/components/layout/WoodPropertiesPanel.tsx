@@ -33,14 +33,14 @@ export const WoodPropertiesPanel: React.FC<WoodPropertiesPanelProps> = ({ editor
         return node?.attrs || {};
     };
 
-    const updateAttributes = (newAttrs: unknown) => {
+    const updateAttributes = (newAttrs: any) => {
         editor.chain().focus().updateAttributes(editor.state.selection.$from.node().type.name, newAttrs).run();
     };
 
     const isDoc = activePanel === 'wood-doc';
     const attrs = isDoc ? (editor.state.doc.attrs || {}) : getAttributes();
 
-    const handleDocUpdate = (newAttrs: unknown) => {
+    const handleDocUpdate = (newAttrs: any) => {
         const newLayout = { ...(attrs.layout || {}), ...newAttrs };
         editor.chain().command(({ tr }) => {
             tr.setDocAttribute('layout', newLayout);

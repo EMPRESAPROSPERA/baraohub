@@ -7,8 +7,8 @@ import { Switch } from "@/core/ui/library/switch";
 import { Label } from "@/core/ui/library/label";
 
 interface WoodDividerControlProps {
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }
 
 export const WoodDividerControl: React.FC<WoodDividerControlProps> = ({ attributes, updateAttributes }) => {

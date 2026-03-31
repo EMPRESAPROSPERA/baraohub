@@ -5,7 +5,7 @@ import { StateMode, ViewMode, WoodFieldWrapper } from './WoodFieldWrapper';
 
 // Helper to handle value resolution
 // Value can be T or { desktop: T, tablet: T, phone: T }
-const getEffectiveValue = (value: unknown, mode: ViewMode, state: StateMode): unknown => {
+const getEffectiveValue = (value: any, mode: ViewMode, state: StateMode): any => {
     // 1. Handle Hover
     const stateVal = (value && value.default !== undefined) ? (state === 'hover' ? value.hover : value.default) : value;
     
@@ -23,7 +23,7 @@ const getEffectiveValue = (value: unknown, mode: ViewMode, state: StateMode): un
 };
 
 // Helper to create update payload
-const createUpdateValue = (currentValue: unknown, newValue: unknown, mode: ViewMode, state: StateMode): unknown => {
+const createUpdateValue = (currentValue: any, newValue: any, mode: ViewMode, state: StateMode): any => {
     // This is complex. We need to preserve existing structure while updating specific leaf.
     
     // Case A: Converting simple value to structure
@@ -37,7 +37,7 @@ const createUpdateValue = (currentValue: unknown, newValue: unknown, mode: ViewM
     
     // If we are in HOVER mode, we need a wrap
     if (state === 'hover') {
-        if (typeof base !== 'object' || base.default === undefined) {
+        if (typeof base !== 'object' || (base as any).default === undefined) {
             base = { default: base, hover: undefined };
         }
         // now targeting base.hover
@@ -45,14 +45,14 @@ const createUpdateValue = (currentValue: unknown, newValue: unknown, mode: ViewM
 
     if (mode === 'desktop' && state === 'default') {
         // If it was already an object, update desktop key. Else return raw value.
-        if (base && typeof base === 'object' && base.desktop !== undefined) {
+        if (base && typeof base === 'object' && (base as any).desktop !== undefined) {
             return { ...base, desktop: newValue };
         }
          return newValue;
     }
 
     // Promoting to Responsive Object (if it's not already)
-    const currentObj = (base && typeof base === 'object' && base.desktop !== undefined) 
+    const currentObj = (base && typeof base === 'object' && (base as any).desktop !== undefined) 
         ? base 
         : { desktop: base }; // Promote simple value to desktop
 
@@ -65,7 +65,7 @@ const createUpdateValue = (currentValue: unknown, newValue: unknown, mode: ViewM
 interface ControlProps {
     label: string;
     value: unknown;
-    onChange: (val: unknown) => void;
+    onChange: (val: any) => void;
     min?: number;
     max?: number;
     step?: number;
@@ -117,7 +117,7 @@ export const RangeControl = ({ label, value, onChange, min = 0, max = 100, step 
 export interface SelectControlProps {
   label: string;
   value: unknown;
-  onChange: (val: unknown) => void;
+  onChange: (val: any) => void;
   options: { label: string; value: string }[];
   className?: string; 
 }
@@ -145,7 +145,7 @@ export const SelectControl = ({ label, value, options, onChange }: SelectControl
                     value={effectiveValue}
                     onChange={(e) => handleUpdate(e.target.value)}
                 >
-                    {options.map((opt: unknown) => (
+                    {options.map((opt: any) => (
                         <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                 </select>

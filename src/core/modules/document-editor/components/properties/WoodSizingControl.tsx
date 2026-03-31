@@ -9,7 +9,7 @@ import { DiviIcon } from '../icons/DiviIcon';
 
 interface SizingProps {
     attrs: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    updateAttributes: (attrs: any) => void;
 }
 
 export const WoodSizingControl = ({ attrs, updateAttributes }: SizingProps) => {
@@ -26,7 +26,7 @@ export const WoodSizingControl = ({ attrs, updateAttributes }: SizingProps) => {
     };
 
     // Alignment helper
-    const AlignmentButton = ({ value, label, icon: Icon }: unknown) => (
+    const AlignmentButton = ({ value, label, icon: Icon }: any) => (
         <button
             onClick={() => update('moduleAlignment', value)}
             className={`p-2 rounded border transition-colors ${styles.moduleAlignment === value 

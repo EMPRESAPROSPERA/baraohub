@@ -118,7 +118,7 @@ export const WoodModulePicker = ({ onSelect, onClose }: WoodModulePickerProps) =
         if (input) input.focus();
     }, []);
 
-    const CategoryTab = ({ id, label }: unknown) => (
+    const CategoryTab = ({ id, label }: any) => (
         <button 
             onClick={() => setActiveCategory(id)}
             className={`et-vb-library-filter-button ${activeCategory === id ? 'et-vb-active' : ''}`}

@@ -50,7 +50,7 @@ const AVAILABLE_VARIABLES = [
   { value: 'custom', label: 'Campo Personalizado' },
 ];
 
-const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField, onDeleteField, onUpdateField, onUpdateRow }: unknown) => {
+const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField, onDeleteField, onUpdateField, onUpdateRow }: any) => {
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: row.id });
     const [isExpanded, setIsExpanded] = useState(false);
     const style = { transform: CSS.Transform.toString(transform), transition };
@@ -115,7 +115,7 @@ const SortableRow = ({ row, rIndex, totalRows, onDelete, onAddField, onMoveField
     );
 };
 
-const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: unknown) => {
+const SortableTabButton = ({ id, icon: Icon, isActive, onClick, title }: any) => {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const style = { transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 50 : 1 };
     return (
@@ -137,15 +137,15 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
   const config = attrs.config || { rows: [] };
   const rows = config.rows || [];
 
-  const updateConfig = (newConfig: unknown) => editor.commands.updateAttributes('woodCustomerInfo', { config: newConfig });
+  const updateConfig = (newConfig: any) => editor.commands.updateAttributes('woodCustomerInfo', { config: newConfig });
   
   const rowsSensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
-  const handleRowDragEnd = (event: unknown) => {
+  const handleRowDragEnd = (event: any) => {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
-        const oldIndex = rows.findIndex((r: unknown) => r.id === active.id);
-        const newIndex = rows.findIndex((r: unknown) => r.id === over.id);
+        const oldIndex = rows.findIndex((r: any) => r.id === active.id);
+        const newIndex = rows.findIndex((r: any) => r.id === over.id);
         updateConfig({ ...config, rows: arrayMove([...rows], oldIndex, newIndex) });
     }
   };
@@ -170,7 +170,7 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
                         </div>
 
                         <DndContext sensors={rowsSensors} collisionDetection={closestCenter} onDragEnd={handleRowDragEnd}>
-                            <SortableContext items={rows.map((r: unknown) => r.id)} strategy={verticalListSortingStrategy}>
+                            <SortableContext items={rows.map((r: any) => r.id)} strategy={verticalListSortingStrategy}>
                                 <div className="space-y-1">
                                     {rows.map((row: unknown, rIndex: number) => (
                                         <SortableRow key={row.id} row={row} rIndex={rIndex} totalRows={rows.length} 
@@ -184,8 +184,8 @@ export const WoodCustomerInfoProperties = ({ editor }: Props) => {
                                                 if (dir === 'right' && fIndex < fields.length-1) [fields[fIndex], fields[fIndex+1]] = [fields[fIndex+1], fields[fIndex]];
                                                 updateConfig({ ...config, rows: newRows });
                                             }}
-                                            onUpdateField={(fIndex: number, updates: unknown) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: r.fields.map((f:unknown, fi:number) => fi === fIndex ? { ...f, ...updates } : f) } : r) })}
-                                            onUpdateRow={(updates: unknown) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, ...updates } : r) })}
+                                            onUpdateField={(fIndex: number, updates: any) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, fields: r.fields.map((f:unknown, fi:number) => fi === fIndex ? { ...f, ...updates } : f) } : r) })}
+                                            onUpdateRow={(updates: any) => updateConfig({ ...config, rows: rows.map((r:unknown, i:number) => i === rIndex ? { ...r, ...updates } : r) })}
                                         />
                                     ))}
                                 </div>

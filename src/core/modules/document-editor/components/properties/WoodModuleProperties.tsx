@@ -57,7 +57,7 @@ export const WoodModuleProperties = ({ editor }: WoodModulePropertiesProps) => {
 
     const attributes = editor.getAttributes(nodeType);
 
-    const updateAttributes = (attrs: unknown) => {
+    const updateAttributes = (attrs: any) => {
         editor.chain().focus().updateAttributes(nodeType, attrs).run();
     };
 

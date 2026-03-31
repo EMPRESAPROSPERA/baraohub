@@ -23,7 +23,7 @@ export const WoodColumnProperties = ({ editor, tab = 'content' }: WoodColumnProp
 
     const attributes = editor.getAttributes('woodColumn');
 
-    const updateAttributes = (attrs: unknown) => {
+    const updateAttributes = (attrs: any) => {
         editor.chain().focus().updateAttributes('woodColumn', attrs).run();
     };
 

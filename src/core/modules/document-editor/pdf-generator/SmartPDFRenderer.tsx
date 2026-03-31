@@ -9,7 +9,7 @@ import { DIVIDER_STYLES, DividerStyleKey } from '../components/properties/WoodDi
 
 // Phase 2 Upgrade: Helper to resolve responsive values in PDF context
 // Defaults to desktop values for PDF print
-const resolve = (val: unknown) => {
+const resolve = (val: any) => {
     if (val === undefined || val === null) return undefined;
     if (typeof val !== 'object') return val;
     // It's a complex object
@@ -25,7 +25,7 @@ const resolve = (val: unknown) => {
     return undefined; // Fallback
 };
 
-const parseUnit = (val: unknown): number => {
+const parseUnit = (val: any): number => {
     const v = resolve(val); // Extract first
     if (typeof v === 'number') return v;
     if (typeof v === 'string') {
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   }
 });
 
-const sanitizeStyle = (attrs: unknown) => {
+const sanitizeStyle = (attrs: any) => {
     if (!attrs) return {};
     const sanitized: unknown = {};
     
@@ -379,8 +379,8 @@ const WoodPDFBlock = ({ node, children }: { node: unknown, children: React.React
 const PDFItemsTable = ({ attrs, data }: { attrs: unknown, data: unknown }) => {
     const items = resolve(attrs?.items) || data.items || [];
     const themeColor = resolve(attrs?.themeColor) || '#2F5C34';
-    const totalM3 = items.reduce((acc: number, item: unknown) => acc + (item.m3 || 0), 0);
-    const totalValue = items.reduce((acc: number, item: unknown) => acc + ((item.qty || 0) * (item.unitPrice || 0)), 0);
+    const totalM3 = items.reduce((acc: number, item: any) => acc + (item.m3 || 0), 0);
+    const totalValue = items.reduce((acc: number, item: any) => acc + ((item.qty || 0) * (item.unitPrice || 0)), 0);
 
     const columns = resolve(attrs?.columns) || [
         { id: 'code', label: 'CÓDIGO', width: '12%' },
@@ -390,7 +390,7 @@ const PDFItemsTable = ({ attrs, data }: { attrs: unknown, data: unknown }) => {
         { id: 'total', label: 'TOTAL', width: '15%' }
     ];
 
-    const colWidths = calculateWidths(columns.map((c: unknown) => c.width || '1fr'));
+    const colWidths = calculateWidths(columns.map((c: any) => c.width || '1fr'));
 
     const formatCurrency = (val: number) => `R$ ${val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -643,9 +643,9 @@ const NodeRenderer = ({ node, data, inheritedStyles = {} }: { node: unknown, dat
                 <View style={[styles.paragraph, inheritedStyles]}>
                      {node.content.map((child: unknown, i: number) => (
                          <Text key={i} style={{ 
-                             fontWeight: child.marks?.find((m: unknown) => m.type === 'bold') ? 'bold' : (inheritedStyles.fontWeight || 'normal'),
-                             fontStyle: child.marks?.find((m: unknown) => m.type === 'italic') ? 'italic' : (inheritedStyles.fontStyle || 'normal'),
-                             textDecoration: child.marks?.find((m: unknown) => m.type === 'strike') ? 'line-through' : (child.marks?.find((m: unknown) => m.type === 'underline') ? 'underline' : 'none'),
+                             fontWeight: child.marks?.find((m: any) => m.type === 'bold') ? 'bold' : (inheritedStyles.fontWeight || 'normal'),
+                             fontStyle: child.marks?.find((m: any) => m.type === 'italic') ? 'italic' : (inheritedStyles.fontStyle || 'normal'),
+                             textDecoration: child.marks?.find((m: any) => m.type === 'strike') ? 'line-through' : (child.marks?.find((m: any) => m.type === 'underline') ? 'underline' : 'none'),
                              fontFamily: inheritedStyles.fontFamily,
                              fontSize: inheritedStyles.fontSize,
                              color: inheritedStyles.color
@@ -687,7 +687,7 @@ export const SmartPDFDocument = ({ content, data }: { content: SmartTemplateCont
     const pages: unknown[][] = [[]];
     let currentPageIndex = 0;
 
-    content.content.forEach((node: unknown) => {
+    content.content.forEach((node: any) => {
         if (node.type === 'wood-page-break') {
             pages.push([]);
             currentPageIndex++;

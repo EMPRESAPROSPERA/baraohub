@@ -4,10 +4,10 @@ import { Editor } from '@tiptap/react';
 interface WoodModuleContentProps {
     activePanel: string;
     attrs: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    updateAttributes: (attrs: any) => void;
     editor: Editor | null;
     isDoc?: boolean;
-    handleDocUpdate?: (attrs: unknown) => void;
+    handleDocUpdate?: (attrs: any) => void;
 }
 
 export const WoodModuleContent: React.FC<WoodModuleContentProps> = ({ 

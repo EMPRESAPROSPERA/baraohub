@@ -169,7 +169,7 @@ export const SmartDocumentEditor = () => {
             id: currentTemplate?.id || undefined,
             name: templateName,
             description: `Documento criado via Smart Editor em ${new Date().toLocaleDateString()}`,
-            content: content as unknown,
+            content: content as any,
             type: 'smart',
             is_active: true
         });
@@ -180,7 +180,7 @@ export const SmartDocumentEditor = () => {
         });
 
         if (!currentTemplate) {
-            setCurrentTemplate(result as unknown);
+            setCurrentTemplate(result as any);
             navigate(`/comercial/document-editor/${result.id}`, { replace: true });
         }
     } catch (error) {
@@ -206,7 +206,7 @@ export const SmartDocumentEditor = () => {
         setUpdateCount(curr => curr + 1);
 
         // CRITICAL FIX: Ignore attribute updates (like margin changes) to prevent panel jumping.
-        if (transaction && (!transaction.selectionSet || transaction.getMeta('layoutUpdate'))) {
+        if (transaction && (!(transaction as any).selectionSet || (transaction as any).getMeta('layoutUpdate'))) {
              return;
         }
 
@@ -217,7 +217,7 @@ export const SmartDocumentEditor = () => {
         const selectedNodeName = isNodeSelection ? selection.node.type.name : null;
 
         if (selectedNodeName) {
-            if (activePropertyPanel !== 'none' && !transaction.docChanged) {
+            if (activePropertyPanel !== 'none' && !(transaction as any).docChanged) {
                 // If a panel is already open and we just clicked the SAME node, do nothing
                 return;
             }

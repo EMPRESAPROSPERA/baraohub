@@ -56,7 +56,7 @@ export const WoodContextMenu = ({ coords, onClose, onUndo, onRedo, onDuplicate, 
     );
 };
 
-const ContextMenuItem = ({ icon: Icon, label, onClick, shortcut, isDestructive, disabled }: unknown) => (
+const ContextMenuItem = ({ icon: Icon, label, onClick, shortcut, isDestructive, disabled }: any) => (
     <button 
         className={`w-full flex items-center justify-between px-3 py-1.5 hover:bg-[#4d515a] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${isDestructive ? 'hover:text-red-400' : ''}`}
         onClick={() => { if(!disabled) { onClick?.(); } }}

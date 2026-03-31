@@ -5,14 +5,14 @@ import { ColorControl, SelectControl } from './StyleControls';
 
 interface BoxShadowProps {
     attrs: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    updateAttributes: (attrs: any) => void;
 }
 
 export const WoodBoxShadowControl = ({ attrs, updateAttributes }: BoxShadowProps) => {
     const getVal = (key: string, def: number | string) => (attrs.layout && attrs.layout[key] !== undefined) ? attrs.layout[key] : def;
     const styles = attrs.layout || {};
     
-    const update = (key: string, value: unknown) => {
+    const update = (key: string, value: any) => {
         updateAttributes({
             ...attrs,
             layout: { ...styles, [key]: value }

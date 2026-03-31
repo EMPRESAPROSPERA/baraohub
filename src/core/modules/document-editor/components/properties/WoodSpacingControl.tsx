@@ -5,8 +5,8 @@ import { Input } from "@/core/ui/library/input";
 interface WoodSpacingControlProps {
     label: string;
     type: 'margin' | 'padding';
-    attributes: unknown;
-    updateAttributes: (attrs: unknown) => void;
+    attributes: any;
+    updateAttributes: (attrs: any) => void;
 }
 
 export const WoodSpacingControl = ({ label, type, attributes, updateAttributes }: WoodSpacingControlProps) => {

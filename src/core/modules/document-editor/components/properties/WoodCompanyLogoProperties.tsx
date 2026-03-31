@@ -11,7 +11,7 @@ export const WoodCompanyLogoProperties = ({ editor }: Props) => {
   if (!editor || !editor.isActive('woodCompanyLogo')) return null;
 
   const attrs = editor.getAttributes('woodCompanyLogo');
-  const updateAttrs = (newAttrs: unknown) => editor.commands.updateAttributes('woodCompanyLogo', newAttrs);
+  const updateAttrs = (newAttrs: any) => editor.commands.updateAttributes('woodCompanyLogo', newAttrs);
 
   return (
     <div className="flex flex-col h-full text-foreground bg-background p-4 space-y-6">

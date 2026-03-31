@@ -7,7 +7,7 @@ export const WoodCompanyHeaderComponent = (props: NodeViewProps) => {
   const { node, editor } = props;
   const config = node.attrs.config || {};
   
-  const getFontStyle = (style: unknown) => ({
+  const getFontStyle = (style: any) => ({
       fontSize: style?.fontSize || 'inherit',
       fontWeight: style?.fontWeight || 'normal',
       color: style?.color || 'inherit',
