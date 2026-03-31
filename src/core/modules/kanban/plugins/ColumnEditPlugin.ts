@@ -11,7 +11,7 @@ export interface ColumnEditPluginOptions {
 export const ColumnEditPlugin: KanbanPlugin = {
   name: 'column-edit',
   version: '1.0.0',
-  install: (kanban: unknown, options: ColumnEditPluginOptions = {}) => {
+  install: (kanban: any, options: ColumnEditPluginOptions = {}) => {
     const {
       allowReorder = true,
       allowColorChange = true,
