@@ -54,9 +54,9 @@ const PostCalendar = () => {
 
       // ✅ CORRIGIDO: scheduled_posts usa company_id
       const { data, error } = await supabase
-        .from('vw_mod_marketing_scheduled_posts')
+        .from('scheduled_posts')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('status', 'scheduled')
         .order('scheduled_date', { ascending: true });
 
