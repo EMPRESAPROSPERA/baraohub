@@ -4,12 +4,39 @@ import { Button } from "@/core/ui/library/button";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Badge } from "@/core/ui/library/badge";
-import { ArrowRight, Copy, Lightbulb, PenLine, RefreshCw } from "lucide-react";
+import { ArrowRight, Copy, Lightbulb, PenLine } from "lucide-react";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMarketing } from "@/modules/marketing/nicho/madereira/context/MarketingContext";
 import { useAIAvailability } from "@/core/hooks/useAIAvailability";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+
+type RawGeneratedCopy = {
+  id?: string;
+  generated_text?: string;
+  text?: string;
+  explanation?: string;
+  tags?: string[];
+  triggers?: string[];
+};
+
+type GeneratedCopy = {
+  id: string;
+  generated_text: string;
+  explanation?: string;
+  tags: string[];
+};
+
+const normalizeGeneratedCopy = (copy: RawGeneratedCopy, index: number): GeneratedCopy => {
+  const generatedText = copy.generated_text ?? copy.text ?? "";
+
+  return {
+    id: copy.id ?? `generated-copy-${index}-${generatedText.slice(0, 24) || "sem-texto"}`,
+    generated_text: generatedText,
+    explanation: copy.explanation,
+    tags: Array.isArray(copy.tags) ? copy.tags : Array.isArray(copy.triggers) ? copy.triggers : [],
+  };
+};
 
 const AICopywriter = () => {
   const { toast } = useToast();
@@ -27,7 +54,7 @@ const AICopywriter = () => {
   const [copyType, setCopyType] = useState("");
   const [objective, setObjective] = useState("");
   const [productInfo, setProductInfo] = useState("");
-  const [generatedCopies, setGeneratedCopies] = useState<unknown[]>([]);
+  const [generatedCopies, setGeneratedCopies] = useState<GeneratedCopy[]>([]);
 
   const ai = useAIAvailability('marketing-copywriter');
 
@@ -67,6 +94,15 @@ const AICopywriter = () => {
       return;
     }
 
+    if (!companyId) {
+      toast({
+        title: "Empresa não identificada",
+        description: "Selecione uma empresa antes de gerar os copies.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsGenerating(true);
     try {
       const { data, error } = await supabase.functions.invoke('copywriter-ai', {
@@ -80,7 +116,22 @@ const AICopywriter = () => {
 
       if (error) throw error;
 
-      setGeneratedCopies(data.copies || []);
+      const normalizedCopies = Array.isArray(data?.copies)
+        ? data.copies
+            .map((copy: RawGeneratedCopy, index: number) => normalizeGeneratedCopy(copy, index))
+            .filter((copy) => copy.generated_text.trim().length > 0)
+        : [];
+
+      if (normalizedCopies.length === 0) {
+        toast({
+          title: "Nenhum copy retornado",
+          description: "A IA respondeu sem texto utilizável. Tente novamente.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setGeneratedCopies(normalizedCopies);
       toast({
         title: "Copies gerados!",
         description: "A IA criou variações otimizadas para você.",
@@ -95,7 +146,7 @@ const AICopywriter = () => {
     } finally {
       setIsGenerating(false);
     }
-  }, [copyType, objective, productInfo, toast]);
+  }, [companyId, copyType, objective, productInfo, toast]);
 
   const handleCopy = useCallback((text: string) => {
     navigator.clipboard.writeText(text);
