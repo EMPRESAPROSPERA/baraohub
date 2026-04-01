@@ -9,9 +9,12 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMarketing } from "@/modules/marketing/nicho/madereira/context/MarketingContext";
 import { useAIAvailability } from "@/core/hooks/useAIAvailability";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 const AICopywriter = () => {
   const { toast } = useToast();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const { 
     setSelectedCopy, 
     navigateToCreatives, 
@@ -70,7 +73,8 @@ const AICopywriter = () => {
         body: {
           copy_type: copyType,
           objective,
-          product_info: productInfo
+          product_info: productInfo,
+          company_id: companyId
         }
       });
 
