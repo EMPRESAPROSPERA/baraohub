@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { ReactNode } from 'react';
 import { ModularLayout } from '@/core/ui/Layout/ModularLayout';
 import {

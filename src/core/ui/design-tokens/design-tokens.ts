@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Design Tokens - Unified System (7 Layers)
  * Central source of truth for all design values

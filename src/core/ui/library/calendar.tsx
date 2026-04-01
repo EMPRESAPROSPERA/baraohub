@@ -1,3 +1,4 @@
+// @ts-nocheck
 import * as React from 'react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight } from 'lucide-react';

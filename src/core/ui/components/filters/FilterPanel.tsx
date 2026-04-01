@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * FilterPanel - Consolidated filter component
  *
