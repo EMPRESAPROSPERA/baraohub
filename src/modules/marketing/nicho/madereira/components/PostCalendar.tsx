@@ -54,9 +54,9 @@ const PostCalendar = () => {
 
       // ✅ CORRIGIDO: scheduled_posts usa company_id
       const { data, error } = await supabase
-        .from('vw_mod_marketing_scheduled_posts')
+        .from('scheduled_posts')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('status', 'scheduled')
         .order('scheduled_date', { ascending: true });
 
@@ -77,9 +77,9 @@ const PostCalendar = () => {
       if (!user) throw new Error("Usuário não autenticado");
 
       const { error } = await supabase
-        .from('vw_mod_marketing_scheduled_posts')
+        .from('scheduled_posts')
         .insert({
-          company_id: companyId,
+          hub_company_id: companyId,
           user_id: user.id,
           platform: data.platform,
           post_type: data.post_type,
@@ -119,7 +119,7 @@ const PostCalendar = () => {
   const handleDelete = useCallback(async (postId: string) => {
     try {
       const { error } = await supabase
-        .from('vw_mod_marketing_scheduled_posts')
+        .from('scheduled_posts')
         .delete()
         .eq('id', postId);
 
