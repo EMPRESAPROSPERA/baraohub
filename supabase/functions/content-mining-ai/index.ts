@@ -12,6 +12,21 @@ const requestSchema = z.object({
   company_id: z.string().uuid('company_id inválido'),
 });
 
+const getErrorMessage = (error: unknown) => {
+  if (error instanceof Error) return error.message;
+
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+
+  return 'Erro interno inesperado';
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -117,29 +132,36 @@ serve(async (req) => {
       results = [];
     }
 
-    const { error: saveError } = await supabaseClient
-      .from('vw_mod_marketing_content_mining')
-      .insert({
-        company_id,
-        user_id: user.id,
-        search_term,
-        results
-      })
-      .select()
-      .single();
-      
-    if (saveError) {
-        console.error('Erro ao salvar registro de mineração no BD:', saveError);
-        throw saveError;
+    let persistenceWarning: string | null = null;
+
+    try {
+      const { error: saveError } = await supabaseClient
+        .from('vw_mod_marketing_content_mining')
+        .insert({
+          company_id,
+          user_id: user.id,
+          search_term,
+          results
+        })
+        .select()
+        .single();
+
+      if (saveError) {
+        persistenceWarning = getErrorMessage(saveError);
+        console.warn('Aviso ao salvar registro de mineração no BD:', saveError);
+      }
+    } catch (saveError) {
+      persistenceWarning = getErrorMessage(saveError);
+      console.warn('Aviso ao persistir mineração:', saveError);
     }
 
     return new Response(
-      JSON.stringify({ results }),
+      JSON.stringify({ results, persistence_warning: persistenceWarning }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Erro interno inesperado';
+    const errorMessage = getErrorMessage(error);
 
     console.error('Erro na Edge Function:', error);
     return new Response(
