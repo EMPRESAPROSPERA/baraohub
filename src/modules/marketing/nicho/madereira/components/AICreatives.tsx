@@ -15,10 +15,13 @@ import { Label } from "@/core/ui/library/label";
 import { useMarketing } from "@/modules/marketing/nicho/madereira/context/MarketingContext";
 import { CalendarPlus } from 'lucide-react';
 import { useAIAvailability } from "@/core/hooks/useAIAvailability";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 const AICreatives = () => {
   const { toast } = useToast();
   const { selectedCopy, setSelectedCopy, setSelectedCreative, navigateToCalendar } = useMarketing();
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedCreatives, setGeneratedCreatives] = useState<unknown[]>([]);
   const [modificationRequests, setModificationRequests] = useState<{[key: string]: string}>({});
@@ -165,7 +168,8 @@ const AICreatives = () => {
           description: formData.description,
           headline: formData.headline,
           style: formData.style,
-          base_image_urls: uploadedImageUrls
+          base_image_urls: uploadedImageUrls,
+          company_id: companyId
         }
       });
 
@@ -264,7 +268,8 @@ const AICreatives = () => {
           headline: creative.headline,
           style: creative.style,
           base_image_url: creative.image_url,
-          correction_instructions: modRequest
+          correction_instructions: modRequest,
+          company_id: companyId
         }
       });
 
@@ -332,7 +337,8 @@ const AICreatives = () => {
           headline: aiEditingCreative.headline,
           style: aiEditingCreative.style,
           base_image_url: aiEditingCreative.image_url,
-          correction_instructions: aiEditInstructions
+          correction_instructions: aiEditInstructions,
+          company_id: companyId
         }
       });
 

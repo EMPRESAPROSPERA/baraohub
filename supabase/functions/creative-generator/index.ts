@@ -6,13 +6,21 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const getErrorMessage = (error: unknown) => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof (error as { message: unknown }).message === 'string') return (error as { message: string }).message;
+  return 'Erro interno inesperado';
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { creative_type, format, description, headline, style, correction_instructions } = await req.json();
+    const { creative_type, format, description, headline, style, correction_instructions, company_id } = await req.json();
+
+    if (!company_id) throw new Error('company_id é obrigatório');
 
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -24,13 +32,14 @@ serve(async (req) => {
 
     if (!user) throw new Error('Sessão expirada ou não autenticado');
 
-    const { data: profile } = await supabaseClient
-      .from('vw_core_profiles')
+    const { data: userCompany } = await supabaseClient
+      .from('vw_core_user_companies')
       .select('company_id')
       .eq('user_id', user.id)
-      .single();
+      .eq('company_id', company_id)
+      .maybeSingle();
 
-    if (!profile) throw new Error('Perfil não encontrado ou sem empresa vinculada');
+    if (!userCompany) throw new Error('Usuário não tem acesso a esta empresa');
 
     // Fetch config
     const { data: config, error: configError } = await supabaseClient
@@ -142,30 +151,46 @@ serve(async (req) => {
 
     if (!imageUrl) throw new Error('Nenhuma imagem foi gerada pela IA');
 
-    // Salvar criativo no banco
-    const { data: savedCreative, error } = await supabaseClient
-      .from('vw_mod_marketing_generated_creatives')
-      .insert({
-        company_id: profile.company_id,
-        user_id: user.id,
-        creative_type,
-        format,
-        description,
-        headline: generatedHeadline,
-        style: style || 'modern',
-        image_url: imageUrl
-      })
-      .select()
-      .single();
+    // Salvar criativo no banco (non-blocking)
+    let savedCreative = null;
+    try {
+      const { data, error } = await supabaseClient
+        .from('vw_mod_marketing_generated_creatives')
+        .insert({
+          company_id,
+          user_id: user.id,
+          creative_type,
+          format,
+          description,
+          headline: generatedHeadline,
+          style: style || 'modern',
+          image_url: imageUrl
+        })
+        .select()
+        .single();
 
-    if (error) {
-        console.error('Erro ao salvar criativo:', error);
-        throw error;
+      if (!error && data) {
+        savedCreative = data;
+      } else {
+        console.warn('Aviso ao salvar criativo:', error);
+      }
+    } catch (saveErr) {
+      console.warn('Aviso ao persistir criativo:', saveErr);
     }
 
-    return new Response(JSON.stringify({ creative: savedCreative }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    const creative = savedCreative || {
+      id: crypto.randomUUID(),
+      creative_type,
+      format,
+      description,
+      headline: generatedHeadline,
+      style: style || 'modern',
+      image_url: imageUrl
+    };
+
+    return new Response(JSON.stringify({ creative }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error('Erro na Edge Function de Imagem:', error);
-    return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: getErrorMessage(error) }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
 });
