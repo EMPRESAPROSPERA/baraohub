@@ -11,6 +11,7 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useMarketing } from "../context/MarketingContext";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/core/ui/library/dialog";
 import { useAIAvailability } from "@/core/hooks/useAIAvailability";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 
 interface ReferenceItem {
   id: string;
@@ -19,6 +20,26 @@ interface ReferenceItem {
   type: 'link' | 'tool';
   description?: string;
 }
+
+const getReadableErrorMessage = async (error: unknown, fallback: string) => {
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const errorPayload = await error.context.json();
+      if (
+        errorPayload &&
+        typeof errorPayload === 'object' &&
+        'error' in errorPayload &&
+        typeof errorPayload.error === 'string'
+      ) {
+        return errorPayload.error;
+      }
+    } catch {
+      // mantém fallback padrão quando o corpo não puder ser lido
+    }
+  }
+
+  return error instanceof Error ? error.message : fallback;
+};
 
 const ContentMiningAI = () => {
   const { toast } = useToast();
@@ -78,11 +99,21 @@ const ContentMiningAI = () => {
       return;
     }
 
+    if (!companyId) {
+      toast({
+        title: "Empresa não identificada",
+        description: "Aguarde o contexto da empresa carregar e tente novamente.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsSearching(true);
     try {
       const { data, error } = await supabase.functions.invoke('content-mining-ai', {
         body: { 
           search_term: searchTerm,
+          company_id: companyId,
           reference_links: referenceLinks.map(r => r.url),
           tools: tools.map(t => t.name)
         }
@@ -98,15 +129,18 @@ const ContentMiningAI = () => {
       });
     } catch (error: unknown) {
       console.error('Erro ao garimpar conteúdo:', error);
+
+      const errorMessage = await getReadableErrorMessage(error, 'Não foi possível concluir o garimpo agora.');
+
       toast({
         title: "Erro ao buscar",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
       setIsSearching(false);
     }
-  }, [searchTerm, referenceLinks, tools, toast]);
+  }, [searchTerm, companyId, referenceLinks, tools, toast]);
 
   const handleSaveReference = async () => {
     if (!newRefName.trim() || !newRefUrl.trim() || !companyId || !showAddDialog) return;
@@ -149,9 +183,11 @@ const ContentMiningAI = () => {
       setNewRefDesc("");
       setShowAddDialog(null);
     } catch (error: unknown) {
+      const errorMessage = await getReadableErrorMessage(error, 'Não foi possível salvar a referência.');
+
       toast({
         title: "Erro ao salvar",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
@@ -221,10 +257,15 @@ const ContentMiningAI = () => {
     } catch (error: unknown) {
       console.error('Erro ao adaptar hook:', error);
       
+      const errorMessage = await getReadableErrorMessage(
+        error,
+        'Não foi possível adaptar o hook agora. Tente novamente em alguns minutos.'
+      );
+
       // Mensagem amigável para o usuário
-      const userMessage = error.message?.includes('Failed to send')
+      const userMessage = errorMessage.includes('Failed to send')
         ? 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'
-        : error.message || 'Não foi possível adaptar o hook agora. Tente novamente em alguns minutos.';
+        : errorMessage;
       
       toast({
         title: "Erro ao adaptar",
