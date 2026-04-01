@@ -6,13 +6,21 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const getErrorMessage = (error: unknown) => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof (error as { message: unknown }).message === 'string') return (error as { message: string }).message;
+  return 'Erro interno inesperado';
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { copy_type, objective, product_info } = await req.json();
+    const { copy_type, objective, product_info, company_id } = await req.json();
+
+    if (!company_id) throw new Error('company_id é obrigatório');
 
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -25,13 +33,14 @@ serve(async (req) => {
 
     if (!user) throw new Error('Usuário não autenticado');
 
-    const { data: profile } = await supabaseClient
-      .from('vw_core_profiles')
+    const { data: userCompany } = await supabaseClient
+      .from('vw_core_user_companies')
       .select('company_id')
       .eq('user_id', user.id)
-      .single();
+      .eq('company_id', company_id)
+      .maybeSingle();
 
-    if (!profile) throw new Error('Perfil não encontrado ou sem empresa vinculada');
+    if (!userCompany) throw new Error('Usuário não tem acesso a esta empresa');
 
     // Fetch config
     const { data: config, error: configError } = await supabaseClient
@@ -114,26 +123,32 @@ serve(async (req) => {
 
     const savedCopies = [];
     for (const copy of copies) {
-      const { data: savedCopy, error } = await supabaseClient
-        .from('vw_mod_marketing_generated_copies')
-        .insert({
-          company_id: profile.company_id,
-          user_id: user.id,
-          copy_type,
-          objective,
-          product_info,
-          generated_text: copy.text,
-          explanation: copy.explanation,
-          tags: copy.triggers || []
-        })
-        .select()
-        .single();
+      try {
+        const { data: savedCopy, error: saveError } = await supabaseClient
+          .from('vw_mod_marketing_generated_copies')
+          .insert({
+            company_id,
+            user_id: user.id,
+            copy_type,
+            objective,
+            product_info,
+            generated_text: copy.text,
+            explanation: copy.explanation,
+            tags: copy.triggers || []
+          })
+          .select()
+          .single();
 
-      if (error) {
-        console.error('Erro ao salvar copy:', error);
-        throw error;
+        if (!saveError && savedCopy) {
+          savedCopies.push(savedCopy);
+        } else {
+          console.warn('Aviso ao salvar copy:', saveError);
+          savedCopies.push(copy);
+        }
+      } catch (saveErr) {
+        console.warn('Aviso ao persistir copy:', saveErr);
+        savedCopies.push(copy);
       }
-      if (savedCopy) savedCopies.push(savedCopy);
     }
 
     return new Response(
@@ -142,9 +157,10 @@ serve(async (req) => {
     );
 
   } catch (error) {
+    const errorMessage = getErrorMessage(error);
     console.error('Erro na Edge Function:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     );
   }
