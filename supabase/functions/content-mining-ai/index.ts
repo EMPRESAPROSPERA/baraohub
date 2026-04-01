@@ -1,10 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+import { z } from 'https://esm.sh/zod@3.25.76';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+const requestSchema = z.object({
+  search_term: z.string().trim().min(1, 'Informe um termo para o garimpo'),
+  company_id: z.string().uuid('company_id inválido'),
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -12,7 +18,18 @@ serve(async (req) => {
   }
 
   try {
-    const { search_term } = await req.json();
+    const parsedBody = requestSchema.safeParse(await req.json());
+
+    if (!parsedBody.success) {
+      const validationMessage = parsedBody.error.issues.map((issue) => issue.message).join(', ');
+
+      return new Response(
+        JSON.stringify({ error: validationMessage }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      );
+    }
+
+    const { search_term, company_id } = parsedBody.data;
 
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -25,13 +42,15 @@ serve(async (req) => {
 
     if (!user) throw new Error('Usuário não autenticado');
 
-    const { data: profile } = await supabaseClient
-      .from('vw_core_profiles')
+    const { data: userCompany, error: userCompanyError } = await supabaseClient
+      .from('vw_core_user_companies')
       .select('company_id')
       .eq('user_id', user.id)
-      .single();
+      .eq('company_id', company_id)
+      .maybeSingle();
 
-    if (!profile) throw new Error('Perfil não encontrado ou sem empresa vinculada');
+    if (userCompanyError) throw userCompanyError;
+    if (!userCompany) throw new Error('Usuário não tem acesso a esta empresa');
 
     // Fetch config
     const { data: config, error: configError } = await supabaseClient
@@ -98,10 +117,10 @@ serve(async (req) => {
       results = [];
     }
 
-    const { data: savedResult, error } = await supabaseClient
+    const { error: saveError } = await supabaseClient
       .from('vw_mod_marketing_content_mining')
       .insert({
-        company_id: profile.company_id,
+        company_id,
         user_id: user.id,
         search_term,
         results
@@ -109,9 +128,9 @@ serve(async (req) => {
       .select()
       .single();
       
-    if (error) {
-        console.error('Erro ao salvar registro de mineração no BD:', error);
-        throw error;
+    if (saveError) {
+        console.error('Erro ao salvar registro de mineração no BD:', saveError);
+        throw saveError;
     }
 
     return new Response(
@@ -120,9 +139,11 @@ serve(async (req) => {
     );
 
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Erro interno inesperado';
+
     console.error('Erro na Edge Function:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: errorMessage }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
     );
   }
