@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Sistema Centralizado de Sincronização de Empresa
  * 

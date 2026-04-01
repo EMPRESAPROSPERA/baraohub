@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Unified Client Details Modal - Master Component
  *

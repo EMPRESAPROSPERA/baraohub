@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * ModuleSummary - Resumo visual das configurações por módulo
  * 

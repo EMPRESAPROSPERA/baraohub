@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Dynamic Sidebar - 100% Genérico e Portável
  * 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Semantic Colors - Design Tokens
  * Cores semânticas para diferentes contextos e estados

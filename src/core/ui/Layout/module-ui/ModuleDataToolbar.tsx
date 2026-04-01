@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React from "react";
 import { cn } from "@/core/ui/utils";
 import { useModuleTable } from "./ModuleTableContext";

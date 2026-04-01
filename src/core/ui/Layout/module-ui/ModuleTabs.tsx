@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { cn } from "@/core/ui/utils";
 

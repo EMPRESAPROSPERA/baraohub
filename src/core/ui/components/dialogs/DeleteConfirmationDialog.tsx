@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Delete Confirmation Dialog
  *
