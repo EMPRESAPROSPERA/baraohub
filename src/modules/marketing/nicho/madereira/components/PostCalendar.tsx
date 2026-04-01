@@ -119,7 +119,7 @@ const PostCalendar = () => {
   const handleDelete = useCallback(async (postId: string) => {
     try {
       const { error } = await supabase
-        .from('vw_mod_marketing_scheduled_posts')
+        .from('scheduled_posts')
         .delete()
         .eq('id', postId);
 
