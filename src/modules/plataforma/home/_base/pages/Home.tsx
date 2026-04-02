@@ -39,7 +39,8 @@ import {
   Zap
 } from "lucide-react";
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
-import { useDashboardMetrics, useDashboardNotifications, useModuleKPIs, useUserProfile } from "@/modules/plataforma/home/_base/hooks/useDashboardData";
+import { useDashboardMetrics, useDashboardNotifications, useUserProfile } from "@/modules/plataforma/home/_base/hooks/useDashboardData";
+import { useModuleKPIs } from "@/modules/plataforma/home/_base/hooks/useHomeData";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 const Dashboard = () => {
