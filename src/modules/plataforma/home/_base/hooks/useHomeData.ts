@@ -487,8 +487,8 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
 
       const rhKPIs = {
         employees: employees.count || 0,
-        attendance: 96,
-        overtime: 12
+        attendance: 0,
+        overtime: 0
       };
 
       const logisticaKPIs = {
