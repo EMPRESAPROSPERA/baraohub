@@ -503,7 +503,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         targetProgress: monthlyTarget.data?.revenue_target 
           ? (monthlyRevenueValue / Number(monthlyTarget.data.revenue_target)) * 100 
           : 0,
-        breakEven: 320
+        breakEven: 0
       };
 
       // Gestão Interna KPIs
