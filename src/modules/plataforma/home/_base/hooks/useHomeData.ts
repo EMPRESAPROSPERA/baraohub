@@ -193,7 +193,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           financeiro: { monthlyRevenue: 0, targetProgress: 0, breakEven: 0 },
           rh: { employees: 0, attendance: 0, overtime: 0 },
           logistica: { deliveries: 0, onTime: 0, totalKm: 0 },
-          relatorios: { dashboards: 12, alerts: 3, insights: 8 },
+          relatorios: { dashboards: 0, alerts: 0, insights: 0 },
           gestaoInterna: { reunioes: 0, acoes: 0, concluidas: 0 },
         };
       }
