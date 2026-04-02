@@ -420,7 +420,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           lowStock: 0, 
           totalPieces: 0,
           cubicMetersByEssence: {},
-          turnoverRate: 2.3 
+          turnoverRate: 0 
         };
 
         let totalPieces = 0;
