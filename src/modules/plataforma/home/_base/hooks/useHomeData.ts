@@ -479,7 +479,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           lowStock: products.data.filter(p => p.stock_quantity <= p.min_stock_quantity).length,
           totalPieces,
           cubicMetersByEssence,
-          turnoverRate: 2.3
+          turnoverRate: 0
         };
       };
 
