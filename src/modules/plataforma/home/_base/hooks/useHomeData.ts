@@ -519,9 +519,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       const relatoriosKPIs = { dashboards: 0, alerts: 0, insights: 0 };
       
       if (isModuleManager('relatorios')) {
-        relatoriosKPIs.dashboards = 12;
-        relatoriosKPIs.alerts = 3;
-        relatoriosKPIs.insights = 8;
+        relatoriosKPIs.dashboards = 0;
+        relatoriosKPIs.alerts = 0;
+        relatoriosKPIs.insights = 0;
       }
 
       const result = {

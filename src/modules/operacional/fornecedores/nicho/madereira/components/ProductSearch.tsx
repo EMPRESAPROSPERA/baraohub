@@ -49,8 +49,7 @@ export function ProductSearch({ hubCompanyId, onSelect, placeholder = "Buscar pr
       setLoading(true);
       try {
         const { data, error } = await supabase
-          
-          .from('produtos')
+          .from(TABLES.CATALOG_ITEMS)
           .select('*')
           .eq('hub_company_id', hubCompanyId)
           .eq('is_active', true)
