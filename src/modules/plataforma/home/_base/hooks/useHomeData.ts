@@ -390,7 +390,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       const comercialKPIs = {
         leads: totalLeads.count || 0,
         conversion: totalLeads.count && totalLeads.count > 0 ? ((convertedLeads.count || 0) / totalLeads.count) * 100 : 0,
-        nps: 8.7
+        nps: 0
       };
 
       const producaoKPIs = {
