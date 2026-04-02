@@ -295,27 +295,8 @@ const Dashboard = () => {
       ],
       badge: "Admin"
     }] : []),
-    // Módulo exclusivo para admins do Barão dos Móveis
-    ...(isAdmin && companyId === "f7e8d9c0-1234-5678-9abc-def012345678" ? [{
-      id: "precificacao-moveis",
-      title: "Precificação - Móveis",
-      description: "BOM, processos e manutenção",
-      icon: Sofa,
-      route: "/precificacao-moveis",
-      kpis: [
-        `Modelos: 0`,
-        `Serviços: 0`,
-        `MC Média: 0%`
-      ],
-      active: true,
-      options: [
-        { name: "Simulador Móveis", description: "Preço por BOM e processos", icon: Calculator, connections: ["comercial", "financeiro"] },
-        { name: "Simulador Manutenção", description: "Serviços de pós-venda", icon: Cog, connections: ["comercial"] },
-        { name: "Cadastros", description: "Materiais, modelos e BOM", icon: Database, connections: ["estoque", "producao"] },
-        { name: "Listas de Preços", description: "Precificação por canal", icon: FileText, connections: ["comercial"] }
-      ],
-      badge: "Admin"
-    }] : [])
+    // Módulo Precificação Móveis — OCULTO no go-live (100% placeholder, feature futura)
+    // ...(isAdmin && companyId === "f7e8d9c0-1234-5678-9abc-def012345678" ? [{ ... }] : [])
   ], [moduleKPIs, isAdmin, companyId]); // Dependência dos KPIs, status admin e companyId
 
   return (

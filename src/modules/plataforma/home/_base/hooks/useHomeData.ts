@@ -390,7 +390,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       const comercialKPIs = {
         leads: totalLeads.count || 0,
         conversion: totalLeads.count && totalLeads.count > 0 ? ((convertedLeads.count || 0) / totalLeads.count) * 100 : 0,
-        nps: 8.7
+        nps: 0
       };
 
       const producaoKPIs = {
@@ -420,7 +420,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           lowStock: 0, 
           totalPieces: 0,
           cubicMetersByEssence: {},
-          turnoverRate: 2.3 
+          turnoverRate: 0 
         };
 
         let totalPieces = 0;
@@ -479,7 +479,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
           lowStock: products.data.filter(p => p.stock_quantity <= p.min_stock_quantity).length,
           totalPieces,
           cubicMetersByEssence,
-          turnoverRate: 2.3
+          turnoverRate: 0
         };
       };
 
@@ -487,8 +487,8 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
 
       const rhKPIs = {
         employees: employees.count || 0,
-        attendance: 96,
-        overtime: 12
+        attendance: 0,
+        overtime: 0
       };
 
       const logisticaKPIs = {
@@ -503,7 +503,7 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         targetProgress: monthlyTarget.data?.revenue_target 
           ? (monthlyRevenueValue / Number(monthlyTarget.data.revenue_target)) * 100 
           : 0,
-        breakEven: 320
+        breakEven: 0
       };
 
       // Gestão Interna KPIs
@@ -519,9 +519,9 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       const relatoriosKPIs = { dashboards: 0, alerts: 0, insights: 0 };
       
       if (isModuleManager('relatorios')) {
-        relatoriosKPIs.dashboards = 12;
-        relatoriosKPIs.alerts = 3;
-        relatoriosKPIs.insights = 8;
+        relatoriosKPIs.dashboards = 0;
+        relatoriosKPIs.alerts = 0;
+        relatoriosKPIs.insights = 0;
       }
 
       const result = {

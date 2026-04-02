@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Check, ChevronsUpDown, Package, Search } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { Button } from "@/core/ui/library/button";
@@ -49,8 +50,7 @@ export function ProductSearch({ hubCompanyId, onSelect, placeholder = "Buscar pr
       setLoading(true);
       try {
         const { data, error } = await supabase
-          
-          .from('produtos')
+          .from(TABLES.CATALOG_ITEMS)
           .select('*')
           .eq('hub_company_id', hubCompanyId)
           .eq('is_active', true)
