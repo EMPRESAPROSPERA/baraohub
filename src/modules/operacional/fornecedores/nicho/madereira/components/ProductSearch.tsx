@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Check, ChevronsUpDown, Package, Search } from "lucide-react";
 import { cn } from "@/core/ui/utils";
 import { Button } from "@/core/ui/library/button";
