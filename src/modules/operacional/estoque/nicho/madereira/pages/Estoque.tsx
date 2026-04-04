@@ -37,6 +37,7 @@ const Estoque = () => {
     const location = useLocation();
     const { data: companyData, isRealSuperAdmin } = useCompanyScope();
     const effectiveCompanyId = companyData?.companyId || '';
+    const isMadereira = companyData?.companyCode === 'MADEIRAS';
 
     // Ensure Module is Registered (keeping consumption model)
     useEffect(() => {
