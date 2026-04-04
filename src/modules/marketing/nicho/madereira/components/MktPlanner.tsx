@@ -76,6 +76,15 @@ const MktPlanner = () => {
   }, [companyId]);
 
   const handleGenerate = useCallback(async () => {
+    if (!companyId) {
+      toast({
+        title: "Empresa não identificada",
+        description: "Aguarde o carregamento da empresa ou selecione uma empresa válida.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     if (!formData.objective || !formData.budget || !formData.product || !formData.duration) {
       toast({
         title: "Campos obrigatórios",
