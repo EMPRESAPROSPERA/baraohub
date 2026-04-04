@@ -18,12 +18,35 @@ export class ErrorBoundary extends Component<Props, State> {
     hasError: false
   };
 
+  private static isChunkLoadError(error: Error): boolean {
+    const msg = error.message || '';
+    return (
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Loading chunk') ||
+      msg.includes('Loading CSS chunk')
+    );
+  }
+
   public static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Error Boundary caught an error:', error, errorInfo);
+
+    // Auto-reload on stale chunk errors (e.g. after Vite HMR restart)
+    if (ErrorBoundary.isChunkLoadError(error)) {
+      const reloadKey = 'eb_chunk_reload';
+      const lastReload = sessionStorage.getItem(reloadKey);
+      const now = Date.now();
+      // Only auto-reload once per 10 seconds to avoid infinite loops
+      if (!lastReload || now - Number(lastReload) > 10_000) {
+        console.warn('[ErrorBoundary] Chunk load failure detected — auto-reloading...');
+        sessionStorage.setItem(reloadKey, String(now));
+        window.location.reload();
+        return;
+      }
+    }
   }
 
   private handleReload = () => {
