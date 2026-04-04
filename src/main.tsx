@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { initPWA } from '@/core/utils/pwa';
 
 console.log('[BOOT 01] main.tsx module loaded');
 
