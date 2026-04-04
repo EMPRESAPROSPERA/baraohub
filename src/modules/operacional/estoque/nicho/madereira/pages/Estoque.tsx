@@ -274,11 +274,13 @@ const Estoque = () => {
                         </div>
                     </Tabs>
                     
+                    {isMadeeira && (
                     <CreateDofLoteDialogRefactored 
                         open={isNewDofOpen} 
                         onOpenChange={setIsNewDofOpen} 
                         companyId={effectiveCompanyId} 
                     />
+                    )}
 
                     <CreateStockEntryDialog
                         open={isNewStockEntryOpen}
