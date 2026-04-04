@@ -149,9 +149,7 @@ export const AppShell = () => {
           {/* CRM Configuracoes - Módulo isolado temporariamente */}
           <Route path={`${ROUTES.FINANCEIRO}/:tab?`} element={
             <ProtectedRoute>
-              <ModularLayout>
-                <Pages.Financeiro />
-              </ModularLayout>
+              <Pages.Financeiro />
             </ProtectedRoute>
           } />
 
