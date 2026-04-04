@@ -24,6 +24,7 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 console.log('[BOOT 02] main.tsx before createRoot');
+initPWA();
 
 const rootElement = document.getElementById('root');
 
