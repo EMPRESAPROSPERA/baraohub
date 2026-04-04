@@ -1,59 +1,49 @@
 
 
-## Correções Finais para Liberação de Produção
+## Diagnóstico
 
-### Resumo
+Investiguei o problema e encontrei **3 causas raiz**:
 
-Três alterações cirúrgicas para eliminar as últimas ressalvas.
+1. **index.html sem tag de favicon** -- Não existe nenhuma tag `<link rel="icon">` no HTML. O navegador procura `/favicon.ico` por padrão (que foi deletado), resultando em ícone branco.
 
----
+2. **Ícones PWA sem redimensionamento** -- Os arquivos `logo-192.png` e `logo-512.png` são cópias idênticas da imagem original (224KB cada, ~1874x1006px). O manifesto PWA declara 192x192 e 512x512, mas os arquivos têm dimensões erradas. Isso faz o sistema operacional ignorar os ícones.
 
-### 1. `src/modules/plataforma/home/_base/hooks/useDashboardData.ts`
+3. **LoginPage usa caminho público errado** -- O `LoginPage.tsx` referencia `src="/logo-barao-hub.png"` diretamente do public, em vez de importar do `src/assets/`. O arquivo em `public/logo-barao-hub.png` é um arquivo antigo diferente (744KB vs 224KB), logo mostra o logo errado/branco.
 
-**Remover o bloco mock `useModuleKPIs`** (linhas 55-122).
+## Plano de Correção
 
-**Verificação de dependência:** Confirmada segura.
-- `Home.tsx` importa `useModuleKPIs` de `useHomeData.ts` (versão real com 18 queries) — não será afetado.
-- Nenhum outro arquivo importa `useModuleKPIs` de `useDashboardData.ts`.
-- O barrel `index.ts` faz `export * from './useDashboardData'` — após remoção, o export desaparece automaticamente. Não precisa editar o barrel.
+### 1. Copiar e redimensionar a nova logo
 
-**Estado final do arquivo:** Mantém `useDashboardMetrics` (re-export), `useDashboardNotifications` e `useUserProfile`. Remove apenas o hook mock e o import `useQuery`/`supabase` ficam necessários pelas funções restantes.
+- Copiar `user-uploads://Captura_de_tela_2026-04-04_171900.png` (o logo dourado GB) para todos os locais necessários
+- Usar ImageMagick para gerar versões nos tamanhos corretos:
+  - `public/favicon.png` → 64x64
+  - `public/logo-192.png` → 192x192
+  - `public/logo-512.png` → 512x512
+  - `public/logo-barao-hub.png` → tamanho original (para LoginPage)
+  - `src/assets/grupo-barao-logo.png` → tamanho original (para landing page)
+  - `src/assets/logo-barao-hub.png` → tamanho original (para header/layout)
 
----
+### 2. Adicionar tag favicon no index.html
 
-### 2. `src/app/AppShell.tsx`
+Inserir `<link rel="icon" type="image/png" href="/favicon.png">` no `<head>`.
 
-**Remover linhas 236-242** — o bloco `<Route path={ROUTES.PRECIFICACAO_MOVEIS} ...>`.
+### 3. Corrigir LoginPage.tsx
 
-Isso impede acesso por URL direta ao módulo placeholder.
+Alterar de referência direta `/logo-barao-hub.png` para import do asset:
+```tsx
+import baraoHubLogo from "@/assets/logo-barao-hub.png";
+// ...
+<img src={baraoHubLogo} ... />
+```
 
----
+### 4. Incrementar versão do PWA Reset
 
-### 3. `src/app/routes.ts` — Verificação de segurança
+Atualizar `PWA_RESET_VERSION` em `pwa.ts` para forçar limpeza de cache em todos os usuários.
 
-**Resultado:** `PRECIFICACAO_MOVEIS` é usado em apenas 2 locais:
-- `routes.ts` linha 21 (definição da constante)
-- `AppShell.tsx` linha 236 (rota que será removida)
-
-Como o uso no AppShell será removido, a constante fica sem nenhum consumidor. **Seguro remover** também:
-- Linha 21: `PRECIFICACAO_MOVEIS: '/precificacao-moveis',`
-- Linha 49: `PrecificacaoMoveis: lazy(() => import("..."))` — a Page entry também fica órfã
-
-**Nota:** O módulo permanece registrado no `moduleRegistry.ts` (com `precificacaoMoveisConfig`), mas isso não cria rota acessível — apenas registra metadata no module-loader. Não tocar no registry para manter estrutura intacta para ativação futura.
-
----
-
-### O que NÃO será tocado
-
-- CRM Kanban, Madeiras, banco, providers, bootstrap, vite.config
-- `moduleRegistry.ts` (registro de metadata fica, sem impacto)
-- Nenhum módulo de negócio
-
-### Validação pós-implementação
-
-1. `tsc --noEmit`
-2. `vite build`
-3. Confirmar que `/precificacao-moveis` retorna 404/NotFound
-4. Confirmar que nenhum export/import do mock persiste
-5. Veredicto final de produção
+### Arquivos modificados
+- `index.html` -- adicionar link favicon
+- `src/core/systems/auth/pages/LoginPage.tsx` -- corrigir referência do logo
+- `src/core/utils/pwa.ts` -- bump versão de reset
+- `public/favicon.png`, `public/logo-192.png`, `public/logo-512.png` -- ícones redimensionados
+- `public/logo-barao-hub.png`, `src/assets/grupo-barao-logo.png`, `src/assets/logo-barao-hub.png` -- logo atualizado
 
