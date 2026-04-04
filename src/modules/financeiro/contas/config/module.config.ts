@@ -25,7 +25,8 @@ export const financeiroModuleConfig: ModuleConfig = {
     {
       path: '/financeiro',
       component: FinanceiroPage,
-      requiresAuth: true
+      requiresAuth: true,
+      useLayout: false
     }
   ],
   menu: financeiroMenuConfig,
