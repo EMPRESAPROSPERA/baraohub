@@ -1,4 +1,5 @@
-import { api } from "@/services/api";
+import { api, HAS_BACKEND } from "@/services/api";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface StockFilters {
   page?: number;
@@ -17,11 +18,9 @@ export interface StockMovementEntry {
   product_id: string;
   quantity: number;
   movement_type: 'entrada' | 'saida';
-  // Dimensions
   length?: number;
   width?: number;
   thickness?: number;
-  // Metadata
   reason?: string;
   order_reference?: string;
   cost_center?: string;
@@ -39,155 +38,247 @@ export type StockMovement = StockMovementEntry;
 /**
  * Stock Repository (Conector de Estoque)
  * 
- * Centraliza toda a lógica de acesso a dados do módulo de Estoque/Madeireira.
- * Nomes de tabelas e queries complexas residem APENAS aqui.
- * 
- * MIGRADO: Agora utiliza o Backend NestJS API em vez de Supabase direto.
+ * Suporta dois modos:
+ * - API Backend (quando VITE_API_URL configurada)
+ * - Supabase direto (fallback quando backend não disponível)
  */
 export class StockRepository {
-  /**
-   * Busca itens do catálogo com filtros avançados.
-   */
   async getCatalogItems(companyId: string, filters: StockFilters) {
-    const { data } = await api.get('/products', {
-      params: {
-        ...filters,
-        companyId
-      }
-    });
-
-    // O Backend já retorna os itens hidratados e formatados
-    return {
-      items: data.items,
-      count: data.total
-    };
-  }
-
-  /**
-   * Obtém estatísticas do dashboard de estoque.
-   */
-  async getDashboardStats(companyId: string) {
-    const { data } = await api.get('/stock/stats', {
-      params: { companyId }
-    });
-    return data;
-  }
-
-  /**
-   * Busca todos os saldos por dimensão (comprimento) da empresa.
-   */
-  async getAllBalances(companyId: string) {
-    const { data } = await api.get('/stock/balances', {
-      params: { companyId }
-    });
-    return data || [];
-  }
-
-  /**
-   * Busca os saldos por dimensão (comprimento) de um produto.
-   */
-  async getProductDimensionBalances(companyId: string, productId: string) {
-    const { data } = await api.get(`/stock/balances/${productId}`, {
-      params: { companyId }
-    });
-    return data || [];
-  }
-
-  /**
-   * Cria ou Atualiza um Produto.
-   */
-  async upsertProduct(companyId: string, data: unknown, editingId?: string) {
-    const payload = {
-      ...data,
-      hub_company_id: companyId
-    };
-
-    if ('inventory_type' in payload) {
-      delete payload.inventory_type;
+    if (HAS_BACKEND) {
+      const { data } = await api.get('/products', { params: { ...filters, companyId } });
+      return { items: data.items, count: data.total };
     }
 
-    if (editingId) {
-      const { data: response } = await api.patch(`/products/${editingId}`, payload);
-      return response;
-    } else {
+    let query = supabase
+      .from('vw_mod_stock_catalog_items')
+      .select('*', { count: 'exact' })
+      .eq('hub_company_id', companyId);
+
+    if (filters.search) {
+      query = query.or(`name.ilike.%${filters.search}%,sku.ilike.%${filters.search}%`);
+    }
+    if (filters.categoryId) {
+      const ids = Array.isArray(filters.categoryId) ? filters.categoryId : [filters.categoryId];
+      query = query.in('category_id', ids);
+    }
+
+    const page = filters.page || 1;
+    const pageSize = filters.pageSize || 50;
+    const from = (page - 1) * pageSize;
+    query = query.range(from, from + pageSize - 1).order('name');
+
+    const { data, error, count } = await query;
+    if (error) throw error;
+    return { items: data || [], count: count || 0 };
+  }
+
+  async getDashboardStats(companyId: string) {
+    if (HAS_BACKEND) {
+      const { data } = await api.get('/stock/stats', { params: { companyId } });
+      return data;
+    }
+
+    const { data: items, error } = await supabase
+      .from('vw_mod_stock_catalog_items')
+      .select('id, cost_price, sell_price, current_stock, min_stock')
+      .eq('hub_company_id', companyId);
+
+    if (error) throw error;
+
+    return {
+      totalProducts: items?.length || 0,
+      totalCost: items?.reduce((s, i) => s + ((i.cost_price || 0) * (i.current_stock || 0)), 0) || 0,
+      totalSell: items?.reduce((s, i) => s + ((i.sell_price || 0) * (i.current_stock || 0)), 0) || 0,
+      criticalProducts: items?.filter(i => (i.current_stock || 0) <= (i.min_stock || 0)).length || 0,
+    };
+  }
+
+  async getAllBalances(companyId: string) {
+    if (HAS_BACKEND) {
+      const { data } = await api.get('/stock/balances', { params: { companyId } });
+      return data || [];
+    }
+
+    const { data, error } = await supabase
+      .from('vw_mod_stock_balances')
+      .select('*')
+      .eq('hub_company_id', companyId);
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  async getProductDimensionBalances(companyId: string, productId: string) {
+    if (HAS_BACKEND) {
+      const { data } = await api.get(`/stock/balances/${productId}`, { params: { companyId } });
+      return data || [];
+    }
+
+    const { data, error } = await supabase
+      .from('vw_mod_stock_dimension_balances')
+      .select('*')
+      .eq('hub_company_id', companyId)
+      .eq('product_id', productId);
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  async upsertProduct(companyId: string, productData: Record<string, unknown>, editingId?: string) {
+    const payload: Record<string, unknown> = { ...productData, hub_company_id: companyId };
+    if ('inventory_type' in payload) delete payload.inventory_type;
+
+    if (HAS_BACKEND) {
+      if (editingId) {
+        const { data: response } = await api.patch(`/products/${editingId}`, payload);
+        return response;
+      }
       const { data: response } = await api.post('/products', payload);
       return response;
     }
+
+    if (editingId) {
+      const { data, error } = await supabase
+        .from('vw_mod_stock_catalog_items')
+        .update(payload)
+        .eq('id', editingId)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    }
+
+    const { data, error } = await supabase
+      .from('vw_mod_stock_catalog_items')
+      .insert(payload)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
   }
 
-  /**
-   * Registra uma nova movimentação de estoque.
-   */
-  async createMovement(companyId: string, userId: string, data: StockMovementEntry) {
-    const { data: response } = await api.post('/stock/movements', data, {
-      params: { companyId }
-    });
-    return response;
+  async createMovement(companyId: string, userId: string, movData: StockMovementEntry) {
+    if (HAS_BACKEND) {
+      const { data: response } = await api.post('/stock/movements', movData, { params: { companyId } });
+      return response;
+    }
+
+    const { data, error } = await supabase
+      .from('vw_mod_stock_movements')
+      .insert({
+        hub_company_id: companyId,
+        user_id: userId,
+        product_id: movData.product_id,
+        movement_type: movData.movement_type,
+        quantity: movData.quantity,
+        reason: movData.reason || null,
+        order_reference: movData.order_reference || null,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
   }
 
-  /**
-   * Busca um produto por ID (Hidratação completa).
-   */
   async getProductById(productId: string, companyId: string) {
-    const { data } = await api.get(`/products/${productId}`, {
-      params: { companyId }
-    });
+    if (HAS_BACKEND) {
+      const { data } = await api.get(`/products/${productId}`, { params: { companyId } });
+      return data;
+    }
+
+    const { data, error } = await supabase
+      .from('vw_mod_stock_catalog_items')
+      .select('*')
+      .eq('id', productId)
+      .eq('hub_company_id', companyId)
+      .single();
+
+    if (error) throw error;
     return data;
   }
 
-  /**
-   * Busca histórico de movimentações.
-   */
-  async getStockMovements(companyId: string, filters: unknown = {}) {
-    const { data } = await api.get('/stock/movements', {
-      params: {
-        ...filters,
-        companyId
-      }
-    });
-    return data;
+  async getStockMovements(companyId: string, filters: Record<string, unknown> = {}) {
+    if (HAS_BACKEND) {
+      const { data } = await api.get('/stock/movements', { params: { ...filters, companyId } });
+      return data;
+    }
+
+    const { data, error } = await supabase
+      .from('vw_mod_stock_movements')
+      .select('*')
+      .eq('hub_company_id', companyId)
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (error) throw error;
+    return { items: data || [], total: data?.length || 0 };
   }
 
-  /**
-   * Realiza ajuste de inventário.
-   */
   async adjustStock(
-    productId: string, 
-    newQuantity: number, 
-    lengths: unknown = [], 
+    productId: string,
+    newQuantity: number,
+    lengths: unknown = [],
     reason: string = 'Inventário',
     companyId: string,
     dofId?: string
   ) {
-    const { data } = await api.post('/stock/adjust', {
-      productId,
-      newQuantity,
-      reason,
-      lengths, // Array de { length, quantity }
-      dofId
-    }, {
-      params: { companyId }
-    });
-    return data;
+    if (HAS_BACKEND) {
+      const { data } = await api.post('/stock/adjust', {
+        productId, newQuantity, reason, lengths, dofId
+      }, { params: { companyId } });
+      return data;
+    }
+
+    // Fallback: create adjustment movement
+    const { data: current } = await supabase
+      .from('vw_mod_stock_catalog_items')
+      .select('current_stock')
+      .eq('id', productId)
+      .single();
+
+    const currentQty = current?.current_stock || 0;
+    const diff = newQuantity - currentQty;
+
+    if (diff !== 0) {
+      const { data, error } = await supabase
+        .from('vw_mod_stock_movements')
+        .insert({
+          hub_company_id: companyId,
+          product_id: productId,
+          movement_type: diff > 0 ? 'entrada' : 'saida',
+          quantity: Math.abs(diff),
+          reason: reason,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    }
+
+    return { success: true, message: 'No adjustment needed' };
   }
 
-  /**
-   * Busca o detalhamento de estoque por DOF para toda a empresa.
-   */
   async getCompanyDofBreakdown(companyId: string) {
-    const { data } = await api.get('/stock/dof-breakdown', {
-      params: { companyId }
-    });
+    if (HAS_BACKEND) {
+      const { data } = await api.get('/stock/dof-breakdown', { params: { companyId } });
+      return data || [];
+    }
+
+    const { data, error } = await supabase
+      .from('vw_mod_stock_dof_lotes')
+      .select('*')
+      .eq('hub_company_id', companyId)
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
     return data || [];
   }
 
-  /**
-   * Busca saldos detalhados por comprimento (Alias para getProductDimensionBalances).
-   */
-  async getBalancesByLength(companyId: string, productId: string, includeZeros: boolean = false) {
+  async getBalancesByLength(companyId: string, productId: string, _includeZeros: boolean = false) {
     return this.getProductDimensionBalances(companyId, productId);
   }
 }
 
-// Export singleton instance
 export const stockRepository = new StockRepository();
