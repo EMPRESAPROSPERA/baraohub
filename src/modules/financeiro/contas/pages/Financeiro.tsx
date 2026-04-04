@@ -1,18 +1,14 @@
 /**
  * Financeiro Page Component
- * Main financial management page with ModulePageLayout pattern
- *
- * Orchestrates:
- * - Data fetching (via hooks)
- * - Mutations handling (via hooks)
- * - State management (via hooks)
- * - UI rendering (via sub-components)
- *
- * Responsibility: Route between tabs and manage component composition
+ * Main financial management page with horizontal tabs navigation
  */
 
+import { useState } from 'react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { ModulePageLayout, useModulePageState } from '@/core/ui/patterns';
+import { useModulePageState } from '@/core/ui/patterns';
+import { ModularLayout } from '@/core/ui/Layout/ModularLayout';
+import { ModuleHeader } from '@/core/ui/Layout/module-ui';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Filter, Plus, X, BarChart3, DollarSign, FileText, Target, Building2 } from 'lucide-react';
@@ -42,9 +38,6 @@ export function Financeiro() {
   // ========== INITIALIZATION ==========
   const { companyData } = useCompanyScope();
   const effectiveCompanyId = companyData.companyId;
-
-  // Page state management (tabs)
-  const pageState = useModulePageState('dashboard');
 
   // Form and local state
   const state = useFinanceState();
@@ -134,178 +127,203 @@ export function Financeiro() {
     handleSettleEntry(id, () => mutations.settleCashEntryMutation.mutate(id));
   };
 
-  // ========== TOOLBAR ==========
-  const toolbar = (
-    <div className="flex gap-2 items-center w-full">
-      <Input
-        placeholder="Buscar contas, transações..."
-        value={state.filters.searchQuery}
-        onChange={e => state.setSearchQuery(e.target.value)}
-        className="flex-1"
-      />
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => console.log('Filtros')}
-        className="gap-2"
-      >
-        <Filter className="h-4 w-4" />
-        Filtros
-      </Button>
-      {state.filters.searchQuery && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={state.resetFilters}
-          className="gap-2"
-        >
-          <X className="h-4 w-4" />
-          Limpar
-        </Button>
-      )}
-    </div>
-  );
-
-  // ========== SECTIONS DEFINITION ==========
-  const sections = [
-    { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 className="h-4 w-4" /> },
-    { id: 'dre-gerencial', label: 'DRE Gerencial', icon: <FileText className="h-4 w-4" /> },
-    { id: 'dre-projetada', label: 'DRE Projetada', icon: <Target className="h-4 w-4" /> },
-    { id: 'fluxo-visualizado', label: 'Fluxo de Caixa', icon: <DollarSign className="h-4 w-4" /> },
-    { id: 'planejamento', label: 'Planejamento', icon: <Target className="h-4 w-4" /> },
-    { id: 'importar-completo', label: 'Importar Completo', icon: <FileText className="h-4 w-4" /> },
-    { id: 'fluxo-caixa', label: 'Lançamentos', icon: <DollarSign className="h-4 w-4" /> },
-    { id: 'contas', label: 'Contas', icon: <FileText className="h-4 w-4" /> },
-    { id: 'configuracoes', label: 'Configurações', icon: <Building2 className="h-4 w-4" /> }
-  ];
-
   // ========== RENDER ==========
   return (
-    <ModulePageLayout
-      title="Gestão Financeira"
-      subtitle="Madeireira"
-      icon={<DollarSign className="h-6 w-6" />}
-      sections={sections}
-      activeSection={pageState.activeSection}
-      onSectionChange={pageState.setActiveSection}
-      toolbar={toolbar}
-    >
-      {/* Dashboard Section */}
-      {pageState.activeSection === 'dashboard' && (
-        <div className="space-y-4">
-          <FinanceiroDashboard
-            cashEntries={cashEntries}
-            companyName={currentCompany?.name}
-          />
-          <FinanceiroDialogs
-            cashEntryForm={state.cashEntryForm}
-            bankAccountForm={state.bankAccountForm}
-            editDialogOpen={state.editDialogOpen}
-            onEditDialogOpenChange={state.setEditDialogOpen}
-            editingEntry={state.editingEntry}
-            keepValues={state.keepValues}
-            onKeepValuesChange={state.setKeepValues}
-            isCreatingCashEntry={mutations.createCashEntryMutation.isPending}
-            isUpdatingCashEntry={mutations.updateCashEntryMutation.isPending}
-            isCreatingBankAccount={mutations.createBankAccountMutation.isPending}
-            isResettingData={mutations.resetFinancialDataMutation.isPending}
-            chartOfAccounts={chartOfAccounts}
-            costCenters={costCenters}
-            paymentMethods={paymentMethods}
-            bankAccounts={bankAccounts}
-            suppliers={suppliers}
-            paymentRules={paymentRules}
-            dynamicStatuses={dynamicStatuses}
-            isLoadingStatuses={isLoadingStatuses}
-            bankAccountTypeOptionsResolved={bankAccountTypeOptionsResolved}
-            onCashEntrySubmit={handleCashEntrySubmit}
-            onBankAccountSubmit={handleBankAccountSubmit}
-            onResetFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
-            companyName={currentCompany?.name}
-            isSuperAdmin={isSuperAdmin}
-            resetDialogOpen={state.resetDialogOpen}
-            onResetDialogOpenChange={state.setResetDialogOpen}
-          />
+    <ModularLayout useDynamicSidebar={false}>
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        {/* Header */}
+        <ModuleHeader
+          title="Gestão Financeira"
+          subtitle="Madeireira"
+          icon={<DollarSign className="h-6 w-6" />}
+        />
+
+        {/* Toolbar */}
+        <div className="px-6 py-3 border-b border-border/40">
+          <div className="flex gap-2 items-center w-full">
+            <Input
+              placeholder="Buscar contas, transações..."
+              value={state.filters.searchQuery}
+              onChange={e => state.setSearchQuery(e.target.value)}
+              className="flex-1"
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => console.log('Filtros')}
+              className="gap-2"
+            >
+              <Filter className="h-4 w-4" />
+              Filtros
+            </Button>
+            {state.filters.searchQuery && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={state.resetFilters}
+                className="gap-2"
+              >
+                <X className="h-4 w-4" />
+                Limpar
+              </Button>
+            )}
+          </div>
         </div>
-      )}
 
-      {/* DRE Gerencial */}
-      {pageState.activeSection === 'dre-gerencial' && (
-        <DREGerencial sisterCompanyIds={sisterCompanyIds} />
-      )}
+        {/* Horizontal Tabs Navigation */}
+        <Tabs defaultValue="dashboard" className="flex-1 flex flex-col min-h-0">
+          <div className="px-6 border-b border-border/40 overflow-x-auto">
+            <TabsList className="bg-transparent h-auto p-0 gap-0 w-full justify-start">
+              <TabsTrigger value="dashboard" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Dashboard
+              </TabsTrigger>
+              <TabsTrigger value="dre-gerencial" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <FileText className="h-4 w-4 mr-2" />
+                DRE Gerencial
+              </TabsTrigger>
+              <TabsTrigger value="dre-projetada" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <Target className="h-4 w-4 mr-2" />
+                DRE Projetada
+              </TabsTrigger>
+              <TabsTrigger value="fluxo-visualizado" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <DollarSign className="h-4 w-4 mr-2" />
+                Fluxo de Caixa
+              </TabsTrigger>
+              <TabsTrigger value="planejamento" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <Target className="h-4 w-4 mr-2" />
+                Planejamento
+              </TabsTrigger>
+              <TabsTrigger value="importar-completo" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <FileText className="h-4 w-4 mr-2" />
+                Importar
+              </TabsTrigger>
+              <TabsTrigger value="fluxo-caixa" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <DollarSign className="h-4 w-4 mr-2" />
+                Lançamentos
+              </TabsTrigger>
+              <TabsTrigger value="contas" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <FileText className="h-4 w-4 mr-2" />
+                Contas
+              </TabsTrigger>
+              <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <Building2 className="h-4 w-4 mr-2" />
+                Configurações
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
-      {/* DRE Projetada */}
-      {pageState.activeSection === 'dre-projetada' && (
-        <DREProjetada sisterCompanyIds={sisterCompanyIds} />
-      )}
+          {/* Tab Contents */}
+          <div className="flex-1 overflow-auto p-6">
+            <TabsContent value="dashboard" className="mt-0 space-y-4">
+              <DashboardGerencial
+                companyId={effectiveCompanyId || ''}
+                companyName={currentCompany?.name}
+                sisterCompanyIds={sisterCompanyIds}
+              />
+              <FinanceiroDialogs
+                cashEntryForm={state.cashEntryForm}
+                bankAccountForm={state.bankAccountForm}
+                editDialogOpen={state.editDialogOpen}
+                onEditDialogOpenChange={state.setEditDialogOpen}
+                editingEntry={state.editingEntry}
+                keepValues={state.keepValues}
+                onKeepValuesChange={state.setKeepValues}
+                isCreatingCashEntry={mutations.createCashEntryMutation.isPending}
+                isUpdatingCashEntry={mutations.updateCashEntryMutation.isPending}
+                isCreatingBankAccount={mutations.createBankAccountMutation.isPending}
+                isResettingData={mutations.resetFinancialDataMutation.isPending}
+                chartOfAccounts={chartOfAccounts}
+                costCenters={costCenters}
+                paymentMethods={paymentMethods}
+                bankAccounts={bankAccounts}
+                suppliers={suppliers}
+                paymentRules={paymentRules}
+                dynamicStatuses={dynamicStatuses}
+                isLoadingStatuses={isLoadingStatuses}
+                bankAccountTypeOptionsResolved={bankAccountTypeOptionsResolved}
+                onCashEntrySubmit={handleCashEntrySubmit}
+                onBankAccountSubmit={handleBankAccountSubmit}
+                onResetFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
+                companyName={currentCompany?.name}
+                isSuperAdmin={isSuperAdmin}
+                resetDialogOpen={state.resetDialogOpen}
+                onResetDialogOpenChange={state.setResetDialogOpen}
+              />
+            </TabsContent>
 
-      {/* Fluxo Visualizado */}
-      {pageState.activeSection === 'fluxo-visualizado' && (
-        <FluxoCaixaVisualizado sisterCompanyIds={sisterCompanyIds} />
-      )}
+            <TabsContent value="dre-gerencial" className="mt-0 space-y-4">
+              <DREGerencial sisterCompanyIds={sisterCompanyIds} />
+            </TabsContent>
 
-      {/* Planejamento */}
-      {pageState.activeSection === 'planejamento' && (
-        <PlanejamentoFinanceiro
-          companyId={effectiveCompanyId || ''}
-          companyName={currentCompany?.name}
-          sisterCompanyIds={sisterCompanyIds}
-        />
-      )}
+            <TabsContent value="dre-projetada" className="mt-0 space-y-4">
+              <DREProjetada sisterCompanyIds={sisterCompanyIds} />
+            </TabsContent>
 
-      {/* Importar Completo */}
-      {pageState.activeSection === 'importar-completo' && (
-        <ImportadorFinanceiroCompleto companyId={effectiveCompanyId || ''} />
-      )}
+            <TabsContent value="fluxo-visualizado" className="mt-0 space-y-4">
+              <FluxoCaixaVisualizado sisterCompanyIds={sisterCompanyIds} />
+            </TabsContent>
 
-      {/* Fluxo de Caixa (Lançamentos) */}
-      {pageState.activeSection === 'fluxo-caixa' && (
-        <FinanceiroCashFlow
-          cashEntries={cashEntries}
-          isLoading={cashEntriesLoading}
-          error={cashEntriesError}
-          searchQuery={state.filters.searchQuery}
-          onSearchChange={state.setSearchQuery}
-          statusFilter={state.filters.statusFilter}
-          onStatusChange={state.setStatusFilter}
-          typeFilter={state.filters.typeFilter}
-          onTypeChange={state.setTypeFilter}
-          filteredEntries={filteredEntries}
-          selectedTransaction={state.selectedTransaction}
-          onSelectTransaction={state.setSelectedTransaction}
-          dynamicStatuses={dynamicStatuses}
-          isLoadingStatuses={isLoadingStatuses}
-          chartOfAccounts={chartOfAccounts}
-          costCenters={costCenters}
-          paymentMethods={paymentMethods}
-          bankAccounts={bankAccounts}
-          onEdit={handleEditEntry}
-          onDelete={handleDeleteClick}
-          onSettle={handleSettleClick}
-          onClearFilters={state.resetFilters}
-          isSettling={mutations.settleCashEntryMutation.isPending}
-        />
-      )}
+            <TabsContent value="planejamento" className="mt-0 space-y-4">
+              <PlanejamentoFinanceiro
+                companyId={effectiveCompanyId || ''}
+                companyName={currentCompany?.name}
+                sisterCompanyIds={sisterCompanyIds}
+              />
+            </TabsContent>
 
-      {/* Contas (A/R, A/P, Pagas) */}
-      {pageState.activeSection === 'contas' && (
-        <FinanceiroContas
-          cashEntries={cashEntries}
-          companyName={currentCompany?.name}
-          onSettle={handleSettleClick}
-          isSettling={mutations.settleCashEntryMutation.isPending}
-        />
-      )}
+            <TabsContent value="importar-completo" className="mt-0 space-y-4">
+              <ImportadorFinanceiroCompleto companyId={effectiveCompanyId || ''} />
+            </TabsContent>
 
-      {/* Configurações */}
-      {pageState.activeSection === 'configuracoes' && (
-        <ConfiguracoesFinanceiras
-          companyId={effectiveCompanyId || ''}
-          companyName={currentCompany?.name}
-          sisterCompanyIds={sisterCompanyIds}
-        />
-      )}
-    </ModulePageLayout>
+            <TabsContent value="fluxo-caixa" className="mt-0 space-y-4">
+              <FinanceiroCashFlow
+                cashEntries={cashEntries}
+                isLoading={cashEntriesLoading}
+                error={cashEntriesError}
+                searchQuery={state.filters.searchQuery}
+                onSearchChange={state.setSearchQuery}
+                statusFilter={state.filters.statusFilter}
+                onStatusChange={state.setStatusFilter}
+                typeFilter={state.filters.typeFilter}
+                onTypeChange={state.setTypeFilter}
+                filteredEntries={filteredEntries}
+                selectedTransaction={state.selectedTransaction}
+                onSelectTransaction={state.setSelectedTransaction}
+                dynamicStatuses={dynamicStatuses}
+                isLoadingStatuses={isLoadingStatuses}
+                chartOfAccounts={chartOfAccounts}
+                costCenters={costCenters}
+                paymentMethods={paymentMethods}
+                bankAccounts={bankAccounts}
+                onEdit={handleEditEntry}
+                onDelete={handleDeleteClick}
+                onSettle={handleSettleClick}
+                onClearFilters={state.resetFilters}
+                isSettling={mutations.settleCashEntryMutation.isPending}
+              />
+            </TabsContent>
+
+            <TabsContent value="contas" className="mt-0 space-y-4">
+              <FinanceiroContas
+                cashEntries={cashEntries}
+                companyName={currentCompany?.name}
+                onSettle={handleSettleClick}
+                isSettling={mutations.settleCashEntryMutation.isPending}
+              />
+            </TabsContent>
+
+            <TabsContent value="configuracoes" className="mt-0 space-y-4">
+              <ConfiguracoesFinanceiras
+                companyId={effectiveCompanyId || ''}
+                companyName={currentCompany?.name}
+                sisterCompanyIds={sisterCompanyIds}
+              />
+            </TabsContent>
+          </div>
+        </Tabs>
+      </div>
+    </ModularLayout>
   );
 }
 
