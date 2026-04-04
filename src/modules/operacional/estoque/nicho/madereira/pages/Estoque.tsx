@@ -244,7 +244,7 @@ const Estoque = () => {
                                             <StockDashboard companyId={effectiveCompanyId} />
                                          </div>
                                     )}
-                                    {activeSection === 'dof' && isMadeeira && (
+                                    {activeSection === 'dof' && isMadereira && (
                                         <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
                                             <DofLotesPage />
                                         </div>
@@ -274,7 +274,7 @@ const Estoque = () => {
                         </div>
                     </Tabs>
                     
-                    {isMadeeira && (
+                    {isMadereira && (
                     <CreateDofLoteDialogRefactored 
                         open={isNewDofOpen} 
                         onOpenChange={setIsNewDofOpen} 
