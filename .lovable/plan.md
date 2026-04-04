@@ -1,36 +1,59 @@
 
 
-## Correção Cirurgica: Imports Dinamicos -> Estaticos
+## Correções Finais para Liberação de Produção
 
-### Causa confirmada
+### Resumo
 
-Dois imports dinamicos no caminho critico de startup falham quando o dev-server reinicia (`.env changed`) e o WebSocket HMR desconecta. O browser tenta buscar os modulos via HTTP e recebe erro, gerando tela branca permanente.
+Três alterações cirúrgicas para eliminar as últimas ressalvas.
 
-### Alteracoes exatas
+---
 
-**Arquivo 1: `src/app/providers.tsx`**
-- Linha 1: remover `lazy` do import de React (manter `Suspense` pois e usado no `PublicAuthShell`)
-- Linha 17: remover `const LazyAppShell = lazy(() => import('./AppShell')...)`
-- Adicionar import estatico: `import { AppShell } from './AppShell';`
-- Linha 118: trocar `<LazyAppShell />` por `<AppShell />`
-- O `<Suspense>` ao redor pode ser mantido (nao causa dano) ou removido; manter e mais seguro para nao alterar comportamento
+### 1. `src/modules/plataforma/home/_base/hooks/useDashboardData.ts`
 
-**Arquivo 2: `src/app/bootstrap.ts`**
-- Adicionar import estatico no topo: `import { initializeApp } from '@/core/systems/bootstrap';`
-- Linha 13: remover `const { initializeApp } = await import('@/core/systems/bootstrap');`
-- Manter todo o resto da funcao `initializeBaraoHub()` intacto
+**Remover o bloco mock `useModuleKPIs`** (linhas 55-122).
 
-### O que NAO sera tocado
-- Nenhum outro arquivo
-- Nenhum modulo de negocio
-- Nenhum provider alem do ponto do AppShell
-- `vite.config.ts` (reservado como fallback)
-- Banco de dados
-- Madeiras, document-editor
+**Verificação de dependência:** Confirmada segura.
+- `Home.tsx` importa `useModuleKPIs` de `useHomeData.ts` (versão real com 18 queries) — não será afetado.
+- Nenhum outro arquivo importa `useModuleKPIs` de `useDashboardData.ts`.
+- O barrel `index.ts` faz `export * from './useDashboardData'` — após remoção, o export desaparece automaticamente. Não precisa editar o barrel.
 
-### Validacao pos-implementacao
+**Estado final do arquivo:** Mantém `useDashboardMetrics` (re-export), `useDashboardNotifications` e `useUserProfile`. Remove apenas o hook mock e o import `useQuery`/`supabase` ficam necessários pelas funções restantes.
+
+---
+
+### 2. `src/app/AppShell.tsx`
+
+**Remover linhas 236-242** — o bloco `<Route path={ROUTES.PRECIFICACAO_MOVEIS} ...>`.
+
+Isso impede acesso por URL direta ao módulo placeholder.
+
+---
+
+### 3. `src/app/routes.ts` — Verificação de segurança
+
+**Resultado:** `PRECIFICACAO_MOVEIS` é usado em apenas 2 locais:
+- `routes.ts` linha 21 (definição da constante)
+- `AppShell.tsx` linha 236 (rota que será removida)
+
+Como o uso no AppShell será removido, a constante fica sem nenhum consumidor. **Seguro remover** também:
+- Linha 21: `PRECIFICACAO_MOVEIS: '/precificacao-moveis',`
+- Linha 49: `PrecificacaoMoveis: lazy(() => import("..."))` — a Page entry também fica órfã
+
+**Nota:** O módulo permanece registrado no `moduleRegistry.ts` (com `precificacaoMoveisConfig`), mas isso não cria rota acessível — apenas registra metadata no module-loader. Não tocar no registry para manter estrutura intacta para ativação futura.
+
+---
+
+### O que NÃO será tocado
+
+- CRM Kanban, Madeiras, banco, providers, bootstrap, vite.config
+- `moduleRegistry.ts` (registro de metadata fica, sem impacto)
+- Nenhum módulo de negócio
+
+### Validação pós-implementação
+
 1. `tsc --noEmit`
 2. `vite build`
-3. Smoke test nas 4 rotas: `/`, `/auth`, `/auth/moveis`, `/home`
-4. Confirmar ausencia dos dois erros de dynamic import no console
+3. Confirmar que `/precificacao-moveis` retorna 404/NotFound
+4. Confirmar que nenhum export/import do mock persiste
+5. Veredicto final de produção
 
