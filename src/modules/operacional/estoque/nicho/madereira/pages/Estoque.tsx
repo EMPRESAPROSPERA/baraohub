@@ -72,12 +72,12 @@ const Estoque = () => {
                 { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/produtos/estoque/dashboard' }
             ]
         },
-        {
+        ...(isMadereira ? [{
             title: "Fiscal & Lotes",
             items: [
                 { id: 'dof', label: 'DOF / Lotes', icon: FileText, path: '/produtos/estoque/dof' }
             ]
-        },
+        }] : []),
         {
             title: "Movimentações",
             items: [
