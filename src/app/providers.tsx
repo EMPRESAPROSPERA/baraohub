@@ -115,7 +115,7 @@ export function AppProviders() {
                                           <>
                                             <BootMark label="[BOOT 19] providers.tsx before AppShell" />
                                             <Suspense fallback={<PublicRouteLoader />}>
-                                              <LazyAppShell />
+                                              <AppShell />
                                             </Suspense>
                                           </>
                                         </BrowserRouter>
