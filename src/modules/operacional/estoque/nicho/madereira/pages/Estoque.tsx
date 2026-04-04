@@ -37,6 +37,7 @@ const Estoque = () => {
     const location = useLocation();
     const { data: companyData, isRealSuperAdmin } = useCompanyScope();
     const effectiveCompanyId = companyData?.companyId || '';
+    const isMadereira = companyData?.companyCode === 'MADEIRAS';
 
     // Ensure Module is Registered (keeping consumption model)
     useEffect(() => {
@@ -71,12 +72,12 @@ const Estoque = () => {
                 { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/produtos/estoque/dashboard' }
             ]
         },
-        {
+        ...(isMadereira ? [{
             title: "Fiscal & Lotes",
             items: [
                 { id: 'dof', label: 'DOF / Lotes', icon: FileText, path: '/produtos/estoque/dof' }
             ]
-        },
+        }] : []),
         {
             title: "Movimentações",
             items: [
@@ -143,6 +144,7 @@ const Estoque = () => {
                                         {!isCollapsed && <span>Nova Entrada</span>}
                                     </Button>
 
+                                    {isMadereira && (
                                     <Button
                                         onClick={() => setIsNewDofOpen(true)}
                                         variant="outline"
@@ -157,6 +159,7 @@ const Estoque = () => {
                                         <Shield className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-3.5 w-3.5")} />
                                         {!isCollapsed && <span>Novo Lote DOF</span>}
                                     </Button>
+                                    )}
                                 </div>
 
                                 <div className="flex-1 overflow-y-auto py-6 px-3 flex flex-col gap-6 scrollbar-thin scrollbar-thumb-primary/10 hover:scrollbar-thumb-primary/30">
@@ -241,7 +244,7 @@ const Estoque = () => {
                                             <StockDashboard companyId={effectiveCompanyId} />
                                          </div>
                                     )}
-                                    {activeSection === 'dof' && (
+                                    {activeSection === 'dof' && isMadereira && (
                                         <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
                                             <DofLotesPage />
                                         </div>
@@ -271,11 +274,13 @@ const Estoque = () => {
                         </div>
                     </Tabs>
                     
+                    {isMadereira && (
                     <CreateDofLoteDialogRefactored 
                         open={isNewDofOpen} 
                         onOpenChange={setIsNewDofOpen} 
                         companyId={effectiveCompanyId} 
                     />
+                    )}
 
                     <CreateStockEntryDialog
                         open={isNewStockEntryOpen}
