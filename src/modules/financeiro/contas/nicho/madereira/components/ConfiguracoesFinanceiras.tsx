@@ -181,14 +181,22 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['companies-map', sharedScopeIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/companies/lookup', {
-          params: { ids: sharedScopeIds.join(',') }
-        });
-
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/companies/lookup', {
+            params: { ids: sharedScopeIds.join(',') }
+          });
+          const map: Record<string, { legal_name: string; trade_name: string }> = {};
+          data?.forEach((c: any) => { map[c.id] = c; });
+          return map;
+        }
+        // Fallback Supabase
+        const { data, error } = await supabase
+          .from('vw_core_companies')
+          .select('id, legal_name, trade_name')
+          .in('id', sharedScopeIds);
+        if (error) throw error;
         const map: Record<string, { legal_name: string; trade_name: string }> = {};
-        data?.forEach((c: any) => {
-          map[c.id] = c;
-        });
+        data?.forEach((c: any) => { map[c.id] = c; });
         return map;
       } catch (error) {
         console.error('Error fetching companies map:', error);
@@ -210,16 +218,25 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const [newSubName, setNewSubName] = useState("");
   const [selectedCatId, setSelectedCatId] = useState("");
 
-  // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
+  // Queries - ✅ Com fallback Supabase quando backend não disponível
   const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
     queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/chart-accounts');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/chart-accounts');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_chart_of_accounts')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('code');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching chart accounts:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -229,11 +246,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['cost-centers', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/cost-centers');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/cost-centers');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_cost_centers')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching cost centers:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -243,11 +269,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['monthly-targets', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/monthly-targets');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/monthly-targets');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_monthly_targets')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('year', { ascending: false });
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching monthly targets:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -257,11 +292,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-methods', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-methods');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-methods');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_methods')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment methods:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -271,11 +315,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/bank-accounts');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/bank-accounts');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_bank_accounts')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('bank_name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching bank accounts:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId,
@@ -285,11 +338,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-rules', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-rules');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-rules');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_rules')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment rules:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -299,11 +361,19 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['payment-configs', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-configurations');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-configurations');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_configurations')
+          .select('*')
+          .eq('hub_company_id', companyId);
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment configurations:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -313,11 +383,19 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['card-brands', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/card-brands');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/card-brands');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_card_brands')
+          .select('*')
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching card brands:', error);
-        return []; // Fallback if table doesn't exist yet
+        return [];
       }
     },
     enabled: !!companyId
@@ -327,11 +405,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['chart-categories', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/chart-categories');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/chart-categories');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_chart_categories')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching chart categories:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -341,11 +428,20 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['chart-subcategories', companyId, sisterCompanyIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/chart-subcategories');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/chart-subcategories');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_chart_subcategories')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching chart subcategories:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
