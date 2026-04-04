@@ -188,7 +188,11 @@ export function Financeiro() {
       {pageState.activeSection === 'contas' && <ContasContent />}
       {pageState.activeSection === 'fluxo-caixa' && <FluxoCaixaContent />}
       {pageState.activeSection === 'relatorios' && <RelatoriosContent />}
-      {pageState.activeSection === 'configuracoes' && <ConfiguracoesContent />}
+      {pageState.activeSection === 'configuracoes' && (
+        <div className="p-6">
+          <ConfiguracoesFinanceiras companyId={companyId || ''} />
+        </div>
+      )}
     </ModulePageLayout>
   );
 }
