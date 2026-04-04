@@ -18,7 +18,7 @@ export const ROUTES = {
   RELATORIOS: '/relatorios',
   CONFIGURACOES: '/configuracoes',
   PRECIFICACAO: '/precificacao',
-  PRECIFICACAO_MOVEIS: '/precificacao-moveis',
+  
 } as const;
 
 /**
