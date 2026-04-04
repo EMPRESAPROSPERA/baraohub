@@ -144,6 +144,7 @@ const Estoque = () => {
                                         {!isCollapsed && <span>Nova Entrada</span>}
                                     </Button>
 
+                                    {isMadereira && (
                                     <Button
                                         onClick={() => setIsNewDofOpen(true)}
                                         variant="outline"
@@ -158,6 +159,7 @@ const Estoque = () => {
                                         <Shield className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-3.5 w-3.5")} />
                                         {!isCollapsed && <span>Novo Lote DOF</span>}
                                     </Button>
+                                    )}
                                 </div>
 
                                 <div className="flex-1 overflow-y-auto py-6 px-3 flex flex-col gap-6 scrollbar-thin scrollbar-thumb-primary/10 hover:scrollbar-thumb-primary/30">
