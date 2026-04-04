@@ -46,7 +46,7 @@ export const Pages = {
   AIManager: lazy(() => import("@/modules/plataforma/configuracoes/ia/pages/AIManager.tsx")),
   DynamicSettingsPage: lazy(() => import("@/core/modules/settings-system/pages/DynamicSettingsPage").then(m => ({ default: m.DynamicSettingsPage }))),
   Precificacao: lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/pages/Precificacao.tsx")),
-  PrecificacaoMoveis: lazy(() => import("@/modules/financeiro/precificacao/nicho/moveis/pages/PrecificacaoMoveis.tsx")),
+  
   NotFound: lazy(() => import("@/core/systems/routing/pages/NotFound.tsx")),
 
   // 🎯 Módulos do Core - Comercial
