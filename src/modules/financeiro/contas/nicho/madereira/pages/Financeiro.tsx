@@ -5,6 +5,7 @@ import { ModulePageLayout, useModulePageState, useModuleFilters } from '@/core/u
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Card, CardContent } from '@/core/ui/library/card';
+import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/nicho/madereira/components/ConfiguracoesFinanceiras';
 
 /**
  * Financeiro (Financial Management) Main Page — Madereira Niche
@@ -84,16 +85,6 @@ function RelatoriosContent() {
     <Card className="m-6">
       <CardContent className="pt-6">
         <p className="text-muted-foreground">Relatórios Financeiros em desenvolvimento</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ConfiguracoesContent() {
-  return (
-    <Card className="m-6">
-      <CardContent className="pt-6">
-        <p className="text-muted-foreground">Configurações Financeiras em desenvolvimento</p>
       </CardContent>
     </Card>
   );
@@ -197,7 +188,11 @@ export function Financeiro() {
       {pageState.activeSection === 'contas' && <ContasContent />}
       {pageState.activeSection === 'fluxo-caixa' && <FluxoCaixaContent />}
       {pageState.activeSection === 'relatorios' && <RelatoriosContent />}
-      {pageState.activeSection === 'configuracoes' && <ConfiguracoesContent />}
+      {pageState.activeSection === 'configuracoes' && (
+        <div className="p-6">
+          <ConfiguracoesFinanceiras companyId={companyId || ''} />
+        </div>
+      )}
     </ModulePageLayout>
   );
 }
