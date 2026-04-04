@@ -5543,6 +5543,45 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_finance_monthly_targets: {
+        Row: {
+          created_at: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          leads_target: number | null
+          month: number | null
+          revenue_target: number | null
+          sales_target: number | null
+          updated_at: string | null
+          year: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          leads_target?: number | null
+          month?: number | null
+          revenue_target?: number | null
+          sales_target?: number | null
+          updated_at?: string | null
+          year?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          leads_target?: number | null
+          month?: number | null
+          revenue_target?: number | null
+          sales_target?: number | null
+          updated_at?: string | null
+          year?: number | null
+        }
+        Relationships: []
+      }
       vw_mod_finance_payment_configurations: {
         Row: {
           anticipation_rate: number | null
@@ -5663,6 +5702,117 @@ export type Database = {
           name?: string | null
           observation?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_finance_price_list_items: {
+        Row: {
+          calc_snapshot: Json | null
+          created_at: string | null
+          id: string | null
+          price_list_id: string | null
+          product_id: string | null
+          sell_unit: string | null
+          suggested_price: number | null
+          target_margin_percent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string | null
+          price_list_id?: string | null
+          product_id?: string | null
+          sell_unit?: string | null
+          suggested_price?: number | null
+          target_margin_percent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          calc_snapshot?: Json | null
+          created_at?: string | null
+          id?: string | null
+          price_list_id?: string | null
+          product_id?: string | null
+          sell_unit?: string | null
+          suggested_price?: number | null
+          target_margin_percent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_finance_price_lists: {
+        Row: {
+          channel: string | null
+          created_at: string | null
+          hub_company_id: string | null
+          id: string | null
+          min_mc_percent: number | null
+          name: string | null
+          rounding_rule: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          channel?: string | null
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          min_mc_percent?: number | null
+          name?: string | null
+          rounding_rule?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          channel?: string | null
+          created_at?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          min_mc_percent?: number | null
+          name?: string | null
+          rounding_rule?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_finance_sales: {
+        Row: {
+          amount: number | null
+          created_at: string | null
+          customer_name: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          product_description: string | null
+          sale_date: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string | null
+          customer_name?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          product_description?: string | null
+          sale_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string | null
+          customer_name?: string | null
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          product_description?: string | null
+          sale_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -7216,6 +7366,36 @@ export type Database = {
           unit_price?: number | null
           updated_at?: string | null
           wood_species?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_stock_grades: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          description: string | null
+          hub_company_id: string | null
+          id: string | null
+          name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          name?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
