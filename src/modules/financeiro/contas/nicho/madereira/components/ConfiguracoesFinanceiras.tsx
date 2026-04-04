@@ -470,10 +470,19 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // invalidation on mutations
 
 
-  // Mutations
+  // Mutations - ✅ Com fallback Supabase
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
-      const { data: result } = await api.post('/finance/chart-accounts', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/chart-accounts', data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_chart_of_accounts')
+        .insert({ ...data, hub_company_id: companyId })
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
