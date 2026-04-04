@@ -244,7 +244,7 @@ const Estoque = () => {
                                             <StockDashboard companyId={effectiveCompanyId} />
                                          </div>
                                     )}
-                                    {activeSection === 'dof' && (
+                                    {activeSection === 'dof' && isMadeeira && (
                                         <div className="flex-1 overflow-auto animate-in fade-in zoom-in-95 duration-200">
                                             <DofLotesPage />
                                         </div>
