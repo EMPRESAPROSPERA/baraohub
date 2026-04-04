@@ -1,12 +1,16 @@
 /**
  * useFinanceMutations Hook
  * Centralized hook for all financial data mutations
- * Extracts all useMutation calls from the main component
+ *
+ * Suporta dois modos:
+ * - API Backend (quando VITE_API_URL configurada)
+ * - Supabase direto (fallback quando backend não disponível)
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { api } from '@/services/api';
+import { api, HAS_BACKEND } from '@/services/api';
+import { supabase } from '@/integrations/supabase/client';
 import type { CashEntryForm, BankAccountForm, PaymentRule, PaymentConfig } from '../types/finance';
 
 interface UseFinanceMutationsParams {
@@ -15,10 +19,6 @@ interface UseFinanceMutationsParams {
   paymentConfigs: PaymentConfig[];
 }
 
-/**
- * All financial mutations in one hook
- * Returns an object with all mutation functions
- */
 export const useFinanceMutations = ({
   companyId,
   paymentRules,
@@ -32,12 +32,10 @@ export const useFinanceMutations = ({
     mutationFn: async (data: CashEntryForm) => {
       if (!companyId) throw new Error('Empresa não selecionada');
 
-      // 1. Find payment rule to determine installments
       const rule = paymentRules.find(r => r.id === data.payment_rule_id);
       const installments = rule?.installments || 1;
       const intervalDays = rule?.days_interval || 30;
 
-      // 2. Find payment config for rates
       const config = paymentConfigs.find((c: any) =>
         c.payment_method_id === data.payment_method_id &&
         c.payment_rule_id === data.payment_rule_id &&
@@ -48,25 +46,17 @@ export const useFinanceMutations = ({
       const anticipationRate = config?.anticipation_rate || 0;
       const allocation = config?.interest_allocation || 'internal';
 
-      // 3. Apply interest if allocated to customer
       let totalAmount = data.amount;
       if (allocation === 'customer' && interestRate > 0) {
         totalAmount = totalAmount * (1 + interestRate / 100);
       }
 
       const installmentAmount = totalAmount / installments;
-
-      // 4. Calculate net amount per installment
       const operatorFeeAmount = (data.amount * interestRate) / 100;
       const anticipationFeeAmount = (data.amount * anticipationRate) / 100;
-      const netAmountPerInstallment =
-        (data.amount / installments) -
-        (operatorFeeAmount / installments) -
-        (anticipationFeeAmount / installments);
 
       const entries = [];
 
-      // 5. Create installment entries
       for (let i = 0; i < installments; i++) {
         const paymentDate = data.payment_date ? new Date(data.payment_date) : new Date(data.date);
         paymentDate.setDate(paymentDate.getDate() + i * intervalDays);
@@ -96,23 +86,31 @@ export const useFinanceMutations = ({
         });
       }
 
-      // Send entries to API
-      const { data: result } = await api.post('/finance/transactions', { entries });
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/transactions', { entries });
+        return result;
+      }
+
+      // Fallback Supabase: insert entries directly
+      const inserts = entries.map(e => ({
+        ...e,
+        hub_company_id: companyId,
+      }));
+
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_transactions')
+        .insert(inserts)
+        .select();
+
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
-      toast({
-        title: 'Lançamento criado',
-        description: 'A movimentação foi registrada com sucesso.'
-      });
+      toast({ title: 'Lançamento criado', description: 'A movimentação foi registrada com sucesso.' });
       queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
     },
     onError: (error: unknown) => {
-      toast({
-        title: 'Erro ao criar lançamento',
-        description: (error as any).message || 'Erro desconhecido',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro ao criar lançamento', description: (error as any).message || 'Erro desconhecido', variant: 'destructive' });
     }
   });
 
@@ -138,7 +136,19 @@ export const useFinanceMutations = ({
       };
 
       try {
-        const { data: result } = await api.put(`/finance/transactions/${id}`, validData);
+        if (HAS_BACKEND) {
+          const { data: result } = await api.put(`/finance/transactions/${id}`, validData);
+          return result;
+        }
+
+        const { data: result, error } = await supabase
+          .from('vw_mod_finance_transactions')
+          .update(validData)
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) throw error;
         return result;
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao atualizar lançamento:', error);
@@ -146,18 +156,11 @@ export const useFinanceMutations = ({
       }
     },
     onSuccess: () => {
-      toast({
-        title: 'Lançamento atualizado',
-        description: 'As alterações foram salvas com sucesso.'
-      });
+      toast({ title: 'Lançamento atualizado', description: 'As alterações foram salvas com sucesso.' });
       queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
     },
     onError: (error: unknown) => {
-      toast({
-        title: 'Erro ao atualizar lançamento',
-        description: (error as any).message || 'Erro desconhecido',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro ao atualizar lançamento', description: (error as any).message || 'Erro desconhecido', variant: 'destructive' });
     }
   });
 
@@ -165,26 +168,29 @@ export const useFinanceMutations = ({
   const deleteCashEntryMutation = useMutation({
     mutationFn: async (id: string) => {
       try {
-        const { data } = await api.delete(`/finance/transactions/${id}`);
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.delete(`/finance/transactions/${id}`);
+          return data;
+        }
+
+        const { error } = await supabase
+          .from('vw_mod_finance_transactions')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+        return { success: true };
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao excluir lançamento:', error);
         throw error;
       }
     },
     onSuccess: () => {
-      toast({
-        title: 'Lançamento excluído',
-        description: 'O lançamento foi excluído com sucesso.'
-      });
+      toast({ title: 'Lançamento excluído', description: 'O lançamento foi excluído com sucesso.' });
       queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
     },
     onError: (error: unknown) => {
-      toast({
-        title: 'Erro ao excluir lançamento',
-        description: (error as any).message || 'Erro desconhecido',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro ao excluir lançamento', description: (error as any).message || 'Erro desconhecido', variant: 'destructive' });
     }
   });
 
@@ -194,16 +200,22 @@ export const useFinanceMutations = ({
       if (!companyId) throw new Error('Empresa não selecionada');
 
       const today = new Date();
-      const year = today.getFullYear();
-      const month = String(today.getMonth() + 1).padStart(2, '0');
-      const day = String(today.getDate()).padStart(2, '0');
-      const todayDate = `${year}-${month}-${day}`;
+      const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
       try {
-        const { data } = await api.put(`/finance/transactions/${id}`, {
-          status: 'pago',
-          payment_date: todayDate
-        });
+        if (HAS_BACKEND) {
+          const { data } = await api.put(`/finance/transactions/${id}`, { status: 'pago', payment_date: todayDate });
+          return data;
+        }
+
+        const { data, error } = await supabase
+          .from('vw_mod_finance_transactions')
+          .update({ status: 'pago', payment_date: todayDate })
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) throw error;
         return data;
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao dar baixa no lançamento:', error);
@@ -211,19 +223,12 @@ export const useFinanceMutations = ({
       }
     },
     onSuccess: () => {
-      toast({
-        title: 'Baixa realizada',
-        description: 'O lançamento foi marcado como pago com sucesso.'
-      });
+      toast({ title: 'Baixa realizada', description: 'O lançamento foi marcado como pago com sucesso.' });
       queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
     },
     onError: (error: unknown) => {
-      toast({
-        title: 'Erro ao dar baixa',
-        description: (error as any).message || 'Erro desconhecido',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro ao dar baixa', description: (error as any).message || 'Erro desconhecido', variant: 'destructive' });
     }
   });
 
@@ -231,7 +236,18 @@ export const useFinanceMutations = ({
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
       try {
-        const { data: result } = await api.post('/finance/bank-accounts', data);
+        if (HAS_BACKEND) {
+          const { data: result } = await api.post('/finance/bank-accounts', data);
+          return result;
+        }
+
+        const { data: result, error } = await supabase
+          .from('vw_mod_finance_bank_accounts')
+          .insert({ ...data, hub_company_id: companyId })
+          .select()
+          .single();
+
+        if (error) throw error;
         return result;
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao criar conta bancária:', error);
@@ -239,18 +255,11 @@ export const useFinanceMutations = ({
       }
     },
     onSuccess: () => {
-      toast({
-        title: 'Conta bancária criada',
-        description: 'A nova conta foi registrada com sucesso.'
-      });
+      toast({ title: 'Conta bancária criada', description: 'A nova conta foi registrada com sucesso.' });
       queryClient.invalidateQueries({ queryKey: ['bank-accounts', companyId] });
     },
     onError: (error: unknown) => {
-      toast({
-        title: 'Erro ao criar conta bancária',
-        description: (error as any).message || 'Erro desconhecido',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro ao criar conta bancária', description: (error as any).message || 'Erro desconhecido', variant: 'destructive' });
     }
   });
 
@@ -261,29 +270,32 @@ export const useFinanceMutations = ({
       console.log('[Financeiro] 🗑️ ZERANDO FINANCEIRO PARA:', companyId);
 
       try {
-        const { data } = await api.delete('/finance/transactions');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.delete('/finance/transactions');
+          return data;
+        }
+
+        const { error } = await supabase
+          .from('vw_mod_finance_transactions')
+          .delete()
+          .eq('hub_company_id', companyId);
+
+        if (error) throw error;
+        return { success: true };
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao zerar financeiro:', error);
         throw error;
       }
     },
     onSuccess: () => {
-      toast({
-        title: 'Financeiro zerado com sucesso!',
-        description: 'Todos os lançamentos foram removidos.'
-      });
+      toast({ title: 'Financeiro zerado com sucesso!', description: 'Todos os lançamentos foram removidos.' });
       queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
       queryClient.invalidateQueries({ queryKey: ['financial-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-totals'] });
     },
     onError: (error: unknown) => {
-      toast({
-        title: 'Erro ao zerar financeiro',
-        description: (error as any).message || 'Erro desconhecido',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro ao zerar financeiro', description: (error as any).message || 'Erro desconhecido', variant: 'destructive' });
     }
   });
 

@@ -1,12 +1,15 @@
 /**
  * useFinanceData Hook
  * Centralized hook for all financial data queries
- * Extracts all useQuery calls from the main component
+ *
+ * Suporta dois modos:
+ * - API Backend (quando VITE_API_URL configurada)
+ * - Supabase direto (fallback quando backend não disponível)
  */
 
 import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { api } from '@/services/api';
+import { api, HAS_BACKEND } from '@/services/api';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import type {
@@ -21,8 +24,8 @@ import type {
   CashEntry
 } from '../types/finance';
 
-const REFETCH_INTERVAL = 30000; // 30 seconds
-const CASH_ENTRIES_INTERVAL = 10000; // 10 seconds for cash entries
+const REFETCH_INTERVAL = 30000;
+const CASH_ENTRIES_INTERVAL = 10000;
 
 interface UseFinanceDataOptions {
   enabled?: boolean;
@@ -37,7 +40,16 @@ export const useChartOfAccounts = (companyId: string | null, options?: UseFinanc
     queryFn: async () => {
       if (!companyId) return [];
       try {
-        const { data } = await api.get('/finance/chart-accounts');
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/chart-accounts');
+          return data || [];
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_chart_of_accounts')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('code');
+        if (error) throw error;
         return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar plano de contas:', error);
@@ -60,7 +72,16 @@ export const useCostCenters = (companyId: string | null, options?: UseFinanceDat
     queryFn: async () => {
       if (!companyId) return [];
       try {
-        const { data } = await api.get('/finance/cost-centers');
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/cost-centers');
+          return data || [];
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_cost_centers')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
         return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar centros de custo:', error);
@@ -83,7 +104,16 @@ export const usePaymentMethods = (companyId: string | null, options?: UseFinance
     queryFn: async () => {
       if (!companyId) return [];
       try {
-        const { data } = await api.get('/finance/payment-methods');
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-methods');
+          return data || [];
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_methods')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
         return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar métodos de pagamento:', error);
@@ -106,7 +136,16 @@ export const useBankAccounts = (companyId: string | null, options?: UseFinanceDa
     queryFn: async () => {
       if (!companyId) return [];
       try {
-        const { data } = await api.get('/finance/bank-accounts');
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/bank-accounts');
+          return data || [];
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_bank_accounts')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('bank_name');
+        if (error) throw error;
         return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar contas bancárias:', error);
@@ -129,7 +168,16 @@ export const usePaymentRules = (companyId: string | null, options?: UseFinanceDa
     queryFn: async () => {
       if (!companyId) return [];
       try {
-        const { data } = await api.get('/finance/payment-rules');
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-rules');
+          return data || [];
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_rules')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
         return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar regras de pagamento:', error);
@@ -152,7 +200,15 @@ export const useCardBrands = (companyId: string | null, options?: UseFinanceData
     queryFn: async () => {
       if (!companyId) return [];
       try {
-        const { data } = await api.get('/finance/card-brands');
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/card-brands');
+          return data || [];
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_card_brands')
+          .select('*')
+          .order('name');
+        if (error) throw error;
         return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar marcas de cartão:', error);
@@ -173,7 +229,15 @@ export const usePaymentConfigs = (companyId: string | null, options?: UseFinance
     queryFn: async () => {
       if (!companyId) return [];
       try {
-        const { data } = await api.get('/finance/payment-configurations');
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-configurations');
+          return data || [];
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_configurations')
+          .select('*')
+          .eq('hub_company_id', companyId);
+        if (error) throw error;
         return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar configurações de pagamento:', error);
@@ -220,20 +284,29 @@ export const useSuppliers = (
 
 /**
  * Fetch cash entries (lançamentos de caixa)
- * This is the most frequently updated query, higher refetch frequency
  */
 export const useCashEntries = (companyId: string | null, options?: UseFinanceDataOptions) => {
   return useQuery<CashEntry[]>({
     queryKey: ['cash-entries', companyId],
     queryFn: async () => {
       if (!companyId) {
-        console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio! Não é possível buscar lançamentos.');
+        console.warn('[Financeiro] ⚠️ effectiveCompanyId está vazio!');
         return [];
       }
 
       try {
-        const { data } = await api.get('/finance/transactions');
-        return Array.isArray(data) ? data : (data?.data || []);
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/transactions');
+          return Array.isArray(data) ? data : (data?.data || []);
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_transactions')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('date', { ascending: false })
+          .limit(500);
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('[Financeiro] ❌ Erro ao buscar lançamentos de caixa:', error);
         return [];
@@ -257,17 +330,15 @@ export const useSisterCompanies = (companyId: string | null, options?: UseFinanc
     queryKey: ['sister-companies', companyId],
     queryFn: async () => {
       if (!companyId) return [];
-      // Note: Sister company consolidation is disabled to enforce single-company context
       return [companyId];
     },
     enabled: !!companyId && (options?.enabled !== false),
-    staleTime: 5 * 60 * 1000 // 5 minutes
+    staleTime: 5 * 60 * 1000
   });
 };
 
 /**
  * Composite hook that fetches all financial data at once
- * Useful for page-level initialization
  */
 export const useAllFinanceData = (companyId: string | null) => {
   const chartOfAccounts = useChartOfAccounts(companyId);
