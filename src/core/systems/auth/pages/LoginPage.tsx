@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 import { ThemeSelector } from "@/core/ui/components/ThemeSelector";
+import baraoHubLogo from "@/assets/logo-barao-hub.png";
 const Login = () => {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
