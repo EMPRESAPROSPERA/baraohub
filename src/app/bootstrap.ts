@@ -1,4 +1,5 @@
 import { queryClient } from './queryClient';
+import { initializeApp } from '@/core/systems/bootstrap';
 
 /**
  * Inicialização do aplicativo Barão Hub
