@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 import { ThemeSelector } from "@/core/ui/components/ThemeSelector";
+import baraoHubLogo from "@/assets/logo-barao-hub.png";
 const Login = () => {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -89,7 +90,7 @@ const Login = () => {
         <CardHeader className="text-center pb-4 sm:pb-6 md:pb-8 pt-6 sm:pt-8 md:pt-10">
           <div className="mx-auto mb-4 sm:mb-6 md:mb-8">
             <img 
-              src="/logo-barao-hub.png" 
+              src={baraoHubLogo} 
               alt="Barão Hub" 
               className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 object-contain mx-auto hover-lift gentle-glow"
             />
