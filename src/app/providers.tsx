@@ -14,7 +14,7 @@ import { Skeleton } from '@/core/ui/library/skeleton';
 import { Pages, ROUTES } from './routes';
 import { queryClient } from './queryClient';
 
-const LazyAppShell = lazy(() => import('./AppShell').then((module) => ({ default: module.AppShell })));
+import { AppShell } from './AppShell';
 const PUBLIC_AUTH_ROUTE_PATTERN = /^\/(auth(?:\/[^/]+)?|login|reset-password)\/?$/i;
 
 const PublicRouteLoader = () => (
