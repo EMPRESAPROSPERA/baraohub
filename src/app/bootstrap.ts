@@ -1,4 +1,5 @@
 import { queryClient } from './queryClient';
+import { initializeApp } from '@/core/systems/bootstrap';
 
 /**
  * Inicialização do aplicativo Barão Hub
@@ -9,8 +10,8 @@ import { queryClient } from './queryClient';
  */
 
 export async function initializeBaraoHub(): Promise<void> {
-  // Importar initializeApp do core
-  const { initializeApp } = await import('@/core/systems/bootstrap');
+
+
 
   // 🚀 Inicializar Sistema Core
   await initializeApp({

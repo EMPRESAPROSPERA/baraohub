@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/core/systems/auth/context/AuthContext';
@@ -14,7 +14,7 @@ import { Skeleton } from '@/core/ui/library/skeleton';
 import { Pages, ROUTES } from './routes';
 import { queryClient } from './queryClient';
 
-const LazyAppShell = lazy(() => import('./AppShell').then((module) => ({ default: module.AppShell })));
+import { AppShell } from './AppShell';
 const PUBLIC_AUTH_ROUTE_PATTERN = /^\/(auth(?:\/[^/]+)?|login|reset-password)\/?$/i;
 
 const PublicRouteLoader = () => (
@@ -115,7 +115,7 @@ export function AppProviders() {
                                           <>
                                             <BootMark label="[BOOT 19] providers.tsx before AppShell" />
                                             <Suspense fallback={<PublicRouteLoader />}>
-                                              <LazyAppShell />
+                                              <AppShell />
                                             </Suspense>
                                           </>
                                         </BrowserRouter>
