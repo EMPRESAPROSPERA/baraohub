@@ -67,7 +67,7 @@ export default defineConfig(({ mode }) => ({
       devOptions: {
         enabled: false // Desativa service worker em desenvolvimento para evitar logs
       },
-      includeAssets: ['favicon.ico', 'robots.txt', '*.png', '*.svg'],
+      includeAssets: ['favicon-v2.ico', 'robots.txt', '*.png', '*.svg'],
       manifest: {
         name: 'Barão Hub - Sistema de Gestão',
         short_name: 'Barão Hub',
@@ -79,25 +79,25 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         icons: [
           {
-            src: '/logo-192.png',
+            src: '/logo-192-v2.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: '/logo-192.png',
+            src: '/logo-192-v2.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'maskable'
           },
           {
-            src: '/logo-512.png',
+            src: '/logo-512-v2.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: '/logo-512.png',
+            src: '/logo-512-v2.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'
