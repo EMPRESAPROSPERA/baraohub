@@ -1,70 +1,28 @@
 
-Objetivo
 
-Corrigir definitivamente o fato de que o preview mostra a marca nova, mas a produção continua exibindo o logo antigo no login e o ícone branco no PWA.
+## Diagnóstico
 
-Diagnóstico
+O erro `company_id é obrigatório` vem da Edge Function `marketing-strategy-generator` (linha 19). O código atual do MktPlanner.tsx **já envia** `company_id: companyId` (linha 108) e **já tem um guard** que impede a chamada se `companyId` for falsy (linha 79).
 
-- Do I know what the issue is? Sim.
-- O problema real tem 2 camadas:
-  1. A produção está servindo um build antigo. Evidências:
-     - `https://baron-uni-nexus.lovable.app/manifest.webmanifest` ainda retorna `background_color: "#ffffff"` e ícones `/placeholder.svg`.
-     - `https://baron-uni-nexus.lovable.app/favicon.png`, `/logo-192.png` e `/logo-512.png` retornam 404.
-     - O HTML publicado de `/` e `/auth` ainda aponta para `https://app.grupoobarao.com.br/...`.
-     - No código atual não existe mais nenhuma referência a `app.grupoobarao.com.br`.
-  2. Mesmo no código atual, os arquivos de branding ainda têm fundo branco embutido. Isso aparece principalmente em `public/logo-512.png`, então o PWA continuaria “branco” mesmo após publicar.
+**Causa raiz**: A produção continua servindo o build de 17/03/2026 (confirmado nas investigações anteriores). Esse build antigo do MktPlanner provavelmente **não envia** `company_id` no body da requisição. A Edge Function, por sua vez, **já está atualizada** no servidor (deploy automático), então ela exige `company_id` mas o frontend antigo não o envia.
 
-Plano de correção
+**Evidência**: Os logs da Edge Function mostram o POST retornando 500 com a mensagem "company_id é obrigatório" — confirmando que o body da requisição não contém o campo.
 
-1. Corrigir o asset mestre
-- Usar um único arquivo-fonte do selo GB com fundo realmente transparente.
-- Reexportar a partir dele:
-  - `src/assets/logo-barao-hub.png`
-  - `src/assets/grupo-barao-logo.png`
-  - `public/favicon.png`
-  - `public/favicon.ico`
-  - `public/logo-192.png`
-  - `public/logo-512.png`
+## Plano
 
-2. Versionar os arquivos públicos do branding
-- Trocar os nomes dos ícones públicos para evitar reaproveitamento de cache do navegador e do sistema operacional, por exemplo:
-  - `/favicon-v2.png`
-  - `/favicon-v2.ico`
-  - `/logo-192-v2.png`
-  - `/logo-512-v2.png`
+### 1. Adicionar fallback defensivo na Edge Function
 
-3. Atualizar as referências do app
-- `index.html`: apontar para os novos favicons versionados.
-- `vite.config.ts`: apontar o manifest para os novos `logo-192-v2.png` e `logo-512-v2.png`, mantendo `background_color` escuro.
-- `src/core/pages/Auth.tsx`, `src/core/pages/ResetPassword.tsx` e `src/core/pages/Index.tsx`: confirmar uso apenas de assets locais importados de `src/assets`, sem qualquer fallback remoto.
+Mesmo que o frontend não envie `company_id`, a Edge Function pode tentar obtê-lo via `vw_core_user_companies` do usuário autenticado como fallback. Isso resolve o problema imediato em produção sem depender de um novo deploy do frontend.
 
-4. Forçar renovação do PWA
-- Atualizar novamente `PWA_RESET_VERSION` em `src/core/utils/pwa.ts`.
-- Revisar o cache do service worker para o branding não continuar preso em versões antigas.
-- Se o objetivo for apenas instalabilidade + ícone correto, simplificar o PWA para reduzir o risco de cache agressivo.
+**Arquivo**: `supabase/functions/marketing-strategy-generator/index.ts`
+- Se `company_id` não vier no body, buscar a empresa padrão do usuário em `vw_core_user_companies` (primeira empresa associada)
+- Manter o erro apenas se o usuário não tiver nenhuma empresa associada
 
-5. Validar em produção
-- Após publicar, conferir diretamente:
-  - `/manifest.webmanifest` com os novos caminhos versionados
-  - `/favicon-v2.png`, `/favicon-v2.ico`, `/logo-192-v2.png` e `/logo-512-v2.png` respondendo 200
-  - `/` e `/auth` sem `app.grupoobarao.com.br`
-  - login exibindo o novo logo
-  - PWA instalado sem quadrado branco
+### 2. Redeployar a Edge Function
 
-Arquivos alvo
+A Edge Function atualizada será deployada automaticamente, resolvendo o erro mesmo com o frontend antigo em produção.
 
-- `index.html`
-- `vite.config.ts`
-- `src/core/utils/pwa.ts`
-- `src/core/pages/Auth.tsx`
-- `src/core/pages/ResetPassword.tsx`
-- `src/core/pages/Index.tsx`
-- `public/`
-- `src/assets/`
+---
 
-Resultado esperado
+**Resultado**: O erro será corrigido imediatamente em produção, pois a Edge Function (que deploya automaticamente) passará a resolver o `company_id` sozinha quando o frontend não o enviar. Quando o frontend for republicado, ele continuará enviando `company_id` normalmente.
 
-- Produção passa a servir o build atual.
-- O login usa o novo logo local.
-- O manifest deixa de apontar para `placeholder.svg`.
-- O favicon e os ícones do PWA passam a mostrar o selo correto, sem fundo branco.
