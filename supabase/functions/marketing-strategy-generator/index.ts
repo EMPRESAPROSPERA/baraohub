@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { objective, budget, product_info, duration, target_audience, company_id } = await req.json();
+    const { objective, budget, product_info, duration, target_audience, company_id: bodyCompanyId } = await req.json();
     
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -25,18 +25,31 @@ serve(async (req) => {
 
     if (!user) throw new Error('Usuário não autenticado');
 
-    // Validar company_id recebido do frontend
-    if (!company_id) throw new Error('company_id é obrigatório');
+    let company_id = bodyCompanyId;
 
-    // Verificar se o usuário tem acesso a essa empresa
-    const { data: userCompany } = await supabaseClient
-      .from('vw_core_user_companies')
-      .select('company_id')
-      .eq('user_id', user.id)
-      .eq('company_id', company_id)
-      .maybeSingle();
+    if (company_id) {
+      // Verificar se o usuário tem acesso a essa empresa
+      const { data: userCompany } = await supabaseClient
+        .from('vw_core_user_companies')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .eq('company_id', company_id)
+        .maybeSingle();
 
-    if (!userCompany) throw new Error('Usuário não tem acesso a esta empresa');
+      if (!userCompany) throw new Error('Usuário não tem acesso a esta empresa');
+    } else {
+      // Fallback: buscar primeira empresa do usuário
+      const { data: fallbackCompany } = await supabaseClient
+        .from('vw_core_user_companies')
+        .select('company_id')
+        .eq('user_id', user.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (!fallbackCompany) throw new Error('Usuário não possui nenhuma empresa associada');
+      company_id = fallbackCompany.company_id;
+      console.log(`Fallback: usando company_id ${company_id} do usuário ${user.id}`);
+    }
 
     const { data: config, error: configError } = await supabaseClient
       .from('vw_ai_prompts')
