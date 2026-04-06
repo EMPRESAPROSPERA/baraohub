@@ -1,6 +1,6 @@
 import { registerSW } from 'virtual:pwa-register'
 
-const PWA_RESET_VERSION = '2026-04-04-logo-favicon-update-v3'
+const PWA_RESET_VERSION = '2026-04-06-logo-pwa-definitive-v4'
 const PWA_RESET_KEY = '__barao_hub_pwa_reset_version__'
 
 export function initPWA() {
