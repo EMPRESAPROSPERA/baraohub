@@ -876,6 +876,57 @@ export type Database = {
           },
         ]
       }
+      scheduled_posts: {
+        Row: {
+          campaign_id: string | null
+          content: string
+          created_at: string
+          hub_company_id: string
+          id: string
+          media_urls: Json | null
+          platform: string
+          post_type: string
+          published_at: string | null
+          scheduled_date: string
+          scheduled_time: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          content: string
+          created_at?: string
+          hub_company_id: string
+          id?: string
+          media_urls?: Json | null
+          platform: string
+          post_type: string
+          published_at?: string | null
+          scheduled_date: string
+          scheduled_time: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          content?: string
+          created_at?: string
+          hub_company_id?: string
+          id?: string
+          media_urls?: Json | null
+          platform?: string
+          post_type?: string
+          published_at?: string | null
+          scheduled_date?: string
+          scheduled_time?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       company_settings: {
