@@ -1,49 +1,47 @@
 
+Objetivo: corrigir de forma definitiva o logo branco do PWA e o logo incorreto do login em produção.
 
-## Diagnóstico
+Diagnóstico
+- Do I know what the issue is? Sim.
+- O problema atual não é mais a falta de `<link rel="icon">`: `index.html` já aponta para `/favicon.png`.
+- O login real publicado também não vem de `src/core/systems/auth/pages/LoginPage.tsx`; a rota pública usa `Pages.Auth`, ou seja, `src/core/pages/Auth.tsx`.
+- Existem 2 causas raiz:
+  1. A produção está servindo um build antigo. Evidências: o `manifest.webmanifest` publicado ainda aponta para `/placeholder.svg`; `/favicon.png`, `/logo-192.png` e `/logo-512.png` dão 404; e `/auth` ainda renderiza logos remotos de `app.grupoobarao.com.br`.
+  2. Os assets atuais ainda têm fundo branco embutido. Pelas imagens do projeto, `public/logo-192.png`, `public/logo-512.png` e `public/favicon.png` continuam com um quadrado branco, então o PWA permanece “branco” mesmo após publicar.
 
-Investiguei o problema e encontrei **3 causas raiz**:
+Plano de correção
+1. Corrigir o asset mestre
+- Gerar uma versão PNG realmente transparente do selo GB, sem fundo branco.
+- Reexportar a partir dela:
+  - `src/assets/logo-barao-hub.png`
+  - `src/assets/grupo-barao-logo.png`
+  - `public/favicon.png`
+  - `public/logo-192.png`
+  - `public/logo-512.png`
+- Se o host continuar servindo `/favicon.ico` antigo, gerar também um `public/favicon.ico` novo para sobrescrever esse legado.
 
-1. **index.html sem tag de favicon** -- Não existe nenhuma tag `<link rel="icon">` no HTML. O navegador procura `/favicon.ico` por padrão (que foi deletado), resultando em ícone branco.
+2. Corrigir o PWA
+- Ajustar `vite.config.ts` para garantir que o manifesto publicado use só os ícones PNG corretos.
+- Trocar `background_color` do manifest para uma cor escura/brand-safe, evitando splash branco na abertura do app.
+- Remover qualquer resquício de placeholder/ícone legado do fluxo de build.
 
-2. **Ícones PWA sem redimensionamento** -- Os arquivos `logo-192.png` e `logo-512.png` são cópias idênticas da imagem original (224KB cada, ~1874x1006px). O manifesto PWA declara 192x192 e 512x512, mas os arquivos têm dimensões erradas. Isso faz o sistema operacional ignorar os ícones.
+3. Corrigir o login publicado
+- Validar e manter `src/core/pages/Auth.tsx` e `src/core/pages/ResetPassword.tsx` usando apenas o asset local atualizado.
+- Validar também `src/core/pages/Index.tsx`, porque a home publicada ainda mostra imagem remota antiga.
 
-3. **LoginPage usa caminho público errado** -- O `LoginPage.tsx` referencia `src="/logo-barao-hub.png"` diretamente do public, em vez de importar do `src/assets/`. O arquivo em `public/logo-barao-hub.png` é um arquivo antigo diferente (744KB vs 224KB), logo mostra o logo errado/branco.
+4. Forçar atualização em produção
+- Incrementar novamente `PWA_RESET_VERSION` em `src/core/utils/pwa.ts`.
+- Publicar a nova versão para substituir o build antigo que ainda está no ar.
 
-## Plano de Correção
+Validação
+- Confirmar em produção:
+  - `/manifest.webmanifest` apontando para `/logo-192.png` e `/logo-512.png`
+  - `/favicon.png`, `/logo-192.png`, `/logo-512.png` e `/favicon.ico` respondendo 200
+  - `/auth` sem referências a `app.grupoobarao.com.br` para logo
+  - ícone instalado sem quadrado branco
+  - splash do PWA sem fundo branco
+- Se o app já estiver instalado, testar desinstalar/reinstalar uma vez, porque o sistema operacional costuma cachear ícones antigos além do service worker.
 
-### 1. Copiar e redimensionar a nova logo
-
-- Copiar `user-uploads://Captura_de_tela_2026-04-04_171900.png` (o logo dourado GB) para todos os locais necessários
-- Usar ImageMagick para gerar versões nos tamanhos corretos:
-  - `public/favicon.png` → 64x64
-  - `public/logo-192.png` → 192x192
-  - `public/logo-512.png` → 512x512
-  - `public/logo-barao-hub.png` → tamanho original (para LoginPage)
-  - `src/assets/grupo-barao-logo.png` → tamanho original (para landing page)
-  - `src/assets/logo-barao-hub.png` → tamanho original (para header/layout)
-
-### 2. Adicionar tag favicon no index.html
-
-Inserir `<link rel="icon" type="image/png" href="/favicon.png">` no `<head>`.
-
-### 3. Corrigir LoginPage.tsx
-
-Alterar de referência direta `/logo-barao-hub.png` para import do asset:
-```tsx
-import baraoHubLogo from "@/assets/logo-barao-hub.png";
-// ...
-<img src={baraoHubLogo} ... />
-```
-
-### 4. Incrementar versão do PWA Reset
-
-Atualizar `PWA_RESET_VERSION` em `pwa.ts` para forçar limpeza de cache em todos os usuários.
-
-### Arquivos modificados
-- `index.html` -- adicionar link favicon
-- `src/core/systems/auth/pages/LoginPage.tsx` -- corrigir referência do logo
-- `src/core/utils/pwa.ts` -- bump versão de reset
-- `public/favicon.png`, `public/logo-192.png`, `public/logo-512.png` -- ícones redimensionados
-- `public/logo-barao-hub.png`, `src/assets/grupo-barao-logo.png`, `src/assets/logo-barao-hub.png` -- logo atualizado
-
+Detalhes técnicos
+- Arquivos principais: `vite.config.ts`, `src/core/utils/pwa.ts`, `src/core/pages/Auth.tsx`, `src/core/pages/ResetPassword.tsx`, `src/core/pages/Index.tsx`, `public/`, `src/assets/`.
+- Correção real = asset transparente + novo publish. Só publicar sem trocar o asset não resolve; só trocar o asset sem publicar também não resolve.
