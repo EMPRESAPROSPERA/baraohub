@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => ({
         short_name: 'Barão Hub',
         description: 'Sistema de Gestão Empresarial do Grupo Barão',
         theme_color: '#2d9d5f',
-        background_color: '#ffffff',
+        background_color: '#1a1c20',
         display: 'standalone',
         scope: '/',
         start_url: '/',
