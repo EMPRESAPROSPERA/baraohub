@@ -15,7 +15,7 @@ import {
   Store,
   ArrowLeft
 } from 'lucide-react';
-import { CRMKanban } from '@/modules/comercial/crm/nicho/madereira/components/kanban/CRMKanban';
+// CRMKanban removido - CRM externo será utilizado
 import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/components/CommercialIndicators';
 import { SalesModule } from '@/modules/comercial/vendas';
 // import BulkSendInterface from '@/modules/comercial/disparo/_base/components/BulkSendInterface'; // Desativado
@@ -205,7 +205,7 @@ const Comercial: React.FC = () => {
       </div>
       <div className="flex flex-col">
         <h1 className="text-sm font-semibold text-foreground leading-none">Comercial</h1>
-        <span className="text-xs text-muted-foreground mt-0.5">Gestão de Vendas e CRM</span>
+        <span className="text-xs text-muted-foreground mt-0.5">Gestão de Vendas</span>
       </div>
     </div>
   );
@@ -239,7 +239,7 @@ const Comercial: React.FC = () => {
                   </div>
                   <div className="flex flex-col">
                     <h1 className="text-sm font-semibold text-foreground leading-none">Comercial</h1>
-                    <span className="text-xs text-muted-foreground mt-0.5">Gestão de Vendas e CRM</span>
+                    <span className="text-xs text-muted-foreground mt-0.5">Gestão de Vendas</span>
                   </div>
                 </div>
               </div>

@@ -4778,6 +4778,96 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_crm_customers: {
+        Row: {
+          address: string | null
+          city: string | null
+          complement: string | null
+          created_at: string | null
+          customer_type: string | null
+          document: string | null
+          email: string | null
+          full_address: string | null
+          hub_company_id: string | null
+          hub_unit_id: string | null
+          id: string | null
+          is_active: boolean | null
+          name: string | null
+          neighborhood: string | null
+          number: string | null
+          phone: string | null
+          phone_secondary: string | null
+          phone_secondary_type: string | null
+          phone_secondary_whatsapp: boolean | null
+          phone_type: string | null
+          phone_whatsapp: boolean | null
+          reference: string | null
+          state: string | null
+          street_name: string | null
+          street_type: string | null
+          updated_at: string | null
+          zip_code: string | null
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          complement?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          full_address?: never
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          phone_secondary?: string | null
+          phone_secondary_type?: string | null
+          phone_secondary_whatsapp?: boolean | null
+          phone_type?: string | null
+          phone_whatsapp?: boolean | null
+          reference?: string | null
+          state?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          zip_code?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          complement?: string | null
+          created_at?: string | null
+          customer_type?: string | null
+          document?: string | null
+          email?: string | null
+          full_address?: never
+          hub_company_id?: string | null
+          hub_unit_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          neighborhood?: string | null
+          number?: string | null
+          phone?: string | null
+          phone_secondary?: string | null
+          phone_secondary_type?: string | null
+          phone_secondary_whatsapp?: boolean | null
+          phone_type?: string | null
+          phone_whatsapp?: boolean | null
+          reference?: string | null
+          state?: string | null
+          street_name?: string | null
+          street_type?: string | null
+          updated_at?: string | null
+          zip_code?: string | null
+        }
+        Relationships: []
+      }
       vw_mod_crm_funnel_stages: {
         Row: {
           color: string | null
@@ -5752,6 +5842,36 @@ export type Database = {
           is_active?: boolean | null
           name?: string | null
           observation?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_finance_payment_terms: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          hub_company_id: string | null
+          id: string | null
+          is_active: boolean | null
+          name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
           updated_at?: string | null
         }
         Relationships: []

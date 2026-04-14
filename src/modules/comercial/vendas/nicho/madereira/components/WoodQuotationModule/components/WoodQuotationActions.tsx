@@ -103,13 +103,7 @@ export const WoodQuotationActions: React.FC<QuotationActionsProps> = ({
 
         <DropdownMenuSeparator />
 
-        {/* Send to CRM */}
-        {onSendToCRM && quotation.status !== 'approved' && quotation.status !== 'rejected' && (
-          <DropdownMenuItem onClick={onSendToCRM} disabled={isLoading}>
-            <Send className="mr-2 h-4 w-4" />
-            Enviar para CRM
-          </DropdownMenuItem>
-        )}
+        {/* Send to CRM - Desativado: CRM externo */}
 
         {/* Approve */}
         {canApproveIt && onApprove && (
