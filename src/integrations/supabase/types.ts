@@ -4558,12 +4558,15 @@ export type Database = {
           created_at: string | null
           customer_id: string | null
           deal_id: string | null
+          delivery_forecast: string | null
           hub_company_id: string | null
           id: string | null
           lead_id: string | null
           notes: string | null
+          payment_method_id: string | null
           payment_terms: string | null
           quote_number: string | null
+          quote_type: string | null
           salesperson_end_user_id: string | null
           status: string | null
           updated_at: string | null
@@ -4576,12 +4579,15 @@ export type Database = {
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
+          delivery_forecast?: string | null
           hub_company_id?: string | null
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
+          quote_type?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           updated_at?: string | null
@@ -4594,12 +4600,15 @@ export type Database = {
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
+          delivery_forecast?: string | null
           hub_company_id?: string | null
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
+          quote_type?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           updated_at?: string | null
@@ -5272,12 +5281,15 @@ export type Database = {
           created_at: string | null
           customer_id: string | null
           deal_id: string | null
+          delivery_forecast: string | null
           hub_company_id: string | null
           id: string | null
           lead_id: string | null
           notes: string | null
+          payment_method_id: string | null
           payment_terms: string | null
           quote_number: string | null
+          quote_type: string | null
           salesperson_end_user_id: string | null
           status: string | null
           total: number | null
@@ -5291,12 +5303,15 @@ export type Database = {
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
+          delivery_forecast?: string | null
           hub_company_id?: string | null
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
+          quote_type?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           total?: number | null
@@ -5310,12 +5325,15 @@ export type Database = {
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
+          delivery_forecast?: string | null
           hub_company_id?: string | null
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
+          quote_type?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           total?: number | null
