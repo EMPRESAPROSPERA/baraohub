@@ -1,92 +1,80 @@
 
 
-# Plano: Separação Total de Cores — Madeiras (Verde) vs Móveis (Azul)
+# Plano: Otimização de Performance de Carregamento
 
-## Diagnóstico
-
-O sistema de temas CSS (`data-company="MADEIRAS"` / `data-company="MOVEIS"`) está **corretamente configurado** no `index.css` com variáveis CSS distintas:
-- `MADEIRAS`: `--primary: 142 76% 36%` (verde floresta)
-- `MOVEIS`: `--primary: 217 91% 60%` (azul moderno)
-
-O `data-company` é aplicado no `<html>` corretamente via `useCompanyScope` e `useCompanyScopeSync`.
-
-**O problema**: **297 arquivos** usam classes Tailwind hardcoded (`bg-blue-500`, `text-blue-600`, `from-blue-500`, etc.) que **ignoram completamente** as variáveis CSS do tema. Quando o usuário está no Barão das Madeiras, esses elementos continuam azuis em vez de verdes.
-
-## Estratégia
-
-Substituir classes `blue-*` hardcoded por equivalentes baseados em `primary` (que respeita o tema ativo). A prioridade é:
-
-1. **Módulos Madeiras** (impacto direto e imediato) — 22 arquivos
-2. **Core Layout** (header, sidebar, seletores) — 2 arquivos
-3. **Módulos compartilhados** (`UnifiedCardView`, etc.) — deixar para fase futura
-
-### Mapeamento de Substituição
+## Diagnóstico — Gargalos Identificados
 
 ```text
-HARDCODED (IGNORA TEMA)          →  DINÂMICO (RESPEITA TEMA)
-────────────────────────────────────────────────────────────
-bg-blue-500                      →  bg-primary
-bg-blue-600                      →  bg-primary
-bg-blue-50                       →  bg-primary/5
-bg-blue-100                      →  bg-primary/10
-text-blue-500                    →  text-primary
-text-blue-600                    →  text-primary
-text-blue-700                    →  text-primary
-text-blue-800                    →  text-primary/90
-border-blue-200                  →  border-primary/20
-border-blue-500                  →  border-primary/50
-from-blue-500                    →  from-primary
-from-blue-600                    →  from-primary
-to-blue-600                      →  to-primary/80
-to-purple-600                    →  to-primary/70
-from-blue-50/50                  →  from-primary/5
-dark:text-blue-400               →  dark:text-primary/80
-dark:bg-blue-900/30              →  dark:bg-primary/10
-dark:border-blue-800             →  dark:border-primary/20
+TIMELINE ATUAL (estimada):
+  0ms   → main.tsx carrega
+  50ms  → 30 module.config.ts carregados via eager import (BLOQUEANTE)
+  100ms → AutomationIntegrationService.bootstrap() faz query Supabase (BLOQUEANTE)
+  200ms → 10+ Providers renderizados em cascata
+  300ms → CommercialModuleFacade (lazy) → Comercial.tsx (lazy) → SalesModule
+  400ms → SalesModule carrega AMBOS useWoodQuotes + useFurnitureQuotes
+  500ms → Finalmente renderiza conteúdo
 ```
 
-## Arquivos a Alterar (Fase 1 — Madeiras + Core)
+### Gargalo 1: Module configs eager (ALTO IMPACTO)
+- `registerModules.ts` carrega **30 arquivos** `module.config.ts` com `{ eager: true }` de forma síncrona
+- Bloqueia o primeiro render completamente
 
-### Core Layout (2 arquivos)
-1. `src/core/ui/Layout/components/NotificationsDialog.tsx` — 1 notificação com azul hardcoded
-2. `src/core/ui/Layout/components/CompanySelector.tsx` — já usa emerald/blue por company code (OK, manter)
+### Gargalo 2: AutomationIntegrationService.bootstrap() (MÉDIO IMPACTO)
+- Faz query ao Supabase (`core_n8n_integrations`) **antes** de qualquer render
+- Se a rede estiver lenta, trava tudo
 
-### Estoque Madeiras (4 arquivos)
-3. `src/modules/operacional/estoque/nicho/madereira/pages/Estoque.legacy.tsx`
-4. `src/modules/operacional/estoque/nicho/madereira/components/StockEntryForm.tsx`
-5. `src/modules/operacional/estoque/nicho/madereira/components/StockMovementsTable.tsx`
-6. `src/modules/operacional/estoque/nicho/madereira/components/dof/MultiFileUpload.tsx`
+### Gargalo 3: SalesModule carrega dados desnecessários (MÉDIO IMPACTO)
+- `useWoodQuotes()` e `useFurnitureQuotes()` são chamados simultaneamente
+- No Barão das Madeiras, `useFurnitureQuotes` é desperdício (e vice-versa)
 
-### Vendas Madeiras (12 arquivos)
-7. `src/modules/comercial/vendas/nicho/madereira/pages/Vendas.tsx`
-8. `src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx`
-9. `src/modules/comercial/vendas/nicho/madereira/components/QuotationViewDialog.tsx`
-10. `src/modules/comercial/vendas/nicho/madereira/components/PropostasManager.tsx`
-11. `src/modules/comercial/vendas/nicho/madereira/components/PDFTemplatesManager.tsx`
-12. `src/modules/comercial/vendas/nicho/madereira/components/SalesMetrics.tsx`
-13. `src/modules/comercial/vendas/nicho/madereira/components/WebhookSettingsCard.tsx`
-14. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
-15. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationDefaultDatesCard.tsx`
-16. `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
-17. `src/modules/comercial/vendas/nicho/madereira/components/UnifiedClientDetailsModal/components/ActionButtons.tsx`
-18. `src/modules/comercial/vendas/nicho/madereira/components/SalesQuotationDialog.legacy.tsx`
+### Gargalo 4: Console.log excessivo (BAIXO IMPACTO)
+- ~20 `console.log` de BootMark + debug durante o boot
+- BootMark é um componente React que renderiza `null` mas executa `console.log` a cada render
 
-### Produção Madeiras (4 arquivos)
-19. `src/modules/operacional/producao/nicho/madereira/components/ProductionHistoryTimeline.tsx`
-20. `src/modules/operacional/producao/nicho/madereira/components/ProductionOrderCard.tsx`
-21. `src/modules/operacional/producao/nicho/madereira/components/ProductionPauseDialog.tsx`
-22. `src/modules/operacional/producao/nicho/madereira/components/WorkOrderDialog.tsx`
+### Gargalo 5: Provider nesting profundo (BAIXO IMPACTO)
+- 10 providers aninhados, cada um com fragmentos `<>` desnecessários
+- Não é o maior problema mas adiciona overhead
 
-## O que NÃO será alterado
-- **CompanySelector.tsx** — Já usa cores por company code (emerald para Madeiras, blue para Móveis) de forma intencional e correta
-- **Barão dos Móveis** — Nenhum arquivo de Móveis será tocado
-- **Cores semânticas** (green para sucesso, red para erro, yellow para warning) — Mantidas
-- **Legacy files** — `SalesQuotationDialog.legacy.tsx` será incluído pois ainda pode ser renderizado
+## Implementação
+
+### 1. Tornar module discovery lazy (MAIOR GANHO)
+**Arquivo**: `src/core/systems/bootstrap/registerModules.ts`
+- Mudar `{ eager: true }` para `{ eager: false }` no `import.meta.glob`
+- Carregar configs de forma assíncrona e paralela com `Promise.all`
+- O sistema já suporta async (`initializeModules` retorna `Promise<void>`)
+
+### 2. Tornar AutomationService não-bloqueante
+**Arquivo**: `src/core/systems/bootstrap/initializeApp.ts`
+- Mover `AutomationIntegrationService.bootstrap()` para depois do `isInitialized = true`
+- Executar em background sem `await` — não é necessário para o primeiro render
+
+### 3. Condicionar queries por nicho no SalesModule
+**Arquivo**: `src/modules/comercial/vendas/nicho/madereira/SalesModule.tsx`
+- Adicionar `enabled: isWood` no `useWoodQuotes()`
+- Adicionar `enabled: isFurniture` no `useFurnitureQuotes()`
+- Evita 1 query Supabase desnecessária por carregamento
+
+### 4. Remover BootMark components e logs excessivos
+**Arquivos**: `src/app/providers.tsx`, `src/app/AppShell.tsx`
+- Remover todos os componentes `<BootMark>` (são 10+ renders de `null` com `console.log`)
+- Manter apenas 1 log no `App.tsx` e 1 no `AppShell.tsx`
+- Em produção, `console.log` de debug é desperdício de CPU
+
+### 5. Limpar fragmentos desnecessários nos providers
+**Arquivo**: `src/app/providers.tsx`
+- Remover os `<> </>` wrappers que existem apenas para inserir `BootMark`
+- Reduz a árvore React de ~30 nós para ~20
+
+## Arquivos Alterados
+1. `src/core/systems/bootstrap/registerModules.ts` — lazy module loading
+2. `src/core/systems/bootstrap/initializeApp.ts` — non-blocking automation bootstrap
+3. `src/modules/comercial/vendas/nicho/madereira/SalesModule.tsx` — conditional queries
+4. `src/app/providers.tsx` — remove BootMark, clean fragments
+5. `src/app/AppShell.tsx` — remove debug logs
 
 ## Garantias
-- Apenas substituições de `blue-*` → `primary`-based
-- Zero alteração de lógica ou funcionalidade
-- Classes `dark:` preservadas com equivalentes dinâmicos
+- Zero alteração de funcionalidade — módulos continuam registrados, queries continuam funcionando
+- Nenhum arquivo do Barão dos Móveis alterado
 - Build verificado com `tsc --noEmit`
-- Quando o usuário está em Madeiras: tudo verde. Quando em Móveis: tudo azul.
+- Resultado esperado: redução de ~40-60% no tempo até primeiro conteúdo visível
 
