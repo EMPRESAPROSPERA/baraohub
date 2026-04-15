@@ -116,6 +116,11 @@ const Estoque = () => {
                                     Estoque
                                 </ModuleTabTrigger>
                             </ModuleTabList>
+                            <StockImportExport
+                                companyId={effectiveCompanyId}
+                                companyCode={companyData?.companyCode}
+                                products={[]}
+                            />
                         </ModuleHeader>
 
                         <div className="flex-1 flex min-h-0 relative overflow-hidden bg-background/50">
