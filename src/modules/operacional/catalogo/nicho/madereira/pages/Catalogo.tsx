@@ -212,9 +212,10 @@ const Catalogo = () => {
     
     if (window.confirm(message)) {
       try {
+        // Use physical table directly — the view may not support UPDATE/DELETE
         const { error } = hard 
-          ? await supabase.from(TABLES.CATALOG_ITEMS).delete().eq('id', id)
-          : await supabase.from(TABLES.CATALOG_ITEMS).update({ is_active: false }).eq('id', id);
+          ? await supabase.from(TABLES.CATALOG_ITEMS_PHYSICAL).delete().eq('id', id).eq('hub_company_id', effectiveCompanyId)
+          : await supabase.from(TABLES.CATALOG_ITEMS_PHYSICAL).update({ is_active: false } as any).eq('id', id).eq('hub_company_id', effectiveCompanyId);
 
         if (error) throw error;
         queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
@@ -224,6 +225,11 @@ const Catalogo = () => {
         });
       } catch (err: unknown) {
         console.error("Delete error:", err);
+        toast({
+          title: "Erro",
+          description: `Falha ao excluir produto: ${err instanceof Error ? err.message : 'Erro desconhecido'}`,
+          variant: "destructive"
+        });
       }
     }
   };
@@ -257,22 +263,14 @@ const Catalogo = () => {
     if (window.confirm(`Deseja realmente excluir os ${selectedIds.size} produtos selecionados?`)) {
         try {
             const ids = Array.from(selectedIds);
-            // Update each product individually through the view to ensure
-            // the INSTEAD OF UPDATE trigger receives all required fields
+            // Direct update on physical table — bypasses unreliable view triggers
             const results = await Promise.all(
-              ids.map(id => 
+              ids.map(id =>
                 supabase
-                  .from(TABLES.CATALOG_ITEMS)
-                  .select('*')
+                  .from(TABLES.CATALOG_ITEMS_PHYSICAL)
+                  .update({ is_active: false } as any)
                   .eq('id', id)
-                  .single()
-                  .then(({ data }) => {
-                    if (!data) return { error: new Error(`Product ${id} not found`) };
-                    return supabase
-                      .from(TABLES.CATALOG_ITEMS)
-                      .update({ ...data, is_active: false })
-                      .eq('id', id);
-                  })
+                  .eq('hub_company_id', effectiveCompanyId)
               )
             );
 
@@ -293,7 +291,7 @@ const Catalogo = () => {
             console.error("Bulk delete error:", err);
             toast({
                 title: "Erro",
-                description: "Houve um erro ao excluir os produtos.",
+                description: `Falha ao excluir produtos: ${err instanceof Error ? err.message : 'Erro desconhecido'}`,
                 variant: "destructive"
             });
         }
