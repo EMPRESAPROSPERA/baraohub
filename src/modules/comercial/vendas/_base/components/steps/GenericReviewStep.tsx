@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { FileDigit, FileText, Info, Loader2 } from "lucide-react";
+import { FileDigit, FileText, Info, Loader2, Download, RefreshCw } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
-import { generatePreviewQuotePDF } from "@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService";
+import { generatePreviewQuotePDF, downloadBlob } from "@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 export interface ReviewStepProps {
@@ -11,47 +11,39 @@ export interface ReviewStepProps {
 }
 
 export function GenericReviewStep({ data }: ReviewStepProps) {
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfDataUrl, setPdfDataUrl] = useState<string | null>(null);
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleGeneratePreview = async () => {
-    // Avoid generating if no items/customer (optional validation)
     if (!data.items?.length || !data.customer) {
         return; 
     }
 
     setIsLoading(true);
+    setError(null);
     try {
         console.log("Generating Preview for raw data:", data);
         
-        // Helper to format money as "0,00" string
         const fmtMoney = (val: number) => val ? val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0,00";
 
-        // Normalize Data for N8N (Flattening & Formatting to match Legacy structure)
         const payload = {
             ...data,
             quote_number: data.budget_number || "PREVIEW",
             order_number: "PREVIEW",
-            // Dates as dd/mm/yyyy
             created_at: new Date().toLocaleDateString('pt-BR'),
-            valid_until: data.valid_date || null, // Already dd/mm/yyyy from inputs
-            delivery_forecast: data.delivery_date || null, // Already dd/mm/yyyy from inputs
-            
-            // Payment info
+            valid_until: data.valid_date || null,
+            delivery_forecast: data.delivery_date || null,
             payment_conditions: data.payment?.terms,
-            payment_terms: data.payment?.terms, // Send both to be safe
+            payment_terms: data.payment?.terms,
             payment_method: data.payment?.method,
             notes: data.payment?.notes || "",
-            
-            // Monetary values as Strings "150,00"
             total_amount: fmtMoney((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)),
             discount_amount: fmtMoney(data.payment?.discount || 0), 
             total: fmtMoney(((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)) - (data.payment?.discount || 0)),
-            
-            seller_name: "Barão das Madeiras", // Default or from user context if available
-
-            // Map and Format Items
+            seller_name: "Barão das Madeiras",
             items: (data.items || []).map((item: unknown, index: number) => ({
                 ...item,
                 index: index + 1,
@@ -62,13 +54,22 @@ export function GenericReviewStep({ data }: ReviewStepProps) {
         };
 
         const blob = await generatePreviewQuotePDF(payload, data.hub_company_id);
-        const url = URL.createObjectURL(blob);
-        setPdfUrl(url);
-    } catch (error) {
-        console.error("Preview Generation Error:", error);
+        setPdfBlob(blob);
+        
+        // Convert blob to data URL for better iframe compatibility
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl = reader.result as string;
+          setPdfDataUrl(dataUrl);
+        };
+        reader.readAsDataURL(blob);
+    } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Erro desconhecido";
+        console.error("Preview Generation Error:", err);
+        setError(msg);
         toast({ 
             title: "Erro ao gerar visualização", 
-            description: "Não foi possível gerar o PDF de pré-visualização. Verifique os serviços.", 
+            description: msg, 
             variant: "destructive" 
         });
     } finally {
@@ -76,14 +77,17 @@ export function GenericReviewStep({ data }: ReviewStepProps) {
     }
   };
 
+  const handleDownload = () => {
+    if (pdfBlob) {
+      downloadBlob(pdfBlob, `preview-${data.budget_number || 'orcamento'}.pdf`);
+    }
+  };
+
   // Initial Auto-Generate
   useEffect(() => {
-    if (!pdfUrl && data.items?.length > 0) {
+    if (!pdfDataUrl && data.items?.length > 0) {
         handleGeneratePreview();
     }
-    return () => {
-        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    };
   }, []);
 
   return (
@@ -97,16 +101,29 @@ export function GenericReviewStep({ data }: ReviewStepProps) {
                         <FileDigit className="h-4 w-4" />
                         <span className="font-bold text-sm">Pré-visualização do PDF</span>
                     </div>
-                    <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="h-8 text-xs gap-2 border-primary/20 hover:bg-primary/5"
-                        onClick={handleGeneratePreview}
-                        disabled={isLoading}
-                    >
-                        {isLoading ? <Loader2 className="h-3 w-3 animate-spin"/> : <FileText className="h-3 w-3" />}
-                        {isLoading ? "Gerando..." : "Atualizar Visualização"}
-                    </Button>
+                    <div className="flex gap-2">
+                        {pdfBlob && (
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="h-8 text-xs gap-2"
+                                onClick={handleDownload}
+                            >
+                                <Download className="h-3 w-3" />
+                                Baixar PDF
+                            </Button>
+                        )}
+                        <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="h-8 text-xs gap-2 border-primary/20 hover:bg-primary/5"
+                            onClick={handleGeneratePreview}
+                            disabled={isLoading}
+                        >
+                            {isLoading ? <Loader2 className="h-3 w-3 animate-spin"/> : <RefreshCw className="h-3 w-3" />}
+                            {isLoading ? "Gerando..." : "Atualizar Visualização"}
+                        </Button>
+                    </div>
                 </div>
 
                 {/* PDF Content */}
@@ -116,12 +133,31 @@ export function GenericReviewStep({ data }: ReviewStepProps) {
                              <Loader2 className="h-10 w-10 text-primary animate-spin mb-4" />
                              <p className="text-sm font-medium text-muted-foreground animate-pulse">Gerando PDF...</p>
                         </div>
-                    ) : pdfUrl ? (
-                         <iframe 
-                            src={pdfUrl} 
+                    ) : error ? (
+                        <div className="flex flex-col items-center justify-center h-full text-destructive gap-3">
+                            <FileText className="h-12 w-12 stroke-1" />
+                            <p className="text-sm font-medium">Erro ao gerar preview</p>
+                            <p className="text-xs text-muted-foreground max-w-sm text-center">{error}</p>
+                            <Button variant="outline" size="sm" onClick={handleGeneratePreview} className="mt-2">
+                                <RefreshCw className="h-3 w-3 mr-2" />
+                                Tentar novamente
+                            </Button>
+                        </div>
+                    ) : pdfDataUrl ? (
+                         <object 
+                            data={pdfDataUrl} 
+                            type="application/pdf"
                             className="w-full max-w-[800px] h-full shadow-lg rounded-sm bg-white"
-                            title="PDF Preview"
-                        />
+                        >
+                            <div className="flex flex-col items-center justify-center h-full gap-3 p-8">
+                                <FileText className="h-12 w-12 text-muted-foreground stroke-1" />
+                                <p className="text-sm text-muted-foreground">Seu navegador não suporta visualização de PDF embutida.</p>
+                                <Button variant="default" size="sm" onClick={handleDownload}>
+                                    <Download className="h-4 w-4 mr-2" />
+                                    Baixar PDF para visualizar
+                                </Button>
+                            </div>
+                        </object>
                     ) : (
                         <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3 opacity-60">
                             <FileText className="h-12 w-12 stroke-1" />
@@ -134,7 +170,7 @@ export function GenericReviewStep({ data }: ReviewStepProps) {
                 {/* Disclaimer Footer */}
                 <div className="p-3 border-t bg-background">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Info className="h-4 w-4 text-blue-500" />
+                        <Info className="h-4 w-4 text-primary" />
                         <span>Verifique se todos os dados estão corretos antes de concluir. Este documento é uma simulação.</span>
                     </div>
                 </div>
