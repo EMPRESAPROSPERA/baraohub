@@ -1,34 +1,71 @@
 
+Objetivo: fazer uma correção cirúrgica e confiável no fluxo de exclusão de produtos da Barão das Madeiras, baseada na arquitetura real de Catálogo + Estoque, sem tentativa e erro.
 
-# Diagnóstico: Menu de Templates não aparece em Produção
+1. Diagnóstico consolidado
+- O erro atual acontece no fluxo de exclusão em massa do Catálogo (`Catalogo.tsx`), mas o impacto é percebido no Estoque porque ambos consomem a mesma fonte de dados.
+- A listagem de produtos em Catálogo e a hierarquia do Estoque vêm da view `public.vw_mod_stock_catalog_items`, via `useCatalogItems` -> `stockRepository.getCatalogItems(...)`.
+- O console confirma a causa imediata: `cannot update view "vw_mod_stock_catalog_items"`.
+- Isso indica que, no ambiente efetivamente em uso, a view não está aceitando `UPDATE`, apesar de existirem migrations antigas tentando torná-la editável.
+- Há forte sinal de divergência entre código/migrations históricas e o banco realmente ativo, então a correção não deve assumir que o trigger da view existe ou está funcional.
 
-## Situação
+2. Como o processo funciona hoje
+- Cadastro/edição:
+  - `GenericProductWizard` -> `useProductMutation`
+  - `useProductMutation` chama `stockRepository.upsertProduct(...)`
+  - `upsertProduct` grava em `vw_mod_stock_catalog_items` no fallback Supabase
+- Listagem:
+  - `useCatalogItems` busca `vw_mod_stock_catalog_items`
+- Dashboard de estoque:
+  - `StockDashboard` e `StockHierarchyList` também dependem dessa mesma view
+- Limpeza total:
+  - `rpc_clear_catalog(p_company_id)` apaga histórico e depois remove `mod_stock.catalog_items`
+- Exclusão individual/lógica:
+  - `handleDelete` usa `update({ is_active: false })` na view
+- Exclusão em massa:
+  - `handleBulkDelete` busca o registro e tenta `update({ ...data, is_active: false })` na view
+- Portanto, o gargalo real é: o frontend está tentando fazer soft delete numa view que, no banco atual, não é atualizável.
 
-O menu de três pontos (⋮) com opções de "Baixar Templates" e "Exportar Estoque" **existe no código** e funciona corretamente no preview. O componente responsável é `StockImportExport.tsx`, renderizado dentro do `ModuleHeader` na página de Estoque (linha 119 de `Estoque.tsx`).
+3. Causa raiz mais provável
+- A estratégia anterior de “mandar o objeto completo” não resolve se a view não tiver `INSTEAD OF UPDATE` válido no banco atual.
+- Como existem várias migrations concorrentes/redefinições da mesma view, o estado final do banco pode ter perdido trigger, regra, ou permissões.
+- O problema é estrutural de persistência, não apenas da tela.
 
-## Causa Raiz
+4. Correção proposta
+- Trocar a exclusão de produtos para um caminho estável que não dependa de `UPDATE` na view:
+  - preferir operação direta na tabela física `mod_stock.catalog_items` para soft delete, usando `TABLES.CATALOG_ITEMS_PHYSICAL`
+  - sempre filtrar por `id` + `hub_company_id = effectiveCompanyId`
+- Aplicar isso em:
+  - `handleDelete`
+  - `handleBulkDelete`
+- Manter a listagem pela view, mas a exclusão pela tabela física, em linha com a memória do projeto: DML deve preferir tabelas-base quando a view não for confiável para escrita.
 
-Este é o **mesmo problema de build desatualizado** identificado anteriormente. A produção está rodando uma versão antiga que não contém o componente `StockImportExport` no header do Estoque.
+5. Auditoria adicional antes de implementar
+- Verificar se há outros pontos de exclusão/desativação de produto no módulo Madeiras usando a view por engano.
+- Validar se o cache invalidado cobre ambos os contextos:
+  - `['catalog-items', ...]`
+  - consultas do estoque que reutilizam produtos/listagens
+- Revisar feedback de erro para distinguir:
+  - erro de permissão/RLS
+  - erro de vínculo
+  - item não encontrado
 
-Conforme documentado em `mem://constraints/production/stale-build-discrepancy`:
-> O ambiente de produção opera com um build desatualizado (data de referência: 17/03/2026).
+6. Implementação planejada
+- Arquivo principal:
+  - `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
+- Ajustes:
+  - substituir soft delete via `TABLES.CATALOG_ITEMS` por update via `TABLES.CATALOG_ITEMS_PHYSICAL`
+  - garantir filtro por `effectiveCompanyId`
+  - simplificar bulk delete para update direto na tabela física, sem roundtrip para ler o registro inteiro
+  - melhorar logs/toasts para expor causa real caso ainda falhe
+- Se necessário após inspeção final:
+  - revisar `stockRepository.upsertProduct(...)` separadamente, mas isso fica fora do escopo imediato da exclusão, a menos que a auditoria mostre que o mesmo bug afeta edição.
 
-## O que NÃO precisa ser feito
+7. Resultado esperado
+- Excluir/desativar produtos volta a funcionar
+- Catálogo e Estoque permanecem sincronizados, pois ambos leem da mesma view
+- A correção fica resistente mesmo se a view continuar sem trigger de update no banco
+- Escopo preservado: apenas fluxo de exclusão de produtos Madeiras, sem refatoração global
 
-- Nenhuma alteração de código é necessária — o componente `StockImportExport` já está implementado e funcional
-- Os templates (Madeira COM DOF, Madeira SEM DOF, Material Geral) já existem em `ProductImportTemplates.ts`
-- A funcionalidade de importação/exportação já está operacional
-
-## O que precisa ser feito
-
-1. **Republicar o projeto** — Clicar em "Publish" → "Update" no Lovable para gerar um novo build de produção
-2. **Limpar cache do navegador** — Após republicar, abrir a produção em aba anônima ou fazer hard refresh (Ctrl+Shift+R)
-3. **Se persistir**: O domínio customizado (`app.grupoobarao.com.br`) pode ter cache CDN. Aguardar 5-10 minutos após o publish para propagação completa
-
-## Verificação pós-publicação
-
-Após republicar, confirmar que na aba "Estoque" o botão ⋮ aparece no canto superior direito do header com as opções:
-- Baixar Templates (Madeira COM DOF, Madeira SEM DOF, Material Geral)
-- Exportar Estoque Atual
-- Importar Planilha
+8. Observação técnica importante
+- Se, após a correção no frontend, a tabela física também bloquear `UPDATE`, então a próxima etapa será auditar RLS/políticas da tabela real no banco conectado. Mas a evidência atual aponta primeiro para falha de escrita na view, e esse é o caminho mais seguro e cirúrgico para corrigir.
 
