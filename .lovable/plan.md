@@ -1,48 +1,69 @@
 
+# Plano: Recriar Template PDF Idêntico ao Modelo - Barão das Madeiras
 
-# Plano: Remover Precificacao de Ambas as Empresas
+## Objetivo
+Reescrever o `WoodQuotationPDFGenerator.tsx` para gerar um PDF **idêntico** ao template enviado, com dados dinâmicos do orçamento. Somente para Barão das Madeiras.
 
-## Analise de Impacto
+## Layout do Template (conforme PDF enviado)
 
-Investiguei todas as referencias a Precificacao no sistema. Pontos de conexao encontrados:
+```text
+┌─────────────────────────────────────────────────┐
+│  [LOGO]   BARÃO DAS MADEIRAS                    │
+│           Av. Comendador Pereira Inácio, 2240    │
+│           CNPJ: 00.661.616/0001-03               │
+│           (15) 3233-2934 / (15) 99856-4609       │
+├─────────────────────────────────────────────────┤
+│ NOME: {{customer_name}}     FONE: {{phone}}      │
+│ ENDERECO: {{address}}       CEP: {{cep}}         │
+│ BAIRRO: {{bairro}}          CIDADE: {{cidade}}   │
+│ REFERENCIA: {{notes}}                            │
+├─────────────────────────────────────────────────┤
+│ PREVISAO ENTREGA: {{delivery}}  VENDEDOR: {{x}}  │
+│ PEDIDO Nº {{number}}        EMITIDO EM: {{date}} │
+├─────────────────────────────────────────────────┤
+│ CÓDIGO│ITEM│MATERIAL│C│L│A│M³│DOF│UNID│QTD│TOTAL │  ← header verde
+│ (dados dinâmicos dos itens)                      │
+├─────────────────────────────────────────────────┤
+│                         TOTAIS: R$ {{total}}     │
+│ Forma de Pagamento: {{payment}}                  │
+│ Valido Até: {{valid_until}}                      │
+│ Condição/Obs: {{notes}}                          │
+└─────────────────────────────────────────────────┘
+```
 
-| Local | Tipo | Risco |
-|-------|------|-------|
-| `routes.ts` - ROUTES.PRECIFICACAO e Pages.Precificacao | Rota + lazy import | Nenhum (remover) |
-| `AppShell.tsx` - Route /precificacao | Rota ativa | Nenhum (remover) |
-| `moduleRegistry.ts` - registro de 2 modulos | Metadata | Nenhum (comentar) |
-| `Home.tsx` - card Precificacao Madeiras (linhas 279-298) | Card no dashboard | Nenhum (comentar) |
-| `Home.tsx` - card Precificacao Moveis (ja comentado) | -- | Ja inativo |
-| `QuotationModule.tsx` - import usePricingCalculation | Dependencia de codigo | **CUIDADO** |
+## Ações
 
-### Ponto critico: QuotationModule.tsx
+### 1. Reescrever `WoodQuotationPDFGenerator.tsx`
+- Usar `pdf-lib` (já importado) para gerar o layout idêntico ao template
+- **Cabeçalho**: Logo `barao-madeiras-logo.jpg` à esquerda + nome empresa centralizado + endereço/CNPJ/telefones
+- **Seção cliente**: Labels em negrito (NOME, ENDERECO, BAIRRO, REFERENCIA) à esquerda + FONE, CEP, CIDADE à direita
+- **Seção pedido**: PREVISAO ENTREGA + VENDEDOR(A) à esquerda; PEDIDO Nº + EMITIDO EM à direita
+- **Tabela de itens**: Header com fundo verde (#4A7C2E aprox.) e texto branco. Colunas: CÓDIGO, ITEM, MATERIAL (essência), C (comprimento), L (largura), A (altura), M³, DOF, UNIDADE, QUANT., TOTAL
+- **Linhas zebradas** para itens
+- **Rodapé**: TOTAIS alinhado à direita, Forma de Pagamento, Valido Até, Condição/Obs
+- Suporte a **quebra de página** quando muitos itens
 
-O `QuotationModule.tsx` (modulo de orcamentos do Madeiras, **em producao**) importa `usePricingCalculation` da pasta precificacao. **NAO podemos deletar os arquivos do modulo** — apenas remover rotas, cards e registro. Os arquivos de hooks/componentes devem permanecer no codebase para nao quebrar o QuotationModule.
+### 2. Atualizar interface `WoodQuoteItem` para incluir campos do template
+- Garantir que `essence` (material), `width`, `height`, `length`, `dof_number`, `volume_m3` estejam mapeados
 
-## Acoes
+### 3. Atualizar `useQuotationPDF.ts` 
+- Ajustar o payload de preview para incluir os novos campos (C, L, A, M³, DOF, Material)
+- Usar dados da empresa (endereço, CNPJ, telefone) buscados do banco ou hardcoded para Madeiras
 
-### 1. `src/app/routes.ts`
-- Remover `PRECIFICACAO: '/precificacao'` do objeto ROUTES
-- Remover `Precificacao` do objeto Pages
+### 4. Verificar integração com `GenericReviewStep.tsx`
+- O preview step já chama `generatePreviewQuotePDF` (N8N). A geração local via `WoodQuotationPDFGenerator` será a alternativa/fallback com o novo layout
 
-### 2. `src/app/AppShell.tsx`
-- Remover o bloco `<Route path={ROUTES.PRECIFICACAO}>` (linhas 227-233)
+## Dados Empresa (Hardcoded para Madeiras conforme template)
+- Nome: BARÃO DAS MADEIRAS
+- Endereço: Av. Comendador Pereira Inácio, 2240, Sorocaba - SP
+- CNPJ: 00.661.616/0001-03
+- Telefone: (15) 3233-2934 / (15) 99856-4609
 
-### 3. `src/moduleRegistry.ts`
-- Comentar imports e registros dos 2 modulos precificacao (linhas 26-27 e 87-91)
-
-### 4. `src/modules/plataforma/home/_base/pages/Home.tsx`
-- Comentar o card de Precificacao Madeiras (linhas 279-298)
-
-### 5. NÃO deletar arquivos
-- Os arquivos em `src/modules/financeiro/precificacao/` permanecem intactos
-- O hook `usePricingCalculation` continua disponivel para o QuotationModule
-- Nenhum modulo e deletado (conforme regra do projeto)
+## Garantias
+- **NÃO** alterar `QuotationPDFGenerator.tsx` (Móveis)
+- **NÃO** alterar nenhum arquivo do WoodQuotationModule em produção
+- Apenas `WoodQuotationPDFGenerator.tsx` e `useQuotationPDF.ts` serão modificados
+- Build verificado com `tsc --noEmit`
 
 ## Resultado
-- Precificacao invisivel para usuarios de ambas empresas
-- Nenhuma rota acessivel por URL direta
-- Nenhum card no dashboard
-- Zero impacto no QuotationModule (Madeiras em producao)
-- Zero impacto no restante do sistema
-
+PDF gerado localmente (sem depender de N8N) com layout pixel-perfect ao modelo enviado, alimentado dinamicamente pelos dados do orçamento.
