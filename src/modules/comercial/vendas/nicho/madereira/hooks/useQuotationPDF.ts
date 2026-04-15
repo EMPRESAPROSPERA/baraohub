@@ -50,10 +50,16 @@ export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProp
                 index: idx + 1,
                 code: item.code || "-",
                 name: item.productName,
+                material: item.essence || '',
                 quantity: item.quantity,
                 unit: item.unit,
                 price: fmtMoney(item.price),
                 total: fmtMoney(item.total),
+                length: item.length || item.selectedLength || null,
+                width: item.width || null,
+                height: item.height || null,
+                volume_m3: item.unit === 'm³' ? item.quantity : null,
+                dof_number: item.dof_lote?.dof_number || null,
                 details: item.is_custom_manual ? item.description_manual : `${item.essence || ''} ${item.caliber || ''}`.trim()
             }))
         };
