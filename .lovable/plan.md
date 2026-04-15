@@ -1,124 +1,121 @@
 
 
-# Auditoria Completa: Fluxo Madeira → Estoque → Comercial → Produção
+# Plano: 3 Planilhas de Cadastro em Massa — Barão das Madeiras
 
-## Diagnóstico do Fluxo Atual
+## Contexto Atual
 
-```text
-FLUXO ESPERADO:
-  1. Madeira Chega → 2. Cadastro Produto → 3a. DOF (com DOF) → 3b. Entrada direta (sem DOF)
-       → 4. Estoque disponível → 5. Comercial cria Orçamento → 6. Aprova → Converte em Pedido
-       → 7. Gera Ordem de Serviço (Produção) automaticamente
+O sistema já tem um componente `StockImportExport.tsx` com template genérico e importação funcional, mas **insuficiente** para os 3 cenários reais do negócio. O template atual não cobre variações (bitolas), DOF, nem materiais gerais de forma separada.
 
-STATUS POR ETAPA:
-  [1] Cadastro Produto ............ ✅ FUNCIONAL (11 produtos, vw_mod_stock_catalog_items)
-  [2] DOF / Lotes ................. ✅ FUNCIONAL (UI completa, 0 lotes ativos agora)
-  [3] Entrada Estoque sem DOF ..... ✅ FUNCIONAL (StockEntryPage + CreateStockEntryDialog)
-  [4] Saída Estoque ............... ✅ FUNCIONAL (StockExitPage + CreateStockExitDialog)
-  [5] Comercial - Orçamento ....... ⚠️ PARCIAL (4 drafts existem, mas usa QuotationModule legado)
-  [6] Aprovação + Dedução ......... ⚠️ PARCIAL (lógica existe em QuotationModule.tsx mas depende de fluxo completo)
-  [7] Conversão Pedido ............ ❌ NÃO IMPLEMENTADO
-  [8] Geração OS Produção ......... ❌ NÃO IMPLEMENTADO (tabela mod_production.orders existe, 0 registros, UI placeholder)
-```
+## As 3 Planilhas
 
-## Detalhamento dos Problemas
+### Planilha 1: MADEIRA COM DOF
+Para madeiras com documento de origem florestal obrigatório.
 
-### ETAPA 5 - Comercial (Orçamentos) — PARCIAL
-- **QuotationModule.tsx** (893 linhas, legado) funciona com Supabase direto para `vw_mod_crm_proposals`
-- **WoodQuotationModule.tsx** (refatorado, 168 linhas) é a versão nova mas está parcialmente conectada
-- Existem **2 módulos paralelos** fazendo a mesma coisa — ambiguidade de qual está ativo na rota
-- Os 4 orçamentos existentes estão todos em status `draft`
-- O PDF generator foi reescrito recentemente (template idêntico ao modelo)
+| Coluna | Exemplo | Obrigatório |
+|--------|---------|-------------|
+| Nome | Caibro | Sim |
+| Categoria | MADEIRAS MACIÇAS | Sim |
+| Essência (DOF) | GARAPEIRA | Sim |
+| Nome Científico | Apuleia leiocarpa | Auto-preenchido |
+| Nº DOF | DOF-2025-001 | Sim |
+| Espessura (mm) | 50 | Sim |
+| Largura (mm) | 50 | Sim |
+| Comprimentos (m) | 3,4,5,6 | Sim |
+| Unidade | m³ | Sim |
+| Preço Custo | 1500.00 | Sim |
+| Preço Venda | 2200.00 | Sim |
+| Qtd por Comprimento | 10,15,20,8 | Sim |
 
-### ETAPA 6 - Aprovação — PARCIAL
-- `handleApproveWithStockDeduction` existe no `QuotationModule.tsx` legado
-- Faz: checkStock → executeDeduction → updateStatus('approved')
-- **Falta**: Após aprovação, não há conversão para "Pedido" — o status muda mas nada mais acontece
+A aba "Referência" listará as essências DOF válidas do banco com nomes científicos.
 
-### ETAPA 7 - Conversão Orçamento → Pedido — NÃO EXISTE
-- Não existe campo `order_number` na view de proposals (apenas `quote_number`)
-- Não existe lógica de converter `status: 'approved'` para `status: 'order'` ou similar
-- Não existe trigger ou função que crie automaticamente algo na `mod_production.orders`
+### Planilha 2: MADEIRA SEM DOF
+Madeiras que não exigem DOF (Eucalipto, Pinus, etc.).
 
-### ETAPA 8 - Produção (OS) — ESTRUTURA EXISTE, SEM INTEGRAÇÃO
-- **Banco**: `mod_production.orders` tem campos `quote_id`, `mod_quote_id`, `customer_id`, `dof_lote_id`, `dof_number` — pronta para receber dados do orçamento
-- **Frontend**: `ProducaoAlt.tsx` e `Producao.tsx` existem com CRUD completo (criar, pausar, retomar, finalizar, QC)
-- **Problema**: Zero registros. Nenhum trigger/automação conecta aprovação do orçamento à criação da OS
-- A view `vw_mod_production_orders` existe e o frontend consome dela
+| Coluna | Exemplo | Obrigatório |
+|--------|---------|-------------|
+| Nome | Eucalipto Tratado | Sim |
+| Categoria | MADEIRAS | Sim |
+| Essência | EUCALIPTO | Sim |
+| Espessura (mm) | 80 | Sim |
+| Largura (mm) | 80 | Sim |
+| Comprimentos (m) | 2.5,3,4 | Sim |
+| Unidade | un | Sim |
+| Preço Custo | 45.00 | Sim |
+| Preço Venda | 75.00 | Sim |
+| Qtd por Comprimento | 50,30,20 | Sim |
+| Nº NF | 12345 | Não |
+| Fornecedor | Fornecedor XYZ | Não |
 
-## O que Precisa Ser Construído
+### Planilha 3: MATERIAL GERAL
+Pregos, arames, tintas, ferragens, químicos.
 
-### 1. Fluxo "Aprovar Orçamento → Gerar Pedido" (PRIORIDADE ALTA)
-- Adicionar status intermediário `approved` → `order` (ou `pedido`) na proposta
-- Ao aprovar: deduzir estoque (já existe) + mudar status + gerar número de pedido
-- Botão "Converter em Pedido" após aprovação
+| Coluna | Exemplo | Obrigatório |
+|--------|---------|-------------|
+| Nome | Prego 18x27 | Sim |
+| SKU | PRG-18X27 | Não (auto) |
+| Categoria | FERRAGENS > PREGO | Sim |
+| Unidade | kg | Sim |
+| Preço Custo | 12.00 | Sim |
+| Preço Venda | 18.50 | Sim |
+| Estoque Mínimo | 50 | Não |
+| Quantidade Inicial | 200 | Sim |
+| NCM | 7317.00.00 | Não |
+| Fornecedor | Gerdau | Não |
+| Descrição | Prego cabeça chata | Não |
 
-### 2. Fluxo "Pedido → Ordem de Serviço" (PRIORIDADE ALTA)
-- Criar função/trigger que ao converter em pedido:
-  - Insere registros em `mod_production.orders` com `mod_quote_id`, `customer_id`, `product_name`, `quantity`, `dof_lote_id`, `dof_number`
-  - Um registro por item do orçamento
-  - Status inicial: `pendente`
-- Alternativa: botão manual na UI do comercial "Enviar para Produção"
+## Implementação
 
-### 3. Unificar Módulo de Orçamentos (PRIORIDADE MÉDIA)
-- Decidir: usar `QuotationModule.tsx` (legado, 893 linhas, funcional) ou `WoodQuotationModule.tsx` (refatorado, 168 linhas, incompleto)
-- Recomendo manter o legado como base e migrar gradualmente
+### 1. Criar componente `ProductImportTemplates.tsx`
+- Novo componente com 3 botões de download (um por planilha)
+- Cada planilha XLSX gerada com `xlsx` (já instalado)
+- Aba "Dados" com template preenchido com exemplos
+- Aba "Referência" com listas válidas (essências DOF, categorias existentes, unidades)
+- Cores do header verde (#4A7C2E) seguindo padrão Madeiras
 
-### 4. Rota de Produção Madeiras (PRIORIDADE MÉDIA)
-- `ProducaoModule.tsx` é placeholder ("em desenvolvimento")
-- Precisa renderizar `ProducaoAlt.tsx` ou `Producao.tsx` (ambos funcionais)
-- Verificar se rota `/producao` está ativa no AppShell
+### 2. Criar hook `useProductBulkImport.ts`
+- Recebe o arquivo XLSX e identifica automaticamente o tipo (DOF, sem DOF, material) pela presença de colunas-chave
+- **Madeira com DOF**: Cria produto no catálogo (`is_wood: true`, `dof_required: true`) + variação (espessura × largura) + comprimentos + cria lote DOF + entrada de estoque
+- **Madeira sem DOF**: Cria produto (`is_wood: true`, `dof_required: false`) + variação + comprimentos + entrada de estoque
+- **Material geral**: Cria produto (`is_wood: false`, `inventory_type: UNITARY`) + entrada de estoque direta
+- Validação de dados antes de inserir (essência válida, categoria existe)
+- Relatório de sucesso/erro por linha
 
-## Plano de Implementação
+### 3. Atualizar `StockImportExport.tsx`
+- Substituir o botão "Baixar Template" único por submenu com as 3 opções
+- O "Importar Planilha" existente passa a usar o novo hook com detecção automática de tipo
+- Manter compatibilidade com planilhas antigas
 
-### Fase 1: Conversão Orçamento → Pedido
-1. Adicionar coluna `order_number` na tabela base de propostas (se não existir)
-2. Criar mutation `convertToOrder` que: gera número sequencial, muda status para `won`/`order`, registra data
-3. Adicionar botão "Converter em Pedido" no `QuotationModule.tsx` (aparece quando status = `approved`)
-
-### Fase 2: Pedido → Ordem de Serviço
-1. Criar função `generate_production_orders_from_quote(quote_id)` — pode ser edge function ou lógica no frontend
-2. Para cada item do orçamento: inserir em `mod_production.orders` com dados do cliente e produto
-3. Incluir dados DOF (dof_lote_id, dof_number) quando disponíveis
-4. Feedback visual: toast "X ordens de serviço criadas"
-
-### Fase 3: Ativar Módulo Produção
-1. Conectar `ProducaoModule.tsx` ao `ProducaoAlt.tsx` (que já funciona)
-2. Verificar rota no AppShell
-3. Garantir que as OS criadas aparecem filtradas por `hub_company_id`
-
-### Fase 4: Testes E2E
-1. Cadastrar produto → Entrada estoque → Criar orçamento → Aprovar → Converter pedido → Verificar OS na produção
-
-## Secao Tecnica
+### 4. Fluxo de dados no banco
 
 ```text
-BANCO DE DADOS:
+PLANILHA DOF:
+  → INSERT vw_mod_stock_catalog_items (is_wood=true, dof_required=true)
+  → INSERT product_variations (espessura, largura, species_id)
+  → INSERT product_variation_lengths (comprimentos)
+  → INSERT mod_erp_stock_dof_lotes (lote DOF)
+  → INSERT vw_mod_stock_movements (entrada por comprimento)
 
-vw_mod_crm_proposals (Orçamentos)
-  ├── id, quote_number, status, customer_id, amount_total
-  ├── quote_type = 'wood' (Madeiras) | 'furniture' (Móveis)
-  └── Falta: order_number, converted_at
+PLANILHA SEM DOF:
+  → INSERT vw_mod_stock_catalog_items (is_wood=true, dof_required=false)
+  → INSERT product_variations (espessura, largura, species_id)
+  → INSERT product_variation_lengths (comprimentos)
+  → INSERT vw_mod_stock_movements (entrada por comprimento)
 
-vw_mod_crm_quote_items (Itens)
-  ├── quote_id, product_id, product_name, quantity, unit_price, total_price
-  └── dof_lote_id (já existe!)
-
-mod_production.orders (Ordens de Serviço)
-  ├── mod_quote_id, mod_customer_id, product_name, quantity
-  ├── dof_lote_id, dof_number, dof_color_tag
-  └── status: pendente → produzindo → quality_check → finalizado
-
-FLUXO CORRIGIDO:
-  Orçamento(draft) → Enviado(sent) → Aprovado(approved) + deduz estoque
-    → Convertido em Pedido(won) + gera order_number
-    → Cria N registros em mod_production.orders (1 por item)
-    → Produção trabalha as OS → Quality Check → Finalizado
+PLANILHA MATERIAL:
+  → INSERT vw_mod_stock_catalog_items (is_wood=false, inventory_type=UNITARY)
+  → INSERT vw_mod_stock_movements (entrada unitária)
 ```
+
+### 5. Arquivos alterados/criados
+- **Criar**: `src/modules/operacional/estoque/nicho/madereira/components/ProductImportTemplates.tsx`
+- **Criar**: `src/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport.ts`
+- **Editar**: `src/modules/operacional/estoque/nicho/madereira/components/StockImportExport.tsx` (integrar novos templates)
 
 ## Garantias
-- NENHUM arquivo do Barão dos Móveis será alterado
-- O `QuotationModule.tsx` legado será a base (já funcional em produção)
-- Mudanças no banco usam migrations (não alteram dados existentes)
-- Zero impacto nos 4 drafts existentes
+- NENHUM arquivo do Barão dos Móveis alterado
+- Dados existentes preservados (importação usa upsert por SKU)
+- Essências validadas contra banco (`vw_mod_stock_species_catalog`)
+- Categorias criadas automaticamente se não existirem
+- `hub_company_id` e `company_id` sempre preenchidos (multi-tenant)
+- Zero impacto na geração de orçamentos (produtos ficam prontos com variações e estoque)
 
