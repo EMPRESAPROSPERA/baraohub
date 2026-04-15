@@ -62,6 +62,9 @@ export async function autoRegisterModules(): Promise<void> {
     const moduleCount = Object.keys(moduleConfigs).length;
     console.log(`[Bootstrap] 📦 Encontrados ${moduleCount} módulos`);
 
+    // Módulos explicitamente ocultos (features futuras, não deletar arquivos)
+    const HIDDEN_MODULE_IDS = ['precificacao', 'precificacao-moveis'];
+
     // Registrar cada módulo encontrado
     for (const [path, module] of Object.entries(moduleConfigs)) {
       try {
@@ -69,6 +72,11 @@ export async function autoRegisterModules(): Promise<void> {
         
         if (!config || !config.id) {
           console.warn(`[Bootstrap] ⚠️ Módulo em ${path} não tem configuração válida`);
+          continue;
+        }
+
+        if (HIDDEN_MODULE_IDS.includes(config.id)) {
+          console.log(`[Bootstrap] 🚫 Módulo oculto ignorado: ${config.name} (${config.id})`);
           continue;
         }
 
