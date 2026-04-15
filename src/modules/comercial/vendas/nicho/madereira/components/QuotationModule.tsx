@@ -312,6 +312,57 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     }
   });
 
+  // Convert approved quotation to order (Pedido) and generate production orders
+  const convertToOrderMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      if (!userCompany) throw new Error('Empresa não identificada');
+
+      // Generate order number: PED-YYYY-XXXX
+      const year = new Date().getFullYear();
+      const seq = quoteId.slice(0, 4).toUpperCase();
+      const orderNumber = `PED-${year}-${seq}`;
+
+      // Update quote: status → won, set order_number and converted_at
+      await SalesRepository.update(quoteId, {
+        status: 'won',
+        order_number: orderNumber,
+        converted_at: new Date().toISOString()
+      }, userCompany);
+
+      // Generate production orders via DB function
+      const { data: osCount, error: rpcError } = await supabase.rpc(
+        'generate_production_orders_from_quote',
+        { p_quote_id: quoteId }
+      );
+
+      if (rpcError) {
+        console.warn('RPC fallback: generating production orders manually', rpcError);
+        // Fallback to existing mutation logic
+        await createProductionOrderMutation.mutateAsync(quoteId);
+      }
+
+      return { orderNumber, osCount: osCount || 0 };
+    },
+    onSuccess: ({ orderNumber, osCount }) => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: ['production-orders', userCompany] });
+      toast({
+        title: `Pedido ${orderNumber} Criado!`,
+        description: `${osCount} ordem(ns) de serviço gerada(s) automaticamente para produção.`,
+        duration: 8000
+      });
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao converter em pedido',
+        description: (error as Error).message,
+        variant: 'destructive'
+      });
+    }
+  });
+
   const deleteQuoteWithDependencies = async (quoteId: string) => {
     // We still handle production orders here if they exist, but commercial delete goes to API
     // Using try-catch to ignore 406 errors from Supabase REST when orders table hasn't rows or schema is hidden
@@ -701,6 +752,17 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 variant: 'destructive' as const,
                 onClick: () => handleRejectQuotation(quotation.id),
                 showInBar: quotation.status === 'sent'
+              },
+              {
+                id: 'convert-order',
+                label: convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido',
+                icon: Target,
+                onClick: () => {
+                  if (window.confirm('Converter este orçamento em PEDIDO? Isso gerará automaticamente ordens de serviço para produção.')) {
+                    convertToOrderMutation.mutate(quotation.id);
+                  }
+                },
+                showInBar: quotation.status === 'approved'
               },
               { id: 'delete', onClick: () => deleteQuotationMutation.mutate(quotation.id) },
               {
