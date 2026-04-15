@@ -185,7 +185,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     const configs: Record<string, { label: string; color: string; bgColor: string }> = {
       aguardando: { label: "AGUARDANDO", color: "text-foreground dark:text-foreground", bgColor: "bg-muted/50 dark:bg-muted/30" },
       pending: { label: "AGUARDANDO", color: "text-foreground dark:text-foreground", bgColor: "bg-muted/50 dark:bg-muted/30" },
-      separacao: { label: "EM SEPARAÇÃO", color: "text-blue-700", bgColor: "bg-blue-100" },
+      separacao: { label: "EM SEPARAÇÃO", color: "text-primary", bgColor: "bg-primary/10" },
       produzindo: { label: "EM PRODUÇÃO", color: "text-orange-700", bgColor: "bg-orange-100" },
       finalizado: { label: "FINALIZADO", color: "text-green-700", bgColor: "bg-green-100" },
       quality_check: { label: "CONTROLE DE QUALIDADE", color: "text-amber-700", bgColor: "bg-amber-100" },
@@ -698,7 +698,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
                       {/* Observação do Vendedor */}
                       <div>
-                        <Label className="text-xs text-blue-700">Observação do Vendedor</Label>
+                        <Label className="text-xs text-primary">Observação do Vendedor</Label>
                         <Textarea
                           value={step.vendor_observation || ''}
                           onChange={(e) => {
@@ -709,7 +709,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                           onBlur={(e) => handleUpdateObservation(step.id, 'vendor_observation', e.target.value)}
                           placeholder="Informações importantes sobre acabamentos, cores, detalhes..."
                           rows={2}
-                          className="text-sm bg-blue-50 border-blue-200"
+                          className="text-sm bg-primary/5 border-primary/20"
                         />
                       </div>
 
@@ -748,19 +748,19 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             <>
               <Separator />
               <div>
-                <div className="bg-blue-50 border-l-4 border-blue-600 px-4 py-2 mb-3">
-                  <h3 className="font-bold text-blue-800">OBSERVAÇÕES ESPECIAIS</h3>
+                <div className="bg-primary/5 border-l-4 border-blue-600 px-4 py-2 mb-3">
+                  <h3 className="font-bold text-primary/90">OBSERVAÇÕES ESPECIAIS</h3>
                 </div>
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
+                <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 space-y-2">
                   {order.execution_process && (
                     <div>
-                      <Label className="text-xs text-blue-700">Processo de Execução</Label>
+                      <Label className="text-xs text-primary">Processo de Execução</Label>
                       <p className="whitespace-pre-wrap text-sm">{order.execution_process}</p>
                     </div>
                   )}
                   {order.quality_notes && (
                     <div>
-                      <Label className="text-xs text-blue-700">Notas de Qualidade</Label>
+                      <Label className="text-xs text-primary">Notas de Qualidade</Label>
                       <p className="whitespace-pre-wrap text-sm">{order.quality_notes}</p>
                     </div>
                   )}

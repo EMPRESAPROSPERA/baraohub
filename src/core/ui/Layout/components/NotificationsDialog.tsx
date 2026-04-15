@@ -114,20 +114,20 @@ export function NotificationsDialog({
 
               {/* Notificação 3 - Reunião */}
               <div 
-                className="p-4 border-l-4 border-l-blue-500 bg-gradient-to-r from-blue-50/50 to-transparent dark:from-blue-950/20 dark:to-transparent border border-border/50 rounded-lg hover:shadow-md transition-all cursor-pointer group"
+                className="p-4 border-l-4 border-l-blue-500 bg-gradient-to-r from-primary/5 to-transparent dark:from-blue-950/20 dark:to-transparent border border-border/50 rounded-lg hover:shadow-md transition-all cursor-pointer group"
                 onClick={onNotificationClick}
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                    <Bell className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <div className="w-10 h-10 rounded-full bg-primary/10 dark:bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                    <Bell className="w-5 h-5 text-primary dark:text-primary/80" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-semibold text-foreground">Reunião agendada</p>
-                      <Badge className="bg-blue-500 dark:bg-blue-600 text-white border-0 flex-shrink-0">Nova</Badge>
+                      <Badge className="bg-primary/50 dark:bg-primary text-white border-0 flex-shrink-0">Nova</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1.5">
-                      Planejamento semanal - <span className="font-semibold text-blue-600 dark:text-blue-400">Amanhã às 14h</span>
+                      Planejamento semanal - <span className="font-semibold text-primary dark:text-primary/80">Amanhã às 14h</span>
                     </p>
                     <p className="text-[11px] text-muted-foreground/70 mt-2">🕐 Há 2 horas</p>
                   </div>

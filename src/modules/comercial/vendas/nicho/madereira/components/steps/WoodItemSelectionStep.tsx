@@ -593,7 +593,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                                 <Button 
                                                     variant="ghost" 
                                                     size="icon" 
-                                                    className="h-6 w-6 text-blue-600 rounded-xl"
+                                                    className="h-6 w-6 text-primary rounded-xl"
                                                     onClick={() => {
                                                         setCurrentItem({
                                                             ...item,

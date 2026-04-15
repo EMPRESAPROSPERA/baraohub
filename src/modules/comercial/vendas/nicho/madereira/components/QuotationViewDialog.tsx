@@ -154,7 +154,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   const getStatusConfig = (status: string) => {
     const statusMap: Record<string, { label: string; color: string; bg: string }> = {
       draft: { label: 'Rascunho', color: 'text-slate-600', bg: 'bg-slate-100' },
-      sent: { label: 'Enviado', color: 'text-blue-600', bg: 'bg-blue-50' },
+      sent: { label: 'Enviado', color: 'text-primary', bg: 'bg-primary/5' },
       approved: { label: 'Aprovado', color: 'text-emerald-600', bg: 'bg-emerald-50' },
       won: { label: 'Ganho', color: 'text-green-600', bg: 'bg-green-50' },
       lost: { label: 'Perdido', color: 'text-red-600', bg: 'bg-red-50' }
@@ -196,7 +196,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                             variant="ghost" 
                             size="icon" 
                             onClick={onEdit}
-                            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
+                            className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/5 rounded-md transition-colors"
                             title="Editar Orçamento"
                         >
                             <Edit2 className="h-4 w-4" />

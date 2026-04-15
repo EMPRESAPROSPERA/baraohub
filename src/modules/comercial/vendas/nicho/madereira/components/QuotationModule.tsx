@@ -650,7 +650,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'draft': return <Badge variant="secondary" className="bg-stone-100 text-stone-600 border-stone-200">Rascunho</Badge>;
-      case 'sent': return <Badge className="bg-blue-500 text-white hover:bg-blue-600">Enviado</Badge>;
+      case 'sent': return <Badge className="bg-primary/50 text-white hover:bg-primary">Enviado</Badge>;
       case 'approved':
       case 'won': return <Badge className="bg-emerald-500 text-white hover:bg-emerald-600">Aprovado</Badge>;
       case 'rejected':

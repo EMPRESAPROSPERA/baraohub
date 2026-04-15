@@ -60,7 +60,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
     const configs: Record<string, { label: string; variant: unknown; icon: unknown; color: string }> = {
       aguardando: { label: "Aguardando", variant: "secondary", icon: Clock, color: "text-muted-foreground" },
       pending: { label: "Aguardando", variant: "secondary", icon: Clock, color: "text-muted-foreground" },
-      separacao: { label: "Separação", variant: "outline", icon: Package, color: "text-blue-600" },
+      separacao: { label: "Separação", variant: "outline", icon: Package, color: "text-primary" },
       produzindo: { label: "Produzindo", variant: "default", icon: Loader2, color: "text-orange-600" },
       finalizado: { label: "Finalizado", variant: "default", icon: CheckCircle2, color: "text-green-600" },
       quality_check: { label: "Controle Qualidade", variant: "outline", icon: AlertTriangle, color: "text-amber-600" },
@@ -317,7 +317,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
                         <Pause className="h-4 w-4 mr-2" />
                         Pausar
                       </Button>
-                      <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={handleFinishProduction}>
+                      <Button size="sm" className="bg-primary hover:bg-primary/90" onClick={handleFinishProduction}>
                         <CheckCircle2 className="h-4 w-4 mr-2" />
                         Finalizar
                       </Button>

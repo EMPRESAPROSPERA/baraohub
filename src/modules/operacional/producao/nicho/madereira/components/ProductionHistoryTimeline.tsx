@@ -40,7 +40,7 @@ export function ProductionHistoryTimeline({ orderId, compact = false }: Producti
 
   const getActionIcon = (action: string) => {
     switch (action) {
-      case 'criado': return <AlertCircle className="h-4 w-4 text-blue-500" />;
+      case 'criado': return <AlertCircle className="h-4 w-4 text-primary" />;
       case 'iniciado': return <Play className="h-4 w-4 text-green-500" />;
       case 'pausado': return <Pause className="h-4 w-4 text-orange-500" />;
       case 'retomado': return <StepForward className="h-4 w-4 text-green-500" />;
