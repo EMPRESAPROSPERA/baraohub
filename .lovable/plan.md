@@ -1,79 +1,34 @@
 
 
-# Auditoria: Módulos Visíveis — Produção vs Preview
+# Diagnóstico: Menu de Templates não aparece em Produção
 
-## Problema Raiz Identificado
+## Situação
 
-O sistema tem **dois mecanismos de registro de módulos**:
+O menu de três pontos (⋮) com opções de "Baixar Templates" e "Exportar Estoque" **existe no código** e funciona corretamente no preview. O componente responsável é `StockImportExport.tsx`, renderizado dentro do `ModuleHeader` na página de Estoque (linha 119 de `Estoque.tsx`).
 
-1. **`moduleRegistry.ts`** (manual) — Precificação Madeiras e Móveis estão **comentados** ✅
-2. **`registerModules.ts`** (auto-discovery via `import.meta.glob`) — Descobre **TODOS** os `module.config.ts` automaticamente, **incluindo os de Precificação** ❌
+## Causa Raiz
 
-O auto-discovery ignora completamente o que está comentado no `moduleRegistry.ts`. Como os arquivos `module.config.ts` da Precificação ainda existem no disco, eles são registrados, e seus menus (`Precificação` e `Precificação Loja de Móveis`) aparecem no sidebar.
+Este é o **mesmo problema de build desatualizado** identificado anteriormente. A produção está rodando uma versão antiga que não contém o componente `StockImportExport` no header do Estoque.
 
-```text
-FLUXO ATUAL:
-  import.meta.glob("src/modules/**/config/module.config.ts")
-    → Encontra 30 módulos (incluindo 2 de Precificação)
-    → Registra TODOS
-    → Menu sidebar exibe "Precificação" e "Precificação Loja de Móveis"
-    → Mas as ROTAS estão comentadas no AppShell.tsx
-    → Resultado: menu aparece, mas clicar leva a 404
-```
+Conforme documentado em `mem://constraints/production/stale-build-discrepancy`:
+> O ambiente de produção opera com um build desatualizado (data de referência: 17/03/2026).
 
-## Inventário Completo de Módulos
+## O que NÃO precisa ser feito
 
-| Módulo | Auto-Discovery | Rota (AppShell) | Home Card | Status |
-|--------|---------------|-----------------|-----------|--------|
-| Home/Dashboard | ✅ registrado | ✅ `/` | — | ✅ OK |
-| Marketing | ✅ registrado | ✅ `/marketing` | ✅ | ✅ OK |
-| Comercial (CRM) | ✅ registrado | ✅ `/comercial` | ✅ | ✅ OK |
-| Financeiro | ✅ registrado | ✅ `/financeiro` | ✅ | ✅ OK |
-| Catálogo | ✅ registrado | ✅ `/produtos/catalogo` | ✅ | ✅ OK |
-| Estoque | ✅ registrado | ✅ `/produtos/estoque` | ✅ | ✅ OK |
-| Produção | ✅ registrado | ✅ `/producao` | ✅ | ✅ OK |
-| Fornecedores | ✅ registrado | ✅ `/fornecedores` | ✅ | ✅ OK |
-| RH | ✅ registrado | ✅ `/rh` | ✅ | ✅ OK |
-| Logística | ✅ registrado | ✅ `/logistica` | ✅ | ✅ OK |
-| Relatórios | ✅ registrado | ✅ `/relatorios` | ✅ | ✅ OK |
-| Configurações | ✅ registrado | ✅ `/configuracoes` | — | ✅ OK |
-| **Precificação Madeiras** | ✅ registrado | ❌ comentado | ❌ comentado | **⚠️ MENU FANTASMA** |
-| **Precificação Móveis** | ✅ registrado | ❌ comentado | ❌ comentado | **⚠️ MENU FANTASMA** |
+- Nenhuma alteração de código é necessária — o componente `StockImportExport` já está implementado e funcional
+- Os templates (Madeira COM DOF, Madeira SEM DOF, Material Geral) já existem em `ProductImportTemplates.ts`
+- A funcionalidade de importação/exportação já está operacional
 
-## Plano de Correção
+## O que precisa ser feito
 
-### Opção escolhida: Excluir módulos de Precificação do auto-discovery
+1. **Republicar o projeto** — Clicar em "Publish" → "Update" no Lovable para gerar um novo build de produção
+2. **Limpar cache do navegador** — Após republicar, abrir a produção em aba anônima ou fazer hard refresh (Ctrl+Shift+R)
+3. **Se persistir**: O domínio customizado (`app.grupoobarao.com.br`) pode ter cache CDN. Aguardar 5-10 minutos após o publish para propagação completa
 
-**Arquivo**: `src/core/systems/bootstrap/registerModules.ts`
+## Verificação pós-publicação
 
-Adicionar um filtro na função `autoRegisterModules` para ignorar módulos que devem ficar ocultos:
-
-```typescript
-// Lista de módulos explicitamente ocultos
-const HIDDEN_MODULE_IDS = ['precificacao', 'precificacao-moveis'];
-
-// Dentro do loop de registro:
-if (HIDDEN_MODULE_IDS.includes(config.id)) {
-  console.log(`[Bootstrap] 🚫 Módulo oculto ignorado: ${config.name}`);
-  continue;
-}
-```
-
-### Por que NÃO deletar os arquivos
-- Regra de memória: **módulos nunca devem ser deletados** (`mem://constraints/module-deletion-forbidden`)
-- Os módulos de Precificação são features futuras que serão reativados
-
-### Resultado esperado
-- Menu "Precificação" e "Precificação Loja de Móveis" desaparecem do sidebar
-- Nenhuma rota quebrada (já estavam comentadas)
-- Cards da Home já estavam comentados
-- Após republicar, produção ficará sincronizada com preview
-
-## Arquivos Alterados
-1. `src/core/systems/bootstrap/registerModules.ts` — filtro de módulos ocultos
-
-## Garantias
-- Zero alteração de funcionalidade dos demais módulos
-- Arquivos de Precificação permanecem intactos no disco
-- Fácil reativar no futuro (remover ID da lista `HIDDEN_MODULE_IDS`)
+Após republicar, confirmar que na aba "Estoque" o botão ⋮ aparece no canto superior direito do header com as opções:
+- Baixar Templates (Madeira COM DOF, Madeira SEM DOF, Material Geral)
+- Exportar Estoque Atual
+- Importar Planilha
 
