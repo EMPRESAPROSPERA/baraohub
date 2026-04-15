@@ -171,10 +171,10 @@ async function importGeneralMaterial(
   };
 
   if (existingId) {
-    const { error } = await supabase.from(TABLES.CATALOG_ITEMS).update(productData).eq('id', existingId);
+    const { error } = await supabase.from(CATALOG_ITEMS_TABLE).update(productData).eq('id', existingId);
     if (error) throw error;
   } else {
-    const { error } = await supabase.from(TABLES.CATALOG_ITEMS).insert(productData);
+    const { error } = await supabase.from(CATALOG_ITEMS_TABLE).insert(productData);
     if (error) throw error;
     skuMap.set(sku, 'new');
   }
@@ -219,7 +219,7 @@ async function importWoodProduct(
 
   // Insert product
   const { data: inserted, error: insertErr } = await supabase
-    .from(TABLES.CATALOG_ITEMS)
+    .from(CATALOG_ITEMS_TABLE)
     .insert(productData)
     .select('id')
     .single();
