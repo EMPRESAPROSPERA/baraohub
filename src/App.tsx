@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect } from 'react'; // cache rebuilt
 import { AppProviders } from '@/app/providers';
 import { initializeBaraoHub, setupGlobalListeners } from '@/app/bootstrap';
 
