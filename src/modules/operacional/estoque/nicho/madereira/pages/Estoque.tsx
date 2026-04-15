@@ -31,6 +31,7 @@ import { StockMovementsPage } from "../components/StockMovementsPage";
 import { InventoryPage } from "../components/InventoryPage";
 import { CreateDofLoteDialogRefactored } from "../components/dof/CreateDofLoteDialogRefactored";
 import { CreateStockEntryDialog } from "../components/CreateStockEntryDialog";
+import { StockImportExport } from "../components/StockImportExport";
 
 const Estoque = () => {
     const navigate = useNavigate();
