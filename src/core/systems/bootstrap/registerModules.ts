@@ -63,7 +63,7 @@ export async function autoRegisterModules(): Promise<void> {
     console.log(`[Bootstrap] 📦 Encontrados ${moduleCount} módulos`);
 
     // Módulos explicitamente ocultos (features futuras, não deletar arquivos)
-    const HIDDEN_MODULE_IDS = ['precificacao', 'precificacao-moveis'];
+    const HIDDEN_MODULE_IDS = ['precificacao', 'precificacao-moveis', 'precificacao-madeiras'];
 
     // Registrar cada módulo encontrado
     for (const [path, module] of Object.entries(moduleConfigs)) {
