@@ -2,13 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
-  BookOpen, Box, Database, Filter, FolderTree, Layers, LayoutGrid, LayoutTemplate, List, Lock, MoreVertical, Package, PackageCheck, 
+  BookOpen, Box, Database, Download, FileSpreadsheet, Filter, FolderTree, Layers, LayoutGrid, LayoutTemplate, List, Lock, MoreVertical, Package, PackageCheck, 
   PanelLeftClose, PanelLeftOpen, Plus, Ruler, Search, Settings2, ShieldCheck, Sprout, Table, Tag,
-  Trash2, Webhook
+  Trash2, TreePine, Upload, Webhook, Wrench
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { StockImportExport } from "@/modules/operacional/estoque/nicho/madereira/components/StockImportExport";
+import {
+  downloadWoodDofTemplate,
+  downloadWoodNoDofTemplate,
+  downloadGeneralMaterialTemplate,
+} from "@/modules/operacional/estoque/nicho/madereira/components/ProductImportTemplates";
+import { useProductBulkImport } from "@/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
@@ -83,6 +88,7 @@ const Catalogo = () => {
   });
   
   const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
+  const { importFile, isImporting } = useProductBulkImport(effectiveCompanyId);
   const debouncedSearch = useDebounce(search, 300);
   const effectiveCompanyId = companyData.companyId;
 
@@ -520,6 +526,7 @@ const Catalogo = () => {
                     
                     {/* Toolbar (Only for Products) */}
                     {activeSection === 'produtos' && (
+                        <>
                         <ModuleDataToolbar
                             title="Lista de Itens"
                             icon={Package}
@@ -551,22 +558,36 @@ const Catalogo = () => {
                             }}
                             dataActions={{
                                 onExport: handleExport,
-                                onImport: () => console.log('Importar produtos'),
-                                onDownloadTemplate: () => console.log('Baixar template'),
+                                onImport: () => document.getElementById('catalog-file-upload')?.click(),
                                 options: [
+                                  ...(isMadereira ? [
+                                    { label: "Template: Madeira COM DOF", icon: TreePine, onClick: () => downloadWoodDofTemplate(effectiveCompanyId) },
+                                    { label: "Template: Madeira SEM DOF", icon: TreePine, onClick: () => downloadWoodNoDofTemplate(effectiveCompanyId) },
+                                    { label: "Template: Material Geral", icon: Wrench, onClick: () => downloadGeneralMaterialTemplate(effectiveCompanyId) },
+                                  ] : [
+                                    { label: "Baixar Template", icon: Download, onClick: () => downloadGeneralMaterialTemplate(effectiveCompanyId) },
+                                  ]),
                                   { label: "Limpar Base de Catálogo", icon: Trash2, onClick: handleClearCatalog }
                                 ]
                             }}
-                            actions={
-                                <div className="flex items-center gap-2">
-                                     <StockImportExport
-                                       companyId={effectiveCompanyId}
-                                       companyCode={companyData?.companyCode}
-                                       products={productsResult.items || []}
-                                     />
-                                </div>
-                            }
                         />
+                        <input
+                          id="catalog-file-upload"
+                          type="file"
+                          accept=".xlsx,.xls"
+                          className="hidden"
+                          disabled={isImporting}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const result = await importFile(file);
+                            e.target.value = '';
+                            if (result.success > 0) {
+                              queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+                            }
+                          }}
+                        />
+                        </>
                     )}
 
                     {/* CONTENT VIEWS */}
