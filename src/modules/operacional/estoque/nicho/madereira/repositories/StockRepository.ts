@@ -137,9 +137,10 @@ export class StockRepository {
       return response;
     }
 
+    // Use physical table for DML — the view is not reliably writable
     if (editingId) {
       const { data, error } = await supabase
-        .from('vw_mod_stock_catalog_items')
+        .from('mod_stock.catalog_items')
         .update(payload)
         .eq('id', editingId)
         .select()
@@ -149,7 +150,7 @@ export class StockRepository {
     }
 
     const { data, error } = await supabase
-      .from('vw_mod_stock_catalog_items')
+      .from('mod_stock.catalog_items')
       .insert(payload)
       .select()
       .single();

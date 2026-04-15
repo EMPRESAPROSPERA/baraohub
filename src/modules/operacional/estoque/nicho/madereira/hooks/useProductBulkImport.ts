@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
+
+// Physical table for DML operations — views are not reliably writable
+const CATALOG_ITEMS_TABLE = 'mod_stock.catalog_items';
 import * as XLSX from 'xlsx';
 import { toast } from 'sonner';
 
