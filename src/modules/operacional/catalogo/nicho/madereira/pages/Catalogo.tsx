@@ -557,21 +557,18 @@ const Catalogo = () => {
                             }}
                             dataActions={{
                                 onExport: handleExport,
-                                onImport: () => console.log('Importar produtos'),
-                                onDownloadTemplate: () => console.log('Baixar template'),
+                                onImport: () => document.getElementById('catalog-file-upload')?.click(),
                                 options: [
+                                  ...(isMadereira ? [
+                                    { label: "Template: Madeira COM DOF", icon: TreePine, onClick: () => downloadWoodDofTemplate(effectiveCompanyId) },
+                                    { label: "Template: Madeira SEM DOF", icon: TreePine, onClick: () => downloadWoodNoDofTemplate(effectiveCompanyId) },
+                                    { label: "Template: Material Geral", icon: Wrench, onClick: () => downloadGeneralMaterialTemplate(effectiveCompanyId) },
+                                  ] : [
+                                    { label: "Baixar Template", icon: Download, onClick: () => downloadGeneralMaterialTemplate(effectiveCompanyId) },
+                                  ]),
                                   { label: "Limpar Base de Catálogo", icon: Trash2, onClick: handleClearCatalog }
                                 ]
                             }}
-                            actions={
-                                <div className="flex items-center gap-2">
-                                     <StockImportExport
-                                       companyId={effectiveCompanyId}
-                                       companyCode={companyData?.companyCode}
-                                       products={productsResult.items || []}
-                                     />
-                                </div>
-                            }
                         />
                     )}
 
