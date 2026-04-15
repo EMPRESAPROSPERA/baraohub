@@ -1,71 +1,72 @@
+<final-text>Objetivo: corrigir o módulo de Produtos da Barão das Madeiras pela causa raiz, não por tentativa e erro.
 
-Objetivo: fazer uma correção cirúrgica e confiável no fluxo de exclusão de produtos da Barão das Madeiras, baseada na arquitetura real de Catálogo + Estoque, sem tentativa e erro.
+1. Resposta direta da auditoria
+- Do I know what the issue is? Sim.
+- O problema real é duplo:
+  1) o frontend em execução ainda está usando um bundle antigo em parte do fluxo de exclusão, porque o console continua acusando `cannot update view "vw_mod_stock_catalog_items"` dentro de `handleBulkDelete`, mas o código-fonte atual de `Catalogo.tsx` já aponta para `mod_stock.catalog_items`;
+  2) a auditoria completa mostrou que o módulo de Produtos continua arquiteturalmente inconsistente: exclusão foi parcialmente movida para tabela física, porém cadastro, edição e importação ainda escrevem na view `vw_mod_stock_catalog_items`, que não é confiável para DML no banco conectado.
 
-1. Diagnóstico consolidado
-- O erro atual acontece no fluxo de exclusão em massa do Catálogo (`Catalogo.tsx`), mas o impacto é percebido no Estoque porque ambos consomem a mesma fonte de dados.
-- A listagem de produtos em Catálogo e a hierarquia do Estoque vêm da view `public.vw_mod_stock_catalog_items`, via `useCatalogItems` -> `stockRepository.getCatalogItems(...)`.
-- O console confirma a causa imediata: `cannot update view "vw_mod_stock_catalog_items"`.
-- Isso indica que, no ambiente efetivamente em uso, a view não está aceitando `UPDATE`, apesar de existirem migrations antigas tentando torná-la editável.
-- Há forte sinal de divergência entre código/migrations históricas e o banco realmente ativo, então a correção não deve assumir que o trigger da view existe ou está funcional.
+2. O que a auditoria confirmou
+- Listagem do catálogo:
+  - `Catalogo.tsx` -> `useCatalogItems.ts` -> `StockRepository.getCatalogItems()` -> `vw_mod_stock_catalog_items`
+- Cadastro/edição/rascunho:
+  - `GenericProductWizard.tsx` -> `useProductMutation.ts` -> `StockRepository.upsertProduct()` -> hoje ainda faz `insert/update` na view
+- Exclusão:
+  - `Catalogo.tsx` na fonte atual já usa `TABLES.CATALOG_ITEMS_PHYSICAL` (`mod_stock.catalog_items`)
+- Importação por planilha:
+  - `StockImportExport.tsx` -> `useProductBulkImport.ts` -> hoje ainda faz `insert/update` em `TABLES.CATALOG_ITEMS` (que aponta para a view)
+- Templates:
+  - `StockImportExport.tsx` + `ProductImportTemplates.tsx` existem e estão integrados em `Estoque.tsx`
+- Precificação:
+  - `registerModules.ts` já oculta `precificacao`, `precificacao-moveis` e `precificacao-madeiras`
+  - se ainda aparece no frontend, o problema é sincronização de build/runtime, não ausência de filtro no source atual
 
-2. Como o processo funciona hoje
-- Cadastro/edição:
-  - `GenericProductWizard` -> `useProductMutation`
-  - `useProductMutation` chama `stockRepository.upsertProduct(...)`
-  - `upsertProduct` grava em `vw_mod_stock_catalog_items` no fallback Supabase
-- Listagem:
-  - `useCatalogItems` busca `vw_mod_stock_catalog_items`
-- Dashboard de estoque:
-  - `StockDashboard` e `StockHierarchyList` também dependem dessa mesma view
-- Limpeza total:
-  - `rpc_clear_catalog(p_company_id)` apaga histórico e depois remove `mod_stock.catalog_items`
-- Exclusão individual/lógica:
-  - `handleDelete` usa `update({ is_active: false })` na view
-- Exclusão em massa:
-  - `handleBulkDelete` busca o registro e tenta `update({ ...data, is_active: false })` na view
-- Portanto, o gargalo real é: o frontend está tentando fazer soft delete numa view que, no banco atual, não é atualizável.
+3. Conclusão técnica
+- A correção anterior da exclusão foi insuficiente porque só tratou um pedaço do módulo.
+- O módulo inteiro de Produtos precisa seguir uma regra única:
+  - SELECT pela view
+  - INSERT/UPDATE/DELETE pela tabela física
+- Enquanto `StockRepository.upsertProduct()` e `useProductBulkImport()` continuarem escrevendo na view, o módulo seguirá instável mesmo que a exclusão seja corrigida.
 
-3. Causa raiz mais provável
-- A estratégia anterior de “mandar o objeto completo” não resolve se a view não tiver `INSTEAD OF UPDATE` válido no banco atual.
-- Como existem várias migrations concorrentes/redefinições da mesma view, o estado final do banco pode ter perdido trigger, regra, ou permissões.
-- O problema é estrutural de persistência, não apenas da tela.
+4. Plano de implementação cirúrgico
+- Ajustar `StockRepository.upsertProduct()` para gravar em `mod_stock.catalog_items` no fallback Supabase, preservando a leitura pela view.
+- Ajustar `useProductBulkImport()` para inserir/atualizar produtos na tabela física, e não mais em `TABLES.CATALOG_ITEMS`.
+- Revisar `Catalogo.tsx` para garantir que a exclusão em massa e individual:
+  - use `effectiveCompanyId`
+  - filtre por `id` + `hub_company_id`
+  - invalide catálogo e consultas relacionadas de estoque
+- Validar payloads de escrita para respeitar multi-tenant/RLS, inclusive a exigência de `hub_company_id` e, se necessário no fluxo atual, `company_id`.
+- Não mexer em layout, navegação geral, outros módulos nem refatorar o sistema inteiro.
 
-4. Correção proposta
-- Trocar a exclusão de produtos para um caminho estável que não dependa de `UPDATE` na view:
-  - preferir operação direta na tabela física `mod_stock.catalog_items` para soft delete, usando `TABLES.CATALOG_ITEMS_PHYSICAL`
-  - sempre filtrar por `id` + `hub_company_id = effectiveCompanyId`
-- Aplicar isso em:
-  - `handleDelete`
-  - `handleBulkDelete`
-- Manter a listagem pela view, mas a exclusão pela tabela física, em linha com a memória do projeto: DML deve preferir tabelas-base quando a view não for confiável para escrita.
+5. Arquivos que precisam entrar na correção
+- `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
+- `src/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport.ts`
+- `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
 
-5. Auditoria adicional antes de implementar
-- Verificar se há outros pontos de exclusão/desativação de produto no módulo Madeiras usando a view por engano.
-- Validar se o cache invalidado cobre ambos os contextos:
-  - `['catalog-items', ...]`
-  - consultas do estoque que reutilizam produtos/listagens
-- Revisar feedback de erro para distinguir:
-  - erro de permissão/RLS
-  - erro de vínculo
-  - item não encontrado
+6. Arquivos auditados como evidência
+- `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
+- `src/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems.ts`
+- `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
+- `src/modules/operacional/catalogo/comum/components/ProductWizard/GenericProductWizard.tsx`
+- `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
+- `src/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport.ts`
+- `src/modules/operacional/estoque/nicho/madereira/components/StockImportExport.tsx`
+- `src/modules/operacional/estoque/nicho/madereira/components/ProductImportTemplates.tsx`
+- `src/modules/operacional/estoque/nicho/madereira/pages/Estoque.tsx`
+- `src/core/systems/bootstrap/registerModules.ts`
+- configs de Precificação Madeiras/Móveis
 
-6. Implementação planejada
-- Arquivo principal:
-  - `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
-- Ajustes:
-  - substituir soft delete via `TABLES.CATALOG_ITEMS` por update via `TABLES.CATALOG_ITEMS_PHYSICAL`
-  - garantir filtro por `effectiveCompanyId`
-  - simplificar bulk delete para update direto na tabela física, sem roundtrip para ler o registro inteiro
-  - melhorar logs/toasts para expor causa real caso ainda falhe
-- Se necessário após inspeção final:
-  - revisar `stockRepository.upsertProduct(...)` separadamente, mas isso fica fora do escopo imediato da exclusão, a menos que a auditoria mostre que o mesmo bug afeta edição.
+7. Resultado esperado após a correção
+- Excluir produtos volta a funcionar de forma confiável
+- Cadastro, edição e importação deixam de depender da view problemática
+- Catálogo e Estoque continuam sincronizados porque a leitura permanece na view
+- O diagnóstico de “Precificação ainda aparece” e “templates só no preview” fica isolado como problema de build/publicação em runtime, não de ausência de código no source atual
 
-7. Resultado esperado
-- Excluir/desativar produtos volta a funcionar
-- Catálogo e Estoque permanecem sincronizados, pois ambos leem da mesma view
-- A correção fica resistente mesmo se a view continuar sem trigger de update no banco
-- Escopo preservado: apenas fluxo de exclusão de produtos Madeiras, sem refatoração global
-
-8. Observação técnica importante
-- Se, após a correção no frontend, a tabela física também bloquear `UPDATE`, então a próxima etapa será auditar RLS/políticas da tabela real no banco conectado. Mas a evidência atual aponta primeiro para falha de escrita na view, e esse é o caminho mais seguro e cirúrgico para corrigir.
-
+8. Verificação obrigatória depois da implementação
+- excluir 1 produto
+- excluir vários produtos
+- criar produto novo
+- editar produto existente
+- importar planilha
+- abrir Estoque e confirmar o menu de templates
+- validar preview e produção após publish/update para confirmar que o bundle ativo finalmente corresponde ao código auditado</final-text>
