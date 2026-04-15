@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { StockImportExport } from "@/modules/operacional/estoque/nicho/madereira/components/StockImportExport";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
@@ -558,7 +559,11 @@ const Catalogo = () => {
                             }}
                             actions={
                                 <div className="flex items-center gap-2">
-                                     {/* Actions container (Cleaned up beta toggle) */}
+                                     <StockImportExport
+                                       companyId={effectiveCompanyId}
+                                       companyCode={companyData?.companyCode}
+                                       products={productsResult.items || []}
+                                     />
                                 </div>
                             }
                         />
