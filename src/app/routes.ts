@@ -17,7 +17,6 @@ export const ROUTES = {
   LOGISTICA: '/logistica',
   RELATORIOS: '/relatorios',
   CONFIGURACOES: '/configuracoes',
-  PRECIFICACAO: '/precificacao',
   
 } as const;
 
@@ -45,7 +44,7 @@ export const Pages = {
   GlobalUsers: lazy(() => import("@/modules/plataforma/configuracoes/usuarios/pages/GlobalUsers.tsx")),
   AIManager: lazy(() => import("@/modules/plataforma/configuracoes/ia/pages/AIManager.tsx")),
   DynamicSettingsPage: lazy(() => import("@/core/modules/settings-system/pages/DynamicSettingsPage").then(m => ({ default: m.DynamicSettingsPage }))),
-  Precificacao: lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/pages/Precificacao.tsx")),
+  // Precificacao: lazy(() => import("@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/pages/Precificacao.tsx")), // REMOVIDO - Módulo oculto
   
   NotFound: lazy(() => import("@/core/systems/routing/pages/NotFound.tsx")),
 

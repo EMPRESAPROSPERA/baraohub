@@ -275,27 +275,8 @@ const Dashboard = () => {
         { name: "DRE", description: "Demonstração de resultados", icon: BarChart, connections: ["relatorios"] }
       ]
     },
-    // Módulo exclusivo para admins do Barão das Madeiras
-    ...(isAdmin && companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580" ? [{
-      id: "precificacao",
-      title: "Precificação Inteligente",
-      description: "Custos e precificação de madeiras",
-      icon: Calculator,
-      route: "/precificacao",
-      kpis: [
-        `Produtos: 0`,
-        `Listas: 0`,
-        `MC Média: 0%`
-      ],
-      active: true,
-      options: [
-        { name: "Simulador", description: "Cálculo de preços", icon: Calculator, connections: ["comercial", "financeiro"] },
-        { name: "Cadastros", description: "Espécies, grades e produtos", icon: Database, connections: ["estoque"] },
-        { name: "Custos", description: "Perfis e operações", icon: MoneyIcon, connections: ["financeiro", "producao"] },
-        { name: "Listas de Preços", description: "Precificação por canal", icon: FileText, connections: ["comercial"] }
-      ],
-      badge: "Admin"
-    }] : []),
+    // Precificação Madeiras — REMOVIDO (módulo oculto para ambas empresas)
+    // ...(isAdmin && companyId === "ca5a72d0-55af-4367-bb99-255b2c43c580" ? [{ ... }] : []),
     // Módulo Precificação Móveis — OCULTO no go-live (100% placeholder, feature futura)
     // ...(isAdmin && companyId === "f7e8d9c0-1234-5678-9abc-def012345678" ? [{ ... }] : [])
   ], [moduleKPIs, isAdmin, companyId]); // Dependência dos KPIs, status admin e companyId

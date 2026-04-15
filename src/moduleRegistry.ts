@@ -23,8 +23,8 @@ import gestaoConfig from '@/modules/gestao/direcionamento/nicho/madereira/config
 import configuracoesConfig from '@/modules/plataforma/configuracoes/_base/config';
 import coreAutomationsModuleConfig from '@/core/modules/automation/config';
 import automationsConfig from '@/modules/automations/builder/config';
-import precificacaoMadeirasConfig from '@/modules/financeiro/precificacao/nicho/madereira/config';
-import precificacaoMoveisConfig from '@/modules/financeiro/precificacao/nicho/moveis/config';
+// import precificacaoMadeirasConfig from '@/modules/financeiro/precificacao/nicho/madereira/config'; // REMOVIDO
+// import precificacaoMoveisConfig from '@/modules/financeiro/precificacao/nicho/moveis/config'; // REMOVIDO
 
 /**
  * Inicializa e registra todos os módulos do sistema
@@ -84,11 +84,11 @@ export function initializeModules(): void {
   console.log('[ModuleRegistry] Registrando módulo: Automações internas');
   registerModule(automationsConfig);
   
-  console.log('[ModuleRegistry] Registrando módulo: Precificação Madeiras');
-  registerModule(precificacaoMadeirasConfig);
-  
-  console.log('[ModuleRegistry] Registrando módulo: Precificação Móveis');
-  registerModule(precificacaoMoveisConfig);
+  // Precificação REMOVIDA de ambas as empresas
+  // console.log('[ModuleRegistry] Registrando módulo: Precificação Madeiras');
+  // registerModule(precificacaoMadeirasConfig);
+  // console.log('[ModuleRegistry] Registrando módulo: Precificação Móveis');
+  // registerModule(precificacaoMoveisConfig);
   
   console.log('[ModuleRegistry] Todos os módulos registrados com sucesso!');
 }
