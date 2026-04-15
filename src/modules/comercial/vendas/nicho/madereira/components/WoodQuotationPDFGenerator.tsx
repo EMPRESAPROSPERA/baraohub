@@ -1,359 +1,448 @@
-import { PDFDocument, PDFFont, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
-import { formatDateLocal } from '@/core/utils/formatters';
 
-interface WoodQuoteItem {
+// ============ INTERFACES ============
+
+export interface WoodQuoteItem {
   id?: string;
   product_name: string;
-  description?: string;
+  code?: string;
+  material?: string; // essência
+  length?: number;   // comprimento (C)
+  width?: number;    // largura (L)
+  height?: number;   // altura (A)
+  volume_m3?: number;
+  dof_number?: string | null;
+  dof_color_tag?: string | null;
   quantity: number;
   unit_price: number;
   total_price: number;
-  dof_number?: string | null;
-  dof_color_tag?: string | null;
   unit?: string;
+  description?: string;
 }
 
-interface WoodQuotationPDFData {
+export interface WoodQuotationPDFData {
   number: string;
   created_at: string;
   valid_until?: string;
+  delivery_forecast?: string;
+  seller_name?: string;
   customer_name: string;
   customer_phone?: string;
   customer_email?: string;
   customer_address?: string;
+  customer_bairro?: string;
+  customer_cep?: string;
+  customer_cidade?: string;
   customer_document?: string;
+  customer_reference?: string;
   company_cnpj?: string;
   company_name?: string;
-  company_tagline?: string;
-  company_website?: string;
+  company_address?: string;
   company_phone?: string;
-  company_email?: string;
   quote_items: WoodQuoteItem[];
   total: number;
+  discount?: number;
   payment_terms?: string;
   observations?: string;
 }
+
+// ============ CONSTANTS ============
+
+const COMPANY_DEFAULTS = {
+  name: 'BARÃO DAS MADEIRAS',
+  address: 'Av. Comendador Pereira Inácio, 2240, Sorocaba - SP',
+  cnpj: '00.661.616/0001-03',
+  phone: '(15) 3233-2934 / (15) 99856-4609',
+};
+
+const GREEN = rgb(74 / 255, 124 / 255, 46 / 255);  // #4A7C2E
+const DARK = rgb(30 / 255, 30 / 255, 30 / 255);
+const WHITE = rgb(1, 1, 1);
+const LIGHT_GRAY = rgb(240 / 255, 240 / 255, 240 / 255);
+const BORDER_GRAY = rgb(180 / 255, 180 / 255, 180 / 255);
+
+const PAGE_W = 595.28;
+const PAGE_H = 841.89;
+const MARGIN = 30;
+const CONTENT_W = PAGE_W - MARGIN * 2;
+
+// ============ HELPERS ============
+
+const topY = (y: number) => PAGE_H - y;
+const fmtMoney = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function drawText(
+  page: PDFPage,
+  text: string,
+  x: number,
+  yFromTop: number,
+  size: number,
+  font: PDFFont,
+  color = DARK
+) {
+  page.drawText(text, { x, y: topY(yFromTop), size, font, color });
+}
+
+function drawTextRight(
+  page: PDFPage,
+  text: string,
+  xRight: number,
+  yFromTop: number,
+  size: number,
+  font: PDFFont,
+  color = DARK
+) {
+  const w = font.widthOfTextAtSize(text, size);
+  page.drawText(text, { x: xRight - w, y: topY(yFromTop), size, font, color });
+}
+
+function drawHLine(page: PDFPage, yFromTop: number, thickness = 0.5) {
+  page.drawLine({
+    start: { x: MARGIN, y: topY(yFromTop) },
+    end: { x: PAGE_W - MARGIN, y: topY(yFromTop) },
+    thickness,
+    color: BORDER_GRAY,
+  });
+}
+
+function drawLabelValue(
+  page: PDFPage,
+  label: string,
+  value: string,
+  x: number,
+  yFromTop: number,
+  fontBold: PDFFont,
+  fontNormal: PDFFont,
+  size = 9
+) {
+  const labelW = fontBold.widthOfTextAtSize(label + ' ', size);
+  drawText(page, label, x, yFromTop, size, fontBold, DARK);
+  drawText(page, value || '', x + labelW, yFromTop, size, fontNormal, DARK);
+}
+
+// ============ TABLE COLUMNS ============
+
+interface ColDef {
+  header: string;
+  width: number;
+  align: 'left' | 'center' | 'right';
+  getValue: (item: WoodQuoteItem, index: number) => string;
+}
+
+function getColumns(): ColDef[] {
+  return [
+    { header: 'CÓDIGO', width: 55, align: 'center', getValue: (it) => it.code || '-' },
+    { header: 'ITEM', width: 30, align: 'center', getValue: (_, i) => String(i + 1) },
+    { header: 'MATERIAL', width: 80, align: 'left', getValue: (it) => it.material || it.product_name || '-' },
+    { header: 'C', width: 30, align: 'center', getValue: (it) => it.length ? String(it.length) : '-' },
+    { header: 'L', width: 30, align: 'center', getValue: (it) => it.width ? String(it.width) : '-' },
+    { header: 'A', width: 30, align: 'center', getValue: (it) => it.height ? String(it.height) : '-' },
+    { header: 'M³', width: 40, align: 'right', getValue: (it) => it.volume_m3 ? it.volume_m3.toFixed(3) : '-' },
+    { header: 'DOF', width: 45, align: 'center', getValue: (it) => it.dof_number || '-' },
+    { header: 'UNID.', width: 35, align: 'center', getValue: (it) => it.unit || 'm³' },
+    { header: 'QUANT.', width: 40, align: 'right', getValue: (it) => String(it.quantity) },
+    { header: 'TOTAL', width: 55, align: 'right', getValue: (it) => `R$ ${fmtMoney(it.total_price)}` },
+  ];
+}
+
+// ============ MAIN GENERATOR ============
 
 export const generateWoodQuotationPDF = async (
   quotation: WoodQuotationPDFData,
   action: 'download' | 'print' | 'open' = 'download'
 ): Promise<Uint8Array | Blob> => {
   const pdfDoc = await PDFDocument.create();
-  let page = pdfDoc.addPage([595.28, 841.89]); // A4
-  const { width: pageWidth, height: pageHeight } = page.getSize();
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
 
-  // Colors
-  const primaryGreen = rgb(34/255, 139/255, 34/255);
-  const darkGray = rgb(51/255, 51/255, 51/255);
-  const white = rgb(1, 1, 1);
-  const lightGreen = rgb(232/255, 245/255, 233/255); // Background color
-
-  const yPosition = pageHeight - 40; // pdf-lib y starts from bottom? No, standard is bottom-left (0,0). 
-  // Wait, pdf-lib default coordinate system: (0,0) is bottom-left. 
-  // To draw from top, we need to calculate: y = pageHeight - yFromTop.
-
-  const topY = (y: number) => pageHeight - y;
-
-  let currentY = 20;
-
-  // ==================== CABEÇALHO ====================
-  // Logo
+  // Embed logo
+  let logoImage: Awaited<ReturnType<typeof pdfDoc.embedJpg>> | null = null;
   try {
-    const logoImageBytes = await fetch(baraoMadeirasLogo).then((res) => res.arrayBuffer());
-    // Assuming JPG based on original code import
-    const logoImage = await pdfDoc.embedJpg(logoImageBytes); 
-    const logoDims = logoImage.scale(0.2); // Adjust scale as needed, roughly 50x40 equivalent
+    const logoBytes = await fetch(baraoMadeirasLogo).then((r) => r.arrayBuffer());
+    logoImage = await pdfDoc.embedJpg(logoBytes);
+  } catch (e) {
+    console.error('Logo embed failed', e);
+  }
+
+  const columns = getColumns();
+  const totalTableW = columns.reduce((s, c) => s + c.width, 0);
+  // Scale columns to fit CONTENT_W
+  const scale = CONTENT_W / totalTableW;
+  const scaledCols = columns.map((c) => ({ ...c, width: c.width * scale }));
+
+  let page = pdfDoc.addPage([PAGE_W, PAGE_H]);
+  let y = MARGIN; // y from top
+
+  const companyName = quotation.company_name || COMPANY_DEFAULTS.name;
+  const companyAddress = quotation.company_address || COMPANY_DEFAULTS.address;
+  const companyCnpj = quotation.company_cnpj || COMPANY_DEFAULTS.cnpj;
+  const companyPhone = quotation.company_phone || COMPANY_DEFAULTS.phone;
+
+  // ==================== HEADER ====================
+  // Green top bar
+  page.drawRectangle({
+    x: MARGIN,
+    y: topY(y + 4),
+    width: CONTENT_W,
+    height: 4,
+    color: GREEN,
+  });
+  y += 8;
+
+  // Logo
+  if (logoImage) {
+    const logoH = 50;
+    const logoW = 50;
     page.drawImage(logoImage, {
-        x: 15,
-        y: topY(currentY + 40), // y is bottom-left of image
-        width: 50,
-        height: 40
+      x: MARGIN + 5,
+      y: topY(y + logoH),
+      width: logoW,
+      height: logoH,
     });
-  } catch (err) {
-      console.error("Error loading logo", err);
   }
 
-  // Company Info
-  const companyName = quotation.company_name || 'Empresa não Identificada';
-  page.drawText(companyName.toUpperCase(), { x: 70, y: topY(currentY + 12), size: 18, font: fontBold, color: primaryGreen });
-  
-  if (quotation.company_tagline) {
-      page.drawText(quotation.company_tagline, { x: 70, y: topY(currentY + 19), size: 9, font: font, color: darkGray });
-  }
-  if (quotation.company_website) {
-      page.drawText(quotation.company_website, { x: 70, y: topY(currentY + 24), size: 9, font: font, color: darkGray });
-  }
-  if (quotation.company_phone) {
-      page.drawText(`Telefone: ${quotation.company_phone}`, { x: 70, y: topY(currentY + 29), size: 9, font: font, color: darkGray });
-  }
-  if (quotation.company_cnpj) {
-      page.drawText(`CNPJ: ${quotation.company_cnpj}`, { x: 70, y: topY(currentY + 34), size: 9, font: font, color: darkGray });
-  }
+  // Company info centered
+  const centerX = PAGE_W / 2;
+  const nameSize = 16;
+  const nameW = fontBold.widthOfTextAtSize(companyName, nameSize);
+  drawText(page, companyName, centerX - nameW / 2, y + 10, nameSize, fontBold, GREEN);
 
-  // Proposal Box
-  const proposalBoxWidth = 40;
-  const proposalBoxHeight = 20;
-  const proposalBoxX = pageWidth - 15 - proposalBoxWidth;
-  
-  page.drawRectangle({
-      x: proposalBoxX,
-      y: topY(currentY + proposalBoxHeight), // rect y is bottom-left
-      width: proposalBoxWidth,
-      height: proposalBoxHeight,
-      color: primaryGreen
-  });
-  
-  const drawCenteredText = (text: string, x: number, y: number, size: number, fontToUse: PDFFont, color = white) => {
-      const textWidth = fontToUse.widthOfTextAtSize(text, size);
-      page.drawText(text, { x: x - (textWidth / 2), y: topY(y), size, font: fontToUse, color });
+  const infoSize = 8;
+  const drawCentered = (text: string, yOff: number) => {
+    const w = font.widthOfTextAtSize(text, infoSize);
+    drawText(page, text, centerX - w / 2, yOff, infoSize, font, DARK);
   };
 
-  drawCenteredText('PROPOSTA', proposalBoxX + proposalBoxWidth / 2, currentY + 6, 8, fontBold);
-  drawCenteredText('COMERCIAL', proposalBoxX + proposalBoxWidth / 2, currentY + 11, 8, fontBold);
-  drawCenteredText(quotation.number || 'N/A', proposalBoxX + proposalBoxWidth / 2, currentY + 17, 9, fontBold);
+  drawCentered(companyAddress, y + 22);
+  drawCentered(`CNPJ: ${companyCnpj}`, y + 32);
+  drawCentered(companyPhone, y + 42);
 
-  currentY = 70;
+  y += 56;
+  drawHLine(page, y, 1);
+  y += 6;
 
-  // Divider
-  page.drawLine({
-      start: { x: 15, y: topY(currentY) },
-      end: { x: pageWidth - 15, y: topY(currentY) },
-      thickness: 0.8,
-      color: primaryGreen
-  });
-
-  currentY += 10;
-
-  // ==================== DADOS DO CLIENTE ====================
+  // ==================== CUSTOMER SECTION ====================
+  // Green section header
   page.drawRectangle({
-      x: 15,
-      y: topY(currentY + 8),
-      width: pageWidth - 30,
-      height: 8,
-      color: lightGreen
+    x: MARGIN,
+    y: topY(y + 14),
+    width: CONTENT_W,
+    height: 14,
+    color: GREEN,
   });
-  page.drawText('DADOS DO CLIENTE', { x: 20, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryGreen });
-  
-  currentY += 12;
+  const secTitle = 'DADOS DO CLIENTE';
+  const secTitleW = fontBold.widthOfTextAtSize(secTitle, 9);
+  drawText(page, secTitle, centerX - secTitleW / 2, y + 11, 9, fontBold, WHITE);
+  y += 20;
 
-  // Customer Details
-  const drawLabelValue = (label: string, value: string, xLabel: number, xValue: number, y: number) => {
-    page.drawText(label, { x: xLabel, y: topY(y), size: 10, font: fontBold, color: darkGray });
-    page.drawText(value, { x: xValue, y: topY(y), size: 10, font: font, color: darkGray });
+  const halfW = CONTENT_W / 2;
+  const leftX = MARGIN + 5;
+  const rightX = MARGIN + halfW + 10;
+
+  drawLabelValue(page, 'NOME:', quotation.customer_name || '', leftX, y, fontBold, font);
+  drawLabelValue(page, 'FONE:', quotation.customer_phone || '', rightX, y, fontBold, font);
+  y += 12;
+
+  drawLabelValue(page, 'ENDEREÇO:', quotation.customer_address || '', leftX, y, fontBold, font);
+  drawLabelValue(page, 'CEP:', quotation.customer_cep || '', rightX, y, fontBold, font);
+  y += 12;
+
+  drawLabelValue(page, 'BAIRRO:', quotation.customer_bairro || '', leftX, y, fontBold, font);
+  drawLabelValue(page, 'CIDADE:', quotation.customer_cidade || '', rightX, y, fontBold, font);
+  y += 12;
+
+  drawLabelValue(page, 'REFERÊNCIA:', quotation.customer_reference || quotation.observations || '', leftX, y, fontBold, font);
+  y += 8;
+
+  drawHLine(page, y, 1);
+  y += 6;
+
+  // ==================== ORDER INFO ====================
+  page.drawRectangle({
+    x: MARGIN,
+    y: topY(y + 14),
+    width: CONTENT_W,
+    height: 14,
+    color: GREEN,
+  });
+  const orderTitle = 'DADOS DO PEDIDO';
+  const orderTitleW = fontBold.widthOfTextAtSize(orderTitle, 9);
+  drawText(page, orderTitle, centerX - orderTitleW / 2, y + 11, 9, fontBold, WHITE);
+  y += 20;
+
+  const createdDate = (() => {
+    try { return new Date(quotation.created_at).toLocaleDateString('pt-BR'); } catch { return quotation.created_at; }
+  })();
+  const deliveryDate = (() => {
+    if (!quotation.delivery_forecast) return '';
+    try { return new Date(quotation.delivery_forecast).toLocaleDateString('pt-BR'); } catch { return quotation.delivery_forecast; }
+  })();
+  const validDate = (() => {
+    if (!quotation.valid_until) return '';
+    try { return new Date(quotation.valid_until).toLocaleDateString('pt-BR'); } catch { return quotation.valid_until; }
+  })();
+
+  drawLabelValue(page, 'PREVISÃO ENTREGA:', deliveryDate, leftX, y, fontBold, font);
+  drawLabelValue(page, 'VENDEDOR(A):', quotation.seller_name || '', rightX, y, fontBold, font);
+  y += 12;
+
+  drawLabelValue(page, 'PEDIDO Nº:', quotation.number || 'RASCUNHO', leftX, y, fontBold, font);
+  drawLabelValue(page, 'EMITIDO EM:', createdDate, rightX, y, fontBold, font);
+  y += 8;
+
+  drawHLine(page, y, 1);
+  y += 6;
+
+  // ==================== ITEMS TABLE ====================
+  const ROW_H = 16;
+  const HEADER_H = 18;
+
+  const drawTableHeader = (pg: PDFPage, yPos: number) => {
+    pg.drawRectangle({
+      x: MARGIN,
+      y: topY(yPos + HEADER_H),
+      width: CONTENT_W,
+      height: HEADER_H,
+      color: GREEN,
+    });
+
+    let cx = MARGIN;
+    for (const col of scaledCols) {
+      const textW = fontBold.widthOfTextAtSize(col.header, 7);
+      const tx = col.align === 'right'
+        ? cx + col.width - textW - 3
+        : col.align === 'center'
+          ? cx + (col.width - textW) / 2
+          : cx + 3;
+      drawText(pg, col.header, tx, yPos + 12, 7, fontBold, WHITE);
+      cx += col.width;
+    }
+    return yPos + HEADER_H + 2;
   };
 
-  drawLabelValue('Cliente:', quotation.customer_name || 'Não informado', 20, 37, currentY);
-  
-  currentY += 6;
-  drawLabelValue('Telefone:', quotation.customer_phone || 'Não informado', 20, 40, currentY);
-  
-  if (quotation.customer_email) {
-      drawLabelValue('Email:', quotation.customer_email, 95, 110, currentY);
-  }
+  y = drawTableHeader(page, y);
 
-  currentY += 6;
+  // Draw items
+  for (let i = 0; i < quotation.quote_items.length; i++) {
+    // Page break check
+    if (y + ROW_H > PAGE_H - 80) {
+      page = pdfDoc.addPage([PAGE_W, PAGE_H]);
+      y = MARGIN;
+      y = drawTableHeader(page, y);
+    }
 
-  if (quotation.customer_address) {
-       page.drawText('Endereço:', { x: 20, y: topY(currentY), size: 10, font: fontBold, color: darkGray });
-       // Simple text wrapping for address
-       const address = quotation.customer_address;
-       // We can just cut it if too long for now or implement wrap. Let's assume fit for now or minimal wrap
-       page.drawText(address.substring(0, 90), { x: 43, y: topY(currentY), size: 10, font: font, color: darkGray });
-       if (address.length > 90) {
-           currentY += 5;
-           page.drawText(address.substring(90), { x: 43, y: topY(currentY), size: 10, font: font, color: darkGray });
-       }
-       currentY += 5; // Extra spacing if needed
-  }
+    const item = quotation.quote_items[i];
 
-  currentY += 2;
-  const createdDate = new Date(quotation.created_at).toLocaleDateString('pt-BR');
-  drawLabelValue('Data Emissão:', createdDate, 20, 47, currentY);
-
-  if (quotation.valid_until) {
-      const validDate = formatDateLocal(quotation.valid_until);
-      drawLabelValue('Validade:', validDate, 95, 117, currentY);
-  }
-
-  currentY += 6;
-  if(quotation.customer_document) {
-      drawLabelValue('CPF/CNPJ:', quotation.customer_document, 20, 50, currentY);
-      currentY += 6;
-  }
-
-  currentY += 6;
-  
-  // ==================== TABELA ====================
-  // Table Header
-  page.drawRectangle({
-      x: 15,
-      y: topY(currentY + 8),
-      width: pageWidth - 30,
-      height: 8,
-      color: lightGreen
-  });
-  page.drawText('Itens do Orçamento', { x: 20, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryGreen });
-
-  currentY += 12;
-
-  // Table Columns
-  const headers = ['Qtd', 'Código', 'Especificação', 'Cor DOF', 'Nº DOF', 'Vol/Qtd', 'V. Unit', 'Total'];
-  const colWidths = [16, 30, 95, 16, 20, 16, 24, 23]; // Adjusted 'Especificação' to take remaining space if possible or match jsPDF total
-  // Re-adjusting to match JS PDF total width ~180mm (roughly 510pts)
-  // PDF Document unit is points (1/72 inch). A4 width is 595pt. 
-  // Let's use simple proportional/fixed points. 
-  // Start X = 15pt (~5mm is too small? jsPDF default unit is mm usually? code implies mm)
-  // pdf-lib uses points. 1mm = 2.8346 pt.
-  // 15mm margin = 42.5pt.
-  // Page Width = 595pt. Usable = 510pt.
-  // Converting mm widths to pts:
-  const mmToPt = 2.83465;
-  const marginPt = 15 * mmToPt;
-  const colWidthsPt = [16, 30, 35, 16, 20, 16, 24, 23].map(w => w * mmToPt); 
-  const totalTableWidth = colWidthsPt.reduce((a, b) => a + b, 0); // ~510pt
-
-  // Draw Header Row
-  const currentX = marginPt;
-  const headerHeight = 20;
-
-  page.drawRectangle({
-      x: currentX,
-      y: topY(currentY + headerHeight - 12), // Align visual
-      width: totalTableWidth,
-      height: headerHeight,
-      color: primaryGreen
-  });
-
-  let hX = currentX;
-  headers.forEach((h, i) => {
-      const w = colWidthsPt[i];
-      // Centered text in header col
-      const fs = 9;
-      const textW = fontBold.widthOfTextAtSize(h, fs);
-      page.drawText(h, { 
-          x: hX + (w - textW)/2, 
-          y: topY(currentY + 6), 
-          size: fs, 
-          font: fontBold, 
-          color: white 
+    // Zebra stripe
+    if (i % 2 === 0) {
+      page.drawRectangle({
+        x: MARGIN,
+        y: topY(y + ROW_H),
+        width: CONTENT_W,
+        height: ROW_H,
+        color: LIGHT_GRAY,
       });
-      hX += w;
-  });
-
-  currentY += 10; 
-
-  // Rows
-  const fontSize = 8;
-  quotation.quote_items.forEach((item, index) => {
-    // Check page break
-    if (currentY > pageHeight - 60) {
-        page = pdfDoc.addPage([595.28, 841.89]);
-        currentY = 40; // Reset top margin
-        // Re-draw header? Optional, for now simple list
     }
 
-    const rowHeight = 20;
-    
-    // Background alternate
-    if (index % 2 === 0) {
-        page.drawRectangle({
-            x: marginPt,
-            y: topY(currentY + rowHeight - 14), 
-            width: totalTableWidth,
-            height: rowHeight,
-            color: rgb(245/255, 250/255, 245/255)
-        });
-    }
-
-    let rX = marginPt;
-    const rowY = topY(currentY);
-
-    // Prepare data
-    let codeDisplay = '-';
-    if (item.description) {
-      try { const p = JSON.parse(item.description); codeDisplay = p.code || item.description; } catch { codeDisplay = item.description; }
-    }
-    const unit = item.unit || 'm³';
-    const volDisplay = unit === 'm³' ? `${(item.quantity || 0).toFixed(2)} m³` : `${item.quantity} ${unit}`;
-    
-    // Valid values for columns
-    const cols = [
-        `${item.quantity} ${unit}`,
-        codeDisplay.substring(0, 15), // Trucate code if long
-        (item.product_name || '-').substring(0, 25), // Trucate name
-        item.dof_color_tag || '_____',
-        item.dof_number || '_____',
-        volDisplay,
-        `R$ ${item.unit_price.toFixed(2)}`,
-        `R$ ${item.total_price.toFixed(2)}`
-    ];
-
-    cols.forEach((txt, i) => {
-        const w = colWidthsPt[i];
-        const val = String(txt);
-        // Align center for most, right for prices
-        const alignRight = i >= 6;
-        const textW = font.widthOfTextAtSize(val, fontSize);
-        const xPos = alignRight ? rX + w - textW - 5 : rX + 5;
-        
-        page.drawText(val, { x: xPos, y: rowY, size: fontSize, font, color: darkGray });
-        rX += w;
+    // Bottom border
+    page.drawLine({
+      start: { x: MARGIN, y: topY(y + ROW_H) },
+      end: { x: PAGE_W - MARGIN, y: topY(y + ROW_H) },
+      thickness: 0.3,
+      color: BORDER_GRAY,
     });
 
-    currentY += 15;
+    let cx = MARGIN;
+    const fontSize = 7;
+    for (const col of scaledCols) {
+      const val = col.getValue(item, i);
+      const textW = font.widthOfTextAtSize(val, fontSize);
+      const tx = col.align === 'right'
+        ? cx + col.width - textW - 3
+        : col.align === 'center'
+          ? cx + (col.width - textW) / 2
+          : cx + 3;
+      drawText(page, val.substring(0, 30), tx, y + 11, fontSize, font, DARK);
+      cx += col.width;
+    }
+
+    y += ROW_H;
+  }
+
+  // Table bottom border
+  page.drawLine({
+    start: { x: MARGIN, y: topY(y) },
+    end: { x: PAGE_W - MARGIN, y: topY(y) },
+    thickness: 1,
+    color: GREEN,
   });
 
-  currentY += 10;
+  y += 10;
 
-  // ==================== TOTAL ====================
-  const boxWidth = 70 * mmToPt;
-  const boxX = pageWidth - marginPt - boxWidth;
-  
+  // ==================== TOTALS ====================
+  const discount = quotation.discount || 0;
+  const subtotal = quotation.total + discount;
+  const finalTotal = quotation.total;
+
+  if (discount > 0) {
+    drawTextRight(page, `Subtotal: R$ ${fmtMoney(subtotal)}`, PAGE_W - MARGIN, y, 9, font, DARK);
+    y += 12;
+    drawTextRight(page, `Desconto: - R$ ${fmtMoney(discount)}`, PAGE_W - MARGIN, y, 9, font, DARK);
+    y += 14;
+  }
+
+  // Total box
+  const totalBoxW = 200;
+  const totalBoxH = 28;
+  const totalBoxX = PAGE_W - MARGIN - totalBoxW;
   page.drawRectangle({
-      x: boxX,
-      y: topY(currentY + 22 - 10), // Adjust logic
-      width: boxWidth,
-      height: 30,
-      color: primaryGreen
+    x: totalBoxX,
+    y: topY(y + totalBoxH),
+    width: totalBoxW,
+    height: totalBoxH,
+    color: GREEN,
   });
 
-  page.drawText('VALOR TOTAL:', { x: boxX + 10, y: topY(currentY + 5), size: 12, font: fontBold, color: white });
-  const totalStr = `R$ ${quotation.total.toFixed(2)}`;
-  const totalW = fontBold.widthOfTextAtSize(totalStr, 18);
-  page.drawText(totalStr, { x: boxX + boxWidth - totalW - 10, y: topY(currentY + 15), size: 18, font: fontBold, color: white });
+  drawText(page, 'TOTAL:', totalBoxX + 10, y + 19, 12, fontBold, WHITE);
+  drawTextRight(page, `R$ ${fmtMoney(finalTotal)}`, totalBoxX + totalBoxW - 10, y + 19, 14, fontBold, WHITE);
 
-  currentY += 40;
+  y += totalBoxH + 14;
 
-  // Payment Terms
+  // ==================== FOOTER INFO ====================
   if (quotation.payment_terms) {
-      page.drawRectangle({ x: marginPt, y: topY(currentY + 8), width: pageWidth - (marginPt*2), height: 8, color: lightGreen });
-      page.drawText('CONDIÇÕES DE PAGAMENTO', { x: marginPt + 5, y: topY(currentY + 5.5), size: 11, font: fontBold, color: primaryGreen });
-      currentY += 15;
-      page.drawText(quotation.payment_terms.substring(0, 100), { x: marginPt, y: topY(currentY), size: 10, font: font, color: darkGray });
-      currentY += 15;
+    drawLabelValue(page, 'Forma de Pagamento:', quotation.payment_terms, leftX, y, fontBold, font);
+    y += 12;
   }
 
-  // Footer
-  const footerY = 25;
-  page.drawLine({ start: { x: marginPt, y: footerY }, end: { x: pageWidth - marginPt, y: footerY }, thickness: 0.8, color: primaryGreen });
-  drawCenteredText(quotation.company_name || '', pageWidth / 2, pageHeight - footerY + 8, 9, fontBold, primaryGreen);
-  if (quotation.company_tagline) {
-      drawCenteredText(quotation.company_tagline, pageWidth / 2, pageHeight - footerY + 13, 8, font, darkGray);
+  if (validDate) {
+    drawLabelValue(page, 'Válido até:', validDate, leftX, y, fontBold, font);
+    y += 12;
   }
 
+  if (quotation.observations) {
+    drawLabelValue(page, 'Condição/Obs:', quotation.observations, leftX, y, fontBold, font);
+    y += 12;
+  }
+
+  // Bottom green bar
+  page.drawRectangle({
+    x: MARGIN,
+    y: 20,
+    width: CONTENT_W,
+    height: 3,
+    color: GREEN,
+  });
+
+  // ==================== SAVE & RETURN ====================
   const pdfBytes = await pdfDoc.save();
 
   if (action === 'open' || action === 'print') {
-      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const blobUrl = URL.createObjectURL(blob);
-      window.open(blobUrl, '_blank');
-      return blob;
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const blobUrl = URL.createObjectURL(blob);
+    window.open(blobUrl, '_blank');
+    return blob;
   }
-  
+
   return pdfBytes;
 };
-
