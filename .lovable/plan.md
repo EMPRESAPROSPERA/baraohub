@@ -1,121 +1,92 @@
 
 
-# Plano: 3 Planilhas de Cadastro em Massa — Barão das Madeiras
+# Plano: Separação Total de Cores — Madeiras (Verde) vs Móveis (Azul)
 
-## Contexto Atual
+## Diagnóstico
 
-O sistema já tem um componente `StockImportExport.tsx` com template genérico e importação funcional, mas **insuficiente** para os 3 cenários reais do negócio. O template atual não cobre variações (bitolas), DOF, nem materiais gerais de forma separada.
+O sistema de temas CSS (`data-company="MADEIRAS"` / `data-company="MOVEIS"`) está **corretamente configurado** no `index.css` com variáveis CSS distintas:
+- `MADEIRAS`: `--primary: 142 76% 36%` (verde floresta)
+- `MOVEIS`: `--primary: 217 91% 60%` (azul moderno)
 
-## As 3 Planilhas
+O `data-company` é aplicado no `<html>` corretamente via `useCompanyScope` e `useCompanyScopeSync`.
 
-### Planilha 1: MADEIRA COM DOF
-Para madeiras com documento de origem florestal obrigatório.
+**O problema**: **297 arquivos** usam classes Tailwind hardcoded (`bg-blue-500`, `text-blue-600`, `from-blue-500`, etc.) que **ignoram completamente** as variáveis CSS do tema. Quando o usuário está no Barão das Madeiras, esses elementos continuam azuis em vez de verdes.
 
-| Coluna | Exemplo | Obrigatório |
-|--------|---------|-------------|
-| Nome | Caibro | Sim |
-| Categoria | MADEIRAS MACIÇAS | Sim |
-| Essência (DOF) | GARAPEIRA | Sim |
-| Nome Científico | Apuleia leiocarpa | Auto-preenchido |
-| Nº DOF | DOF-2025-001 | Sim |
-| Espessura (mm) | 50 | Sim |
-| Largura (mm) | 50 | Sim |
-| Comprimentos (m) | 3,4,5,6 | Sim |
-| Unidade | m³ | Sim |
-| Preço Custo | 1500.00 | Sim |
-| Preço Venda | 2200.00 | Sim |
-| Qtd por Comprimento | 10,15,20,8 | Sim |
+## Estratégia
 
-A aba "Referência" listará as essências DOF válidas do banco com nomes científicos.
+Substituir classes `blue-*` hardcoded por equivalentes baseados em `primary` (que respeita o tema ativo). A prioridade é:
 
-### Planilha 2: MADEIRA SEM DOF
-Madeiras que não exigem DOF (Eucalipto, Pinus, etc.).
+1. **Módulos Madeiras** (impacto direto e imediato) — 22 arquivos
+2. **Core Layout** (header, sidebar, seletores) — 2 arquivos
+3. **Módulos compartilhados** (`UnifiedCardView`, etc.) — deixar para fase futura
 
-| Coluna | Exemplo | Obrigatório |
-|--------|---------|-------------|
-| Nome | Eucalipto Tratado | Sim |
-| Categoria | MADEIRAS | Sim |
-| Essência | EUCALIPTO | Sim |
-| Espessura (mm) | 80 | Sim |
-| Largura (mm) | 80 | Sim |
-| Comprimentos (m) | 2.5,3,4 | Sim |
-| Unidade | un | Sim |
-| Preço Custo | 45.00 | Sim |
-| Preço Venda | 75.00 | Sim |
-| Qtd por Comprimento | 50,30,20 | Sim |
-| Nº NF | 12345 | Não |
-| Fornecedor | Fornecedor XYZ | Não |
-
-### Planilha 3: MATERIAL GERAL
-Pregos, arames, tintas, ferragens, químicos.
-
-| Coluna | Exemplo | Obrigatório |
-|--------|---------|-------------|
-| Nome | Prego 18x27 | Sim |
-| SKU | PRG-18X27 | Não (auto) |
-| Categoria | FERRAGENS > PREGO | Sim |
-| Unidade | kg | Sim |
-| Preço Custo | 12.00 | Sim |
-| Preço Venda | 18.50 | Sim |
-| Estoque Mínimo | 50 | Não |
-| Quantidade Inicial | 200 | Sim |
-| NCM | 7317.00.00 | Não |
-| Fornecedor | Gerdau | Não |
-| Descrição | Prego cabeça chata | Não |
-
-## Implementação
-
-### 1. Criar componente `ProductImportTemplates.tsx`
-- Novo componente com 3 botões de download (um por planilha)
-- Cada planilha XLSX gerada com `xlsx` (já instalado)
-- Aba "Dados" com template preenchido com exemplos
-- Aba "Referência" com listas válidas (essências DOF, categorias existentes, unidades)
-- Cores do header verde (#4A7C2E) seguindo padrão Madeiras
-
-### 2. Criar hook `useProductBulkImport.ts`
-- Recebe o arquivo XLSX e identifica automaticamente o tipo (DOF, sem DOF, material) pela presença de colunas-chave
-- **Madeira com DOF**: Cria produto no catálogo (`is_wood: true`, `dof_required: true`) + variação (espessura × largura) + comprimentos + cria lote DOF + entrada de estoque
-- **Madeira sem DOF**: Cria produto (`is_wood: true`, `dof_required: false`) + variação + comprimentos + entrada de estoque
-- **Material geral**: Cria produto (`is_wood: false`, `inventory_type: UNITARY`) + entrada de estoque direta
-- Validação de dados antes de inserir (essência válida, categoria existe)
-- Relatório de sucesso/erro por linha
-
-### 3. Atualizar `StockImportExport.tsx`
-- Substituir o botão "Baixar Template" único por submenu com as 3 opções
-- O "Importar Planilha" existente passa a usar o novo hook com detecção automática de tipo
-- Manter compatibilidade com planilhas antigas
-
-### 4. Fluxo de dados no banco
+### Mapeamento de Substituição
 
 ```text
-PLANILHA DOF:
-  → INSERT vw_mod_stock_catalog_items (is_wood=true, dof_required=true)
-  → INSERT product_variations (espessura, largura, species_id)
-  → INSERT product_variation_lengths (comprimentos)
-  → INSERT mod_erp_stock_dof_lotes (lote DOF)
-  → INSERT vw_mod_stock_movements (entrada por comprimento)
-
-PLANILHA SEM DOF:
-  → INSERT vw_mod_stock_catalog_items (is_wood=true, dof_required=false)
-  → INSERT product_variations (espessura, largura, species_id)
-  → INSERT product_variation_lengths (comprimentos)
-  → INSERT vw_mod_stock_movements (entrada por comprimento)
-
-PLANILHA MATERIAL:
-  → INSERT vw_mod_stock_catalog_items (is_wood=false, inventory_type=UNITARY)
-  → INSERT vw_mod_stock_movements (entrada unitária)
+HARDCODED (IGNORA TEMA)          →  DINÂMICO (RESPEITA TEMA)
+────────────────────────────────────────────────────────────
+bg-blue-500                      →  bg-primary
+bg-blue-600                      →  bg-primary
+bg-blue-50                       →  bg-primary/5
+bg-blue-100                      →  bg-primary/10
+text-blue-500                    →  text-primary
+text-blue-600                    →  text-primary
+text-blue-700                    →  text-primary
+text-blue-800                    →  text-primary/90
+border-blue-200                  →  border-primary/20
+border-blue-500                  →  border-primary/50
+from-blue-500                    →  from-primary
+from-blue-600                    →  from-primary
+to-blue-600                      →  to-primary/80
+to-purple-600                    →  to-primary/70
+from-blue-50/50                  →  from-primary/5
+dark:text-blue-400               →  dark:text-primary/80
+dark:bg-blue-900/30              →  dark:bg-primary/10
+dark:border-blue-800             →  dark:border-primary/20
 ```
 
-### 5. Arquivos alterados/criados
-- **Criar**: `src/modules/operacional/estoque/nicho/madereira/components/ProductImportTemplates.tsx`
-- **Criar**: `src/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport.ts`
-- **Editar**: `src/modules/operacional/estoque/nicho/madereira/components/StockImportExport.tsx` (integrar novos templates)
+## Arquivos a Alterar (Fase 1 — Madeiras + Core)
+
+### Core Layout (2 arquivos)
+1. `src/core/ui/Layout/components/NotificationsDialog.tsx` — 1 notificação com azul hardcoded
+2. `src/core/ui/Layout/components/CompanySelector.tsx` — já usa emerald/blue por company code (OK, manter)
+
+### Estoque Madeiras (4 arquivos)
+3. `src/modules/operacional/estoque/nicho/madereira/pages/Estoque.legacy.tsx`
+4. `src/modules/operacional/estoque/nicho/madereira/components/StockEntryForm.tsx`
+5. `src/modules/operacional/estoque/nicho/madereira/components/StockMovementsTable.tsx`
+6. `src/modules/operacional/estoque/nicho/madereira/components/dof/MultiFileUpload.tsx`
+
+### Vendas Madeiras (12 arquivos)
+7. `src/modules/comercial/vendas/nicho/madereira/pages/Vendas.tsx`
+8. `src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx`
+9. `src/modules/comercial/vendas/nicho/madereira/components/QuotationViewDialog.tsx`
+10. `src/modules/comercial/vendas/nicho/madereira/components/PropostasManager.tsx`
+11. `src/modules/comercial/vendas/nicho/madereira/components/PDFTemplatesManager.tsx`
+12. `src/modules/comercial/vendas/nicho/madereira/components/SalesMetrics.tsx`
+13. `src/modules/comercial/vendas/nicho/madereira/components/WebhookSettingsCard.tsx`
+14. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
+15. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationDefaultDatesCard.tsx`
+16. `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
+17. `src/modules/comercial/vendas/nicho/madereira/components/UnifiedClientDetailsModal/components/ActionButtons.tsx`
+18. `src/modules/comercial/vendas/nicho/madereira/components/SalesQuotationDialog.legacy.tsx`
+
+### Produção Madeiras (4 arquivos)
+19. `src/modules/operacional/producao/nicho/madereira/components/ProductionHistoryTimeline.tsx`
+20. `src/modules/operacional/producao/nicho/madereira/components/ProductionOrderCard.tsx`
+21. `src/modules/operacional/producao/nicho/madereira/components/ProductionPauseDialog.tsx`
+22. `src/modules/operacional/producao/nicho/madereira/components/WorkOrderDialog.tsx`
+
+## O que NÃO será alterado
+- **CompanySelector.tsx** — Já usa cores por company code (emerald para Madeiras, blue para Móveis) de forma intencional e correta
+- **Barão dos Móveis** — Nenhum arquivo de Móveis será tocado
+- **Cores semânticas** (green para sucesso, red para erro, yellow para warning) — Mantidas
+- **Legacy files** — `SalesQuotationDialog.legacy.tsx` será incluído pois ainda pode ser renderizado
 
 ## Garantias
-- NENHUM arquivo do Barão dos Móveis alterado
-- Dados existentes preservados (importação usa upsert por SKU)
-- Essências validadas contra banco (`vw_mod_stock_species_catalog`)
-- Categorias criadas automaticamente se não existirem
-- `hub_company_id` e `company_id` sempre preenchidos (multi-tenant)
-- Zero impacto na geração de orçamentos (produtos ficam prontos com variações e estoque)
+- Apenas substituições de `blue-*` → `primary`-based
+- Zero alteração de lógica ou funcionalidade
+- Classes `dark:` preservadas com equivalentes dinâmicos
+- Build verificado com `tsc --noEmit`
+- Quando o usuário está em Madeiras: tudo verde. Quando em Móveis: tudo azul.
 
