@@ -224,13 +224,7 @@ export const AppShell = () => {
               </ModularLayout>
             </ProtectedRoute>
           } />
-          <Route path={ROUTES.PRECIFICACAO} element={
-            <ProtectedRoute>
-              <ModularLayout>
-                <Pages.Precificacao />
-              </ModularLayout>
-            </ProtectedRoute>
-          } />
+          {/* Precificação REMOVIDA - Módulo oculto para ambas empresas */}
 
           {/* 🎯 Módulos Core - Comercial */}
           <Route path="/comercial/crm" element={
