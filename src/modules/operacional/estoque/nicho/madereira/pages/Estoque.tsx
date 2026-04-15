@@ -31,6 +31,7 @@ import { StockMovementsPage } from "../components/StockMovementsPage";
 import { InventoryPage } from "../components/InventoryPage";
 import { CreateDofLoteDialogRefactored } from "../components/dof/CreateDofLoteDialogRefactored";
 import { CreateStockEntryDialog } from "../components/CreateStockEntryDialog";
+import { StockImportExport } from "../components/StockImportExport";
 
 const Estoque = () => {
     const navigate = useNavigate();
@@ -115,6 +116,11 @@ const Estoque = () => {
                                     Estoque
                                 </ModuleTabTrigger>
                             </ModuleTabList>
+                            <StockImportExport
+                                companyId={effectiveCompanyId}
+                                companyCode={companyData?.companyCode}
+                                products={[]}
+                            />
                         </ModuleHeader>
 
                         <div className="flex-1 flex min-h-0 relative overflow-hidden bg-background/50">
