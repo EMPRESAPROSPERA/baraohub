@@ -1,80 +1,79 @@
 
 
-# Plano: Otimização de Performance de Carregamento
+# Auditoria: Módulos Visíveis — Produção vs Preview
 
-## Diagnóstico — Gargalos Identificados
+## Problema Raiz Identificado
+
+O sistema tem **dois mecanismos de registro de módulos**:
+
+1. **`moduleRegistry.ts`** (manual) — Precificação Madeiras e Móveis estão **comentados** ✅
+2. **`registerModules.ts`** (auto-discovery via `import.meta.glob`) — Descobre **TODOS** os `module.config.ts` automaticamente, **incluindo os de Precificação** ❌
+
+O auto-discovery ignora completamente o que está comentado no `moduleRegistry.ts`. Como os arquivos `module.config.ts` da Precificação ainda existem no disco, eles são registrados, e seus menus (`Precificação` e `Precificação Loja de Móveis`) aparecem no sidebar.
 
 ```text
-TIMELINE ATUAL (estimada):
-  0ms   → main.tsx carrega
-  50ms  → 30 module.config.ts carregados via eager import (BLOQUEANTE)
-  100ms → AutomationIntegrationService.bootstrap() faz query Supabase (BLOQUEANTE)
-  200ms → 10+ Providers renderizados em cascata
-  300ms → CommercialModuleFacade (lazy) → Comercial.tsx (lazy) → SalesModule
-  400ms → SalesModule carrega AMBOS useWoodQuotes + useFurnitureQuotes
-  500ms → Finalmente renderiza conteúdo
+FLUXO ATUAL:
+  import.meta.glob("src/modules/**/config/module.config.ts")
+    → Encontra 30 módulos (incluindo 2 de Precificação)
+    → Registra TODOS
+    → Menu sidebar exibe "Precificação" e "Precificação Loja de Móveis"
+    → Mas as ROTAS estão comentadas no AppShell.tsx
+    → Resultado: menu aparece, mas clicar leva a 404
 ```
 
-### Gargalo 1: Module configs eager (ALTO IMPACTO)
-- `registerModules.ts` carrega **30 arquivos** `module.config.ts` com `{ eager: true }` de forma síncrona
-- Bloqueia o primeiro render completamente
+## Inventário Completo de Módulos
 
-### Gargalo 2: AutomationIntegrationService.bootstrap() (MÉDIO IMPACTO)
-- Faz query ao Supabase (`core_n8n_integrations`) **antes** de qualquer render
-- Se a rede estiver lenta, trava tudo
+| Módulo | Auto-Discovery | Rota (AppShell) | Home Card | Status |
+|--------|---------------|-----------------|-----------|--------|
+| Home/Dashboard | ✅ registrado | ✅ `/` | — | ✅ OK |
+| Marketing | ✅ registrado | ✅ `/marketing` | ✅ | ✅ OK |
+| Comercial (CRM) | ✅ registrado | ✅ `/comercial` | ✅ | ✅ OK |
+| Financeiro | ✅ registrado | ✅ `/financeiro` | ✅ | ✅ OK |
+| Catálogo | ✅ registrado | ✅ `/produtos/catalogo` | ✅ | ✅ OK |
+| Estoque | ✅ registrado | ✅ `/produtos/estoque` | ✅ | ✅ OK |
+| Produção | ✅ registrado | ✅ `/producao` | ✅ | ✅ OK |
+| Fornecedores | ✅ registrado | ✅ `/fornecedores` | ✅ | ✅ OK |
+| RH | ✅ registrado | ✅ `/rh` | ✅ | ✅ OK |
+| Logística | ✅ registrado | ✅ `/logistica` | ✅ | ✅ OK |
+| Relatórios | ✅ registrado | ✅ `/relatorios` | ✅ | ✅ OK |
+| Configurações | ✅ registrado | ✅ `/configuracoes` | — | ✅ OK |
+| **Precificação Madeiras** | ✅ registrado | ❌ comentado | ❌ comentado | **⚠️ MENU FANTASMA** |
+| **Precificação Móveis** | ✅ registrado | ❌ comentado | ❌ comentado | **⚠️ MENU FANTASMA** |
 
-### Gargalo 3: SalesModule carrega dados desnecessários (MÉDIO IMPACTO)
-- `useWoodQuotes()` e `useFurnitureQuotes()` são chamados simultaneamente
-- No Barão das Madeiras, `useFurnitureQuotes` é desperdício (e vice-versa)
+## Plano de Correção
 
-### Gargalo 4: Console.log excessivo (BAIXO IMPACTO)
-- ~20 `console.log` de BootMark + debug durante o boot
-- BootMark é um componente React que renderiza `null` mas executa `console.log` a cada render
+### Opção escolhida: Excluir módulos de Precificação do auto-discovery
 
-### Gargalo 5: Provider nesting profundo (BAIXO IMPACTO)
-- 10 providers aninhados, cada um com fragmentos `<>` desnecessários
-- Não é o maior problema mas adiciona overhead
-
-## Implementação
-
-### 1. Tornar module discovery lazy (MAIOR GANHO)
 **Arquivo**: `src/core/systems/bootstrap/registerModules.ts`
-- Mudar `{ eager: true }` para `{ eager: false }` no `import.meta.glob`
-- Carregar configs de forma assíncrona e paralela com `Promise.all`
-- O sistema já suporta async (`initializeModules` retorna `Promise<void>`)
 
-### 2. Tornar AutomationService não-bloqueante
-**Arquivo**: `src/core/systems/bootstrap/initializeApp.ts`
-- Mover `AutomationIntegrationService.bootstrap()` para depois do `isInitialized = true`
-- Executar em background sem `await` — não é necessário para o primeiro render
+Adicionar um filtro na função `autoRegisterModules` para ignorar módulos que devem ficar ocultos:
 
-### 3. Condicionar queries por nicho no SalesModule
-**Arquivo**: `src/modules/comercial/vendas/nicho/madereira/SalesModule.tsx`
-- Adicionar `enabled: isWood` no `useWoodQuotes()`
-- Adicionar `enabled: isFurniture` no `useFurnitureQuotes()`
-- Evita 1 query Supabase desnecessária por carregamento
+```typescript
+// Lista de módulos explicitamente ocultos
+const HIDDEN_MODULE_IDS = ['precificacao', 'precificacao-moveis'];
 
-### 4. Remover BootMark components e logs excessivos
-**Arquivos**: `src/app/providers.tsx`, `src/app/AppShell.tsx`
-- Remover todos os componentes `<BootMark>` (são 10+ renders de `null` com `console.log`)
-- Manter apenas 1 log no `App.tsx` e 1 no `AppShell.tsx`
-- Em produção, `console.log` de debug é desperdício de CPU
+// Dentro do loop de registro:
+if (HIDDEN_MODULE_IDS.includes(config.id)) {
+  console.log(`[Bootstrap] 🚫 Módulo oculto ignorado: ${config.name}`);
+  continue;
+}
+```
 
-### 5. Limpar fragmentos desnecessários nos providers
-**Arquivo**: `src/app/providers.tsx`
-- Remover os `<> </>` wrappers que existem apenas para inserir `BootMark`
-- Reduz a árvore React de ~30 nós para ~20
+### Por que NÃO deletar os arquivos
+- Regra de memória: **módulos nunca devem ser deletados** (`mem://constraints/module-deletion-forbidden`)
+- Os módulos de Precificação são features futuras que serão reativados
+
+### Resultado esperado
+- Menu "Precificação" e "Precificação Loja de Móveis" desaparecem do sidebar
+- Nenhuma rota quebrada (já estavam comentadas)
+- Cards da Home já estavam comentados
+- Após republicar, produção ficará sincronizada com preview
 
 ## Arquivos Alterados
-1. `src/core/systems/bootstrap/registerModules.ts` — lazy module loading
-2. `src/core/systems/bootstrap/initializeApp.ts` — non-blocking automation bootstrap
-3. `src/modules/comercial/vendas/nicho/madereira/SalesModule.tsx` — conditional queries
-4. `src/app/providers.tsx` — remove BootMark, clean fragments
-5. `src/app/AppShell.tsx` — remove debug logs
+1. `src/core/systems/bootstrap/registerModules.ts` — filtro de módulos ocultos
 
 ## Garantias
-- Zero alteração de funcionalidade — módulos continuam registrados, queries continuam funcionando
-- Nenhum arquivo do Barão dos Móveis alterado
-- Build verificado com `tsc --noEmit`
-- Resultado esperado: redução de ~40-60% no tempo até primeiro conteúdo visível
+- Zero alteração de funcionalidade dos demais módulos
+- Arquivos de Precificação permanecem intactos no disco
+- Fácil reativar no futuro (remover ID da lista `HIDDEN_MODULE_IDS`)
 
