@@ -77,30 +77,31 @@ export async function initializeApp(config: AppInitConfig = {}): Promise<void> {
 
   initializationPromise = (async () => {
     try {
-      // 0. Registrar serviços core compartilhados
-      const automationIntegrationService = AutomationIntegrationService.getInstance();
-      await automationIntegrationService.bootstrap();
-
-      // 1. Inicializar sistema de módulos
+      // 1. Inicializar sistema de módulos (prioridade máxima)
       if (autoDiscovery) {
-        console.log('[App] 🔍 Auto-discovery habilitado');
         await initializeModules();
       }
 
       // 2. Registrar módulos manuais se houver
       if (manualModules.length > 0) {
-        console.log(`[App] 📝 Registrando ${manualModules.length} módulos manuais`);
         registerModulesManually(manualModules);
       }
 
       // 3. Callback pós-inicialização
       if (onInitialized) {
-        console.log('[App] 🎯 Executando callback de inicialização');
         onInitialized();
       }
 
       isInitialized = true;
       console.log('[App] ✅ Aplicação inicializada com sucesso!');
+
+      // 4. Bootstrap de automação em background (não bloqueia render)
+      try {
+        const automationIntegrationService = AutomationIntegrationService.getInstance();
+        automationIntegrationService.bootstrap().catch(err => {
+          console.warn('[App] ⚠️ Automation bootstrap failed (non-critical):', err);
+        });
+      } catch (_) { /* non-critical */ }
     } catch (error) {
       console.error('[App] ❌ Erro na inicialização:', error);
       throw error;
