@@ -8,7 +8,12 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { StockImportExport } from "@/modules/operacional/estoque/nicho/madereira/components/StockImportExport";
+import {
+  downloadWoodDofTemplate,
+  downloadWoodNoDofTemplate,
+  downloadGeneralMaterialTemplate,
+} from "@/modules/operacional/estoque/nicho/madereira/components/ProductImportTemplates";
+import { useProductBulkImport } from "@/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
