@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
-  BookOpen, Box, Database, Filter, FolderTree, Layers, LayoutGrid, LayoutTemplate, List, Lock, MoreVertical, Package, PackageCheck, 
+  BookOpen, Box, Database, Download, FileSpreadsheet, Filter, FolderTree, Layers, LayoutGrid, LayoutTemplate, List, Lock, MoreVertical, Package, PackageCheck, 
   PanelLeftClose, PanelLeftOpen, Plus, Ruler, Search, Settings2, ShieldCheck, Sprout, Table, Tag,
-  Trash2, Webhook
+  Trash2, TreePine, Upload, Webhook, Wrench
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
