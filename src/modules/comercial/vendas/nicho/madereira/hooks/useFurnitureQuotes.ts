@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Quotation, SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
 
-export function useFurnitureQuotes() {
+export function useFurnitureQuotes(enabled = true) {
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
@@ -12,7 +12,6 @@ export function useFurnitureQuotes() {
     queryKey: ['quotations', userCompany, userRole],
     queryFn: async () => {
       if (!userCompany) return [];
-      console.log('[useFurnitureQuotes] 🔍 Buscando orçamentos via API (type: furniture)');
       const response = await SalesRepository.list({
         page: 1,
         pageSize: 100,
@@ -21,7 +20,7 @@ export function useFurnitureQuotes() {
       });
       return response.items || [];
     },
-    enabled: (!!userCompany || isAdmin === true) && companyData !== undefined
+    enabled: enabled && (!!userCompany || isAdmin === true) && companyData !== undefined
   });
 
   const useCreateProposal = () => useMutation({
