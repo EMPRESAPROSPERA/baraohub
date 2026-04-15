@@ -4555,6 +4555,7 @@ export type Database = {
           amount_discount: number | null
           amount_net: number | null
           amount_total: number | null
+          converted_at: string | null
           created_at: string | null
           customer_id: string | null
           deal_id: string | null
@@ -4563,6 +4564,7 @@ export type Database = {
           id: string | null
           lead_id: string | null
           notes: string | null
+          order_number: string | null
           payment_method_id: string | null
           payment_terms: string | null
           quote_number: string | null
@@ -4576,6 +4578,7 @@ export type Database = {
           amount_discount?: number | null
           amount_net?: number | null
           amount_total?: number | null
+          converted_at?: string | null
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
@@ -4584,6 +4587,7 @@ export type Database = {
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          order_number?: string | null
           payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
@@ -4597,6 +4601,7 @@ export type Database = {
           amount_discount?: number | null
           amount_net?: number | null
           amount_total?: number | null
+          converted_at?: string | null
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
@@ -4605,6 +4610,7 @@ export type Database = {
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          order_number?: string | null
           payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
@@ -5278,6 +5284,7 @@ export type Database = {
           amount_discount: number | null
           amount_net: number | null
           amount_total: number | null
+          converted_at: string | null
           created_at: string | null
           customer_id: string | null
           deal_id: string | null
@@ -5286,6 +5293,7 @@ export type Database = {
           id: string | null
           lead_id: string | null
           notes: string | null
+          order_number: string | null
           payment_method_id: string | null
           payment_terms: string | null
           quote_number: string | null
@@ -5300,6 +5308,7 @@ export type Database = {
           amount_discount?: number | null
           amount_net?: number | null
           amount_total?: number | null
+          converted_at?: string | null
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
@@ -5308,6 +5317,7 @@ export type Database = {
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          order_number?: string | null
           payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
@@ -5322,6 +5332,7 @@ export type Database = {
           amount_discount?: number | null
           amount_net?: number | null
           amount_total?: number | null
+          converted_at?: string | null
           created_at?: string | null
           customer_id?: string | null
           deal_id?: string | null
@@ -5330,6 +5341,7 @@ export type Database = {
           id?: string | null
           lead_id?: string | null
           notes?: string | null
+          order_number?: string | null
           payment_method_id?: string | null
           payment_terms?: string | null
           quote_number?: string | null
@@ -8389,6 +8401,10 @@ export type Database = {
           p_snapshot: Json
         }
         Returns: string
+      }
+      generate_production_orders_from_quote: {
+        Args: { p_quote_id: string }
+        Returns: number
       }
       get_access_violations: {
         Args: { days_back?: number }
