@@ -257,16 +257,35 @@ const Catalogo = () => {
     if (window.confirm(`Deseja realmente excluir os ${selectedIds.size} produtos selecionados?`)) {
         try {
             const ids = Array.from(selectedIds);
-            const { error } = await supabase
-                .from(TABLES.CATALOG_ITEMS)
-                .update({ is_active: false })
-                .in('id', ids);
+            // Update each product individually through the view to ensure
+            // the INSTEAD OF UPDATE trigger receives all required fields
+            const results = await Promise.all(
+              ids.map(id => 
+                supabase
+                  .from(TABLES.CATALOG_ITEMS)
+                  .select('*')
+                  .eq('id', id)
+                  .single()
+                  .then(({ data }) => {
+                    if (!data) return { error: new Error(`Product ${id} not found`) };
+                    return supabase
+                      .from(TABLES.CATALOG_ITEMS)
+                      .update({ ...data, is_active: false })
+                      .eq('id', id);
+                  })
+              )
+            );
 
-            if (error) throw error;
+            const errors = results.filter(r => r.error);
+            if (errors.length > 0) {
+              console.error("Some products failed to deactivate:", errors);
+              if (errors.length === ids.length) throw errors[0].error;
+            }
 
+            const successCount = ids.length - errors.length;
             toast({
                 title: "Sucesso",
-                description: `${selectedIds.size} produtos desativados com sucesso.`,
+                description: `${successCount} produto(s) desativado(s) com sucesso.${errors.length > 0 ? ` ${errors.length} falharam.` : ''}`,
             });
             setSelectedIds(new Set());
             queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
