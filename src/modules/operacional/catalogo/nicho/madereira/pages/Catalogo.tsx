@@ -526,6 +526,7 @@ const Catalogo = () => {
                     
                     {/* Toolbar (Only for Products) */}
                     {activeSection === 'produtos' && (
+                        <>
                         <ModuleDataToolbar
                             title="Lista de Itens"
                             icon={Package}
@@ -586,6 +587,7 @@ const Catalogo = () => {
                             }
                           }}
                         />
+                        </>
                     )}
 
                     {/* CONTENT VIEWS */}
