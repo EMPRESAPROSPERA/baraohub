@@ -219,6 +219,7 @@ const Catalogo = () => {
 
         if (error) throw error;
         queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+        queryClient.invalidateQueries({ queryKey: ['stock'] });
         toast({
           title: "Sucesso",
           description: hard ? "Produto e vínculos removidos do sistema." : "Produto desativado com sucesso.",
@@ -287,6 +288,7 @@ const Catalogo = () => {
             });
             setSelectedIds(new Set());
             queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+            queryClient.invalidateQueries({ queryKey: ['stock'] });
         } catch (err) {
             console.error("Bulk delete error:", err);
             toast({
