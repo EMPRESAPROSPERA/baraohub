@@ -570,6 +570,22 @@ const Catalogo = () => {
                                 ]
                             }}
                         />
+                        <input
+                          id="catalog-file-upload"
+                          type="file"
+                          accept=".xlsx,.xls"
+                          className="hidden"
+                          disabled={isImporting}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const result = await importFile(file);
+                            e.target.value = '';
+                            if (result.success > 0) {
+                              queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+                            }
+                          }}
+                        />
                     )}
 
                     {/* CONTENT VIEWS */}
