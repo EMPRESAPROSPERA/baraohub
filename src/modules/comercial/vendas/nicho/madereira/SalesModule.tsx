@@ -59,10 +59,7 @@ export const SalesModule = () => {
   const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes(isWood);
   const { data: furnitureQuotes = [], isLoading: furnitureLoading, refetch: refetchFurniture } = useFurnitureQuotes(isFurniture);
   
-  // Niche Logic - STRICT
-  const companyCode = companyScopeData?.companyCode?.toUpperCase();
-  const isFurniture = companyCode === "MOVEIS";
-  const isWood = companyCode === "MADEIRAS";
+  
   
   // Define active context based on strict checks
   // Se não for nenhum dos dois, array vazio (proteção contra vazamento)
