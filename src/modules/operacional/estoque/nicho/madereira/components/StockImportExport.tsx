@@ -137,11 +137,11 @@ export const StockImportExport = ({ companyId, companyCode, products, onConfigur
         {isMadereira && (
           <>
             <DropdownMenuItem onClick={() => downloadWoodDofTemplate(companyId)} className="cursor-pointer">
-              <TreePine className="h-4 w-4 mr-2 text-green-600" />
+              <TreePine className="h-4 w-4 mr-2 text-primary" />
               Madeira COM DOF
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => downloadWoodNoDofTemplate(companyId)} className="cursor-pointer">
-              <TreePine className="h-4 w-4 mr-2 text-amber-600" />
+              <TreePine className="h-4 w-4 mr-2 text-accent-foreground" />
               Madeira SEM DOF
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => downloadGeneralMaterialTemplate(companyId)} className="cursor-pointer">
