@@ -1,62 +1,48 @@
 
 
-# Plano: Barao dos Moveis - Auditoria e Producao (CRM Externo)
+# Plano: Remover Precificacao de Ambas as Empresas
 
-## Resumo
+## Analise de Impacto
 
-O Barao dos Moveis usara CRM externo (mesmo padrao do Madeiras). O foco e garantir que o modulo de Orcamentos funcione sem o backend NestJS, e que nenhum codigo do Madeiras seja alterado.
+Investiguei todas as referencias a Precificacao no sistema. Pontos de conexao encontrados:
 
-## Problemas Identificados
+| Local | Tipo | Risco |
+|-------|------|-------|
+| `routes.ts` - ROUTES.PRECIFICACAO e Pages.Precificacao | Rota + lazy import | Nenhum (remover) |
+| `AppShell.tsx` - Route /precificacao | Rota ativa | Nenhum (remover) |
+| `moduleRegistry.ts` - registro de 2 modulos | Metadata | Nenhum (comentar) |
+| `Home.tsx` - card Precificacao Madeiras (linhas 279-298) | Card no dashboard | Nenhum (comentar) |
+| `Home.tsx` - card Precificacao Moveis (ja comentado) | -- | Ja inativo |
+| `QuotationModule.tsx` - import usePricingCalculation | Dependencia de codigo | **CUIDADO** |
 
-### P0 - Orcamentos nao funcionam
-- `useFurnitureQuotes.ts` usa `SalesRepository` que depende de `VITE_API_URL`
-- Sem o backend configurado, TODAS as chamadas sao bloqueadas pelo interceptor `BackendNotConfiguredError`
-- `SalesQuotationDialog.tsx` tambem usa `SalesRepository.create` diretamente
-- **Resultado**: Modulo comercial do Moveis completamente inoperante
+### Ponto critico: QuotationModule.tsx
 
-### P1 - CRM ja esta oculto (OK)
-- As tabs CRM/Kanban/Atendimento/Contatos ja estao comentadas no `Comercial.tsx` compartilhado
-- Hooks CRM (`useUpdateLeadStage`, `useImportedLeadsToNegocios`) ja estao stubados
-- **Nenhuma acao necessaria aqui**
+O `QuotationModule.tsx` (modulo de orcamentos do Madeiras, **em producao**) importa `usePricingCalculation` da pasta precificacao. **NAO podemos deletar os arquivos do modulo** — apenas remover rotas, cards e registro. Os arquivos de hooks/componentes devem permanecer no codebase para nao quebrar o QuotationModule.
 
-## Plano de Execucao
+## Acoes
 
-### Etapa 1: Criar fallback Supabase em `useFurnitureQuotes.ts`
-Adicionar logica condicional: quando `HAS_BACKEND` for false, buscar orcamentos diretamente via Supabase nas views `vw_mod_crm_proposals` + `vw_mod_crm_quote_items`, filtrando por `hub_company_id` e `quote_type = 'furniture'`. Manter o caminho atual do `SalesRepository` intacto para quando o backend estiver disponivel.
+### 1. `src/app/routes.ts`
+- Remover `PRECIFICACAO: '/precificacao'` do objeto ROUTES
+- Remover `Precificacao` do objeto Pages
 
-### Etapa 2: Criar fallback Supabase em `SalesQuotationDialog.tsx`
-Substituir chamadas a `SalesRepository.create` por insercao direta no Supabase (via `vw_mod_crm_proposals`) quando `HAS_BACKEND` for false. Incluir tambem update e delete via Supabase.
+### 2. `src/app/AppShell.tsx`
+- Remover o bloco `<Route path={ROUTES.PRECIFICACAO}>` (linhas 227-233)
 
-### Etapa 3: Criar fallback no `QuotationModule.tsx` (Moveis)
-Este componente tambem usa queries Supabase diretas em algumas partes (via `TABLES`). Verificar que todas as tabelas referenciadas existem e que as operacoes CRUD funcionam.
+### 3. `src/moduleRegistry.ts`
+- Comentar imports e registros dos 2 modulos precificacao (linhas 26-27 e 87-91)
 
-### Etapa 4: Verificar views criticas no banco
-Confirmar existencia de:
-- `vw_mod_crm_proposals` (ja existe)
-- `vw_mod_crm_quote_items` (ja existe)
-- `vw_mod_crm_customers` (criada na etapa anterior)
-- `vw_mod_finance_payment_terms` (criada na etapa anterior)
+### 4. `src/modules/plataforma/home/_base/pages/Home.tsx`
+- Comentar o card de Precificacao Madeiras (linhas 279-298)
 
-Se faltar alguma view necessaria para o QuotationModule, criar via migration.
+### 5. NÃO deletar arquivos
+- Os arquivos em `src/modules/financeiro/precificacao/` permanecem intactos
+- O hook `usePricingCalculation` continua disponivel para o QuotationModule
+- Nenhum modulo e deletado (conforme regra do projeto)
 
-### Etapa 5: Validacao TypeScript + Build
-Rodar `tsc --noEmit` para garantir zero erros apos as alteracoes.
-
-## Garantias de Isolamento
-
-- **NAO** alterar `useWoodQuotes.ts` (Madeiras em producao)
-- **NAO** alterar `WoodQuotationModule` ou seus sub-componentes
-- **NAO** alterar nada em `src/modules/comercial/crm/nicho/corretora/`
-- **NAO** alterar `Comercial.tsx` (CRM ja oculto para ambas empresas)
-- Apenas `useFurnitureQuotes.ts`, `SalesQuotationDialog.tsx` e `QuotationModule.tsx` serao modificados
-
-## Secao Tecnica
-
-```text
-Fluxo atual (QUEBRADO):
-  SalesModule → useFurnitureQuotes → SalesRepository → api.get('/sales') → BLOQUEADO
-
-Fluxo corrigido:
-  SalesModule → useFurnitureQuotes → if HAS_BACKEND ? SalesRepository : Supabase direto → OK
-```
+## Resultado
+- Precificacao invisivel para usuarios de ambas empresas
+- Nenhuma rota acessivel por URL direta
+- Nenhum card no dashboard
+- Zero impacto no QuotationModule (Madeiras em producao)
+- Zero impacto no restante do sistema
 
