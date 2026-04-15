@@ -88,9 +88,9 @@ const Catalogo = () => {
   });
   
   const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
+  const effectiveCompanyId = companyData?.companyId ?? '';
   const { importFile, isImporting } = useProductBulkImport(effectiveCompanyId);
   const debouncedSearch = useDebounce(search, 300);
-  const effectiveCompanyId = companyData.companyId;
 
   // Sync Path with Active Section
   useEffect(() => {
