@@ -268,7 +268,7 @@ export function PDFTemplatesManager() {
                                                 <TableCell className="py-3">
                                                     <div className="flex flex-wrap gap-1">
                                                         {defaultTemplates.system === template.id && (
-                                                            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] py-0 h-5">Sistema</Badge>
+                                                            <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[10px] py-0 h-5">Sistema</Badge>
                                                         )}
                                                         {defaultTemplates.quote === template.id && (
                                                             <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] py-0 h-5">Orçamento</Badge>

@@ -216,7 +216,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
           <div className={cn(
             "text-card-foreground mp-glass-card-hover-safe border shadow-sm rounded-xl overflow-hidden flex flex-col h-full relative transition-colors duration-500",
             (selectedCustomer && isEditing) 
-             ? "bg-blue-50 dark:bg-blue-900/60 border-blue-300 dark:border-blue-500/50 shadow-md ring-2 ring-blue-500/30"
+             ? "bg-primary/5 dark:bg-blue-900/60 border-primary/30 dark:border-primary/50 shadow-md ring-2 ring-primary/30"
              : "bg-background"
           )}>
           {selectedCustomer ? (
@@ -225,8 +225,8 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                            <div className="flex justify-between items-center">
                                 <div className="flex items-center gap-3">
                                      {isEditing ? (
-                                         <div className="h-10 w-10 rounded-lg bg-blue-100 dark:bg-blue-500/20 border border-blue-200 dark:border-blue-500/40 flex items-center justify-center">
-                                             <Edit2 className="h-5 w-5 text-blue-600 dark:text-blue-400 animate-pulse" />
+                                         <div className="h-10 w-10 rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/40 flex items-center justify-center">
+                                             <Edit2 className="h-5 w-5 text-primary dark:text-primary/80 animate-pulse" />
                                          </div>
                                      ) : (
                                         <div className="h-10 w-10 rounded-lg bg-white dark:bg-muted border shadow-sm flex items-center justify-center">
@@ -238,7 +238,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                     <div className="space-y-0.5 min-w-0 flex-1">
                                         {isEditing ? (
                                             <Input
-                                                className="flex w-full rounded-md py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none duration-200 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-7 text-base font-bold bg-white dark:bg-black/40 border-2 border-blue-200 dark:border-blue-800 focus-visible:border-blue-600 focus-visible:ring-0 px-2 transition-all"
+                                                className="flex w-full rounded-md py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none duration-200 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm h-7 text-base font-bold bg-white dark:bg-black/40 border-2 border-primary/20 dark:border-primary/20 focus-visible:border-blue-600 focus-visible:ring-0 px-2 transition-all"
                                                 value={editingCustomer?.name || ''}
                                                 onChange={(e) => setEditingCustomer(prev => prev ? {...prev, name: e.target.value} : null)}
                                                 autoFocus
@@ -263,13 +263,13 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                     {isEditing ? (
                                         <>
                                             <button 
-                                                className="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-all duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden rounded-xl px-4 h-8 text-xs text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600 dark:text-muted-foreground dark:hover:text-blue-600 border border-transparent hover:border-blue-200 dark:hover:border-blue-800"
+                                                className="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-all duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden rounded-xl px-4 h-8 text-xs text-muted-foreground hover:bg-primary/50/10 hover:text-primary dark:text-muted-foreground dark:hover:text-primary border border-transparent hover:border-primary/20 dark:hover:border-blue-800"
                                                 onClick={() => setIsEditing(false)}
                                             >
                                                 Cancelar
                                             </button>
                                             <button 
-                                                className="inline-flex items-center justify-center whitespace-nowrap font-semibold transition-all duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden hover:shadow-lg rounded-xl px-4 h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white gap-2 shadow-sm border-0"
+                                                className="inline-flex items-center justify-center whitespace-nowrap font-semibold transition-all duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden hover:shadow-lg rounded-xl px-4 h-8 text-xs bg-primary hover:bg-primary/90 text-white gap-2 shadow-sm border-0"
                                                 onClick={handleSaveEdit}
                                                 disabled={updateCustomerMutation.isPending}
                                             >
@@ -313,13 +313,13 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    <div className={cn(
                                        "p-3 rounded-lg border border-border/50 transition-colors",
                                        (selectedCustomer && isEditing) 
-                                        ? "bg-white dark:bg-blue-500/5 border-blue-200 dark:border-blue-500/30 shadow-sm" 
+                                        ? "bg-white dark:bg-primary/50/5 border-primary/20 dark:border-primary/50/30 shadow-sm" 
                                         : "bg-muted/10 dark:bg-muted/5"
                                    )}>
                                        <label className="text-[10px] text-muted-foreground block mb-0.5">Documento (CPF/CNPJ)</label>
                                        {isEditing ? (
                                            <Input 
-                                               className="h-8 font-mono text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                               className="h-8 font-mono text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                value={editingCustomer?.document || ''}
                                                onChange={(e) => setEditingCustomer(prev => prev ? {...prev, document: e.target.value} : null)}
                                            />
@@ -341,7 +341,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    <div className={cn(
                                        "p-3 rounded-lg border border-border/50 flex flex-col gap-3 transition-colors",
                                        (selectedCustomer && isEditing) 
-                                        ? "bg-white dark:bg-blue-500/5 border-blue-200 dark:border-blue-500/30 shadow-sm" 
+                                        ? "bg-white dark:bg-primary/50/5 border-primary/20 dark:border-primary/50/30 shadow-sm" 
                                         : "bg-muted/10 dark:bg-muted/5"
                                    )}>
                                        {/* Layout: Phones on Left, Email on Right */}
@@ -353,7 +353,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                    <label className="text-[10px] text-muted-foreground block mb-0.5 uppercase tracking-wider">Telefone Principal</label>
                                                    {isEditing ? (
                                                        <Input 
-                                                            className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:!bg-slate-900/40 transition-all w-full"
+                                                            className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:!bg-slate-900/40 transition-all w-full"
                                                             value={editingCustomer?.phone || ''}
                                                             onChange={(e) => {
                                                                 const val = e.target.value.replace(/\D/g, '').substring(0, 11);
@@ -376,7 +376,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                    <label className="text-[10px] text-muted-foreground block mb-0.5 uppercase tracking-wider">Telefone Secundário</label>
                                                    {isEditing ? (
                                                        <Input 
-                                                            className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:!bg-slate-900/40 transition-all w-full"
+                                                            className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:!bg-slate-900/40 transition-all w-full"
                                                             value={editingCustomer?.phone_secondary || ''}
                                                             onChange={(e) => {
                                                                 const val = e.target.value.replace(/\D/g, '').substring(0, 11);
@@ -400,7 +400,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                <label className="text-[10px] text-muted-foreground block mb-0.5 uppercase tracking-wider">E-mail de Contato</label>
                                                {isEditing ? (
                                                    <Input 
-                                                       className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 truncate transition-all w-full"
+                                                       className="h-8 text-xs font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 truncate transition-all w-full"
                                                        value={editingCustomer?.email || ''}
                                                        onChange={(e) => setEditingCustomer(prev => prev ? {...prev, email: e.target.value} : null)}
                                                        placeholder="contato@exemplo.com"
@@ -426,7 +426,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    <div className={cn(
                                        "p-3 rounded-lg border border-border/50 flex flex-col gap-3 transition-colors",
                                        (selectedCustomer && isEditing) 
-                                        ? "bg-white dark:bg-blue-500/5 border-blue-200 dark:border-blue-500/30 shadow-sm" 
+                                        ? "bg-white dark:bg-primary/50/5 border-primary/20 dark:border-primary/50/30 shadow-sm" 
                                         : "bg-muted/10 dark:bg-muted/5"
                                    )}>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -434,7 +434,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                 <label className="text-[10px] text-muted-foreground block mb-0.5">Rua/Logradouro</label>
                                                 {isEditing ? (
                                                     <Input 
-                                                        className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                        className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                         value={editingCustomer?.street_name || ''}
                                                         onChange={(e) => setEditingCustomer(prev => prev ? {...prev, street_name: e.target.value} : null)}
                                                     />
@@ -449,7 +449,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                     <label className="text-[10px] text-muted-foreground block mb-0.5">Número</label>
                                                     {isEditing ? (
                                                         <Input 
-                                                            className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                            className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                             value={editingCustomer?.number || ''}
                                                             onChange={(e) => setEditingCustomer(prev => prev ? {...prev, number: e.target.value} : null)}
                                                         />
@@ -461,7 +461,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                     <label className="text-[10px] text-muted-foreground block mb-0.5">Bairro</label>
                                                     {isEditing ? (
                                                         <Input 
-                                                            className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                            className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                             value={editingCustomer?.neighborhood || ''}
                                                             onChange={(e) => setEditingCustomer(prev => prev ? {...prev, neighborhood: e.target.value} : null)}
                                                         />
@@ -476,7 +476,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Cidade</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.city || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, city: e.target.value} : null)}
                                                      />
@@ -488,7 +488,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">UF (Estado)</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.state || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, state: e.target.value} : null)}
                                                          maxLength={2}
@@ -501,7 +501,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">CEP</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.zip_code || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, zip_code: e.target.value} : null)}
                                                      />
@@ -517,7 +517,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Complemento</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.complement || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, complement: e.target.value} : null)}
                                                      />
@@ -529,7 +529,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Quadra</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.block || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, block: e.target.value} : null)}
                                                      />
@@ -541,7 +541,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Lote</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.lot || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, lot: e.target.value} : null)}
                                                      />
@@ -553,7 +553,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Km</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.km || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, km: e.target.value} : null)}
                                                      />
@@ -568,7 +568,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Condomínio</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.condominium || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, condominium: e.target.value} : null)}
                                                      />
@@ -580,7 +580,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                  <label className="text-[10px] text-muted-foreground block mb-0.5">Referência</label>
                                                  {isEditing ? (
                                                      <Input 
-                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-blue-200 dark:border-blue-800 rounded-md bg-white dark:bg-black/40 transition-all"
+                                                         className="h-8 text-sm font-semibold px-3 focus-visible:ring-0 focus-visible:border-blue-600 border-2 border-primary/20 dark:border-primary/20 rounded-md bg-white dark:bg-black/40 transition-all"
                                                          value={editingCustomer?.reference || ''}
                                                          onChange={(e) => setEditingCustomer(prev => prev ? {...prev, reference: e.target.value} : null)}
                                                      />

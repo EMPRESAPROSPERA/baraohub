@@ -173,7 +173,7 @@ export function MultiFileUpload({
                 <div key={url} className="flex items-center justify-between p-2 pl-3 bg-muted/40 border border-border rounded-md group hover:bg-muted transition-colors">
                     <div className="flex items-center gap-2 overflow-hidden">
                         <div className="shrink-0 p-1.5 bg-background rounded-md border border-border">
-                             <FileText className="h-4 w-4 text-blue-600" />
+                             <FileText className="h-4 w-4 text-primary" />
                         </div>
                         <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium truncate hover:underline text-foreground">
                            {getFileName(url, idx)}

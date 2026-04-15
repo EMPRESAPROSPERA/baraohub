@@ -49,7 +49,7 @@ export const PropostasManager = () => {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
                   {proposta.tipo_pessoa === 'fisica' ? (
-                    <User className="h-5 w-5 text-blue-500" />
+                    <User className="h-5 w-5 text-primary" />
                   ) : (
                     <Building className="h-5 w-5 text-purple-500" />
                   )}

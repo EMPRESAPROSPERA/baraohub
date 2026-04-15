@@ -117,7 +117,7 @@ export function WoodQuotationDefaultDatesCard() {
                             />
                             <span className="absolute right-3 top-3 text-sm text-muted-foreground pointer-events-none font-medium">dias</span>
                         </div>
-                        <div className="bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300 text-sm p-3 rounded-md border border-blue-100 dark:border-blue-900/30 leading-relaxed">
+                        <div className="bg-primary/5 dark:bg-primary/5 text-primary dark:text-primary/70 text-sm p-3 rounded-md border border-primary/10 dark:border-primary/10 leading-relaxed">
                             <span className="font-semibold block mb-1 text-xs uppercase tracking-wider opacity-70">Exemplo</span>
                             Se criar hoje: Válido até <strong className="whitespace-nowrap">{format(validityExample, "dd 'de' MMMM", { locale: ptBR })}</strong>
                         </div>

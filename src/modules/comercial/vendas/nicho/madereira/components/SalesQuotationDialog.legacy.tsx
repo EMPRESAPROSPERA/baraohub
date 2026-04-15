@@ -2048,7 +2048,7 @@ export function SalesQuotationDialog({ open, onOpenChange, userCompany, onSucces
 
           <div className="p-3 border-t bg-background">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Info className="h-4 w-4 text-blue-500" />
+                  <Info className="h-4 w-4 text-primary" />
                   <span>Verifique se todos os dados estão corretos antes de concluir.</span>
               </div>
           </div>

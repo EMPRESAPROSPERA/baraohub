@@ -268,7 +268,7 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
           {/* NF */}
           {!dofRequired && nfNumber && (
             <div className="p-3 flex items-center gap-3">
-              <FileText className="h-5 w-5 text-blue-500" />
+              <FileText className="h-5 w-5 text-primary" />
               <div>
                 <p className="text-sm font-medium">NF: {nfNumber}{nfSerie ? `/${nfSerie}` : ''}</p>
                 {supplierId && (
@@ -529,10 +529,10 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
 
       {/* ═══ NF / Fornecedor (Story 2.3 — só para não-DOF) ═══ */}
       {selectedProduct && !dofRequired && (
-        <div className="space-y-3 p-4 rounded-lg border border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="space-y-3 p-4 rounded-lg border border-primary/20 bg-primary/5/50 dark:border-primary/20 dark:bg-primary/5 animate-in fade-in slide-in-from-top-2 duration-300">
           <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            <Label className="text-blue-800 dark:text-blue-300 font-semibold">Nota Fiscal do Fornecedor</Label>
+            <FileText className="h-4 w-4 text-primary dark:text-primary/80" />
+            <Label className="text-primary/90 dark:text-primary/70 font-semibold">Nota Fiscal do Fornecedor</Label>
             <span className="text-[10px] text-muted-foreground">(opcional)</span>
           </div>
 

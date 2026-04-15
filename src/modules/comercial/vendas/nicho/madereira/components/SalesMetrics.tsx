@@ -29,8 +29,8 @@ export function SalesMetrics({ totalQuotes = 0, activeQuotes = 0, conversionRate
              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Em Aberto</p>
              <div className="text-2xl font-bold text-foreground">{activeQuotes}</div>
           </div>
-           <div className="h-10 w-10 bg-blue-500/10 rounded-full flex items-center justify-center">
-            <ShoppingCart className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+           <div className="h-10 w-10 bg-primary/50/10 rounded-full flex items-center justify-center">
+            <ShoppingCart className="h-5 w-5 text-primary dark:text-primary/80" />
           </div>
         </CardContent>
       </Card>

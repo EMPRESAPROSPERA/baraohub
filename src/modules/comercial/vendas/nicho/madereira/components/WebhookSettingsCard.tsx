@@ -515,14 +515,14 @@ export function WebhookSettingsCard() {
                                         
                                         {/* Sub-grupo: Identificação */}
                                         <AccordionItem value="item_ident" className="border-b border-border/40 px-0">
-                                            <AccordionTrigger className="px-6 py-4 bg-blue-500/5 hover:bg-blue-500/10 shrink-0">
+                                            <AccordionTrigger className="px-6 py-4 bg-primary/50/5 hover:bg-primary/50/10 shrink-0">
                                                 <div className="flex items-center gap-2">
-                                                    <div className="p-1 rounded bg-blue-500/10 text-blue-500"><LayoutTemplate className="h-3.5 w-3.5" /></div>
+                                                    <div className="p-1 rounded bg-primary/50/10 text-primary"><LayoutTemplate className="h-3.5 w-3.5" /></div>
                                                     <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors">Identificação do Item</h4>
                                                 </div>
                                             </AccordionTrigger>
-                                            <AccordionContent className="px-6 pb-6 pt-0 bg-blue-500/5 relative">
-                                                <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500/50 to-transparent"></div>
+                                            <AccordionContent className="px-6 pb-6 pt-0 bg-primary/50/5 relative">
+                                                <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-primary/50 to-transparent"></div>
                                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
                                                     {AVAILABLE_FIELDS.filter(f => f.category === 'IDENTIFICATION' && f.id.startsWith('items')).map(field => renderFieldCard(field))}
                                                 </div>

@@ -143,7 +143,7 @@ export function ProductionPauseDialog({
 
           {/* Adicionar novo motivo */}
           {showNewReasonInput ? (
-            <div className="space-y-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
+            <div className="space-y-2 p-3 bg-primary/5 rounded-lg border border-primary/20">
               <Label>Novo motivo:</Label>
               <Input
                 value={newReason}
@@ -169,7 +169,7 @@ export function ProductionPauseDialog({
                 <Button 
                   size="sm" 
                   onClick={handleAddNewReason}
-                  className="bg-blue-600 hover:bg-blue-700"
+                  className="bg-primary hover:bg-primary/90"
                 >
                   <Save className="w-3 h-3 mr-1" />
                   Salvar Motivo
@@ -181,7 +181,7 @@ export function ProductionPauseDialog({
               variant="outline"
               size="sm"
               onClick={() => setShowNewReasonInput(true)}
-              className="w-full border-dashed border-blue-300 text-blue-700 hover:bg-blue-50"
+              className="w-full border-dashed border-primary/30 text-primary hover:bg-primary/5"
             >
               <Plus className="w-4 h-4 mr-2" />
               Adicionar novo motivo

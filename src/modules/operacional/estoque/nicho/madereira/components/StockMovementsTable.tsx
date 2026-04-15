@@ -157,7 +157,7 @@ export const StockMovementsTable = ({
                  <Shield className="h-2.5 w-2.5" /> DOF
                </Badge>
              ) : item.order_reference?.startsWith('NF') ? (
-               <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 text-[10px] px-1.5 py-0 gap-0.5">
+               <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 dark:bg-primary/10 dark:text-primary/80 text-[10px] px-1.5 py-0 gap-0.5">
                  <FileText className="h-2.5 w-2.5" /> NF
                </Badge>
              ) : null}

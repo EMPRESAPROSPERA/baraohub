@@ -121,7 +121,7 @@ const Estoque = () => {
                     {currentStockTab === 'dof' && (
                       <Button
                         onClick={() => setDofDialogOpen(true)}
-                        className="h-8 px-4 font-bold text-[11px] uppercase bg-blue-600 hover:bg-blue-700 text-white gap-2"
+                        className="h-8 px-4 font-bold text-[11px] uppercase bg-primary hover:bg-primary/90 text-white gap-2"
                       >
                         <Plus className="h-3 w-3" /> Novo DOF
                       </Button>
