@@ -1,0 +1,270 @@
+// @ts-nocheck
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
+import * as XLSX from 'xlsx';
+import { toast } from 'sonner';
+
+interface ImportResult {
+  success: number;
+  errors: number;
+  details: string[];
+}
+
+type TemplateType = 'wood_dof' | 'wood_no_dof' | 'general' | 'unknown';
+
+function detectTemplateType(headers: string[]): TemplateType {
+  const h = headers.map(s => s.toLowerCase().trim());
+  if (h.includes('nº dof') || h.includes('nome científico')) return 'wood_dof';
+  if (h.includes('espessura (mm)') && !h.includes('nº dof')) return 'wood_no_dof';
+  if (h.includes('quantidade inicial') || h.includes('ncm')) return 'general';
+  // Fallback by checking wood-specific columns
+  if (h.includes('comprimentos (m)')) return 'wood_no_dof';
+  return 'unknown';
+}
+
+function parseNumber(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (!value) return 0;
+  const cleaned = String(value).replace(/R\$/g, '').replace(/\s/g, '').replace(',', '.');
+  const parsed = parseFloat(cleaned);
+  return isNaN(parsed) ? 0 : parsed;
+}
+
+function parseLengths(value: string): number[] {
+  if (!value) return [];
+  return String(value).split(/[,;]/).map(s => parseFloat(s.trim().replace(',', '.'))).filter(n => !isNaN(n) && n > 0);
+}
+
+function generateSKU(name: string): string {
+  const part = name.substring(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return `${part}${Date.now().toString().slice(-6)}`;
+}
+
+export function useProductBulkImport(companyId: string) {
+  const [isImporting, setIsImporting] = useState(false);
+  const [result, setResult] = useState<ImportResult | null>(null);
+
+  const importFile = async (file: File): Promise<ImportResult> => {
+    setIsImporting(true);
+    const res: ImportResult = { success: 0, errors: 0, details: [] };
+
+    try {
+      const data = await file.arrayBuffer();
+      const wb = XLSX.read(data);
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows: Record<string, unknown>[] = XLSX.utils.sheet_to_json(ws);
+
+      if (rows.length === 0) {
+        toast.error('Planilha vazia');
+        return res;
+      }
+
+      const headers = Object.keys(rows[0]);
+      const type = detectTemplateType(headers);
+
+      if (type === 'unknown') {
+        toast.error('Tipo de planilha não reconhecido. Use um dos 3 templates.');
+        return res;
+      }
+
+      // Load categories map
+      const { data: catData } = await supabase
+        .from(TABLES.CATEGORIES)
+        .select('id, name')
+        .eq('hub_company_id', companyId);
+      const catMap = new Map((catData || []).map(c => [c.name.toUpperCase(), c.id]));
+
+      // Load existing products
+      const { data: existingProds } = await supabase
+        .from(TABLES.CATALOG_ITEMS)
+        .select('id, sku, name')
+        .eq('hub_company_id', companyId);
+      const skuMap = new Map((existingProds || []).map(p => [p.sku, p.id]));
+
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const rowNum = i + 2; // Excel row number
+        try {
+          const name = String(row['Nome'] || '').trim();
+          if (!name) { res.details.push(`Linha ${rowNum}: Nome vazio, ignorada`); res.errors++; continue; }
+
+          const catName = String(row['Categoria'] || '').trim();
+          let categoryId: string | null = null;
+
+          if (catName) {
+            const key = catName.toUpperCase();
+            if (catMap.has(key)) {
+              categoryId = catMap.get(key)!;
+            } else {
+              const { data: newCat, error: catErr } = await supabase
+                .from(TABLES.CATEGORIES)
+                .insert({ name: catName, hub_company_id: companyId })
+                .select()
+                .single();
+              if (catErr) throw catErr;
+              categoryId = newCat.id;
+              catMap.set(key, newCat.id);
+            }
+          }
+
+          if (type === 'general') {
+            await importGeneralMaterial(row, name, categoryId, skuMap, companyId);
+          } else {
+            await importWoodProduct(row, name, categoryId, skuMap, companyId, type === 'wood_dof');
+          }
+
+          res.success++;
+        } catch (err: any) {
+          console.error(`Erro linha ${rowNum}:`, err);
+          res.details.push(`Linha ${rowNum} (${row['Nome'] || '?'}): ${err.message || 'Erro desconhecido'}`);
+          res.errors++;
+        }
+      }
+
+      toast.success(`Importação concluída: ${res.success} OK, ${res.errors} erros`);
+      if (res.errors > 0) {
+        toast.warning(`${res.errors} linhas com erro. Verifique o console.`);
+      }
+    } catch (err: any) {
+      console.error('Erro geral importação:', err);
+      toast.error('Erro ao processar arquivo: ' + (err.message || ''));
+    } finally {
+      setIsImporting(false);
+      setResult(res);
+    }
+
+    return res;
+  };
+
+  return { importFile, isImporting, result };
+}
+
+async function importGeneralMaterial(
+  row: Record<string, unknown>,
+  name: string,
+  categoryId: string | null,
+  skuMap: Map<string, string>,
+  companyId: string
+) {
+  const sku = String(row['SKU'] || '').trim() || generateSKU(name);
+  const existingId = skuMap.get(sku);
+
+  const productData = {
+    hub_company_id: companyId,
+    name,
+    sku,
+    category_id: categoryId,
+    category: String(row['Categoria'] || ''),
+    unit_of_measure: String(row['Unidade'] || 'un'),
+    cost: parseNumber(row['Preço Custo']),
+    price: parseNumber(row['Preço Venda']),
+    min_stock_quantity: parseNumber(row['Estoque Mínimo']),
+    stock_quantity: parseNumber(row['Quantidade Inicial']),
+    description: String(row['Descrição'] || ''),
+    is_wood: false,
+    dof_required: false,
+    is_active: true,
+  };
+
+  if (existingId) {
+    const { error } = await supabase.from(TABLES.CATALOG_ITEMS).update(productData).eq('id', existingId);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase.from(TABLES.CATALOG_ITEMS).insert(productData);
+    if (error) throw error;
+    skuMap.set(sku, 'new');
+  }
+}
+
+async function importWoodProduct(
+  row: Record<string, unknown>,
+  name: string,
+  categoryId: string | null,
+  skuMap: Map<string, string>,
+  companyId: string,
+  hasDof: boolean
+) {
+  const essence = String(row['Essência (DOF)'] || row['Essência'] || '').trim().toUpperCase();
+  const thickness = parseNumber(row['Espessura (mm)']);
+  const width = parseNumber(row['Largura (mm)']);
+  const lengths = parseLengths(String(row['Comprimentos (m)'] || ''));
+  const quantities = parseLengths(String(row['Qtd por Comprimento'] || ''));
+
+  // Build bitola string for SKU
+  const bitola = `${thickness}x${width}`;
+  const sku = generateSKU(`${name}-${essence}-${bitola}`);
+
+  const totalQty = quantities.reduce((s, q) => s + q, 0);
+
+  const productData = {
+    hub_company_id: companyId,
+    name,
+    sku,
+    category_id: categoryId,
+    category: String(row['Categoria'] || ''),
+    unit_of_measure: String(row['Unidade'] || 'm³'),
+    cost: parseNumber(row['Preço Custo']),
+    price: parseNumber(row['Preço Venda']),
+    wood_essence: essence || null,
+    wood_caliber: bitola,
+    is_wood: true,
+    dof_required: hasDof,
+    stock_quantity: totalQty,
+    is_active: true,
+  };
+
+  // Insert product
+  const { data: inserted, error: insertErr } = await supabase
+    .from(TABLES.CATALOG_ITEMS)
+    .insert(productData)
+    .select('id')
+    .single();
+  if (insertErr) throw insertErr;
+
+  const productId = inserted.id;
+  skuMap.set(sku, productId);
+
+  // Insert lengths into product_variation_lengths
+  if (lengths.length > 0) {
+    const lengthRows = lengths.map(l => ({
+      product_id: productId,
+      length: l,
+      hub_company_id: companyId,
+    }));
+    await supabase.from('product_variation_lengths').insert(lengthRows);
+  }
+
+  // If DOF, create the DOF lot
+  if (hasDof) {
+    const dofNumber = String(row['Nº DOF'] || '').trim();
+    const scientificName = String(row['Nome Científico'] || '').trim();
+
+    if (dofNumber) {
+      await supabase.from('mod_erp_stock_dof_lotes').insert({
+        hub_company_id: companyId,
+        dof_number: dofNumber,
+        wood_species: essence,
+        scientific_name: scientificName || null,
+        initial_quantity: totalQty,
+        current_quantity: totalQty,
+        status: 'ativo',
+        entry_date: new Date().toISOString().split('T')[0],
+        unit: String(row['Unidade'] || 'm³'),
+        unit_price: parseNumber(row['Preço Custo']),
+        total_price: parseNumber(row['Preço Custo']) * totalQty,
+      });
+    }
+  }
+
+  // Create stock entry movement
+  if (totalQty > 0) {
+    await supabase.from(TABLES.STOCK_MOVEMENTS).insert({
+      hub_company_id: companyId,
+      product_id: productId,
+      movement_type: 'entrada',
+      quantity: totalQty,
+      reason: hasDof ? `Importação DOF ${row['Nº DOF'] || ''}` : 'Importação planilha',
+    });
+  }
+}
