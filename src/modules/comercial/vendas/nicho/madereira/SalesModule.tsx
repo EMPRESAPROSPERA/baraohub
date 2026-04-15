@@ -50,8 +50,14 @@ export const SalesModule = () => {
   };
 
   // Hooks para buscar orçamentos
-  const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes();
-  const { data: furnitureQuotes = [], isLoading: furnitureLoading, refetch: refetchFurniture } = useFurnitureQuotes();
+  // Niche Logic - determine early for conditional queries
+  const companyCode = companyScopeData?.companyCode?.toUpperCase();
+  const isFurniture = companyCode === "MOVEIS";
+  const isWood = companyCode === "MADEIRAS";
+
+  // Hooks para buscar orçamentos — condicionados ao nicho ativo
+  const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes(isWood);
+  const { data: furnitureQuotes = [], isLoading: furnitureLoading, refetch: refetchFurniture } = useFurnitureQuotes(isFurniture);
   
   // Niche Logic - STRICT
   const companyCode = companyScopeData?.companyCode?.toUpperCase();

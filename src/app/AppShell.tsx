@@ -35,13 +35,8 @@ const PageLoader = () => (
 );
 
 export const AppShell = () => {
-  console.log('[BOOT 20] AppShell.tsx component start');
-
   // 🎯 Carregar rotas dinâmicas dos módulos
   const dynamicRoutes = useDynamicRoutes();
-  console.log('[BOOT 21] AppShell.tsx after useDynamicRoutes', {
-    dynamicRoutesCount: Array.isArray(dynamicRoutes) ? dynamicRoutes.length : undefined,
-  });
 
   return (
     <TooltipProvider>
