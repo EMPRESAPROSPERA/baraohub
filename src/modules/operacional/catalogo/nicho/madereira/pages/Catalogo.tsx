@@ -257,9 +257,10 @@ const Catalogo = () => {
     if (window.confirm(`Deseja realmente excluir os ${selectedIds.size} produtos selecionados?`)) {
         try {
             const ids = Array.from(selectedIds);
+            // Use physical table directly to avoid INSTEAD OF trigger issues with partial updates
             const { error } = await supabase
-                .from(TABLES.CATALOG_ITEMS)
-                .update({ is_active: false })
+                .from(TABLES.CATALOG_ITEMS_PHYSICAL)
+                .update({ is_active: false, updated_at: new Date().toISOString() })
                 .in('id', ids);
 
             if (error) throw error;
