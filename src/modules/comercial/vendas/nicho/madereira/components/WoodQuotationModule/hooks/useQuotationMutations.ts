@@ -47,7 +47,7 @@ export const useQuotationMutations = ({
     onError: (error: unknown) => {
       toast({
         title: 'Erro',
-        description: error.message || 'Erro ao atualizar status',
+        description: (error as Error).message || 'Erro ao atualizar status',
         variant: 'destructive'
       });
     }
@@ -59,7 +59,6 @@ export const useQuotationMutations = ({
       const quote = quotes.find(q => q.id === quoteId);
       if (!quote) throw new Error('Orçamento não encontrado');
 
-      // Update status to sent
       const { error } = await supabase
         .from(TABLES.PROPOSALS)
         .update({ status: 'sent', sent_at: new Date().toISOString() })
@@ -79,7 +78,7 @@ export const useQuotationMutations = ({
     onError: (error: unknown) => {
       toast({
         title: 'Erro',
-        description: error.message || 'Erro ao enviar para CRM',
+        description: (error as Error).message || 'Erro ao enviar para CRM',
         variant: 'destructive'
       });
     }
@@ -107,7 +106,7 @@ export const useQuotationMutations = ({
     onError: (error: unknown) => {
       toast({
         title: 'Erro',
-        description: error.message || 'Erro ao deletar orçamento',
+        description: (error as Error).message || 'Erro ao deletar orçamento',
         variant: 'destructive'
       });
     }
@@ -135,7 +134,7 @@ export const useQuotationMutations = ({
     onError: (error: unknown) => {
       toast({
         title: 'Erro',
-        description: error.message || 'Erro ao deletar permanentemente',
+        description: (error as Error).message || 'Erro ao deletar permanentemente',
         variant: 'destructive'
       });
     }
@@ -163,7 +162,61 @@ export const useQuotationMutations = ({
     onError: (error: unknown) => {
       toast({
         title: 'Erro',
-        description: error.message || 'Erro ao deletar orçamentos',
+        description: (error as Error).message || 'Erro ao deletar orçamentos',
+        variant: 'destructive'
+      });
+    }
+  });
+
+  // Convert approved quotation to order + generate production orders
+  const convertToOrderMutation = useMutation({
+    mutationFn: async (quoteId: string) => {
+      if (!userCompany) throw new Error('Empresa não identificada');
+
+      const year = new Date().getFullYear();
+      const seq = quoteId.slice(0, 4).toUpperCase();
+      const orderNumber = `PED-${year}-${seq}`;
+
+      // Update quote status and set order_number
+      const { error: updateError } = await supabase
+        .from(TABLES.PROPOSALS)
+        .update({
+          status: 'won',
+          order_number: orderNumber,
+          converted_at: new Date().toISOString()
+        })
+        .eq('id', quoteId);
+
+      if (updateError) throw updateError;
+
+      // Generate production orders via DB function
+      const { data: osCount, error: rpcError } = await supabase.rpc(
+        'generate_production_orders_from_quote',
+        { p_quote_id: quoteId }
+      );
+
+      if (rpcError) {
+        console.warn('RPC error generating production orders:', rpcError);
+        throw new Error('Pedido criado, mas erro ao gerar ordens de serviço: ' + rpcError.message);
+      }
+
+      return { orderNumber, osCount: osCount || 0 };
+    },
+    onSuccess: ({ orderNumber, osCount }) => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: ['production-orders', userCompany] });
+      toast({
+        title: `Pedido ${orderNumber} Criado!`,
+        description: `${osCount} ordem(ns) de serviço gerada(s) para produção.`,
+        duration: 8000
+      });
+      onSuccess?.();
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: 'Erro ao converter em pedido',
+        description: (error as Error).message,
         variant: 'destructive'
       });
     }
@@ -175,6 +228,7 @@ export const useQuotationMutations = ({
     deleteQuoteMutation,
     hardDeleteMutation,
     bulkDeleteMutation,
+    convertToOrderMutation,
     deleteMutation // From useSales hook
   };
 };
