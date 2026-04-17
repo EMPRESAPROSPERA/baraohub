@@ -44,6 +44,9 @@ import { useFinancialIntegration } from "@/modules/financeiro/contas/hooks/useFi
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 import { generateQuotationPDF } from './QuotationPDFGenerator';
+import { generatePDFFromTemplate, type PDFTemplate } from '@/core/modules/pdf-designer/utils/PDFRendererEngine';
+import { useDefaultTemplates } from '../hooks/useDefaultTemplates';
+import { usePDFTemplates } from '../hooks/usePDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
 import { useSales } from '../hooks/useSales';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";
@@ -333,6 +336,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const { checkStock, executeDeduction, isChecking, isDeducting } = useApproveAndDeductStock(userCompany);
   const rejectQuotationMutation = useRejectQuotation(userCompany);
   const generatePDFMutation = useGenerateQuotationPDF(userCompany);
+  const { defaultTemplates } = useDefaultTemplates();
+  const { templates: dbTemplates } = usePDFTemplates();
 
   // Columns for ModuleDataTable
   const columns: ModuleTableColumn[] = useMemo(() => [
