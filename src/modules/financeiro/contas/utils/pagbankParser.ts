@@ -29,8 +29,11 @@ export interface PagBankSale {
   parcelas?: number;
 }
 
-const PDFJS_VERSION = '3.11.174';
-const WORKER_CDN = `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.js`;
+import * as pdfjsLib from 'pdfjs-dist';
+
+if (typeof window !== 'undefined' && (pdfjsLib as any).GlobalWorkerOptions) {
+  (pdfjsLib as any).GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+}
 
 const MONEY_RE = /-?R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
 const TIMESTAMP_RE = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/;
@@ -73,47 +76,8 @@ function detectStatus(block: string): 'Aprovada' | 'Cancelada' | 'Negada' | 'Des
   return 'Desconhecida';
 }
 
-let pdfjsPromise: Promise<any> | null = null;
-async function loadPdfjs(): Promise<any> {
-  if (!pdfjsPromise) {
-    pdfjsPromise = (async () => {
-      let lib: any = null;
-      try {
-        // @ts-ignore - subpath sem types
-        const mod: any = await import('pdfjs-dist/legacy/build/pdf');
-        lib = mod?.getDocument ? mod : (mod?.default ?? mod);
-      } catch {
-        // fallback para entrypoint moderno
-      }
-      if (!lib?.getDocument) {
-        try {
-          // @ts-ignore - subpath sem types
-          const mod2: any = await import('pdfjs-dist/build/pdf');
-          lib = mod2?.getDocument ? mod2 : (mod2?.default ?? mod2);
-        } catch {
-          // ignora
-        }
-      }
-      if (!lib?.getDocument) {
-        // último recurso: import root
-        const mod3: any = await import('pdfjs-dist');
-        lib = mod3?.getDocument ? mod3 : (mod3?.default ?? mod3);
-      }
-      if (!lib?.getDocument) {
-        throw new Error('pdfjs-dist getDocument não encontrado no módulo importado');
-      }
-      if (lib?.GlobalWorkerOptions) {
-        lib.GlobalWorkerOptions.workerSrc = WORKER_CDN;
-      }
-      return lib;
-    })();
-  }
-  return pdfjsPromise;
-}
-
 export async function parsePagBankPdf(buffer: ArrayBuffer): Promise<PagBankSale[]> {
-  const pdfjsLib = await loadPdfjs();
-  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+  const pdf = await (pdfjsLib as any).getDocument({ data: buffer }).promise;
   const allLines: string[] = [];
 
   for (let p = 1; p <= pdf.numPages; p++) {
