@@ -81,38 +81,46 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Cliente admin (service_role) para acessar mod_finance e core
+    // Cliente admin (service_role) para acessar mod_finance
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
       auth: { persistSession: false },
       db: { schema: 'mod_finance' as any },
     });
-    const adminCore = createClient(SUPABASE_URL, SERVICE_KEY, {
+    // Cliente admin no schema public (para views vw_core_profiles e vw_core_user_companies)
+    const adminPublic = createClient(SUPABASE_URL, SERVICE_KEY, {
       auth: { persistSession: false },
-      db: { schema: 'core' as any },
     });
 
     // Verificar acesso do usuário aos hub_company_id presentes nos payloads
     const distinctCompanies = Array.from(new Set(payloads.map((p) => p.hub_company_id)));
 
-    // 1) checar se é superadmin/admin
-    const { data: profile } = await adminCore
-      .from('profiles')
+    // 1) checar se é superadmin/admin via view pública
+    const { data: profile, error: profErr } = await adminPublic
+      .from('vw_core_profiles')
       .select('role')
       .eq('user_id', userId)
       .maybeSingle();
+    if (profErr) {
+      console.error('[finance-import-batch] erro lendo vw_core_profiles:', profErr.message);
+    }
     const isAdmin =
       profile?.role === 'superadmin' || profile?.role === 'admin';
 
+    console.log('[finance-import-batch] user:', userId, 'role:', profile?.role, 'isAdmin:', isAdmin, 'companies:', distinctCompanies);
+
     if (!isAdmin) {
-      const { data: ucs } = await adminCore
-        .from('core_user_companies')
+      const { data: ucs, error: ucsErr } = await adminPublic
+        .from('vw_core_user_companies')
         .select('company_id')
         .eq('user_id', userId);
+      if (ucsErr) {
+        console.error('[finance-import-batch] erro lendo vw_core_user_companies:', ucsErr.message);
+      }
       const allowed = new Set((ucs || []).map((r: any) => r.company_id));
       const denied = distinctCompanies.filter((c) => !allowed.has(c));
       if (denied.length > 0) {
         return new Response(
-          JSON.stringify({ error: 'Forbidden: no access to hub_company_id', denied }),
+          JSON.stringify({ error: 'Forbidden: no access to hub_company_id', denied, role: profile?.role ?? null }),
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
