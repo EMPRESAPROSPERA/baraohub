@@ -88,6 +88,7 @@ interface FinanceiroDialogsProps {
 
   // Company info
   companyName?: string;
+  companyId?: string | null;
   isSuperAdmin: boolean;
   resetDialogOpen: boolean;
   onResetDialogOpenChange: (open: boolean) => void;
@@ -118,6 +119,7 @@ export function FinanceiroDialogs({
   onBankAccountSubmit,
   onResetFinancialData,
   companyName,
+  companyId,
   isSuperAdmin,
   resetDialogOpen,
   onResetDialogOpenChange
@@ -236,7 +238,7 @@ export function FinanceiroDialogs({
                         setValue('card_brand_id', undefined);
                       }
                     }}
-                    companyId={undefined}
+                    companyId={companyId ?? undefined}
                   />
                 )}
               />
