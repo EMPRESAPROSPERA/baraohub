@@ -60,12 +60,12 @@ export function useBatchImport() {
 
       try {
         // 1. Pré-carregar lançamentos existentes para deduplicação por external_ref
-        // armazenamos o external_ref no campo document_number (compatível com a regra de INSERT da view).
+        // armazenado em source_ref na base table mod_finance.transactions.
         let existingRefs = new Set<string>();
         try {
           let q = supabase
             .from('vw_mod_finance_transactions')
-            .select('document_number, date, amount, description, type')
+            .select('source_ref, date, amount, description, type')
             .eq('hub_company_id', opts.hubCompanyId);
 
           if (opts.bankAccountId) q = q.eq('bank_account_id', opts.bankAccountId);
@@ -75,7 +75,8 @@ export function useBatchImport() {
 
           const { data } = await q;
           for (const r of data || []) {
-            if (r.document_number) existingRefs.add(String(r.document_number));
+            const ref = (r as any).source_ref;
+            if (ref) existingRefs.add(String(ref));
           }
         } catch (err) {
           console.warn('[useBatchImport] Falha ao pré-carregar refs existentes:', err);
