@@ -314,22 +314,26 @@ export const generateQuotationPDF = async (
   const ROW_H = 20;
   const RADIUS = 8;
   const tableTopYFromTop = y; // y from top onde a tabela começa
-  // SVG path: começa no canto inferior esquerdo, sobe, arredonda no topo-esq,
-  // vai até topo-dir, arredonda, desce, fecha.
-  const headerTopY = topY(y);
-  const headerBottomY = topY(y + HEADER_H);
-  const headerLeftX = MARGIN;
-  const headerRightX = MARGIN + CONTENT_W;
+
+  // Header (faixa bordô) com cantos arredondados no TOPO
+  // Usa path SVG; pdf-lib trata coordenadas como SVG (Y para baixo) por padrão em drawSvgPath,
+  // então usamos topY(...) e desenhamos o path no espaço SVG natural.
+  const hTop = topY(y);                    // Y do topo do header (PDF coords - maior)
+  const hBot = topY(y + HEADER_H);         // Y da base do header (PDF coords - menor)
+  const hLeft = MARGIN;
+  const hRight = MARGIN + CONTENT_W;
+  // Path em coordenadas PDF (Y para cima), depois invertemos via 'y' base
   const headerPath =
-    `M ${headerLeftX} ${headerBottomY} ` +
-    `L ${headerLeftX} ${headerTopY - RADIUS} ` +
-    `Q ${headerLeftX} ${headerTopY} ${headerLeftX + RADIUS} ${headerTopY} ` +
-    `L ${headerRightX - RADIUS} ${headerTopY} ` +
-    `Q ${headerRightX} ${headerTopY} ${headerRightX} ${headerTopY - RADIUS} ` +
-    `L ${headerRightX} ${headerBottomY} Z`;
+    `M 0 ${HEADER_H} ` +
+    `L 0 ${RADIUS} ` +
+    `Q 0 0 ${RADIUS} 0 ` +
+    `L ${CONTENT_W - RADIUS} 0 ` +
+    `Q ${CONTENT_W} 0 ${CONTENT_W} ${RADIUS} ` +
+    `L ${CONTENT_W} ${HEADER_H} Z`;
   page.drawSvgPath(headerPath, {
+    x: hLeft,
+    y: hTop,
     color: MAROON,
-    borderColor: MAROON,
     borderWidth: 0,
   });
 
