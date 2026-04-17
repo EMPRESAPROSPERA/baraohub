@@ -382,18 +382,11 @@ export const generateQuotationPDF = async (
       });
     }
 
-    // Bordas das células (verticais e inferior)
+    // Bordas internas verticais (entre colunas), sem desenhar laterais externas
     let cellX = MARGIN;
     cols.forEach((col, idx) => {
-      // borda vertical
-      page.drawLine({
-        start: { x: cellX, y: topY(y) },
-        end: { x: cellX, y: topY(y + ROW_H) },
-        thickness: 0.4,
-        color: BORDER,
-      });
       cellX += col.width;
-      if (idx === cols.length - 1) {
+      if (idx < cols.length - 1) {
         page.drawLine({
           start: { x: cellX, y: topY(y) },
           end: { x: cellX, y: topY(y + ROW_H) },
@@ -402,13 +395,15 @@ export const generateQuotationPDF = async (
         });
       }
     });
-    // borda inferior
-    page.drawLine({
-      start: { x: MARGIN, y: topY(y + ROW_H) },
-      end: { x: PAGE_W - MARGIN, y: topY(y + ROW_H) },
-      thickness: 0.4,
-      color: BORDER,
-    });
+    // borda inferior da linha (somente entre linhas internas)
+    if (i < minRows - 1) {
+      page.drawLine({
+        start: { x: MARGIN, y: topY(y + ROW_H) },
+        end: { x: PAGE_W - MARGIN, y: topY(y + ROW_H) },
+        thickness: 0.4,
+        color: BORDER,
+      });
+    }
 
     // Conteúdo
     if (item) {
