@@ -502,6 +502,48 @@ export type Database = {
           },
         ]
       }
+      mod_comercial_pdf_templates: {
+        Row: {
+          category: string | null
+          content: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          hub_company_id: string
+          id: string
+          is_default: boolean
+          name: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          hub_company_id: string
+          id?: string
+          is_default?: boolean
+          name: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          hub_company_id?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mod_erp_stock_dof_files: {
         Row: {
           dof_lote_id: string | null
