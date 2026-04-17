@@ -64,13 +64,13 @@ export const useCreateFinancialTransaction = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (transaction: Omit<FinancialTransaction, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'financial_categories' | 'cost_centers'>) => {
+    mutationFn: async (transaction: Omit<FinancialTransaction, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'financial_categories' | 'cost_centers'> & { hub_company_id?: string }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
-      // Mapear campos para a tabela base mod_finance.transactions
+      const t = transaction as any;
       const payload = {
-        hub_company_id: (transaction as unknown).hub_company_id,
+        hub_company_id: t.hub_company_id,
         date: transaction.date,
         type: transaction.type === 'entrada' ? 'receita' : 'despesa',
         amount: transaction.amount,
@@ -81,7 +81,7 @@ export const useCreateFinancialTransaction = () => {
       };
 
       const { data, error } = await supabase
-        .from('mod_finance.transactions')
+        .from('vw_mod_finance_transactions')
         .insert([payload])
         .select()
         .single();
