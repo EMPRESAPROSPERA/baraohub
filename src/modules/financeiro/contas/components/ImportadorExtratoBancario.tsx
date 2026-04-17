@@ -633,6 +633,22 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
             </div>
           )}
 
+          {/* Resultado da última importação */}
+          {lastResult && !importing && (
+            <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+              <p className="text-sm">
+                Última importação: <strong>{lastResult.inserted}</strong> inseridos ·{' '}
+                <strong>{lastResult.duplicated}</strong> duplicados ·{' '}
+                <strong className={lastResult.failed > 0 ? 'text-destructive' : ''}>{lastResult.failed}</strong> falhas
+              </p>
+              {lastErrors.length > 0 && (
+                <Button variant="outline" size="sm" onClick={() => setErrorsDialogOpen(true)}>
+                  <AlertCircle className="h-4 w-4 mr-1" /> Ver detalhes ({lastErrors.length})
+                </Button>
+              )}
+            </div>
+          )}
+
           {/* Botão importar */}
           {rows.length > 0 && (
             <div className="flex justify-end">
