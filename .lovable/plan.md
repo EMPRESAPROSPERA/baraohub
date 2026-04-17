@@ -1,62 +1,50 @@
 
 
-## Objetivo
-Auditoria de funcionamento do módulo Financeiro (Barão dos Móveis) para validar que tudo está pronto para produção, com foco no Dashboard que não está refletindo os números após a importação do plano de contas.
+## Plano de correção — 3 fixes críticos para Dashboard + Novo Lançamento
 
-## Investigação inicial necessária
+### Fix #1: Dashboard zerado — passar `companyId` ao `useFinancialMetrics`
+**Causa:** `Financeiro.tsx` chama `useFinancialMetrics()` sem args. Hook cai no fallback `user_id`, coluna inexistente em `vw_mod_finance_transactions` → retorna vazio.
 
-Preciso auditar 4 frentes antes de propor correções:
+**Correção:** em `Financeiro.tsx`, passar `effectiveCompanyId` (já disponível no contexto da página, usado pelas demais queries do módulo):
+```ts
+useFinancialMetrics(undefined, undefined, effectiveCompanyId)
+```
 
-### 1. Dashboard Financeiro — por que não reflete os números
-- Verificar fonte de dados do dashboard (`FinanceiroDashboard.tsx` consome `cashEntries` via `calculateFinancialTotals`)
-- Confirmar se `cashEntries` carrega de `vw_mod_finance_transactions` ou `cash_entries`
-- Verificar filtro `hub_company_id` e cache key
-- Validar contagem real no banco vs. exibido
+### Fix #2: Form Novo Lançamento — payload errado
+**Causa:** `TransactionForm.tsx` envia `value` (a tabela espera `amount`), não injeta `hub_company_id`, e usa `category_id` em vez de `chart_account_id`.
 
-### 2. Fluxo Novo Lançamento → Persistência
-- Form `FinanceiroDialogs.tsx` insere em qual tabela
-- Categoria/subcategoria selecionadas são gravadas corretamente
-- Após criar, dashboard atualiza (invalidação de cache)
+**Correção:** ajustar payload no submit:
+- `value` → `amount`
+- adicionar `hub_company_id: effectiveCompanyId`
+- `category_id` → `chart_account_id`
+- garantir `type: 'receita' | 'despesa'` (já mapeado no hook)
 
-### 3. Configurações
-- Plano de Contas: hierarquia visível (93 contas, 3 níveis)
-- Categorias/Subcategorias: CRUD funcional (já corrigido)
-- Centros de Custo: lista e CRUD
-- Formas de Pagamento: lista e CRUD
+### Fix #3: Mutation aponta para schema inacessível
+**Causa:** `useFinancialTransactions.ts` (e a cópia em `comum/`) faz `.from('mod_finance.transactions')` — schema `mod_finance` não exposto via PostgREST.
 
-### 4. Isolamento Madeiras
-- Confirmar que filtros `hub_company_id` isolam os tenants
-- Madeiras não vê dados de Móveis e vice-versa
+**Correção:**
+1. **Migration:** criar `INSTEAD OF INSERT/UPDATE/DELETE` rules em `public.vw_mod_finance_transactions` roteando para `mod_finance.transactions` (padrão `view-dml-persistence-rules`).
+2. **Frontend:** trocar `.from('mod_finance.transactions')` por `.from('vw_mod_finance_transactions')` nos dois arquivos:
+   - `src/modules/financeiro/contas/hooks/useFinancialTransactions.ts`
+   - `src/modules/financeiro/contas/comum/hooks/useFinancialTransactions.ts`
+3. Manter invalidação de cache: `['financial-transactions']` + `['financial-metrics']` + `['cash-entries']` com `effectiveCompanyId`.
 
-## Entregável da auditoria
+### Validação após correções
+- Dashboard `/financeiro`: cards mostram R$ 340k receita / R$ 131k despesa (dados já no banco).
+- Novo Lançamento → criar receita teste → aparece em Fluxo de Caixa + Dashboard atualiza.
+- Excluir lançamento teste → some de ambos.
+- Madeiras: zero impacto (filtro `hub_company_id`).
 
-Checklist objetivo (✅/❌) para cada item, com:
-- **Causa-raiz** quando falhar
-- **Correção cirúrgica** proposta (sem refator global)
-- **Risco** estimado
+### Escopo NÃO alterado
+Madeiras, RLS base, tema azul Móveis, Atendimento (frozen), schema das tabelas base.
 
-## Como vou conduzir (read-only)
+### Arquivos tocados
+- `src/modules/financeiro/contas/components/Financeiro.tsx` (1 linha)
+- `src/modules/financeiro/contas/components/TransactionForm.tsx` (payload submit)
+- `src/modules/financeiro/contas/hooks/useFinancialTransactions.ts`
+- `src/modules/financeiro/contas/comum/hooks/useFinancialTransactions.ts`
+- Nova migration: rules INSTEAD OF em `vw_mod_finance_transactions`
 
-1. Ler `Financeiro.tsx`, `FinanceiroDashboard.tsx`, `useAllFinanceData`, `useFinancialTransactions`
-2. Consultar banco: contagem `mod_finance.transactions` por `hub_company_id` Móveis, últimas inserções, integridade de FKs (chart_account_id, cost_center_id, payment_method_id)
-3. Ler `FinanceiroDialogs.tsx` para confirmar payload do INSERT
-4. Verificar invalidação de queries após mutations
-5. Cruzar com console logs (`[FluxoCaixaVisualizado] ✅ Entradas encontradas: 284` já indica que dados existem)
-
-## Resultado esperado
-
-Documento único com:
-- ✅ O que está OK
-- ❌ O que precisa correção (ordenado por severidade)
-- Plano de correção sequencial para cada ❌
-
-## Escopo NÃO alterado
-
-- Madeiras: zero alterações
-- Schema/RLS: sem mudanças
-- Tema azul Móveis preservado
-- Atendimento module: congelado
-
-## Risco
-Auditoria é read-only. Correções subsequentes serão apresentadas como planos individuais para aprovação antes de executar.
+### Risco
+Baixo. Padrão INSTEAD OF já validado nas categorias. Operação reversível.
 
