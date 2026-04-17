@@ -312,14 +312,26 @@ export const generateQuotationPDF = async (
 
   const HEADER_H = 22;
   const ROW_H = 20;
+  const RADIUS = 8;
 
-  // Header (faixa bordô)
-  page.drawRectangle({
-    x: MARGIN,
-    y: topY(y + HEADER_H),
-    width: CONTENT_W,
-    height: HEADER_H,
+  // Header (faixa bordô) com cantos arredondados no TOPO
+  // SVG path: começa no canto inferior esquerdo, sobe, arredonda no topo-esq,
+  // vai até topo-dir, arredonda, desce, fecha.
+  const headerTopY = topY(y);
+  const headerBottomY = topY(y + HEADER_H);
+  const headerLeftX = MARGIN;
+  const headerRightX = MARGIN + CONTENT_W;
+  const headerPath =
+    `M ${headerLeftX} ${headerBottomY} ` +
+    `L ${headerLeftX} ${headerTopY - RADIUS} ` +
+    `Q ${headerLeftX} ${headerTopY} ${headerLeftX + RADIUS} ${headerTopY} ` +
+    `L ${headerRightX - RADIUS} ${headerTopY} ` +
+    `Q ${headerRightX} ${headerTopY} ${headerRightX} ${headerTopY - RADIUS} ` +
+    `L ${headerRightX} ${headerBottomY} Z`;
+  page.drawSvgPath(headerPath, {
     color: MAROON,
+    borderColor: MAROON,
+    borderWidth: 0,
   });
 
   // Separadores verticais brancos no header + textos brancos
