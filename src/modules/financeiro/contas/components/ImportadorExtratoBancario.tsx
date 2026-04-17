@@ -680,17 +680,26 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                       <th className="p-2 text-left">Data</th>
                       <th className="p-2 text-left">Descrição</th>
                       <th className="p-2 text-left">Documento</th>
-                      <th className="p-2 text-right">Valor</th>
-                      {mode === 'pagbank' && <th className="p-2 text-right">Bruto</th>}
-                      {mode === 'pagbank' && <th className="p-2 text-right">Líquido</th>}
-                      {mode === 'pagbank' && <th className="p-2 text-right">Desconto</th>}
-                      {mode !== 'pagbank' && <th className="p-2 text-right">Valor</th>}
+                      {mode === 'pagbank' ? (
+                        <>
+                          <th className="p-2 text-right">Bruto</th>
+                          <th className="p-2 text-right">Líquido</th>
+                          <th className="p-2 text-right">Desconto</th>
+                        </>
+                      ) : (
+                        <th className="p-2 text-right">Valor</th>
+                      )}
                       <th className="p-2 text-center">Status</th>
                       <th className="p-2 text-center w-10"></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {pageRows.map((row) => (
+                    {pageRows.map((row) => {
+                      const bruto = row.valorBruto ?? row.valor;
+                      const liquido = row.valorLiquido ?? row.valor;
+                      const taxa = row.taxa ?? 0;
+                      const pct = bruto > 0 ? (taxa / bruto) * 100 : 0;
+                      return (
                       <tr
                         key={row.id}
                         className={`border-t hover:bg-muted/50 ${
@@ -717,17 +726,27 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                           {row.descricao}
                         </td>
                         <td className="p-2 font-mono text-xs">{row.documento}</td>
-                        <td
-                          className={`p-2 text-right font-mono ${
-                            row.tipo === 'entrada' ? 'text-green-600' : 'text-red-600'
-                          }`}
-                        >
-                          {row.tipo === 'entrada' ? '+' : '-'}
-                          {row.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                        </td>
-                        {mode === 'pagbank' && (
-                          <td className="p-2 text-right font-mono text-orange-600">
-                            {(row.taxa || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                        {mode === 'pagbank' ? (
+                          <>
+                            <td className="p-2 text-right font-mono text-green-600">
+                              {bruto.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            </td>
+                            <td className="p-2 text-right font-mono text-blue-600">
+                              {liquido.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            </td>
+                            <td className="p-2 text-right font-mono text-orange-600">
+                              <div>{taxa.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
+                              <div className="text-xs text-muted-foreground">{pct.toFixed(2)}%</div>
+                            </td>
+                          </>
+                        ) : (
+                          <td
+                            className={`p-2 text-right font-mono ${
+                              row.tipo === 'entrada' ? 'text-green-600' : 'text-red-600'
+                            }`}
+                          >
+                            {row.tipo === 'entrada' ? '+' : '-'}
+                            {row.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                           </td>
                         )}
                         <td className="p-2 text-center">
@@ -742,8 +761,34 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                           )}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
+                  {mode === 'pagbank' && rows.length > 0 && (() => {
+                    const sel = rows.filter((r) => r.selected);
+                    const totBruto = sel.reduce((a, r) => a + (r.valorBruto ?? r.valor), 0);
+                    const totLiquido = sel.reduce((a, r) => a + (r.valorLiquido ?? r.valor), 0);
+                    const totTaxa = sel.reduce((a, r) => a + (r.taxa ?? 0), 0);
+                    const pctMedio = totBruto > 0 ? (totTaxa / totBruto) * 100 : 0;
+                    return (
+                      <tfoot className="bg-muted sticky bottom-0 font-semibold">
+                        <tr className="border-t-2">
+                          <td className="p-2" colSpan={4}>Totais ({sel.length} selecionados)</td>
+                          <td className="p-2 text-right font-mono text-green-600">
+                            {totBruto.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                          </td>
+                          <td className="p-2 text-right font-mono text-blue-600">
+                            {totLiquido.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                          </td>
+                          <td className="p-2 text-right font-mono text-orange-600">
+                            <div>{totTaxa.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</div>
+                            <div className="text-xs text-muted-foreground">{pctMedio.toFixed(2)}% médio</div>
+                          </td>
+                          <td colSpan={2} />
+                        </tr>
+                      </tfoot>
+                    );
+                  })()}
                 </table>
               </div>
               {totalPages > 1 && (
