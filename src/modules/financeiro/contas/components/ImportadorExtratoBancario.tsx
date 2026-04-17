@@ -681,7 +681,10 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                       <th className="p-2 text-left">Descrição</th>
                       <th className="p-2 text-left">Documento</th>
                       <th className="p-2 text-right">Valor</th>
-                      {mode === 'pagbank' && <th className="p-2 text-right">Taxa</th>}
+                      {mode === 'pagbank' && <th className="p-2 text-right">Bruto</th>}
+                      {mode === 'pagbank' && <th className="p-2 text-right">Líquido</th>}
+                      {mode === 'pagbank' && <th className="p-2 text-right">Desconto</th>}
+                      {mode !== 'pagbank' && <th className="p-2 text-right">Valor</th>}
                       <th className="p-2 text-center">Status</th>
                       <th className="p-2 text-center w-10"></th>
                     </tr>
