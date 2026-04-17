@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { api } from "@/services/api";
+import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
@@ -325,13 +326,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartCategories = [] } = useQuery({
     queryKey: ['chart-categories', companyId],
     queryFn: async () => {
-      try {
-        const { data } = await api.get('/finance/chart-categories');
-        return data;
-      } catch (error) {
-        console.error('Error fetching chart categories:', error);
-        throw error;
-      }
+      const { data, error } = await supabase
+        .from('vw_mod_finance_chart_categories' as any)
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .order('name', { ascending: true });
+      if (error) { console.error('Error fetching chart categories:', error); throw error; }
+      return data || [];
     },
     enabled: !!companyId
   });
@@ -339,13 +340,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartSubcategories = [] } = useQuery({
     queryKey: ['chart-subcategories', companyId],
     queryFn: async () => {
-      try {
-        const { data } = await api.get('/finance/chart-subcategories');
-        return data;
-      } catch (error) {
-        console.error('Error fetching chart subcategories:', error);
-        throw error;
-      }
+      const { data, error } = await supabase
+        .from('vw_mod_finance_chart_subcategories' as any)
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .order('name', { ascending: true });
+      if (error) { console.error('Error fetching chart subcategories:', error); throw error; }
+      return data || [];
     },
     enabled: !!companyId
   });
@@ -391,7 +392,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; account_type: string }) => {
-      const { data: result } = await api.post('/finance/chart-categories', data);
+      const { data: result, error } = await supabase
+        .from('mod_finance_chart_categories' as any)
+        .insert([{ ...data, hub_company_id: companyId }])
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -403,8 +409,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete(`/finance/chart-categories/${id}`);
-      return data;
+      const { error } = await supabase
+        .from('mod_finance_chart_categories' as any)
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: "Categoria removida" });
@@ -415,7 +424,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
-      const { data: result } = await api.post('/finance/chart-subcategories', data);
+      const { data: result, error } = await supabase
+        .from('mod_finance_chart_subcategories' as any)
+        .insert([{ ...data, hub_company_id: companyId }])
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -427,8 +441,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete(`/finance/chart-subcategories/${id}`);
-      return data;
+      const { error } = await supabase
+        .from('mod_finance_chart_subcategories' as any)
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: "Subcategoria removida" });
