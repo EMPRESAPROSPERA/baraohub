@@ -425,7 +425,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
       const { data: result, error } = await supabase
-        .from('mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories' as any)
         .insert([{ ...data, hub_company_id: companyId }])
         .select()
         .single();
