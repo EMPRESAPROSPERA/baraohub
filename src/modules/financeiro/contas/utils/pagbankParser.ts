@@ -30,6 +30,7 @@ export interface PagBankSale {
 }
 
 import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 
 type PdfJsModuleLike = {
   getDocument?: (options: { data: ArrayBuffer }) => { promise: Promise<any> };
@@ -59,7 +60,7 @@ function resolvePdfjsModule(): Required<Pick<PdfJsModuleLike, 'getDocument'>> & 
 const resolvedPdfjsLib = resolvePdfjsModule();
 
 if (typeof window !== 'undefined' && resolvedPdfjsLib.GlobalWorkerOptions) {
-  resolvedPdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
+  resolvedPdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 }
 
 const MONEY_RE = /-?R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
