@@ -313,8 +313,7 @@ export const generateQuotationPDF = async (
   const HEADER_H = 22;
   const ROW_H = 20;
   const RADIUS = 8;
-
-  // Header (faixa bordô) com cantos arredondados no TOPO
+  const tableTopYFromTop = y; // y from top onde a tabela começa
   // SVG path: começa no canto inferior esquerdo, sobe, arredonda no topo-esq,
   // vai até topo-dir, arredonda, desce, fecha.
   const headerTopY = topY(y);
