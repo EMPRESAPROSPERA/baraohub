@@ -211,7 +211,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
   const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
-    queryKey: ['chart-of-accounts', companyId, sisterCompanyIds],
+    queryKey: ['chart-of-accounts', companyId],
     queryFn: async () => {
       try {
         const { data } = await api.get('/finance/chart-accounts');
@@ -225,7 +225,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: costCenters = [] } = useQuery({
-    queryKey: ['cost-centers', companyId, sisterCompanyIds],
+    queryKey: ['cost-centers', companyId],
     queryFn: async () => {
       try {
         const { data } = await api.get('/finance/cost-centers');
@@ -239,7 +239,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: monthlyTargets = [] } = useQuery({
-    queryKey: ['monthly-targets', companyId, sisterCompanyIds],
+    queryKey: ['monthly-targets', companyId],
     queryFn: async () => {
       try {
         const { data } = await api.get('/finance/monthly-targets');
@@ -323,7 +323,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: chartCategories = [] } = useQuery({
-    queryKey: ['chart-categories', companyId, sisterCompanyIds],
+    queryKey: ['chart-categories', companyId],
     queryFn: async () => {
       try {
         const { data } = await api.get('/finance/chart-categories');
@@ -337,7 +337,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   });
 
   const { data: chartSubcategories = [] } = useQuery({
-    queryKey: ['chart-subcategories', companyId, sisterCompanyIds],
+    queryKey: ['chart-subcategories', companyId],
     queryFn: async () => {
       try {
         const { data } = await api.get('/finance/chart-subcategories');

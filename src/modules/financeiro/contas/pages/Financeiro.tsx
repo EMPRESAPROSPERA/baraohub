@@ -246,6 +246,7 @@ export function Financeiro() {
                 onBankAccountSubmit={handleBankAccountSubmit}
                 onResetFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
                 companyName={currentCompany?.name}
+                companyId={effectiveCompanyId}
                 isSuperAdmin={isSuperAdmin}
                 resetDialogOpen={state.resetDialogOpen}
                 onResetDialogOpenChange={state.setResetDialogOpen}
