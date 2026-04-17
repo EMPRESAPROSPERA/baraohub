@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { DollarSign, BarChart3, TrendingUp, Settings, Plus, Filter, X } from 'lucide-react';
+import { startOfMonth, endOfMonth, format, subMonths } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { ModulePageLayout, useModulePageState, useModuleFilters } from '@/core/ui/patterns';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/nicho/madereira/components/ConfiguracoesFinanceiras';
 import { TransactionsList } from '@/modules/financeiro/contas/components/financial/TransactionsList';
@@ -21,8 +24,16 @@ import { formatCurrency } from '@/modules/financeiro/contas/utils/formatters';
  * dialog/form, so users can launch the form from either place.
  */
 
-function DashboardContent({ companyId }: { companyId: string | null }) {
-  const { data: metrics, isLoading } = useFinancialMetrics(undefined, undefined, companyId);
+function DashboardContent({
+  companyId,
+  startDate,
+  endDate,
+}: {
+  companyId: string | null;
+  startDate: Date;
+  endDate: Date;
+}) {
+  const { data: metrics, isLoading } = useFinancialMetrics(startDate, endDate, companyId);
 
   const cards = [
     { label: 'Receita Total', value: metrics?.totalReceita ?? 0, color: 'text-green-600' },
@@ -79,6 +90,27 @@ export function Financeiro() {
   const pageState = useModulePageState('dashboard');
   const filters = useModuleFilters(50);
 
+  // Mês selecionado para o Dashboard (formato YYYY-MM). Default: mês atual.
+  const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+
+  const monthOptions = useMemo(() => {
+    const opts: { value: string; label: string }[] = [];
+    for (let i = 0; i < 12; i++) {
+      const d = subMonths(new Date(), i);
+      opts.push({
+        value: format(d, 'yyyy-MM'),
+        label: format(d, "MMMM 'de' yyyy", { locale: ptBR }),
+      });
+    }
+    return opts;
+  }, []);
+
+  const { dashStart, dashEnd } = useMemo(() => {
+    const [year, month] = selectedMonth.split('-').map(Number);
+    const ref = new Date(year, month - 1, 1);
+    return { dashStart: startOfMonth(ref), dashEnd: endOfMonth(ref) };
+  }, [selectedMonth]);
+
   const sections = [
     { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 className="h-4 w-4" /> },
     { id: 'contas', label: 'Contas', icon: <DollarSign className="h-4 w-4" /> },
@@ -86,6 +118,8 @@ export function Financeiro() {
     { id: 'relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
     { id: 'configuracoes', label: 'Configurações', icon: <Settings className="h-4 w-4" /> },
   ];
+
+  const isDashboard = pageState.activeSection === 'dashboard';
 
   const toolbar = (
     <div className="flex gap-2 items-center">
@@ -95,6 +129,20 @@ export function Financeiro() {
         onChange={(e) => filters.setSearch(e.target.value)}
         className="flex-1"
       />
+      {isDashboard && (
+        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+          <SelectTrigger className="w-[200px] capitalize">
+            <SelectValue placeholder="Selecionar mês" />
+          </SelectTrigger>
+          <SelectContent>
+            {monthOptions.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value} className="capitalize">
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       <Button
         variant="outline"
         size="sm"
@@ -133,7 +181,9 @@ export function Financeiro() {
         onSectionChange={pageState.setActiveSection}
         toolbar={toolbar}
       >
-        {pageState.activeSection === 'dashboard' && <DashboardContent companyId={companyId} />}
+        {pageState.activeSection === 'dashboard' && (
+          <DashboardContent companyId={companyId} startDate={dashStart} endDate={dashEnd} />
+        )}
         {pageState.activeSection === 'contas' && (
           <div className="p-6">
             <TransactionsList />
