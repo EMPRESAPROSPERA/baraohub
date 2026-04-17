@@ -308,14 +308,18 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
           setItems(mappedItems);
         }
       } else {
-         if (lastCheckedCompanyId.current !== userCompany) {
-             lastCheckedCompanyId.current = userCompany || null;
-             const savedDraft = localStorage.getItem(DRAFT_KEY);
-             if (savedDraft) {
-                 setShowResumeAlert(true);
-             } else {
-                 resetFormToDefaults();
-             }
+         // Always reset when opening in "new quotation" mode to prevent
+         // leaking state (customer, items, dates) from a previous edit session.
+         const savedDraft = localStorage.getItem(DRAFT_KEY);
+         const isNewCompany = lastCheckedCompanyId.current !== userCompany;
+         lastCheckedCompanyId.current = userCompany || null;
+
+         if (savedDraft && isNewCompany) {
+             // Only prompt to resume on first open per company to avoid duplicate prompts.
+             setShowResumeAlert(true);
+         } else {
+             setShowResumeAlert(false);
+             resetFormToDefaults();
          }
       }
     } else {
