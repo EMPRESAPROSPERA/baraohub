@@ -1,64 +1,36 @@
 
+User wants me to navigate the financial module end-to-end to validate functionality and find why there's no "Novo Lançamento" button visible. This is a testing/validation task — needs browser automation (default mode).
 
-## Auditoria — Resultado real
+Let me check what I know:
+- `/financeiro` page in Móveis niche has tabs: Dashboard, Contas, Fluxo de Caixa, Relatórios, Configurações
+- There IS a "Nova Transação" button in the toolbar (saw it in `Financeiro.tsx`) but it has no onClick handler — it's a dead button
+- The actual "Nova Transação" functional button lives inside `TransactionsList` component but I need to check if it's rendered anywhere in the current page
+- `ContasContent`, `FluxoCaixaContent`, `RelatoriosContent` all show "em desenvolvimento" placeholders — they don't render `TransactionsList`
 
-**Frontend Móveis está corretamente integrado ao banco:**
-- Hooks (`useChartOfAccounts`, `useCostCenters`, `useBankAccounts`, `usePaymentMethods`) leem das views `vw_mod_finance_*` filtrando por `hub_company_id` ✅
-- `effectiveCompanyId` resolve para o id Móveis: `f7e8d9c0-1234-5678-9abc-def012345678` ✅
-- Edge function `finance-import-batch` insere em `mod_finance.transactions` com schema correto ✅
+So the root cause is likely: **the page renders only placeholders**, the toolbar button has no handler, and the functional `TransactionsList` (with working dialog) is not wired into any tab.
 
-**O problema real é nos DADOS, não no código:**
+## Plan
 
-| Cadastro | Estado atual Móveis | Conformidade c/ plano solicitado |
-|---|---|---|
-| Plano de contas | 71 contas genéricas (mistura madeireira + simples nacional) | ❌ Não tem "Venda de Móveis", "Venda de Colchões", "Venda de Estofados", "Receita de Montagem", etc. |
-| Centros de custo | 10 centros, **incluindo "COMPRA DE MADEIRA" e "COMPRA MOVEIS"** | ❌ Faltam: Loja, Comercial, Entregas, Montagem, Estoque |
-| `type` das contas | NULL em quase todas | ❌ Importador precisa de `type='receita'/'despesa'` |
-| Formas pagamento | 4 (Dinheiro/Pix/Crédito/Débito) | ❌ Faltam: Boleto, Transferência, Cheque |
-| Contas bancárias | 4 cadastradas | ✅ OK |
+### 1. Browser audit (live validation)
+- Navigate to `/financeiro` as Móveis user
+- Inspect each tab: Dashboard, Contas, Fluxo de Caixa, Relatórios, Configurações
+- Confirm "Nova Transação" button is non-functional and tabs show placeholders
+- Verify Configurações tab loads chart of accounts (90 contas seeded)
 
-**Madeiras (`ca5a72d0-...`) não será tocado** — tem seu próprio conjunto de 23 contas.
+### 2. Code fix — wire up the financial UI (Móveis only)
+- Replace `ContasContent` placeholder with the existing `TransactionsList` component (already has functional "Nova Transação" dialog + form)
+- Wire toolbar's "Nova Transação" button to open the same dialog (lift state up or use a shared store)
+- Keep blue theme; do not touch Madeiras code (`nicho/madereira/pages/Financeiro.tsx` is the file — check if it's actually shared with Madeiras or Móveis-specific)
+- Add minimal Dashboard widgets that read real data via `useFinancialTransactions`
 
-## Plano de correção (3 etapas)
+### 3. Validation
+- Reopen `/financeiro` → click "Nova Transação" → form opens → submit → record persists → list updates
+- Verify Madeiras tenant unchanged
 
-### 1. Migration de limpeza + reseed do plano de contas Móveis
+### Scope NOT touched
+- Madeiras Financeiro
+- Edge function `finance-import-batch`
+- DB schema/RLS
+- Imported 371 transactions
 
-**Apenas para `hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678'`:**
-
-a) **DELETE** das 71 contas atuais Móveis em `mod_finance.chart_of_accounts` que não tenham transações vinculadas (preservar referências).
-b) Para contas **com transações**, manter linha mas atualizar `type` conforme prefixo do code (1.x→receita, 2.x/3.x→despesa, etc.).
-c) **INSERT** das ~70 contas do plano simplificado solicitado:
-   - 1.1.01–1.1.08 Receitas (`type='receita'`)
-   - 1.2.01–1.2.04 Deduções (`type='receita'`)
-   - 2.1.01–2.1.05 CPV (`type='despesa'`)
-   - 2.2.01–2.2.05 Custos diretos (`type='despesa'`)
-   - 3.1–3.5 Despesas operacionais (`type='despesa'`)
-   - 4.x/5.x/6.x Ativos/Passivos/Patrimônio (`type='ativo'/'passivo'/'patrimonio'`)
-d) **DELETE** centros de custo errados (COMPRA DE MADEIRA, COMPRA MOVEIS) que não tenham transações.
-e) **INSERT** centros corretos: Loja, Comercial, Administrativo, Entregas, Montagem, Marketing, Estoque (idempotente).
-f) **INSERT** formas de pagamento faltantes: Boleto, Transferência, Cheque.
-
-Tudo idempotente via `ON CONFLICT (hub_company_id, code) DO NOTHING` / `WHERE NOT EXISTS`.
-
-### 2. Garantir `type` populado para o importador funcionar
-
-Atualizar coluna `type` em `mod_finance.chart_of_accounts` para todas as contas Móveis (NULL atualmente) — o `bradescoParser` resolve débito→despesa e crédito→receita; sem `type` correto a categorização sugerida quebra.
-
-### 3. Verificação visual no frontend
-
-Após a migration, validar em `/financeiro` (login Móveis):
-- Aba **Plano de Contas**: lista as ~70 contas novas estruturadas
-- Aba **Centros de Custo**: 7 centros corretos
-- Aba **Formas de Pagamento**: 7 formas
-- Tema azul mantido (já configurado por nicho)
-- Reimportar `extrato_19-2.xls` → deve inserir 371 lançamentos com sucesso
-
-## Escopo NÃO alterado
-- Madeiras (`ca5a72d0-55af-4367-bb99-255b2c43c580`): zero alterações
-- Código frontend: zero alterações (já está correto)
-- Edge function `finance-import-batch`: já está correta
-- Schema do banco, RLS, autenticação: sem mudanças
-
-## Risco
-Baixo. Operação restrita a `hub_company_id` Móveis, com proteção para contas/centros que tenham transações já vinculadas (preservadas, apenas com `type` atualizado).
-
+Risk: Low. Surgical wiring of existing components.
