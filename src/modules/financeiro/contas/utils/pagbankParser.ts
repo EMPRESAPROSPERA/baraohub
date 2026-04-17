@@ -6,10 +6,10 @@
  * Robusto contra layouts variáveis: identifica linhas que começam com data DD/MM/YYYY
  * seguidas por valores monetários no padrão BR.
  */
-// @ts-ignore - legacy build evita top-level await que quebra esbuild
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+// @ts-ignore - legacy CJS build (v3) evita top-level await que quebra esbuild
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.js';
 // @ts-ignore - worker via Vite ?url import
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.mjs?url';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.js?url';
 
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = workerUrl;
 
