@@ -12,7 +12,7 @@ import {
 import { Copy, Download, FileText, LayoutTemplate, MoreVertical, Pencil, Plus } from "lucide-react";
 import { usePDFTemplates } from "../hooks/usePDFTemplates";
 import { useNavigate } from "react-router-dom";
-import { getDefaultWoodTemplate, getPedidoTemplate } from "../utils/DefaultTemplates";
+import { getDefaultWoodTemplate, getPedidoTemplate, getDefaultMoveisTemplate } from "../utils/DefaultTemplates";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
@@ -80,14 +80,17 @@ export function PDFTemplateSelector({ onSelect, selectedId }: PDFTemplateSelecto
         window.open(`/comercial/pdf-designer/new`, '_blank');
     };
 
-    const handleImportTemplate = async (type: 'default' | 'receipt') => {
+    const handleImportTemplate = async (type: 'default' | 'receipt' | 'moveis') => {
         if (!companyData?.companyId) {
             toast({ title: "Erro", description: "Empresa não identificada.", variant: "destructive" });
             return;
         }
 
         try {
-            const template = type === 'receipt' ? getPedidoTemplate() : getDefaultWoodTemplate();
+            const template =
+                type === 'receipt' ? getPedidoTemplate()
+                : type === 'moveis' ? getDefaultMoveisTemplate()
+                : getDefaultWoodTemplate();
             
             const { data, error } = await supabase
                 .from('mod_comercial_pdf_templates')
@@ -179,9 +182,13 @@ export function PDFTemplateSelector({ onSelect, selectedId }: PDFTemplateSelecto
                         Criar Novo em Branco
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => handleImportTemplate('moveis')} className="gap-2">
+                        <Download className="h-4 w-4" />
+                        Importar Padrão Móveis (Bordô)
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleImportTemplate('default')} className="gap-2">
                         <Download className="h-4 w-4" />
-                        Importar Padrão A4
+                        Importar Padrão Madeiras (Verde)
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleImportTemplate('receipt')} className="gap-2">
                         <FileText className="h-4 w-4" />
