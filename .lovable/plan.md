@@ -1,46 +1,33 @@
 
 
-# Plano: corrigir crash "Cannot read properties of undefined (reading 'companyId')" no Financeiro
+# Plano: corrigir erro "Element type is invalid" no ModuleHeader do Financeiro
 
-## Causa raiz (confirmada)
-Em `src/modules/financeiro/contas/pages/Financeiro.tsx` linha 39:
+## Causa raiz
+O erro diz: `got: <DollarSign />` — ou seja, alguém está passando o **elemento JSX já instanciado** (`<DollarSign />`) na prop `icon` do `ModuleHeader`, em vez de passar o **componente** (`DollarSign`).
 
-```ts
-const { companyData } = useCompanyScope();   // ❌ errado
-const effectiveCompanyId = companyData.companyId; // 💥 companyData é undefined
-```
+`ModuleHeader` espera `icon: React.ElementType` e renderiza internamente como `<Icon className="..." />`. Quando recebe `<DollarSign />` (já um ReactElement), o React tenta fazer `React.createElement(<DollarSign />, ...)` → "Element type is invalid".
 
-O hook `useCompanyScope()` retorna `{ data, isLoading, ... }` — não existe a chave `companyData`. Por isso `companyData` é `undefined` e ler `.companyId` lança o erro exato mostrado no print, derrubando a página inteira para o ErrorBoundary.
+Isso aconteceu provavelmente na última edição do `Financeiro.tsx`, onde o ícone do header passou a ser passado errado.
 
-Logo abaixo, na linha 53, o mesmo arquivo já faz o destructuring **correto**:
-```ts
-const { data: companyData_scope, isAdmin, companies, setCompanyId } = useCompanyScope();
-```
-Ou seja, é só um erro de digitação na primeira chamada.
+## Investigação (read-only)
+1. Abrir `src/modules/financeiro/contas/pages/Financeiro.tsx` e localizar o uso de `<ModuleHeader ... icon={...} />`.
+2. Confirmar se está como `icon={<DollarSign />}` (errado) em vez de `icon={DollarSign}` (correto).
+3. Buscar outros usos no Financeiro Móveis (Dashboard, Contas, Fluxo, DRE, Importar) que possam ter o mesmo padrão.
 
-## Correção (cirúrgica, 1 linha)
-Trocar a linha 39 por:
-```ts
-const { data: companyData } = useCompanyScope();
-const effectiveCompanyId = companyData?.companyId ?? null;
-```
+## Correção (cirúrgica)
+- Trocar `icon={<DollarSign />}` por `icon={DollarSign}` no `ModuleHeader` do `Financeiro.tsx`.
+- Se houver `<ModuleTabTrigger icon={<X />}>` com mesmo padrão, corrigir igual.
+- Nada além disso.
 
-E remover a chamada duplicada da linha 53 (renomear para reaproveitar o mesmo destructuring), evitando duas execuções do hook no mesmo componente:
-```ts
-const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
-```
-
-Adicionar `?.` defensivo em `companyData?.companyId` para o caso de `data` vir momentaneamente vazio durante o primeiro render.
-
-## Arquivos alterados
-- `src/modules/financeiro/contas/pages/Financeiro.tsx` (apenas o bloco de inicialização — linhas ~39 e ~53)
+## Arquivos a alterar
+- `src/modules/financeiro/contas/pages/Financeiro.tsx` (apenas a prop `icon` do ModuleHeader / ModuleTabTrigger)
 
 ## Escopo NÃO alterado
-- Nada em Madeiras, auth, RLS, roteamento, hooks (`useCompanyScope`, `useCurrentCompany`), parser PagBank, importador, ou qualquer outro componente do Financeiro.
+- `ModuleHeader.tsx`, Madeiras, auth, RLS, parser PagBank, importador, hooks.
 
 ## Verificação
-1. Abrir `/financeiro` (Móveis) → carrega sem ErrorBoundary.
-2. Abas (Dashboard, Contas, Fluxo, DRE, Importar) renderizam normalmente.
-3. Importador continua funcional (Bradesco e PagBank).
-4. Madeiras `/financeiro` continua sem regressão (arquivo separado em `nicho/madereira/`).
+1. `/financeiro` (Móveis) abre sem ErrorBoundary.
+2. Header mostra ícone DollarSign corretamente.
+3. Abas renderizam.
+4. Madeiras `/financeiro` continua sem regressão.
 
