@@ -402,7 +402,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                             <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-muted-foreground">Lista de Produtos / Serragem</h3>
                         </div>
                         <Badge variant="outline" className="font-mono text-[10px] border-primary/20 bg-primary/5 text-primary">
-                            {quotation.quote_items.length} ITENS CADASTRADOS
+                            {quoteItems.length} ITENS CADASTRADOS
                         </Badge>
                         </div>
                         <Table>
@@ -416,7 +416,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {quotation.quote_items.map((item, idx) => {
+                            {quoteItems.map((item, idx) => {
                                 const isExpanded = expandedRows.has(idx);
                                 return (
                                 <React.Fragment key={idx}>
