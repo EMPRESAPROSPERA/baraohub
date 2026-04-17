@@ -21,13 +21,13 @@ import { formatCurrency } from '@/modules/financeiro/contas/utils/formatters';
  * dialog/form, so users can launch the form from either place.
  */
 
-function DashboardContent() {
-  const { data: metrics, isLoading } = useFinancialMetrics();
+function DashboardContent({ companyId }: { companyId: string | null }) {
+  const { data: metrics, isLoading } = useFinancialMetrics(undefined, undefined, companyId);
 
   const cards = [
     { label: 'Receita Total', value: metrics?.totalReceita ?? 0, color: 'text-green-600' },
     { label: 'Despesa Total', value: metrics?.totalDespesa ?? 0, color: 'text-red-600' },
-    { label: 'Saldo Disponível', value: metrics?.saldoLiquido ?? 0, color: 'text-blue-600' },
+    { label: 'Saldo Disponível', value: metrics?.saldo ?? 0, color: 'text-blue-600' },
   ];
 
   return (
@@ -133,7 +133,7 @@ export function Financeiro() {
         onSectionChange={pageState.setActiveSection}
         toolbar={toolbar}
       >
-        {pageState.activeSection === 'dashboard' && <DashboardContent />}
+        {pageState.activeSection === 'dashboard' && <DashboardContent companyId={companyId} />}
         {pageState.activeSection === 'contas' && (
           <div className="p-6">
             <TransactionsList />
