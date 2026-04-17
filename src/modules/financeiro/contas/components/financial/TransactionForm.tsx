@@ -12,6 +12,7 @@ import { Switch } from "@/core/ui/library/switch";
 import { useCreateFinancialTransaction } from '@/modules/financeiro/contas/hooks/useFinancialTransactions';
 import { useFinancialCategories } from '@/modules/financeiro/contas/hooks/useFinancialCategories';
 import { useCostCenters } from '@/modules/financeiro/contas/hooks/useCostCenters';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 const transactionSchema = z.object({
   type: z.enum(['entrada', 'saida']),
@@ -35,6 +36,7 @@ export const TransactionForm = ({ onSuccess }: TransactionFormProps) => {
   const createTransaction = useCreateFinancialTransaction();
   const { data: categories } = useFinancialCategories(selectedType === 'entrada' ? 'receita' : 'despesa');
   const { data: costCenters } = useCostCenters();
+  const { companyId } = useCompanyScope();
 
   const form = useForm<TransactionFormData>({
     resolver: zodResolver(transactionSchema),
@@ -46,17 +48,22 @@ export const TransactionForm = ({ onSuccess }: TransactionFormProps) => {
   });
 
   const onSubmit = async (data: TransactionFormData) => {
+    if (!companyId) {
+      console.error('companyId ausente — impossível criar transação');
+      return;
+    }
     try {
       await createTransaction.mutateAsync({
         type: selectedType,
-        value: parseFloat(data.value.replace(',', '.')),
+        amount: parseFloat(data.value.replace(',', '.')),
         date: data.date,
         description: data.description,
         category_id: data.category_id,
         cost_center_id: data.cost_center_id,
         is_recurring: data.is_recurring,
         recurring_period: data.recurring_period,
-      });
+        hub_company_id: companyId,
+      } as any);
       form.reset();
       onSuccess?.();
     } catch (error) {
