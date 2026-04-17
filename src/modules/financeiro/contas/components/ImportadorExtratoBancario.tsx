@@ -348,8 +348,15 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     );
 
     queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+    queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
     queryClient.invalidateQueries({ queryKey: ['financial-transactions'] });
     queryClient.invalidateQueries({ queryKey: ['financial-metrics'] });
+    queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    queryClient.invalidateQueries({ queryKey: ['dre-gerencial'] });
+    queryClient.invalidateQueries({ queryKey: ['fluxo-caixa-visualizado'] });
+    queryClient.invalidateQueries({ queryKey: ['planejamento-financeiro'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard-gerencial'] });
+    queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
 
     toast({
       title: 'Importação concluída',

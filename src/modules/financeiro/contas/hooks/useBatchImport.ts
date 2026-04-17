@@ -64,7 +64,6 @@ export function useBatchImport() {
         let existingRefs = new Set<string>();
         try {
           let q = supabase
-            .schema('mod_finance')
             .from('vw_mod_finance_transactions')
             .select('document_number, date, amount, description, type')
             .eq('hub_company_id', opts.hubCompanyId);
@@ -114,22 +113,25 @@ export function useBatchImport() {
           }));
 
           try {
-            const { error } = await supabase
-              .schema('mod_finance')
+            const { data: insertedRows, error } = await supabase
               .from('vw_mod_finance_transactions')
-              .insert(batch);
+              .insert(batch)
+              .select('id');
 
-            if (error) {
-              // Em caso de erro de lote, tentar 1 por 1 para isolar
+            if (error || !insertedRows || insertedRows.length === 0) {
+              // Em caso de erro de lote (ou nenhuma linha persistida), tentar 1 por 1 para isolar
               for (const single of batch) {
                 try {
-                  const { error: singleErr } = await supabase
-                    .schema('mod_finance')
+                  const { data: singleData, error: singleErr } = await supabase
                     .from('vw_mod_finance_transactions')
-                    .insert(single);
-                  if (singleErr) {
+                    .insert(single)
+                    .select('id');
+                  if (singleErr || !singleData || singleData.length === 0) {
                     result.failed++;
-                    result.errors.push({ ref: String(single.document_number), message: singleErr.message });
+                    result.errors.push({
+                      ref: String(single.document_number),
+                      message: singleErr?.message || 'INSERT não persistiu (view sem RETURNING)',
+                    });
                   } else {
                     result.inserted++;
                   }
@@ -139,7 +141,7 @@ export function useBatchImport() {
                 }
               }
             } else {
-              result.inserted += batch.length;
+              result.inserted += insertedRows.length;
             }
           } catch (e: any) {
             result.failed += batch.length;
