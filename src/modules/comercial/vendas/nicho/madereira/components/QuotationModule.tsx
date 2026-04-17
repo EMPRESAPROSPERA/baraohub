@@ -143,6 +143,95 @@ interface QuotationModuleProps {
   viewMode?: 'list' | 'grid';
 }
 
+const toSafeNumber = (value: unknown): number => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const normalized = Number(value.replace(/\./g, '').replace(',', '.'));
+    if (Number.isFinite(normalized)) return normalized;
+  }
+  const fallback = Number(value);
+  return Number.isFinite(fallback) ? fallback : 0;
+};
+
+const normalizeQuoteItem = (item: unknown): QuoteItem => {
+  const raw = (item || {}) as Record<string, unknown>;
+
+  return {
+    id: (raw.id as string | undefined) || undefined,
+    quote_id: (raw.quote_id as string | undefined) || '',
+    product_code: (raw.product_code as string | undefined) || (raw.product_sku as string | undefined) || undefined,
+    product_name:
+      (raw.product_name as string | undefined) ||
+      (raw.name as string | undefined) ||
+      (raw.furniture_type as string | undefined) ||
+      'Item sem descrição',
+    quantity: toSafeNumber(raw.quantity),
+    unit_price: toSafeNumber(raw.unit_price ?? raw.price),
+    total_price: toSafeNumber(raw.total_price ?? raw.total),
+    description: (raw.description as string | undefined) || undefined,
+  };
+};
+
+const normalizeQuotation = (quotation: unknown): Quotation => {
+  const raw = (quotation || {}) as Record<string, unknown>;
+  const rawItems = Array.isArray(raw.quote_items)
+    ? raw.quote_items
+    : Array.isArray(raw.mod_comercial_orcamentos_itens)
+      ? raw.mod_comercial_orcamentos_itens
+      : [];
+
+  return {
+    ...(raw as unknown as Quotation),
+    id: (raw.id as string | undefined) || '',
+    number:
+      (raw.number as string | undefined) ||
+      (raw.document_number as string | undefined) ||
+      (raw.quote_number as string | undefined) ||
+      '',
+    customer_name:
+      (raw.customer_name as string | undefined) ||
+      ((raw.customer as Record<string, unknown> | undefined)?.name as string | undefined) ||
+      'Cliente',
+    customer_phone:
+      (raw.customer_phone as string | undefined) ||
+      ((raw.customer as Record<string, unknown> | undefined)?.phone as string | undefined) ||
+      '',
+    customer_email:
+      (raw.customer_email as string | undefined) ||
+      ((raw.customer as Record<string, unknown> | undefined)?.email as string | undefined) ||
+      undefined,
+    customer_address:
+      (raw.customer_address as string | undefined) ||
+      ((raw.customer as Record<string, unknown> | undefined)?.address as string | undefined) ||
+      undefined,
+    customer_document:
+      (raw.customer_document as string | undefined) ||
+      ((raw.customer as Record<string, unknown> | undefined)?.document as string | undefined) ||
+      undefined,
+    status: ((raw.status as Quotation['status'] | undefined) || 'draft'),
+    items: Array.isArray(raw.items) ? (raw.items as FurnitureItem[]) : [],
+    quote_items: rawItems.map(normalizeQuoteItem),
+    subtotal: toSafeNumber(raw.subtotal ?? raw.amount_total ?? raw.total),
+    discount: toSafeNumber(raw.discount ?? raw.discount_amount ?? raw.amount_discount),
+    total: toSafeNumber(raw.total ?? raw.amount_total ?? raw.total_amount),
+    observations: (raw.observations as string | undefined) || (raw.notes as string | undefined) || '',
+    notes: (raw.notes as string | undefined) || undefined,
+    payment_terms: (raw.payment_terms as string | undefined) || '',
+    valid_until: (raw.valid_until as string | undefined) || '',
+    created_at: (raw.created_at as string | undefined) || new Date().toISOString(),
+    pdf_url: (raw.pdf_url as string | undefined) || undefined,
+    created_by: (raw.created_by as string | undefined) || '',
+    has_production_order: Boolean(raw.has_production_order),
+    has_stock_movement: Boolean(raw.has_stock_movement),
+    sent_at: (raw.sent_at as string | undefined) || undefined,
+    approved_at: (raw.approved_at as string | undefined) || undefined,
+  };
+};
+
+const shouldHydrateQuotation = (quotation: Quotation) => {
+  return !quotation.quote_items?.length || !quotation.customer_email || !quotation.customer_address || !quotation.customer_document;
+};
+
 const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, onEdit, isLoading = false, viewMode = 'list' }: QuotationModuleProps) => {
   console.log('[QuotationModule] 📋 Renderizando com orçamentos:', { 
     count: externalQuotes?.length, 
@@ -219,15 +308,15 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   }, { enabled: !externalQuotes?.length }); // Only fetch if no external quotes
 
   const mappedSales = useMemo(() => {
-     if (externalQuotes && externalQuotes.length > 0) return externalQuotes;
+     if (externalQuotes && externalQuotes.length > 0) {
+       return externalQuotes.map(normalizeQuotation);
+     }
 
-     return (salesData?.items || []).map((q: unknown) => ({
+     return (salesData?.items || []).map((q: unknown) => normalizeQuotation({
         ...q,
-        // Compatibility mapping
-        has_production_order: q.has_production_order || false,
-        has_stock_movement: q.has_stock_movement || false,
-        customer_name: q.customer_name || 'Cliente (Recuperado)',
-        // Ensure other fields are present if needed by renderCell
+        has_production_order: (q as Record<string, unknown>).has_production_order || false,
+        has_stock_movement: (q as Record<string, unknown>).has_stock_movement || false,
+        customer_name: (q as Record<string, unknown>).customer_name || 'Cliente (Recuperado)',
       }));
   }, [salesData, externalQuotes]);
 
@@ -240,13 +329,20 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   }, [mappedSales, statusFilter]);
 
   const openQuotationDetails = async (quotation: Quotation) => {
-    setSelectedQuotation(quotation);
+    const normalizedQuotation = normalizeQuotation(quotation);
+
+    setSelectedQuotation(normalizedQuotation);
     setViewDialogOpen(true);
     setIsOpeningQuotation(true);
 
+    if (!shouldHydrateQuotation(normalizedQuotation)) {
+      setIsOpeningQuotation(false);
+      return;
+    }
+
     try {
       const fullQuotation = await SalesRepository.getById(quotation.id, userCompany || undefined);
-      setSelectedQuotation(fullQuotation as Quotation);
+      setSelectedQuotation(normalizeQuotation(fullQuotation));
     } catch (error: unknown) {
       console.error('[QuotationModule] Erro ao carregar detalhes do orçamento:', error);
       toast({
