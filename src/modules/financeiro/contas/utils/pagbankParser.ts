@@ -77,8 +77,28 @@ let pdfjsPromise: Promise<any> | null = null;
 async function loadPdfjs(): Promise<any> {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
-      const mod: any = await import('pdfjs-dist');
-      const lib = mod?.getDocument ? mod : (mod?.default ?? mod);
+      let lib: any = null;
+      try {
+        // @ts-ignore - subpath sem types
+        const mod: any = await import('pdfjs-dist/legacy/build/pdf');
+        lib = mod?.getDocument ? mod : (mod?.default ?? mod);
+      } catch {
+        // fallback para entrypoint moderno
+      }
+      if (!lib?.getDocument) {
+        try {
+          // @ts-ignore - subpath sem types
+          const mod2: any = await import('pdfjs-dist/build/pdf');
+          lib = mod2?.getDocument ? mod2 : (mod2?.default ?? mod2);
+        } catch {
+          // ignora
+        }
+      }
+      if (!lib?.getDocument) {
+        // último recurso: import root
+        const mod3: any = await import('pdfjs-dist');
+        lib = mod3?.getDocument ? mod3 : (mod3?.default ?? mod3);
+      }
       if (!lib?.getDocument) {
         throw new Error('pdfjs-dist getDocument não encontrado no módulo importado');
       }
