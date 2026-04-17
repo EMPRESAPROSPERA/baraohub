@@ -29,12 +29,12 @@ export interface PagBankSale {
   parcelas?: number;
 }
 
-import * as pdfjsLib from 'pdfjs-dist';
+import * as pdfjsLib from 'pdfjs-dist/build/pdf.js';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 
 type PdfJsModuleLike = {
   getDocument?: (options: { data: ArrayBuffer }) => { promise: Promise<any> };
-  GlobalWorkerOptions?: { workerSrc?: string };
+  GlobalWorkerOptions?: { workerSrc?: string; workerPort?: Worker | null };
   default?: unknown;
 };
 
@@ -59,9 +59,27 @@ function resolvePdfjsModule(): Required<Pick<PdfJsModuleLike, 'getDocument'>> & 
 
 const resolvedPdfjsLib = resolvePdfjsModule();
 
-if (typeof window !== 'undefined' && resolvedPdfjsLib.GlobalWorkerOptions) {
+let sharedPdfWorker: Worker | null = null;
+
+function configurePdfjsWorker() {
+  if (typeof window === 'undefined' || !resolvedPdfjsLib.GlobalWorkerOptions) {
+    return;
+  }
+
   resolvedPdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+  if (typeof Worker === 'undefined') {
+    return;
+  }
+
+  if (!sharedPdfWorker) {
+    sharedPdfWorker = new Worker(pdfWorkerUrl, { type: 'classic' });
+  }
+
+  resolvedPdfjsLib.GlobalWorkerOptions.workerPort = sharedPdfWorker;
 }
+
+configurePdfjsWorker();
 
 const MONEY_RE = /-?R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
 const TIMESTAMP_RE = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/;
