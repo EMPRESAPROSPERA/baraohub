@@ -119,6 +119,8 @@ export function Financeiro() {
     { id: 'configuracoes', label: 'Configurações', icon: <Settings className="h-4 w-4" /> },
   ];
 
+  const isDashboard = pageState.activeSection === 'dashboard';
+
   const toolbar = (
     <div className="flex gap-2 items-center">
       <Input
@@ -127,6 +129,20 @@ export function Financeiro() {
         onChange={(e) => filters.setSearch(e.target.value)}
         className="flex-1"
       />
+      {isDashboard && (
+        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+          <SelectTrigger className="w-[200px] capitalize">
+            <SelectValue placeholder="Selecionar mês" />
+          </SelectTrigger>
+          <SelectContent>
+            {monthOptions.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value} className="capitalize">
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       <Button
         variant="outline"
         size="sm"
