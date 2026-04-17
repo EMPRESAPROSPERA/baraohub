@@ -40,6 +40,77 @@ export interface Quotation {
 }
 
 /**
+ * Builds the insert payload for mod_crm_quote_items.
+ * Persists rich item metadata (measurement, dimensions, essence, manual description)
+ * inside the JSON `description` field so it can be rehydrated when the quote is reopened.
+ * The actual table only exposes columns: product_id, product_code, product_name,
+ * quantity, unit_price, total_price, unit, description, dof_lote_id, calc_snapshot.
+ */
+function buildItemInsertPayload(item: unknown, quoteId: string): Record<string, unknown> {
+  const it = item as Record<string, unknown>;
+
+  // Derive measurement string from explicit field or width/height/length composition.
+  const explicitMeasure =
+    (it.measurement as string | undefined) ||
+    (it.medida as string | undefined) ||
+    (it.dimensions as string | undefined);
+  const w = it.width;
+  const h = it.height;
+  const l = it.length ?? it.depth ?? it.profundidade;
+  const composedMeasure = [w, h, l]
+    .filter((p) => p !== undefined && p !== null && String(p).trim() !== '')
+    .join(' x ');
+  const measurement = explicitMeasure || composedMeasure || undefined;
+
+  // Preserve any pre-existing JSON if the caller already serialized it.
+  let baseDescription: Record<string, unknown> = {};
+  if (typeof it.description === 'string') {
+    const trimmed = (it.description as string).trim();
+    if (trimmed.startsWith('{')) {
+      try { baseDescription = JSON.parse(trimmed) as Record<string, unknown>; } catch { /* keep raw */ }
+    } else if (trimmed) {
+      baseDescription.description_manual = trimmed;
+    }
+  } else if (it.description && typeof it.description === 'object') {
+    baseDescription = { ...(it.description as Record<string, unknown>) };
+  }
+
+  const enrichedDescription: Record<string, unknown> = {
+    ...baseDescription,
+    measurement: measurement ?? baseDescription.measurement,
+    width: w ?? baseDescription.width,
+    height: h ?? baseDescription.height,
+    length: l ?? baseDescription.length,
+    essence: it.essence ?? baseDescription.essence,
+    caliber: it.caliber ?? baseDescription.caliber,
+    category: it.categoryName ?? it.category_name ?? it.category ?? baseDescription.category,
+    description_manual: it.description_manual ?? baseDescription.description_manual,
+    furniture_dimensions: it.furniture_dimensions ?? baseDescription.furniture_dimensions ?? (
+      (w || h || l) ? { width: w, height: h, depth: l } : undefined
+    ),
+  };
+
+  // Strip undefined keys for cleanliness.
+  Object.keys(enrichedDescription).forEach((k) => {
+    if (enrichedDescription[k] === undefined) delete enrichedDescription[k];
+  });
+
+  return {
+    quote_id: quoteId,
+    product_id: it.product_id || it.id || null,
+    product_name: it.product_name || it.name || '',
+    product_code: it.product_code || it.sku || it.code || null,
+    quantity: it.quantity || 1,
+    unit_price: it.unit_price ?? it.price ?? 0,
+    total_price: it.total_price ?? it.total ?? 0,
+    unit: it.unit || 'UN',
+    description: JSON.stringify(enrichedDescription),
+    dof_lote_id: it.dof_lote_id || null,
+    calc_snapshot: it.calc_snapshot ?? enrichedDescription,
+  };
+}
+
+/**
  * Fallback Supabase para quando o backend NestJS não está configurado.
  * Usa as views públicas vw_mod_crm_proposals + vw_mod_crm_quote_items + vw_mod_crm_customers.
  */
@@ -205,18 +276,7 @@ class SupabaseSalesFallback {
     // Insert items if provided
     const items = (payload as Record<string, unknown>).items as unknown[] || payload.quote_items || [];
     if (items.length > 0 && data.id) {
-      const itemsToInsert = items.map((item: unknown) => ({
-        quote_id: data.id,
-        product_id: (item as Record<string, unknown>).product_id || (item as Record<string, unknown>).id || null,
-        product_name: (item as Record<string, unknown>).product_name || (item as Record<string, unknown>).name || '',
-        product_sku: (item as Record<string, unknown>).product_code || (item as Record<string, unknown>).sku || '',
-        quantity: (item as Record<string, unknown>).quantity || 1,
-        unit_price: (item as Record<string, unknown>).unit_price || (item as Record<string, unknown>).price || 0,
-        total_price: (item as Record<string, unknown>).total_price || (item as Record<string, unknown>).total || 0,
-        unit: (item as Record<string, unknown>).unit || 'UN',
-        description: (item as Record<string, unknown>).description || null,
-        dof_lote_id: (item as Record<string, unknown>).dof_lote_id || null,
-      }));
+      const itemsToInsert = items.map((item: unknown) => buildItemInsertPayload(item, data.id));
 
       const { error: itemsError } = await supabase
         .schema('mod_crm')
@@ -271,18 +331,7 @@ class SupabaseSalesFallback {
       // Delete existing items and re-insert
       await supabase.schema('mod_crm').from('mod_crm_quote_items').delete().eq('quote_id', id);
 
-      const itemsToInsert = items.map((item: unknown) => ({
-        quote_id: id,
-        product_id: (item as Record<string, unknown>).product_id || (item as Record<string, unknown>).id || null,
-        product_name: (item as Record<string, unknown>).product_name || (item as Record<string, unknown>).name || '',
-        product_sku: (item as Record<string, unknown>).product_code || (item as Record<string, unknown>).sku || '',
-        quantity: (item as Record<string, unknown>).quantity || 1,
-        unit_price: (item as Record<string, unknown>).unit_price || (item as Record<string, unknown>).price || 0,
-        total_price: (item as Record<string, unknown>).total_price || (item as Record<string, unknown>).total || 0,
-        unit: (item as Record<string, unknown>).unit || 'UN',
-        description: (item as Record<string, unknown>).description || null,
-        dof_lote_id: (item as Record<string, unknown>).dof_lote_id || null,
-      }));
+      const itemsToInsert = items.map((item: unknown) => buildItemInsertPayload(item, id));
 
       const { error: itemsError } = await supabase
         .schema('mod_crm')
