@@ -260,15 +260,28 @@ export function PDFTemplatesManager() {
                 <Card className="border-muted-foreground/10 shadow-sm">
                     <CardContent className="p-0">
                         {templates.length === 0 ? (
-                            <div className="text-center py-16">
+                            <div className="text-center py-16 px-6">
                                 <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-                                <p className="text-muted-foreground mb-4 font-medium">
+                                <p className="text-muted-foreground mb-2 font-medium">
                                     Nenhum template personalizado.
                                 </p>
-                                <Button onClick={handleNew} variant="outline" className="gap-2 h-9 text-xs">
-                                    <Plus className="h-3.5 w-3.5" />
-                                    Criar Primeiro Template
-                                </Button>
+                                <p className="text-xs text-muted-foreground mb-6">
+                                    Importe o modelo oficial para começar a editar, ou crie um template do zero.
+                                </p>
+                                <div className="flex flex-wrap gap-2 justify-center">
+                                    <Button onClick={() => handleImportOfficial('moveis')} variant="default" className="gap-2 h-9 text-xs">
+                                        <FileText className="h-3.5 w-3.5" />
+                                        Importar Modelo Oficial Móveis (Bordô)
+                                    </Button>
+                                    <Button onClick={() => handleImportOfficial('madeiras')} variant="outline" className="gap-2 h-9 text-xs">
+                                        <FileText className="h-3.5 w-3.5" />
+                                        Importar Modelo Madeiras (Verde)
+                                    </Button>
+                                    <Button onClick={handleNew} variant="ghost" className="gap-2 h-9 text-xs">
+                                        <Plus className="h-3.5 w-3.5" />
+                                        Criar do Zero
+                                    </Button>
+                                </div>
                             </div>
                         ) : (
                             <div className="rounded-md border">
