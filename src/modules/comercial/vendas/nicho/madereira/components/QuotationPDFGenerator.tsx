@@ -452,13 +452,21 @@ export const generateQuotationPDF = async (
     y += ROW_H;
   }
 
-  // Borda superior reforçada (acima da faixa header já está marrom)
-  // Borda inferior da tabela em bordô
-  page.drawLine({
-    start: { x: MARGIN, y: topY(y) },
-    end: { x: PAGE_W - MARGIN, y: topY(y) },
-    thickness: 1,
-    color: MAROON,
+  // Borda externa da tabela (laterais + base arredondada) em bordô
+  // O topo já é coberto pelo header bordô.
+  const tableTotalH = HEADER_H + ROW_H * minRows;
+  const outerPath =
+    `M 0 0 ` +                                       // top-left (relativo)
+    `L 0 ${tableTotalH - RADIUS} ` +                 // desce lateral esquerda
+    `Q 0 ${tableTotalH} ${RADIUS} ${tableTotalH} ` + // arredonda canto inf-esq
+    `L ${CONTENT_W - RADIUS} ${tableTotalH} ` +      // base
+    `Q ${CONTENT_W} ${tableTotalH} ${CONTENT_W} ${tableTotalH - RADIUS} ` + // arredonda canto inf-dir
+    `L ${CONTENT_W} 0 Z`;                            // sobe lateral direita e fecha
+  page.drawSvgPath(outerPath, {
+    x: MARGIN,
+    y: topY(tableTopYFromTop),
+    borderColor: MAROON,
+    borderWidth: 1,
   });
 
   y += 16;
