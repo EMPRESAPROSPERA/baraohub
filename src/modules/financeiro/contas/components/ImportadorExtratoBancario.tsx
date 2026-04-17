@@ -362,9 +362,13 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     queryClient.invalidateQueries({ queryKey: ['dashboard-gerencial'] });
     queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
 
+    setLastErrors(result.errors);
+    setLastResult({ inserted: result.inserted, duplicated: result.duplicated, failed: result.failed });
+
     toast({
       title: 'Importação concluída',
       description: `${result.inserted} inseridos · ${result.duplicated} duplicados · ${result.failed} falhas`,
+      variant: result.failed > 0 ? 'destructive' : 'default',
     });
   };
 
@@ -522,6 +526,9 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                       ))}
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Opcional — você poderá categorizar cada lançamento depois.
+                  </p>
                 </div>
               ) : (
                 <>
