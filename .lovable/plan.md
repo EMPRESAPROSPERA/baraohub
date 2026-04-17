@@ -1,41 +1,46 @@
 
 
-# Plano: corrigir erro ao abrir o Financeiro
+# Plano: corrigir crash "Cannot read properties of undefined (reading 'companyId')" no Financeiro
 
-## Diagnóstico
-Confirmado: o erro aparece **ao abrir a página do Financeiro** (não ao clicar em Importar). Isso significa que algo no grafo de imports da página está lançando exceção em runtime, derrubando para o `ErrorBoundary`.
+## Causa raiz (confirmada)
+Em `src/modules/financeiro/contas/pages/Financeiro.tsx` linha 39:
 
-Suspeito principal: `ImportadorExtratoBancario.tsx` faz `import { parsePagBankPdf } from '../utils/pagbankParser'` no topo. Mesmo que o `pdfjs-dist` seja dynamic import dentro do parser, o módulo `pagbankParser.ts` é avaliado no carregamento da página. Se houver qualquer erro de avaliação (ex.: tipo, regex inválida em build prod, ou re-export quebrado), a página inteira quebra.
+```ts
+const { companyData } = useCompanyScope();   // ❌ errado
+const effectiveCompanyId = companyData.companyId; // 💥 companyData é undefined
+```
 
-Outros candidatos:
-- `useBatchImport.ts` chamado em render com payload inválido.
-- Algum import quebrado introduzido no refactor do importador.
+O hook `useCompanyScope()` retorna `{ data, isLoading, ... }` — não existe a chave `companyData`. Por isso `companyData` é `undefined` e ler `.companyId` lança o erro exato mostrado no print, derrubando a página inteira para o ErrorBoundary.
 
-## Investigação (read-only)
-1. Ler `code--read_console_logs` e `code--read_runtime_errors` para obter stack exata.
-2. Ler `tail` de `/tmp/dev-server-logs/dev-server.log` para erros de build/HMR.
-3. Revisar:
-   - `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx` (imports e render)
-   - `src/modules/financeiro/contas/hooks/useBatchImport.ts`
-   - Página que monta o importador no Financeiro Móveis
-4. Confirmar se o erro vem do parser PagBank ou de outra parte do refactor.
+Logo abaixo, na linha 53, o mesmo arquivo já faz o destructuring **correto**:
+```ts
+const { data: companyData_scope, isAdmin, companies, setCompanyId } = useCompanyScope();
+```
+Ou seja, é só um erro de digitação na primeira chamada.
 
-## Correção (cirúrgica, conforme stack)
-- Tornar o import do `pagbankParser` **lazy** dentro do componente (`const { parsePagBankPdf } = await import('../utils/pagbankParser')` só quando o usuário escolher modo PagBank). Remove o parser do grafo inicial da página.
-- Envolver o handler de arquivo em `try/catch` com toast de erro, evitando que exceção derrube a árvore.
-- Corrigir o ponto exato apontado pela stack (sem refatoração além disso).
+## Correção (cirúrgica, 1 linha)
+Trocar a linha 39 por:
+```ts
+const { data: companyData } = useCompanyScope();
+const effectiveCompanyId = companyData?.companyId ?? null;
+```
 
-## Arquivos a alterar
-- `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx` (lazy import + try/catch)
-- Outros somente se a stack apontar.
+E remover a chamada duplicada da linha 53 (renomear para reaproveitar o mesmo destructuring), evitando duas execuções do hook no mesmo componente:
+```ts
+const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
+```
+
+Adicionar `?.` defensivo em `companyData?.companyId` para o caso de `data` vir momentaneamente vazio durante o primeiro render.
+
+## Arquivos alterados
+- `src/modules/financeiro/contas/pages/Financeiro.tsx` (apenas o bloco de inicialização — linhas ~39 e ~53)
 
 ## Escopo NÃO alterado
-- Madeiras, auth, RLS, roteamento, plano de contas, `bradescoParser`, `useBatchImport` (a menos que stack aponte).
+- Nada em Madeiras, auth, RLS, roteamento, hooks (`useCompanyScope`, `useCurrentCompany`), parser PagBank, importador, ou qualquer outro componente do Financeiro.
 
 ## Verificação
-1. Abrir Financeiro Móveis → carrega sem ErrorBoundary.
-2. Abrir modal Importar → funciona.
-3. Modo Bradesco → funcional.
-4. Modo PagBank → carrega parser sob demanda e processa PDF.
-5. Madeiras continua sem regressão.
+1. Abrir `/financeiro` (Móveis) → carrega sem ErrorBoundary.
+2. Abas (Dashboard, Contas, Fluxo, DRE, Importar) renderizam normalmente.
+3. Importador continua funcional (Bradesco e PagBank).
+4. Madeiras `/financeiro` continua sem regressão (arquivo separado em `nicho/madereira/`).
 
