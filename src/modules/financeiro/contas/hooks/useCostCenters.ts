@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export interface CostCenter {
   id: string;
@@ -12,21 +13,32 @@ export interface CostCenter {
   updated_at: string;
 }
 
+/**
+ * Lê centros de custo — fonte ÚNICA, mesma usada por Configurações da Gestão
+ * Financeira. Filtra por hub_company_id ativo.
+ */
 export const useCostCenters = () => {
+  const { data: companyData } = useCompanyScope();
+  const companyId = companyData?.companyId;
+
   return useQuery({
-    queryKey: ['cost-centers'],
+    queryKey: ['cost-centers', companyId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('vw_mod_finance_cost_centers')
         .select('*')
         .order('name', { ascending: true })
-        .range(0, 999); // Suportar até 1.000 centros de custo
+        .range(0, 999);
 
+      if (companyId) query = query.eq('hub_company_id', companyId);
+
+      const { data, error } = await query;
       if (error) throw error;
-      
-      console.log(`🎯 Cost Centers: ${data?.length || 0} registros`);
+
+      console.log(`🎯 Cost Centers (company=${companyId}): ${data?.length || 0} registros`);
       return data as CostCenter[];
     },
+    enabled: !!companyId,
   });
 };
 
