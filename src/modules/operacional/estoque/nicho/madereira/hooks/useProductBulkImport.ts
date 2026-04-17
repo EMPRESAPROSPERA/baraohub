@@ -111,11 +111,36 @@ export function useProductBulkImport(companyId: string) {
         .eq('hub_company_id', companyId);
       const skuMap = new Map((existingProds || []).map(p => [p.sku, p.id]));
 
+      // Para template Móveis: garantir categoria padrão "MÓVEIS"
+      let furnitureCategoryId: string | null = null;
+      if (type === 'furniture_loja') {
+        const key = 'MÓVEIS';
+        if (catMap.has(key)) {
+          furnitureCategoryId = catMap.get(key)!;
+        } else {
+          const { data: newCat, error: catErr } = await supabase
+            .from(TABLES.CATEGORIES)
+            .insert({ name: 'MÓVEIS', hub_company_id: companyId })
+            .select()
+            .single();
+          if (!catErr && newCat) {
+            furnitureCategoryId = (newCat as any).id;
+            catMap.set(key, (newCat as any).id);
+          }
+        }
+      }
+
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         const rowNum = i + 2; // Excel row number
         try {
-          const name = String(row['Nome'] || '').trim();
+          const nameRaw =
+            row['Nome'] ||
+            row['DESCRIÇÃO DO PRODUTO'] ||
+            row['Descrição do Produto'] ||
+            row['Descricao do Produto'] ||
+            '';
+          const name = String(nameRaw).trim();
           if (!name) { res.details.push(`Linha ${rowNum}: Nome vazio, ignorada`); res.errors++; continue; }
 
           const catName = String(row['Categoria'] || '').trim();
@@ -137,7 +162,9 @@ export function useProductBulkImport(companyId: string) {
             }
           }
 
-          if (type === 'general') {
+          if (type === 'furniture_loja') {
+            await importFurnitureLoja(row, name, furnitureCategoryId, skuMap, companyId);
+          } else if (type === 'general') {
             await importGeneralMaterial(row, name, categoryId, skuMap, companyId);
           } else {
             await importWoodProduct(row, name, categoryId, skuMap, companyId, type === 'wood_dof');
@@ -146,7 +173,7 @@ export function useProductBulkImport(companyId: string) {
           res.success++;
         } catch (err: any) {
           console.error(`Erro linha ${rowNum}:`, err);
-          res.details.push(`Linha ${rowNum} (${row['Nome'] || '?'}): ${err.message || 'Erro desconhecido'}`);
+          res.details.push(`Linha ${rowNum} (${row['Nome'] || row['DESCRIÇÃO DO PRODUTO'] || '?'}): ${err.message || 'Erro desconhecido'}`);
           res.errors++;
         }
       }
