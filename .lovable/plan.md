@@ -1,58 +1,64 @@
 
 
-## Recomendação: Edge Function + external_ref único
+## Auditoria — Resultado real
 
-A **melhor solução** é a combinação completa já desenhada — não há escolha a fazer entre alternativas, pois cada correção resolve um problema independente. Sem qualquer uma delas, a importação continua quebrada.
+**Frontend Móveis está corretamente integrado ao banco:**
+- Hooks (`useChartOfAccounts`, `useCostCenters`, `useBankAccounts`, `usePaymentMethods`) leem das views `vw_mod_finance_*` filtrando por `hub_company_id` ✅
+- `effectiveCompanyId` resolve para o id Móveis: `f7e8d9c0-1234-5678-9abc-def012345678` ✅
+- Edge function `finance-import-batch` insere em `mod_finance.transactions` com schema correto ✅
 
-### Por que é a melhor
+**O problema real é nos DADOS, não no código:**
 
-| Problema | Sem correção | Com correção |
+| Cadastro | Estado atual Móveis | Conformidade c/ plano solicitado |
 |---|---|---|
-| View não-atualizável | 100% das inserções falham | Edge function insere direto na base table |
-| `external_ref` colidente | Tarifas/PIX repetidos viram "duplicados" | Counter por (data,valor,desc) garante unicidade |
-| Erros invisíveis | Toast só diz "319 falhas" | Dialog mostra mensagem real de cada erro |
-| Plano de contas | Usuário acha que é obrigatório | Copy explícito "opcional, edite depois" |
+| Plano de contas | 71 contas genéricas (mistura madeireira + simples nacional) | ❌ Não tem "Venda de Móveis", "Venda de Colchões", "Venda de Estofados", "Receita de Montagem", etc. |
+| Centros de custo | 10 centros, **incluindo "COMPRA DE MADEIRA" e "COMPRA MOVEIS"** | ❌ Faltam: Loja, Comercial, Entregas, Montagem, Estoque |
+| `type` das contas | NULL em quase todas | ❌ Importador precisa de `type='receita'/'despesa'` |
+| Formas pagamento | 4 (Dinheiro/Pix/Crédito/Débito) | ❌ Faltam: Boleto, Transferência, Cheque |
+| Contas bancárias | 4 cadastradas | ✅ OK |
 
-### Trade-offs considerados e descartados
+**Madeiras (`ca5a72d0-...`) não será tocado** — tem seu próprio conjunto de 23 contas.
 
-- **Criar INSTEAD OF rule na view** em vez de edge function: exigiria migration no schema + grants para `authenticated`. Mais arriscado (mexe em objeto compartilhado) e mais lento (1 round-trip por linha em vez de 1 por lote).
-- **Expor schema `mod_finance` via PostgREST**: viola memória `mod-rh-schema-exposure` (schemas de módulo ficam protegidos; acesso via view ou edge function).
-- **Manter `external_ref` atual e relaxar dedupe**: criaria duplicatas reais em reimportações legítimas. Counter é mais correto.
+## Plano de correção (3 etapas)
 
-## Implementação (4 arquivos)
+### 1. Migration de limpeza + reseed do plano de contas Móveis
 
-### 1. `supabase/functions/finance-import-batch/index.ts` — NOVA
-- Recebe `{ payloads: ImportPayload[] }`
-- Valida JWT via `getClaims()`, extrai `userId`
-- Verifica que `userId` tem acesso ao `hub_company_id` (consulta `core.core_user_companies`)
-- Insere em `mod_finance.transactions` usando `service_role`
-- Retorna `{ inserted, failed, errors: [{ref, message}] }`
+**Apenas para `hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678'`:**
 
-### 2. `src/modules/financeiro/contas/utils/bradescoParser.ts`
-Trocar geração do `externalRef` para usar **counter por (data, valor, descricao)**:
-```ts
-const key = `${dataIso}-${valorAbs.toFixed(2)}-${descricao}`;
-const seq = (counters.get(key) ?? 0) + 1;
-counters.set(key, seq);
-externalRef = `BRAD-${dataIso}-${valorAbs.toFixed(2)}-${seq}-${hashStr(descricao+documento)}`;
-```
-Reimportar o mesmo arquivo gera as mesmas chaves → dedupe contra banco continua funcionando.
+a) **DELETE** das 71 contas atuais Móveis em `mod_finance.chart_of_accounts` que não tenham transações vinculadas (preservar referências).
+b) Para contas **com transações**, manter linha mas atualizar `type` conforme prefixo do code (1.x→receita, 2.x/3.x→despesa, etc.).
+c) **INSERT** das ~70 contas do plano simplificado solicitado:
+   - 1.1.01–1.1.08 Receitas (`type='receita'`)
+   - 1.2.01–1.2.04 Deduções (`type='receita'`)
+   - 2.1.01–2.1.05 CPV (`type='despesa'`)
+   - 2.2.01–2.2.05 Custos diretos (`type='despesa'`)
+   - 3.1–3.5 Despesas operacionais (`type='despesa'`)
+   - 4.x/5.x/6.x Ativos/Passivos/Patrimônio (`type='ativo'/'passivo'/'patrimonio'`)
+d) **DELETE** centros de custo errados (COMPRA DE MADEIRA, COMPRA MOVEIS) que não tenham transações.
+e) **INSERT** centros corretos: Loja, Comercial, Administrativo, Entregas, Montagem, Marketing, Estoque (idempotente).
+f) **INSERT** formas de pagamento faltantes: Boleto, Transferência, Cheque.
 
-### 3. `src/modules/financeiro/contas/hooks/useBatchImport.ts`
-- Trocar `supabase.from('vw_mod_finance_transactions').insert()` por `supabase.functions.invoke('finance-import-batch', { body: { payloads: batch } })`
-- Acumular `inserted/failed/errors` do retorno da função
-- Manter dedupe local contra `existingRefs` carregados da view (somente leitura)
+Tudo idempotente via `ON CONFLICT (hub_company_id, code) DO NOTHING` / `WHERE NOT EXISTS`.
 
-### 4. `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx`
-- Botão "Ver detalhes" no toast/painel pós-import → abre Dialog com tabela `ref | mensagem` (primeiros 50)
-- Texto na seção plano de contas: "Opcional — você poderá categorizar cada lançamento depois"
+### 2. Garantir `type` populado para o importador funcionar
+
+Atualizar coluna `type` em `mod_finance.chart_of_accounts` para todas as contas Móveis (NULL atualmente) — o `bradescoParser` resolve débito→despesa e crédito→receita; sem `type` correto a categorização sugerida quebra.
+
+### 3. Verificação visual no frontend
+
+Após a migration, validar em `/financeiro` (login Móveis):
+- Aba **Plano de Contas**: lista as ~70 contas novas estruturadas
+- Aba **Centros de Custo**: 7 centros corretos
+- Aba **Formas de Pagamento**: 7 formas
+- Tema azul mantido (já configurado por nicho)
+- Reimportar `extrato_19-2.xls` → deve inserir 371 lançamentos com sucesso
 
 ## Escopo NÃO alterado
-Madeiras, auth, RLS, schema do banco, outras telas do Financeiro, parser PagBank.
+- Madeiras (`ca5a72d0-55af-4367-bb99-255b2c43c580`): zero alterações
+- Código frontend: zero alterações (já está correto)
+- Edge function `finance-import-batch`: já está correta
+- Schema do banco, RLS, autenticação: sem mudanças
 
-## Verificação
-1. Reimportar `extrato_19-2.xls` → 371 inseridos · 0 falhas
-2. Reimportar de novo → 0 inseridos · 371 duplicados
-3. Lançamentos visíveis em Lançamentos/Dashboard/DRE/Fluxo
-4. Madeiras `/financeiro` sem regressão
+## Risco
+Baixo. Operação restrita a `hub_company_id` Móveis, com proteção para contas/centros que tenham transações já vinculadas (preservadas, apenas com `type` atualizado).
 
