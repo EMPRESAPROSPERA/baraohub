@@ -1,72 +1,54 @@
 import { useState } from 'react';
-import { DollarSign, BarChart3, TrendingUp, Settings, Plus, Filter, X, RotateCcw } from 'lucide-react';
+import { DollarSign, BarChart3, TrendingUp, Settings, Plus, Filter, X } from 'lucide-react';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { ModulePageLayout, useModulePageState, useModuleFilters } from '@/core/ui/patterns';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Card, CardContent } from '@/core/ui/library/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Skeleton } from '@/core/ui/library/skeleton';
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/nicho/madereira/components/ConfiguracoesFinanceiras';
+import { TransactionsList } from '@/modules/financeiro/contas/components/financial/TransactionsList';
+import { TransactionForm } from '@/modules/financeiro/contas/components/financial/TransactionForm';
+import { useFinancialMetrics } from '@/modules/financeiro/contas/hooks/useFinancialMetrics';
+import { formatCurrency } from '@/modules/financeiro/contas/utils/formatters';
 
 /**
- * Financeiro (Financial Management) Main Page — Madereira Niche
+ * Financeiro (Financial Management) Main Page — Lumber Niche (Madeiras + Móveis)
  *
- * Standard module page using unified ModulePageLayout pattern
- * Ensures visual consistency across all Barão Hub modules
- *
- * Features:
- * - Dashboard with financial metrics
- * - Accounts management (A/R, A/P)
- * - Cash flow monitoring
- * - Financial reports
- * - Settings and configuration
+ * Standard module page using unified ModulePageLayout pattern.
+ * The toolbar "Nova Transação" button and the Contas tab share the same
+ * dialog/form, so users can launch the form from either place.
  */
 
 function DashboardContent() {
+  const { data: metrics, isLoading } = useFinancialMetrics();
+
+  const cards = [
+    { label: 'Receita Total', value: metrics?.totalReceita ?? 0, color: 'text-green-600' },
+    { label: 'Despesa Total', value: metrics?.totalDespesa ?? 0, color: 'text-red-600' },
+    { label: 'Saldo Disponível', value: metrics?.saldoLiquido ?? 0, color: 'text-blue-600' },
+  ];
+
   return (
     <div className="p-6 space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-green-600">R$ 0,00</div>
-              <p className="text-sm text-gray-600 mt-2">Receita Total</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-red-600">R$ 0,00</div>
-              <p className="text-sm text-gray-600 mt-2">Despesa Total</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-600">R$ 0,00</div>
-              <p className="text-sm text-gray-600 mt-2">Saldo Disponível</p>
-            </div>
-          </CardContent>
-        </Card>
+        {cards.map((c) => (
+          <Card key={c.label}>
+            <CardContent className="pt-6">
+              <div className="text-center">
+                {isLoading ? (
+                  <Skeleton className="h-9 w-32 mx-auto" />
+                ) : (
+                  <div className={`text-3xl font-bold ${c.color}`}>{formatCurrency(c.value)}</div>
+                )}
+                <p className="text-sm text-muted-foreground mt-2">{c.label}</p>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
-
-      <Card>
-        <CardContent className="pt-6">
-          <p className="text-muted-foreground">Dashboard Financeiro em desenvolvimento</p>
-        </CardContent>
-      </Card>
     </div>
-  );
-}
-
-function ContasContent() {
-  return (
-    <Card className="m-6">
-      <CardContent className="pt-6">
-        <p className="text-muted-foreground">Gestão de Contas (A/R, A/P) em desenvolvimento</p>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -92,41 +74,19 @@ function RelatoriosContent() {
 
 export function Financeiro() {
   const { companyId } = useCompanyScope();
+  const [isNewTxOpen, setIsNewTxOpen] = useState(false);
 
-  // Use standard state management hooks from pattern library
   const pageState = useModulePageState('dashboard');
   const filters = useModuleFilters(50);
 
-  // Define sections/tabs
   const sections = [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: <BarChart3 className="h-4 w-4" />,
-    },
-    {
-      id: 'contas',
-      label: 'Contas',
-      icon: <DollarSign className="h-4 w-4" />,
-    },
-    {
-      id: 'fluxo-caixa',
-      label: 'Fluxo de Caixa',
-      icon: <TrendingUp className="h-4 w-4" />,
-    },
-    {
-      id: 'relatorios',
-      label: 'Relatórios',
-      icon: <BarChart3 className="h-4 w-4" />,
-    },
-    {
-      id: 'configuracoes',
-      label: 'Configurações',
-      icon: <Settings className="h-4 w-4" />,
-    },
+    { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 className="h-4 w-4" /> },
+    { id: 'contas', label: 'Contas', icon: <DollarSign className="h-4 w-4" /> },
+    { id: 'fluxo-caixa', label: 'Fluxo de Caixa', icon: <TrendingUp className="h-4 w-4" /> },
+    { id: 'relatorios', label: 'Relatórios', icon: <BarChart3 className="h-4 w-4" /> },
+    { id: 'configuracoes', label: 'Configurações', icon: <Settings className="h-4 w-4" /> },
   ];
 
-  // Unified toolbar with search and filters
   const toolbar = (
     <div className="flex gap-2 items-center">
       <Input
@@ -144,23 +104,18 @@ export function Financeiro() {
         <Filter className="h-4 w-4" />
         Filtros
         {filters.activeFilterCount > 0 && (
-          <span className="ml-1 inline-flex items-center justify-center h-5 w-5 bg-blue-600 text-white text-xs rounded-full">
+          <span className="ml-1 inline-flex items-center justify-center h-5 w-5 bg-primary text-primary-foreground text-xs rounded-full">
             {filters.activeFilterCount}
           </span>
         )}
       </Button>
       {filters.activeFilterCount > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={filters.resetFilters}
-          className="gap-2"
-        >
+        <Button variant="ghost" size="sm" onClick={filters.resetFilters} className="gap-2">
           <X className="h-4 w-4" />
           Limpar
         </Button>
       )}
-      <Button size="sm" className="gap-2">
+      <Button size="sm" className="gap-2" onClick={() => setIsNewTxOpen(true)}>
         <Plus className="h-4 w-4" />
         Nova Transação
       </Button>
@@ -168,32 +123,40 @@ export function Financeiro() {
   );
 
   return (
-    <ModulePageLayout
-      // Header Configuration
-      title="Gestão Financeira"
-      subtitle="Madeireira"
-      icon={<DollarSign className="h-6 w-6" />}
+    <>
+      <ModulePageLayout
+        title="Gestão Financeira"
+        subtitle="Madeireira"
+        icon={<DollarSign className="h-6 w-6" />}
+        sections={sections}
+        activeSection={pageState.activeSection}
+        onSectionChange={pageState.setActiveSection}
+        toolbar={toolbar}
+      >
+        {pageState.activeSection === 'dashboard' && <DashboardContent />}
+        {pageState.activeSection === 'contas' && (
+          <div className="p-6">
+            <TransactionsList />
+          </div>
+        )}
+        {pageState.activeSection === 'fluxo-caixa' && <FluxoCaixaContent />}
+        {pageState.activeSection === 'relatorios' && <RelatoriosContent />}
+        {pageState.activeSection === 'configuracoes' && (
+          <div className="p-6">
+            <ConfiguracoesFinanceiras companyId={companyId || ''} />
+          </div>
+        )}
+      </ModulePageLayout>
 
-      // Sections/Tabs Configuration
-      sections={sections}
-      activeSection={pageState.activeSection}
-      onSectionChange={pageState.setActiveSection}
-
-      // Layout Components
-      toolbar={toolbar}
-
-      // Content based on active section
-    >
-      {pageState.activeSection === 'dashboard' && <DashboardContent />}
-      {pageState.activeSection === 'contas' && <ContasContent />}
-      {pageState.activeSection === 'fluxo-caixa' && <FluxoCaixaContent />}
-      {pageState.activeSection === 'relatorios' && <RelatoriosContent />}
-      {pageState.activeSection === 'configuracoes' && (
-        <div className="p-6">
-          <ConfiguracoesFinanceiras companyId={companyId || ''} />
-        </div>
-      )}
-    </ModulePageLayout>
+      <Dialog open={isNewTxOpen} onOpenChange={setIsNewTxOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Nova Transação</DialogTitle>
+          </DialogHeader>
+          <TransactionForm onSuccess={() => setIsNewTxOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
