@@ -312,14 +312,29 @@ export const generateQuotationPDF = async (
 
   const HEADER_H = 22;
   const ROW_H = 20;
+  const RADIUS = 8;
+  const tableTopYFromTop = y; // y from top onde a tabela começa
 
-  // Header (faixa bordô)
-  page.drawRectangle({
-    x: MARGIN,
-    y: topY(y + HEADER_H),
-    width: CONTENT_W,
-    height: HEADER_H,
+  // Header (faixa bordô) com cantos arredondados no TOPO
+  // Usa path SVG; pdf-lib trata coordenadas como SVG (Y para baixo) por padrão em drawSvgPath,
+  // então usamos topY(...) e desenhamos o path no espaço SVG natural.
+  const hTop = topY(y);                    // Y do topo do header (PDF coords - maior)
+  const hBot = topY(y + HEADER_H);         // Y da base do header (PDF coords - menor)
+  const hLeft = MARGIN;
+  const hRight = MARGIN + CONTENT_W;
+  // Path em coordenadas PDF (Y para cima), depois invertemos via 'y' base
+  const headerPath =
+    `M 0 ${HEADER_H} ` +
+    `L 0 ${RADIUS} ` +
+    `Q 0 0 ${RADIUS} 0 ` +
+    `L ${CONTENT_W - RADIUS} 0 ` +
+    `Q ${CONTENT_W} 0 ${CONTENT_W} ${RADIUS} ` +
+    `L ${CONTENT_W} ${HEADER_H} Z`;
+  page.drawSvgPath(headerPath, {
+    x: hLeft,
+    y: hTop,
     color: MAROON,
+    borderWidth: 0,
   });
 
   // Separadores verticais brancos no header + textos brancos
@@ -370,18 +385,11 @@ export const generateQuotationPDF = async (
       });
     }
 
-    // Bordas das células (verticais e inferior)
+    // Bordas internas verticais (entre colunas), sem desenhar laterais externas
     let cellX = MARGIN;
     cols.forEach((col, idx) => {
-      // borda vertical
-      page.drawLine({
-        start: { x: cellX, y: topY(y) },
-        end: { x: cellX, y: topY(y + ROW_H) },
-        thickness: 0.4,
-        color: BORDER,
-      });
       cellX += col.width;
-      if (idx === cols.length - 1) {
+      if (idx < cols.length - 1) {
         page.drawLine({
           start: { x: cellX, y: topY(y) },
           end: { x: cellX, y: topY(y + ROW_H) },
@@ -390,13 +398,15 @@ export const generateQuotationPDF = async (
         });
       }
     });
-    // borda inferior
-    page.drawLine({
-      start: { x: MARGIN, y: topY(y + ROW_H) },
-      end: { x: PAGE_W - MARGIN, y: topY(y + ROW_H) },
-      thickness: 0.4,
-      color: BORDER,
-    });
+    // borda inferior da linha (somente entre linhas internas)
+    if (i < minRows - 1) {
+      page.drawLine({
+        start: { x: MARGIN, y: topY(y + ROW_H) },
+        end: { x: PAGE_W - MARGIN, y: topY(y + ROW_H) },
+        thickness: 0.4,
+        color: BORDER,
+      });
+    }
 
     // Conteúdo
     if (item) {
@@ -442,13 +452,21 @@ export const generateQuotationPDF = async (
     y += ROW_H;
   }
 
-  // Borda superior reforçada (acima da faixa header já está marrom)
-  // Borda inferior da tabela em bordô
-  page.drawLine({
-    start: { x: MARGIN, y: topY(y) },
-    end: { x: PAGE_W - MARGIN, y: topY(y) },
-    thickness: 1,
-    color: MAROON,
+  // Borda externa da tabela (laterais + base arredondada) em bordô
+  // O topo já é coberto pelo header bordô.
+  const tableTotalH = HEADER_H + ROW_H * minRows;
+  const outerPath =
+    `M 0 0 ` +                                       // top-left (relativo)
+    `L 0 ${tableTotalH - RADIUS} ` +                 // desce lateral esquerda
+    `Q 0 ${tableTotalH} ${RADIUS} ${tableTotalH} ` + // arredonda canto inf-esq
+    `L ${CONTENT_W - RADIUS} ${tableTotalH} ` +      // base
+    `Q ${CONTENT_W} ${tableTotalH} ${CONTENT_W} ${tableTotalH - RADIUS} ` + // arredonda canto inf-dir
+    `L ${CONTENT_W} 0 Z`;                            // sobe lateral direita e fecha
+  page.drawSvgPath(outerPath, {
+    x: MARGIN,
+    y: topY(tableTopYFromTop),
+    borderColor: MAROON,
+    borderWidth: 1,
   });
 
   y += 16;
