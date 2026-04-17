@@ -175,22 +175,28 @@ export const MadereiraOrderPDF = ({ data, logoUrl }: PDFProps) => (
         <View style={styles.tableHeader}>
           <Text style={styles.colCode}>CÓDIGO</Text>
           <Text style={styles.colDesc}>DESCRIÇÃO DO PRODUTO</Text>
+          <Text style={styles.colMeasure}>MEDIDAS</Text>
           <Text style={styles.colQty}>QUANT.</Text>
           <Text style={styles.colUnit}>UNITÁRIO</Text>
           <Text style={styles.colTotal}>TOTAL</Text>
           <Text style={styles.colM3}>M3</Text>
         </View>
 
-        {data.items?.map((item: unknown, i: number) => (
-          <View key={i} style={styles.tableRow}>
-            <Text style={styles.colCode}>{item.product?.code}</Text>
-            <Text style={styles.colDesc}>{item.description || item.product?.name}</Text>
-            <Text style={styles.colQty}>{item.quantity}</Text>
-            <Text style={styles.colUnit}>{new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(item.unit_price)}</Text>
-            <Text style={styles.colTotal}>{new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(item.total_price)}</Text>
-            <Text style={styles.colM3}>{item.volume_m3 ? item.volume_m3.toFixed(4) : ''}</Text>
-          </View>
-        ))}
+        {data.items?.map((item: unknown, i: number) => {
+          const dims = [item.length, item.width, item.height].filter((v) => v != null && v !== '');
+          const measure = item.measure || item.medida || item.dimensions || (dims.length ? dims.join(' x ') : '-');
+          return (
+            <View key={i} style={styles.tableRow}>
+              <Text style={styles.colCode}>{item.product?.code}</Text>
+              <Text style={styles.colDesc}>{item.description || item.product?.name}</Text>
+              <Text style={styles.colMeasure}>{measure}</Text>
+              <Text style={styles.colQty}>{item.quantity}</Text>
+              <Text style={styles.colUnit}>{new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(item.unit_price)}</Text>
+              <Text style={styles.colTotal}>{new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(item.total_price)}</Text>
+              <Text style={styles.colM3}>{item.volume_m3 ? item.volume_m3.toFixed(4) : ''}</Text>
+            </View>
+          );
+        })}
       </View>
 
       {/* Totais e Assinatura */}
