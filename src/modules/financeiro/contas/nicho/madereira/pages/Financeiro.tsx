@@ -90,6 +90,27 @@ export function Financeiro() {
   const pageState = useModulePageState('dashboard');
   const filters = useModuleFilters(50);
 
+  // Mês selecionado para o Dashboard (formato YYYY-MM). Default: mês atual.
+  const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+
+  const monthOptions = useMemo(() => {
+    const opts: { value: string; label: string }[] = [];
+    for (let i = 0; i < 12; i++) {
+      const d = subMonths(new Date(), i);
+      opts.push({
+        value: format(d, 'yyyy-MM'),
+        label: format(d, "MMMM 'de' yyyy", { locale: ptBR }),
+      });
+    }
+    return opts;
+  }, []);
+
+  const { dashStart, dashEnd } = useMemo(() => {
+    const [year, month] = selectedMonth.split('-').map(Number);
+    const ref = new Date(year, month - 1, 1);
+    return { dashStart: startOfMonth(ref), dashEnd: endOfMonth(ref) };
+  }, [selectedMonth]);
+
   const sections = [
     { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 className="h-4 w-4" /> },
     { id: 'contas', label: 'Contas', icon: <DollarSign className="h-4 w-4" /> },
