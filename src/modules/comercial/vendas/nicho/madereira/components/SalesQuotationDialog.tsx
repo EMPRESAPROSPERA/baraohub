@@ -108,29 +108,32 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         const quoteId = props.quotationToEdit?.id || reservedQuote?.id;
         if (!quoteId) throw new Error("ID do orçamento não encontrado (nem edição, nem reserva)");
 
-        // 1. Prepare Items
-        const mappedItems = (quoteData.items || []).map((item: unknown) => ({
-            product_id: item.id || null,
-            product_name: item.name || null,
-            product_code: item.product_code || item.sku || null, // Backend demands this explicitly
-            quantity: item.quantity || 1,
-            unit_price: item.price || 0,
-            total_price: item.total || 0,
-            unit: item.unit || 'UN',
-            dof_lote_id: item.dof_lote_id || null,
-            description: JSON.stringify({
-                essence: item.essence || null,
-                category: item.categoryName || null,
-                description_manual: item.description_manual || null
-            }),
-            // Pass the custom fields to the backend for jsonb calc_snapshot extraction
-            width: item.width || null,
-            height: item.height || null,
-            length: item.length || null,
-            essence: item.essence || null,
-            caliber: item.caliber || null,
-            category_name: item.categoryName || item.category_name || null
-        }));
+        // 1. Prepare Items — pass RAW fields so SalesRepository.buildItemInsertPayload
+        // can enrich `description` JSON with measurement/width/height/length/essence/etc.
+        // DO NOT pre-serialize description here, otherwise the repo's enrichment is bypassed.
+        const mappedItems = (quoteData.items || []).map((item: unknown) => {
+          const it = item as Record<string, unknown>;
+          return {
+            product_id: it.id || it.product_id || null,
+            product_name: it.name || it.product_name || null,
+            product_code: it.product_code || it.sku || it.code || null,
+            quantity: it.quantity || 1,
+            unit_price: it.price ?? it.unit_price ?? 0,
+            total_price: it.total ?? it.total_price ?? 0,
+            unit: it.unit || 'UN',
+            dof_lote_id: it.dof_lote_id || null,
+            // Raw metadata — repository serializes into description JSON.
+            measurement: it.measurement || it.medida || it.dimensions || null,
+            width: it.width ?? null,
+            height: it.height ?? null,
+            length: it.length ?? it.depth ?? null,
+            essence: it.essence ?? null,
+            caliber: it.caliber ?? null,
+            categoryName: it.categoryName ?? it.category_name ?? it.category ?? null,
+            description_manual: it.description_manual ?? null,
+            furniture_dimensions: it.furniture_dimensions ?? null,
+          };
+        });
 
         // 2. Prepare Payload (Sanitize)
         // ⚠️ IMPORTANT: UPDATE endpoint has different field requirements than CREATE
