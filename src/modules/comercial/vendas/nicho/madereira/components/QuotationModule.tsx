@@ -43,7 +43,7 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useFinancialIntegration } from "@/modules/financeiro/contas/hooks/useFinancialIntegration";
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
-import { MadereiraOrderPDF, MadereiraProposalPDF } from '@/modules/comercial/vendas/_base/lib/MadereiraPDFTemplates';
+import { generateQuotationPDF } from './QuotationPDFGenerator';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
 import { useSales } from '../hooks/useSales';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";
@@ -104,6 +104,9 @@ interface QuoteItem {
   unit_price: number;
   total_price: number;
   description?: string;
+  measurement?: string;
+  unit?: string;
+  image_url?: string;
 }
 
 interface Quotation {
@@ -169,6 +172,16 @@ const normalizeQuoteItem = (item: unknown): QuoteItem => {
     unit_price: toSafeNumber(raw.unit_price ?? raw.price),
     total_price: toSafeNumber(raw.total_price ?? raw.total),
     description: (raw.description as string | undefined) || undefined,
+    measurement:
+      (raw.measurement as string | undefined) ||
+      (raw.medida as string | undefined) ||
+      (raw.dimensions as string | undefined) ||
+      undefined,
+    unit: (raw.unit as string | undefined) || undefined,
+    image_url:
+      (raw.image_url as string | undefined) ||
+      (raw.product_image as string | undefined) ||
+      undefined,
   };
 };
 
@@ -342,7 +355,12 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
     try {
       const fullQuotation = await SalesRepository.getById(quotation.id, userCompany || undefined);
-      setSelectedQuotation(normalizeQuotation(fullQuotation));
+      const hydrated = normalizeQuotation(fullQuotation);
+      // Merge: preserve original items if hydration returned empty list
+      if ((!hydrated.quote_items || hydrated.quote_items.length === 0) && normalizedQuotation.quote_items?.length) {
+        hydrated.quote_items = normalizedQuotation.quote_items;
+      }
+      setSelectedQuotation(hydrated);
     } catch (error: unknown) {
       console.error('[QuotationModule] Erro ao carregar detalhes do orçamento:', error);
       toast({
