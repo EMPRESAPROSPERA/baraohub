@@ -205,18 +205,7 @@ class SupabaseSalesFallback {
     // Insert items if provided
     const items = (payload as Record<string, unknown>).items as unknown[] || payload.quote_items || [];
     if (items.length > 0 && data.id) {
-      const itemsToInsert = items.map((item: unknown) => ({
-        quote_id: data.id,
-        product_id: (item as Record<string, unknown>).product_id || (item as Record<string, unknown>).id || null,
-        product_name: (item as Record<string, unknown>).product_name || (item as Record<string, unknown>).name || '',
-        product_sku: (item as Record<string, unknown>).product_code || (item as Record<string, unknown>).sku || '',
-        quantity: (item as Record<string, unknown>).quantity || 1,
-        unit_price: (item as Record<string, unknown>).unit_price || (item as Record<string, unknown>).price || 0,
-        total_price: (item as Record<string, unknown>).total_price || (item as Record<string, unknown>).total || 0,
-        unit: (item as Record<string, unknown>).unit || 'UN',
-        description: (item as Record<string, unknown>).description || null,
-        dof_lote_id: (item as Record<string, unknown>).dof_lote_id || null,
-      }));
+      const itemsToInsert = items.map((item: unknown) => buildItemInsertPayload(item, data.id));
 
       const { error: itemsError } = await supabase
         .schema('mod_crm')
@@ -271,18 +260,7 @@ class SupabaseSalesFallback {
       // Delete existing items and re-insert
       await supabase.schema('mod_crm').from('mod_crm_quote_items').delete().eq('quote_id', id);
 
-      const itemsToInsert = items.map((item: unknown) => ({
-        quote_id: id,
-        product_id: (item as Record<string, unknown>).product_id || (item as Record<string, unknown>).id || null,
-        product_name: (item as Record<string, unknown>).product_name || (item as Record<string, unknown>).name || '',
-        product_sku: (item as Record<string, unknown>).product_code || (item as Record<string, unknown>).sku || '',
-        quantity: (item as Record<string, unknown>).quantity || 1,
-        unit_price: (item as Record<string, unknown>).unit_price || (item as Record<string, unknown>).price || 0,
-        total_price: (item as Record<string, unknown>).total_price || (item as Record<string, unknown>).total || 0,
-        unit: (item as Record<string, unknown>).unit || 'UN',
-        description: (item as Record<string, unknown>).description || null,
-        dof_lote_id: (item as Record<string, unknown>).dof_lote_id || null,
-      }));
+      const itemsToInsert = items.map((item: unknown) => buildItemInsertPayload(item, id));
 
       const { error: itemsError } = await supabase
         .schema('mod_crm')
