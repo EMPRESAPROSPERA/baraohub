@@ -325,13 +325,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartCategories = [] } = useQuery({
     queryKey: ['chart-categories', companyId],
     queryFn: async () => {
-      try {
-        const { data } = await api.get('/finance/chart-categories');
-        return data;
-      } catch (error) {
-        console.error('Error fetching chart categories:', error);
-        throw error;
-      }
+      const { data, error } = await supabase
+        .from('vw_mod_finance_chart_categories' as any)
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .order('name', { ascending: true });
+      if (error) { console.error('Error fetching chart categories:', error); throw error; }
+      return data || [];
     },
     enabled: !!companyId
   });
@@ -339,13 +339,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const { data: chartSubcategories = [] } = useQuery({
     queryKey: ['chart-subcategories', companyId],
     queryFn: async () => {
-      try {
-        const { data } = await api.get('/finance/chart-subcategories');
-        return data;
-      } catch (error) {
-        console.error('Error fetching chart subcategories:', error);
-        throw error;
-      }
+      const { data, error } = await supabase
+        .from('vw_mod_finance_chart_subcategories' as any)
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .order('name', { ascending: true });
+      if (error) { console.error('Error fetching chart subcategories:', error); throw error; }
+      return data || [];
     },
     enabled: !!companyId
   });
