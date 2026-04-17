@@ -4522,33 +4522,45 @@ export type Database = {
       }
       vw_mod_comercial_pdf_templates: {
         Row: {
+          category: string | null
           content: Json | null
           created_at: string | null
+          created_by: string | null
           description: string | null
           hub_company_id: string | null
           id: string | null
           is_active: boolean | null
+          is_default: boolean | null
           name: string | null
+          type: string | null
           updated_at: string | null
         }
         Insert: {
+          category?: string | null
           content?: Json | null
           created_at?: string | null
+          created_by?: string | null
           description?: string | null
           hub_company_id?: string | null
           id?: string | null
           is_active?: boolean | null
+          is_default?: boolean | null
           name?: string | null
+          type?: string | null
           updated_at?: string | null
         }
         Update: {
+          category?: string | null
           content?: Json | null
           created_at?: string | null
+          created_by?: string | null
           description?: string | null
           hub_company_id?: string | null
           id?: string | null
           is_active?: boolean | null
+          is_default?: boolean | null
           name?: string | null
+          type?: string | null
           updated_at?: string | null
         }
         Relationships: []
