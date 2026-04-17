@@ -156,8 +156,62 @@ const toSafeNumber = (value: unknown): number => {
   return Number.isFinite(fallback) ? fallback : 0;
 };
 
+const parseDescriptionPayload = (raw: unknown): Record<string, unknown> | null => {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw as Record<string, unknown>;
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    return JSON.parse(trimmed) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+};
+
+const composeMeasurement = (raw: Record<string, unknown>, parsed: Record<string, unknown> | null): string | undefined => {
+  const direct =
+    (raw.measurement as string | undefined) ||
+    (raw.medida as string | undefined) ||
+    (raw.dimensions as string | undefined);
+  if (direct) return String(direct);
+
+  const dim = parsed?.furniture_dimensions as Record<string, unknown> | string | undefined;
+  if (typeof dim === 'string' && dim.trim()) return dim;
+  if (dim && typeof dim === 'object') {
+    const w = (dim as Record<string, unknown>).width ?? (dim as Record<string, unknown>).largura;
+    const h = (dim as Record<string, unknown>).height ?? (dim as Record<string, unknown>).altura;
+    const d = (dim as Record<string, unknown>).depth ?? (dim as Record<string, unknown>).length ?? (dim as Record<string, unknown>).profundidade ?? (dim as Record<string, unknown>).comprimento;
+    const parts = [w, h, d].filter((p) => p !== undefined && p !== null && String(p).trim() !== '');
+    if (parts.length) return parts.join(' x ');
+  }
+
+  const w = (raw.width as string | number | undefined) ?? (parsed?.width as string | number | undefined);
+  const h = (raw.height as string | number | undefined) ?? (parsed?.height as string | number | undefined);
+  const l = (raw.length as string | number | undefined) ?? (parsed?.length as string | number | undefined);
+  const parts = [w, h, l].filter((p) => p !== undefined && p !== null && String(p).trim() !== '');
+  if (parts.length) return parts.join(' x ');
+  return undefined;
+};
+
+const composeReadableDescription = (raw: Record<string, unknown>, parsed: Record<string, unknown> | null): string | undefined => {
+  if (!parsed) return (raw.description as string | undefined) || undefined;
+  const segments: string[] = [];
+  const manual = (parsed.description_manual as string | undefined) || (parsed.descricao as string | undefined);
+  if (manual) segments.push(manual);
+  const essence = parsed.essence as string | undefined;
+  if (essence) segments.push(`Essência: ${essence}`);
+  const finish = parsed.furniture_finish as string | undefined;
+  if (finish) segments.push(`Acabamento: ${finish}`);
+  const category = (parsed.category as string | undefined) || (parsed.categoryName as string | undefined);
+  if (category) segments.push(category);
+  if (!segments.length) return (raw.description as string | undefined) || undefined;
+  return segments.join(' • ');
+};
+
 const normalizeQuoteItem = (item: unknown): QuoteItem => {
   const raw = (item || {}) as Record<string, unknown>;
+  const parsed = parseDescriptionPayload(raw.description);
 
   return {
     id: (raw.id as string | undefined) || undefined,
@@ -171,16 +225,13 @@ const normalizeQuoteItem = (item: unknown): QuoteItem => {
     quantity: toSafeNumber(raw.quantity),
     unit_price: toSafeNumber(raw.unit_price ?? raw.price),
     total_price: toSafeNumber(raw.total_price ?? raw.total),
-    description: (raw.description as string | undefined) || undefined,
-    measurement:
-      (raw.measurement as string | undefined) ||
-      (raw.medida as string | undefined) ||
-      (raw.dimensions as string | undefined) ||
-      undefined,
+    description: composeReadableDescription(raw, parsed),
+    measurement: composeMeasurement(raw, parsed),
     unit: (raw.unit as string | undefined) || undefined,
     image_url:
       (raw.image_url as string | undefined) ||
       (raw.product_image as string | undefined) ||
+      (parsed?.image_url as string | undefined) ||
       undefined,
   };
 };
@@ -728,10 +779,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             return;
         }
 
-        if (quotation.pdf_url) {
-             window.open(quotation.pdf_url, '_blank');
-             return;
-        }
+        // Note: pdf_url legado é ignorado para o nicho Móveis para garantir
+        // que o template oficial (com coluna MEDIDA) seja sempre usado.
 
         toast({ title: "Gerando PDF...", description: "Aguarde um momento." });
         const { getQuoteSettings, generateRemoteQuotePDF } = await import('./WoodQuotationN8NService');
