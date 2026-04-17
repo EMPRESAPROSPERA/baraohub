@@ -1,44 +1,41 @@
 
-## Causa-raiz definitiva
-O `pagbankParser.ts` usa `await import('pdfjs-dist/legacy/build/pdf')` e variantes. No Vite/ESM do projeto, esses subpaths não resolvem em runtime (não estão no export map de `pdfjs-dist` v3 para ESM dinâmico) — todas as 3 tentativas falham e cai no `throw` da linha 103.
+Do I know what the issue is? Sim.
 
-O componente `src/core/modules/pdf-designer/components/PDFTemplateDesigner.tsx` **já usa PDF.js com sucesso** via:
-- `import * as pdfjs from 'pdfjs-dist'` (estático, no topo do arquivo)
-- `pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'` (worker local em `public/`)
+## O problema real
+A correção anterior não resolveu porque o erro não está no parser em si nem no worker. O arquivo atual já está assim:
+- `import * as pdfjsLib from 'pdfjs-dist'`
+- `const pdf = await (pdfjsLib as any).getDocument(...)`
 
-## Correção (cirúrgica, 1 arquivo)
+Mesmo assim o preview continua lançando `pdfjsLib.getDocument is not a function`. Isso mostra que, neste fluxo, o módulo importado não está vindo com `getDocument` no topo do namespace.
 
-**Arquivo:** `src/modules/financeiro/contas/utils/pagbankParser.ts`
+O que encontrei:
+- `pdfjs-dist@3.11.174` no projeto publica entrada principal UMD/AMD (`build/pdf.js`), não ESM puro.
+- `public/pdf.worker.min.mjs` existe, então o worker não é o problema.
+- `vite.config.ts` ainda exclui `pdfjs-dist` de `optimizeDeps`, o que deixa a interop desse pacote mais instável no preview/dev.
+- O erro persistente indica que, no `pagbankParser.ts`, o objeto real provavelmente está em `default` (ou `default.default`), não em `pdfjsLib.getDocument`.
 
-1. Substituir todo o bloco `loadPdfjs()` (linhas 76-112) e a constante `WORKER_CDN` (linha 33) pelo padrão estático já validado:
+## Correção proposta
+1. Em `src/modules/financeiro/contas/utils/pagbankParser.ts`, normalizar a importação do PDF.js antes de usar:
+   - testar `pdfjsLib`
+   - testar `pdfjsLib.default`
+   - testar `pdfjsLib.default.default`
+   - usar o primeiro que tiver `getDocument`
+   - configurar `GlobalWorkerOptions` nesse objeto resolvido
+   - se nada tiver `getDocument`, lançar erro explícito com as chaves do módulo para diagnóstico definitivo
+2. Em `vite.config.ts`, remover `pdfjs-dist` de `optimizeDeps.exclude` para o Vite pré-bundlar o pacote e estabilizar a interop no preview.
+3. Não tocar na lógica de parsing do PagBank (timestamp, NSU, valores, status).
 
-```ts
-import * as pdfjsLib from 'pdfjs-dist';
-
-// Worker local (mesmo arquivo usado pelo PDFTemplateDesigner)
-if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-}
-```
-
-2. Em `parsePagBankPdf` (linha 114-116), remover `const pdfjsLib = await loadPdfjs();` — a lib já está importada estaticamente. Manter `pdfjsLib.getDocument({ data: buffer }).promise` igual.
-
-3. Remover `pdfjsPromise` e a função `loadPdfjs` inteira (não há mais carregamento assíncrono).
-
-## Por que isso resolve
-- Import estático garante que o Vite resolva `pdfjs-dist` no bundle de build, exatamente como já faz para o PDF Designer.
-- Worker local (`public/pdf.worker.min.mjs`) elimina dependência de CDN e bate com a versão exata do pacote instalado.
-- Padrão idêntico ao componente que já funciona em produção → risco quase zero.
-
-## Escopo NÃO alterado
-- Lógica de parsing (timestamps, NSU, valores, status): intacta.
-- UI da aba PagBank, hooks de importação, conciliação, dashboard: zero mudança.
-- Madeiras: zero impacto (cor verde preservada).
+## Arquivos afetados
+- `src/modules/financeiro/contas/utils/pagbankParser.ts`
+- `vite.config.ts`
 
 ## Validação
-1. `/financeiro` → aba PagBank → Importar.
-2. Subir o PDF → console deve mostrar "Encontradas N vendas Aprovadas" sem o `throw`.
-3. Preview com colunas Bruto / Líquido / Desconto renderiza.
+- Abrir `/financeiro` e subir o mesmo PDF do PagBank.
+- Confirmar que o erro `pdfjsLib.getDocument is not a function` some.
+- Confirmar que o preview mostra as vendas identificadas normalmente.
+- Confirmar que colunas Bruto / Líquido / Desconto continuam corretas.
 
-## Risco
-Mínimo — replica padrão já em produção no PDF Designer.
+## Escopo não alterado
+- UI do importador: sem mudança.
+- Regras de parsing/conciliação: sem mudança.
+- Madeiras: zero impacto; padrão verde preservado.
