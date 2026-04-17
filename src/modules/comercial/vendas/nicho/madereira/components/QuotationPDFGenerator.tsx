@@ -5,6 +5,7 @@ interface QuoteItem {
   id?: string;
   product_name: string;
   description?: string;
+  measurement?: string;
   quantity: number;
   unit_price: number;
   total_price: number;
@@ -262,9 +263,9 @@ export const generateQuotationPDF = async (
   cursorY -= 14;
 
   // ============ TABELA ============
-  // Col widths (sum = CONTENT_W)
-  const colW = [30, 95, CONTENT_W - 30 - 95 - 50 - 80, 50, 80]; // Item, Ref, Desc, Qtd, Vlr Unit
-  const headers = ['Item', 'Referência', 'Descrição', 'Qtde', 'Valor Unitário'];
+  // 6 cols: Item | Referência | Descrição | Medida | Qtde | Vlr Unit (sum = CONTENT_W)
+  const colW = [28, 90, CONTENT_W - 28 - 90 - 75 - 45 - 80, 75, 45, 80];
+  const headers = ['Item', 'Referência', 'Descrição', 'Medida', 'Qtde', 'Valor Unitário'];
 
   const drawRowBorders = (yTop: number, yBottom: number) => {
     let x = MARGIN;
@@ -381,11 +382,25 @@ export const generateQuotationPDF = async (
       x += cellW;
     }
 
+    // Resolve medida + clean description
+    const measureRegex = /Medida:\s*([^|]+)/i;
+    const rawDesc = item.description || '';
+    const measureMatch = rawDesc.match(measureRegex);
+    const measurement =
+      (item.measurement && item.measurement.trim()) ||
+      (measureMatch ? measureMatch[1].trim() : '');
+    const cleanDesc = rawDesc
+      .replace(measureRegex, '')
+      .replace(/\|\s*\|/g, '|')
+      .replace(/^\s*\|\s*/, '')
+      .replace(/\s*\|\s*$/, '')
+      .trim();
+
     // Col 2: Descrição (wrap)
     {
       const cellW = colW[2];
       const pad = 6;
-      const fullDesc = [item.product_name, item.description].filter(Boolean).join(' — ');
+      const fullDesc = [item.product_name, cleanDesc].filter(Boolean).join(' — ');
       const lines = wrapText(fullDesc, font, 9, cellW - pad * 2).slice(0, 9);
       const lineH = 11;
       const blockH = lines.length * lineH;
@@ -403,26 +418,48 @@ export const generateQuotationPDF = async (
       x += cellW;
     }
 
-    // Col 3: Qtde
+    // Col 3: Medida (wrap, centered)
+    {
+      const cellW = colW[3];
+      const pad = 4;
+      const lines = wrapText(measurement, font, 9, cellW - pad * 2).slice(0, 6);
+      const lineH = 11;
+      const blockH = lines.length * lineH;
+      let ty = yBottom + (ROW_H + blockH) / 2 - 9;
+      lines.forEach((ln) => {
+        const tw = font.widthOfTextAtSize(ln, 9);
+        page.drawText(ln, {
+          x: x + (cellW - tw) / 2,
+          y: ty,
+          size: 9,
+          font,
+          color: dark,
+        });
+        ty -= lineH;
+      });
+      x += cellW;
+    }
+
+    // Col 4: Qtde
     {
       const t = `${item.quantity} ${item.unit || 'un'}`;
       const tw = font.widthOfTextAtSize(t, 10);
       page.drawText(t, {
-        x: x + (colW[3] - tw) / 2,
+        x: x + (colW[4] - tw) / 2,
         y: yBottom + ROW_H / 2 - 4,
         size: 10,
         font,
         color: dark,
       });
-      x += colW[3];
+      x += colW[4];
     }
 
-    // Col 4: Valor Unitário
+    // Col 5: Valor Unitário
     {
       const t = fmtMoney(item.unit_price);
       const tw = fontBold.widthOfTextAtSize(t, 10);
       page.drawText(t, {
-        x: x + colW[4] - tw - 6,
+        x: x + colW[5] - tw - 6,
         y: yBottom + ROW_H / 2 - 4,
         size: 10,
         font: fontBold,
