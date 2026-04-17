@@ -117,6 +117,8 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
 
   if (!quotation) return null;
 
+  const quoteItems = Array.isArray(quotation.quote_items) ? quotation.quote_items : [];
+
   const handleGeneratePreview = async () => {
     try {
       if (quotation?.pdf_url) {
