@@ -5,6 +5,7 @@ interface QuoteItem {
   id?: string;
   product_name: string;
   description?: string;
+  measurement?: string;
   quantity: number;
   unit_price: number;
   total_price: number;
