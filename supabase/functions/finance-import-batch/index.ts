@@ -120,23 +120,23 @@ Deno.serve(async (req) => {
 
     const result: ImportResult = { inserted: 0, failed: 0, errors: [] };
 
-    // Mapear payloads para colunas da tabela mod_finance.transactions
-    // Guardamos external_ref em document_number para suportar deduplicação posterior.
+    // Mapear payloads para colunas reais de mod_finance.transactions
+    // Schema confirmado: NÃO existem company_id nem created_by.
+    // external_ref é gravado em source_ref (campo dedicado a referências externas).
     const rows = payloads.map((p) => ({
       hub_company_id: p.hub_company_id,
-      company_id: p.company_id,
       type: p.type,
       amount: p.amount,
-      description: p.description,
-      account: p.account ?? p.description.substring(0, 100),
+      description: p.description ?? null,
+      account: (p.account ?? p.description ?? '').toString().substring(0, 200) || null,
       date: p.date,
       payment_date: p.payment_date ?? p.date,
       status: p.status ?? 'pago',
       bank_account_id: p.bank_account_id ?? null,
       chart_account_id: p.chart_account_id ?? null,
       cost_center_id: p.cost_center_id ?? null,
-      document_number: p.external_ref,
-      created_by: userId,
+      document_number: p.document_number ?? null,
+      source_ref: p.external_ref,
     }));
 
     // Tentar inserir o lote inteiro
@@ -148,6 +148,9 @@ Deno.serve(async (req) => {
     if (!batchError && inserted) {
       result.inserted = inserted.length;
     } else {
+      if (batchError) {
+        console.error('[finance-import-batch] batch insert error:', batchError);
+      }
       // fallback: 1 por 1 para isolar erros
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
@@ -158,9 +161,12 @@ Deno.serve(async (req) => {
         if (singleErr || !one || one.length === 0) {
           result.failed++;
           result.errors.push({
-            ref: String(r.document_number),
+            ref: String(r.source_ref),
             message: singleErr?.message || 'Insert não retornou linha',
           });
+          if (singleErr) {
+            console.error('[finance-import-batch] single insert error:', singleErr.message, 'ref:', r.source_ref);
+          }
         } else {
           result.inserted++;
         }
