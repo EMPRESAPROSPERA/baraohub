@@ -775,6 +775,35 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={errorsDialogOpen} onOpenChange={setErrorsDialogOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Detalhes das falhas</DialogTitle>
+            <DialogDescription>
+              {lastErrors.length} ocorrência(s). Os primeiros 50 são exibidos abaixo.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-auto border rounded-lg">
+            <table className="w-full text-sm">
+              <thead className="bg-muted sticky top-0">
+                <tr>
+                  <th className="p-2 text-left">Referência</th>
+                  <th className="p-2 text-left">Mensagem</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lastErrors.slice(0, 50).map((e, idx) => (
+                  <tr key={idx} className="border-t">
+                    <td className="p-2 font-mono text-xs break-all">{e.ref}</td>
+                    <td className="p-2 text-xs">{e.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
