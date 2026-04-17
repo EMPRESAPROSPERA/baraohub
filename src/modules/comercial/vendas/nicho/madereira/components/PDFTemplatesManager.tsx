@@ -15,6 +15,8 @@ import {
     DropdownMenuTrigger
 } from "@/core/ui/library/dropdown-menu";
 import { type PDFTemplate, generatePDFFromTemplate } from "@/core/modules/pdf-designer/utils/PDFRendererEngine";
+import { getDefaultMoveisTemplate, getDefaultWoodTemplate } from "../utils/DefaultTemplates";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { pdf } from '@react-pdf/renderer';
 import { SmartPDFDocument } from "@/core/modules/document-editor/pdf-generator/SmartPDFRenderer";
@@ -45,8 +47,31 @@ export function PDFTemplatesManager() {
     const { templates, isLoading: templatesLoading, deleteTemplate } = usePDFTemplates();
     // ... hooks ...
     const { defaultTemplates, updateDefault, isLoading: defaultsLoading } = useDefaultTemplates();
+    const { data: companyData } = useCompanyScope();
     const isLoading = templatesLoading || defaultsLoading;
     const { toast } = useToast();
+
+    const handleImportOfficial = async (variant: 'moveis' | 'madeiras') => {
+        if (!companyData?.companyId) {
+            toast({ title: "Erro", description: "Empresa não identificada.", variant: "destructive" });
+            return;
+        }
+        try {
+            const template = variant === 'moveis' ? getDefaultMoveisTemplate() : getDefaultWoodTemplate();
+            const { error } = await (await import('@/integrations/supabase/client')).supabase
+                .from('mod_comercial_pdf_templates')
+                .insert([{
+                    hub_company_id: companyData.companyId,
+                    name: template.name,
+                    content: template,
+                    is_active: true
+                }]);
+            if (error) throw error;
+            toast({ title: "Modelo importado", description: `${template.name} foi adicionado aos seus templates.` });
+        } catch (e) {
+            toast({ title: "Erro ao importar", description: (e as Error).message, variant: "destructive" });
+        }
+    };
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [templateToDelete, setTemplateToDelete] = useState<string | null>(null);
     const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
