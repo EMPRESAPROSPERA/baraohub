@@ -182,20 +182,24 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
       await new Promise((r) => setTimeout(r, 0));
       const { parsePagBankPdf } = await import('../utils/pagbankParser');
       const sales: PagBankSale[] = await parsePagBankPdf(buffer);
-      const unified: UnifiedRow[] = sales.map((s) => ({
-        id: s.id,
-        data: s.data,
-        descricao: `PagBank ${s.bandeira || s.tipo} ${s.nsu}`.trim(),
-        documento: s.nsu,
-        valor: s.valorBruto,
-        tipo: 'entrada',
-        externalRef: s.externalRef,
-        selected: true,
-        status: 'pendente',
-        taxa: s.taxa,
-        valorBruto: s.valorBruto,
-        valorLiquido: s.valorLiquido,
-      }));
+      const unified: UnifiedRow[] = sales.map((s) => {
+        const parcelasStr = s.parcelas && s.parcelas > 1 ? ` ${s.parcelas}x` : '';
+        const desc = `PagBank ${s.bandeira || s.tipo}${parcelasStr} NSU ${s.nsu}`.trim();
+        return {
+          id: s.id,
+          data: s.data,
+          descricao: desc,
+          documento: s.nsu,
+          valor: s.valorBruto,
+          tipo: 'entrada' as const,
+          externalRef: s.externalRef,
+          selected: true,
+          status: 'pendente' as const,
+          taxa: s.taxa,
+          valorBruto: s.valorBruto,
+          valorLiquido: s.valorLiquido,
+        };
+      });
       setRows(unified);
       setPage(0);
       setSelectAll(true);
