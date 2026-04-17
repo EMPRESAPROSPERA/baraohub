@@ -1,0 +1,1 @@
+DELETE FROM mod_finance.transactions WHERE hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678';
