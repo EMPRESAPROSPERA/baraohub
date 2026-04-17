@@ -779,78 +779,55 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             return;
         }
 
-        // Note: pdf_url legado é ignorado para o nicho Móveis para garantir
-        // que o template oficial (com coluna MEDIDA) seja sempre usado.
-
+        // Template oficial Barão dos Móveis Rústicos (bordô, com coluna MEDIDA).
+        // pdf_url legado e webhook N8N foram desativados para garantir uso único do template oficial.
         toast({ title: "Gerando PDF...", description: "Aguarde um momento." });
-        const { getQuoteSettings, generateRemoteQuotePDF } = await import('./WoodQuotationN8NService');
-        const settings = await getQuoteSettings(userCompany || '');
 
-        const { data: dbCompany } = await supabase.from('vw_core_hub_companies').select('cnpj, name, trade_name, legal_name, metadata').eq('id', userCompany).single();
+        const { data: dbCompany } = await supabase
+          .from('vw_core_hub_companies')
+          .select('cnpj, name, trade_name, legal_name, metadata')
+          .eq('id', userCompany)
+          .single();
         if (!dbCompany) throw new Error("Não foi possível carregar as informações da empresa.");
 
-        const currentCompanyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || "Empresa";
-        let pdfBlob: Blob;
+        const currentCompanyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || "Barão dos Móveis";
 
-        if (settings.n8n_gen_list_actions) {
-             const payload = {
-                  order_number: quotation.number,
-                  quote_number: quotation.number,
-                  created_at: new Date(quotation.created_at).toLocaleDateString('pt-BR'),
-                  total_amount: quotation.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
-                  seller_name: currentCompanyName,
-                  customer: { name: quotation.customer_name, phone: quotation.customer_phone },
-                  items: (quotation.quote_items || []).map((item, idx) => ({ index: idx + 1, product_name: item.product_name, quantity: item.quantity, price: item.unit_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }), total_price: item.total_price.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }))
-             };
-             pdfBlob = await generateRemoteQuotePDF(payload, userCompany || '');
-             const filePath = `${userCompany}/${quotation.customer_id || 'unknown'}/${new Date().getFullYear()}/${new Date().getMonth() + 1}/${quotation.number}.pdf`;
-             const { error: uploadError } = await supabase.storage.from('quotations').upload(filePath, pdfBlob, { contentType: 'application/pdf', upsert: true });
-             if (!uploadError) {
-                 const { data: { publicUrl } } = supabase.storage.from('quotations').getPublicUrl(filePath);
-                 await supabase.from(TABLES.PROPOSALS_TABLE).update({ pdf_url: publicUrl }).eq('id', quotation.id);
-             }
-        } else {
-            // Use the official Barão dos Móveis maroon template (with MEDIDA column)
-            await generateQuotationPDF({
-              number: quotation.number,
-              created_at: quotation.created_at,
-              valid_until: quotation.valid_until,
-              customer_name: quotation.customer_name,
-              customer_phone: quotation.customer_phone,
-              customer_email: quotation.customer_email,
-              customer_address: quotation.customer_address,
-              customer_document: quotation.customer_document,
-              company_name: currentCompanyName,
-              company_cnpj: dbCompany.cnpj || undefined,
-              quote_items: (quotation.quote_items || []).map((item) => ({
-                id: item.id,
-                product_name: item.product_name,
-                description: item.description,
-                measurement: (item as QuoteItem).measurement,
-                quantity: item.quantity,
-                unit_price: item.unit_price,
-                total_price: item.total_price,
-                unit: (item as QuoteItem).unit,
-                image_url: (item as QuoteItem).image_url,
-              })),
-              total: quotation.total || 0,
-              payment_terms: quotation.payment_terms,
-              observations: quotation.observations || quotation.notes,
-            }, action);
-            return;
-        }
-
-        const url = URL.createObjectURL(pdfBlob);
-        if (action === 'print' || action === 'open') {
-            window.open(url, '_blank');
-        } else {
-            const link = document.createElement('a');
-            link.href = url; link.download = `Orçamento-${quotation.number}.pdf`;
-            document.body.appendChild(link); link.click(); document.body.removeChild(link);
-        }
-        setTimeout(() => URL.revokeObjectURL(url), 100);
+        await generateQuotationPDF({
+          number: quotation.number,
+          created_at: quotation.created_at,
+          valid_until: quotation.valid_until,
+          delivery_forecast: (quotation as Quotation & { delivery_forecast?: string }).delivery_forecast,
+          seller_name: (quotation as Quotation & { seller_name?: string }).seller_name,
+          customer_name: quotation.customer_name,
+          customer_phone: quotation.customer_phone,
+          customer_email: quotation.customer_email,
+          customer_address: quotation.customer_address,
+          customer_bairro: (quotation as Quotation & { customer_bairro?: string }).customer_bairro,
+          customer_cep: (quotation as Quotation & { customer_cep?: string }).customer_cep,
+          customer_cidade: (quotation as Quotation & { customer_cidade?: string }).customer_cidade,
+          customer_document: quotation.customer_document,
+          customer_reference: (quotation as Quotation & { customer_reference?: string }).customer_reference,
+          company_name: currentCompanyName,
+          company_cnpj: dbCompany.cnpj || undefined,
+          quote_items: (quotation.quote_items || []).map((item) => ({
+            id: item.id,
+            product_name: item.product_name,
+            description: item.description,
+            measurement: (item as QuoteItem).measurement,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            total_price: item.total_price,
+            unit: (item as QuoteItem).unit,
+            code: (item as QuoteItem & { code?: string }).code,
+            image_url: (item as QuoteItem).image_url,
+          })),
+          total: quotation.total || 0,
+          payment_terms: quotation.payment_terms,
+          observations: quotation.observations || quotation.notes,
+        }, action);
     } catch (error: unknown) {
-        toast({ title: "Erro na geração do PDF", description: error.message, variant: "destructive" });
+        const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+        toast({ title: "Erro na geração do PDF", description: msg, variant: "destructive" });
     }
   };
 
