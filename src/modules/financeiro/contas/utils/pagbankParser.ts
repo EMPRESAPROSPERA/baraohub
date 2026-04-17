@@ -19,7 +19,7 @@ export interface PagBankSale {
 }
 
 const PDFJS_VERSION = '3.11.174';
-const WORKER_CDN = `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/legacy/build/pdf.worker.min.js`;
+const WORKER_CDN = `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.js`;
 
 const MONEY_RE = /R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
 const DATE_RE = /\b(\d{2})\/(\d{2})\/(\d{4})\b/;
@@ -57,9 +57,13 @@ let pdfjsPromise: Promise<any> | null = null;
 async function loadPdfjs(): Promise<any> {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
-      // Dynamic import com vite-ignore: o Vite não toca neste módulo durante o build.
-      const mod: any = await import(/* @vite-ignore */ 'pdfjs-dist/legacy/build/pdf.js');
-      const lib = mod?.default ?? mod;
+      // Import ESM direto via Vite (resolve para node_modules/pdfjs-dist/build/pdf.js).
+      const mod: any = await import('pdfjs-dist');
+      // pdfjs-dist v3 expõe getDocument tanto como named export quanto via default
+      const lib = mod?.getDocument ? mod : (mod?.default ?? mod);
+      if (!lib?.getDocument) {
+        throw new Error('pdfjs-dist getDocument não encontrado no módulo importado');
+      }
       if (lib?.GlobalWorkerOptions) {
         lib.GlobalWorkerOptions.workerSrc = WORKER_CDN;
       }
