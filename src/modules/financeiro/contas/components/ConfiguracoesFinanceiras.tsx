@@ -391,7 +391,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; account_type: string }) => {
-      const { data: result } = await api.post('/finance/chart-categories', data);
+      const { data: result, error } = await supabase
+        .from('mod_finance_chart_categories' as any)
+        .insert([{ ...data, hub_company_id: companyId }])
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -403,8 +408,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete(`/finance/chart-categories/${id}`);
-      return data;
+      const { error } = await supabase
+        .from('mod_finance_chart_categories' as any)
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: "Categoria removida" });
@@ -415,7 +423,12 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
-      const { data: result } = await api.post('/finance/chart-subcategories', data);
+      const { data: result, error } = await supabase
+        .from('mod_finance_chart_subcategories' as any)
+        .insert([{ ...data, hub_company_id: companyId }])
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -427,8 +440,11 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete(`/finance/chart-subcategories/${id}`);
-      return data;
+      const { error } = await supabase
+        .from('mod_finance_chart_subcategories' as any)
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: "Subcategoria removida" });
