@@ -1,51 +1,91 @@
 
 
-## Plano: Unificar fonte de dados Form ↔ Configurações + corrigir Forma de Pagamento
+## Plano: Seed do Plano de Contas Padrão — Barão dos Móveis
 
-### Causa-raiz (auditada)
+### Objetivo
+Inserir/atualizar no banco o plano de contas hierárquico fornecido (categorias → subcategorias) para o tenant **Barão dos Móveis**, mantendo a fonte única (`mod_finance.chart_of_accounts`, lida via `vw_mod_finance_chart_of_accounts`) já consumida pelo formulário Novo Lançamento e pela aba Configurações.
 
-A página real em uso é `src/modules/financeiro/contas/pages/Financeiro.tsx` (form `FinanceiroDialogs.tsx`, dados via `useAllFinanceData`). A `ConfiguracoesFinanceiras` está duplicada e usa **filtros e cache keys diferentes** dos hooks consumidos pelo formulário.
+### Auditoria (a fazer antes de inserir)
+1. Confirmar `hub_company_id` da Barão dos Móveis (`SELECT id, name FROM core.hub_companies WHERE name ILIKE '%móveis%'`).
+2. Listar contas atuais do tenant (`SELECT code, name, type, parent_id FROM mod_finance.chart_of_accounts WHERE hub_company_id = '<moveis_id>' ORDER BY code`).
+3. Verificar enum/coluna `type` aceita: `receita`, `despesa`, `ativo`, `passivo`, `patrimonio` (ajustar se restringir a `receita|despesa`).
+4. Conferir colunas existentes: `id, code, name, type, parent_id, hub_company_id` + se existe `category` ou `level`.
 
-**3 bugs:**
+### Estrutura a inserir (mapeada do texto)
 
-1. **`PaymentTermsSelect` recebe `companyId={undefined}` hard-coded** (`FinanceiroDialogs.tsx` linha 239). Isso desabilita TODOS os queries internos (`payment-methods`, `payment-rules`, `payment-configs`) → "Forma de Pagamento" fica vazia.
+**Nível 1 — Grupos (categorias principais)**
+- `1` Receitas (receita)
+- `2` Custos (despesa)
+- `3` Despesas Operacionais (despesa)
+- `4` Ativos (ativo)
+- `5` Passivos (passivo)
+- `6` Patrimônio (patrimonio)
 
-2. **Cache keys divergentes** entre form e Configurações:
-   - Form (`useFinanceData.ts`): `['chart-of-accounts', companyId]`, filtro `.eq('hub_company_id', companyId)`
-   - Config (`ConfiguracoesFinanceiras.tsx`): `['chart-of-accounts', companyId, sisterCompanyIds]`, filtro `.in('hub_company_id', sharedScopeIds)`
-   - Resultado: dois caches independentes → criar conta em Configurações não aparece no form (e vice-versa); listas podem divergir.
+**Nível 2 — Subgrupos (12 itens)**: 1.1, 1.2, 2.1, 2.2, 3.1–3.5, 4.1–4.3, 5.1, 6 (subitens diretos)
 
-3. **Configurações exibe "Nenhuma conta"** apesar do banco ter 90 contas Móveis. Como `sharedScopeIds = [...sisterCompanyIds, companyId]` e `sisterCompanyIds` aqui vem de `useSisterCompanies` que retorna `[companyId]`, o `.in()` deveria funcionar. Investigar se `companyId` está chegando vazio na Configurações no momento da renderização (timing/condition `!!companyId`) ou se a query está em cache antigo de quando companyId era nulo.
+**Nível 3 — Contas analíticas (~75 itens)**: todos os códigos `X.Y.ZZ` listados
 
-### Correções (escopo cirúrgico — apenas Móveis/forms compartilhados)
+Total: **~93 registros** com hierarquia via `parent_id`.
 
-**1. `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx`**
-- Adicionar prop `companyId` à interface
-- Passar `companyId={companyId}` para `<PaymentTermsSelect>` (linha 239)
+### Implementação
 
-**2. `src/modules/financeiro/contas/pages/Financeiro.tsx`**
-- Passar `companyId={effectiveCompanyId}` ao montar `<FinanceiroDialogs>`
+**1. Migration única** (`supabase/migrations/<ts>_seed_chart_accounts_moveis.sql`):
+```sql
+DO $$
+DECLARE
+  v_company uuid;
+  v_p1 uuid; v_p11 uuid; v_p12 uuid; -- grupos e subgrupos
+  -- ... demais variáveis
+BEGIN
+  SELECT id INTO v_company FROM core.hub_companies WHERE name ILIKE '%móveis%' LIMIT 1;
 
-**3. Unificar fonte (cache keys + filtros idênticos) — `ConfiguracoesFinanceiras.tsx`** (`components/`)
-- Substituir as queries internas (`chart-of-accounts`, `cost-centers`, `payment-methods`, `bank-accounts`, `payment-rules`, `payment-configs`, `card-brands`) por **chamadas aos mesmos hooks** já usados pelo form: `useChartOfAccounts(companyId)`, `useCostCenters(companyId)`, etc. de `useFinanceData.ts`.
-- Isso garante: mesma query key, mesmo filtro `.eq('hub_company_id', companyId)`, mesmo cache → criar/editar em Configurações reflete instantaneamente no formulário Novo Lançamento.
-- Mutations (criar/editar/excluir) já invalidam a key `['chart-of-accounts', companyId]` etc. — confirmar que estão usando o mesmo padrão de invalidação.
+  -- UPSERT grupo nível 1
+  INSERT INTO mod_finance.chart_of_accounts (code, name, type, hub_company_id)
+  VALUES ('1', 'Receitas', 'receita', v_company)
+  ON CONFLICT (hub_company_id, code) DO UPDATE SET name = EXCLUDED.name
+  RETURNING id INTO v_p1;
 
-**4. Validação no preview (live)**
-- Abrir `/financeiro` como Móveis
-- Configurações → Plano de Contas: deve listar as 90 contas seedadas
-- Configurações → Centros de Custo: deve listar os 7 centros
-- Configurações → Formas de Pagamento: listar os métodos
-- Aba Dashboard → Novo Lançamento: confirmar que Plano de Contas, Centro de Custo e Forma de Pagamento estão preenchidos com **a mesma lista** que aparece em Configurações
-- Criar nova conta em Configurações → abrir form Novo Lançamento → conta nova aparece imediatamente (sem reload)
+  -- subgrupo nível 2
+  INSERT INTO mod_finance.chart_of_accounts (code, name, type, parent_id, hub_company_id)
+  VALUES ('1.1', 'Receita de Vendas', 'receita', v_p1, v_company)
+  ON CONFLICT (hub_company_id, code) DO UPDATE SET parent_id = EXCLUDED.parent_id
+  RETURNING id INTO v_p11;
+
+  -- analíticas nível 3
+  INSERT INTO mod_finance.chart_of_accounts (code, name, type, parent_id, hub_company_id) VALUES
+    ('1.1.01','Venda de Móveis','receita', v_p11, v_company),
+    ('1.1.02','Venda de Decoração e Acessórios','receita', v_p11, v_company),
+    -- ... demais
+  ON CONFLICT (hub_company_id, code) DO UPDATE SET parent_id = EXCLUDED.parent_id, name = EXCLUDED.name;
+
+  -- Repete padrão para grupos 2, 3, 4, 5, 6
+END $$;
+```
+
+Pré-requisito: **constraint UNIQUE (hub_company_id, code)** — verificar e criar se não existir.
+
+**2. Centros de custo** (mesma migration):
+```sql
+INSERT INTO mod_finance.cost_centers (code, name, hub_company_id) VALUES
+  ('CC01','Loja',          v_company),
+  ('CC02','Comercial',     v_company),
+  ('CC03','Administrativo',v_company),
+  ('CC04','Entregas',      v_company),
+  ('CC05','Montagem',      v_company),
+  ('CC06','Marketing',     v_company),
+  ('CC07','Estoque',       v_company)
+ON CONFLICT (hub_company_id, code) DO UPDATE SET name = EXCLUDED.name;
+```
+
+### Validação
+- `/financeiro?config_tab=plano-contas` (Móveis): hierarquia completa visível.
+- `/financeiro?config_tab=centros-custo`: 7 centros listados.
+- Form Novo Lançamento: dropdowns mostram a mesma lista.
+- Madeiras: zero alterações (filtro `hub_company_id` isola).
 
 ### Escopo NÃO alterado
-
-- Madeiras: zero alterações
-- `madereira/pages/Financeiro.tsx` e `madereira/components/ConfiguracoesFinanceiras.tsx`: intactos
-- Schema do banco, RLS, Edge functions: sem mudanças
-- Cores: tema azul Móveis preservado
+- Madeiras, schema RLS, edge functions, código frontend.
 
 ### Risco
-Baixo. Substituições de queries por hooks já testados e em uso pelo formulário; correção pontual de prop `companyId`.
+Baixo. Operação idempotente (UPSERT por `hub_company_id + code`).
 
