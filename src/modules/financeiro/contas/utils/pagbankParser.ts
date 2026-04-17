@@ -59,7 +59,7 @@ function resolvePdfjsModule(): Required<Pick<PdfJsModuleLike, 'getDocument'>> & 
 const resolvedPdfjsLib = resolvePdfjsModule();
 
 if (typeof window !== 'undefined' && resolvedPdfjsLib.GlobalWorkerOptions) {
-  resolvedPdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  resolvedPdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 }
 
 const MONEY_RE = /-?R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
