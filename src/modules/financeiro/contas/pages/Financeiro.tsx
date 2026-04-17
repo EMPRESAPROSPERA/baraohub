@@ -135,7 +135,7 @@ export function Financeiro() {
         <ModuleHeader
           title="Gestão Financeira"
           subtitle="Madeireira"
-          icon={<DollarSign className="h-6 w-6" />}
+          icon={DollarSign}
         />
 
         {/* Toolbar */}
