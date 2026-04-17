@@ -324,3 +324,98 @@ async function importWoodProduct(
     });
   }
 }
+
+// =====================================================================
+// IMPORT — Móveis (planilha "Produtos Loja Separada")
+// Mapeia para os campos REAIS da view vw_mod_stock_catalog_items
+// =====================================================================
+async function importFurnitureLoja(
+  row: Record<string, unknown>,
+  name: string,
+  categoryId: string | null,
+  skuMap: Map<string, string>,
+  companyId: string
+) {
+  const get = (...keys: string[]) => {
+    for (const k of keys) {
+      const v = row[k];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+    }
+    return '';
+  };
+
+  const medida = String(get('MEDIDA', 'Medida', 'Dimensões', 'Dimensoes') || '').trim();
+  const dims = parseDimensionsString(medida);
+  const material = String(get('MADEIRA / MATERIAL / ACABAMENTO', 'Material', 'Acabamento') || '').trim();
+  const supplier = String(get('FORNECEDOR', 'Fornecedor') || '').trim();
+  const cost = parseNumber(get('VALOR DE CUSTO', 'Preço Custo', 'Preco Custo'));
+  const price = parseNumber(get('VALOR DE VENDA', 'Preço Venda', 'Preco Venda'));
+  const qty = parseNumber(get('QUANTIDADE', 'Quantidade', 'Quantidade Inicial'));
+
+  const sku = generateSKU(`${name}-${supplier || 'MOV'}`);
+
+  // Descrição preserva a medida original (texto livre) + material + fornecedor
+  const descParts: string[] = [];
+  if (medida) descParts.push(`Medida: ${medida}`);
+  if (material) descParts.push(`Material/Acabamento: ${material}`);
+  if (supplier) descParts.push(`Fornecedor: ${supplier}`);
+  const description = descParts.join(' | ');
+
+  const productData: Record<string, unknown> = {
+    hub_company_id: companyId,
+    name,
+    sku,
+    category_id: categoryId,
+    description,
+    material: material || null,
+    supplier_code: supplier || null,
+    width: dims.width,
+    length: dims.length,
+    height: dims.height,
+    commercial_unit: 'un',
+    uom: 'un',
+    uom_code: 'un',
+    cost_price: cost,
+    sale_price: price,
+    stock_quantity: qty,
+    min_stock: 0,
+    is_wood: false,
+    dof_required: false,
+    is_active: true,
+    is_finished_product: true,
+    inventory_type: 'unidade',
+  };
+
+  // Tenta gravar via view writable; se falhar, tenta tabela física
+  let inserted: any = null;
+  let insertErr: any = null;
+  ({ data: inserted, error: insertErr } = await supabase
+    .from(TABLES.CATALOG_ITEMS as any)
+    .insert(productData)
+    .select('id')
+    .single());
+
+  if (insertErr) {
+    const fallback = await supabase
+      .from(CATALOG_ITEMS_TABLE)
+      .insert(productData)
+      .select('id')
+      .single();
+    if (fallback.error) throw insertErr;
+    inserted = fallback.data;
+  }
+
+  const productId = inserted?.id;
+  if (productId) skuMap.set(sku, productId);
+
+  // Movimento de entrada para refletir no /produtos/estoque
+  if (qty > 0 && productId) {
+    await supabase.from(TABLES.STOCK_MOVEMENTS).insert({
+      hub_company_id: companyId,
+      product_id: productId,
+      movement_type: 'entrada',
+      quantity: qty,
+      reason: 'Importação planilha Móveis',
+    });
+  }
+}
