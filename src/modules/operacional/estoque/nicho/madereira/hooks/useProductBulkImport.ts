@@ -14,16 +14,42 @@ interface ImportResult {
   details: string[];
 }
 
-type TemplateType = 'wood_dof' | 'wood_no_dof' | 'general' | 'unknown';
+type TemplateType = 'wood_dof' | 'wood_no_dof' | 'general' | 'furniture_loja' | 'unknown';
+
+const norm = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
 function detectTemplateType(headers: string[]): TemplateType {
-  const h = headers.map(s => s.toLowerCase().trim());
-  if (h.includes('nº dof') || h.includes('nome científico')) return 'wood_dof';
-  if (h.includes('espessura (mm)') && !h.includes('nº dof')) return 'wood_no_dof';
+  const h = headers.map(norm);
+  // Móveis – planilha "Produtos Loja Separada"
+  if (h.includes('descricao do produto') && h.includes('medida') && h.includes('fornecedor')) {
+    return 'furniture_loja';
+  }
+  if (h.includes('nº dof') || h.includes('no dof') || h.includes('nome cientifico')) return 'wood_dof';
+  if (h.includes('espessura (mm)') && !h.some(x => x.includes('dof'))) return 'wood_no_dof';
   if (h.includes('quantidade inicial') || h.includes('ncm')) return 'general';
-  // Fallback by checking wood-specific columns
   if (h.includes('comprimentos (m)')) return 'wood_no_dof';
   return 'unknown';
+}
+
+function parseDimensionsString(value: unknown): { width: number | null; length: number | null; height: number | null; raw: string } {
+  if (!value) return { width: null, length: null, height: null, raw: '' };
+  const raw = String(value).trim();
+  const parts = raw.toLowerCase().replace(/,/g, '.').split(/[x×*]/);
+  const nums: number[] = [];
+  for (const p of parts) {
+    const m = p.match(/[\d.]+/);
+    if (m) {
+      const n = parseFloat(m[0]);
+      if (!isNaN(n)) nums.push(n);
+    }
+  }
+  return {
+    width: nums[0] ?? null,
+    length: nums[1] ?? null,
+    height: nums[2] ?? null,
+    raw,
+  };
 }
 
 function parseNumber(value: unknown): number {
