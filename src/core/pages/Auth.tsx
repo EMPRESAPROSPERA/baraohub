@@ -134,25 +134,39 @@ const Auth = () => {
     setIsLoading(true);
 
     try {
+      console.log('[LOGIN][1/5] signInWithPassword start', { email, selected: localStorage.getItem('selected_company') });
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
+      console.log('[LOGIN][1/5] signInWithPassword result', { userId: data?.user?.id, error });
 
       if (error) throw error;
 
-      // Verificação de aprovação otimizada - usa .single() que é mais rápido
+      // Verificação de aprovação - usa .maybeSingle() para evitar erro quando perfil não existe
+      console.log('[LOGIN][2/5] fetching vw_core_profiles for', data.user?.id);
       const { data: profile, error: profileError } = await supabase
         .from('vw_core_profiles')
         .select('status, role')
         .eq('user_id', data.user?.id)
-        .single();
+        .maybeSingle();
+      console.log('[LOGIN][2/5] profile result', { profile, profileError });
 
       if (profileError) {
-        console.error('Profile error:', profileError);
+        console.error('[LOGIN][2/5] Profile error:', profileError);
         toast({
-          title: "Erro ao verificar aprovação",
-          description: "Não foi possível validar seu perfil. Tente novamente.",
+          title: "Etapa 2: Erro ao buscar perfil",
+          description: `vw_core_profiles falhou: ${profileError.message}`,
+          variant: "destructive",
+        });
+        await supabase.auth.signOut();
+        return;
+      }
+
+      if (!profile) {
+        toast({
+          title: "Etapa 2: Perfil não encontrado",
+          description: "Nenhum registro em vw_core_profiles para este usuário. Contate o administrador.",
           variant: "destructive",
         });
         await supabase.auth.signOut();
@@ -161,46 +175,46 @@ const Auth = () => {
 
       if (profile.role !== 'superadmin' && profile.status !== 'approved') {
         toast({
-          title: "Aguardando aprovação",
-          description: "Sua conta está aguardando aprovação do administrador",
+          title: "Etapa 2: Aguardando aprovação",
+          description: `Status atual: "${profile.status}", role: "${profile.role}". Sua conta precisa ser aprovada.`,
           variant: "destructive",
         });
         await supabase.auth.signOut();
         return;
       }
 
-      // ✅ SINCRONIZAÇÃO CENTRALIZADA: Garantir consistência entre máquinas
+      // ✅ SINCRONIZAÇÃO CENTRALIZADA
+      console.log('[LOGIN][3/5] syncUserCompany start');
       const syncResult = await syncUserCompany();
+      console.log('[LOGIN][3/5] syncUserCompany result', syncResult);
       
       if (!syncResult.isValid) {
         toast({
-          title: "Erro de sincronização",
-          description: "Não foi possível sincronizar dados da empresa. Tente novamente.",
+          title: "Etapa 3: Falha na sincronização",
+          description: "syncUserCompany retornou inválido. Verifique vínculo do usuário em core_user_companies.",
           variant: "destructive",
         });
         await supabase.auth.signOut();
         return;
       }
 
-      // Buscar empresas do usuário para validação de acesso
-      // Buscar empresas do usuário via RPC padronizada (Gold Standard)
+      // Buscar empresas via RPC
+      console.log('[LOGIN][4/5] get_user_accessible_companies start');
       const { data: accessibleCompanies, error: companiesError } = await supabase
         .rpc('get_user_accessible_companies');
+      console.log('[LOGIN][4/5] accessibleCompanies', { accessibleCompanies, companiesError });
 
       if (companiesError) {
-        console.error('Erro ao buscar empresas:', companiesError);
+        console.error('[LOGIN][4/5] Erro RPC:', companiesError);
         toast({
-          title: "Erro de acesso",
-          description: "Falha ao carregar empresas. Tente novamente.",
+          title: "Etapa 4: Erro RPC",
+          description: `get_user_accessible_companies falhou: ${companiesError.message}`,
           variant: "destructive",
         });
         await supabase.auth.signOut();
         return;
       }
 
-      // Mapear para o formato que o código abaixo espera (compatibilidade)
-      // O código original esperava um array de objetos { company_id, core_companies: { ... } }
-      // O RPC retorna { id, code, trade_name, is_default }
       const userCompanies = (accessibleCompanies || []).map((c: unknown) => ({
         company_id: c.id,
         is_default: c.is_default,
@@ -213,7 +227,7 @@ const Auth = () => {
 
       if (!userCompanies || userCompanies.length === 0) {
         toast({
-          title: "Erro de acesso",
+          title: "Etapa 4: Sem empresas vinculadas",
           description: "Usuário não tem empresas vinculadas. Contate o administrador.",
           variant: "destructive",
         });
@@ -223,21 +237,21 @@ const Auth = () => {
 
       // Verificar qual empresa foi selecionada na tela inicial
       const selectedCompanyCode = localStorage.getItem('selected_company');
+      const availableCodes = userCompanies.map(uc => (uc as unknown).core_companies?.code);
+      console.log('[LOGIN][5/5] selectedCompanyCode', selectedCompanyCode, 'availableCodes', availableCodes);
       let welcomeMessage = "Bem-vindo ao Barão Hub";
       
       if (selectedCompanyCode) {
-        // Usuário selecionou uma empresa específica - validar se tem acesso
         const targetCompany = userCompanies.find(
           uc => (uc as unknown).core_companies?.code === selectedCompanyCode
         );
         
         if (!targetCompany) {
-          // 🔒 SEGURANÇA: Usuário tentou acessar empresa não autorizada
           const companyName = selectedCompanyCode === 'MOVEIS' ? 'Barão dos Móveis' : 'Barão das Madeiras';
           
           toast({
-            title: "Acesso não autorizado",
-            description: `Você não tem permissão para acessar "${companyName}". Verifique suas permissões.`,
+            title: `Acesso não autorizado a ${companyName}`,
+            description: `Seu usuário tem acesso a: [${availableCodes.join(', ') || 'nenhuma'}]. Não está vinculado a "${selectedCompanyCode}".`,
             variant: "destructive",
           });
           await supabase.auth.signOut();
