@@ -1,48 +1,64 @@
 
-Diagnóstico confirmado: o erro não está mais no payload do Móveis. O console mostra `55000 cannot insert into view "vw_mod_stock_catalog_items"`, ou seja, a view está read-only no banco.
 
-Causa raiz real:
-- Existe uma migration que criou triggers `INSTEAD OF INSERT/UPDATE/DELETE` para `vw_mod_stock_catalog_items` (`20260208000007_make_view_writable.sql`).
-- Depois disso, outras migrations voltaram a dar `DROP VIEW / CREATE OR REPLACE VIEW` em `vw_mod_stock_catalog_items`.
-- Quando a view é recriada, os triggers são perdidos. Resultado: o frontend envia payload válido, mas o PostgREST responde 500 porque a view atual não é automaticamente atualizável.
+## Objetivo
+Substituir o gerador de PDF de orçamento de **Barão dos Móveis** por um modelo dinâmico interno que reproduza fielmente o layout do PDF de referência (`TKL.pdf` / Orçamento Nº 000120), gerando o documento direto do sistema com os dados do orçamento.
 
-Plano de correção cirúrgica:
+## Análise do modelo de referência
+Layout fiel ao PDF enviado:
+- Cabeçalho: logo "Barão dos Móveis Rústicos" à esquerda; bloco à direita com **Razão social, CNPJ, Telefone, E-mail**.
+- Bloco de identificação: **ORÇAMENTO Nº: 000XXX**, Data, Validade do Orçamento.
+- Linha "DADOS DO CLIENTE: <Nome – A/C Contato>".
+- Título "DESCRIÇÃO DO PRODUTO/SERVIÇO".
+- Tabela com 5 colunas: **Item | Referência (foto) | Descrição | Qtde | Valor Unitário** (linhas com altura grande para acomodar foto, bordas finas pretas, cabeçalho centralizado).
+- Bloco "FORMAS DE PAGAMENTO" (PIX/Cartão/Boleto) configurável.
+- Bloco "PRAZO DE ENTREGA" configurável.
+- Slogan final centralizado: *"Seu ambiente com charme e exclusividade é no Barão!"*.
+- Sem cores azuis fortes — preto/cinza no estilo do template original (apesar de Móveis ser nicho azul, este modelo é o impresso oficial usado pela loja, então mantenho fidelidade visual; o azul do nicho fica restrito à UI interna, conforme orientação anterior do usuário).
 
-1. Corrigir a superfície de escrita no banco
-- Criar uma nova migration para reabilitar escrita em `vw_mod_stock_catalog_items`.
-- Opção mais segura: recriar os triggers `INSTEAD OF INSERT/UPDATE/DELETE` na view atual, compatíveis com as colunas reais usadas por Móveis.
-- Garantir que isso aconteça depois da definição final da view, para não ser perdido novamente.
+## Estado atual
+- `QuotationPDFGenerator.tsx` (Móveis) gera um PDF genérico bordô, **não** segue o modelo TKL.
+- Já existe import do logo `barao-moveis-rusticos-logo.jpg` em `src/assets`.
+- `quote_items` hoje tem `product_name`, `description`, `quantity`, `unit_price`, `total_price` — **não** carrega URL de imagem.
+- Geração é chamada via `generateQuotationPDF(quotation, action)` em `QuotationViewDialog` e `QuotationModule.handleGeneratePDF`.
 
-2. Blindar a arquitetura para não quebrar de novo
-- Ajustar `src/core/utils/supabase-tables.ts` para separar claramente:
-  - leitura: `TABLES.CATALOG_ITEMS = 'vw_mod_stock_catalog_items'`
-  - escrita: `TABLES.CATALOG_ITEMS_WRITABLE = 'vw_mod_stock_catalog_items_writable'` ou manter a própria `vw_mod_stock_catalog_items` apenas se a migration final garantir triggers permanentes.
-- Preferência técnica: usar uma view simples de escrita (`SELECT * FROM mod_stock.catalog_items`) para DML e deixar a view rica para leitura.
+## Mudanças propostas (cirúrgicas, somente Móveis)
 
-3. Ajustar o importador de Móveis
-- Em `src/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport.ts`:
-  - `importFurnitureLoja` deve gravar na superfície de escrita estável, não na view rica read-only.
-  - Manter o payload já sanitizado para Móveis:
-    `hub_company_id, category_id, sku, name, description, width, length, height, supplier_code, uom, uom_code, commercial_unit, cost_price, sale_price, stock_quantity, min_stock, is_wood, dof_required, is_active, is_finished_product, inventory_type`.
-  - Manter `description` com Medida + Material/Acabamento + Fornecedor.
-  - Manter `STOCK_MOVEMENTS` como não bloqueante.
+### 1. Reescrever `QuotationPDFGenerator.tsx` (Barão dos Móveis)
+Arquivo: `src/modules/comercial/vendas/nicho/madereira/components/QuotationPDFGenerator.tsx`
 
-4. Validar o fluxo completo do Barão dos Móveis
-- `/produtos/catalogo`: importar a planilha sem 500.
-- `/produtos/estoque`: confirmar `stock_quantity`, custo e venda.
-- `/comercial`: confirmar que os itens entram no seletor de produtos e podem virar orçamento corretamente.
+- Refazer o layout em `pdf-lib` espelhando o TKL.pdf:
+  - Header com logo + bloco de empresa à direita (nome, CNPJ, telefone, e-mail).
+  - "ORÇAMENTO Nº", "Data", "Validade do Orçamento" alinhados à esquerda.
+  - Linha "DADOS DO CLIENTE" com nome + atendente (campo `contact_name` se houver).
+  - Tabela 5 colunas com bordas finas pretas, header com fundo branco e texto em negrito, linhas grandes (~110pt) para suportar imagem.
+  - Renderização condicional da foto do produto: se `item.image_url` existir → `embedJpg/embedPng` da imagem; se não, deixa célula em branco com placeholder discreto.
+  - Bloco "FORMAS DE PAGAMENTO" com PIX, Cartão de Crédito, Boleto (texto vindo de `quotation.payment_terms` ou template padrão fixo).
+  - Bloco "PRAZO DE ENTREGA" (texto vindo de `quotation.delivery_terms` ou padrão "Peças a pronta entrega em até 7 dias úteis. Peças sob fabricação 35 dias úteis.").
+  - Slogan centralizado no rodapé.
 
-5. Ajustes secundários que encontrei na auditoria
-- O exportador ainda lê campos legados (`cost`, `price`, `min_stock_quantity`, `unit_of_measure`) enquanto a view atual expõe `cost_price`, `sale_price`, `min_stock`, `uom`. Vou alinhar isso na mesma passada para evitar exportação inconsistente.
-- Há hooks do catálogo/comercial que ainda dependem de nomes legados/fluxos mistos; não vou refatorar geral, apenas garantir que os produtos importados do nicho Móveis apareçam corretamente no estoque e no orçamento.
+### 2. Estender o tipo `QuotationPDFData` e `QuoteItem`
+- Adicionar `contact_name?`, `delivery_terms?` no `QuotationPDFData`.
+- Adicionar `image_url?: string` no `QuoteItem`.
+- Sem mudança de schema no banco — campos opcionais. Quando o produto vindo do catálogo tiver foto futuramente, basta popular `image_url` no momento de montar o payload do PDF.
 
-Escopo mantido:
-- Foco 100% em Móveis (azul).
-- Sem mexer nos parsers wood DOF / sem DOF.
-- Sem mudanças visuais.
-- Sem tocar Atendimento, Marketing, Financeiro ou CRM fora do necessário para o produto aparecer no orçamento.
+### 3. Hook `useGenerateQuotationPDF.ts`
+- Garantir que ao montar `QuotationPDFData` os campos novos sejam mapeados (vazios se ausentes), sem quebrar chamadas existentes.
 
-Entrega esperada após implementação:
-- Importação da `Produtos_Loja_separada.xlsx` sem erro 500.
-- 290 itens inseridos no catálogo/estoque.
-- Produtos pesquisáveis no Comercial com nome, dimensões, preço e estoque.
+### 4. Chamadas existentes
+- `QuotationViewDialog` e `QuotationModule.handleGeneratePDF` continuam funcionando — a assinatura de `generateQuotationPDF` é preservada.
+
+## NÃO alterado
+- Madeiras (`WoodQuotationPDFGenerator`, verde): intacto.
+- Schema de banco: nenhum migration.
+- UI das telas de orçamento: sem mudança visual.
+- Atendimento, Marketing, Financeiro, CRM: intactos.
+
+## Validação
+1. `/comercial/orcamentos/lista` (Móveis) → abrir um orçamento existente → "PDF / Baixar".
+2. PDF gerado deve reproduzir o layout do TKL.pdf: header, tabela com 5 colunas, formas de pagamento, prazo de entrega, slogan.
+3. Itens sem foto devem renderizar a célula "Referência" em branco sem quebrar o layout.
+4. Conferir que números, datas e cliente vêm do orçamento real.
+
+## Risco
+Baixo. Mudança isolada em 1-2 arquivos da pasta de Móveis. Sem migration, sem mudança de UI, sem impacto em Madeiras.
+
