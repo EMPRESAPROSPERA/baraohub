@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { DollarSign, BarChart3, TrendingUp, Settings, Plus, Filter, X } from 'lucide-react';
+import { startOfMonth, endOfMonth, format, subMonths } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { ModulePageLayout, useModulePageState, useModuleFilters } from '@/core/ui/patterns';
 import { Button } from '@/core/ui/library/button';
