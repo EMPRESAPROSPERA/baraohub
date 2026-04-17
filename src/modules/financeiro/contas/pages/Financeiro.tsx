@@ -36,8 +36,8 @@ import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components
 
 export function Financeiro() {
   // ========== INITIALIZATION ==========
-  const { companyData } = useCompanyScope();
-  const effectiveCompanyId = companyData.companyId;
+  const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
+  const effectiveCompanyId = companyData?.companyId ?? null;
 
   // Form and local state
   const state = useFinanceState();
@@ -50,7 +50,7 @@ export function Financeiro() {
 
   // Role checking
   const { hasRole: isSuperAdmin } = useHasRole('superadmin');
-  const { data: companyData_scope, isAdmin, companies, setCompanyId } = useCompanyScope();
+  const companyData_scope = companyData;
 
   // Domain data (account types, statuses)
   const { data: dynamicAccountTypes } = useFinanceAccountTypes();
