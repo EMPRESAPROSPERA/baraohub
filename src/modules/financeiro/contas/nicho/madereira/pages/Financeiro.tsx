@@ -181,7 +181,9 @@ export function Financeiro() {
         onSectionChange={pageState.setActiveSection}
         toolbar={toolbar}
       >
-        {pageState.activeSection === 'dashboard' && <DashboardContent companyId={companyId} />}
+        {pageState.activeSection === 'dashboard' && (
+          <DashboardContent companyId={companyId} startDate={dashStart} endDate={dashEnd} />
+        )}
         {pageState.activeSection === 'contas' && (
           <div className="p-6">
             <TransactionsList />
