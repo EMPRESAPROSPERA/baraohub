@@ -176,6 +176,12 @@ const composeMeasurement = (raw: Record<string, unknown>, parsed: Record<string,
     (raw.dimensions as string | undefined);
   if (direct) return String(direct);
 
+  // Direct measurement key inside persisted JSON description.
+  const parsedMeasurement =
+    (parsed?.measurement as string | undefined) ||
+    (parsed?.medida as string | undefined);
+  if (parsedMeasurement) return String(parsedMeasurement);
+
   const dim = parsed?.furniture_dimensions as Record<string, unknown> | string | undefined;
   if (typeof dim === 'string' && dim.trim()) return dim;
   if (dim && typeof dim === 'object') {
