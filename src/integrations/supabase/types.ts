@@ -511,6 +511,7 @@ export type Database = {
           description: string | null
           hub_company_id: string
           id: string
+          is_active: boolean
           is_default: boolean
           name: string
           type: string
@@ -524,6 +525,7 @@ export type Database = {
           description?: string | null
           hub_company_id: string
           id?: string
+          is_active?: boolean
           is_default?: boolean
           name: string
           type?: string
@@ -537,6 +539,7 @@ export type Database = {
           description?: string | null
           hub_company_id?: string
           id?: string
+          is_active?: boolean
           is_default?: boolean
           name?: string
           type?: string
