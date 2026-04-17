@@ -8,6 +8,7 @@ import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Card, CardContent } from '@/core/ui/library/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/nicho/madereira/components/ConfiguracoesFinanceiras';
 import { TransactionsList } from '@/modules/financeiro/contas/components/financial/TransactionsList';
