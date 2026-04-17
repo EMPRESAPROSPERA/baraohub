@@ -97,7 +97,20 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   };
 
   useEffect(() => {
-    if (open && quotation && activeTab === "pdf") {
+    if (!open) {
+      setPdfUrl(null);
+      setActiveTab('geral');
+      setExpandedRows(new Set());
+      return;
+    }
+
+    if (quotation?.pdf_url) {
+      setPdfUrl(quotation.pdf_url);
+    } else if (activeTab !== 'pdf') {
+      setPdfUrl(null);
+    }
+
+    if (activeTab === 'pdf' && quotation) {
       handleGeneratePreview();
     }
   }, [open, quotation, activeTab]);
