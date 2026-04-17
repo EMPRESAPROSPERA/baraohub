@@ -1,54 +1,90 @@
 
-Plano: diagnosticar e corrigir o login no preview do Barão dos Móveis (`/auth/moveis`).
 
-1. O que sei até agora
-- O fluxo de login está em `src/core/pages/Auth.tsx`.
-- Após `signInWithPassword`, o código faz, em sequência:
-  1) SELECT em `vw_core_profiles` por `user_id` com `.single()` → se der erro, faz `signOut`
-  2) Verifica `status === 'approved'` ou `role === 'superadmin'` → senão faz `signOut`
-  3) Chama `syncUserCompany()` → se `!isValid`, faz `signOut`
-  4) Chama RPC `get_user_accessible_companies` → se erro, `signOut`
-  5) Se `selected_company === 'MOVEIS'` e não houver match em `core_companies.code`, faz `signOut`
-- Na rota `/auth/moveis`, `localStorage.selected_company = 'MOVEIS'` é forçado. Qualquer falha em qualquer um dos passos acima derruba a sessão silenciosamente, dando a impressão de “não entra”.
-- Não há logs de erro disponíveis (console e network estão vazios neste snapshot), então preciso instrumentar para identificar exatamente em qual etapa o login está caindo.
+# Plano: Importação dos extratos PagBank e Bradesco no Financeiro do Barão dos Móveis
 
-2. Hipóteses prováveis (em ordem)
-- H1: o usuário usado no preview não está vinculado à empresa de código `MOVEIS` em `core_user_companies`/`vw_core_profiles`, então cai no bloco “Acesso não autorizado” e é deslogado.
-- H2: `vw_core_profiles` não devolve linha para o `user_id` (perfil não criado) → cai no `profileError` e é deslogado.
-- H3: `syncUserCompany()` retorna `isValid=false` para esse usuário no contexto MOVEIS.
-- H4: RPC `get_user_accessible_companies` falhando por permissão/erro de schema.
-- H5: caso menos provável — bundle do preview ainda em estado inconsistente (já tratado em mensagens anteriores), mas hoje o login chega a renderizar, então o problema é na lógica pós-`signInWithPassword`, não no boot.
+## Objetivo
+Permitir importar de forma estável os 2 arquivos enviados:
+- `extrato_19.xls` → extrato bancário tradicional (Bradesco)
+- `PagBank_..._detalhado.pdf` → relatório de vendas da maquininha PagBank
 
-3. Correção / abordagem
-- Passo A — Diagnóstico cirúrgico (não invasivo):
-  - Adicionar `console.log` detalhados em cada etapa do `handleLogin` em `src/core/pages/Auth.tsx`:
-    - resultado do `signInWithPassword`
-    - resultado do SELECT em `vw_core_profiles`
-    - resultado de `syncUserCompany`
-    - resultado de `get_user_accessible_companies` (lista de códigos)
-    - valor de `selected_company` e match
-  - Trocar os `toast` genéricos por toasts mais específicos por etapa, para o usuário ver onde travou em vez de ser deslogado em silêncio.
-- Passo B — Correção pela causa raiz, dependendo do log:
-  - Se H1: verificar no banco se o usuário tem vínculo com a empresa MOVEIS em `core_user_companies` e, se não tiver, criar o vínculo via migração específica para esse usuário (sem alterar regra global).
-  - Se H2: verificar/criar o registro em `core_profiles` com `status='approved'` ou ajustar `vw_core_profiles` para devolver o usuário corretamente.
-  - Se H3/H4: corrigir `syncUserCompany` ou a RPC `get_user_accessible_companies` apenas no que estiver retornando inválido — sem refatoração ampla.
-- Passo C — Não alterar:
-  - Não tocar em `/auth/madeiras`, no fluxo de Madeiras, no bootstrap, nem em outros módulos.
-  - Não alterar RLS de tabelas multi-tenant sem análise específica (proteção da camada compartilhada).
-  - Não mexer em providers de autenticação do Supabase pelo lado do app — se o login funcionar no published e falhar só no preview, é configuração de ambiente, não código.
+Sem travar a tela, sem importar duplicado, e respeitando isolamento da empresa MOVEIS.
 
-4. Verificação obrigatória após implementar
-- Abrir `/auth/moveis` no preview
-- Tentar login e observar:
-  - qual etapa loga sucesso/erro no console
-  - qual toast específico aparece (se houver)
-- Confirmar redirecionamento para `/dashboard` quando o usuário tem acesso à MOVEIS
-- Confirmar mensagem clara “Acesso não autorizado a Barão dos Móveis” quando o usuário realmente não tem o vínculo (em vez de só “não entra”)
-- Validar que o login em `/auth/madeiras` continua funcionando (não-regressão)
+## Diagnóstico (resumo)
+- O importador atual (`ImportadorExtratoBancario.tsx`) só aceita .xls/.xlsx/.csv com layout “Data + Descrição + Valor”.
+- O `.xls` do Bradesco é compatível, mas hoje o componente lê o arquivo na thread principal (pode travar) e não tem deduplicação.
+- O PDF do PagBank não é suportado: o conteúdo é vendas de adquirente (bruto, taxa, líquido, status) e exige parser próprio + lógica de 2 lançamentos por venda (receita bruta + despesa da taxa).
 
-5. Escopo
-- Alterar somente `src/core/pages/Auth.tsx` (logs + toasts específicos)
-- Possível ajuste pontual em `companySync.ts` ou migração de vínculo do usuário, dependendo do diagnóstico — sem refatoração global, sem mexer em outros módulos.
+## Solução proposta
 
-6. Pergunta única que pode acelerar a correção
-- Confirme: o e-mail que está tentando logar no `/auth/moveis` já consegue logar no `/auth/madeiras` no mesmo preview? Isso isola se é “usuário sem vínculo com MOVEIS” (H1) versus “problema geral de auth” (H2/H3/H4).
+### 1. Importador unificado com 2 modos
+Estender `ImportadorExtratoBancario.tsx` (Móveis usa o mesmo componente) com seleção de tipo:
+- Modo A: “Extrato bancário” (xls/xlsx/csv) — fluxo atual, melhorado
+- Modo B: “Relatório PagBank” (pdf) — novo parser
+
+### 2. Modo A — Extrato bancário (Bradesco `.xls`)
+- Manter parser `XLSX.read` mas mover para Web Worker (`xlsx-parser.worker.ts`) para não travar a UI em arquivos grandes.
+- Pré-visualização em tabela paginada (50 linhas por vez) com checkbox por linha.
+- Detecção automática de cabeçalho “Data / Histórico / Documento / Valor / Saldo”.
+- Inferência entrada/saída pelo sinal do valor.
+- Ignorar linhas de saldo, totais e cabeçalhos repetidos.
+
+### 3. Modo B — PagBank `.pdf`
+- Adicionar `pdfjs-dist` (já comum no projeto) para extrair texto do PDF.
+- Criar `pagbankParser.ts` que:
+  - Lê o texto página a página
+  - Identifica blocos por data (“14/04/2026 - …”)
+  - Para cada venda extrai: data, NSU, bandeira, tipo (crédito/débito/pix), status, valor bruto, taxa, valor líquido
+  - Descarta linhas “Cancelada”, “Estornada”, totais diários e rodapés
+- Para cada venda válida, gerar **2 lançamentos** opcionais (configurável por checkbox no topo):
+  - Receita = valor bruto (categoria “Vendas Cartão / PagBank”)
+  - Despesa = taxa (categoria “Taxas de Adquirente”)
+  - OU lançamento único de receita líquida (1 linha por venda) — escolha do usuário antes de confirmar.
+
+### 4. Anti-travamento (UX)
+- Parsing em Web Worker (não bloqueia render).
+- Inserção em **lotes de 50 linhas** via `Promise` sequencial com barra de progresso (`x / total`).
+- Botão “Cancelar importação” que aborta o loop entre lotes.
+- Toast só no final (sucesso/erro consolidado), não por linha.
+
+### 5. Anti-duplicação
+- Adicionar coluna lógica `external_ref` no payload de inserção:
+  - Bradesco: `BRAD-{data}-{valor}-{hash(descricao)}`
+  - PagBank: `PAGB-{NSU}`
+- Antes do INSERT, consultar `vw_mod_finance_transactions` por `hub_company_id + external_ref` no período do arquivo e pular os já existentes.
+- Mostrar no resumo: “X importados, Y ignorados (já existentes)”.
+
+### 6. Pré-requisitos no banco (verificar antes da 1ª importação real)
+- Conta bancária “Bradesco” cadastrada para MOVEIS (para o extrato).
+- Conta/categoria “PagBank” cadastrada para MOVEIS (para o relatório de cartão).
+- Categorias do plano de contas: “Vendas Cartão”, “Taxas de Adquirente”.
+- Regra `INSTEAD OF INSERT` da view `mod_finance.vw_mod_finance_transactions` válida para MOVEIS (já é padrão Madeiras; só confirmar).
+- Campo `external_ref` no payload da view (se a coluna não existir na base, a regra precisará aceitá-la ou armazenar em `description`/`document_number` como fallback).
+
+### 7. Escopo do que NÃO será alterado
+- Nada do nicho Madeiras.
+- Nada da lógica de RLS multi-tenant.
+- Nada do componente `ModuleDataToolbar` ou roteamento.
+- Sem refatoração global de Financeiro.
+
+## Arquivos a alterar / criar
+- Alterar: `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx`
+- Criar: `src/modules/financeiro/contas/workers/xlsx-parser.worker.ts`
+- Criar: `src/modules/financeiro/contas/utils/pagbankParser.ts`
+- Criar: `src/modules/financeiro/contas/utils/bradescoParser.ts`
+- Criar: `src/modules/financeiro/contas/hooks/useBatchImport.ts` (loop em lotes + cancelamento + dedupe)
+- Possível migração: garantir coluna `external_ref` (ou usar `document_number`) na regra INSERT da view de transações para MOVEIS.
+
+## Verificação obrigatória após implementar
+1. Login em `/auth/moveis` e ir para Financeiro → Importar.
+2. Importar `extrato_19.xls`: ver pré-visualização, escolher conta Bradesco, confirmar; sem travar; resumo correto.
+3. Reimportar o mesmo `.xls`: deve dizer “0 novos, N ignorados (duplicados)”.
+4. Importar `PagBank_..._detalhado.pdf`: ver pré-visualização das vendas, escolher modo (bruto+taxa OU líquido), confirmar; sem travar.
+5. Reimportar o mesmo PDF: 0 novos.
+6. Conferir lançamentos no extrato do Financeiro com data, valor e descrição corretos.
+7. Confirmar que Madeiras continua importando normalmente (não-regressão).
+
+## Pergunta única que preciso antes de implementar
+Como você quer tratar o relatório PagBank por padrão:
+- (a) 2 lançamentos por venda: receita bruta + despesa da taxa (recomendado para conciliação contábil), ou
+- (b) 1 lançamento por venda com o valor líquido (mais simples, mas perde visibilidade da taxa)?
+
