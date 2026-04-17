@@ -1,37 +1,41 @@
 
 
-# Plano: corrigir tela branca do preview causada por `pdfjs-dist`
+# Plano: corrigir erro ao abrir o Financeiro
 
-## Causa raiz
-O build continua falhando no mesmo ponto (`top-level await` do `pdfjs-dist`), mesmo após downgrade para 3.11.174. Isso indica que ou o `package.json` ainda resolve a v4 (lockfile não atualizado), ou o import `pdfjs-dist/legacy/build/pdf.js` ainda está puxando o bundle ESM com TLA. Resultado: bundle quebrado → preview em branco.
+## Diagnóstico
+Confirmado: o erro aparece **ao abrir a página do Financeiro** (não ao clicar em Importar). Isso significa que algo no grafo de imports da página está lançando exceção em runtime, derrubando para o `ErrorBoundary`.
 
-## Estratégia (cirúrgica, só no parser PagBank)
-Eliminar o import estático de `pdfjs-dist` do grafo do Vite. Isso resolve a tela branca de forma definitiva, independentemente da versão instalada.
+Suspeito principal: `ImportadorExtratoBancario.tsx` faz `import { parsePagBankPdf } from '../utils/pagbankParser'` no topo. Mesmo que o `pdfjs-dist` seja dynamic import dentro do parser, o módulo `pagbankParser.ts` é avaliado no carregamento da página. Se houver qualquer erro de avaliação (ex.: tipo, regex inválida em build prod, ou re-export quebrado), a página inteira quebra.
 
-### Passos
-1. Verificar versão real instalada de `pdfjs-dist` em `package.json` / `bun.lock` e confirmar que está em 3.11.174 (não v4).
-2. Em `src/modules/financeiro/contas/utils/pagbankParser.ts`:
-   - Remover os imports estáticos `import * as pdfjsLib from 'pdfjs-dist/...'` e `import workerUrl from '...?url'`.
-   - Carregar `pdfjs-dist` via **dynamic import dentro da função** `parsePagBankPdf`, usando o build legacy CJS (`pdfjs-dist/legacy/build/pdf.js`).
-   - Configurar `GlobalWorkerOptions.workerSrc` apontando para o worker do CDN unpkg na versão exata 3.11.174 (evita o `?url` do Vite, que é o que está disparando o bundle quebrado).
-3. Não tocar em mais nada (sem mexer em Madeiras, sem mexer no importador, sem refatorar).
+Outros candidatos:
+- `useBatchImport.ts` chamado em render com payload inválido.
+- Algum import quebrado introduzido no refactor do importador.
 
-### Por que isso resolve
-- O Vite/esbuild deixa de tentar empacotar `pdfjs-dist` no bundle principal → o trecho do erro (`globalThis.pdfjsLib = await ...`) nunca entra no build.
-- O import dinâmico só roda quando o usuário realmente abrir o modo PagBank → não afeta carregamento da app.
-- Worker via CDN elimina a dependência do `?url` do Vite, que é o gatilho do erro atual.
+## Investigação (read-only)
+1. Ler `code--read_console_logs` e `code--read_runtime_errors` para obter stack exata.
+2. Ler `tail` de `/tmp/dev-server-logs/dev-server.log` para erros de build/HMR.
+3. Revisar:
+   - `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx` (imports e render)
+   - `src/modules/financeiro/contas/hooks/useBatchImport.ts`
+   - Página que monta o importador no Financeiro Móveis
+4. Confirmar se o erro vem do parser PagBank ou de outra parte do refactor.
+
+## Correção (cirúrgica, conforme stack)
+- Tornar o import do `pagbankParser` **lazy** dentro do componente (`const { parsePagBankPdf } = await import('../utils/pagbankParser')` só quando o usuário escolher modo PagBank). Remove o parser do grafo inicial da página.
+- Envolver o handler de arquivo em `try/catch` com toast de erro, evitando que exceção derrube a árvore.
+- Corrigir o ponto exato apontado pela stack (sem refatoração além disso).
 
 ## Arquivos a alterar
-- `src/modules/financeiro/contas/utils/pagbankParser.ts` (única alteração)
-- (opcional) `package.json` se a versão não estiver fixada em 3.11.174
+- `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx` (lazy import + try/catch)
+- Outros somente se a stack apontar.
+
+## Escopo NÃO alterado
+- Madeiras, auth, RLS, roteamento, plano de contas, `bradescoParser`, `useBatchImport` (a menos que stack aponte).
 
 ## Verificação
-1. Preview carrega sem tela branca.
-2. Login funciona.
-3. Financeiro → Importar abre normalmente.
-4. Modo “Extrato bancário” (Bradesco .xls) funciona.
-5. Modo “Relatório PagBank” carrega o parser sob demanda e processa o PDF.
-
-## Escopo do que NÃO será mexido
-- Nada de Madeiras, nada de roteamento, nada de auth, nada de RLS, nada do `useBatchImport`, nada do `bradescoParser`.
+1. Abrir Financeiro Móveis → carrega sem ErrorBoundary.
+2. Abrir modal Importar → funciona.
+3. Modo Bradesco → funcional.
+4. Modo PagBank → carrega parser sob demanda e processa PDF.
+5. Madeiras continua sem regressão.
 
