@@ -442,7 +442,7 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories' as any)
         .delete()
         .eq('id', id);
       if (error) throw error;
