@@ -149,6 +149,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     isLoading 
   });
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
+  const [isOpeningQuotation, setIsOpeningQuotation] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [quotationToEdit, setQuotationToEdit] = useState<unknown>(null);
