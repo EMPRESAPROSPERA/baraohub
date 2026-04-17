@@ -29,8 +29,11 @@ export interface PagBankSale {
   parcelas?: number;
 }
 
-const PDFJS_VERSION = '3.11.174';
-const WORKER_CDN = `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.js`;
+import * as pdfjsLib from 'pdfjs-dist';
+
+if (typeof window !== 'undefined' && (pdfjsLib as any).GlobalWorkerOptions) {
+  (pdfjsLib as any).GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+}
 
 const MONEY_RE = /-?R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
 const TIMESTAMP_RE = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/;
