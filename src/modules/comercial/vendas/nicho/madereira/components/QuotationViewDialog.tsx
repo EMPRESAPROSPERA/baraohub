@@ -43,6 +43,10 @@ interface QuoteItem {
   quantity: number;
   unit_price: number;
   total_price: number;
+  measurement?: string;
+  unit?: string;
+  image_url?: string;
+  product_code?: string;
 }
 
 interface QuotationViewDialogProps {
