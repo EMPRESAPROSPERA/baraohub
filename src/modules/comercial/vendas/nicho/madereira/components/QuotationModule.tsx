@@ -44,6 +44,9 @@ import { useFinancialIntegration } from "@/modules/financeiro/contas/hooks/useFi
 import { usePricingCalculation } from "@/modules/financeiro/precificacao/nicho/madereira/precificacao-madeiras/hooks/usePricingCalculation";
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
 import { generateQuotationPDF } from './QuotationPDFGenerator';
+import { generatePDFFromTemplate, type PDFTemplate } from '@/core/modules/pdf-designer/utils/PDFRendererEngine';
+import { useDefaultTemplates } from '../hooks/useDefaultTemplates';
+import { usePDFTemplates } from '../hooks/usePDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
 import { useSales } from '../hooks/useSales';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";
@@ -333,6 +336,8 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const { checkStock, executeDeduction, isChecking, isDeducting } = useApproveAndDeductStock(userCompany);
   const rejectQuotationMutation = useRejectQuotation(userCompany);
   const generatePDFMutation = useGenerateQuotationPDF(userCompany);
+  const { defaultTemplates } = useDefaultTemplates();
+  const { templates: dbTemplates } = usePDFTemplates();
 
   // Columns for ModuleDataTable
   const columns: ModuleTableColumn[] = useMemo(() => [
@@ -785,8 +790,6 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             return;
         }
 
-        // Template oficial Barão dos Móveis Rústicos (bordô, com coluna MEDIDA).
-        // pdf_url legado e webhook N8N foram desativados para garantir uso único do template oficial.
         toast({ title: "Gerando PDF...", description: "Aguarde um momento." });
 
         const { data: dbCompany } = await supabase
@@ -798,7 +801,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
         const currentCompanyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || "Barão dos Móveis";
 
-        await generateQuotationPDF({
+        const payload = {
           number: quotation.number,
           created_at: quotation.created_at,
           valid_until: quotation.valid_until,
@@ -833,7 +836,35 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           total: quotation.total || 0,
           payment_terms: quotation.payment_terms,
           observations: quotation.observations || quotation.notes,
-        }, action);
+        };
+
+        // Se há um template editável marcado como padrão para Orçamento, usa ele.
+        const defaultQuoteTemplateId = defaultTemplates?.quote;
+        const customTemplate = defaultQuoteTemplateId
+          ? dbTemplates.find(t => t.id === defaultQuoteTemplateId && (t.type ?? 'canvas') === 'canvas')
+          : null;
+
+        if (customTemplate) {
+          try {
+            const pdfBytes = await generatePDFFromTemplate(customTemplate.content as PDFTemplate, payload as unknown as Record<string, unknown>);
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            if (action === 'download') {
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `orcamento-${quotation.number || quotation.id}.pdf`;
+              a.click();
+            } else {
+              window.open(url, '_blank');
+            }
+            return;
+          } catch (e) {
+            console.warn('[QuotationModule] Falha no template customizado, usando oficial.', e);
+          }
+        }
+
+        // Fallback: template oficial hard-coded (bordô).
+        await generateQuotationPDF(payload, action);
     } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : 'Erro desconhecido';
         toast({ title: "Erro na geração do PDF", description: msg, variant: "destructive" });
