@@ -239,6 +239,26 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     return filtered;
   }, [mappedSales, statusFilter]);
 
+  const openQuotationDetails = async (quotation: Quotation) => {
+    setSelectedQuotation(quotation);
+    setViewDialogOpen(true);
+    setIsOpeningQuotation(true);
+
+    try {
+      const fullQuotation = await SalesRepository.getById(quotation.id, userCompany || undefined);
+      setSelectedQuotation(fullQuotation as Quotation);
+    } catch (error: unknown) {
+      console.error('[QuotationModule] Erro ao carregar detalhes do orçamento:', error);
+      toast({
+        title: 'Aviso ao abrir orçamento',
+        description: 'Alguns detalhes não puderam ser carregados imediatamente.',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsOpeningQuotation(false);
+    }
+  };
+
   const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
 
   const updateQuotationStatusMutation = useMutation({
