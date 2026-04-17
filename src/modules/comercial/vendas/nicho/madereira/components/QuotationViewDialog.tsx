@@ -108,9 +108,9 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
       return;
     }
 
-    if (quotation?.pdf_url) {
-      setPdfUrl(quotation.pdf_url);
-    } else if (activeTab !== 'pdf') {
+    // Ignore legacy pdf_url for Móveis flow — always regenerate via the
+    // official template so the MEDIDA column is present.
+    if (activeTab !== 'pdf') {
       setPdfUrl(null);
     }
 
@@ -125,10 +125,6 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
 
   const handleGeneratePreview = async () => {
     try {
-      if (quotation?.pdf_url) {
-        setPdfUrl(quotation.pdf_url);
-        return;
-      }
       const generator = generatePDF || generateQuotationPDF;
       const pdfBlob = await generator(quotation as unknown, 'open') as Blob;
       if (pdfBlob) {
@@ -141,24 +137,11 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   };
 
   const handleDownload = async () => {
-    if (quotation?.pdf_url) {
-      window.open(quotation.pdf_url, '_blank');
-      return;
-    }
     const generator = generatePDF || generateQuotationPDF;
     await generator(quotation as unknown, 'download');
   };
 
   const handlePrint = async () => {
-    if (quotation?.pdf_url) {
-      const printWindow = window.open(quotation.pdf_url, '_blank');
-      if (printWindow) {
-        printWindow.onload = () => {
-          printWindow.print();
-        };
-      }
-      return;
-    }
     const generator = generatePDF || generateQuotationPDF;
     await generator(quotation as unknown, 'print');
   };
