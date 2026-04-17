@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/core/ui/library/checkbox';
 import { Progress } from '@/core/ui/library/progress';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/core/ui/library/tabs';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -81,6 +82,9 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
   const [selectAll, setSelectAll] = useState(true);
   const [parsing, setParsing] = useState(false);
   const [page, setPage] = useState(0);
+  const [lastErrors, setLastErrors] = useState<Array<{ ref: string; message: string }>>([]);
+  const [errorsDialogOpen, setErrorsDialogOpen] = useState(false);
+  const [lastResult, setLastResult] = useState<{ inserted: number; duplicated: number; failed: number } | null>(null);
 
   const { run: runBatchImport, cancel: cancelImport, importing, progress } = useBatchImport();
 
