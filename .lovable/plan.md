@@ -1,50 +1,62 @@
 
 
-## Causa-raiz
-`ConfiguracoesFinanceiras.tsx` faz INSERT/DELETE em `public.mod_finance_chart_categories` e `public.mod_finance_chart_subcategories`, **tabelas que não existem no schema público**. As tabelas reais estão em `mod_finance.chart_categories` / `mod_finance.chart_subcategories` (não expostas via PostgREST). As views `vw_mod_finance_chart_*` existem só para SELECT, sem rules de DML.
+## Objetivo
+Auditoria de funcionamento do módulo Financeiro (Barão dos Móveis) para validar que tudo está pronto para produção, com foco no Dashboard que não está refletindo os números após a importação do plano de contas.
 
-→ Erro: *"Could not find the table 'public.mod_finance_chart_subcategories' in the schema cache"*.
+## Investigação inicial necessária
 
-Adicionalmente, as views não têm coluna de ordenação hierárquica (mostradas alfabeticamente, como no screenshot).
+Preciso auditar 4 frentes antes de propor correções:
 
-## Correção (escopo cirúrgico)
+### 1. Dashboard Financeiro — por que não reflete os números
+- Verificar fonte de dados do dashboard (`FinanceiroDashboard.tsx` consome `cashEntries` via `calculateFinancialTotals`)
+- Confirmar se `cashEntries` carrega de `vw_mod_finance_transactions` ou `cash_entries`
+- Verificar filtro `hub_company_id` e cache key
+- Validar contagem real no banco vs. exibido
 
-### 1. Migration — INSTEAD OF rules nas duas views
-Padrão já usado no projeto (memória `view-dml-persistence-rules`):
+### 2. Fluxo Novo Lançamento → Persistência
+- Form `FinanceiroDialogs.tsx` insere em qual tabela
+- Categoria/subcategoria selecionadas são gravadas corretamente
+- Após criar, dashboard atualiza (invalidação de cache)
 
-```sql
--- Categorias
-CREATE OR REPLACE RULE vw_chart_categories_insert AS
-ON INSERT TO public.vw_mod_finance_chart_categories DO INSTEAD
-  INSERT INTO mod_finance.chart_categories (hub_company_id, name, account_type)
-  VALUES (NEW.hub_company_id, NEW.name, NEW.account_type)
-  RETURNING *;
+### 3. Configurações
+- Plano de Contas: hierarquia visível (93 contas, 3 níveis)
+- Categorias/Subcategorias: CRUD funcional (já corrigido)
+- Centros de Custo: lista e CRUD
+- Formas de Pagamento: lista e CRUD
 
-CREATE OR REPLACE RULE vw_chart_categories_delete AS
-ON DELETE TO public.vw_mod_finance_chart_categories DO INSTEAD
-  DELETE FROM mod_finance.chart_categories WHERE id = OLD.id RETURNING *;
+### 4. Isolamento Madeiras
+- Confirmar que filtros `hub_company_id` isolam os tenants
+- Madeiras não vê dados de Móveis e vice-versa
 
--- Subcategorias (mesmo padrão com category_id)
-CREATE OR REPLACE RULE vw_chart_subcategories_insert ...
-CREATE OR REPLACE RULE vw_chart_subcategories_delete ...
-```
+## Entregável da auditoria
 
-### 2. Frontend — apontar mutations para as views (fonte única)
-Em `ConfiguracoesFinanceiras.tsx` (linhas 396, 413, 428, 445):
-- `.from('mod_finance_chart_categories')` → `.from('vw_mod_finance_chart_categories')`
-- `.from('mod_finance_chart_subcategories')` → `.from('vw_mod_finance_chart_subcategories')`
+Checklist objetivo (✅/❌) para cada item, com:
+- **Causa-raiz** quando falhar
+- **Correção cirúrgica** proposta (sem refator global)
+- **Risco** estimado
 
-Assim INSERT/SELECT/DELETE compartilham a mesma view (cache key `['chart-categories', companyId]` já correto).
+## Como vou conduzir (read-only)
 
-## Validação
-- `/financeiro?config_tab=categorias-padrao`: erro desaparece, lista carrega.
-- Criar nova categoria → aparece na lista sem reload.
-- Excluir → some da lista.
-- Madeiras intacto (RLS por `hub_company_id`).
+1. Ler `Financeiro.tsx`, `FinanceiroDashboard.tsx`, `useAllFinanceData`, `useFinancialTransactions`
+2. Consultar banco: contagem `mod_finance.transactions` por `hub_company_id` Móveis, últimas inserções, integridade de FKs (chart_account_id, cost_center_id, payment_method_id)
+3. Ler `FinanceiroDialogs.tsx` para confirmar payload do INSERT
+4. Verificar invalidação de queries após mutations
+5. Cruzar com console logs (`[FluxoCaixaVisualizado] ✅ Entradas encontradas: 284` já indica que dados existem)
+
+## Resultado esperado
+
+Documento único com:
+- ✅ O que está OK
+- ❌ O que precisa correção (ordenado por severidade)
+- Plano de correção sequencial para cada ❌
 
 ## Escopo NÃO alterado
-Schema base, RLS, código Madeiras, tema azul/verde.
+
+- Madeiras: zero alterações
+- Schema/RLS: sem mudanças
+- Tema azul Móveis preservado
+- Atendimento module: congelado
 
 ## Risco
-Baixo. Rules INSTEAD OF é padrão recorrente no projeto.
+Auditoria é read-only. Correções subsequentes serão apresentadas como planos individuais para aprovação antes de executar.
 
