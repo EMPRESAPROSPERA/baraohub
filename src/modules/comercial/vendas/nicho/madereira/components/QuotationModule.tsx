@@ -761,11 +761,34 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                  await supabase.from(TABLES.PROPOSALS_TABLE).update({ pdf_url: publicUrl }).eq('id', quotation.id);
              }
         } else {
-            const pdfDataForTemplate = { order_number: quotation.number, id: quotation.id, customer: { name: quotation.customer_name, phone: quotation.customer_phone }, created_at: quotation.created_at, total_amount: quotation.total || 0, items: (quotation.quote_items || []).map(item => ({ product: { name: item.product_name }, quantity: item.quantity, unit_price: item.unit_price, total_price: item.total_price })) };
-            const isOrder = quotation.status === 'approved' || quotation.status === 'won';
-            const pdfElement = isOrder ? <MadereiraOrderPDF data={pdfDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" /> : <MadereiraProposalPDF data={pdfDataForTemplate} logoUrl="/barao-madeiras-logo.jpg" />;
-            const pdfInstance = pdf(pdfElement);
-            pdfBlob = await pdfInstance.toBlob();
+            // Use the official Barão dos Móveis maroon template (with MEDIDA column)
+            await generateQuotationPDF({
+              number: quotation.number,
+              created_at: quotation.created_at,
+              valid_until: quotation.valid_until,
+              customer_name: quotation.customer_name,
+              customer_phone: quotation.customer_phone,
+              customer_email: quotation.customer_email,
+              customer_address: quotation.customer_address,
+              customer_document: quotation.customer_document,
+              company_name: currentCompanyName,
+              company_cnpj: dbCompany.cnpj || undefined,
+              quote_items: (quotation.quote_items || []).map((item) => ({
+                id: item.id,
+                product_name: item.product_name,
+                description: item.description,
+                measurement: (item as QuoteItem).measurement,
+                quantity: item.quantity,
+                unit_price: item.unit_price,
+                total_price: item.total_price,
+                unit: (item as QuoteItem).unit,
+                image_url: (item as QuoteItem).image_url,
+              })),
+              total: quotation.total || 0,
+              payment_terms: quotation.payment_terms,
+              observations: quotation.observations || quotation.notes,
+            }, action);
+            return;
         }
 
         const url = URL.createObjectURL(pdfBlob);
