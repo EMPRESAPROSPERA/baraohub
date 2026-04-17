@@ -93,6 +93,8 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
   }
 
   const out: ParsedBankRow[] = [];
+  // counter por (data, valor, descricao) para garantir unicidade entre linhas semelhantes
+  const seqCounters = new Map<string, number>();
   for (let i = headerRow + 1; i < jsonData.length; i++) {
     const row = jsonData[i];
     if (!row || row.length === 0) continue;
@@ -133,7 +135,10 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
     if (!dataIso) continue;
 
     const valorAbs = Math.abs(valor);
-    const externalRef = `BRAD-${dataIso}-${valorAbs.toFixed(2)}-${hashStr(descricao + documento)}`;
+    const dedupeKey = `${dataIso}|${valorAbs.toFixed(2)}|${descricao}`;
+    const seq = (seqCounters.get(dedupeKey) ?? 0) + 1;
+    seqCounters.set(dedupeKey, seq);
+    const externalRef = `BRAD-${dataIso}-${valorAbs.toFixed(2)}-${seq}-${hashStr(descricao + documento)}`;
 
     out.push({
       id: `brad-${i}-${Date.now()}`,

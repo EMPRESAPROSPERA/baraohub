@@ -92,64 +92,38 @@ export function useBatchImport() {
           }
         }
 
-        // 3. Inserir em lotes
+        // 3. Inserir em lotes via edge function (mod_finance.transactions é schema protegido)
         for (let i = 0; i < toInsert.length; i += batchSize) {
           if (cancelRef.current) break;
-          const batch = toInsert.slice(i, i + batchSize).map((p) => ({
-            hub_company_id: p.hub_company_id,
-            company_id: p.company_id,
-            type: p.type,
-            amount: p.amount,
-            description: p.description,
-            account: p.account ?? p.description.substring(0, 100),
-            date: p.date,
-            payment_date: p.payment_date ?? p.date,
-            status: p.status ?? 'pago',
-            bank_account_id: p.bank_account_id ?? null,
-            chart_account_id: p.chart_account_id ?? null,
-            cost_center_id: p.cost_center_id ?? null,
-            // Guardamos o external_ref aqui para deduplicação futura
-            document_number: p.external_ref,
-          }));
+          const batchPayloads = toInsert.slice(i, i + batchSize);
 
           try {
-            const { data: insertedRows, error } = await supabase
-              .from('vw_mod_finance_transactions')
-              .insert(batch)
-              .select('id');
+            const { data, error } = await supabase.functions.invoke('finance-import-batch', {
+              body: { payloads: batchPayloads },
+            });
 
-            if (error || !insertedRows || insertedRows.length === 0) {
-              // Em caso de erro de lote (ou nenhuma linha persistida), tentar 1 por 1 para isolar
-              for (const single of batch) {
-                try {
-                  const { data: singleData, error: singleErr } = await supabase
-                    .from('vw_mod_finance_transactions')
-                    .insert(single)
-                    .select('id');
-                  if (singleErr || !singleData || singleData.length === 0) {
-                    result.failed++;
-                    result.errors.push({
-                      ref: String(single.document_number),
-                      message: singleErr?.message || 'INSERT não persistiu (view sem RETURNING)',
-                    });
-                  } else {
-                    result.inserted++;
-                  }
-                } catch (e: any) {
-                  result.failed++;
-                  result.errors.push({ ref: String(single.document_number), message: e?.message || 'erro' });
-                }
-              }
+            if (error) {
+              // erro de transporte / função → falha o lote inteiro
+              result.failed += batchPayloads.length;
+              result.errors.push({
+                ref: 'batch',
+                message: error.message || 'Falha ao invocar finance-import-batch',
+              });
+            } else if (data && typeof data === 'object') {
+              const r = data as { inserted?: number; failed?: number; errors?: Array<{ ref: string; message: string }> };
+              result.inserted += r.inserted ?? 0;
+              result.failed += r.failed ?? 0;
+              if (Array.isArray(r.errors)) result.errors.push(...r.errors);
             } else {
-              result.inserted += insertedRows.length;
+              result.failed += batchPayloads.length;
+              result.errors.push({ ref: 'batch', message: 'Resposta inesperada da função' });
             }
           } catch (e: any) {
-            result.failed += batch.length;
+            result.failed += batchPayloads.length;
             result.errors.push({ ref: 'batch', message: e?.message || 'erro de lote' });
           }
 
           setProgress({ current: Math.min(i + batchSize, toInsert.length), total: payloads.length });
-          // ceder para a UI
           await new Promise((r) => setTimeout(r, 10));
         }
       } finally {

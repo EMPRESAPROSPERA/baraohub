@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/core/ui/library/checkbox';
 import { Progress } from '@/core/ui/library/progress';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/core/ui/library/tabs';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -81,6 +82,9 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
   const [selectAll, setSelectAll] = useState(true);
   const [parsing, setParsing] = useState(false);
   const [page, setPage] = useState(0);
+  const [lastErrors, setLastErrors] = useState<Array<{ ref: string; message: string }>>([]);
+  const [errorsDialogOpen, setErrorsDialogOpen] = useState(false);
+  const [lastResult, setLastResult] = useState<{ inserted: number; duplicated: number; failed: number } | null>(null);
 
   const { run: runBatchImport, cancel: cancelImport, importing, progress } = useBatchImport();
 
@@ -358,9 +362,13 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     queryClient.invalidateQueries({ queryKey: ['dashboard-gerencial'] });
     queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
 
+    setLastErrors(result.errors);
+    setLastResult({ inserted: result.inserted, duplicated: result.duplicated, failed: result.failed });
+
     toast({
       title: 'Importação concluída',
       description: `${result.inserted} inseridos · ${result.duplicated} duplicados · ${result.failed} falhas`,
+      variant: result.failed > 0 ? 'destructive' : 'default',
     });
   };
 
@@ -518,6 +526,9 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                       ))}
                     </SelectContent>
                   </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Opcional — você poderá categorizar cada lançamento depois.
+                  </p>
                 </div>
               ) : (
                 <>
@@ -619,6 +630,22 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                 </Button>
               </div>
               <Progress value={progress.total > 0 ? (progress.current / progress.total) * 100 : 0} />
+            </div>
+          )}
+
+          {/* Resultado da última importação */}
+          {lastResult && !importing && (
+            <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+              <p className="text-sm">
+                Última importação: <strong>{lastResult.inserted}</strong> inseridos ·{' '}
+                <strong>{lastResult.duplicated}</strong> duplicados ·{' '}
+                <strong className={lastResult.failed > 0 ? 'text-destructive' : ''}>{lastResult.failed}</strong> falhas
+              </p>
+              {lastErrors.length > 0 && (
+                <Button variant="outline" size="sm" onClick={() => setErrorsDialogOpen(true)}>
+                  <AlertCircle className="h-4 w-4 mr-1" /> Ver detalhes ({lastErrors.length})
+                </Button>
+              )}
             </div>
           )}
 
@@ -748,6 +775,35 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={errorsDialogOpen} onOpenChange={setErrorsDialogOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Detalhes das falhas</DialogTitle>
+            <DialogDescription>
+              {lastErrors.length} ocorrência(s). Os primeiros 50 são exibidos abaixo.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-auto border rounded-lg">
+            <table className="w-full text-sm">
+              <thead className="bg-muted sticky top-0">
+                <tr>
+                  <th className="p-2 text-left">Referência</th>
+                  <th className="p-2 text-left">Mensagem</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lastErrors.slice(0, 50).map((e, idx) => (
+                  <tr key={idx} className="border-t">
+                    <td className="p-2 font-mono text-xs break-all">{e.ref}</td>
+                    <td className="p-2 text-xs">{e.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
