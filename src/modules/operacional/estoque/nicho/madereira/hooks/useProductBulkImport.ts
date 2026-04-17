@@ -326,8 +326,14 @@ async function importWoodProduct(
 }
 
 // =====================================================================
-// IMPORT — Móveis (planilha "Produtos Loja Separada")
-// Mapeia para os campos REAIS da view vw_mod_stock_catalog_items
+// IMPORT — Barão dos Móveis (nicho MÓVEIS / azul)
+// Arquivo fisicamente em nicho/madereira/ por legado, mas esta função
+// pertence ao nicho Móveis e grava em vw_mod_stock_catalog_items.
+// Campos aceitos pela view: id, hub_company_id, category_id, sku, name,
+// description, height, width, length, thickness, inventory_type, uom,
+// commercial_unit, supplier_code, is_active, sale_price, cost_price,
+// planing_surcharge_percent, species_id, min_stock, is_wood, uom_code,
+// stock_quantity, dof_required, ncm, is_finished_product, base_material_id.
 // =====================================================================
 async function importFurnitureLoja(
   row: Record<string, unknown>,
@@ -354,20 +360,20 @@ async function importFurnitureLoja(
 
   const sku = generateSKU(`${name}-${supplier || 'MOV'}`);
 
-  // Descrição preserva a medida original (texto livre) + material + fornecedor
+  // Material/Acabamento e Fornecedor preservados na descrição (sem colunas dedicadas)
   const descParts: string[] = [];
   if (medida) descParts.push(`Medida: ${medida}`);
   if (material) descParts.push(`Material/Acabamento: ${material}`);
   if (supplier) descParts.push(`Fornecedor: ${supplier}`);
   const description = descParts.join(' | ');
 
+  // Payload SANITIZADO — apenas colunas existentes em vw_mod_stock_catalog_items
   const productData: Record<string, unknown> = {
     hub_company_id: companyId,
     name,
     sku,
     category_id: categoryId,
     description,
-    material: material || null,
     supplier_code: supplier || null,
     width: dims.width,
     length: dims.length,
@@ -386,36 +392,31 @@ async function importFurnitureLoja(
     inventory_type: 'unidade',
   };
 
-  // Tenta gravar via view writable; se falhar, tenta tabela física
-  let inserted: any = null;
-  let insertErr: any = null;
-  ({ data: inserted, error: insertErr } = await supabase
+  // Grava direto na view (única superfície exposta via PostgREST). Sem fallback para schema mod_stock (404).
+  const { data: inserted, error: insertErr } = await supabase
     .from(TABLES.CATALOG_ITEMS as any)
     .insert(productData)
     .select('id')
-    .single());
+    .single();
 
-  if (insertErr) {
-    const fallback = await supabase
-      .from(CATALOG_ITEMS_TABLE)
-      .insert(productData)
-      .select('id')
-      .single();
-    if (fallback.error) throw insertErr;
-    inserted = fallback.data;
-  }
+  if (insertErr) throw insertErr;
 
-  const productId = inserted?.id;
+  const productId = (inserted as any)?.id;
   if (productId) skuMap.set(sku, productId);
 
-  // Movimento de entrada para refletir no /produtos/estoque
+  // Movimento de entrada não-bloqueante (stock_quantity já é gravado direto no produto)
   if (qty > 0 && productId) {
-    await supabase.from(TABLES.STOCK_MOVEMENTS).insert({
-      hub_company_id: companyId,
-      product_id: productId,
-      movement_type: 'entrada',
-      quantity: qty,
-      reason: 'Importação planilha Móveis',
-    });
+    try {
+      const { error: mvErr } = await supabase.from(TABLES.STOCK_MOVEMENTS).insert({
+        hub_company_id: companyId,
+        product_id: productId,
+        movement_type: 'entrada',
+        quantity: qty,
+        reason: 'Importação planilha Móveis',
+      });
+      if (mvErr) console.warn(`[furniture_loja] movimento ignorado p/ ${sku}:`, mvErr.message);
+    } catch (e: any) {
+      console.warn(`[furniture_loja] movimento falhou p/ ${sku}:`, e?.message);
+    }
   }
 }
