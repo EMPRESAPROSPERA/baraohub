@@ -1,24 +1,15 @@
 /**
  * Parser para relatório detalhado do PagBank (PDF).
- * Extrai vendas individuais com data, NSU, bandeira, valor bruto, taxa e valor líquido.
- *
- * Estratégia: usa pdfjs-dist para extrair texto, depois aplica regex linha-a-linha.
- * Robusto contra layouts variáveis: identifica linhas que começam com data DD/MM/YYYY
- * seguidas por valores monetários no padrão BR.
+ * Carrega pdfjs-dist via dynamic import para não entrar no bundle principal do Vite.
+ * Worker via CDN unpkg (versão fixada) para evitar o `?url` que disparava TLA no build.
  */
-// @ts-ignore - legacy CJS build (v3) evita top-level await que quebra esbuild
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.js';
-// @ts-ignore - worker via Vite ?url import
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.js?url';
-
-(pdfjsLib as any).GlobalWorkerOptions.workerSrc = workerUrl;
 
 export interface PagBankSale {
   id: string;
-  data: string; // ISO
+  data: string;
   nsu: string;
   bandeira: string;
-  tipo: string; // crédito / débito / pix
+  tipo: string;
   status: string;
   valorBruto: number;
   taxa: number;
@@ -26,6 +17,9 @@ export interface PagBankSale {
   externalRef: string;
   raw: string;
 }
+
+const PDFJS_VERSION = '3.11.174';
+const WORKER_CDN = `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/legacy/build/pdf.worker.min.js`;
 
 const MONEY_RE = /R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
 const DATE_RE = /\b(\d{2})\/(\d{2})\/(\d{4})\b/;
@@ -59,14 +53,30 @@ function detectTipo(line: string): string {
   return 'Cartão';
 }
 
+let pdfjsPromise: Promise<any> | null = null;
+async function loadPdfjs(): Promise<any> {
+  if (!pdfjsPromise) {
+    pdfjsPromise = (async () => {
+      // Dynamic import com vite-ignore: o Vite não toca neste módulo durante o build.
+      const mod: any = await import(/* @vite-ignore */ 'pdfjs-dist/legacy/build/pdf.js');
+      const lib = mod?.default ?? mod;
+      if (lib?.GlobalWorkerOptions) {
+        lib.GlobalWorkerOptions.workerSrc = WORKER_CDN;
+      }
+      return lib;
+    })();
+  }
+  return pdfjsPromise;
+}
+
 export async function parsePagBankPdf(buffer: ArrayBuffer): Promise<PagBankSale[]> {
+  const pdfjsLib = await loadPdfjs();
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
   const allLines: string[] = [];
 
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     const textContent = await page.getTextContent();
-    // Agrupar items por Y aproximado para reconstruir linhas
     const items = textContent.items as Array<{ str: string; transform: number[] }>;
     const lineMap = new Map<number, string[]>();
     for (const it of items) {
@@ -88,21 +98,17 @@ export async function parsePagBankPdf(buffer: ArrayBuffer): Promise<PagBankSale[
     const line = allLines[i];
     const lower = line.toLowerCase();
 
-    // Pular totais
     if (TOTAL_KEYWORDS.some((k) => lower.includes(k))) continue;
 
-    // Atualizar data corrente se a linha começa por uma data isolada
     const dateMatch = line.match(DATE_RE);
     if (dateMatch) {
       const [, dd, mm, yyyy] = dateMatch;
       currentDate = `${yyyy}-${mm}-${dd}`;
     }
 
-    // Pular linhas sem ao menos 2 valores monetários
     const moneys = line.match(MONEY_RE);
     if (!moneys || moneys.length < 2) continue;
 
-    // Pular cancelados/estornados
     if (SKIP_KEYWORDS.some((k) => lower.includes(k))) continue;
 
     if (!currentDate && !dateMatch) continue;
@@ -111,22 +117,17 @@ export async function parsePagBankPdf(buffer: ArrayBuffer): Promise<PagBankSale[
       : currentDate;
     if (!data) continue;
 
-    // Heurística: para vendas, geralmente temos 3 valores (bruto, taxa, líquido).
-    // Se houver só 2, assumir bruto e líquido (taxa = bruto - líquido).
     let valorBruto = 0;
     let taxa = 0;
     let valorLiquido = 0;
 
     const vals = moneys.map(parseValor).filter((v) => v > 0);
     if (vals.length >= 3) {
-      // Pegar os 3 últimos valores como bruto / taxa / líquido
       const last3 = vals.slice(-3);
       valorBruto = last3[0];
       taxa = last3[1];
       valorLiquido = last3[2];
-      // Validação simples: bruto - taxa ≈ líquido
       if (Math.abs(valorBruto - taxa - valorLiquido) > 0.5) {
-        // Tentar outra ordem: bruto / líquido (taxa por subtração)
         valorBruto = last3[0];
         valorLiquido = last3[last3.length - 1];
         taxa = Math.max(0, valorBruto - valorLiquido);
@@ -163,7 +164,6 @@ export async function parsePagBankPdf(buffer: ArrayBuffer): Promise<PagBankSale[
     });
   }
 
-  // Deduplicar por NSU (relatórios às vezes repetem em totalizações)
   const seen = new Set<string>();
   const unique: PagBankSale[] = [];
   for (const s of sales) {
