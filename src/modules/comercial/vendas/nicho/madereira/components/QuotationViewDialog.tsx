@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/core/ui/library/table";
 import { 
-  Box, Calendar, ChevronDown, ChevronRight, Edit2, FileText, Hash, Mail, MapPin, Phone, Send, Trash2, Wallet
+  Box, Calendar, ChevronDown, ChevronRight, Download, Edit2, FileText, Hash, Info, Mail, MapPin, Package, Phone, Printer, Send, Trash2, User, Wallet, X
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
@@ -97,12 +97,27 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   };
 
   useEffect(() => {
-    if (open && quotation && activeTab === "pdf") {
+    if (!open) {
+      setPdfUrl(null);
+      setActiveTab('geral');
+      setExpandedRows(new Set());
+      return;
+    }
+
+    if (quotation?.pdf_url) {
+      setPdfUrl(quotation.pdf_url);
+    } else if (activeTab !== 'pdf') {
+      setPdfUrl(null);
+    }
+
+    if (activeTab === 'pdf' && quotation) {
       handleGeneratePreview();
     }
   }, [open, quotation, activeTab]);
 
   if (!quotation) return null;
+
+  const quoteItems = Array.isArray(quotation.quote_items) ? quotation.quote_items : [];
 
   const handleGeneratePreview = async () => {
     try {
@@ -387,7 +402,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                             <h3 className="text-[11px] font-black uppercase tracking-[0.15em] text-muted-foreground">Lista de Produtos / Serragem</h3>
                         </div>
                         <Badge variant="outline" className="font-mono text-[10px] border-primary/20 bg-primary/5 text-primary">
-                            {quotation.quote_items.length} ITENS CADASTRADOS
+                            {quoteItems.length} ITENS CADASTRADOS
                         </Badge>
                         </div>
                         <Table>
@@ -401,7 +416,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {quotation.quote_items.map((item, idx) => {
+                            {quoteItems.map((item, idx) => {
                                 const isExpanded = expandedRows.has(idx);
                                 return (
                                 <React.Fragment key={idx}>

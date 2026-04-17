@@ -149,6 +149,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     isLoading 
   });
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
+  const [isOpeningQuotation, setIsOpeningQuotation] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [quotationToEdit, setQuotationToEdit] = useState<unknown>(null);
@@ -237,6 +238,26 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     }
     return filtered;
   }, [mappedSales, statusFilter]);
+
+  const openQuotationDetails = async (quotation: Quotation) => {
+    setSelectedQuotation(quotation);
+    setViewDialogOpen(true);
+    setIsOpeningQuotation(true);
+
+    try {
+      const fullQuotation = await SalesRepository.getById(quotation.id, userCompany || undefined);
+      setSelectedQuotation(fullQuotation as Quotation);
+    } catch (error: unknown) {
+      console.error('[QuotationModule] Erro ao carregar detalhes do orçamento:', error);
+      toast({
+        title: 'Aviso ao abrir orçamento',
+        description: 'Alguns detalhes não puderam ser carregados imediatamente.',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsOpeningQuotation(false);
+    }
+  };
 
   const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
 
@@ -721,7 +742,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         return (
           <ModuleRowActions
             actions={[
-              { id: 'view', onClick: () => { setSelectedQuotation(quotation); setViewDialogOpen(true); } },
+              { id: 'view', onClick: () => void openQuotationDetails(quotation) },
               { id: 'edit', onClick: () => { setQuotationToEdit(quotation); setFormDialogOpen(true); }, showInBar: quotation.status === 'draft' },
               {
                 id: 'pdf-approved',
@@ -808,8 +829,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                     onSelectionChange: (ids) => setSelectedIds(ids as string[])
                   }}
                   onRowClick={(item) => {
-                    setSelectedQuotation(item as Quotation);
-                    setViewDialogOpen(true);
+                    void openQuotationDetails(item as Quotation);
                   }}
                 />
               </ModuleTableProvider>
@@ -834,7 +854,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                       </div>
                     </CardContent>
                     <CardFooter className="bg-muted/10 flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => { setSelectedQuotation(quotation); setViewDialogOpen(true); }}><Eye className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => void openQuotationDetails(quotation)}><Eye className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="icon" onClick={() => handleGeneratePDF(quotation)}><FileDown className="h-4 w-4" /></Button>
                     </CardFooter>
                   </Card>
