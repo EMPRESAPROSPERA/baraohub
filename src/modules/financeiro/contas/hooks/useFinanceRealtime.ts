@@ -1,161 +1,85 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/core/ui/hooks/useToast';
-
-interface RealtimeEvent {
-  type: 'connection' | 'transaction.updated' | 'bank_account.updated' | 'error';
-  status?: string;
-  event?: string;
-  data?: any;
-  message?: string;
-  timestamp?: string;
-}
+import { supabase } from '@/integrations/supabase/client';
 
 /**
- * Hook para conectar ao stream SSE de realtime do módulo Financeiro
- * Invalida React Query caches quando eventos chegam
+ * Hook de realtime do Financeiro — usa Supabase postgres_changes.
+ * Substitui o stream SSE antigo (que dependia de NestJS via VITE_API_URL).
  *
- * @param companyId - ID da empresa para filtrar eventos
- * @param enabled - Se deve estar ativo
+ * Assina mudanças em mod_finance_transactions e mod_finance_bank_accounts
+ * filtradas por hub_company_id, e invalida as queries do React Query.
  */
 export function useFinanceRealtime(companyId: string | undefined, enabled = true) {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const eventSourceRef = useRef<EventSource | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const reconnectAttempts = useRef(0);
-  const MAX_RECONNECT_ATTEMPTS = 5;
+  const [isConnected, setIsConnected] = useState(false);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   useEffect(() => {
     if (!companyId || !enabled) {
+      setIsConnected(false);
       return;
     }
 
-    const connectRealtime = async () => {
-      try {
-        // Obter token e company_id da sessão Supabase
-        const { data: { session } } = await (await import('@/core/lib/supabase')).supabase.auth.getSession();
+    const invalidateAll = () => {
+      queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
+      queryClient.invalidateQueries({ queryKey: ['cash-entries', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['financial-transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['financial-metrics'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['dre-gerencial'] });
+      queryClient.invalidateQueries({ queryKey: ['fluxo-caixa-visualizado'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-gerencial'] });
+    };
 
-        if (!session?.access_token || !companyId) {
-          console.warn('[useFinanceRealtime] ⚠️ Sessão ou company_id não disponível');
-          return;
+    const invalidateBank = () => {
+      queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['bank-accounts', companyId] });
+    };
+
+    console.log('[useFinanceRealtime] 🔌 Assinando postgres_changes para', companyId);
+
+    const channel = supabase
+      .channel(`finance-realtime-${companyId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'mod_finance_transactions',
+          filter: `hub_company_id=eq.${companyId}`,
+        },
+        (payload) => {
+          console.log('[useFinanceRealtime] 💰 transactions:', payload.eventType);
+          invalidateAll();
         }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'mod_finance_bank_accounts',
+          filter: `hub_company_id=eq.${companyId}`,
+        },
+        (payload) => {
+          console.log('[useFinanceRealtime] 🏦 bank_accounts:', payload.eventType);
+          invalidateBank();
+        }
+      )
+      .subscribe((status) => {
+        console.log('[useFinanceRealtime] status:', status);
+        setIsConnected(status === 'SUBSCRIBED');
+      });
 
-        // Obter API URL do environment
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
-        const streamUrl = `${apiUrl}/finance/realtime-stream?token=${session.access_token}&hub_company_id=${companyId}`;
+    channelRef.current = channel;
 
-        console.log('[useFinanceRealtime] 🔌 Conectando ao SSE com hub_company_id:', companyId);
-
-        eventSourceRef.current = new EventSource(streamUrl, {
-          withCredentials: true,
-        });
-
-        eventSourceRef.current.onopen = () => {
-          console.log('[useFinanceRealtime] ✅ Conexão SSE estabelecida');
-          reconnectAttempts.current = 0;
-          toast({
-            title: 'Realtime conectado',
-            description: 'Recebendo atualizações em tempo real',
-          });
-        };
-
-        eventSourceRef.current.onmessage = (event) => {
-          try {
-            const message: RealtimeEvent = JSON.parse(event.data);
-
-            console.log('[useFinanceRealtime] 📨 Evento recebido:', message.type);
-
-            switch (message.type) {
-              case 'connection':
-                console.log('[useFinanceRealtime] 🔗 Status:', message.status);
-                break;
-
-              case 'transaction.updated':
-                console.log('[useFinanceRealtime] 💰 Transação atualizada:', message.event);
-                // Invalidar cache de transações
-                queryClient.invalidateQueries({ queryKey: ['transactions'] });
-                queryClient.invalidateQueries({ queryKey: ['cash-entries'] });
-                break;
-
-              case 'bank_account.updated':
-                console.log('[useFinanceRealtime] 🏦 Conta bancária atualizada:', message.event);
-                // Invalidar cache de contas bancárias
-                queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
-                break;
-
-              case 'error':
-                console.error('[useFinanceRealtime] ❌ Erro:', message.message);
-                toast({
-                  title: 'Erro no realtime',
-                  description: message.message,
-                  variant: 'destructive',
-                });
-                break;
-
-              default:
-                // Heartbeat message
-                if (!event.data.includes('heartbeat')) {
-                  console.log('[useFinanceRealtime] ? Evento desconhecido:', message);
-                }
-            }
-          } catch (error) {
-            if (event.data !== ': heartbeat') {
-              console.error('[useFinanceRealtime] Erro ao parsear evento:', error);
-            }
-          }
-        };
-
-        eventSourceRef.current.onerror = (error) => {
-          console.error('[useFinanceRealtime] ❌ Erro SSE:', error);
-
-          // Fechar conexão
-          if (eventSourceRef.current) {
-            eventSourceRef.current.close();
-            eventSourceRef.current = null;
-          }
-
-          // Tentar reconectar com backoff exponencial
-          if (reconnectAttempts.current < MAX_RECONNECT_ATTEMPTS) {
-            const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 30000);
-            console.log(
-              `[useFinanceRealtime] 🔄 Tentando reconectar em ${delay}ms (tentativa ${reconnectAttempts.current + 1})`,
-            );
-            reconnectAttempts.current++;
-
-            reconnectTimeoutRef.current = setTimeout(() => {
-              connectRealtime();
-            }, delay);
-          } else {
-            console.error('[useFinanceRealtime] ⚠️ Máximo de tentativas de reconexão atingido');
-            toast({
-              title: 'Realtime desconectado',
-              description: 'Não foi possível reconectar. Por favor, recarregue a página.',
-              variant: 'destructive',
-            });
-          }
-        };
-      } catch (error) {
-        console.error('[useFinanceRealtime] Erro ao conectar:', error);
-      }
-    };
-
-    connectRealtime();
-
-    // Cleanup
     return () => {
-      console.log('[useFinanceRealtime] 🛑 Desconectando SSE');
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-      }
-      if (eventSourceRef.current) {
-        eventSourceRef.current.close();
-        eventSourceRef.current = null;
-      }
+      console.log('[useFinanceRealtime] 🛑 Desconectando');
+      supabase.removeChannel(channel);
+      channelRef.current = null;
+      setIsConnected(false);
     };
-  }, [companyId, enabled, queryClient, toast]);
+  }, [companyId, enabled, queryClient]);
 
-  return {
-    isConnected: eventSourceRef.current?.readyState === EventSource.OPEN,
-  };
+  return { isConnected };
 }
