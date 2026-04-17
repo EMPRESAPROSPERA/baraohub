@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/core/ui/library/table";
 import { 
-  Box, Calendar, ChevronDown, ChevronRight, Edit2, Hash, Mail, MapPin, Phone, Trash2, Wallet
+  Box, Calendar, ChevronDown, ChevronRight, Edit2, FileText, Hash, Mail, MapPin, Phone, Send, Trash2, Wallet
 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
