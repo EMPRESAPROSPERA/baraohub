@@ -24,8 +24,16 @@ import { formatCurrency } from '@/modules/financeiro/contas/utils/formatters';
  * dialog/form, so users can launch the form from either place.
  */
 
-function DashboardContent({ companyId }: { companyId: string | null }) {
-  const { data: metrics, isLoading } = useFinancialMetrics(undefined, undefined, companyId);
+function DashboardContent({
+  companyId,
+  startDate,
+  endDate,
+}: {
+  companyId: string | null;
+  startDate: Date;
+  endDate: Date;
+}) {
+  const { data: metrics, isLoading } = useFinancialMetrics(startDate, endDate, companyId);
 
   const cards = [
     { label: 'Receita Total', value: metrics?.totalReceita ?? 0, color: 'text-green-600' },
