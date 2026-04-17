@@ -263,9 +263,9 @@ export const generateQuotationPDF = async (
   cursorY -= 14;
 
   // ============ TABELA ============
-  // Col widths (sum = CONTENT_W)
-  const colW = [30, 95, CONTENT_W - 30 - 95 - 50 - 80, 50, 80]; // Item, Ref, Desc, Qtd, Vlr Unit
-  const headers = ['Item', 'Referência', 'Descrição', 'Qtde', 'Valor Unitário'];
+  // 6 cols: Item | Referência | Descrição | Medida | Qtde | Vlr Unit (sum = CONTENT_W)
+  const colW = [28, 90, CONTENT_W - 28 - 90 - 75 - 45 - 80, 75, 45, 80];
+  const headers = ['Item', 'Referência', 'Descrição', 'Medida', 'Qtde', 'Valor Unitário'];
 
   const drawRowBorders = (yTop: number, yBottom: number) => {
     let x = MARGIN;
