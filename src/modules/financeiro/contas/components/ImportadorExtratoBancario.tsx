@@ -36,7 +36,7 @@ import {
   X,
 } from 'lucide-react';
 import { parseBradescoXls, type ParsedBankRow } from '../utils/bradescoParser';
-import { parsePagBankPdf, type PagBankSale } from '../utils/pagbankParser';
+import type { PagBankSale } from '../utils/pagbankParser';
 import { useBatchImport, type ImportPayload } from '../hooks/useBatchImport';
 
 interface UnifiedRow {
@@ -176,6 +176,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     try {
       const buffer = await file.arrayBuffer();
       await new Promise((r) => setTimeout(r, 0));
+      const { parsePagBankPdf } = await import('../utils/pagbankParser');
       const sales: PagBankSale[] = await parsePagBankPdf(buffer);
       const unified: UnifiedRow[] = sales.map((s) => ({
         id: s.id,

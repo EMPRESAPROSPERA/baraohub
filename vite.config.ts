@@ -54,7 +54,7 @@ export default defineConfig(({ mode }) => ({
       '@radix-ui/react-tabs',
       '@radix-ui/react-label',
     ],
-    exclude: ['@tanstack/react-virtual'],
+    exclude: ['@tanstack/react-virtual', 'pdfjs-dist'],
     // Forçar re-otimização quando necessário
     force: false,
   },
