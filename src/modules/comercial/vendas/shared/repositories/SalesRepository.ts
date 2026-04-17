@@ -99,7 +99,9 @@ function buildItemInsertPayload(item: unknown, quoteId: string): Record<string, 
     quote_id: quoteId,
     product_id: it.product_id || it.id || null,
     product_name: it.product_name || it.name || '',
-    product_code: it.product_code || it.sku || it.code || null,
+    // Physical table column is `product_sku` (NOT `product_code`).
+    // Using the wrong column name caused the entire insert to fail silently.
+    product_sku: it.product_code || it.sku || it.code || null,
     quantity: it.quantity || 1,
     unit_price: it.unit_price ?? it.price ?? 0,
     total_price: it.total_price ?? it.total ?? 0,
