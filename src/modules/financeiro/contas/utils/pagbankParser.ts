@@ -31,8 +31,35 @@ export interface PagBankSale {
 
 import * as pdfjsLib from 'pdfjs-dist';
 
-if (typeof window !== 'undefined' && (pdfjsLib as any).GlobalWorkerOptions) {
-  (pdfjsLib as any).GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+type PdfJsModuleLike = {
+  getDocument?: (options: { data: ArrayBuffer }) => { promise: Promise<any> };
+  GlobalWorkerOptions?: { workerSrc?: string };
+  default?: unknown;
+};
+
+function resolvePdfjsModule(): Required<Pick<PdfJsModuleLike, 'getDocument'>> & PdfJsModuleLike {
+  const candidates = [
+    pdfjsLib as PdfJsModuleLike,
+    (pdfjsLib as PdfJsModuleLike).default as PdfJsModuleLike | undefined,
+    ((pdfjsLib as PdfJsModuleLike).default as PdfJsModuleLike | undefined)?.default as PdfJsModuleLike | undefined,
+  ].filter(Boolean) as PdfJsModuleLike[];
+
+  const resolved = candidates.find((candidate) => typeof candidate.getDocument === 'function');
+  if (!resolved) {
+    const rootKeys = Object.keys((pdfjsLib as Record<string, unknown>) || {});
+    const defaultKeys = Object.keys((((pdfjsLib as PdfJsModuleLike).default as Record<string, unknown>) || {}));
+    throw new Error(
+      `PDF.js inválido: getDocument não encontrado. rootKeys=${rootKeys.join(',')} defaultKeys=${defaultKeys.join(',')}`
+    );
+  }
+
+  return resolved as Required<Pick<PdfJsModuleLike, 'getDocument'>> & PdfJsModuleLike;
+}
+
+const resolvedPdfjsLib = resolvePdfjsModule();
+
+if (typeof window !== 'undefined' && resolvedPdfjsLib.GlobalWorkerOptions) {
+  resolvedPdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 }
 
 const MONEY_RE = /-?R?\$?\s*-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
@@ -77,7 +104,7 @@ function detectStatus(block: string): 'Aprovada' | 'Cancelada' | 'Negada' | 'Des
 }
 
 export async function parsePagBankPdf(buffer: ArrayBuffer): Promise<PagBankSale[]> {
-  const pdf = await (pdfjsLib as any).getDocument({ data: buffer }).promise;
+  const pdf = await resolvedPdfjsLib.getDocument({ data: buffer }).promise;
   const allLines: string[] = [];
 
   for (let p = 1; p <= pdf.numPages; p++) {
