@@ -242,7 +242,37 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         }}
         initialData={props.quotationToEdit ? {
             customer: { ...props.quotationToEdit.clientes, id: props.quotationToEdit.customer_id }, 
-            items: props.quotationToEdit.quote_items?.map((i: unknown) => ({...i, id: i.product_id, name: i.product_name, price: i.unit_price, total: i.total_price})) || [], 
+            items: props.quotationToEdit.quote_items?.map((i: unknown) => {
+              const it = i as Record<string, unknown>;
+              // Parse description JSON to recover persisted metadata
+              let parsed: Record<string, unknown> = {};
+              if (typeof it.description === 'string') {
+                const trimmed = (it.description as string).trim();
+                if (trimmed.startsWith('{')) {
+                  try { parsed = JSON.parse(trimmed); } catch { /* ignore */ }
+                }
+              } else if (it.description && typeof it.description === 'object') {
+                parsed = it.description as Record<string, unknown>;
+              }
+              const dim = (parsed.furniture_dimensions || {}) as Record<string, unknown>;
+              return {
+                ...it,
+                id: it.product_id || it.id,
+                name: it.product_name,
+                price: it.unit_price,
+                total: it.total_price,
+                product_code: it.product_code || parsed.product_code,
+                unit: it.unit,
+                width: it.width ?? parsed.width ?? dim.width,
+                height: it.height ?? parsed.height ?? dim.height,
+                length: it.length ?? parsed.length ?? dim.depth ?? dim.length,
+                essence: it.essence ?? parsed.essence,
+                caliber: it.caliber ?? parsed.caliber,
+                categoryName: parsed.category,
+                description_manual: parsed.description_manual,
+                measurement: parsed.measurement,
+              };
+            }) || [],
             payment: {
                 terms: props.quotationToEdit.payment_terms,
                 method: props.quotationToEdit.payment_method_id,
