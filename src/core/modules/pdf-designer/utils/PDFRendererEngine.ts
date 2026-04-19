@@ -336,7 +336,7 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: unkno
                     else if (colKey === 'volume_m3' || i === 5) val = item.volume_m3 ? parseFloat(item.volume_m3).toFixed(4) : '';
                     else val = String(resolveData(colKey, item) || '');
 
-                    const lines = breakTextIntoLines(val, fontSize, helvetica, col.width - (cellPadding * 2));
+                    const lines = String(val).split('\n').flatMap(seg => breakTextIntoLines(seg, fontSize, helvetica, col.width - (cellPadding * 2)));
                     if (lines.length > maxLines) maxLines = lines.length;
                     
                     let align = 'left';
