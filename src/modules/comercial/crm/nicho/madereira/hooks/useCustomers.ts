@@ -80,27 +80,56 @@ export const useCustomers = (initialCompanyId?: string) => {
     refetchOnWindowFocus: false, // ✅ Prevent excessive refetches
   });
 
+  // Allowlist explícita: apenas colunas realmente graváveis na view vw_mod_crm_customers.
+  // Garante que campos legados (ex.: company_id) ou metadados (id, created_at) nunca cheguem ao PostgREST.
+  const WRITABLE_FIELDS: Array<keyof Customer> = [
+    'name',
+    'document',
+    'phone',
+    'email',
+    'customer_type',
+    'street_type',
+    'street_name',
+    'number',
+    'neighborhood',
+    'city',
+    'state',
+    'zip_code',
+    'complement',
+    'block',
+    'lot',
+    'condominium',
+    'km',
+    'reference',
+    'phone_secondary',
+    'is_active',
+  ];
+
+  const sanitizePayload = (payload: Partial<Customer>) => {
+    const safe: Record<string, unknown> = {};
+    for (const key of WRITABLE_FIELDS) {
+      if (payload[key] !== undefined) {
+        safe[key] = payload[key];
+      }
+    }
+    return safe;
+  };
+
   // 2. Criar Cliente (Supabase Direct)
   const useCreateCustomer = () => useMutation({
     mutationFn: async (payload: Partial<Customer>) => {
-      const {
-        company_id: _legacyCompanyId,
-        id: _ignoredId,
-        created_at: _createdAt,
-        updated_at: _updatedAt,
-        ...safePayload
-      } = payload;
+      const safePayload = sanitizePayload(payload);
 
       const { data, error } = await supabase
         .from(TABLES.CRM_CUSTOMERS)
         .insert([{
           ...safePayload,
           hub_company_id: companyId,
-          is_active: safePayload.is_active ?? true
+          is_active: (safePayload.is_active as boolean | undefined) ?? true,
         }])
         .select()
         .single();
-      
+
       if (error) throw error;
       return data;
     },
@@ -108,17 +137,11 @@ export const useCustomers = (initialCompanyId?: string) => {
       queryClient.invalidateQueries({ queryKey: ['customers', companyId] });
     }
   });
- 
+
   // 3. Atualizar Cliente (Supabase Direct)
   const useUpdateCustomer = (id: string) => useMutation({
     mutationFn: async (payload: Partial<Customer>) => {
-      const {
-        company_id: _legacyCompanyId,
-        id: _ignoredId,
-        created_at: _createdAt,
-        updated_at: _updatedAt,
-        ...safePayload
-      } = payload;
+      const safePayload = sanitizePayload(payload);
 
       const { data, error } = await supabase
         .from(TABLES.CRM_CUSTOMERS)
@@ -126,7 +149,7 @@ export const useCustomers = (initialCompanyId?: string) => {
         .eq('id', id)
         .select()
         .single();
-      
+
       if (error) throw error;
       return data;
     },

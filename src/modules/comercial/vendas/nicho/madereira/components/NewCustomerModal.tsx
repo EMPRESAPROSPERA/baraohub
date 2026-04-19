@@ -4,7 +4,7 @@
  * Prevents re-renders when parent component changes
  */
 
-import React, { useCallback, useMemo, useReducer } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Label } from '@/core/ui/library/label';
@@ -103,6 +103,13 @@ export const NewCustomerModal = React.memo(
     const { useCreateCustomer } = useCustomers();
     const createCustomerMutation = useCreateCustomer();
 
+    // Garante formulário sempre limpo quando o modal fecha (criação ou cancelamento)
+    useEffect(() => {
+      if (!open) {
+        dispatch({ type: 'RESET' });
+      }
+    }, [open]);
+
     // OPTIMIZATION: useCallback for all field handlers
     const handleFieldChange = useCallback(
       (field: keyof CustomerFormState, value: string) => {
@@ -187,7 +194,15 @@ export const NewCustomerModal = React.memo(
     }, [formState.customer_type]);
 
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) {
+            dispatch({ type: 'RESET' });
+          }
+          onOpenChange(next);
+        }}
+      >
         <DialogTrigger asChild>
           <Button
             variant="default"
