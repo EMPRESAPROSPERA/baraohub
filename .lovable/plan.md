@@ -1,46 +1,76 @@
 
 
-## Causa raiz
+## Escopo aprovado com ajustes
 
-Existem **dois caminhos de gravação inconsistentes** para orçamentos:
+### 1. Banco — Remover trigger duplicado/legado
+- DROP TRIGGER `tr_vw_mod_crm_quote_items_insert` ON `mod_crm.vw_mod_crm_quote_items`
+- DROP FUNCTION `fn_tr_vw_mod_crm_quote_items_insert`
+- Mantém apenas `vw_mod_crm_quote_items_insert_trg` (lógica nova com roteamento correto)
 
-| Camada | Onde grava o orçamento | Onde grava os itens |
-|---|---|---|
-| `SalesRepository.create` (UI nova MOVEIS) | `mod_crm.mod_crm_quotes` (via `vw_mod_crm_proposals`) | `mod_crm.mod_crm_quote_items` (direto) |
-| Migração E2E que homologamos | `mod_comercial.orcamentos_propostas` | `mod_comercial.orcamentos_itens` |
+### 2. Frontend — Propagar erro de itens
+**Arquivo:** `SalesRepository.ts` (linhas 287 e 342)
+- Trocar `console.error('...', itemsError)` por `throw itemsError`
+- Resultado: orçamento sem itens não é mais "criado com sucesso" silenciosamente; UI mostra toast de erro real
 
-Resultado:
-1. Seu orçamento `ORC-2026-MO62ZNMV` foi para `mod_crm_quotes`.
-2. Quando o repo tentou inserir itens em `mod_crm_quote_items`, a FK `quote_id → mod_comercial.orcamentos_propostas` (criada na nossa migração anterior) **rejeitou** o insert. O código só faz `console.error`, não lança erro — por isso o orçamento aparece sem itens.
-3. Convert-to-order busca itens via `vw_mod_crm_quote_items` filtrando `quote_id=<id em mod_crm_quotes>` → 0 linhas → **"Este orçamento não possui itens"**.
+### 3. Frontend — Botão "Converter em Pedido" (regra ajustada)
+**Arquivo:** `QuotationModule.tsx` linha ~989
 
-A migração FK que aplicamos antes resolveu o caminho do E2E, mas **quebrou o caminho real do `SalesRepository`**.
+Regra anterior (rejeitada): `status === 'approved'`  
+Nova regra aprovada:
+```ts
+showInBar:
+  quotation.status === 'approved'
+  || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
+```
 
-## Escopo da correção (cirúrgica, sem refactor)
+Implementação de `hasLinkedProductionOrder`:
+- Query leve em `mod_production.orders` filtrando `quote_id = quotation.id`
+- Resultado booleano cacheado por React Query (`['has-os', quoteId]`)
+- Critério de verdade: existência real de OS, não `order_number`
 
-Manter a UI/repo como está e ajustar apenas a camada de banco para que os dois caminhos coexistam corretamente:
+### 4. Recuperação do `ORC-2026-MO62ZNMV` — reverter para `draft` com limpeza completa
 
-1. **Reverter a FK rígida** de `mod_crm.mod_crm_quote_items.quote_id` (não pode apontar para `mod_comercial.orcamentos_propostas` porque os orçamentos do `SalesRepository` vivem em `mod_crm.mod_crm_quotes`). Voltar a apontar para `mod_crm.mod_crm_quotes` — que é o destino real da view `vw_mod_crm_proposals`.
+Operação atômica:
+```sql
+UPDATE mod_crm.mod_crm_quotes
+   SET status = 'draft',
+       order_number = NULL,
+       converted_at = NULL,         -- se a coluna existir
+       approved_at = NULL,           -- se a coluna existir
+       approved_by = NULL            -- se a coluna existir
+ WHERE id = '12203393-...';
+```
 
-2. **Manter o trigger `INSTEAD OF INSERT` em `vw_mod_crm_quote_items`** já criado, que roteia para `mod_comercial.orcamentos_itens` quando o `quote_id` existe lá, e para `mod_crm_quote_items` caso contrário. Isso preserva o caminho E2E.
+**Pré-checagem segura:** antes de aplicar, verifico via `information_schema.columns` quais dessas colunas opcionais existem em `mod_crm_quotes`. Só limpo as que existem. Se alguma limpeza não puder ser feita com segurança (ex.: trigger que reaprovaria automaticamente), aviso e partimos para "criar novo + manter atual como histórico".
 
-3. **Ajustar o RPC `generate_production_orders_from_quote`** (ou criar um wrapper) para aceitar orçamentos vindos de **ambas** as origens: ler itens em `mod_comercial.orcamentos_itens` OU `mod_crm.mod_crm_quote_items` para o mesmo `quote_id`. Hoje ele só olha um lado, por isso o convert-to-order falha.
+Também removo qualquer linha órfã em:
+- `mod_production.orders WHERE quote_id = '12203393-...'` (se houver tentativa parcial)
+- `mod_logistics.deliveries WHERE quote_id = '12203393-...'` (se houver)
 
-4. **Não tocar** em: dashboard, layout, refactor amplo, dialogs, hooks de UI, nem alterar o `SalesRepository` em si.
+### 5. Validação E2E após correção
 
-## Validação após correção (mesma diretriz que você já aprovou)
+Sequência que executo via SQL/RPC reproduzindo o caminho real da UI:
 
-- Reproduzir o caminho real do botão "Novo Orçamento" via SQL no tenant MOVEIS, gravando em `mod_crm_quotes` + `mod_crm_quote_items` (igual ao `SalesRepository`).
-- Chamar `convertToOrder` (update + RPC) e confirmar geração de OS + Delivery.
-- Devolver IDs reais: orçamento, item, OS, delivery.
-- Você executa o smoke test final clicando "Converter em Pedido" no `ORC-2026-MO62ZNMV` que já está na tela.
+| Passo | Verificação |
+|---|---|
+| Criar orçamento via SalesRepository (simulado) | Linha em `mod_crm_quotes` |
+| Inserir item | Linha em `mod_crm_quote_items` (sem erro de FK) |
+| Tentar criar orçamento SEM item + aprovar | Erro propagado, status não avança |
+| Aprovar orçamento COM item | RPC `generate_production_orders_from_quote` cria OS |
+| Conferir botão | Some apenas quando `mod_production.orders` tem linha vinculada |
+
+Devolvo IDs reais (orçamento, item, OS) para você fazer o smoke test final na UI clicando "Converter em Pedido" no `ORC-2026-MO62ZNMV` recuperado.
+
+## Restrições respeitadas
+
+- Sem refactor amplo
+- Sem mexer em dashboard
+- Sem mexer em logística além de limpar órfãos do quote alvo
+- `WoodQuotationModule` intocado (caminho novo MOVEIS já OK)
+- Apenas 2 arquivos frontend tocados: `SalesRepository.ts` e `QuotationModule.tsx`
+- 1 migração SQL (drop trigger legado) + 1 operação de dados (recovery do quote)
 
 ## Entrega após validação
 
-Fechamento separado em:
-- **Bloqueante real** (apenas se algo falhar agora)
-- **Importante 1ª semana**
-- **Pós go-live**
-
-Sem novas frentes.
+Fechamento separado em **Bloqueante real / Importante 1ª semana / Pós go-live**, sem novas frentes.
 
