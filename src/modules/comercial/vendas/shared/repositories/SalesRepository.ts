@@ -281,8 +281,7 @@ class SupabaseSalesFallback {
       const itemsToInsert = items.map((item: unknown) => buildItemInsertPayload(item, data.id));
 
       const { error: itemsError } = await supabase
-        .schema('mod_crm')
-        .from('mod_crm_quote_items')
+        .from('vw_mod_crm_quote_items')
         .insert(itemsToInsert);
       if (itemsError) {
         console.error('[SalesRepository Fallback] Error inserting items:', itemsError);
@@ -334,13 +333,12 @@ class SupabaseSalesFallback {
     const items = (payload as Record<string, unknown>).items as unknown[] || payload.quote_items;
     if (items && items.length > 0) {
       // Delete existing items and re-insert
-      await supabase.schema('mod_crm').from('mod_crm_quote_items').delete().eq('quote_id', id);
+      await supabase.from('vw_mod_crm_quote_items').delete().eq('quote_id', id);
 
       const itemsToInsert = items.map((item: unknown) => buildItemInsertPayload(item, id));
 
       const { error: itemsError } = await supabase
-        .schema('mod_crm')
-        .from('mod_crm_quote_items')
+        .from('vw_mod_crm_quote_items')
         .insert(itemsToInsert);
       if (itemsError) {
         console.error('[SalesRepository Fallback] Error updating items:', itemsError);
@@ -363,7 +361,7 @@ class SupabaseSalesFallback {
 
   static async delete(id: string, companyId?: string): Promise<{ success: boolean }> {
     // Delete items first
-    await supabase.schema('mod_crm').from('mod_crm_quote_items').delete().eq('quote_id', id);
+    await supabase.from('vw_mod_crm_quote_items').delete().eq('quote_id', id);
 
     // Delete proposal
     let query = supabase.from('vw_mod_crm_proposals').delete().eq('id', id);

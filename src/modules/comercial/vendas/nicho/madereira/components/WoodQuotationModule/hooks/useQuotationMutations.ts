@@ -227,6 +227,9 @@ export const useQuotationMutations = ({
   const createQuoteMutation = useMutation({
     mutationFn: async (input: Partial<QuoteWithDetails> & { items?: unknown[] }) => {
       if (!userCompany) throw new Error('Empresa não identificada');
+      if (!input.customer_id) {
+        throw new Error('Selecione um cliente cadastrado antes de salvar o orçamento.');
+      }
 
       const total = Number(input.total ?? 0);
       const providedItems = Array.isArray(input.items) ? input.items : [];
