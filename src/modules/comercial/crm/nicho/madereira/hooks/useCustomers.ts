@@ -83,12 +83,20 @@ export const useCustomers = (initialCompanyId?: string) => {
   // 2. Criar Cliente (Supabase Direct)
   const useCreateCustomer = () => useMutation({
     mutationFn: async (payload: Partial<Customer>) => {
+      const {
+        company_id: _legacyCompanyId,
+        id: _ignoredId,
+        created_at: _createdAt,
+        updated_at: _updatedAt,
+        ...safePayload
+      } = payload;
+
       const { data, error } = await supabase
         .from(TABLES.CRM_CUSTOMERS)
         .insert([{
-          ...payload,
+          ...safePayload,
           hub_company_id: companyId,
-          is_active: true
+          is_active: safePayload.is_active ?? true
         }])
         .select()
         .single();
@@ -100,13 +108,21 @@ export const useCustomers = (initialCompanyId?: string) => {
       queryClient.invalidateQueries({ queryKey: ['customers', companyId] });
     }
   });
-
+ 
   // 3. Atualizar Cliente (Supabase Direct)
   const useUpdateCustomer = (id: string) => useMutation({
     mutationFn: async (payload: Partial<Customer>) => {
+      const {
+        company_id: _legacyCompanyId,
+        id: _ignoredId,
+        created_at: _createdAt,
+        updated_at: _updatedAt,
+        ...safePayload
+      } = payload;
+
       const { data, error } = await supabase
         .from(TABLES.CRM_CUSTOMERS)
-        .update(payload)
+        .update(safePayload)
         .eq('id', id)
         .select()
         .single();
