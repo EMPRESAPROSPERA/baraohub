@@ -1,76 +1,91 @@
 
 
-## Escopo aprovado com ajustes
+## Plano aprovado — execução em 2 frentes
 
-### 1. Banco — Remover trigger duplicado/legado
-- DROP TRIGGER `tr_vw_mod_crm_quote_items_insert` ON `mod_crm.vw_mod_crm_quote_items`
-- DROP FUNCTION `fn_tr_vw_mod_crm_quote_items_insert`
-- Mantém apenas `vw_mod_crm_quote_items_insert_trg` (lógica nova com roteamento correto)
+### Frente 1 — Banco (investigação antes de força)
 
-### 2. Frontend — Propagar erro de itens
-**Arquivo:** `SalesRepository.ts` (linhas 287 e 342)
-- Trocar `console.error('...', itemsError)` por `throw itemsError`
-- Resultado: orçamento sem itens não é mais "criado com sucesso" silenciosamente; UI mostra toast de erro real
-
-### 3. Frontend — Botão "Converter em Pedido" (regra ajustada)
-**Arquivo:** `QuotationModule.tsx` linha ~989
-
-Regra anterior (rejeitada): `status === 'approved'`  
-Nova regra aprovada:
-```ts
-showInBar:
-  quotation.status === 'approved'
-  || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
+**Passo 1.1 — Listar triggers ativos**
+```sql
+SELECT trigger_name, event_manipulation, action_timing, action_statement
+  FROM information_schema.triggers
+ WHERE event_object_schema = 'mod_crm'
+   AND event_object_table = 'mod_crm_quotes';
 ```
 
-Implementação de `hasLinkedProductionOrder`:
-- Query leve em `mod_production.orders` filtrando `quote_id = quotation.id`
-- Resultado booleano cacheado por React Query (`['has-os', quoteId]`)
-- Critério de verdade: existência real de OS, não `order_number`
-
-### 4. Recuperação do `ORC-2026-MO62ZNMV` — reverter para `draft` com limpeza completa
-
-Operação atômica:
+**Passo 1.2 — Reset normal (tentativa limpa)**
 ```sql
+BEGIN;
 UPDATE mod_crm.mod_crm_quotes
    SET status = 'draft',
        order_number = NULL,
-       converted_at = NULL,         -- se a coluna existir
-       approved_at = NULL,           -- se a coluna existir
-       approved_by = NULL            -- se a coluna existir
- WHERE id = '12203393-...';
+       converted_at = NULL
+ WHERE id = '12203393-4fff-4337-af73-c8aa631b12ea';
+
+SELECT id, quote_number, status, order_number, converted_at
+  FROM mod_crm.mod_crm_quotes
+ WHERE id = '12203393-4fff-4337-af73-c8aa631b12ea';
+COMMIT;
 ```
 
-**Pré-checagem segura:** antes de aplicar, verifico via `information_schema.columns` quais dessas colunas opcionais existem em `mod_crm_quotes`. Só limpo as que existem. Se alguma limpeza não puder ser feita com segurança (ex.: trigger que reaprovaria automaticamente), aviso e partimos para "criar novo + manter atual como histórico".
+**Passo 1.3 — Se status voltou para `won`** (trigger reaplicou):
+- Identifico o trigger culpado pela inspeção do passo 1.1
+- Faço reset forçado **apenas neste registro**, em transação:
+```sql
+BEGIN;
+ALTER TABLE mod_crm.mod_crm_quotes DISABLE TRIGGER <nome_trigger_culpado>;
+UPDATE mod_crm.mod_crm_quotes SET ... WHERE id = '12203393-...';
+ALTER TABLE mod_crm.mod_crm_quotes ENABLE TRIGGER <nome_trigger_culpado>;
+COMMIT;
+```
+- Sem `DISABLE TRIGGER ALL`, sem afetar outros quotes.
 
-Também removo qualquer linha órfã em:
-- `mod_production.orders WHERE quote_id = '12203393-...'` (se houver tentativa parcial)
-- `mod_logistics.deliveries WHERE quote_id = '12203393-...'` (se houver)
+**Critério de sucesso:** SELECT final mostra `status='draft'`, `order_number=NULL`, `converted_at=NULL`.
 
-### 5. Validação E2E após correção
+---
 
-Sequência que executo via SQL/RPC reproduzindo o caminho real da UI:
+### Frente 2 — Frontend (`QuotationViewDialog.tsx`)
 
-| Passo | Verificação |
-|---|---|
-| Criar orçamento via SalesRepository (simulado) | Linha em `mod_crm_quotes` |
-| Inserir item | Linha em `mod_crm_quote_items` (sem erro de FK) |
-| Tentar criar orçamento SEM item + aprovar | Erro propagado, status não avança |
-| Aprovar orçamento COM item | RPC `generate_production_orders_from_quote` cria OS |
-| Conferir botão | Some apenas quando `mod_production.orders` tem linha vinculada |
+**Criar função local `buildPDFPayload(quotation)`** que normaliza:
+```ts
+const buildPDFPayload = (quotation: any) => ({
+  ...quotation,
+  quote_items: (quotation.quote_items || quotation.mod_crm_quote_items || []).map((it: any) => ({
+    ...it,
+    code: it.product_code || it.code || '',
+    description: it.description || it.product_name || '',
+    measurement: it.measurement || it.dimensions || '',
+    unit: it.unit || 'un',
+    quantity: Number(it.quantity) || 0,
+    unit_price: Number(it.unit_price) || 0,
+    total_price: Number(it.total_price) || (Number(it.quantity) * Number(it.unit_price)) || 0,
+  })),
+});
+```
 
-Devolvo IDs reais (orçamento, item, OS) para você fazer o smoke test final na UI clicando "Converter em Pedido" no `ORC-2026-MO62ZNMV` recuperado.
+**Reutilizar em:**
+- `handleGeneratePreview`
+- `handleDownload`
+- `handlePrint`
 
-## Restrições respeitadas
+Substituir `quotation as unknown` cru por `buildPDFPayload(quotation)` nos 3 handlers.
 
-- Sem refactor amplo
-- Sem mexer em dashboard
-- Sem mexer em logística além de limpar órfãos do quote alvo
-- `WoodQuotationModule` intocado (caminho novo MOVEIS já OK)
-- Apenas 2 arquivos frontend tocados: `SalesRepository.ts` e `QuotationModule.tsx`
-- 1 migração SQL (drop trigger legado) + 1 operação de dados (recovery do quote)
+---
 
-## Entrega após validação
+### Validação final (entrego para você testar)
 
-Fechamento separado em **Bloqueante real / Importante 1ª semana / Pós go-live**, sem novas frentes.
+1. SQL confirmando `ORC-2026-MO62ZNMV` em `draft`
+2. Você abre na UI → adiciona itens → gera PDF
+3. Confere CÓDIGO, DESCRIÇÃO, MEDIDA preenchidos
+4. Aprova → OS gerada → botão "Converter em Pedido" some
+
+### Arquivos tocados
+
+- 1 migração SQL (investigação + reset cirúrgico do quote alvo)
+- 1 arquivo frontend: `QuotationViewDialog.tsx`
+
+### Não tocado
+
+- Layout `QuotationPDFGenerator`
+- `WoodQuotationModule`
+- Logística, dashboard, outros quotes
 
