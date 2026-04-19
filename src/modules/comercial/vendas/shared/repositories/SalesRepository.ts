@@ -284,7 +284,10 @@ class SupabaseSalesFallback {
         .schema('mod_crm')
         .from('mod_crm_quote_items')
         .insert(itemsToInsert);
-      if (itemsError) console.error('[SalesRepository Fallback] Error inserting items:', itemsError);
+      if (itemsError) {
+        console.error('[SalesRepository Fallback] Error inserting items:', itemsError);
+        throw itemsError;
+      }
     }
 
     return {
@@ -339,7 +342,10 @@ class SupabaseSalesFallback {
         .schema('mod_crm')
         .from('mod_crm_quote_items')
         .insert(itemsToInsert);
-      if (itemsError) console.error('[SalesRepository Fallback] Error updating items:', itemsError);
+      if (itemsError) {
+        console.error('[SalesRepository Fallback] Error updating items:', itemsError);
+        throw itemsError;
+      }
     }
 
     return {

@@ -403,6 +403,37 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     return filtered;
   }, [mappedSales, statusFilter]);
 
+  // Source of truth for "Converter em Pedido" visibility on `won` quotes:
+  // existence of a real linked production order (OS), not order_number.
+  const wonQuoteIds = useMemo(
+    () => quotations.filter(q => q.status === 'won').map(q => q.id),
+    [quotations]
+  );
+
+  const { data: quoteIdsWithOS } = useQuery({
+    queryKey: ['quotes-with-production-orders', wonQuoteIds],
+    enabled: wonQuoteIds.length > 0,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('vw_mod_production_orders')
+        .select('quote_id')
+        .in('quote_id', wonQuoteIds);
+      if (error) {
+        console.warn('[QuotationModule] could not check production orders:', error);
+        return new Set<string>();
+      }
+      return new Set(
+        (data || [])
+          .map((r: { quote_id: string | null }) => r.quote_id)
+          .filter((id): id is string => !!id)
+      );
+    },
+  });
+
+  const hasLinkedProductionOrder = (quoteId: string) =>
+    !!quoteIdsWithOS && quoteIdsWithOS.has(quoteId);
+
   const openQuotationDetails = async (quotation: Quotation) => {
     const normalizedQuotation = normalizeQuotation(quotation);
 
@@ -986,7 +1017,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                     convertToOrderMutation.mutate(quotation.id);
                   }
                 },
-                showInBar: quotation.status === 'approved'
+                showInBar:
+                  quotation.status === 'approved'
+                  || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
               },
               { id: 'delete', onClick: () => deleteQuotationMutation.mutate(quotation.id) },
               {
