@@ -1,91 +1,72 @@
 
 
-## Plano aprovado — execução em 2 frentes
+## Plano aprovado — execução
 
-### Frente 1 — Banco (investigação antes de força)
+### Frente 1 — Banco (investigar antes de criar)
 
-**Passo 1.1 — Listar triggers ativos**
+**Passo 1.1 — Listar triggers atuais em `vw_mod_crm_quote_items`**
 ```sql
-SELECT trigger_name, event_manipulation, action_timing, action_statement
+SELECT trigger_name, event_manipulation, action_timing
   FROM information_schema.triggers
- WHERE event_object_schema = 'mod_crm'
-   AND event_object_table = 'mod_crm_quotes';
+ WHERE event_object_schema = 'public'
+   AND event_object_table = 'vw_mod_crm_quote_items';
 ```
 
-**Passo 1.2 — Reset normal (tentativa limpa)**
-```sql
-BEGIN;
-UPDATE mod_crm.mod_crm_quotes
-   SET status = 'draft',
-       order_number = NULL,
-       converted_at = NULL
- WHERE id = '12203393-4fff-4337-af73-c8aa631b12ea';
+**Passo 1.2 — Confirmar tabela base e colunas reais**
+- Confirmar definição da view (`pg_views`) para mapear colunas → tabela base `mod_crm.mod_crm_quote_items`
+- Confirmar coluna física `product_sku` vs alias `product_code` da view (memória já aponta isso)
 
-SELECT id, quote_number, status, order_number, converted_at
-  FROM mod_crm.mod_crm_quotes
- WHERE id = '12203393-4fff-4337-af73-c8aa631b12ea';
-COMMIT;
-```
+**Passo 1.3 — Criar apenas o que faltar**
+- Se `INSTEAD OF UPDATE` ausente → criar função + trigger roteando para `mod_crm.mod_crm_quote_items`
+- Se `INSTEAD OF DELETE` ausente → criar função + trigger roteando para `mod_crm.mod_crm_quote_items`
+- Se já existirem → não tocar
+- INSERT já tem `vw_mod_crm_quote_items_insert_trg` confirmado em sessão anterior
 
-**Passo 1.3 — Se status voltou para `won`** (trigger reaplicou):
-- Identifico o trigger culpado pela inspeção do passo 1.1
-- Faço reset forçado **apenas neste registro**, em transação:
-```sql
-BEGIN;
-ALTER TABLE mod_crm.mod_crm_quotes DISABLE TRIGGER <nome_trigger_culpado>;
-UPDATE mod_crm.mod_crm_quotes SET ... WHERE id = '12203393-...';
-ALTER TABLE mod_crm.mod_crm_quotes ENABLE TRIGGER <nome_trigger_culpado>;
-COMMIT;
-```
-- Sem `DISABLE TRIGGER ALL`, sem afetar outros quotes.
+### Frente 2 — Frontend `SalesRepository.ts`
 
-**Critério de sucesso:** SELECT final mostra `status='draft'`, `order_number=NULL`, `converted_at=NULL`.
+Trocar 4 chamadas de `.schema('mod_crm').from('mod_crm_quote_items')` para `.from('vw_mod_crm_quote_items')`:
+- L283-286: INSERT no `create`
+- L337: DELETE no `update`
+- L341-344: INSERT no `update`
+- L366: DELETE no `delete`
 
----
+Manter payload já gerado por `buildItemInsertPayload` (campos batem com a view).
 
-### Frente 2 — Frontend (`QuotationViewDialog.tsx`)
+### Frente 3 — Frontend `useQuotationMutations.ts`
 
-**Criar função local `buildPDFPayload(quotation)`** que normaliza:
+Validar antes do INSERT do quote:
 ```ts
-const buildPDFPayload = (quotation: any) => ({
-  ...quotation,
-  quote_items: (quotation.quote_items || quotation.mod_crm_quote_items || []).map((it: any) => ({
-    ...it,
-    code: it.product_code || it.code || '',
-    description: it.description || it.product_name || '',
-    measurement: it.measurement || it.dimensions || '',
-    unit: it.unit || 'un',
-    quantity: Number(it.quantity) || 0,
-    unit_price: Number(it.unit_price) || 0,
-    total_price: Number(it.total_price) || (Number(it.quantity) * Number(it.unit_price)) || 0,
-  })),
-});
+if (!input.customer_id) {
+  throw new Error('Selecione um cliente cadastrado antes de salvar o orçamento.');
+}
 ```
+Sem mudança em outros nichos.
 
-**Reutilizar em:**
-- `handleGeneratePreview`
-- `handleDownload`
-- `handlePrint`
+### Frente 4 — Recovery do quote `ORC-2026-MO62ZNMV`
 
-Substituir `quotation as unknown` cru por `buildPDFPayload(quotation)` nos 3 handlers.
+Quote já está em `draft` (reset anterior funcionou). `customer_id` continua NULL e `item_count = 0`. Como não temos como adivinhar o cliente original, vou:
+- Manter o reset atual
+- Usuário reabre na UI, seleciona cliente, adiciona itens, salva → agora persiste corretamente
 
----
+Se o usuário preferir deletar e criar do zero, faço sob demanda.
 
-### Validação final (entrego para você testar)
+### Validação final
 
-1. SQL confirmando `ORC-2026-MO62ZNMV` em `draft`
-2. Você abre na UI → adiciona itens → gera PDF
-3. Confere CÓDIGO, DESCRIÇÃO, MEDIDA preenchidos
-4. Aprova → OS gerada → botão "Converter em Pedido" some
+1. SQL em `mod_crm.mod_crm_quote_items WHERE quote_id = '12203393-...'` retornando linhas após o usuário salvar via UI (confirma roteamento da view → tabela base)
+2. UI mostra Cliente, Documento, Telefone, E-mail preenchidos
+3. PDF preview com CÓDIGO, DESCRIÇÃO, MEDIDA preenchidos
+4. Aprovar → OS gerada via trigger existente
 
 ### Arquivos tocados
 
-- 1 migração SQL (investigação + reset cirúrgico do quote alvo)
-- 1 arquivo frontend: `QuotationViewDialog.tsx`
+- `src/modules/comercial/vendas/shared/repositories/SalesRepository.ts` (4 trechos)
+- `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationModule/hooks/useQuotationMutations.ts` (validação `customer_id`)
+- 1 migração SQL (apenas se faltarem triggers `INSTEAD OF UPDATE/DELETE`)
 
 ### Não tocado
 
-- Layout `QuotationPDFGenerator`
-- `WoodQuotationModule`
-- Logística, dashboard, outros quotes
+- `QuotationPDFGenerator` (layout)
+- `WoodQuotationModule` (form de outros nichos)
+- Logística, Dashboard, outros quotes
+- Trigger INSERT da view (já existe)
 
