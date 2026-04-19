@@ -740,7 +740,7 @@ export const getDefaultMoveisTemplate = (): PDFTemplate => {
         color: "#333333",
       },
 
-      // === TABELA DE ITENS (CÓDIGO | DESCRIÇÃO | MEDIDA | QTD | UNIT | TOTAL) ===
+      // === TABELA DE ITENS (CÓDIGO | DESCRIÇÃO/MEDIDA | QTD | UNIT | TOTAL) ===
       {
         id: "items_table",
         type: "table",
@@ -748,8 +748,7 @@ export const getDefaultMoveisTemplate = (): PDFTemplate => {
         y: 92,
         cols: [
           { label: "CÓDIGO", width: 18 * 3.78 },
-          { label: "DESCRIÇÃO", width: 60 * 3.78 },
-          { label: "MEDIDA", width: 28 * 3.78 },
+          { label: "DESCRIÇÃO/MEDIDA", width: 88 * 3.78 },
           { label: "QUANT.", width: 18 * 3.78 },
           { label: "UNITÁRIO", width: 25 * 3.78 },
           { label: "TOTAL", width: 25 * 3.78 },
