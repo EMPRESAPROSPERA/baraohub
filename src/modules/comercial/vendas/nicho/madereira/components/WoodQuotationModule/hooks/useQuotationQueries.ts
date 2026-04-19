@@ -107,6 +107,7 @@ export const useQuotationQueries = ({
 
       return data.map(p => ({
         ...p,
+        sellPrice: p.sale_price ?? 0,
         categoryName: p.category_id ? categoryMap.get(p.category_id) || 'Sem categoria' : 'Sem categoria'
       }));
     },
