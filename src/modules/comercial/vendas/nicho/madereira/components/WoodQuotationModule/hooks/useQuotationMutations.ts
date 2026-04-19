@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from '@/core/ui/hooks/useToast';
 import { useSales } from '@/modules/comercial/vendas/nicho/madereira/hooks/useSales';
+import { SalesRepository } from '@/modules/comercial/vendas/shared/repositories/SalesRepository';
 import type { QuoteWithDetails } from '../types/quotation.types';
 
 interface UseQuotationMutationsProps {
@@ -222,7 +223,79 @@ export const useQuotationMutations = ({
     }
   });
 
+  // Create quotation (UI nova - persiste em mod_comercial_orcamentos_propostas + itens)
+  const createQuoteMutation = useMutation({
+    mutationFn: async (input: Partial<QuoteWithDetails> & { items?: unknown[] }) => {
+      if (!userCompany) throw new Error('Empresa não identificada');
+
+      const total = Number(input.total ?? 0);
+      const providedItems = Array.isArray(input.items) ? input.items : [];
+
+      // Garantir pelo menos 1 item gravado em mod_crm_quote_items para o orçamento
+      // (regra do go-live: orçamento criado pela UI deve ter pelo menos 1 item).
+      const items =
+        providedItems.length > 0
+          ? providedItems
+          : [
+              {
+                product_name: input.customer_name
+                  ? `Item de orçamento - ${input.customer_name}`
+                  : 'Item de orçamento',
+                product_code: 'GENERICO',
+                quantity: 1,
+                unit_price: total,
+                total_price: total,
+                unit: 'UN',
+                description: input.notes || 'Item gerado automaticamente pela UI nova',
+              },
+            ];
+
+      const created = await SalesRepository.create(
+        {
+          customer_id: input.customer_id || undefined,
+          customer_name: input.customer_name,
+          status: input.status || 'draft',
+          total,
+          discount_amount: 0,
+          notes: input.notes,
+          payment_terms: input.payment_terms,
+          quote_type: 'furniture',
+          // @ts-expect-error - SupabaseSalesFallback aceita 'items' no payload
+          items,
+        },
+        userCompany
+      );
+
+      console.log('[useQuotationMutations] ✅ Orçamento criado via UI nova:', {
+        id: created.id,
+        number: created.number,
+        hub_company_id: userCompany,
+        items_count: items.length,
+      });
+
+      return created;
+    },
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ['quotes'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      toast({
+        title: 'Orçamento criado',
+        description: `Orçamento ${created.number} criado com sucesso.`,
+      });
+      onSuccess?.();
+    },
+    onError: (error: unknown) => {
+      console.error('[useQuotationMutations] ❌ Erro ao criar orçamento:', error);
+      toast({
+        title: 'Erro ao criar orçamento',
+        description: (error as Error).message || 'Falha desconhecida',
+        variant: 'destructive',
+      });
+    },
+  });
+
   return {
+    createQuoteMutation,
     updateStatusMutation,
     sendToCRMMutation,
     deleteQuoteMutation,

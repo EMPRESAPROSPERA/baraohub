@@ -6,7 +6,9 @@
  */
 
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { supabase } from '@/integrations/supabase/client';
 import { ModuleListContent } from '@/core/ui/Layout/ModuleListContent';
 import { ModuleListEmptyState } from '@/core/ui/Layout/ModuleListEmptyState';
 import { useQuotationState } from './WoodQuotationModule/hooks/useQuotationState';
@@ -56,6 +58,23 @@ export function WoodQuotationModule({
     onSuccess: () => {
       // Refetch quotations after mutation
     }
+  });
+
+  // Carregar clientes do tenant ativo para popular o seletor do dialog
+  const { data: customers = [] } = useQuery({
+    queryKey: ['quote-customers', userCompany],
+    enabled: !!userCompany,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('vw_mod_crm_customers')
+        .select('id, name')
+        .eq('hub_company_id', userCompany!)
+        .order('name', { ascending: true })
+        .limit(500);
+      if (error) throw error;
+      return (data || []) as Array<{ id: string; name: string }>;
+    },
   });
 
   // Filtered quotes
@@ -113,12 +132,11 @@ export function WoodQuotationModule({
         open={modalStates.createDialogOpen}
         onOpenChange={modalStates.setCreateDialogOpen}
         quotation={modalStates.quotationToEdit}
-        isLoading={false}
+        isLoading={mutations.createQuoteMutation.isPending}
         onSubmit={async (data) => {
-          // TODO: Implement createQuoteMutation in useQuotationMutations
-          console.log('Create quotation:', data);
+          await mutations.createQuoteMutation.mutateAsync(data);
         }}
-        customers={[]}
+        customers={customers}
       />
 
       <QuotationPreviewDialog
