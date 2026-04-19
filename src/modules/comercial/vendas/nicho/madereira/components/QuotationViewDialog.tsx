@@ -123,10 +123,38 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
 
   const quoteItems = Array.isArray(quotation.quote_items) ? quotation.quote_items : [];
 
+  // Normaliza payload para o gerador de PDF — alinha campos vindos da view do banco
+  // (product_code, product_name) com o que o template espera (code, description, measurement, unit).
+  const buildPDFPayload = (q: typeof quotation) => {
+    const rawItems = (q as any).quote_items
+      || (q as any).mod_crm_quote_items
+      || [];
+    return {
+      ...q,
+      quote_items: (Array.isArray(rawItems) ? rawItems : []).map((it: any) => {
+        const quantity = Number(it.quantity) || 0;
+        const unit_price = Number(it.unit_price ?? it.price) || 0;
+        const total_price = Number(it.total_price ?? it.total) || quantity * unit_price;
+        return {
+          ...it,
+          code: it.product_code || it.code || it.product_sku || '',
+          description: it.description || it.product_name || it.name || '',
+          measurement: it.measurement || it.dimensions || it.measure || '',
+          unit: it.unit || 'un',
+          quantity,
+          unit_price,
+          total_price,
+          product_code: it.product_code || it.code || it.product_sku || '',
+          product_name: it.product_name || it.description || it.name || '',
+        };
+      }),
+    };
+  };
+
   const handleGeneratePreview = async () => {
     try {
       const generator = generatePDF || generateQuotationPDF;
-      const pdfBlob = await generator(quotation as unknown, 'open') as Blob;
+      const pdfBlob = await generator(buildPDFPayload(quotation) as unknown, 'open') as Blob;
       if (pdfBlob) {
         const url = URL.createObjectURL(pdfBlob);
         setPdfUrl(url);
@@ -138,12 +166,12 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
 
   const handleDownload = async () => {
     const generator = generatePDF || generateQuotationPDF;
-    await generator(quotation as unknown, 'download');
+    await generator(buildPDFPayload(quotation) as unknown, 'download');
   };
 
   const handlePrint = async () => {
     const generator = generatePDF || generateQuotationPDF;
-    await generator(quotation as unknown, 'print');
+    await generator(buildPDFPayload(quotation) as unknown, 'print');
   };
 
   const handleWhatsApp = () => {
