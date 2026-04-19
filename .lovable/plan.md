@@ -1,61 +1,46 @@
 
-Diagnóstico confirmado, sem tentativa “no escuro”:
 
-1. O front atual do fluxo de orçamento não está indo para uma tabela aleatória. O caminho real é:
-   `SalesQuotationDialog.tsx` → `GenericSalesWizard.tsx` → `WoodCustomerStepAdapter.tsx` → `WoodQuotationCustomerStep.tsx` → `NewCustomerModal.tsx` → `src/modules/comercial/crm/nicho/madereira/hooks/useCustomers.ts` → `TABLES.CRM_CUSTOMERS` = `public.vw_mod_crm_customers`.
+## Causa raiz
 
-2. O problema mais forte não está só no formulário. Há uma regressão estrutural no banco:
-   - a migration `20260414150913...` criou `vw_mod_crm_customers` com contrato gravável via `INSTEAD OF INSERT/UPDATE/DELETE`;
-   - depois a migration `20260419123057...` deu `DROP VIEW ... CASCADE` e recriou a view como view simples.
-   Isso provavelmente destruiu o contrato anterior e mudou o comportamento esperado da view.
+Existem **dois caminhos de gravação inconsistentes** para orçamentos:
 
-3. O erro persistente de `company_id` mostra que o ecossistema ainda tem caminhos legados esperando essa coluna no contrato da view. Mesmo que este modal já tente remover `company_id`, o sistema continua dependente dessa compatibilidade em algum ponto do acesso PostgREST/schema cache.
+| Camada | Onde grava o orçamento | Onde grava os itens |
+|---|---|---|
+| `SalesRepository.create` (UI nova MOVEIS) | `mod_crm.mod_crm_quotes` (via `vw_mod_crm_proposals`) | `mod_crm.mod_crm_quote_items` (direto) |
+| Migração E2E que homologamos | `mod_comercial.orcamentos_propostas` | `mod_comercial.orcamentos_itens` |
 
-4. Há um segundo problema separado no UX:
-   - `NewCustomerModal` só faz reset no sucesso;
-   - se o modal for fechado e reaberto, o estado do reducer pode continuar preenchido.
-   Então faz sentido a sua exigência: depois de criar o cliente, o formulário não deve permanecer com os dados.
+Resultado:
+1. Seu orçamento `ORC-2026-MO62ZNMV` foi para `mod_crm_quotes`.
+2. Quando o repo tentou inserir itens em `mod_crm_quote_items`, a FK `quote_id → mod_comercial.orcamentos_propostas` (criada na nossa migração anterior) **rejeitou** o insert. O código só faz `console.error`, não lança erro — por isso o orçamento aparece sem itens.
+3. Convert-to-order busca itens via `vw_mod_crm_quote_items` filtrando `quote_id=<id em mod_crm_quotes>` → 0 linhas → **"Este orçamento não possui itens"**.
 
-Plano de implementação cirúrgico para o Barão dos Móveis:
+A migração FK que aplicamos antes resolveu o caminho do E2E, mas **quebrou o caminho real do `SalesRepository`**.
 
-1. Restaurar o contrato correto da view `public.vw_mod_crm_customers`
-   - criar uma nova migration para recriar a view de forma compatível;
-   - expor `hub_company_id` e também um alias de compatibilidade `company_id`;
-   - manter os campos de endereço hoje usados pelo formulário;
-   - recriar os `INSTEAD OF` triggers/functions de `INSERT`, `UPDATE` e `DELETE`;
-   - nos triggers, mapear gravação para `mod_crm.customers` usando `COALESCE(NEW.hub_company_id, NEW.company_id)` e ignorar campos não persistíveis.
-   Objetivo: parar o erro de schema cache e estabilizar todos os callers legados do CRM.
+## Escopo da correção (cirúrgica, sem refactor)
 
-2. Blindar o hook de criação/edição de clientes no front
-   - em `src/modules/comercial/crm/nicho/madereira/hooks/useCustomers.ts`, trocar o spread amplo por uma allowlist explícita de colunas graváveis;
-   - nunca enviar `company_id` no payload do front;
-   - garantir que o `hub_company_id` venha apenas do contexto correto da empresa.
-   Objetivo: evitar que campos legados ou invisíveis escapem para a view.
+Manter a UI/repo como está e ajustar apenas a camada de banco para que os dois caminhos coexistam corretamente:
 
-3. Corrigir o reset do modal de criação
-   - em `src/modules/comercial/vendas/nicho/madereira/components/NewCustomerModal.tsx`, resetar o reducer:
-     - após sucesso;
-     - e também sempre que o modal fechar.
-   Objetivo: ao criar ou cancelar, reabrir o modal sempre limpo.
+1. **Reverter a FK rígida** de `mod_crm.mod_crm_quote_items.quote_id` (não pode apontar para `mod_comercial.orcamentos_propostas` porque os orçamentos do `SalesRepository` vivem em `mod_crm.mod_crm_quotes`). Voltar a apontar para `mod_crm.mod_crm_quotes` — que é o destino real da view `vw_mod_crm_proposals`.
 
-4. Validar o fluxo real do wizard atual
-   - testar especificamente o caminho usado hoje no orçamento de Móveis, não o legado;
-   - confirmar:
-     - cria cliente sem erro;
-     - cliente novo volta selecionado no wizard;
-     - reabrir “Novo Cliente” mostra formulário vazio;
-     - edição de cliente existente continua funcionando.
+2. **Manter o trigger `INSTEAD OF INSERT` em `vw_mod_crm_quote_items`** já criado, que roteia para `mod_comercial.orcamentos_itens` quando o `quote_id` existe lá, e para `mod_crm_quote_items` caso contrário. Isso preserva o caminho E2E.
 
-5. Checagem de regressão mínima
-   - verificar que o mesmo hook não quebrou o fluxo de Madeiras, já que o arquivo está em estrutura compartilhada do nicho `madereira`, mas o ajuste será cirúrgico e focado no contrato da view + sanitização do payload.
+3. **Ajustar o RPC `generate_production_orders_from_quote`** (ou criar um wrapper) para aceitar orçamentos vindos de **ambas** as origens: ler itens em `mod_comercial.orcamentos_itens` OU `mod_crm.mod_crm_quote_items` para o mesmo `quote_id`. Hoje ele só olha um lado, por isso o convert-to-order falha.
 
-Detalhes técnicos dos arquivos a alterar quando você aprovar:
-- `supabase/migrations/<nova_migration>.sql`
-- `src/modules/comercial/crm/nicho/madereira/hooks/useCustomers.ts`
-- `src/modules/comercial/vendas/nicho/madereira/components/NewCustomerModal.tsx`
+4. **Não tocar** em: dashboard, layout, refactor amplo, dialogs, hooks de UI, nem alterar o `SalesRepository` em si.
 
-Escopo:
-- sem refatoração global;
-- sem unificação de módulos;
-- sem mexer no fluxo legado além do necessário;
-- foco exclusivo em resolver o erro persistente de criação de cliente no Barão dos Móveis e limpar o formulário após criação/fechamento.
+## Validação após correção (mesma diretriz que você já aprovou)
+
+- Reproduzir o caminho real do botão "Novo Orçamento" via SQL no tenant MOVEIS, gravando em `mod_crm_quotes` + `mod_crm_quote_items` (igual ao `SalesRepository`).
+- Chamar `convertToOrder` (update + RPC) e confirmar geração de OS + Delivery.
+- Devolver IDs reais: orçamento, item, OS, delivery.
+- Você executa o smoke test final clicando "Converter em Pedido" no `ORC-2026-MO62ZNMV` que já está na tela.
+
+## Entrega após validação
+
+Fechamento separado em:
+- **Bloqueante real** (apenas se algo falhar agora)
+- **Importante 1ª semana**
+- **Pós go-live**
+
+Sem novas frentes.
+
