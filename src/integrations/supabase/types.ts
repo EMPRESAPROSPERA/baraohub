@@ -4855,6 +4855,7 @@ export type Database = {
           address: string | null
           block: string | null
           city: string | null
+          company_id: string | null
           complement: string | null
           condominium: string | null
           created_at: string | null
@@ -4888,6 +4889,7 @@ export type Database = {
           address?: string | null
           block?: string | null
           city?: string | null
+          company_id?: string | null
           complement?: string | null
           condominium?: string | null
           created_at?: string | null
@@ -4921,6 +4923,7 @@ export type Database = {
           address?: string | null
           block?: string | null
           city?: string | null
+          company_id?: string | null
           complement?: string | null
           condominium?: string | null
           created_at?: string | null
