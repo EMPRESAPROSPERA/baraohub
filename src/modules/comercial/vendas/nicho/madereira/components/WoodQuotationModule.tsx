@@ -6,7 +6,9 @@
  */
 
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { supabase } from '@/integrations/supabase/client';
 import { ModuleListContent } from '@/core/ui/Layout/ModuleListContent';
 import { ModuleListEmptyState } from '@/core/ui/Layout/ModuleListEmptyState';
 import { useQuotationState } from './WoodQuotationModule/hooks/useQuotationState';
