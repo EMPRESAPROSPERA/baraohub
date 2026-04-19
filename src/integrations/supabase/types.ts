@@ -4853,8 +4853,10 @@ export type Database = {
       vw_mod_crm_customers: {
         Row: {
           address: string | null
+          block: string | null
           city: string | null
           complement: string | null
+          condominium: string | null
           created_at: string | null
           customer_type: string | null
           document: string | null
@@ -4864,6 +4866,8 @@ export type Database = {
           hub_unit_id: string | null
           id: string | null
           is_active: boolean | null
+          km: string | null
+          lot: string | null
           name: string | null
           neighborhood: string | null
           number: string | null
@@ -4882,8 +4886,10 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          block?: string | null
           city?: string | null
           complement?: string | null
+          condominium?: string | null
           created_at?: string | null
           customer_type?: string | null
           document?: string | null
@@ -4893,6 +4899,8 @@ export type Database = {
           hub_unit_id?: string | null
           id?: string | null
           is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
           name?: string | null
           neighborhood?: string | null
           number?: string | null
@@ -4911,8 +4919,10 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          block?: string | null
           city?: string | null
           complement?: string | null
+          condominium?: string | null
           created_at?: string | null
           customer_type?: string | null
           document?: string | null
@@ -4922,6 +4932,8 @@ export type Database = {
           hub_unit_id?: string | null
           id?: string | null
           is_active?: boolean | null
+          km?: string | null
+          lot?: string | null
           name?: string | null
           neighborhood?: string | null
           number?: string | null
