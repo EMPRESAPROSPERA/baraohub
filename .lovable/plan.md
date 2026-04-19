@@ -1,72 +1,61 @@
 
 
-## Plano aprovado — execução
+## Auditoria completa — Estoque → Comercial (Orçamentos)
 
-### Frente 1 — Banco (investigar antes de criar)
+Antes de qualquer correção, vou mapear o fluxo inteiro de dados de produto entre os dois módulos. Essa é uma auditoria de leitura — sem alterações.
 
-**Passo 1.1 — Listar triggers atuais em `vw_mod_crm_quote_items`**
-```sql
-SELECT trigger_name, event_manipulation, action_timing
-  FROM information_schema.triggers
- WHERE event_object_schema = 'public'
-   AND event_object_table = 'vw_mod_crm_quote_items';
-```
+### Escopo da auditoria
 
-**Passo 1.2 — Confirmar tabela base e colunas reais**
-- Confirmar definição da view (`pg_views`) para mapear colunas → tabela base `mod_crm.mod_crm_quote_items`
-- Confirmar coluna física `product_sku` vs alias `product_code` da view (memória já aponta isso)
+**1. Origem dos dados (Estoque)**
+- Tabela base real dos produtos (provavelmente `mod_stock.catalog_items` ou `mod_estoque_*`)
+- View pública usada pelo frontend (`vw_mod_stock_catalog_items` ou equivalente)
+- Mapeamento de colunas: `sale_price` vs `sellPrice` vs `price` vs `unit_price`
+- Campos de estoque: `stock_quantity`, `quantity`, `current_quantity`
+- Campos descritivos: `name`, `sku`, `product_code`, `wood_essence`, `wood_caliber`, `wood_length`, `dimensions`, `furniture_type`
+- Triggers/views que expõem o catálogo
 
-**Passo 1.3 — Criar apenas o que faltar**
-- Se `INSTEAD OF UPDATE` ausente → criar função + trigger roteando para `mod_crm.mod_crm_quote_items`
-- Se `INSTEAD OF DELETE` ausente → criar função + trigger roteando para `mod_crm.mod_crm_quote_items`
-- Se já existirem → não tocar
-- INSERT já tem `vw_mod_crm_quote_items_insert_trg` confirmado em sessão anterior
+**2. Hooks de leitura no frontend**
+- `useCompanyProducts` (usado em `StockProductSearch`)
+- `useQuotationQueries.woodProductsQuery` (usado no módulo de orçamento Madeireira)
+- `useQuotationQueries.inStockProductsQuery`
+- Comparar: cada hook lê de qual tabela/view e que colunas espera
+- Identificar inconsistências de naming entre hooks
 
-### Frente 2 — Frontend `SalesRepository.ts`
+**3. Componentes de seleção de produto**
+- `StockProductSearch.tsx` — usa `product.price` e `product.stock_quantity`
+- Modal de adição de item dentro do `WoodQuotationModule` — usa `sellPrice`?
+- Outros pontos de entrada (busca direta, scanner, importação)
 
-Trocar 4 chamadas de `.schema('mod_crm').from('mod_crm_quote_items')` para `.from('vw_mod_crm_quote_items')`:
-- L283-286: INSERT no `create`
-- L337: DELETE no `update`
-- L341-344: INSERT no `update`
-- L366: DELETE no `delete`
+**4. Pipeline de envio para o orçamento**
+- Como o produto selecionado vira item do orçamento (mapeamento campo a campo)
+- `buildItemInsertPayload` em `SalesRepository` — o que espera receber
+- Persistência via `vw_mod_crm_quote_items` (já corrigida na sessão anterior)
 
-Manter payload já gerado por `buildItemInsertPayload` (campos batem com a view).
+**5. Pipeline de leitura no PDF**
+- `buildPDFPayload` em `QuotationViewDialog` — fallbacks de `code`, `description`, `measurement`
+- `QuotationPDFGenerator` — colunas finais renderizadas
 
-### Frente 3 — Frontend `useQuotationMutations.ts`
+### Entregáveis da auditoria
 
-Validar antes do INSERT do quote:
-```ts
-if (!input.customer_id) {
-  throw new Error('Selecione um cliente cadastrado antes de salvar o orçamento.');
-}
-```
-Sem mudança em outros nichos.
+Relatório estruturado com:
+1. **Mapa de tabelas/views** (origem real de cada dado)
+2. **Matriz campo×componente** (qual componente usa qual nome de campo)
+3. **Pontos de quebra identificados** (onde nome de campo diverge da fonte)
+4. **Lista priorizada de correções** (cirúrgicas, com arquivo + linha)
+5. **Plano de teste** end-to-end por bug
 
-### Frente 4 — Recovery do quote `ORC-2026-MO62ZNMV`
+### Como vou executar
 
-Quote já está em `draft` (reset anterior funcionou). `customer_id` continua NULL e `item_count = 0`. Como não temos como adivinhar o cliente original, vou:
-- Manter o reset atual
-- Usuário reabre na UI, seleciona cliente, adiciona itens, salva → agora persiste corretamente
+- `supabase--read_query` para inspecionar tabelas, views e definições de coluna
+- `code--view` em todos os hooks e componentes do fluxo
+- `code--search_files` para encontrar todos os usos de `sellPrice`, `sale_price`, `price`, `stock_quantity`
+- Sem nenhuma alteração de código nesta fase
 
-Se o usuário preferir deletar e criar do zero, faço sob demanda.
+### O que NÃO faço nesta etapa
 
-### Validação final
+- Não corrijo nada agora
+- Não toco em layout, lógica de Móveis, logística, dashboard
+- Não modifico tabelas
 
-1. SQL em `mod_crm.mod_crm_quote_items WHERE quote_id = '12203393-...'` retornando linhas após o usuário salvar via UI (confirma roteamento da view → tabela base)
-2. UI mostra Cliente, Documento, Telefone, E-mail preenchidos
-3. PDF preview com CÓDIGO, DESCRIÇÃO, MEDIDA preenchidos
-4. Aprovar → OS gerada via trigger existente
-
-### Arquivos tocados
-
-- `src/modules/comercial/vendas/shared/repositories/SalesRepository.ts` (4 trechos)
-- `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationModule/hooks/useQuotationMutations.ts` (validação `customer_id`)
-- 1 migração SQL (apenas se faltarem triggers `INSTEAD OF UPDATE/DELETE`)
-
-### Não tocado
-
-- `QuotationPDFGenerator` (layout)
-- `WoodQuotationModule` (form de outros nichos)
-- Logística, Dashboard, outros quotes
-- Trigger INSERT da view (já existe)
+Após apresentar o relatório, você revisa e aprova quais correções entram no próximo ciclo cirúrgico.
 
