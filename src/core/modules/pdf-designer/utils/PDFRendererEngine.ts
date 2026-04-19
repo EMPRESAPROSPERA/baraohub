@@ -325,14 +325,18 @@ export const generatePDFFromTemplate = async (template: PDFTemplate, data: unkno
                     const colKey = el.tableData?.columns?.[i] || '';
                     let val = '';
                     if (colKey === 'product_code' || i === 0) val = item.product_code || item.code || ''; 
-                    else if (colKey === 'product_name' || i === 1) val = item.product_name || item.description || '';
+                    else if (colKey === 'product_name' || i === 1) {
+                        const desc = item.product_name || item.description || '';
+                        const medida = item.measurement || item.medida || item.measure || '';
+                        val = medida ? `${desc}\nMedida: ${medida}` : desc;
+                    }
                     else if (colKey === 'quantity' || i === 2) val = String(item.quantity || '0');
                     else if (colKey === 'price' || i === 3) val = item.price || '';
                     else if (colKey === 'total_price' || i === 4) val = item.total_price || '';
                     else if (colKey === 'volume_m3' || i === 5) val = item.volume_m3 ? parseFloat(item.volume_m3).toFixed(4) : '';
                     else val = String(resolveData(colKey, item) || '');
 
-                    const lines = breakTextIntoLines(val, fontSize, helvetica, col.width - (cellPadding * 2));
+                    const lines = String(val).split('\n').flatMap(seg => breakTextIntoLines(seg, fontSize, helvetica, col.width - (cellPadding * 2)));
                     if (lines.length > maxLines) maxLines = lines.length;
                     
                     let align = 'left';
