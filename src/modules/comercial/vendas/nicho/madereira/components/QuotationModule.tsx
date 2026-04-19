@@ -1017,7 +1017,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                     convertToOrderMutation.mutate(quotation.id);
                   }
                 },
-                showInBar: quotation.status === 'approved'
+                showInBar:
+                  quotation.status === 'approved'
+                  || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
               },
               { id: 'delete', onClick: () => deleteQuotationMutation.mutate(quotation.id) },
               {
