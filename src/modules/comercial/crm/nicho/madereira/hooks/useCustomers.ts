@@ -88,7 +88,6 @@ export const useCustomers = (initialCompanyId?: string) => {
         .insert([{
           ...payload,
           hub_company_id: companyId,
-          company_id: companyId,
           is_active: true
         }])
         .select()
