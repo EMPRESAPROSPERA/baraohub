@@ -1,180 +1,270 @@
 
-Corrigir cirurgicamente o erro persistente de salvamento do produto no menu Produtos, sem mexer em banco, triggers, estoque, comercial ou PDF.
+Corrigir cirurgicamente o fluxo de edição/salvamento de produto no menu Produtos, atacando a causa real do erro persistente e a lentidão/tela branca associadas ao wizard.
 
-### Causa raiz confirmada
+## Diagnóstico confirmado
 
-O erro atual não é mais o path do schema. Esse ponto já está corrigido em `StockRepository.ts` com:
-
-```ts
-supabase.schema('mod_stock').from('catalog_items')
-```
-
-O erro que continua é este:
+O erro atual não é mais apenas `category_id`. A vistoria completa mostrou que o wizard está misturando dois contratos de dados no mesmo objeto de edição:
 
 ```text
-Could not find the 'category_id' column of 'catalog_items' in the schema cache
+Contrato de leitura/UI (view)
+- costPrice
+- sellPrice
+- minStock
+- currentStock
+- category_id
+- current_quantity
+- unit_of_measure
+
+Contrato físico/DML (tabela mod_stock.catalog_items)
+- cost_price / sale_price
+- min_stock ou min_stock_quantity (confirmar no ponto já usado pelo módulo)
+- stock_quantity/current_stock apenas se permitido pelo fluxo
+- uom_code
+- sem category_id
+- sem fields camelCase de UI
+- sem campos derivados/virtuais da view
 ```
 
-A auditoria do fluxo mostrou que o problema agora é outro:
+### Causa raiz principal
+`PricingStep.tsx` grava no estado do wizard estes campos camelCase:
 
-- `category_id` continua entrando no payload final de edição.
-- esse payload vai para o fallback Supabase em `StockRepository.upsertProduct(...)`
-- o fallback escreve na tabela física `mod_stock.catalog_items`
-- `category_id` existe na view `vw_mod_stock_catalog_items`, mas não na tabela física `mod_stock.catalog_items`
-- por isso o PostgREST rejeita o update
+- `costPrice`
+- `sellPrice`
+- `minStock`
+- `currentStock`
 
-### Fluxo auditado
+Depois:
 
 ```text
-/produtos/catalogo
-→ Catalogo.tsx
-→ GenericProductWizard
-→ IdentificationStep / steps do wizard
-→ useProductMutation.ts
-→ stockRepository.upsertProduct(...)
+GenericProductWizard
+→ useProductMutation
+→ StockRepository.upsertProduct
 → supabase.schema('mod_stock').from('catalog_items').update(...)
 ```
 
-### Onde o erro nasce
+Como `useProductMutation.ts` hoje apenas remove alguns campos virtuais, esses aliases camelCase continuam indo para o payload físico. O log já confirmou isso:
 
-#### 1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
-O hook remove vários campos virtuais, mas não remove `category_id`.
-
-Hoje ele faz:
-
-```ts
-const {
-  id,
-  categoryIds,
-  ...
-  ...rest
-} = data;
-
-const payload = {
-  ...rest,
-  categories: categoryIds || [],
-  ...
-};
+```json
+{
+  "costPrice": 680,
+  "sellPrice": 1430,
+  "minStock": 1,
+  "currentStock": 1,
+  "categories": [...]
+}
 ```
 
-Como `category_id` não é retirado do `data`, ele fica dentro de `rest` e segue para o repository.
+Por isso o PostgREST responde:
 
-#### 2. `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
-O repository já separa `categories` para sincronizar `item_categories`, mas ainda não protege contra `category_id` no payload físico.
-
-Hoje o fallback faz, na prática:
-
-```ts
-const { categories, ...catalogPayload } = payload;
+```text
+Could not find the 'costPrice' column of 'catalog_items' in the schema cache
 ```
 
-Se `payload.category_id` vier preenchido, ele continua dentro de `catalogPayload` e quebra no `update()` da tabela física.
+## Achados adicionais que explicam instabilidade/lentidão
 
-### Correção cirúrgica a aplicar
+### 1. Duplicidade de modelo no wizard
+O editor usa ao mesmo tempo:
+- campos da view/listagem
+- campos do banco
+- aliases legados
+- campos derivados do frontend
 
-#### Arquivo 1 — `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
-Remover `category_id` do payload antes de montar `rest`, no mesmo padrão dos outros campos virtuais/read-only.
+Isso torna o payload frágil e reintroduz erros a cada etapa.
 
-Ajuste planejado:
-- incluir `category_id` no destructuring de exclusão
-- manter `categories: categoryIds || []` como canal oficial de categorias
-- não mudar o contrato do backend NestJS
+### 2. `useProductVariations.ts` está quebrado no frontend
+O arquivo chama `api.get(...)`, `api.post(...)`, `api.patch(...)`, `api.delete(...)` sem importar `api` nem respeitar `HAS_BACKEND`.
 
-Exemplo do alvo:
-```ts
-const {
-  id,
-  categoryIds,
-  category_id,
-  ...
-  ...rest
-} = data;
+Resultado já visto no console:
+```text
+ReferenceError: api is not defined
 ```
 
-#### Arquivo 2 — `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
-Blindar o fallback Supabase para nunca enviar `category_id` à tabela física, mesmo que outro fluxo volte a repassá-lo no futuro.
+Isso não é o erro do save em si, mas polui a abertura do produto, piora desempenho e pode contribuir para tela branca/percepção de travamento ao editar.
 
-Ajuste planejado:
+### 3. `Catalogo.tsx` ainda está inconsistente para delete/update is_active
+O save principal usa `schema('mod_stock').from('catalog_items')`, mas delete/soft delete ainda usa:
+
 ```ts
-const {
-  categories,
-  category_id,
-  ...catalogPayload
-} = payload as Record<string, unknown> & {
-  categories?: unknown;
-  category_id?: unknown;
-};
+supabase.from(TABLES.CATALOG_ITEMS_PHYSICAL)
 ```
 
-Resultado:
-- `catalogPayload` vai somente para `mod_stock.catalog_items`
-- `categories` continua sincronizando `mod_stock.item_categories`
-- `category_id` deixa de poluir o DML físico
+Isso não será o foco desta correção, mas precisa ficar registrado como inconsistência do módulo.
 
-### Confirmação do padrão correto no módulo de produtos
+## Implementação proposta
 
-#### Já correto
-- `StockRepository.ts`
-  - `insert/update`: `supabase.schema('mod_stock').from('catalog_items')`
-- `useProductBulkImport.ts`
-  - helper com `supabase.schema('mod_stock').from('catalog_items')`
+### Etapa 1 — Normalizar o payload de edição antes do save
+Arquivo:
+- `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
 
-#### Ainda precisa ajuste
-- `Catalogo.tsx`
-  - `delete/update is_active` ainda usa:
-    ```ts
-    supabase.from(TABLES.CATALOG_ITEMS_PHYSICAL)
-    ```
-  - como `CATALOG_ITEMS_PHYSICAL` vale `'catalog_items'`, isso cai implicitamente no schema `public`
-  - não é o erro atual de salvar edição, mas o padrão não está consistente para delete/soft delete
+Aplicar uma sanitização/normalização explícita do objeto do wizard antes de chamar o repository.
 
-Como seu escopo é exclusivo no erro de salvar produto, a implementação deve:
-- corrigir agora apenas o fluxo de edição/salvamento
-- registrar que `delete` do catálogo continua inconsistente e pode ser tratado depois, se você pedir
+#### O que o hook deve fazer
+1. Remover campos somente de leitura, virtuais, relacionais e duplicados.
+2. Converter aliases camelCase do wizard para os nomes persistíveis.
+3. Garantir que apenas um contrato saia do hook.
 
-### Escopo exato da implementação
+#### Campos que devem ser excluídos do payload físico
+- `category_id`
+- `categoryIds` (será convertido para `categories`)
+- `costPrice`
+- `sellPrice`
+- `minStock`
+- `currentStock`
+- `current_quantity`
+- `effective_stock_quantity`
+- `dimension_stock_sum`
+- `has_stock_ordering`
+- `sku_readable`
+- `sku_hash`
+- `commercial_unit`
+- `created_at`
+- `updated_at`
+- `stock_quantity` se vier apenas como valor de leitura/espelho
+- `species_catalog`
+- `stock_balances`
+- `units`
+- `catalog_fiscal_data`
+- `item_tags`
+- `item_categories`
+- `inventory_type` se a tabela física não aceitar esse formato atual do wizard
+- qualquer outro campo derivado claramente vindo da view
 
-Será alterado somente:
+#### Mapeamentos obrigatórios no hook
+- `costPrice` → `cost_price`
+- `sellPrice` → `sale_price`
+- `minStock` → coluna real usada pelo save do catálogo
+- `categoryIds` → `categories`
+- unidade final → `uom_code`
+
+#### Regra importante
+Se existir valor em snake_case e camelCase ao mesmo tempo, o hook deve priorizar o contrato persistível já válido e usar o alias camelCase apenas como fallback.
+
+### Etapa 2 — Blindar o repository contra qualquer campo não físico
+Arquivo:
+- `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
+
+Hoje ele só separa `categories` e `category_id`. A blindagem precisa ser ampliada.
+
+#### O que mudar
+Antes de `.insert()`/`.update()` em `mod_stock.catalog_items`, remover também:
+- `costPrice`
+- `sellPrice`
+- `minStock`
+- `currentStock`
+- `categories`
+- `category_id`
+- `categoryIds`
+- campos de UI/derivados que não pertencem à tabela física
+
+#### Objetivo
+Mesmo que outro fluxo volte a mandar aliases de UI no futuro, o repository impede que eles cheguem ao DML físico.
+
+### Etapa 3 — Ajustar a origem dos campos no wizard para reduzir recontaminação
+Arquivo:
+- `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
+
+Hoje o step grava apenas camelCase. O ideal é alinhar o step ao contrato persistível usado pelo módulo.
+
+#### Ajuste proposto
+Fazer o step trabalhar com fallback de leitura, mas gravar no formato oficial:
+- ler `data.cost_price ?? data.costPrice`
+- ler `data.sale_price ?? data.sellPrice`
+- ler `data.min_stock ?? data.minStock`
+- decidir se `currentStock` deve realmente ser editável nesse fluxo ou se é só informativo
+
+#### Decisão funcional importante
+Para produtos não-madeira, o campo “Estoque Atual (Inicial)” precisa ser revisto:
+- se isso não é coluna física do produto, ele não deve ir no update do catálogo
+- se é apenas um dado operacional inicial, deve ser tratado fora do update principal
+- se o módulo atual não suporta persisti-lo corretamente no mesmo save, ele deve ser removido do payload final agora para estabilizar a edição
+
+### Etapa 4 — Corrigir o erro paralelo de variações que degrada a experiência
+Arquivo:
+- `src/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations.ts`
+
+#### Problema confirmado
+O hook usa `api` sem import e sem fallback, gerando:
+```text
+ReferenceError: api is not defined
+```
+
+#### Correção planejada
+- importar `api` e `HAS_BACKEND` de `@/services/api`
+- quando `HAS_BACKEND=false`, usar fallback Supabase ou retornar com segurança
+- impedir que a abertura do wizard gere exceção em cascata
+
+Isso não mexe em estoque/comercial/PDF; é uma estabilização local do fluxo de edição.
+
+## Escopo exato
+
+### Arquivos a alterar
 1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
 2. `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
+3. `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
+4. `src/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations.ts`
 
-Não será alterado:
+### Arquivos apenas auditados, sem mexer agora
+- `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
+
+### Não será alterado
 - banco
+- migrations
 - triggers
 - views
-- PDF
+- estoque fora do fluxo do wizard
 - comercial
-- logística
-- dashboard
+- PDF
 - refactor amplo do catálogo
 
-### Validação obrigatória após implementar
+## Resultado esperado após implementação
+
+### Save
+O payload final enviado para:
+```ts
+supabase.schema('mod_stock').from('catalog_items')
+```
+não conterá mais:
+- `costPrice`
+- `sellPrice`
+- `minStock`
+- `currentStock`
+- `category_id`
+- `categories`
+
+A relação N:N continuará sincronizada separadamente por `item_categories`.
+
+### UX
+- o produto abrirá com menos erros no console
+- o wizard deixará de disparar exceções de `api is not defined`
+- a percepção de lentidão/tela branca deve reduzir no fluxo de edição
+
+## Validação obrigatória
 
 1. Abrir um produto existente em `/produtos/catalogo`
 2. Editar pelo menos:
    - nome
-   - preço
+   - preço de custo
+   - preço de venda
    - unidade
 3. Salvar
 4. Confirmar:
-   - não aparece mais o erro `Could not find the 'category_id' column of 'catalog_items'`
+   - não aparece mais `Could not find the 'costPrice' column of 'catalog_items'`
+   - não aparece mais `category_id` nem `categories` no payload físico
    - toast de sucesso aparece
-   - update persiste no banco
 5. Reabrir o mesmo produto
-6. Confirmar que os dados ficaram salvos
-7. Validar também com categoria preenchida para garantir que:
-   - `catalog_items` salva sem `category_id`
-   - `item_categories` continua sincronizada pelo array `categories`
+6. Confirmar persistência dos dados
+7. Validar console:
+   - sem `api is not defined` ao abrir/editar
+8. Testar ponta a ponta com categoria preenchida para garantir:
+   - `catalog_items` recebe apenas colunas físicas
+   - `item_categories` continua sincronizada corretamente
 
-### Entrega esperada após execução
+## Entrega esperada
 
-- arquivo exato onde o erro persistia:
-  - `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
-  - `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
-- correção aplicada:
-  - exclusão de `category_id` do payload físico
-  - manutenção do vínculo de categorias via `categories` + `item_categories`
-- padrão correto de acesso ao schema `mod_stock`:
-  - `supabase.schema('mod_stock').from('catalog_items')`
-- resultado do teste de edição/salvamento:
-  - persistência confirmada após reabrir o produto
+- erro principal corrigido na origem do payload e no repository
+- wizard menos sujeito a campos duplicados
+- padrão correto preservado:
+  ```ts
+  supabase.schema('mod_stock').from('catalog_items')
+  ```
+- confirmação do teste de edição/salvamento com persistência real após reabrir o produto
