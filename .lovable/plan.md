@@ -1,101 +1,50 @@
 
 
-## Plano P0 — Visão Geral + Eliminar Race
+## Fix cirúrgico — Preço R$ 0,00 no catálogo lateral do orçamento
 
-Apenas 2 arquivos. Sem mexer em trigger, persistência, PDF generator ou logística.
+### Causa raiz confirmada
 
-### 1. `QuotationModule.tsx` — Eliminar race no `openQuotationDetails` e ampliar fontes de itens
+Arquivo: `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
 
-**1a. `normalizeQuotation` (linhas 250-254)** — incluir mais fontes de itens, espelhando o que o `buildPDFPayload` faz:
+A view `vw_mod_stock_catalog_items` expõe a coluna **`sale_price`** (snake_case). O card lateral lê `product.sellPrice` (camelCase) na linha 361:
 
-```ts
-const rawItems = Array.isArray(raw.quote_items)
-  ? raw.quote_items
-  : Array.isArray(raw.mod_crm_quote_items)
-    ? raw.mod_crm_quote_items
-    : Array.isArray(raw.mod_comercial_orcamentos_itens)
-      ? raw.mod_comercial_orcamentos_itens
-      : Array.isArray(raw.items)
-        ? raw.items
-        : [];
+```tsx
+R$ {(product.sellPrice || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
 ```
 
-**1b. `openQuotationDetails` (linhas 437-467)** — não setar `selectedQuotation` antes do hydrate. Abrir o dialog em estado de loading; setar o quotation **somente** após `getById` resolver:
+Como `sellPrice` não existe no objeto retornado, cai sempre em `0` → exibe **R$ 0,00**.
 
-```ts
-const openQuotationDetails = async (quotation: Quotation) => {
-  setSelectedQuotation(null);          // limpa estado anterior
-  setViewDialogOpen(true);
-  setIsOpeningQuotation(true);
+Já o `handleProductClick` (linha 127) tem fallback `product.sellPrice || product.sale_price || 0`, por isso, ao clicar no produto, o preço correto aparece no painel de staging/dimensional.
 
-  const normalizedQuotation = normalizeQuotation(quotation);
+### Escopo do fix (1 arquivo, 1 linha efetiva)
 
-  if (!shouldHydrateQuotation(normalizedQuotation)) {
-    setSelectedQuotation(normalizedQuotation);
-    setIsOpeningQuotation(false);
-    return;
-  }
+**Arquivo:** `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
 
-  try {
-    const fullQuotation = await SalesRepository.getById(quotation.id, userCompany || undefined);
-    const hydrated = normalizeQuotation(fullQuotation);
-    if ((!hydrated.quote_items || hydrated.quote_items.length === 0) && normalizedQuotation.quote_items?.length) {
-      hydrated.quote_items = normalizedQuotation.quote_items;
-    }
-    setSelectedQuotation(hydrated);
-  } catch (error) {
-    console.error('[QuotationModule] Erro ao carregar detalhes:', error);
-    setSelectedQuotation(normalizedQuotation); // fallback
-    toast({ title: 'Aviso ao abrir orçamento', description: 'Alguns detalhes não puderam ser carregados.', variant: 'destructive' });
-  } finally {
-    setIsOpeningQuotation(false);
-  }
-};
+**Linha 361 — alterar leitura do preço no card do catálogo:**
+
+```tsx
+// Antes
+R$ {(product.sellPrice || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+
+// Depois
+R$ {(product.sellPrice ?? product.sale_price ?? 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
 ```
 
-E passar `isOpeningQuotation` ao dialog (prop nova `isLoading`) — linha 1129.
+Mantém compatibilidade com qualquer caminho que ainda traga `sellPrice` (módulos comerciais que já normalizam, como `useQuotationQueries`), mas usa `sale_price` quando o dado vem cru da view (caso atual via `stockRepository.getCatalogItems`).
 
-### 2. `QuotationViewDialog.tsx` — Normalizar itens da Visão Geral igual ao PDF
+### Fora de escopo (não tocar agora)
 
-**2a.** Substituir `quoteItems` (linha 124) por uma normalização idêntica à do `buildPDFPayload`, lendo todas as origens e mapeando `product_code/product_sku/code`, `unit_price/price`, `unit/uom`, `total_price/total`:
+- Trigger / persistência de itens
+- `QuotationModule.tsx` / `QuotationViewDialog.tsx` (já corrigidos no P0 anterior)
+- PDF / `useQuotationPDF`
+- `StockRepository.getDashboardStats` (também tem bug lendo `sell_price`, mas é outra tela — fora do pedido atual)
+- Catálogo de Estoque (`Catalogo.tsx`, `CatalogList.tsx`) — outro contexto
+- Dashboard, logística, layout
 
-```ts
-const rawItems =
-  (quotation as any).quote_items
-  || (quotation as any).mod_crm_quote_items
-  || (quotation as any).mod_comercial_orcamentos_itens
-  || (quotation as any).items
-  || [];
+### Validação
 
-const quoteItems = (Array.isArray(rawItems) ? rawItems : []).map((it: any) => {
-  const quantity = Number(it.quantity) || 0;
-  const unit_price = Number(it.unit_price ?? it.price) || 0;
-  const total_price = Number(it.total_price ?? it.total) || quantity * unit_price;
-  return {
-    id: it.id,
-    product_code: it.product_code || it.code || it.product_sku || '',
-    product_name: it.product_name || it.name || it.description || 'Item',
-    description: it.description || '',
-    measurement: it.measurement || it.dimensions || '',
-    unit: it.unit || it.uom || 'un',
-    quantity,
-    unit_price,
-    total_price,
-    image_url: it.image_url,
-  };
-});
-```
-
-**2b.** Adicionar prop opcional `isLoading?: boolean` e exibir um skeleton/spinner na aba "Visão Geral" enquanto `isLoading && quoteItems.length === 0`, evitando o flash de "0 ITENS CADASTRADOS".
-
-### Fora de escopo
-- Trigger / banco / persistência
-- `useQuotationPDF.ts` e edge function (P1, fica para depois)
-- Refactor amplo / unificação de módulos
-- Logística / dashboard
-
-### Validação obrigatória
-1. Reabrir `ea15d5fd-fbae-4adc-a67f-d9d0f3767c4b` → 2 itens visíveis na Visão Geral.
-2. Trocar para aba "Visualização PDF" → mesmos 2 itens no template oficial (bordô + coluna MEDIDA).
-3. Criar orçamento novo, salvar com 1 item, reabrir → item aparece imediatamente sem flash vazio.
+1. Abrir orçamento (novo ou edição) na rota `/comercial/orcamentos/lista`.
+2. No painel "Catálogo" lateral, confirmar que cada produto exibe o preço real (ex.: `R$ 120,00`) em vez de `R$ 0,00`.
+3. Clicar em 1 produto e confirmar que o preço continua chegando correto no staging (não houve regressão).
+4. Buscar por nome → cards continuam mostrando preço correto.
 
