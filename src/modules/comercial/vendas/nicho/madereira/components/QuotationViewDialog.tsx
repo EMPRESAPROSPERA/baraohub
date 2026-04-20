@@ -35,6 +35,11 @@ import {
 import { generateQuotationPDF } from "./QuotationPDFGenerator";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { cn } from "@/core/ui/utils";
+import {
+  parseDescriptionPayload,
+  composeReadableDescription,
+  composeMeasurement,
+} from "../utils/quoteItemNormalizer";
 
 interface QuoteItem {
   id?: string;
@@ -149,15 +154,19 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
     || [];
 
   const quoteItems: QuoteItem[] = (Array.isArray(rawItemsSource) ? rawItemsSource : []).map((it: any) => {
+    const raw = it as Record<string, unknown>;
+    const parsed = parseDescriptionPayload(raw.description);
+    const readableDesc = composeReadableDescription(raw, parsed);
+    const measure = composeMeasurement(raw, parsed);
     const quantity = Number(it.quantity) || 0;
     const unit_price = Number(it.unit_price ?? it.price) || 0;
     const total_price = Number(it.total_price ?? it.total) || quantity * unit_price;
     return {
       id: it.id,
       product_code: it.product_code || it.code || it.product_sku || '',
-      product_name: it.product_name || it.name || it.description || 'Item',
-      description: it.description || '',
-      measurement: it.measurement || it.dimensions || it.measure || '',
+      product_name: it.product_name || it.name || 'Item',
+      description: readableDesc || '',
+      measurement: measure || '',
       unit: it.unit || it.uom || 'un',
       quantity,
       unit_price,
@@ -168,6 +177,8 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
 
   // Normaliza payload para o gerador de PDF — alinha campos vindos da view do banco
   // (product_code, product_name) com o que o template espera (code, description, measurement, unit).
+  // Aplica o mesmo parse de description JSON do QuotationModule para que o PDF
+  // não receba JSON cru e a coluna MEDIDA fique preenchida.
   const buildPDFPayload = (q: typeof quotation) => {
     const rawItems = (q as any).quote_items
       || (q as any).mod_crm_quote_items
@@ -175,20 +186,25 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
     return {
       ...q,
       quote_items: (Array.isArray(rawItems) ? rawItems : []).map((it: any) => {
+        const raw = it as Record<string, unknown>;
+        const parsed = parseDescriptionPayload(raw.description);
+        const readableDesc = composeReadableDescription(raw, parsed);
+        const measure = composeMeasurement(raw, parsed);
         const quantity = Number(it.quantity) || 0;
         const unit_price = Number(it.unit_price ?? it.price) || 0;
         const total_price = Number(it.total_price ?? it.total) || quantity * unit_price;
+        const productName = it.product_name || it.name || '';
         return {
           ...it,
           code: it.product_code || it.code || it.product_sku || '',
-          description: it.description || it.product_name || it.name || '',
-          measurement: it.measurement || it.dimensions || it.measure || '',
+          description: readableDesc || productName || '',
+          measurement: measure || '',
           unit: it.unit || 'un',
           quantity,
           unit_price,
           total_price,
           product_code: it.product_code || it.code || it.product_sku || '',
-          product_name: it.product_name || it.description || it.name || '',
+          product_name: productName,
         };
       }),
     };
