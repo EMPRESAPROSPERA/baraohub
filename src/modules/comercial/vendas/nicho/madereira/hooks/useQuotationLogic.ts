@@ -57,7 +57,7 @@ export function useQuotationLogic() {
       
       const mappedItems = (quotationData.items || []).map((item: unknown) => ({
         product_id: item.id || item.product_id,
-        product_sku: item.code || item.product_code,
+        product_code: item.code || item.product_code,
         product_name: item.productName || item.product_name || item.furniture_type,
         quantity: item.quantity,
         unit_price: item.price || item.unit_price,
