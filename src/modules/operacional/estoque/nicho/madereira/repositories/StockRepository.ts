@@ -138,7 +138,7 @@ export class StockRepository {
     }
 
     // Supabase fallback: separar categorias (N:N) do payload físico de catalog_items
-    const { categories, ...catalogPayload } = payload as Record<string, unknown> & { categories?: unknown };
+    const { categories, category_id, ...catalogPayload } = payload as Record<string, unknown> & { categories?: unknown; category_id?: unknown };
     const categoryIds: string[] = Array.isArray(categories)
       ? (categories as unknown[]).filter((c): c is string => typeof c === 'string' && !!c)
       : [];
