@@ -163,7 +163,8 @@ export const TABLES = {
   // ============================================================================
   STOCK_MOVEMENTS: 'vw_mod_stock_movements',
   CATALOG_FISCAL: 'vw_mod_stock_catalog_fiscal_data',
-  CATALOG_ITEMS_PHYSICAL: 'mod_stock.catalog_items', // Restored physical table reference (internal use only)
+  // Acessar via supabase.schema('mod_stock').from('catalog_items') — PostgREST não aceita 'schema.table' em .from()
+  CATALOG_ITEMS_PHYSICAL: 'catalog_items',
   CATALOG_ITEMS_WRITABLE: 'vw_mod_stock_catalog_items', // Updated to point to standard view (now writable via triggers)
   DOF_LOTES: 'vw_mod_stock_dof_lotes',
   DOF_CARGAS_ERP: 'vw_mod_stock_dof_items', // New standard view

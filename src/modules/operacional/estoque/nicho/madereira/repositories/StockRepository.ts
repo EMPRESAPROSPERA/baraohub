@@ -137,10 +137,12 @@ export class StockRepository {
       return response;
     }
 
-    // Use physical table for DML — the view is not reliably writable
+    // Use physical table for DML — the view is not reliably writable.
+    // PostgREST requires explicit .schema() call for non-public schemas.
     if (editingId) {
       const { data, error } = await supabase
-        .from('mod_stock.catalog_items')
+        .schema('mod_stock')
+        .from('catalog_items')
         .update(payload)
         .eq('id', editingId)
         .select()
@@ -150,7 +152,8 @@ export class StockRepository {
     }
 
     const { data, error } = await supabase
-      .from('mod_stock.catalog_items')
+      .schema('mod_stock')
+      .from('catalog_items')
       .insert(payload)
       .select()
       .single();
