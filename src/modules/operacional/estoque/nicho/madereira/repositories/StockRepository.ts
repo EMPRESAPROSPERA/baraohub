@@ -137,28 +137,58 @@ export class StockRepository {
       return response;
     }
 
-    // Use physical table for DML — the view is not reliably writable.
-    // PostgREST requires explicit .schema() call for non-public schemas.
+    // Supabase fallback: separar categorias (N:N) do payload físico de catalog_items
+    const { categories, ...catalogPayload } = payload as Record<string, unknown> & { categories?: unknown };
+    const categoryIds: string[] = Array.isArray(categories)
+      ? (categories as unknown[]).filter((c): c is string => typeof c === 'string' && !!c)
+      : [];
+
+    let result: Record<string, unknown> & { id?: string };
     if (editingId) {
       const { data, error } = await supabase
         .schema('mod_stock')
         .from('catalog_items')
-        .update(payload)
+        .update(catalogPayload)
         .eq('id', editingId)
         .select()
         .single();
       if (error) throw error;
-      return data;
+      result = data;
+    } else {
+      const { data, error } = await supabase
+        .schema('mod_stock')
+        .from('catalog_items')
+        .insert(catalogPayload)
+        .select()
+        .single();
+      if (error) throw error;
+      result = data;
     }
 
-    const { data, error } = await supabase
-      .schema('mod_stock')
-      .from('catalog_items')
-      .insert(payload)
-      .select()
-      .single();
-    if (error) throw error;
-    return data;
+    // Sync N:N em mod_stock.item_categories
+    const itemId = editingId ?? result?.id;
+    if (itemId) {
+      const { error: delErr } = await supabase
+        .schema('mod_stock')
+        .from('item_categories')
+        .delete()
+        .eq('catalog_item_id', itemId);
+      if (delErr) throw delErr;
+
+      if (categoryIds.length > 0) {
+        const rows = categoryIds.map((cid) => ({
+          catalog_item_id: itemId,
+          category_id: cid,
+        }));
+        const { error: insErr } = await supabase
+          .schema('mod_stock')
+          .from('item_categories')
+          .insert(rows);
+        if (insErr) throw insErr;
+      }
+    }
+
+    return result;
   }
 
   async createMovement(companyId: string, userId: string, movData: StockMovementEntry) {
