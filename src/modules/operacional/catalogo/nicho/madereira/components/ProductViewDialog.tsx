@@ -186,7 +186,7 @@ export function ProductViewDialog({
                   <span className="text-[10px] uppercase font-bold text-muted-foreground/60 tracking-wider flex items-center gap-1">
                     <Package className="h-3 w-3 text-primary" /> Qtd. Total
                   </span>
-                  <p className="font-semibold text-lg">{product.current_quantity.toFixed(2)} {unitLabel}</p>
+                  <p className="font-semibold text-lg">{(product.current_quantity ?? 0).toFixed(2)} {unitLabel}</p>
                 </div>
 
                 <div className="space-y-1">
