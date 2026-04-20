@@ -211,11 +211,15 @@ class SupabaseSalesFallback {
     const { data: p, error } = await query.single();
     if (error) throw error;
 
-    // Customer
-    let customer = { name: 'Cliente', phone: undefined as string | undefined, email: undefined as string | undefined };
+    // Customer — busca todos os campos de endereço expostos pela view para o PDF
+    let customer: Record<string, any> = { name: 'Cliente' };
     if (p.customer_id) {
-      const { data: c } = await supabase.from('vw_mod_crm_customers').select('name, phone, email').eq('id', p.customer_id).maybeSingle();
-      if (c) customer = c;
+      const { data: c } = await supabase
+        .from('vw_mod_crm_customers')
+        .select('name, phone, email, address, full_address, city, state, zip_code, neighborhood, street_type, street_name, number, complement, reference, document')
+        .eq('id', p.customer_id)
+        .maybeSingle();
+      if (c) customer = c as Record<string, any>;
     }
 
     // Items
@@ -225,9 +229,16 @@ class SupabaseSalesFallback {
       id: p.id,
       number: p.quote_number || p.id.substring(0, 8).toUpperCase(),
       customer_id: p.customer_id,
-      customer_name: customer.name || 'Cliente',
-      customer_phone: customer.phone,
-      customer_email: customer.email,
+      customer_name: (customer.name as string) || 'Cliente',
+      customer_phone: customer.phone as string | undefined,
+      customer_email: customer.email as string | undefined,
+      customer_address: (customer.full_address as string | undefined) || (customer.address as string | undefined),
+      customer_bairro: customer.neighborhood as string | undefined,
+      customer_cep: customer.zip_code as string | undefined,
+      customer_cidade: customer.city as string | undefined,
+      customer_state: customer.state as string | undefined,
+      customer_document: customer.document as string | undefined,
+      customer_reference: customer.reference as string | undefined,
       status: p.status || 'draft',
       total: p.total || p.amount_total || 0,
       gross_amount: p.amount_total,
