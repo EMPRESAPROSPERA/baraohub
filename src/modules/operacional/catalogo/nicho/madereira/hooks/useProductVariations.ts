@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { api, HAS_BACKEND } from "@/services/api";
 import { CreateProductVariationDTO, CreateProductVariationLengthDTO, ProductVariation } from "../types/product-variations.types";
 
 export const useProductVariations = (productId: string | undefined) => {
@@ -10,44 +11,60 @@ export const useProductVariations = (productId: string | undefined) => {
   // Helper to access Supabase schema for length operations
   const getTable = (table: string) => supabase.schema('mod_stock').from(table);
 
-  // Fetch variations from Backend API instead of Supabase
+  // Fetch variations: backend quando disponível, fallback Supabase caso contrário
   const { data: variations = [], isLoading, error } = useQuery({
     queryKey,
     queryFn: async () => {
       if (!productId) return [];
       try {
-        const response = await api.get(`/products/${productId}/variations`);
-        return response.data as ProductVariation[];
+        if (HAS_BACKEND) {
+          const response = await api.get(`/products/${productId}/variations`);
+          return response.data as ProductVariation[];
+        }
+        const { data, error } = await getTable('product_variations')
+          .select('*')
+          .eq('product_id', productId);
+        if (error) throw error;
+        return (data || []) as ProductVariation[];
       } catch (err) {
         console.error('Failed to fetch variations:', err);
-        throw err;
+        return [];
       }
     },
     enabled: !!productId,
   });
 
-  // Create variation via Backend API
+  // Create variation
   const createVariation = useMutation({
     mutationFn: async (variation: CreateProductVariationDTO) => {
       if (!productId) throw new Error('Product ID is required');
-      
-      // Remove product_id from body as it's passed in the URL path
-      // this avoids "property product_id should not exist" 400 error from NestJS
       const { product_id, ...payload } = variation;
-      
-      const response = await api.post(`/products/${productId}/variations`, payload);
-      return response.data;
+      if (HAS_BACKEND) {
+        const response = await api.post(`/products/${productId}/variations`, payload);
+        return response.data;
+      }
+      const { data, error } = await getTable('product_variations')
+        .insert({ ...payload, product_id: productId })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
     },
   });
 
-  // Delete variation via Backend API
+  // Delete variation
   const deleteVariation = useMutation({
     mutationFn: async (id: string) => {
       if (!productId) throw new Error('Product ID is required');
-      await api.delete(`/products/${productId}/variations/${id}`);
+      if (HAS_BACKEND) {
+        await api.delete(`/products/${productId}/variations/${id}`);
+        return;
+      }
+      const { error } = await getTable('product_variations').delete().eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey });
@@ -82,12 +99,21 @@ export const useProductVariations = (productId: string | undefined) => {
     },
   });
 
-  // Update variation via Backend API
+  // Update variation
   const updateVariation = useMutation({
     mutationFn: async ({ id, updates }: { id: string, updates: Partial<ProductVariation> }) => {
       if (!productId) throw new Error('Product ID is required');
-      const response = await api.patch(`/products/${productId}/variations/${id}`, updates);
-      return response.data;
+      if (HAS_BACKEND) {
+        const response = await api.patch(`/products/${productId}/variations/${id}`, updates);
+        return response.data;
+      }
+      const { data, error } = await getTable('product_variations')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey })
   });

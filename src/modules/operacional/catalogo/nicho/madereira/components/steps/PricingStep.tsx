@@ -68,15 +68,15 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                         <div className="space-y-2">
                             <Label>Preço de Custo</Label>
                             <CurrencyInput
-                                value={data.costPrice}
-                                onChange={(val) => onChange('costPrice', val)}
+                                value={data.cost_price ?? data.costPrice}
+                                onChange={(val) => onChange('cost_price', val)}
                             />
                         </div>
                         <div className="space-y-2">
                             <Label>Preço de Venda</Label>
                             <CurrencyInput
-                                value={data.sellPrice}
-                                onChange={(val) => onChange('sellPrice', val)}
+                                value={data.sale_price ?? data.sellPrice}
+                                onChange={(val) => onChange('sale_price', val)}
                             />
                         </div>
                     </div>
@@ -102,23 +102,16 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                         </div>
                     </div>
                 ) : (
-                    <div className="p-4 grid grid-cols-2 gap-4">
+                    <div className="p-4 grid grid-cols-1 gap-4">
                         <div className="space-y-2">
                             <Label className="text-xs text-muted-foreground">Estoque Mínimo</Label>
                             <MetricInput
-                                value={data.minStock}
-                                onChange={(val) => onChange('minStock', val)}
+                                value={data.min_stock ?? data.minStock}
+                                onChange={(val) => onChange('min_stock', val)}
                                 unit="und"
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-xs text-muted-foreground">Estoque Atual (Inicial)</Label>
-                            <MetricInput
-                                value={data.currentStock}
-                                onChange={(val) => onChange('currentStock', val)}
-                                unit="und"
-                            />
-                        </div>
+                        {/* Estoque Atual (Inicial) removido do save: deve ser ajustado via movimentação de estoque */}
                     </div>
                 )}
             </div>

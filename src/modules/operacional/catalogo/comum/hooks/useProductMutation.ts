@@ -7,65 +7,93 @@ export interface ProductMutationOptions {
     showToast?: boolean;
 }
 
+// Campos virtuais/derivados/relacionais que NUNCA devem ir para mod_stock.catalog_items (DML físico)
+const VIRTUAL_FIELDS = [
+    'category_id',
+    'current_quantity',
+    'effective_stock_quantity',
+    'dimension_stock_sum',
+    'has_stock_ordering',
+    'sku_readable',
+    'sku_hash',
+    'commercial_unit',
+    'created_at',
+    'updated_at',
+    'stock_quantity',
+    'is_finished_product',
+    'uom',
+    'thickness',
+    'material',
+    'weight_kg',
+    'volume_l',
+    'sales_unit_id',
+    'stock_unit_id',
+    'species_catalog',
+    'stock_balances',
+    'units',
+    'catalog_fiscal_data',
+    'item_tags',
+    'item_categories',
+    'inventory_type',
+] as const;
+
+// Mapeamento de aliases camelCase do wizard → colunas físicas snake_case
+// Regra: snake_case existente tem prioridade; camelCase é apenas fallback
+const ALIAS_MAP: Array<[string, string]> = [
+    ['costPrice', 'cost_price'],
+    ['sellPrice', 'sale_price'],
+    ['minStock', 'min_stock'],
+    ['currentStock', 'current_stock'],
+];
+
 export const useProductMutation = (currentCompanyId: string | null | undefined, options: ProductMutationOptions = {}, editingProductId?: string) => {
     const { onClose, showToast = true } = options;
     const { toast } = useToast();
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async (data: unknown) => {
+        mutationFn: async (data: Record<string, unknown>) => {
             if (!currentCompanyId) throw new Error("Empresa não definida");
-            
-            // Map categoryIds (frontend state) to categories (backend DTO)
-            // AC-FIX: Backend rigoroso com DTO. Remover campos "read-only", virtuais ou de relação que a API rejeita.
-            const { 
-              id, 
-              categoryIds,
-              category_id,
-              sku_readable,
-              sku_hash,
-              commercial_unit, 
-              created_at, 
-              updated_at, 
-              stock_quantity, 
-              is_finished_product, 
-              uom, 
-              thickness, 
-              material, 
-              weight_kg, 
-              volume_l, 
-              sales_unit_id, 
-              stock_unit_id,
-              // Campos de relação/virtuais adicionais reportados
-              species_catalog,
-              stock_balances,
-              units,
-              catalog_fiscal_data,
-              item_tags,
-              item_categories,
-              inventory_type,
-              ...rest 
-            } = data;
-            
-            const payload = {
-                ...rest,
-                // Ensure uom_code is present (defaults to 'un' if missing)
-                uom_code: rest.uom_code || 'un',
-                categories: categoryIds || [], // Ensure array
-                is_active: data.is_active !== undefined ? data.is_active : true,
-                // Fix: Converte percentual para número
-                planing_surcharge_percent: rest.planing_surcharge_percent ? Number(rest.planing_surcharge_percent) : 0
+
+            // Snapshot do input (cópia rasa)
+            const src = { ...data } as Record<string, unknown>;
+
+            // 1) Resolver aliases camelCase → snake_case (snake-case já existente tem prioridade)
+            for (const [camel, snake] of ALIAS_MAP) {
+                if (src[camel] !== undefined && src[snake] === undefined) {
+                    src[snake] = src[camel];
+                }
+                delete src[camel];
+            }
+
+            // 2) Extrair categorias (N:N) e id de edição
+            const { id, categoryIds, categories: categoriesIn, ...rest } = src as Record<string, unknown> & {
+                id?: unknown; categoryIds?: unknown; categories?: unknown;
             };
-            
-            // Debugging Payload
+            const categories = (categoryIds ?? categoriesIn ?? []) as unknown[];
+
+            // 3) Remover campos virtuais/derivados que não existem na tabela física
+            for (const k of VIRTUAL_FIELDS) {
+                delete (rest as Record<string, unknown>)[k];
+            }
+
+            // 4) Montar payload final, garantindo defaults mínimos
+            const payload: Record<string, unknown> = {
+                ...rest,
+                uom_code: (rest as Record<string, unknown>).uom_code || 'un',
+                categories: Array.isArray(categories) ? categories : [],
+                is_active: data.is_active !== undefined ? data.is_active : true,
+                planing_surcharge_percent: (rest as Record<string, unknown>).planing_surcharge_percent
+                    ? Number((rest as Record<string, unknown>).planing_surcharge_percent)
+                    : 0,
+            };
+
+            if (!editingProductId && !(payload as Record<string, unknown>).materials) {
+                (payload as Record<string, unknown>).materials = [];
+            }
+
             console.log('Sending Product Payload:', JSON.stringify(payload, null, 2));
 
-            // Ensure essential fields for new product
-            if (!payload.id) {
-                if (!payload.materials) payload.materials = [];
-            }
-            
-            // We need to ensure stockRepository handles 'upsertProduct' correctly or use the logic from ProductHostForm
             return await stockRepository.upsertProduct(currentCompanyId, payload, editingProductId);
         },
         onSuccess: () => {
@@ -76,23 +104,24 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             if (onClose) onClose();
         },
         onError: (err: unknown) => {
-            console.error('Save failed', err.response?.data || err);
-            
-            let msg = err.message;
-            const resData = err.response?.data;
-            
+            const e = err as { message?: string; response?: { data?: { message?: unknown } } };
+            console.error('Save failed', e.response?.data || err);
+
+            let msg = e.message ?? 'Erro desconhecido';
+            const resData = e.response?.data;
+
             if (resData?.message) {
-                const innerMsg = resData.message;
-                // NestJS ValidationPipe throws an object with a "message" array
-                if (typeof innerMsg === 'object' && innerMsg.message) {
-                    msg = Array.isArray(innerMsg.message) ? innerMsg.message.join(', ') : innerMsg.message;
+                const innerMsg = resData.message as unknown;
+                if (typeof innerMsg === 'object' && innerMsg !== null && 'message' in innerMsg) {
+                    const inner = (innerMsg as { message: unknown }).message;
+                    msg = Array.isArray(inner) ? inner.join(', ') : String(inner);
                 } else if (Array.isArray(innerMsg)) {
                     msg = innerMsg.join(', ');
                 } else {
                     msg = typeof innerMsg === 'string' ? innerMsg : JSON.stringify(innerMsg);
                 }
             }
-            
+
             toast({ title: "Erro", description: `Falha ao salvar: ${msg}`, variant: "destructive" });
         }
     });
