@@ -141,14 +141,15 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
 
           if (error) throw error;
 
-          const products = (data || []).map((item: unknown) => ({
+          const products = (data || []).map((item: any) => ({
               ...item,
               categoryName: item.category_name || "Comercial",
               essence: item.essence_name || "",
               hasStock: item.has_stock,
               stockQuantity: item.stock_quantity,
-              price: item.sale_price || 0,
-              unit: (item.unit || 'un').toLowerCase()
+              price: Number(item.sale_price ?? item.sellPrice ?? item.price ?? 0),
+              sellPrice: Number(item.sale_price ?? item.sellPrice ?? item.price ?? 0),
+              unit: String(item.unit || item.uom || 'un').toLowerCase()
           }));
 
           return {
@@ -166,18 +167,19 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
   }, [productsPageData]);
 
   // Handlers
-  const handleProductSelect = (product: unknown) => {
+  const handleProductSelect = (product: any) => {
+    const resolvedPrice = Number(product.sellPrice ?? product.sale_price ?? product.price ?? 0);
     setSelectedProductId(product.id);
     setCurrentItem({
         ...currentItem, 
         productId: product.id,
         productName: product.name,
         quantity: 1,
-        price: product.price || 0,
-        basePrice: product.price || 0,
+        price: resolvedPrice,
+        basePrice: resolvedPrice,
         planingSurchargePercent: product.planing_surcharge_percent || 0,
-        total: product.price || 0,
-        unit: (product.unit || 'un').toLowerCase(),
+        total: resolvedPrice,
+        unit: String(product.unit || product.uom || 'un').toLowerCase(),
         is_custom_manual: false,
         essence: product.essence,
         caliber: product.caliber,
