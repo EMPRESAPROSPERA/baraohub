@@ -1,50 +1,103 @@
 
 
-## Fix cirúrgico — Preço R$ 0,00 no catálogo lateral do orçamento
+## Fix cirúrgico — Erro "Could not find the table 'public.mod_stock.catalog_items'" ao salvar produto
 
 ### Causa raiz confirmada
 
-Arquivo: `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
+No PostgREST/Supabase, `.from('mod_stock.catalog_items')` **não** seleciona a tabela `catalog_items` no schema `mod_stock` — o PostgREST trata a string inteira como **nome literal de tabela no schema `public`**. Por isso o erro:
 
-A view `vw_mod_stock_catalog_items` expõe a coluna **`sale_price`** (snake_case). O card lateral lê `product.sellPrice` (camelCase) na linha 361:
+> Could not find the table **'public.mod_stock.catalog_items'** in the schema cache
 
-```tsx
-R$ {(product.sellPrice || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+A forma correta, já adotada em ~50 arquivos do projeto (ex.: `useImportedLeadsToNegocios.ts`, `Configuracoes.tsx`, `LogicBuilderPage.tsx`), é:
+
+```ts
+supabase.schema('mod_stock').from('catalog_items')
 ```
 
-Como `sellPrice` não existe no objeto retornado, cai sempre em `0` → exibe **R$ 0,00**.
+O fluxo de salvar/editar produto cai no fallback Supabase (`HAS_BACKEND=false`) do `StockRepository.upsertProduct`, que está usando o formato errado.
 
-Já o `handleProductClick` (linha 127) tem fallback `product.sellPrice || product.sale_price || 0`, por isso, ao clicar no produto, o preço correto aparece no painel de staging/dimensional.
+### Caminho de execução (auditado)
 
-### Escopo do fix (1 arquivo, 1 linha efetiva)
+`Catalogo.tsx` → `ProductHostForm` (mutation) → `useProductMutation` → `stockRepository.upsertProduct(...)` → branch fallback Supabase (linhas 141–157 de `StockRepository.ts`) → `.from('mod_stock.catalog_items')` ❌
 
-**Arquivo:** `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
+### Arquivos a corrigir (3, mudanças mínimas)
 
-**Linha 361 — alterar leitura do preço no card do catálogo:**
+**1. `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`**
 
-```tsx
+Linhas 141–157 — branch fallback do `upsertProduct`:
+
+```ts
 // Antes
-R$ {(product.sellPrice || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+const { data, error } = await supabase
+  .from('mod_stock.catalog_items')
+  .update(payload)...
+
+const { data, error } = await supabase
+  .from('mod_stock.catalog_items')
+  .insert(payload)...
 
 // Depois
-R$ {(product.sellPrice ?? product.sale_price ?? 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+const { data, error } = await supabase
+  .schema('mod_stock')
+  .from('catalog_items')
+  .update(payload)...
+
+const { data, error } = await supabase
+  .schema('mod_stock')
+  .from('catalog_items')
+  .insert(payload)...
 ```
 
-Mantém compatibilidade com qualquer caminho que ainda traga `sellPrice` (módulos comerciais que já normalizam, como `useQuotationQueries`), mas usa `sale_price` quando o dado vem cru da view (caso atual via `stockRepository.getCatalogItems`).
+**2. `src/modules/operacional/estoque/nicho/madereira/hooks/useProductBulkImport.ts`**
 
-### Fora de escopo (não tocar agora)
+Mesmo bug em 3 chamadas DML (linhas 227, 230, 275). Trocar a constante e os usos:
 
-- Trigger / persistência de itens
-- `QuotationModule.tsx` / `QuotationViewDialog.tsx` (já corrigidos no P0 anterior)
-- PDF / `useQuotationPDF`
-- `StockRepository.getDashboardStats` (também tem bug lendo `sell_price`, mas é outra tela — fora do pedido atual)
-- Catálogo de Estoque (`Catalogo.tsx`, `CatalogList.tsx`) — outro contexto
-- Dashboard, logística, layout
+```ts
+// Antes
+const CATALOG_ITEMS_TABLE = 'mod_stock.catalog_items';
+...
+supabase.from(CATALOG_ITEMS_TABLE).update(...)
+supabase.from(CATALOG_ITEMS_TABLE).insert(...)
+supabase.from(CATALOG_ITEMS_TABLE)...
 
-### Validação
+// Depois
+const catalogItems = () => supabase.schema('mod_stock').from('catalog_items');
+...
+catalogItems().update(...)
+catalogItems().insert(...)
+catalogItems()...
+```
 
-1. Abrir orçamento (novo ou edição) na rota `/comercial/orcamentos/lista`.
-2. No painel "Catálogo" lateral, confirmar que cada produto exibe o preço real (ex.: `R$ 120,00`) em vez de `R$ 0,00`.
-3. Clicar em 1 produto e confirmar que o preço continua chegando correto no staging (não houve regressão).
-4. Buscar por nome → cards continuam mostrando preço correto.
+Incluído porque está no mesmo módulo de Produtos (importação em massa) e gera exatamente o mesmo erro — fix coerente e cirúrgico.
+
+**3. `src/core/utils/supabase-tables.ts`** (linha 166)
+
+Atualizar o comentário/valor da constante `CATALOG_ITEMS_PHYSICAL` para refletir que o acesso correto é via `.schema('mod_stock').from('catalog_items')`. Não há outros consumidores dessa constante para DML; vou apenas comentar o uso correto para evitar reincidência:
+
+```ts
+// Acessar via supabase.schema('mod_stock').from('catalog_items')
+CATALOG_ITEMS_PHYSICAL: 'catalog_items',
+```
+
+### Fora de escopo (não tocar)
+
+- Leituras via view `vw_mod_stock_catalog_items` (continuam corretas — view pública).
+- `scripts/audit_dof.ts` (script externo, mesmo bug mas fora do menu Produtos).
+- Estoque, comercial, PDF, orçamentos.
+- Qualquer refactor de schema ou trigger.
+
+### Validação obrigatória
+
+1. Em `/produtos/catalogo/produtos`, abrir um produto existente.
+2. Editar **nome**, **preço** e **unidade** → Salvar → toast "Produto salvo com sucesso".
+3. Reabrir o mesmo produto → confirmar persistência das 3 alterações.
+4. Confirmar no console que **não aparece** mais "Could not find the table 'public.mod_stock.catalog_items'".
+
+### Entrega esperada após execução
+
+| Item | Onde |
+|---|---|
+| Arquivo do erro | `StockRepository.ts` (linhas 141–157) + `useProductBulkImport.ts` (linhas 7, 227, 230, 275) |
+| Padrão correto | `supabase.schema('mod_stock').from('catalog_items')` |
+| Resultado do teste | Print/confirmação do save persistido |
 
