@@ -74,6 +74,7 @@ interface QuotationViewDialogProps {
   onEdit?: () => void;
   onDelete?: (id: string) => void;
   isDeleting?: boolean;
+  isLoading?: boolean;
 }
 
 export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
@@ -84,6 +85,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   onEdit,
   onDelete,
   isDeleting = false,
+  isLoading = false,
 }) => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
@@ -119,9 +121,50 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
     }
   }, [open, quotation, activeTab]);
 
-  if (!quotation) return null;
+  if (!quotation) {
+    if (!isLoading) return null;
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Carregando orçamento...</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center py-16 gap-4">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
+            <p className="text-sm text-muted-foreground">Carregando itens do orçamento...</p>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
-  const quoteItems = Array.isArray(quotation.quote_items) ? quotation.quote_items : [];
+  // P0 fix: normalize items reading from all possible sources (view, base table,
+  // legacy keys) and map column aliases (product_code/product_sku/code,
+  // unit_price/price, unit/uom, total_price/total) — same shape as buildPDFPayload.
+  const rawItemsSource =
+    (quotation as any).quote_items
+    || (quotation as any).mod_crm_quote_items
+    || (quotation as any).mod_comercial_orcamentos_itens
+    || (quotation as any).items
+    || [];
+
+  const quoteItems: QuoteItem[] = (Array.isArray(rawItemsSource) ? rawItemsSource : []).map((it: any) => {
+    const quantity = Number(it.quantity) || 0;
+    const unit_price = Number(it.unit_price ?? it.price) || 0;
+    const total_price = Number(it.total_price ?? it.total) || quantity * unit_price;
+    return {
+      id: it.id,
+      product_code: it.product_code || it.code || it.product_sku || '',
+      product_name: it.product_name || it.name || it.description || 'Item',
+      description: it.description || '',
+      measurement: it.measurement || it.dimensions || it.measure || '',
+      unit: it.unit || it.uom || 'un',
+      quantity,
+      unit_price,
+      total_price,
+      image_url: it.image_url,
+    };
+  });
 
   // Normaliza payload para o gerador de PDF — alinha campos vindos da view do banco
   // (product_code, product_name) com o que o template espera (code, description, measurement, unit).

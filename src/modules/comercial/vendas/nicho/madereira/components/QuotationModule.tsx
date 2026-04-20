@@ -249,9 +249,13 @@ const normalizeQuotation = (quotation: unknown): Quotation => {
   const raw = (quotation || {}) as Record<string, unknown>;
   const rawItems = Array.isArray(raw.quote_items)
     ? raw.quote_items
-    : Array.isArray(raw.mod_comercial_orcamentos_itens)
-      ? raw.mod_comercial_orcamentos_itens
-      : [];
+    : Array.isArray((raw as any).mod_crm_quote_items)
+      ? (raw as any).mod_crm_quote_items
+      : Array.isArray(raw.mod_comercial_orcamentos_itens)
+        ? raw.mod_comercial_orcamentos_itens
+        : Array.isArray((raw as any).items)
+          ? (raw as any).items
+          : [];
 
   return {
     ...(raw as unknown as Quotation),
@@ -437,14 +441,19 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const openQuotationDetails = async (quotation: Quotation) => {
     const normalizedQuotation = normalizeQuotation(quotation);
 
-    setSelectedQuotation(normalizedQuotation);
+    // P0 fix: don't show stale/empty state. If hydration is needed, open dialog
+    // in loading state and only set selectedQuotation after getById resolves.
     setViewDialogOpen(true);
     setIsOpeningQuotation(true);
 
     if (!shouldHydrateQuotation(normalizedQuotation)) {
+      setSelectedQuotation(normalizedQuotation);
       setIsOpeningQuotation(false);
       return;
     }
+
+    // Clear previous selection to avoid flashing items from another quote
+    setSelectedQuotation(null);
 
     try {
       const fullQuotation = await SalesRepository.getById(quotation.id, userCompany || undefined);
@@ -456,6 +465,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       setSelectedQuotation(hydrated);
     } catch (error: unknown) {
       console.error('[QuotationModule] Erro ao carregar detalhes do orçamento:', error);
+      setSelectedQuotation(normalizedQuotation); // fallback so dialog isn't empty
       toast({
         title: 'Aviso ao abrir orçamento',
         description: 'Alguns detalhes não puderam ser carregados imediatamente.',
@@ -1126,7 +1136,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         )}
       </ModuleListContent>
 
-      <QuotationViewDialog open={viewDialogOpen} onOpenChange={setViewDialogOpen} quotation={selectedQuotation} />
+      <QuotationViewDialog open={viewDialogOpen} onOpenChange={setViewDialogOpen} quotation={selectedQuotation} isLoading={isOpeningQuotation} />
       <SalesQuotationDialog open={formDialogOpen} onOpenChange={setFormDialogOpen} userCompany={userCompany || ''} quotationToEdit={quotationToEdit} onSuccess={() => queryClient.invalidateQueries({ queryKey: ['quotations'] })} />
       <AlertDialog open={showHardDeleteConfirm} onOpenChange={setShowHardDeleteConfirm}>
         <AlertDialogContent className="border-red-600 border-2">
