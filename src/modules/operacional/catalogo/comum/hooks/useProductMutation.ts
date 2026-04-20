@@ -21,6 +21,7 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             const { 
               id, 
               categoryIds,
+              category_id,
               sku_readable,
               sku_hash,
               commercial_unit, 
