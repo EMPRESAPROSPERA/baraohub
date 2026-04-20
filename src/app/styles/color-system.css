@@ -3,6 +3,10 @@
  * Centralização de todas as definições de cores para modo claro e escuro
  */
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 @layer base {
   :root {
     /* === CORES PRIMÁRIAS MP === */
