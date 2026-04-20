@@ -358,7 +358,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                 
                                 <div className="flex flex-col justify-center items-end px-3 bg-muted/10 border-l border-dashed border-border/60 min-w-[100px]">
                                     <div className="text-xs font-bold text-primary whitespace-nowrap font-mono text-right w-full">
-                                        R$ {(product.sellPrice || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                                        R$ {(product.sellPrice ?? product.sale_price ?? 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
                                     </div>
                                 </div>
                             </div>
