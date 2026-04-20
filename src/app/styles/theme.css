@@ -3,6 +3,10 @@
  * Definições específicas de tema que complementam o color-system.css
  */
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 @layer base {
   /* === CONFIGURAÇÕES ESPECÍFICAS DO TEMA === */
   :root {
@@ -41,39 +45,94 @@
 /* === LEGACY CLASS MAPPINGS === */
 @layer components {
   .premium-bg {
-    @apply mp-premium-bg;
+    background: rgb(var(--mp-ice-background));
+    background-image:
+      radial-gradient(circle at 20% 80%, rgba(164, 140, 240, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(145, 200, 246, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 40% 40%, rgba(185, 251, 192, 0.04) 0%, transparent 50%);
+    transition: all 0.3s ease-in-out;
   }
 
   .glass-card {
-    @apply mp-glass-card-hover-safe;
+    background: hsl(var(--card));
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-radius: 20px;
+    border: 1px solid hsl(var(--border));
+    box-shadow: var(--glass-shadow);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: hsl(var(--card-foreground));
   }
 
   .glass-button {
-    @apply mp-glass-button;
+    background: var(--glass-bg-light);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    font-weight: 600;
+    color: rgb(var(--mp-text-primary));
+    position: relative;
+    overflow: hidden;
   }
 
   .text-gradient {
-    @apply mp-text-gradient;
+    background: var(--gradient-primary);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 600;
+    line-height: 1.2;
   }
 
   .text-soft {
-    @apply mp-text-soft;
+    color: rgb(var(--mp-text-soft));
+    font-weight: 400;
   }
 
   .text-success {
-    @apply mp-text-success;
+    color: rgb(var(--mp-success-green));
+    font-weight: 600;
   }
 
   .heading-premium {
-    @apply mp-heading-premium;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
   }
 
   .hover-lift {
-    @apply mp-hover-lift;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .gentle-glow {
-    @apply mp-gentle-glow;
+    transition: all 0.3s ease-in-out;
+  }
+
+  .glass-card:hover {
+    box-shadow: var(--glass-shadow-hover);
+    transform: translateY(-2px);
+    border-color: hsl(var(--primary) / 0.4);
+    background: hsl(var(--card) / 0.95);
+  }
+
+  .glass-button:hover {
+    background: var(--gradient-primary);
+    border-color: rgba(164, 140, 240, 0.4);
+    box-shadow: 0 4px 20px rgba(164, 140, 240, 0.25);
+    transform: translateY(-1px);
+    color: white;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--glass-shadow-hover);
+  }
+
+  .gentle-glow:hover {
+    box-shadow: 0 0 20px rgba(164, 140, 240, 0.3);
   }
 }
 

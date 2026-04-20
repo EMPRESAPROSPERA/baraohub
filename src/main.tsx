@@ -3,6 +3,8 @@ import App from './App.tsx';
 import './index.css';
 import { initPWA } from '@/core/utils/pwa';
 
+const PUBLIC_AUTH_ROUTE_PATTERN = /^\/(auth(?:\/[^/]+)?|login|reset-password)\/?$/i;
+
 console.log('[BOOT 01] main.tsx module loaded');
 
 window.addEventListener('error', (event) => {
@@ -24,7 +26,15 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 console.log('[BOOT 02] main.tsx before createRoot');
-initPWA();
+
+const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+const isPublicAuthRoute = PUBLIC_AUTH_ROUTE_PATTERN.test(currentPath);
+
+if (!isPublicAuthRoute) {
+  initPWA();
+} else {
+  console.log('[BOOT 02A] main.tsx skipping PWA init on public auth route', { currentPath });
+}
 
 const rootElement = document.getElementById('root');
 
@@ -51,12 +61,14 @@ const requestIdleCallback =
     }, 1);
   };
 
-requestIdleCallback(() => {
-  const criticalRoutes = ['/home', '/comercial', '/estoque', '/financeiro'];
-  criticalRoutes.forEach((route) => {
-    const link = document.createElement('link');
-    link.rel = 'prefetch';
-    link.href = route;
-    document.head.appendChild(link);
+if (!isPublicAuthRoute) {
+  requestIdleCallback(() => {
+    const criticalRoutes = ['/home', '/comercial', '/estoque', '/financeiro'];
+    criticalRoutes.forEach((route) => {
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = route;
+      document.head.appendChild(link);
+    });
   });
-});
+}
