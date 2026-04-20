@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 
-// Physical table for DML operations — views are not reliably writable
-const CATALOG_ITEMS_TABLE = 'mod_stock.catalog_items';
+// Physical table for DML operations — views are not reliably writable.
+// PostgREST requires explicit .schema() call for non-public schemas;
+// `.from('mod_stock.catalog_items')` is parsed as a literal table in `public`.
+const catalogItems = () => supabase.schema('mod_stock').from('catalog_items');
 import * as XLSX from 'xlsx';
 import { toast } from 'sonner';
 
@@ -224,10 +226,10 @@ async function importGeneralMaterial(
   };
 
   if (existingId) {
-    const { error } = await supabase.from(CATALOG_ITEMS_TABLE).update(productData).eq('id', existingId);
+    const { error } = await catalogItems().update(productData).eq('id', existingId);
     if (error) throw error;
   } else {
-    const { error } = await supabase.from(CATALOG_ITEMS_TABLE).insert(productData);
+    const { error } = await catalogItems().insert(productData);
     if (error) throw error;
     skuMap.set(sku, 'new');
   }
@@ -271,8 +273,7 @@ async function importWoodProduct(
   };
 
   // Insert product
-  const { data: inserted, error: insertErr } = await supabase
-    .from(CATALOG_ITEMS_TABLE)
+  const { data: inserted, error: insertErr } = await catalogItems()
     .insert(productData)
     .select('id')
     .single();
