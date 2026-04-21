@@ -1,5 +1,6 @@
 import { api, HAS_BACKEND } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
+import { CATALOG_VIRTUAL_FIELDS } from "@/modules/operacional/catalogo/comum/constants/virtualFields";
 
 export interface StockFilters {
   page?: number;
@@ -138,45 +139,17 @@ export class StockRepository {
     }
 
     // Supabase fallback: separar categorias (N:N) e blindar contra qualquer campo não físico
-    const {
-      categories,
-      category_id: _category_id,
-      categoryIds: _categoryIds,
-      costPrice: _costPrice,
-      sellPrice: _sellPrice,
-      minStock: _minStock,
-      currentStock: _currentStock,
-      species_catalog: _species_catalog,
-      stock_balances: _stock_balances,
-      units: _units,
-      catalog_fiscal_data: _catalog_fiscal_data,
-      item_tags: _item_tags,
-      item_categories: _item_categories,
-      sku_readable: _sku_readable,
-      sku_hash: _sku_hash,
-      commercial_unit: _commercial_unit,
-      effective_stock_quantity: _effective_stock_quantity,
-      dimension_stock_sum: _dimension_stock_sum,
-      has_stock_ordering: _has_stock_ordering,
-      created_at: _created_at,
-      updated_at: _updated_at,
-      ...catalogPayload
-    } = payload as Record<string, unknown> & {
-      categories?: unknown; category_id?: unknown; categoryIds?: unknown;
-      costPrice?: unknown; sellPrice?: unknown; minStock?: unknown; currentStock?: unknown;
-      species_catalog?: unknown; stock_balances?: unknown; units?: unknown;
-      catalog_fiscal_data?: unknown; item_tags?: unknown; item_categories?: unknown;
-      sku_readable?: unknown; sku_hash?: unknown; commercial_unit?: unknown;
-      effective_stock_quantity?: unknown; dimension_stock_sum?: unknown; has_stock_ordering?: unknown;
-      created_at?: unknown; updated_at?: unknown;
-    };
-    void _category_id; void _categoryIds; void _costPrice; void _sellPrice; void _minStock; void _currentStock;
-    void _species_catalog; void _stock_balances; void _units; void _catalog_fiscal_data;
-    void _item_tags; void _item_categories; void _sku_readable; void _sku_hash; void _commercial_unit;
-    void _effective_stock_quantity; void _dimension_stock_sum; void _has_stock_ordering;
-    void _created_at; void _updated_at;
-    const categoryIds: string[] = Array.isArray(categories)
-      ? (categories as unknown[]).filter((c): c is string => typeof c === 'string' && !!c)
+    // usando a fonte única CATALOG_VIRTUAL_FIELDS (ver constants/virtualFields.ts).
+    const rawCategories = (payload as Record<string, unknown>).categories;
+    const catalogPayload: Record<string, unknown> = { ...payload };
+    for (const field of CATALOG_VIRTUAL_FIELDS) {
+      delete catalogPayload[field];
+    }
+    // 'categories' não está em VIRTUAL_FIELDS porque o hook injeta como N:N — remover aqui também
+    delete catalogPayload.categories;
+
+    const categoryIds: string[] = Array.isArray(rawCategories)
+      ? (rawCategories as unknown[]).filter((c): c is string => typeof c === 'string' && !!c)
       : [];
 
     let result: Record<string, unknown> & { id?: string };
