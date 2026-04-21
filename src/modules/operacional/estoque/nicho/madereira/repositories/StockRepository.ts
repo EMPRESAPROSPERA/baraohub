@@ -315,13 +315,30 @@ export class StockRepository {
       .map((r: any) => r.category_id)
       .filter(Boolean);
 
+    // Hidratar measurements (STOCK / PRICING / LOGISTICS) reais do banco
+    const { data: measRows } = await (supabase as any)
+      .schema('mod_stock')
+      .from('catalog_item_measurements')
+      .select('role, metric, schema_id, uom_code, dim_1, dim_2, dim_3')
+      .eq('catalog_item_id', productId);
+
+    const measurements = (measRows || []).map((r: any) => ({
+      role: r.role,
+      metric: r.metric,
+      schemaId: r.schema_id ?? 'general',
+      uomCode: r.uom_code,
+      dim_1: r.dim_1,
+      dim_2: r.dim_2,
+      dim_3: r.dim_3,
+    }));
+
     return {
       ...base,
       categoryIds,
       categories: categoryIds,
       sku_readable: (base as any).sku,
       tags: [],
-      measurements: [],
+      measurements,
     };
   }
 
