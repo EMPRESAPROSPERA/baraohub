@@ -53,10 +53,16 @@ export const useCustomers = (initialCompanyId?: string) => {
     queryFn: async () => {
       if (!companyId) return [];
 
-      // OPTIMIZATION: Select only required fields (id, name) for autocomplete
+      // Inclui campos de endereço para que orçamento/PDF/payload N8N
+      // recebam o cliente completo (rua, número, bairro, cidade, CEP, etc.)
       const { data, error } = await supabase
         .from(TABLES.CRM_CUSTOMERS)
-        .select('id, name, document, phone, email, is_active, hub_company_id, created_at, updated_at')
+        .select(`
+          id, name, document, phone, email, is_active, hub_company_id, created_at, updated_at,
+          customer_type, street_type, street_name, number, complement, neighborhood,
+          city, state, zip_code, block, lot, condominium, km, reference,
+          phone_secondary, full_address
+        `)
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
         // OPTIMIZATION: Filter fake customers in SQL (not in JavaScript)

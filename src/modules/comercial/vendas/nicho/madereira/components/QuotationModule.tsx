@@ -536,36 +536,17 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     },
   });
 
+  // Geração de OS de produção via RPC `generate_production_orders_from_quote`.
+  // O schema mod_production NÃO é exposto via PostgREST — sempre usar a RPC.
   const createProductionOrderMutation = useMutation({
     mutationFn: async (quoteId: string) => {
       if (!userCompany) throw new Error('Empresa não identificada');
-
-      const { data: existingOrders } = await supabase.schema('mod_production').from('orders').select('id').eq('quote_id', quoteId).limit(1);
-      if (existingOrders && existingOrders.length > 0) return 0;
-
-      const { data: quote } = await supabase.from(TABLES.PROPOSALS).select('*').eq('id', quoteId).maybeSingle();
-      if (!quote) throw new Error('Orçamento não encontrado');
-
-      const { data: quoteItems } = await supabase.from(TABLES.PROPOSAL_ITEMS).select('*').eq('quote_id', quoteId);
-      if (!quoteItems || quoteItems.length === 0) throw new Error('Este orçamento não possui itens.');
-
-      const productionItems = quoteItems.map((item: unknown) => ({
-        company_id: userCompany,
-        hub_company_id: userCompany,
-        quote_id: quoteId,
-        mod_quote_id: null,
-        mod_customer_id: quote.customer_id,
-        customer_id: null,
-        product_name: (item as QuoteItem).product_name,
-        quantity: (item as QuoteItem).quantity,
-        status: 'aguardando',
-        payment_terms: quote.payment_terms,
-        quality_notes: `${(item as QuoteItem).description || ''}\n\nCriado do orçamento ORC-${new Date(quote.created_at).getFullYear()}-${quoteId.slice(0, 4).toUpperCase()}`
-      }));
-
-      const { error } = await supabase.schema('mod_production').from('orders').insert(productionItems);
+      const { data: count, error } = await supabase.rpc(
+        'generate_production_orders_from_quote',
+        { p_quote_id: quoteId }
+      );
       if (error) throw error;
-      return productionItems.length;
+      return (count as number) || 0;
     },
     onSuccess: (itemCount) => {
       queryClient.invalidateQueries({ queryKey: ['production-orders', userCompany] });

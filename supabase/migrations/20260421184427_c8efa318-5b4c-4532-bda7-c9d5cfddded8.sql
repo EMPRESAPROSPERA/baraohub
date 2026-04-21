@@ -1,0 +1,67 @@
+CREATE OR REPLACE FUNCTION public.generate_production_orders_from_quote(p_quote_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'mod_production', 'mod_comercial', 'mod_crm'
+AS $function$
+DECLARE
+  v_company uuid;
+  v_customer uuid;
+  v_count int := 0;
+  v_existing int := 0;
+  v_item record;
+  v_source text;
+BEGIN
+  -- Identifica origem do orçamento (mod_comercial primeiro, depois mod_crm)
+  SELECT 'comercial', hub_company_id, customer_id
+    INTO v_source, v_company, v_customer
+    FROM mod_comercial.orcamentos_propostas
+   WHERE id = p_quote_id;
+
+  IF v_source IS NULL THEN
+    SELECT 'crm', hub_company_id, customer_id
+      INTO v_source, v_company, v_customer
+      FROM mod_crm.mod_crm_quotes
+     WHERE id = p_quote_id;
+  END IF;
+
+  IF v_source IS NULL THEN
+    RAISE EXCEPTION 'Orçamento % não encontrado em nenhuma origem', p_quote_id;
+  END IF;
+
+  -- Idempotência: se já existem OS para este orçamento, retorna 0 sem reinserir
+  SELECT count(*) INTO v_existing
+    FROM mod_production.orders
+   WHERE quote_id = p_quote_id;
+
+  IF v_existing > 0 THEN
+    RETURN 0;
+  END IF;
+
+  -- Itera itens de ambas as origens (UNION ALL) e insere apenas colunas existentes
+  FOR v_item IN
+    SELECT product_name, quantity, description
+      FROM mod_comercial.orcamentos_itens
+     WHERE quote_id = p_quote_id
+    UNION ALL
+    SELECT product_name, quantity, description
+      FROM mod_crm.mod_crm_quote_items
+     WHERE quote_id = p_quote_id
+  LOOP
+    INSERT INTO mod_production.orders
+      (quote_id, customer_id, hub_company_id, product_name,
+       quantity, status, quality_notes, created_at)
+    VALUES
+      (p_quote_id, v_customer, v_company, v_item.product_name,
+       COALESCE(v_item.quantity, 1)::int, 'pending', v_item.description, now());
+
+    v_count := v_count + 1;
+  END LOOP;
+
+  IF v_count = 0 THEN
+    RAISE EXCEPTION 'Este orçamento não possui itens.';
+  END IF;
+
+  RETURN v_count;
+END;
+$function$;
