@@ -40,22 +40,32 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
                 delete src[camel];
             }
 
-            // 2) Extrair categorias (N:N) e id de edição
-            const { id, categoryIds, categories: categoriesIn, ...rest } = src as Record<string, unknown> & {
-                id?: unknown; categoryIds?: unknown; categories?: unknown;
+            // 2) Extrair categorias (N:N), measurements (N:N) e id de edição ANTES da sanitização
+            const { id, categoryIds, categories: categoriesIn, measurements: measurementsIn, ...rest } = src as Record<string, unknown> & {
+                id?: unknown; categoryIds?: unknown; categories?: unknown; measurements?: unknown;
             };
             const categories = (categoryIds ?? categoriesIn ?? []) as unknown[];
+            const measurements = Array.isArray(measurementsIn) ? measurementsIn : [];
 
             // 3) Remover campos virtuais/derivados que não existem na tabela física
+            const droppedFields: string[] = [];
             for (const k of VIRTUAL_FIELDS) {
+                if ((rest as Record<string, unknown>)[k] !== undefined) {
+                    droppedFields.push(k);
+                }
                 delete (rest as Record<string, unknown>)[k];
             }
+            if (droppedFields.length > 0) {
+                console.warn('[useProductMutation] Campos descartados (sem coluna física / relacionais):', droppedFields);
+            }
 
-            // 4) Montar payload final, garantindo defaults mínimos
+            // 4) Montar payload final, garantindo defaults mínimos.
+            // categories/measurements são re-injetados aqui para o repository sincronizar N:N.
             const payload: Record<string, unknown> = {
                 ...rest,
                 uom_code: (rest as Record<string, unknown>).uom_code || 'un',
                 categories: Array.isArray(categories) ? categories : [],
+                measurements,
                 is_active: data.is_active !== undefined ? data.is_active : true,
                 planing_surcharge_percent: (rest as Record<string, unknown>).planing_surcharge_percent
                     ? Number((rest as Record<string, unknown>).planing_surcharge_percent)
