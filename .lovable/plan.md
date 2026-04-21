@@ -1,270 +1,93 @@
 
-Corrigir cirurgicamente o fluxo de edição/salvamento de produto no menu Produtos, atacando a causa real do erro persistente e a lentidão/tela branca associadas ao wizard.
 
-## Diagnóstico confirmado
+## P0 — Separação funcional MOVEIS por gate `companyCode === 'MOVEIS'`
 
-O erro atual não é mais apenas `category_id`. A vistoria completa mostrou que o wizard está misturando dois contratos de dados no mesmo objeto de edição:
+Aplicar P0 com as 3 garantias adicionais aprovadas. Zero impacto em MADEIRAS.
 
-```text
-Contrato de leitura/UI (view)
-- costPrice
-- sellPrice
-- minStock
-- currentStock
-- category_id
-- current_quantity
-- unit_of_measure
+### Contrato canônico MOVEIS
 
-Contrato físico/DML (tabela mod_stock.catalog_items)
-- cost_price / sale_price
-- min_stock ou min_stock_quantity (confirmar no ponto já usado pelo módulo)
-- stock_quantity/current_stock apenas se permitido pelo fluxo
-- uom_code
-- sem category_id
-- sem fields camelCase de UI
-- sem campos derivados/virtuais da view
-```
+| Aspecto | Canônico |
+|---|---|
+| Leitura | `vw_mod_stock_catalog_items` |
+| Gravação | `mod_stock.catalog_items` |
+| Preço | `sale_price` |
+| Unidade | `uom_code` |
+| Código UI | `sku` → `product_code` |
+| Código base item | `product_sku` |
 
-### Causa raiz principal
-`PricingStep.tsx` grava no estado do wizard estes campos camelCase:
+### Garantias adicionais aprovadas
 
-- `costPrice`
-- `sellPrice`
-- `minStock`
-- `currentStock`
+**G1 — Validação estrita (sem fallback silencioso)**
+No `handleProductSelect` quando `isMoveis`, validar:
+- `product.sale_price` ausente/0/null → toast destrutivo "Produto sem preço de venda cadastrado" e abortar inclusão
+- `product.uom_code` ausente/vazio → toast destrutivo "Produto sem unidade cadastrada" e abortar
+- `product.sku` ausente/vazio → toast destrutivo "Produto sem SKU cadastrado" e abortar
+Nada de `|| 0`, `|| ''`, `|| 'UN'`, `|| 'MANUAL'`.
 
-Depois:
+**G2 — `product_code = sku` apenas para produto de catálogo**
+- Item vindo de seleção de catálogo (MOVEIS): `product_code = product.sku` obrigatório (G1 já bloqueia ausência).
+- Item manual (MOVEIS): mantém caminho explícito atual, com flag `is_custom_manual` e `product_code = null` ou marcador explícito existente. Não quebrar.
 
-```text
-GenericProductWizard
-→ useProductMutation
-→ StockRepository.upsertProduct
-→ supabase.schema('mod_stock').from('catalog_items').update(...)
-```
+**G3 — Normalizador único aplicado em todos os pontos de render/export MOVEIS**
+`normalizeFurnitureQuoteItem` consumido obrigatoriamente em:
+- `QuotationModule.tsx` (render do item na lista do orçamento)
+- `QuotationViewDialog.tsx` (visualização)
+- `useQuotationPDF.ts` (mapping `items` antes de enviar à edge function)
 
-Como `useProductMutation.ts` hoje apenas remove alguns campos virtuais, esses aliases camelCase continuam indo para o payload físico. O log já confirmou isso:
+### Escopo das alterações
 
-```json
-{
-  "costPrice": 680,
-  "sellPrice": 1430,
-  "minStock": 1,
-  "currentStock": 1,
-  "categories": [...]
-}
-```
+#### 1. `src/modules/comercial/vendas/nicho/madereira/hooks/useSalesQuotationForm.ts`
+- `handleProductSelect`: gate `isMoveis` com validações G1 + atribuição estrita `unit=uom_code`, `price=sale_price`, `code=sku`.
+- `mappedItems`: gate `isMoveis` força `product_code = produto.sku` para itens de catálogo; itens manuais mantêm caminho atual.
 
-Por isso o PostgREST responde:
+#### 2. `src/modules/comercial/vendas/nicho/madereira/utils/quoteItemNormalizer.ts`
+- Adicionar `normalizeFurnitureQuoteItem(rawItem)` retornando shape estável (`product_sku`, `product_code`, `name`, `quantity`, `unit`, `unit_price`, `total`, `description` legível, `furniture_specs` parseado). Reaproveita helpers existentes.
 
-```text
-Could not find the 'costPrice' column of 'catalog_items' in the schema cache
-```
+#### 3. `src/modules/comercial/vendas/nicho/madereira/QuotationModule.tsx`
+- Quando `isMoveis`, passar cada item por `normalizeFurnitureQuoteItem` antes de renderizar.
 
-## Achados adicionais que explicam instabilidade/lentidão
+#### 4. `src/modules/comercial/vendas/nicho/madereira/components/QuotationViewDialog.tsx`
+- Mesmo gate, mesmo normalizador antes de renderizar.
 
-### 1. Duplicidade de modelo no wizard
-O editor usa ao mesmo tempo:
-- campos da view/listagem
-- campos do banco
-- aliases legados
-- campos derivados do frontend
+#### 5. `src/modules/comercial/vendas/nicho/madereira/hooks/useQuotationPDF.ts`
+- No `previewPayload.items`, gate `isMoveis` aplica `normalizeFurnitureQuoteItem` antes do `map` final que vai para a edge function.
 
-Isso torna o payload frágil e reintroduz erros a cada etapa.
+#### 6. `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
+- Gate `isMoveis`: `onChange` grava exclusivamente `cost_price`, `sale_price`, `min_stock`, `uom_code`, `stock_quantity`. Sem aliases camelCase.
 
-### 2. `useProductVariations.ts` está quebrado no frontend
-O arquivo chama `api.get(...)`, `api.post(...)`, `api.patch(...)`, `api.delete(...)` sem importar `api` nem respeitar `HAS_BACKEND`.
-
-Resultado já visto no console:
-```text
-ReferenceError: api is not defined
-```
-
-Isso não é o erro do save em si, mas polui a abertura do produto, piora desempenho e pode contribuir para tela branca/percepção de travamento ao editar.
-
-### 3. `Catalogo.tsx` ainda está inconsistente para delete/update is_active
-O save principal usa `schema('mod_stock').from('catalog_items')`, mas delete/soft delete ainda usa:
-
+### Obtenção do gate
+`useCompanyScope()` + `COMPANY_CODES.MOVEIS` de `src/core/constants/companies.ts`:
 ```ts
-supabase.from(TABLES.CATALOG_ITEMS_PHYSICAL)
+const isMoveis = companyCode === COMPANY_CODES.MOVEIS;
 ```
 
-Isso não será o foco desta correção, mas precisa ficar registrado como inconsistência do módulo.
+### Fora de escopo
+- banco, migrations, RPCs compartilhadas
+- `vw_mod_stock_catalog_items`
+- `StockRepository.ts` (já blindado)
+- P1/P2
+- qualquer arquivo MADEIRAS sem gate
 
-## Implementação proposta
+### Arquivos alterados
+1. `src/modules/comercial/vendas/nicho/madereira/hooks/useSalesQuotationForm.ts`
+2. `src/modules/comercial/vendas/nicho/madereira/utils/quoteItemNormalizer.ts`
+3. `src/modules/comercial/vendas/nicho/madereira/QuotationModule.tsx`
+4. `src/modules/comercial/vendas/nicho/madereira/components/QuotationViewDialog.tsx`
+5. `src/modules/comercial/vendas/nicho/madereira/hooks/useQuotationPDF.ts`
+6. `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
 
-### Etapa 1 — Normalizar o payload de edição antes do save
-Arquivo:
-- `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
+### Validação
 
-Aplicar uma sanitização/normalização explícita do objeto do wizard antes de chamar o repository.
+**MOVEIS**
+1. Editar produto → salvar → reabrir → confirmar `name`, `cost_price`, `sale_price`, `uom_code` persistidos.
+2. Tentar selecionar produto sem `sale_price`/`uom_code`/`sku` → toast de erro claro, item não entra.
+3. Selecionar produto válido no orçamento → confirmar `unit = uom_code`, `price = sale_price`, `product_code = sku`.
+4. Item manual continua funcionando pelo caminho atual.
+5. Gerar PDF → sem JSON cru na coluna DESCRIÇÃO, unidade/preço/código consistentes.
 
-#### O que o hook deve fazer
-1. Remover campos somente de leitura, virtuais, relacionais e duplicados.
-2. Converter aliases camelCase do wizard para os nomes persistíveis.
-3. Garantir que apenas um contrato saia do hook.
+**MADEIRAS (smoke test)**
+- Abrir orçamento existente, gerar PDF: ramo `else` idêntico, sem regressão.
 
-#### Campos que devem ser excluídos do payload físico
-- `category_id`
-- `categoryIds` (será convertido para `categories`)
-- `costPrice`
-- `sellPrice`
-- `minStock`
-- `currentStock`
-- `current_quantity`
-- `effective_stock_quantity`
-- `dimension_stock_sum`
-- `has_stock_ordering`
-- `sku_readable`
-- `sku_hash`
-- `commercial_unit`
-- `created_at`
-- `updated_at`
-- `stock_quantity` se vier apenas como valor de leitura/espelho
-- `species_catalog`
-- `stock_balances`
-- `units`
-- `catalog_fiscal_data`
-- `item_tags`
-- `item_categories`
-- `inventory_type` se a tabela física não aceitar esse formato atual do wizard
-- qualquer outro campo derivado claramente vindo da view
+### Risco
+Baixo. Todas as alterações comportamentais estão atrás de `isMoveis`.
 
-#### Mapeamentos obrigatórios no hook
-- `costPrice` → `cost_price`
-- `sellPrice` → `sale_price`
-- `minStock` → coluna real usada pelo save do catálogo
-- `categoryIds` → `categories`
-- unidade final → `uom_code`
-
-#### Regra importante
-Se existir valor em snake_case e camelCase ao mesmo tempo, o hook deve priorizar o contrato persistível já válido e usar o alias camelCase apenas como fallback.
-
-### Etapa 2 — Blindar o repository contra qualquer campo não físico
-Arquivo:
-- `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
-
-Hoje ele só separa `categories` e `category_id`. A blindagem precisa ser ampliada.
-
-#### O que mudar
-Antes de `.insert()`/`.update()` em `mod_stock.catalog_items`, remover também:
-- `costPrice`
-- `sellPrice`
-- `minStock`
-- `currentStock`
-- `categories`
-- `category_id`
-- `categoryIds`
-- campos de UI/derivados que não pertencem à tabela física
-
-#### Objetivo
-Mesmo que outro fluxo volte a mandar aliases de UI no futuro, o repository impede que eles cheguem ao DML físico.
-
-### Etapa 3 — Ajustar a origem dos campos no wizard para reduzir recontaminação
-Arquivo:
-- `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
-
-Hoje o step grava apenas camelCase. O ideal é alinhar o step ao contrato persistível usado pelo módulo.
-
-#### Ajuste proposto
-Fazer o step trabalhar com fallback de leitura, mas gravar no formato oficial:
-- ler `data.cost_price ?? data.costPrice`
-- ler `data.sale_price ?? data.sellPrice`
-- ler `data.min_stock ?? data.minStock`
-- decidir se `currentStock` deve realmente ser editável nesse fluxo ou se é só informativo
-
-#### Decisão funcional importante
-Para produtos não-madeira, o campo “Estoque Atual (Inicial)” precisa ser revisto:
-- se isso não é coluna física do produto, ele não deve ir no update do catálogo
-- se é apenas um dado operacional inicial, deve ser tratado fora do update principal
-- se o módulo atual não suporta persisti-lo corretamente no mesmo save, ele deve ser removido do payload final agora para estabilizar a edição
-
-### Etapa 4 — Corrigir o erro paralelo de variações que degrada a experiência
-Arquivo:
-- `src/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations.ts`
-
-#### Problema confirmado
-O hook usa `api` sem import e sem fallback, gerando:
-```text
-ReferenceError: api is not defined
-```
-
-#### Correção planejada
-- importar `api` e `HAS_BACKEND` de `@/services/api`
-- quando `HAS_BACKEND=false`, usar fallback Supabase ou retornar com segurança
-- impedir que a abertura do wizard gere exceção em cascata
-
-Isso não mexe em estoque/comercial/PDF; é uma estabilização local do fluxo de edição.
-
-## Escopo exato
-
-### Arquivos a alterar
-1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
-2. `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`
-3. `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
-4. `src/modules/operacional/catalogo/nicho/madereira/hooks/useProductVariations.ts`
-
-### Arquivos apenas auditados, sem mexer agora
-- `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
-
-### Não será alterado
-- banco
-- migrations
-- triggers
-- views
-- estoque fora do fluxo do wizard
-- comercial
-- PDF
-- refactor amplo do catálogo
-
-## Resultado esperado após implementação
-
-### Save
-O payload final enviado para:
-```ts
-supabase.schema('mod_stock').from('catalog_items')
-```
-não conterá mais:
-- `costPrice`
-- `sellPrice`
-- `minStock`
-- `currentStock`
-- `category_id`
-- `categories`
-
-A relação N:N continuará sincronizada separadamente por `item_categories`.
-
-### UX
-- o produto abrirá com menos erros no console
-- o wizard deixará de disparar exceções de `api is not defined`
-- a percepção de lentidão/tela branca deve reduzir no fluxo de edição
-
-## Validação obrigatória
-
-1. Abrir um produto existente em `/produtos/catalogo`
-2. Editar pelo menos:
-   - nome
-   - preço de custo
-   - preço de venda
-   - unidade
-3. Salvar
-4. Confirmar:
-   - não aparece mais `Could not find the 'costPrice' column of 'catalog_items'`
-   - não aparece mais `category_id` nem `categories` no payload físico
-   - toast de sucesso aparece
-5. Reabrir o mesmo produto
-6. Confirmar persistência dos dados
-7. Validar console:
-   - sem `api is not defined` ao abrir/editar
-8. Testar ponta a ponta com categoria preenchida para garantir:
-   - `catalog_items` recebe apenas colunas físicas
-   - `item_categories` continua sincronizada corretamente
-
-## Entrega esperada
-
-- erro principal corrigido na origem do payload e no repository
-- wizard menos sujeito a campos duplicados
-- padrão correto preservado:
-  ```ts
-  supabase.schema('mod_stock').from('catalog_items')
-  ```
-- confirmação do teste de edição/salvamento com persistência real após reabrir o produto
