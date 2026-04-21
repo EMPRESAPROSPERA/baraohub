@@ -217,6 +217,50 @@ export class StockRepository {
       }
     }
 
+    // Sync N:N em mod_stock.catalog_item_measurements (STOCK / PRICING / LOGISTICS)
+    if (itemId) {
+      const measurements = Array.isArray(rawMeasurements) ? (rawMeasurements as unknown[]) : [];
+      const { error: delMErr } = await supabase
+        .schema('mod_stock')
+        .from('catalog_item_measurements' as any)
+        .delete()
+        .eq('catalog_item_id', itemId);
+      if (delMErr) throw new Error(`[StockRepository:DELETE catalog_item_measurements] ${delMErr.message}`);
+
+      const isUuid = (v: unknown) =>
+        typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+      const validRows = measurements
+        .map((raw) => {
+          const m = raw as Record<string, unknown>;
+          if (!m || !m.role || !m.uomCode || String(m.uomCode).trim() === '') return null;
+          const role = String(m.role).toUpperCase();
+          const metric = String(m.metric || 'DEFAULT').toUpperCase();
+          if (!['STOCK', 'PRICING', 'LOGISTICS'].includes(role)) return null;
+          if (!['DEFAULT', 'WEIGHT', 'VOLUME', 'OTHER'].includes(metric)) return null;
+          return {
+            hub_company_id: companyId,
+            catalog_item_id: itemId,
+            role,
+            metric,
+            schema_id: isUuid(m.schemaId) ? (m.schemaId as string) : null,
+            uom_code: String(m.uomCode).trim(),
+            dim_1: m.dim_1 != null ? Number(m.dim_1) : null,
+            dim_2: m.dim_2 != null ? Number(m.dim_2) : null,
+            dim_3: m.dim_3 != null ? Number(m.dim_3) : null,
+          };
+        })
+        .filter(Boolean) as Array<Record<string, unknown>>;
+
+      if (validRows.length > 0) {
+        const { error: insMErr } = await supabase
+          .schema('mod_stock')
+          .from('catalog_item_measurements' as any)
+          .insert(validRows as any);
+        if (insMErr) throw new Error(`[StockRepository:INSERT catalog_item_measurements] ${insMErr.message}`);
+      }
+    }
+
     return result;
   }
 
