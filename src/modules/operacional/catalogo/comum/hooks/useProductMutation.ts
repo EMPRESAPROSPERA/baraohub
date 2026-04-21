@@ -67,11 +67,14 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
 
             return await stockRepository.upsertProduct(currentCompanyId, payload, editingProductId);
         },
-        onSuccess: () => {
+        onSuccess: async () => {
             if (showToast) {
                 toast({ title: "Sucesso", description: "Produto salvo com sucesso!" });
             }
-            queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+            // Refetch determinístico: garante que a grade já mostra o dado novo
+            // antes do modal fechar, eliminando o sintoma de "não persistiu".
+            await queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
+            await queryClient.refetchQueries({ queryKey: ['catalog-items'], type: 'active' });
             if (onClose) onClose();
         },
         onError: (err: unknown) => {
