@@ -249,7 +249,7 @@ export class StockRepository {
       return data;
     }
 
-    const { data, error } = await supabase
+    const { data: base, error } = await supabase
       .from('vw_mod_stock_catalog_items')
       .select('*')
       .eq('id', productId)
@@ -257,7 +257,27 @@ export class StockRepository {
       .single();
 
     if (error) throw error;
-    return data;
+    if (!base) return null;
+
+    // Hidratar N:N de categorias para o wizard
+    const { data: catLinks } = await (supabase as any)
+      .schema('mod_stock')
+      .from('catalog_item_categories')
+      .select('category_id')
+      .eq('catalog_item_id', productId);
+
+    const categoryIds = (catLinks || [])
+      .map((r: any) => r.category_id)
+      .filter(Boolean);
+
+    return {
+      ...base,
+      categoryIds,
+      categories: categoryIds,
+      sku_readable: (base as any).sku,
+      tags: [],
+      measurements: [],
+    };
   }
 
   async getStockMovements(companyId: string, filters: Record<string, unknown> = {}) {
