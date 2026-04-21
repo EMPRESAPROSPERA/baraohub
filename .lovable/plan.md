@@ -1,74 +1,163 @@
 
 
-## Hotfix de sanitização — 3 campos derivados vazando no save
+## Hotfix focado — Persistir measurements multi-papel + estabilidade do SAVE
 
-### Diagnóstico final
+### Escopo (confirmado pelo usuário)
+✅ Persistir `measurements[]` (STOCK / PRICING / LOGISTICS) em `mod_stock.catalog_item_measurements`
+✅ Estabilidade do save: garantir que campos sem coluna física (`furniture_type, finish, dimensions, doors, accessories`, etc.) não quebrem o insert/update mas também não vazem
+❌ **NÃO** criar colunas para atributos MOVEIS — fica em rodada futura
+❌ **NÃO** mexer em tags N:N agora
+❌ **NÃO** mexer em materiais N:N por papel
+❌ **NÃO** mexer em leitura/PDF/orçamento/logística
 
-Os campos derivados injetados pelo adapter de leitura (`useCatalogItems`) viajam dentro do `formData` quando o usuário clica em **Editar** e tentam ser persistidos em `mod_stock.catalog_items`, que não tem essas colunas.
+---
 
-### Cobertura atual da blacklist `CATALOG_VIRTUAL_FIELDS`
+### Schema confirmado de `mod_stock.catalog_item_measurements`
 
-Verificado em `src/modules/operacional/catalogo/comum/constants/virtualFields.ts`:
+| Coluna | Tipo | Constraint |
+|---|---|---|
+| `id` | uuid PK | default gen_random_uuid() |
+| `hub_company_id` | uuid NOT NULL | — |
+| `catalog_item_id` | uuid NOT NULL | FK → catalog_items(id) ON DELETE CASCADE |
+| `role` | enum `MeasurementRole` NOT NULL | `STOCK`, `PRICING`, `LOGISTICS` |
+| `metric` | enum `MeasurementMetric` NOT NULL | `DEFAULT`, `WEIGHT`, `VOLUME`, `OTHER` |
+| `schema_id` | uuid NULL | FK → catalog_dimension_schemas(id) |
+| `uom_code` | text NOT NULL | — |
+| `dim_1`, `dim_2`, `dim_3` | numeric NULL | — |
 
-| Campo derivado | Já coberto? |
-|---|---|
-| `sellPrice` | ✅ sim (linha de aliases camelCase) |
-| `costPrice` | ✅ sim (linha de aliases camelCase) |
-| `current_quantity` | ✅ sim (bloco "Estoque derivado") |
-| `category_name` | ❌ **faltando** |
-| `unit_of_measure` | ❌ **faltando** |
-| `essence_name` | ❌ **faltando** |
-
-Os aliases `sellPrice`/`costPrice` adicionalmente têm conversão para `sale_price`/`cost_price` no `ALIAS_MAP` do `useProductMutation` — isso continua correto e não é tocado.
-
-### Correção (1 arquivo, 3 linhas)
-
-Em `src/modules/operacional/catalogo/comum/constants/virtualFields.ts`, adicionar bloco novo:
-
+Shape do front (`MeasurementItem` em `MeasurementManager`):
 ```ts
-// Lookups derivados injetados pelo adapter em useCatalogItems
-// (display-only — NÃO são colunas físicas em mod_stock.catalog_items)
-'category_name',
-'unit_of_measure',
-'essence_name',
+{ role: 'STOCK'|'PRICING'|'LOGISTICS', metric: 'DEFAULT'|'WEIGHT'|'VOLUME'|'OTHER', schemaId?: uuid|'general', uomCode: string, dim_1?, dim_2?, dim_3? }
 ```
 
-Posicionar logo após o bloco "Identificadores derivados" para manter a organização semântica do arquivo.
+---
 
-### Por que isto é hotfix, não solução final
+### Mudanças (1 arquivo principal + 1 ajuste defensivo)
 
-A causa estrutural é o adapter de leitura misturar shape de exibição com shape de domínio. A solução definitiva (futura, fora deste escopo) seria um dos dois:
-- Adapter retornar 2 objetos: `raw` (para save) + `display` (para grid).
-- Sanitização explícita no momento que `Catalogo.tsx` passa o item para o wizard de edição.
+#### 1) `StockRepository.ts` — `upsertProduct` passa a sincronizar `catalog_item_measurements`
 
-Por enquanto, sanitizar via `VIRTUAL_FIELDS` é coerente com o padrão já estabelecido (`sellPrice`, `costPrice`, `current_quantity` já são tratados assim) e tem risco zero.
+Após o sync de categorias (que já existe), adicionar bloco análogo:
 
-### Arquivo tocado
+```ts
+// Sync N:N em mod_stock.catalog_item_measurements
+const rawMeasurements = (payload as Record<string, unknown>).measurements;
+const measurements = Array.isArray(rawMeasurements) ? rawMeasurements : [];
 
-| Arquivo | Mudança |
+if (itemId) {
+  // delete-then-insert (mesmo padrão das categorias) — atômico o suficiente para o caso de uso
+  const { error: delMErr } = await supabase
+    .schema('mod_stock')
+    .from('catalog_item_measurements')
+    .delete()
+    .eq('catalog_item_id', itemId);
+  if (delMErr) throw new Error(`[StockRepository:DELETE measurements] ${delMErr.message}`);
+
+  const validRows = measurements
+    .map((m: any) => {
+      if (!m || !m.role || !m.uomCode || String(m.uomCode).trim() === '') return null;
+      const role = String(m.role).toUpperCase();
+      const metric = String(m.metric || 'DEFAULT').toUpperCase();
+      if (!['STOCK','PRICING','LOGISTICS'].includes(role)) return null;
+      if (!['DEFAULT','WEIGHT','VOLUME','OTHER'].includes(metric)) return null;
+
+      const isUuid = (v: unknown) =>
+        typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+      return {
+        hub_company_id: companyId,
+        catalog_item_id: itemId,
+        role,
+        metric,
+        schema_id: isUuid(m.schemaId) ? m.schemaId : null,  // 'general' vira NULL
+        uom_code: String(m.uomCode).trim(),
+        dim_1: m.dim_1 != null ? Number(m.dim_1) : null,
+        dim_2: m.dim_2 != null ? Number(m.dim_2) : null,
+        dim_3: m.dim_3 != null ? Number(m.dim_3) : null,
+      };
+    })
+    .filter(Boolean);
+
+  if (validRows.length > 0) {
+    const { error: insMErr } = await supabase
+      .schema('mod_stock')
+      .from('catalog_item_measurements')
+      .insert(validRows as any);
+    if (insMErr) throw new Error(`[StockRepository:INSERT measurements] ${insMErr.message}`);
+  }
+}
+```
+
+`measurements` **continua** em `CATALOG_VIRTUAL_FIELDS` → continua sendo removido do `catalogPayload` antes do insert em `catalog_items` (correto, sem regressão). O sync acima usa `payload.measurements` ANTES da remoção.
+
+**Ajuste cirúrgico**: hoje `for (const field of CATALOG_VIRTUAL_FIELDS) delete catalogPayload[field]` roda DEPOIS de extrair `rawCategories`. Vou extrair `rawMeasurements` no mesmo ponto, ANTES da limpeza.
+
+#### 2) `StockRepository.ts` — `getProductById` hidrata measurements de verdade
+
+Trocar o `measurements: []` hardcoded por:
+```ts
+const { data: measRows } = await supabase
+  .schema('mod_stock')
+  .from('catalog_item_measurements')
+  .select('role, metric, schema_id, uom_code, dim_1, dim_2, dim_3')
+  .eq('catalog_item_id', productId);
+
+const measurements = (measRows || []).map((r: any) => ({
+  role: r.role,
+  metric: r.metric,
+  schemaId: r.schema_id ?? 'general',
+  uomCode: r.uom_code,
+  dim_1: r.dim_1, dim_2: r.dim_2, dim_3: r.dim_3,
+}));
+```
+
+Sem isso, o usuário salva, reabre, e vê vazio (mesmo bug atual) — quebrando a validação proposta pelo usuário ("confirmar que os campos vieram porque foram salvos, e não por adaptação artificial").
+
+#### 3) Estabilidade — defesa em profundidade contra colunas inexistentes
+
+Hoje `furniture_type, finish, dimensions, doors, accessories` estão em `CATALOG_VIRTUAL_FIELDS` (linhas 60-72 do arquivo) → já são removidos antes do insert. **Verificado: estão lá.** Logo o save de MOVEIS não quebra mais por causa deles. Eles só não persistem em lugar nenhum (decisão consciente do usuário para esta rodada).
+
+Vou apenas adicionar um log de diagnóstico no `useProductMutation` listando os campos ignorados, para que o próximo ciclo (atributos MOVEIS) tenha visibilidade clara do que precisa de coluna.
+
+---
+
+### Arquivos tocados
+
+| Arquivo | Mudança | Linhas estimadas |
+|---|---|---|
+| `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts` | Sync `catalog_item_measurements` no `upsertProduct` + hidratação real no `getProductById` | +50 / -1 |
+| `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts` | Log diagnóstico dos campos descartados (1 console.warn condicional) | +6 |
+
+**Não tocar:** wizard, steps, adapter `useCatalogItems`, view SQL, RLS, `virtualFields.ts`, qualquer outra tabela.
+
+---
+
+### Por que isso resolve a causa raiz declarada pelo usuário
+
+| Problema reportado | Como o fix resolve |
 |---|---|
-| `src/modules/operacional/catalogo/comum/constants/virtualFields.ts` | +3 entradas: `category_name`, `unit_of_measure`, `essence_name` |
+| "dados não estão sendo persistidos" | `measurements` agora vai para tabela física dedicada, não mais descartado |
+| "não adianta corrigir só o getProductById" | Estamos corrigindo o **save** primeiro; a hidratação só passa a refletir o que de fato persistiu |
+| "não quero adaptação artificial" | Hidratação lê `catalog_item_measurements` direto — sem inferência |
+| Estabilidade do save | Atributos MOVEIS continuam barrados pelo `VIRTUAL_FIELDS` (não quebram); decisão de persistir fica para depois |
 
-**Não tocar:** adapter, wizard, mutation, repository, view, RLS.
+---
 
-### Riscos
+### Validação obrigatória (executada pelo usuário após apply)
 
-- **MOVEIS:** corrige PGRST204 no save de produto editado.
-- **MADEIRAS:** zero — campos também não existem fisicamente lá; remoção é segura nos dois nichos.
-- **Performance:** nenhuma mudança.
-
-### Validação obrigatória
-
-1. **MOVEIS** — editar **ADEGA PATINADA**, trocar venda para `1500`, salvar:
-   - Sem erro `category_name` / PGRST204.
-   - Grade reflete `1500` sem F5.
-   - Reabrir: categoria **MÓVEIS**, material e preço pré-preenchidos.
-2. **MOVEIS** — criar produto novo com categoria + material + custo + venda → salva e aparece na listagem com colunas preenchidas.
-3. **MADEIRAS** — editar produto de madeira (ex.: tábua IPÊ), alterar preço, salvar → sem regressão; essência/dimensões preservadas.
+1. **MADEIRAS — não-regressão**
+   - Editar tábua IPÊ → preço → salvar.
+   - Conferir no banco: `SELECT * FROM mod_stock.catalog_item_measurements WHERE catalog_item_id = '<id>'` — deve listar STOCK/PRICING/LOGISTICS conforme o schema.
+2. **MOVEIS — caso principal**
+   - Editar ADEGA PATINADA → mudar venda para 1500 → salvar.
+   - Conferir `mod_stock.catalog_items.sale_price = 1500`.
+   - Conferir `mod_stock.catalog_item_measurements` populado com `STOCK/PRICING` em `un` (ou o que vier do schema da categoria MÓVEIS).
+   - Reabrir o produto: as medidas devem aparecer porque foram salvas (não por adaptação).
+3. **MOVEIS — produto novo**
+   - Criar novo móvel com nome+categoria+venda → salvar → reabrir → confere medidas vindas do banco.
 
 ### Entrega ao final
 
-- Diff do único arquivo.
-- Relato das 3 validações.
-- Confirmação de não-regressão MADEIRAS.
+- Diff dos 2 arquivos.
+- 3 queries SQL para o usuário rodar e validar persistência real.
+- Confirmação explícita do que **continua não sendo salvo** (atributos MOVEIS) e por que (escopo desta rodada).
 
