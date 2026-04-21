@@ -571,19 +571,16 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         converted_at: new Date().toISOString()
       }, userCompany);
 
-      // Generate production orders via DB function
+      // Generate production orders via DB function (RPC).
+      // mod_production schema is not exposed via PostgREST — only the RPC works.
       const { data: osCount, error: rpcError } = await supabase.rpc(
         'generate_production_orders_from_quote',
         { p_quote_id: quoteId }
       );
 
-      if (rpcError) {
-        console.warn('RPC fallback: generating production orders manually', rpcError);
-        // Fallback to existing mutation logic
-        await createProductionOrderMutation.mutateAsync(quoteId);
-      }
+      if (rpcError) throw rpcError;
 
-      return { orderNumber, osCount: osCount || 0 };
+      return { orderNumber, osCount: (osCount as number) || 0 };
     },
     onSuccess: ({ orderNumber, osCount }) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
