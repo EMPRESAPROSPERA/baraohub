@@ -42,6 +42,8 @@ const VIRTUAL_FIELDS = [
     'dimensions',
     'doors',
     'accessories',
+    // materials é entidade N:N gerida em mod_stock.materials; não persistir como coluna de catalog_items
+    'materials',
 ] as const;
 
 // Mapeamento de aliases camelCase do wizard → colunas físicas snake_case
