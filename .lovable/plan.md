@@ -1,59 +1,51 @@
 
 
-## Correção cirúrgica do erro `'materials' column not found` no save de produto
+## Correção: `'measurements' column not found` no save de produto
 
-### Causa raiz confirmada
+### Causa raiz
 
-`materials` é um array usado pelo wizard (e consumido por `useProductSKU.ts` para gerar o SKU legível), mas **não existe como coluna física** em `mod_stock.catalog_items`. Material é uma entidade própria, gerida por `MaterialsManager.tsx` na tabela `mod_stock.materials`, com mapeamento N:N via `category_allowed_materials`.
+Mesmo padrão das rodadas anteriores. O payload enviado contém `measurements` (array com PRICING/STOCK/LOGISTICS gerado pelo wizard), mas `mod_stock.catalog_items` não tem essa coluna. PostgREST rejeita com `PGRST204`.
 
-Hoje em `useProductMutation.ts` o campo `materials`:
-- não está em `VIRTUAL_FIELDS` (vaza para o `update`/`insert`)
-- e ainda é **injetado explicitamente** no payload quando é criação:
-  ```ts
-  if (!editingProductId && !payload.materials) payload.materials = [];
-  ```
-- Resultado: PostgREST rejeita com `Could not find the 'materials' column`.
+Confirmado no log do console:
+```
+"measurements": [{ "role": "PRICING", ... }, { "role": "STOCK", ... }, { "role": "LOGISTICS", ... }]
+→ Could not find the 'measurements' column of 'catalog_items'
+```
 
-Mesmo padrão já corrigido para `furniture_type`, `finish`, `dimensions`, `doors`, `accessories`.
+`measurements` não está em `VIRTUAL_FIELDS` em `useProductMutation.ts`, então vaza para o insert/update.
 
 ### Escopo (mínimo)
 
 #### `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
 
-1. Adicionar `'materials'` à lista `VIRTUAL_FIELDS` (mesma seção dos outros campos sem coluna física).
-2. Remover o bloco que injeta `materials = []` no payload de criação:
-   ```ts
-   if (!editingProductId && !payload.materials) payload.materials = [];
-   ```
-   Esse bloco era a única razão para `materials` ser repassado em insert; com `materials` virtual, ele só atrapalha.
+Adicionar `'measurements'` à constante `VIRTUAL_FIELDS`, ao lado dos demais campos virtuais já blindados (`furniture_type`, `finish`, `dimensions`, `materials`, etc.).
 
-Comentário inline: "materials é entidade N:N gerida em mod_stock.materials; não persistir como coluna de catalog_items".
+Comentário inline: "measurements é estrutura UI multi-papel (PRICING/STOCK/LOGISTICS); persistência real depende de coluna JSONB dedicada (P1)".
 
 ### Fora de escopo
 
-- não tocar em `useProductSKU.ts` (continua usando `formData.materials` para gerar SKU legível — apenas leitura local)
-- não tocar em `MaterialsManager.tsx`
+- não tocar em banco / não criar coluna `measurements` ou JSONB
+- não tocar no wizard que gera `measurements`
+- não tocar em MADEIRAS nem em MOVEIS além desse hook compartilhado (correção neutra)
 - não tocar em `StockRepository.ts`
-- não criar coluna nova
-- não tocar em MADEIRAS/MOVEIS além desse hook compartilhado (a correção é neutra para os dois nichos, igual à anterior)
-- não abrir P1/P2 da auditoria
+- não abrir P1/P2
 
 ### Limitação aceita
 
-Como hoje, a associação produto ↔ materiais não é persistida pelo wizard nesse caminho. Se houver necessidade futura de gravar essa relação, será via tabela de junção dedicada (ex.: `mod_stock.product_materials`), em rodada própria.
+`measurements` continua **não persistido** no banco após esta correção, igual aos outros campos UI já neutralizados. A persistência real será tratada quando P1 (coluna JSONB dedicada em `catalog_items`) for aprovado.
 
 ### Arquivos alterados
 
-1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
+1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts` (uma linha em `VIRTUAL_FIELDS`)
 
 ### Validação
 
-1. `/produtos/catalogo` → editar produto MOVEIS → salvar → toast de sucesso, sem erro de coluna.
-2. Criar novo produto MOVEIS sem mexer em materiais → salvar → ok.
-3. Criar/editar produto MADEIRAS com material selecionado → salvar → ok (material não é mais empurrado para `catalog_items`).
-4. Reabrir os produtos → `name`, `cost_price`, `sale_price`, `uom_code`, `min_stock` persistidos.
+1. `/produtos/catalogo` → editar "ADEGA EM X PATINA" → Salvar.
+2. Confirmar: toast de sucesso, sem `PGRST204`, sem menção a `measurements`.
+3. Reabrir o produto → `name`, `cost_price`, `sale_price`, `uom_code`, `min_stock` persistidos.
+4. Smoke MADEIRAS: editar produto de madeira, salvar — sem regressão.
 
 ### Risco
 
-Mínimo. Apenas amplia `VIRTUAL_FIELDS` e remove uma injeção que já não tinha destino físico.
+Mínimo. Apenas amplia a lista de exclusão já existente.
 
