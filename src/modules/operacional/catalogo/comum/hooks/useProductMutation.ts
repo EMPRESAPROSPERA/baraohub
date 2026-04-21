@@ -47,8 +47,15 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             const categories = (categoryIds ?? categoriesIn ?? []) as unknown[];
 
             // 3) Remover campos virtuais/derivados que não existem na tabela física
+            const droppedFields: string[] = [];
             for (const k of VIRTUAL_FIELDS) {
+                if ((rest as Record<string, unknown>)[k] !== undefined) {
+                    droppedFields.push(k);
+                }
                 delete (rest as Record<string, unknown>)[k];
+            }
+            if (droppedFields.length > 0) {
+                console.warn('[useProductMutation] Campos descartados (sem coluna física / relacionais):', droppedFields);
             }
 
             // 4) Montar payload final, garantindo defaults mínimos
