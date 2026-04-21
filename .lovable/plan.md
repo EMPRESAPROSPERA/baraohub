@@ -1,92 +1,101 @@
 
 
-## Correção cirúrgica — exibição do Catálogo (MOVEIS + MADEIRAS)
+## Correção cirúrgica — Editar Produto não carrega dados no wizard
 
 ### Diagnóstico confirmado
 
-A view `vw_mod_stock_catalog_items` retorna IDs e nomes snake_case:
-- `category_id` (uuid) — **não** `category_name`
-- `base_material_id` (uuid) — **não** `material`
-- `sale_price` / `cost_price` — **não** `sellPrice` / `costPrice`
-- `effective_stock_quantity` / `stock_quantity` — **não** `current_quantity`
-- `species_id` (uuid) — **não** `essence_name`
+Quando o usuário clica em **Editar**, `Catalogo.tsx` (linha 614) chama `stockRepository.getProductById(p.id, effectiveCompanyId)`, que busca da view `vw_mod_stock_catalog_items` e passa o resultado como `initialData` para o `GenericProductWizard`.
 
-Já o `CatalogList.tsx` lê `product.category_name`, `product.material`, `product.sellPrice`, `product.costPrice`, `product.current_quantity`, `product.essence_name`. Por isso toda coluna renderiza "-" mesmo com o produto presente no banco. **A persistência está correta; só falta camada de adaptação.**
+O `GenericProductWizard` faz `setFormData(initialData)` (linha 41), e os steps leem direto de `data.<campo>`. Mas a view devolve um shape **incompatível** com o que o wizard espera:
 
-### Escopo aprovado (só o que foi autorizado)
+| Wizard espera | View devolve | Resultado |
+|---|---|---|
+| `data.categoryIds` (array) | `category_id` (uuid singular) | IdentificationStep mostra **nenhuma categoria selecionada** → `useCategoryType([])` cai no fallback GENERAL → esconde campos wood, esconde tudo dependente de categoria |
+| `data.sku_readable` | não existe | campo SKU vazio |
+| `data.measurements` (array) | não existe (N:N em outra tabela) | MeasurementManager vazio, unidades não aparecem |
+| `data.tags` (array) | não existe | tags vazias |
+| `data.base_material_id` | `base_material_id` ✓ | OK |
+| `data.is_wood`, `cost_price`, `sale_price`, `name`, `sku`, `uom_code`, `ncm`, `min_stock`, `species_id`, `dof_required`, `supplier_code`, `height/width/length/thickness`, `weight_kg`, `volume_l` | todos presentes ✓ | OK |
 
-1. **Etapa 1** já concluída (leitura) — mapeamento documentado acima.
-2. **Etapa 2 — Opção 2a (100% frontend):** normalizar os itens da view no `useCatalogItems` antes de devolver ao componente.
-3. **Etapa 3:** tornar a invalidação/refetch do React Query determinística.
+**Causa raiz:** o `getProductById` devolve o registro raw da view, sem hidratar as relações N:N (`catalog_item_categories`) nem reconstruir os campos virtuais (`categoryIds`, `sku_readable`, `tags`, `measurements`) que o wizard consome.
 
-**Não entra agora:** alterar a view `vw_mod_stock_catalog_items`, PDF, logística, orçamento, B4.
+### Escopo aprovado (cirúrgico)
+
+Tocar **apenas** o `getProductById` no `StockRepository.ts` para devolver o produto **hidratado** com o shape que o wizard espera. Zero alteração no wizard, nos steps, na view ou em qualquer fluxo MADEIRAS/MOVEIS adicional.
 
 ### Implementação
 
-#### 1. Lookups de apoio — `useCatalogItems.ts`
-Adicionar duas queries pequenas em paralelo (mesmo hook) e mapas de `id → name`:
-- `mod_stock.categories` (id, name, parent_id) → monta `category_name` em formato "Pai > Filho" para compatibilidade com o render atual de categoria que faz `split(' > ')`.
-- `mod_stock.materials` (id, name) → `material`.
-- Opcional, só se já existir hook: `useBaseMaterialId` inverso não serve; vamos fazer query direta.
-- Espécies: se `species_id` não-nulo, fazer lookup em `mod_stock.wood_species` (ou tabela equivalente já usada no wizard) — se a tabela/nome variar, manter `essence_name` vazio como hoje (comportamento não regride).
+Em `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`, dentro do `getProductById` (linhas 246-261), após o `select` da view, executar 1 query extra para categorias e devolver objeto enriquecido:
 
-#### 2. Adaptador de item (dentro do `queryFn` do `useCatalogItems`)
-Para cada item da view, devolver objeto enriquecido:
-```
-{
-  ...raw,
-  category_name: catMap.get(raw.category_id) ?? undefined,
-  material:      matMap.get(raw.base_material_id) ?? undefined,
-  essence_name:  speciesMap.get(raw.species_id) ?? undefined,
-  sellPrice:     raw.sale_price,
-  costPrice:     raw.cost_price,
-  current_quantity: raw.effective_stock_quantity ?? raw.stock_quantity ?? 0,
-  unit_of_measure: raw.commercial_unit ?? raw.uom_code ?? raw.uom,
+```ts
+async getProductById(productId: string, companyId: string) {
+  if (HAS_BACKEND) { /* mantém igual */ }
+
+  // 1. Produto base (já existe)
+  const { data: base, error } = await supabase
+    .from('vw_mod_stock_catalog_items')
+    .select('*')
+    .eq('id', productId)
+    .eq('hub_company_id', companyId)
+    .single();
+  if (error) throw error;
+  if (!base) return null;
+
+  // 2. Hidratar N:N de categorias (junction table com RLS já corrigida)
+  const { data: catLinks } = await supabase
+    .schema('mod_stock')
+    .from('catalog_item_categories')
+    .select('category_id')
+    .eq('catalog_item_id', productId);
+
+  const categoryIds = (catLinks || []).map(r => r.category_id).filter(Boolean);
+
+  // 3. Devolver shape compatível com o wizard
+  return {
+    ...base,
+    categoryIds,                     // array — wizard usa
+    categories: categoryIds,         // alias usado pelo upsert no save
+    sku_readable: base.sku,          // wizard mostra sku_readable; usa sku como fonte
+    tags: [],                        // não temos N:N de tags no go-live; mantém vazio
+    measurements: [],                // será re-derivado pelo IdentificationStep via categoryContext
+  };
 }
 ```
-Zero alteração em `CatalogList.tsx`. Zero alteração na view. Funciona idêntico para MOVEIS e MADEIRAS (ambos consomem o mesmo hook).
 
-#### 3. Refetch determinístico — `useProductMutation.ts` (linhas 70-76)
-Trocar:
-```
-queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
-if (onClose) onClose();
-```
-por (onSuccess async):
-```
-await queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
-await queryClient.refetchQueries({ queryKey: ['catalog-items'], type: 'active' });
-if (onClose) onClose();
-```
-Garante que a grade exibe o dado novo antes do modal fechar, eliminando o sintoma de "não persistiu".
-
-### Arquivos tocados (somente estes)
-
-| Arquivo | Mudança |
-|---|---|
-| `src/modules/operacional/catalogo/nicho/madereira/hooks/useCatalogItems.ts` | adiciona lookup maps + adapter |
-| `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts` | await invalidate + refetch |
-
-**Não** vamos tocar em: `CatalogList.tsx`, `column-defaults.ts`, `StockRepository.ts`, view SQL, `Catalogo.tsx`.
+**Por que não buscar `tags`/`measurements` agora:**
+- `tags` em produto não tem tabela N:N ativa no go-live — manter `[]` evita erro e o usuário pode re-adicionar se quiser.
+- `measurements` é re-derivado automaticamente pelo `useEffect` da IdentificationStep (linhas 245-304) quando o `categoryContext` carrega — basta ter `categoryIds` correto que o resto se monta sozinho.
 
 ### Riscos
 
-- **MADEIRAS:** ZERO — o adapter é aditivo. Campos que já vinham por outro caminho (ex.: `essence_name` do wizard) permanecem; só preenchemos fallback quando estavam vazios.
-- **Performance:** 2 queries extras (`categories`, `materials`) cacheadas com `staleTime: Infinity` (mudam raramente). Impacto irrisório.
-- **Refetch awaited:** único efeito observável é o modal fechar ~100-300ms depois; comportamento mais previsível.
+- **MADEIRAS:** zero. O hook é compartilhado; o produto MADEIRA também ganha `categoryIds` correto e passa a editar com a categoria pré-selecionada (hoje provavelmente também está quebrado em silêncio para produtos com categoria).
+- **MOVEIS:** correção direta — categoria pré-selecionada, wizard renderiza campos corretos, ProductType detectado.
+- **Save:** `useProductMutation` já lê `formData.categories` no payload (`upsertProduct` linha 143). Como devolvemos `categories: categoryIds`, o re-save preserva a categoria sem perda.
+- **Performance:** 1 query extra (`.select('category_id').eq('catalog_item_id', id)`) — irrisório.
+
+### Arquivos tocados
+
+| Arquivo | Mudança |
+|---|---|
+| `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts` | hidratar `getProductById` com `categoryIds`, `categories`, `sku_readable`, `tags`, `measurements` |
+
+**Não tocar:** `GenericProductWizard.tsx`, qualquer step, view SQL, `useProductMutation.ts`, `Catalogo.tsx`.
 
 ### Validação obrigatória
 
-1. **MOVEIS** — editar ADEGA PATINADA, trocar venda para 1500, salvar.
-   - Grade atualiza sem F5.
-   - Colunas CATEGORIA / MATERIAL / CUSTO / VENDA / ESTOQUE preenchidas.
-2. **MOVEIS** — criar produto novo com categoria + material + custo + venda.
-   - Aparece com todas as colunas preenchidas.
-3. **MADEIRAS** — abrir `/produtos/catalogo/produtos`, validar produto com essência + calibre + DOF, conferir que nada regrediu nas colunas Essência, Dimensões, Estoque.
+1. **MOVEIS** — clicar em Editar no produto **ADEGA PATINADA** no `/produtos/catalogo/produtos`:
+   - Wizard abre com nome, SKU, preços, categoria (MÓVEIS) e material já preenchidos
+   - Step de variações/dimensões aparece conforme o ProductType detectado
+2. **MOVEIS** — alterar venda para 1500 e salvar:
+   - Sem erro RLS (categoria persiste pelo fix anterior)
+   - Grade reflete novo valor sem F5
+3. **MADEIRAS** — editar um produto de madeira maciça (ex.: tábua IPÊ):
+   - Categoria, espécie, calibre e dimensões preenchidos
+   - Salvar sem regressão
 
 ### Entrega esperada ao final
 
-- Diff dos 2 arquivos.
+- Diff do arquivo único.
 - Print/relato das 3 validações.
-- Confirmação de não-regressão MADEIRAS.
+- Confirmação de não-regressão em MADEIRAS.
 
