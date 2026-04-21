@@ -35,6 +35,13 @@ const VIRTUAL_FIELDS = [
     'item_tags',
     'item_categories',
     'inventory_type',
+    // Campos descritivos de móvel (UnitaryInputWidget MOVEIS), hoje sem coluna física;
+    // serão movidos para furniture_specs (JSONB) quando P1 da auditoria for aprovado.
+    'furniture_type',
+    'finish',
+    'dimensions',
+    'doors',
+    'accessories',
 ] as const;
 
 // Mapeamento de aliases camelCase do wizard → colunas físicas snake_case
