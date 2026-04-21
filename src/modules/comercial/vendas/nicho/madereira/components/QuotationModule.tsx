@@ -308,7 +308,9 @@ const normalizeQuotation = (quotation: unknown): Quotation => {
       undefined,
     status: ((raw.status as Quotation['status'] | undefined) || 'draft'),
     items: Array.isArray(raw.items) ? (raw.items as FurnitureItem[]) : [],
-    quote_items: rawItems.map(normalizeQuoteItem),
+    // P0 G3 — Este componente é exclusivo do nicho MOVEIS (furniture).
+    // Roteia toda normalização pelo normalizador canônico compartilhado.
+    quote_items: rawItems.map((it) => normalizeQuoteItem(it, true)),
     subtotal: toSafeNumber(raw.subtotal ?? raw.amount_total ?? raw.total),
     discount: toSafeNumber(raw.discount ?? raw.discount_amount ?? raw.amount_discount),
     total: toSafeNumber(raw.total ?? raw.amount_total ?? raw.total_amount),
