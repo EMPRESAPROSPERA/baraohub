@@ -201,12 +201,12 @@ export class StockRepository {
       result = data;
     }
 
-    // Sync N:N em mod_stock.item_categories
+    // Sync N:N em mod_stock.catalog_item_categories
     const itemId = editingId ?? result?.id;
     if (itemId) {
       const { error: delErr } = await supabase
         .schema('mod_stock')
-        .from('item_categories')
+        .from('catalog_item_categories')
         .delete()
         .eq('catalog_item_id', itemId);
       if (delErr) throw delErr;
@@ -218,7 +218,7 @@ export class StockRepository {
         }));
         const { error: insErr } = await supabase
           .schema('mod_stock')
-          .from('item_categories')
+          .from('catalog_item_categories')
           .insert(rows);
         if (insErr) throw insErr;
       }
