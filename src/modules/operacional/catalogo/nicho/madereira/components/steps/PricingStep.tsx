@@ -22,6 +22,35 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
     const isWood = data.is_wood || data.requires_dof;
     const productId = data.id;
     const { data: companyData } = useCompanyScope();
+    // P0 — MOVEIS: gravar exclusivamente em chaves snake_case canônicas.
+    const isMoveis =
+        (companyData as unknown as { companyCode?: string })?.companyCode?.toUpperCase() === 'MOVEIS';
+    const handleChange = (key: string, value: unknown) => {
+        if (!isMoveis) return onChange(key, value);
+        const allowed = new Set([
+            'cost_price',
+            'sale_price',
+            'min_stock',
+            'uom_code',
+            'stock_quantity',
+        ]);
+        // Bloqueia aliases camelCase silenciosamente — força chaves canônicas.
+        if (!allowed.has(key)) {
+            const map: Record<string, string> = {
+                costPrice: 'cost_price',
+                sellPrice: 'sale_price',
+                sale_price: 'sale_price',
+                minStock: 'min_stock',
+                currentStock: 'stock_quantity',
+                unit: 'uom_code',
+                uom: 'uom_code',
+            };
+            const mapped = map[key];
+            if (!mapped) return; // ignora chave fora do contrato canônico MOVEIS
+            return onChange(mapped, value);
+        }
+        return onChange(key, value);
+    };
 
     // Fetch variations from Supabase (same source as AttributesStep)
     const { variations: dbVariations } = useProductVariations(productId);
