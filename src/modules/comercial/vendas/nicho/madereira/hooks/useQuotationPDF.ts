@@ -52,22 +52,59 @@ export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProp
             total_amount: fmtMoney(total - (quotationForm.discount || 0)),
             seller_name: sellerName,
             customer: customerData,
-            items: items.map((item, idx) => ({
-                index: idx + 1,
-                code: item.code || "-",
-                name: item.productName,
-                material: item.essence || '',
-                quantity: item.quantity,
-                unit: item.unit,
-                price: fmtMoney(item.price),
-                total: fmtMoney(item.total),
-                length: item.length || item.selectedLength || null,
-                width: item.width || null,
-                height: item.height || null,
-                volume_m3: item.unit === 'm³' ? item.quantity : null,
-                dof_number: item.dof_lote?.dof_number || null,
-                details: item.is_custom_manual ? item.description_manual : `${item.essence || ''} ${item.caliber || ''}`.trim()
-            }))
+            items: items.map((item, idx) => {
+                if (isMoveis) {
+                  const n = normalizeFurnitureQuoteItem({
+                    ...item,
+                    product_name: item.productName,
+                    product_code: item.code,
+                    unit_price: item.price,
+                    total_price: item.total,
+                    description: item.is_custom_manual
+                      ? item.description_manual
+                      : JSON.stringify({
+                          essence: item.essence,
+                          furniture_dimensions: item.furniture_dimensions,
+                          furniture_finish: item.furniture_finish,
+                          description_manual: item.description_manual,
+                          is_custom_manual: item.is_custom_manual,
+                          category: item.categoryName,
+                        }),
+                  });
+                  return {
+                    index: idx + 1,
+                    code: n.product_code || '-',
+                    name: n.product_name,
+                    material: (n.furniture_specs.essence as string) || '',
+                    quantity: n.quantity,
+                    unit: n.unit || 'un',
+                    price: fmtMoney(n.unit_price),
+                    total: fmtMoney(n.total_price),
+                    length: null,
+                    width: null,
+                    height: null,
+                    volume_m3: null,
+                    dof_number: null,
+                    details: n.description || '',
+                  };
+                }
+                return {
+                  index: idx + 1,
+                  code: item.code || "-",
+                  name: item.productName,
+                  material: item.essence || '',
+                  quantity: item.quantity,
+                  unit: item.unit,
+                  price: fmtMoney(item.price),
+                  total: fmtMoney(item.total),
+                  length: item.length || item.selectedLength || null,
+                  width: item.width || null,
+                  height: item.height || null,
+                  volume_m3: item.unit === 'm³' ? item.quantity : null,
+                  dof_number: item.dof_lote?.dof_number || null,
+                  details: item.is_custom_manual ? item.description_manual : `${item.essence || ''} ${item.caliber || ''}`.trim(),
+                };
+            })
         };
 
         const { data, error } = await supabase.functions.invoke('generate-pdf-quotation', {
