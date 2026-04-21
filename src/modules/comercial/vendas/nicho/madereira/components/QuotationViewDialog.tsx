@@ -39,7 +39,10 @@ import {
   parseDescriptionPayload,
   composeReadableDescription,
   composeMeasurement,
+  normalizeFurnitureQuoteItem,
 } from "../utils/quoteItemNormalizer";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { COMPANY_CODES } from "@/core/constants/companies";
 
 interface QuoteItem {
   id?: string;
