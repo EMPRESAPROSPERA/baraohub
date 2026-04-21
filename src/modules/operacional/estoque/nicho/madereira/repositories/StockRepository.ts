@@ -202,6 +202,25 @@ export class StockRepository {
     }
 
     // Sync N:N em mod_stock.catalog_item_categories
+    // Helper para diagnosticar discrepâncias de schema entre deployments
+    // (ex.: tabela antiga `item_categories` ainda referenciada, ou nova `catalog_item_categories` ausente do schema cache).
+    const describeCategoriesError = (
+      op: 'DELETE' | 'INSERT',
+      err: { message?: string; code?: string; details?: string; hint?: string }
+    ) => {
+      const raw = err?.message || '';
+      const isMissing = /not find the table|does not exist|schema cache/i.test(raw);
+      const mentionsLegacy = /item_categories(?!_)/i.test(raw) && !/catalog_item_categories/i.test(raw);
+      const prefix = `[StockRepository:${op} mod_stock.catalog_item_categories]`;
+      if (isMissing && mentionsLegacy) {
+        return `${prefix} Schema desatualizado: deployment ainda referencia 'mod_stock.item_categories' (tabela antiga). Esperado: 'mod_stock.catalog_item_categories'. Original: ${raw}`;
+      }
+      if (isMissing) {
+        return `${prefix} Tabela 'mod_stock.catalog_item_categories' não encontrada no schema cache do PostgREST. Verifique se a migração foi aplicada neste ambiente e recarregue o schema (NOTIFY pgrst, 'reload schema'). Original: ${raw}`;
+      }
+      return `${prefix} Falha ao sincronizar categorias. code=${err?.code ?? 'n/a'} details=${err?.details ?? 'n/a'} hint=${err?.hint ?? 'n/a'} message=${raw}`;
+    };
+
     const itemId = editingId ?? result?.id;
     if (itemId) {
       const { error: delErr } = await supabase
@@ -209,7 +228,7 @@ export class StockRepository {
         .from('catalog_item_categories')
         .delete()
         .eq('catalog_item_id', itemId);
-      if (delErr) throw delErr;
+      if (delErr) throw new Error(describeCategoriesError('DELETE', delErr));
 
       if (categoryIds.length > 0) {
         const rows = categoryIds.map((cid) => ({
@@ -220,7 +239,7 @@ export class StockRepository {
           .schema('mod_stock')
           .from('catalog_item_categories')
           .insert(rows);
-        if (insErr) throw insErr;
+        if (insErr) throw new Error(describeCategoriesError('INSERT', insErr));
       }
     }
 
