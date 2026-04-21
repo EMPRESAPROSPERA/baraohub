@@ -162,6 +162,21 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
     || [];
 
   const quoteItems: QuoteItem[] = (Array.isArray(rawItemsSource) ? rawItemsSource : []).map((it: any) => {
+    if (isMoveis) {
+      const n = normalizeFurnitureQuoteItem(it);
+      return {
+        id: n.id,
+        product_code: n.product_code || '',
+        product_name: n.product_name,
+        description: n.description || '',
+        measurement: n.measurement || '',
+        unit: n.unit || 'un',
+        quantity: n.quantity,
+        unit_price: n.unit_price,
+        total_price: n.total_price,
+        image_url: n.image_url,
+      };
+    }
     const raw = it as Record<string, unknown>;
     const parsed = parseDescriptionPayload(raw.description);
     const readableDesc = composeReadableDescription(raw, parsed);
