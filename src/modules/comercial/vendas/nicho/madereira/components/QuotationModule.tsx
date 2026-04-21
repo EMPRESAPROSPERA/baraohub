@@ -218,7 +218,28 @@ const composeReadableDescription = (raw: Record<string, unknown>, parsed: Record
   return segments.join(' • ');
 };
 
-const normalizeQuoteItem = (item: unknown): QuoteItem => {
+import { normalizeFurnitureQuoteItem } from '../utils/quoteItemNormalizer';
+
+const normalizeQuoteItem = (item: unknown, isMoveis = false): QuoteItem => {
+  // P0 G3 — MOVEIS: rota única pelo normalizador compartilhado.
+  if (isMoveis) {
+    const n = normalizeFurnitureQuoteItem(item);
+    return {
+      id: n.id,
+      quote_id: ((item || {}) as Record<string, unknown>).quote_id as string || '',
+      product_code: n.product_code,
+      product_name: n.product_name,
+      quantity: n.quantity,
+      unit_price: n.unit_price,
+      total_price: n.total_price,
+      description: n.description,
+      measurement: n.measurement,
+      unit: n.unit || undefined,
+      image_url: n.image_url,
+    };
+  }
+
+  // MADEIRAS — caminho original preservado.
   const raw = (item || {}) as Record<string, unknown>;
   const parsed = parseDescriptionPayload(raw.description);
 
