@@ -1,93 +1,75 @@
 
 
-## P0 — Separação funcional MOVEIS por gate `companyCode === 'MOVEIS'`
+## Correção cirúrgica do erro `'dimensions' column not found` no save de produto
 
-Aplicar P0 com as 3 garantias adicionais aprovadas. Zero impacto em MADEIRAS.
+### Causa raiz confirmada
 
-### Contrato canônico MOVEIS
+`UnitaryInputWidget.tsx` (passo "Atributos" do wizard, usado no MOVEIS) grava no estado do produto 6 campos descritivos de UI que não existem em `mod_stock.catalog_items`:
 
-| Aspecto | Canônico |
+| Campo gravado pelo widget | Existe na tabela física? |
 |---|---|
-| Leitura | `vw_mod_stock_catalog_items` |
-| Gravação | `mod_stock.catalog_items` |
-| Preço | `sale_price` |
-| Unidade | `uom_code` |
-| Código UI | `sku` → `product_code` |
-| Código base item | `product_sku` |
+| `furniture_type` | ❌ |
+| `finish` | ❌ |
+| `dimensions` | ❌ ← **erro atual** |
+| `doors` | ❌ |
+| `accessories` | ❌ |
+| `weight_kg` | ❌ (já blindado em VIRTUAL_FIELDS) |
 
-### Garantias adicionais aprovadas
+`useProductMutation.ts` hoje só remove `weight_kg`. Os outros 5 vazam para o `update`/`insert` da `catalog_items`. Qualquer campo preenchido pelo usuário dispara `Could not find the '<campo>' column of 'catalog_items'`.
 
-**G1 — Validação estrita (sem fallback silencioso)**
-No `handleProductSelect` quando `isMoveis`, validar:
-- `product.sale_price` ausente/0/null → toast destrutivo "Produto sem preço de venda cadastrado" e abortar inclusão
-- `product.uom_code` ausente/vazio → toast destrutivo "Produto sem unidade cadastrada" e abortar
-- `product.sku` ausente/vazio → toast destrutivo "Produto sem SKU cadastrado" e abortar
-Nada de `|| 0`, `|| ''`, `|| 'UN'`, `|| 'MANUAL'`.
+Esse mesmo bloco de campos é exatamente o que a auditoria P1 prevê migrar para a coluna `furniture_specs JSONB`. Como P1 não está aprovado agora, a correção desta rodada é **estabilizar o save** removendo esses campos do payload físico.
 
-**G2 — `product_code = sku` apenas para produto de catálogo**
-- Item vindo de seleção de catálogo (MOVEIS): `product_code = product.sku` obrigatório (G1 já bloqueia ausência).
-- Item manual (MOVEIS): mantém caminho explícito atual, com flag `is_custom_manual` e `product_code = null` ou marcador explícito existente. Não quebrar.
+### Escopo (mínimo, cirúrgico)
 
-**G3 — Normalizador único aplicado em todos os pontos de render/export MOVEIS**
-`normalizeFurnitureQuoteItem` consumido obrigatoriamente em:
-- `QuotationModule.tsx` (render do item na lista do orçamento)
-- `QuotationViewDialog.tsx` (visualização)
-- `useQuotationPDF.ts` (mapping `items` antes de enviar à edge function)
+#### 1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
 
-### Escopo das alterações
+Adicionar à constante `VIRTUAL_FIELDS` os 5 campos do widget unitário/móvel que faltam:
 
-#### 1. `src/modules/comercial/vendas/nicho/madereira/hooks/useSalesQuotationForm.ts`
-- `handleProductSelect`: gate `isMoveis` com validações G1 + atribuição estrita `unit=uom_code`, `price=sale_price`, `code=sku`.
-- `mappedItems`: gate `isMoveis` força `product_code = produto.sku` para itens de catálogo; itens manuais mantêm caminho atual.
+- `furniture_type`
+- `finish`
+- `dimensions`
+- `doors`
+- `accessories`
 
-#### 2. `src/modules/comercial/vendas/nicho/madereira/utils/quoteItemNormalizer.ts`
-- Adicionar `normalizeFurnitureQuoteItem(rawItem)` retornando shape estável (`product_sku`, `product_code`, `name`, `quantity`, `unit`, `unit_price`, `total`, `description` legível, `furniture_specs` parseado). Reaproveita helpers existentes.
+Comentário inline indicando: "campos descritivos de móvel, hoje sem coluna física; serão movidos para `furniture_specs` (JSONB) quando P1 for aprovado".
 
-#### 3. `src/modules/comercial/vendas/nicho/madereira/QuotationModule.tsx`
-- Quando `isMoveis`, passar cada item por `normalizeFurnitureQuoteItem` antes de renderizar.
+Resultado: o save deixa de quebrar, independentemente de quais desses campos o usuário preencher. Os valores **não são persistidos** (mesmo comportamento que já acontece hoje com `weight_kg`, `material`, `thickness` etc.). Sem alteração de banco.
 
-#### 4. `src/modules/comercial/vendas/nicho/madereira/components/QuotationViewDialog.tsx`
-- Mesmo gate, mesmo normalizador antes de renderizar.
+#### 2. Nada além disso
 
-#### 5. `src/modules/comercial/vendas/nicho/madereira/hooks/useQuotationPDF.ts`
-- No `previewPayload.items`, gate `isMoveis` aplica `normalizeFurnitureQuoteItem` antes do `map` final que vai para a edge function.
+- Não tocar em `StockRepository.ts`
+- Não tocar em `UnitaryInputWidget.tsx` (não escondemos o widget agora — só impedimos que ele quebre o save)
+- Não tocar em MADEIRAS
+- Não criar coluna `furniture_specs`
+- Não tocar em wizard, steps ou layout
+- Não tocar em orçamento/PDF/normalizador (já estabilizados na rodada anterior)
 
-#### 6. `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
-- Gate `isMoveis`: `onChange` grava exclusivamente `cost_price`, `sale_price`, `min_stock`, `uom_code`, `stock_quantity`. Sem aliases camelCase.
+### Aviso explícito sobre limitação aceita nesta rodada
 
-### Obtenção do gate
-`useCompanyScope()` + `COMPANY_CODES.MOVEIS` de `src/core/constants/companies.ts`:
-```ts
-const isMoveis = companyCode === COMPANY_CODES.MOVEIS;
-```
+Os campos preenchidos no widget "Detalhes do Produto (Unitário/Móvel)" — Tipo de Móvel, Acabamento, Dimensões Gerais, Portas, Acessórios — **continuarão não sendo persistidos no banco** após esta correção. Eles estão na UI hoje sem destino físico. A persistência real desses dados só será resolvida quando o P1 da auditoria for aprovado (criação da coluna `furniture_specs JSONB` em `mod_stock.catalog_items` e em `mod_crm.mod_crm_quote_items`).
 
-### Fora de escopo
-- banco, migrations, RPCs compartilhadas
-- `vw_mod_stock_catalog_items`
-- `StockRepository.ts` (já blindado)
-- P1/P2
-- qualquer arquivo MADEIRAS sem gate
+Esta correção é exclusivamente para **destravar o save** que está quebrado em produção/preview.
 
 ### Arquivos alterados
-1. `src/modules/comercial/vendas/nicho/madereira/hooks/useSalesQuotationForm.ts`
-2. `src/modules/comercial/vendas/nicho/madereira/utils/quoteItemNormalizer.ts`
-3. `src/modules/comercial/vendas/nicho/madereira/QuotationModule.tsx`
-4. `src/modules/comercial/vendas/nicho/madereira/components/QuotationViewDialog.tsx`
-5. `src/modules/comercial/vendas/nicho/madereira/hooks/useQuotationPDF.ts`
-6. `src/modules/operacional/catalogo/nicho/madereira/components/steps/PricingStep.tsx`
+
+1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts` (adicionar 5 entradas em `VIRTUAL_FIELDS`)
 
 ### Validação
 
-**MOVEIS**
-1. Editar produto → salvar → reabrir → confirmar `name`, `cost_price`, `sale_price`, `uom_code` persistidos.
-2. Tentar selecionar produto sem `sale_price`/`uom_code`/`sku` → toast de erro claro, item não entra.
-3. Selecionar produto válido no orçamento → confirmar `unit = uom_code`, `price = sale_price`, `product_code = sku`.
-4. Item manual continua funcionando pelo caminho atual.
-5. Gerar PDF → sem JSON cru na coluna DESCRIÇÃO, unidade/preço/código consistentes.
-
-**MADEIRAS (smoke test)**
-- Abrir orçamento existente, gerar PDF: ramo `else` idêntico, sem regressão.
+1. Em `/produtos/catalogo`, editar um produto.
+2. No passo "Atributos" do wizard MOVEIS, preencher "Dimensões Gerais" com `220x240x60`.
+3. Avançar até "Dados Fiscais" e clicar em Salvar.
+4. Confirmar:
+   - toast de sucesso
+   - sem erro `Could not find the 'dimensions' column`
+   - reabrir o produto: `name`, `cost_price`, `sale_price`, `uom_code`, `min_stock` continuam persistidos
+5. Smoke MADEIRAS: editar um produto de madeira, alterar preço, salvar — sem regressão.
 
 ### Risco
-Baixo. Todas as alterações comportamentais estão atrás de `isMoveis`.
+
+Mínimo. Apenas amplia uma lista de exclusão já existente. Não muda comportamento de MADEIRAS nem de qualquer outro fluxo.
+
+### Próximo passo recomendado (não executar agora)
+
+Aprovar P1 da auditoria para criar `furniture_specs JSONB` e finalmente persistir os campos do widget de móvel — hoje eles existem só na UI.
 
