@@ -1,101 +1,74 @@
 
 
-## Correção cirúrgica — Editar Produto não carrega dados no wizard
+## Hotfix de sanitização — 3 campos derivados vazando no save
 
-### Diagnóstico confirmado
+### Diagnóstico final
 
-Quando o usuário clica em **Editar**, `Catalogo.tsx` (linha 614) chama `stockRepository.getProductById(p.id, effectiveCompanyId)`, que busca da view `vw_mod_stock_catalog_items` e passa o resultado como `initialData` para o `GenericProductWizard`.
+Os campos derivados injetados pelo adapter de leitura (`useCatalogItems`) viajam dentro do `formData` quando o usuário clica em **Editar** e tentam ser persistidos em `mod_stock.catalog_items`, que não tem essas colunas.
 
-O `GenericProductWizard` faz `setFormData(initialData)` (linha 41), e os steps leem direto de `data.<campo>`. Mas a view devolve um shape **incompatível** com o que o wizard espera:
+### Cobertura atual da blacklist `CATALOG_VIRTUAL_FIELDS`
 
-| Wizard espera | View devolve | Resultado |
-|---|---|---|
-| `data.categoryIds` (array) | `category_id` (uuid singular) | IdentificationStep mostra **nenhuma categoria selecionada** → `useCategoryType([])` cai no fallback GENERAL → esconde campos wood, esconde tudo dependente de categoria |
-| `data.sku_readable` | não existe | campo SKU vazio |
-| `data.measurements` (array) | não existe (N:N em outra tabela) | MeasurementManager vazio, unidades não aparecem |
-| `data.tags` (array) | não existe | tags vazias |
-| `data.base_material_id` | `base_material_id` ✓ | OK |
-| `data.is_wood`, `cost_price`, `sale_price`, `name`, `sku`, `uom_code`, `ncm`, `min_stock`, `species_id`, `dof_required`, `supplier_code`, `height/width/length/thickness`, `weight_kg`, `volume_l` | todos presentes ✓ | OK |
+Verificado em `src/modules/operacional/catalogo/comum/constants/virtualFields.ts`:
 
-**Causa raiz:** o `getProductById` devolve o registro raw da view, sem hidratar as relações N:N (`catalog_item_categories`) nem reconstruir os campos virtuais (`categoryIds`, `sku_readable`, `tags`, `measurements`) que o wizard consome.
+| Campo derivado | Já coberto? |
+|---|---|
+| `sellPrice` | ✅ sim (linha de aliases camelCase) |
+| `costPrice` | ✅ sim (linha de aliases camelCase) |
+| `current_quantity` | ✅ sim (bloco "Estoque derivado") |
+| `category_name` | ❌ **faltando** |
+| `unit_of_measure` | ❌ **faltando** |
+| `essence_name` | ❌ **faltando** |
 
-### Escopo aprovado (cirúrgico)
+Os aliases `sellPrice`/`costPrice` adicionalmente têm conversão para `sale_price`/`cost_price` no `ALIAS_MAP` do `useProductMutation` — isso continua correto e não é tocado.
 
-Tocar **apenas** o `getProductById` no `StockRepository.ts` para devolver o produto **hidratado** com o shape que o wizard espera. Zero alteração no wizard, nos steps, na view ou em qualquer fluxo MADEIRAS/MOVEIS adicional.
+### Correção (1 arquivo, 3 linhas)
 
-### Implementação
-
-Em `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts`, dentro do `getProductById` (linhas 246-261), após o `select` da view, executar 1 query extra para categorias e devolver objeto enriquecido:
+Em `src/modules/operacional/catalogo/comum/constants/virtualFields.ts`, adicionar bloco novo:
 
 ```ts
-async getProductById(productId: string, companyId: string) {
-  if (HAS_BACKEND) { /* mantém igual */ }
-
-  // 1. Produto base (já existe)
-  const { data: base, error } = await supabase
-    .from('vw_mod_stock_catalog_items')
-    .select('*')
-    .eq('id', productId)
-    .eq('hub_company_id', companyId)
-    .single();
-  if (error) throw error;
-  if (!base) return null;
-
-  // 2. Hidratar N:N de categorias (junction table com RLS já corrigida)
-  const { data: catLinks } = await supabase
-    .schema('mod_stock')
-    .from('catalog_item_categories')
-    .select('category_id')
-    .eq('catalog_item_id', productId);
-
-  const categoryIds = (catLinks || []).map(r => r.category_id).filter(Boolean);
-
-  // 3. Devolver shape compatível com o wizard
-  return {
-    ...base,
-    categoryIds,                     // array — wizard usa
-    categories: categoryIds,         // alias usado pelo upsert no save
-    sku_readable: base.sku,          // wizard mostra sku_readable; usa sku como fonte
-    tags: [],                        // não temos N:N de tags no go-live; mantém vazio
-    measurements: [],                // será re-derivado pelo IdentificationStep via categoryContext
-  };
-}
+// Lookups derivados injetados pelo adapter em useCatalogItems
+// (display-only — NÃO são colunas físicas em mod_stock.catalog_items)
+'category_name',
+'unit_of_measure',
+'essence_name',
 ```
 
-**Por que não buscar `tags`/`measurements` agora:**
-- `tags` em produto não tem tabela N:N ativa no go-live — manter `[]` evita erro e o usuário pode re-adicionar se quiser.
-- `measurements` é re-derivado automaticamente pelo `useEffect` da IdentificationStep (linhas 245-304) quando o `categoryContext` carrega — basta ter `categoryIds` correto que o resto se monta sozinho.
+Posicionar logo após o bloco "Identificadores derivados" para manter a organização semântica do arquivo.
 
-### Riscos
+### Por que isto é hotfix, não solução final
 
-- **MADEIRAS:** zero. O hook é compartilhado; o produto MADEIRA também ganha `categoryIds` correto e passa a editar com a categoria pré-selecionada (hoje provavelmente também está quebrado em silêncio para produtos com categoria).
-- **MOVEIS:** correção direta — categoria pré-selecionada, wizard renderiza campos corretos, ProductType detectado.
-- **Save:** `useProductMutation` já lê `formData.categories` no payload (`upsertProduct` linha 143). Como devolvemos `categories: categoryIds`, o re-save preserva a categoria sem perda.
-- **Performance:** 1 query extra (`.select('category_id').eq('catalog_item_id', id)`) — irrisório.
+A causa estrutural é o adapter de leitura misturar shape de exibição com shape de domínio. A solução definitiva (futura, fora deste escopo) seria um dos dois:
+- Adapter retornar 2 objetos: `raw` (para save) + `display` (para grid).
+- Sanitização explícita no momento que `Catalogo.tsx` passa o item para o wizard de edição.
 
-### Arquivos tocados
+Por enquanto, sanitizar via `VIRTUAL_FIELDS` é coerente com o padrão já estabelecido (`sellPrice`, `costPrice`, `current_quantity` já são tratados assim) e tem risco zero.
+
+### Arquivo tocado
 
 | Arquivo | Mudança |
 |---|---|
-| `src/modules/operacional/estoque/nicho/madereira/repositories/StockRepository.ts` | hidratar `getProductById` com `categoryIds`, `categories`, `sku_readable`, `tags`, `measurements` |
+| `src/modules/operacional/catalogo/comum/constants/virtualFields.ts` | +3 entradas: `category_name`, `unit_of_measure`, `essence_name` |
 
-**Não tocar:** `GenericProductWizard.tsx`, qualquer step, view SQL, `useProductMutation.ts`, `Catalogo.tsx`.
+**Não tocar:** adapter, wizard, mutation, repository, view, RLS.
+
+### Riscos
+
+- **MOVEIS:** corrige PGRST204 no save de produto editado.
+- **MADEIRAS:** zero — campos também não existem fisicamente lá; remoção é segura nos dois nichos.
+- **Performance:** nenhuma mudança.
 
 ### Validação obrigatória
 
-1. **MOVEIS** — clicar em Editar no produto **ADEGA PATINADA** no `/produtos/catalogo/produtos`:
-   - Wizard abre com nome, SKU, preços, categoria (MÓVEIS) e material já preenchidos
-   - Step de variações/dimensões aparece conforme o ProductType detectado
-2. **MOVEIS** — alterar venda para 1500 e salvar:
-   - Sem erro RLS (categoria persiste pelo fix anterior)
-   - Grade reflete novo valor sem F5
-3. **MADEIRAS** — editar um produto de madeira maciça (ex.: tábua IPÊ):
-   - Categoria, espécie, calibre e dimensões preenchidos
-   - Salvar sem regressão
+1. **MOVEIS** — editar **ADEGA PATINADA**, trocar venda para `1500`, salvar:
+   - Sem erro `category_name` / PGRST204.
+   - Grade reflete `1500` sem F5.
+   - Reabrir: categoria **MÓVEIS**, material e preço pré-preenchidos.
+2. **MOVEIS** — criar produto novo com categoria + material + custo + venda → salva e aparece na listagem com colunas preenchidas.
+3. **MADEIRAS** — editar produto de madeira (ex.: tábua IPÊ), alterar preço, salvar → sem regressão; essência/dimensões preservadas.
 
-### Entrega esperada ao final
+### Entrega ao final
 
-- Diff do arquivo único.
-- Print/relato das 3 validações.
-- Confirmação de não-regressão em MADEIRAS.
+- Diff do único arquivo.
+- Relato das 3 validações.
+- Confirmação de não-regressão MADEIRAS.
 
