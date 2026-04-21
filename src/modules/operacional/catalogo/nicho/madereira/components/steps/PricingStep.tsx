@@ -136,7 +136,7 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                             <Label className="text-xs text-muted-foreground">Estoque Mínimo</Label>
                             <MetricInput
                                 value={data.min_stock ?? data.minStock}
-                                onChange={(val) => onChange('min_stock', val)}
+                                onChange={(val) => handleChange('min_stock', val)}
                                 unit="und"
                             />
                         </div>
