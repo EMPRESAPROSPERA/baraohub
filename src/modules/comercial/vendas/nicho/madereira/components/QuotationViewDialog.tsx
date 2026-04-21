@@ -100,6 +100,11 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   const [activeTab, setActiveTab] = useState("geral");
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
 
+  // P0 G3 — gate MOVEIS para usar normalizador canônico em render e PDF.
+  const { data: companyScopeData } = useCompanyScope();
+  const isMoveis =
+    companyScopeData?.companyCode?.toUpperCase() === COMPANY_CODES.MOVEIS;
+
   const toggleRow = (idx: number) => {
     const newExpanded = new Set(expandedRows);
     if (newExpanded.has(idx)) {
