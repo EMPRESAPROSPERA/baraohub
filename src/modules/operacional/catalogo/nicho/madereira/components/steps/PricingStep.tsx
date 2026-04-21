@@ -98,14 +98,14 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                             <Label>Preço de Custo</Label>
                             <CurrencyInput
                                 value={data.cost_price ?? data.costPrice}
-                                onChange={(val) => onChange('cost_price', val)}
+                                onChange={(val) => handleChange('cost_price', val)}
                             />
                         </div>
                         <div className="space-y-2">
                             <Label>Preço de Venda</Label>
                             <CurrencyInput
                                 value={data.sale_price ?? data.sellPrice}
-                                onChange={(val) => onChange('sale_price', val)}
+                                onChange={(val) => handleChange('sale_price', val)}
                             />
                         </div>
                     </div>
