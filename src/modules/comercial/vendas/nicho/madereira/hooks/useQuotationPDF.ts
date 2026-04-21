@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/core/ui/hooks/useToast";
 import { QuoteForm, WoodItem } from "./useSalesQuotationForm";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { COMPANY_CODES } from "@/core/constants/companies";
+import { normalizeFurnitureQuoteItem } from "../utils/quoteItemNormalizer";
 
 interface UseQuotationPDFProps {
   userCompany: string;
@@ -11,6 +14,9 @@ interface UseQuotationPDFProps {
 export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const { data: companyScopeData } = useCompanyScope();
+  const isMoveis =
+    companyScopeData?.companyCode?.toUpperCase() === COMPANY_CODES.MOVEIS;
 
   // Clean up preview URL on unmount
   useEffect(() => {
