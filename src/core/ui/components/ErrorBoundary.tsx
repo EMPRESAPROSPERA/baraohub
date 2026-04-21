@@ -23,7 +23,12 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       msg.includes('Failed to fetch dynamically imported module') ||
       msg.includes('Loading chunk') ||
-      msg.includes('Loading CSS chunk')
+      msg.includes('Loading CSS chunk') ||
+      // Vite pre-bundle / dev cache failures (cobre tela branca pós-restart)
+      msg.includes('Failed to load url') ||
+      msg.includes('Pre-transform error') ||
+      msg.includes('.vite/deps') ||
+      msg.includes('Importing a module script failed')
     );
   }
 

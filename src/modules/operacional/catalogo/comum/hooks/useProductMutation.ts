@@ -1,52 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
+import { CATALOG_VIRTUAL_FIELDS } from "@/modules/operacional/catalogo/comum/constants/virtualFields";
 
 export interface ProductMutationOptions {
     onClose?: () => void;
     showToast?: boolean;
 }
 
-// Campos virtuais/derivados/relacionais que NUNCA devem ir para mod_stock.catalog_items (DML físico)
-const VIRTUAL_FIELDS = [
-    'category_id',
-    'current_quantity',
-    'effective_stock_quantity',
-    'dimension_stock_sum',
-    'has_stock_ordering',
-    'sku_readable',
-    'sku_hash',
-    'commercial_unit',
-    'created_at',
-    'updated_at',
-    'stock_quantity',
-    'is_finished_product',
-    'uom',
-    'thickness',
-    'material',
-    'weight_kg',
-    'volume_l',
-    'sales_unit_id',
-    'stock_unit_id',
-    'species_catalog',
-    'stock_balances',
-    'units',
-    'catalog_fiscal_data',
-    'item_tags',
-    'item_categories',
-    'inventory_type',
-    // Campos descritivos de móvel (UnitaryInputWidget MOVEIS), hoje sem coluna física;
-    // serão movidos para furniture_specs (JSONB) quando P1 da auditoria for aprovado.
-    'furniture_type',
-    'finish',
-    'dimensions',
-    'doors',
-    'accessories',
-    // materials é entidade N:N gerida em mod_stock.materials; não persistir como coluna de catalog_items
-    'materials',
-    // measurements é estrutura UI multi-papel (PRICING/STOCK/LOGISTICS); persistência real depende de coluna JSONB dedicada (P1)
-    'measurements',
-] as const;
+// Fonte única de verdade para campos virtuais (ver constants/virtualFields.ts)
+const VIRTUAL_FIELDS = CATALOG_VIRTUAL_FIELDS;
 
 // Mapeamento de aliases camelCase do wizard → colunas físicas snake_case
 // Regra: snake_case existente tem prioridade; camelCase é apenas fallback

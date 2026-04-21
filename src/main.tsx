@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { initPWA } from '@/core/utils/pwa';
+import { OnScreenLogger } from '@/debug/OnScreenLogger';
 
 const PUBLIC_AUTH_ROUTE_PATTERN = /^\/(auth(?:\/[^/]+)?|login|reset-password)\/?$/i;
 
@@ -44,7 +45,16 @@ if (!rootElement) {
   console.log('[BOOT 03] main.tsx creating root');
   const root = createRoot(rootElement);
   console.log('[BOOT 04] main.tsx before render');
-  root.render(<App />);
+  // Debug overlay opcional via ?debug=1 — não afeta usuários normais
+  const debugEnabled =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('debug') === '1';
+  root.render(
+    <>
+      <App />
+      {debugEnabled ? <OnScreenLogger /> : null}
+    </>
+  );
   console.log('[BOOT 05] main.tsx render called');
 }
 
