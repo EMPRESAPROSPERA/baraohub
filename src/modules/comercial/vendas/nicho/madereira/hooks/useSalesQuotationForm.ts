@@ -443,27 +443,48 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             return uuidRegex.test(val) ? val : null;
         };
 
-        const mappedItems = items.map(item => ({
-            product_id: item.productId,
-            product_code: item.is_custom_manual ? "MANUAL" : (item.code || "MANUAL"),
-            product_name: item.productName,
-            quantity: item.quantity,
-            unit_price: item.price,
-            total_price: item.total,
-            unit: item.unit,
-            description: JSON.stringify({
-                essence: item.essence,
-                caliber: item.caliber,
-                requestedLength: item.requestedLength,
-                selectedLength: item.selectedLength,
-                category: item.categoryName,
-                furniture_dimensions: item.furniture_dimensions,
-                furniture_finish: item.furniture_finish,
-                is_custom_manual: item.is_custom_manual,
-                description_manual: item.description_manual
-            }),
-            dof_lote_id: item.dof_lote_id
-        }));
+        const mappedItems = items.map(item => {
+            // P0 — MOVEIS: item de catálogo deve carregar product_code = sku
+            // (G1 já bloqueia ausência no select). Item manual mantém caminho explícito.
+            let product_code: string | null;
+            if (isMoveis) {
+              if (item.is_custom_manual) {
+                product_code = null;
+              } else {
+                if (!item.code) {
+                  throw new Error(
+                    'Item de catálogo sem SKU/product_code. Selecione novamente o produto.'
+                  );
+                }
+                product_code = item.code;
+              }
+            } else {
+              // MADEIRAS — caminho original preservado.
+              product_code = item.is_custom_manual ? 'MANUAL' : (item.code || 'MANUAL');
+            }
+
+            return {
+              product_id: item.productId,
+              product_code,
+              product_name: item.productName,
+              quantity: item.quantity,
+              unit_price: item.price,
+              total_price: item.total,
+              unit: item.unit,
+              description: JSON.stringify({
+                  essence: item.essence,
+                  caliber: item.caliber,
+                  requestedLength: item.requestedLength,
+                  selectedLength: item.selectedLength,
+                  category: item.categoryName,
+                  furniture_dimensions: item.furniture_dimensions,
+                  furniture_finish: item.furniture_finish,
+                  is_custom_manual: item.is_custom_manual,
+                  description_manual: item.description_manual
+              }),
+              dof_lote_id: item.dof_lote_id
+            };
+        });
 
         await SalesRepository.update(quoteId, {
             customer_id: toUUID(quotationForm.customer_id) || undefined,
