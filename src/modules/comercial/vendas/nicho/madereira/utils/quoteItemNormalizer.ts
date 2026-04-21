@@ -86,3 +86,112 @@ export const composeReadableDescription = (
   }
   return segments.join(' • ');
 };
+
+/**
+ * Shape canônico de item de orçamento do nicho MOVEIS.
+ * Único contrato consumido por QuotationModule, QuotationViewDialog e useQuotationPDF
+ * para garantir que unidade/preço/código/descrição cheguem consistentes em render e PDF.
+ */
+export interface NormalizedFurnitureQuoteItem {
+  id?: string;
+  product_sku?: string;
+  product_code?: string;
+  product_name: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  total_price: number;
+  description?: string;
+  measurement?: string;
+  image_url?: string;
+  furniture_specs: Record<string, unknown>;
+  // Campos legados preservados para consumidores que ainda esperam aliases:
+  price: number;
+  total: number;
+  code?: string;
+}
+
+const toSafeNumber = (value: unknown): number => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const normalized = Number(value.replace(/\./g, '').replace(',', '.'));
+    if (Number.isFinite(normalized)) return normalized;
+  }
+  const fallback = Number(value);
+  return Number.isFinite(fallback) ? fallback : 0;
+};
+
+/**
+ * Normaliza um item de orçamento do MOVEIS para shape canônico.
+ *
+ * Contrato canônico aplicado:
+ *  - unit  ← uom_code | unit | uom (sem fallback silencioso para 'un' aqui;
+ *            se vier vazio, mantém vazio para que o consumidor decida)
+ *  - unit_price ← unit_price | price | sale_price
+ *  - product_code ← product_code | product_sku | code (alias da view)
+ *  - description é sempre texto legível, NUNCA JSON cru
+ *  - furniture_specs guarda o JSON parseado de description (finish, doors, etc.)
+ */
+export const normalizeFurnitureQuoteItem = (
+  item: unknown
+): NormalizedFurnitureQuoteItem => {
+  const raw = (item || {}) as Record<string, unknown>;
+  const parsed = parseDescriptionPayload(raw.description);
+  const readableDesc = composeReadableDescription(raw, parsed);
+  const measure = composeMeasurement(raw, parsed);
+
+  const quantity = toSafeNumber(raw.quantity);
+  const unit_price = toSafeNumber(
+    (raw.unit_price as unknown) ??
+      (raw.price as unknown) ??
+      (raw.sale_price as unknown)
+  );
+  const total_price =
+    toSafeNumber((raw.total_price as unknown) ?? (raw.total as unknown)) ||
+    quantity * unit_price;
+
+  const product_code =
+    (raw.product_code as string | undefined) ||
+    (raw.product_sku as string | undefined) ||
+    (raw.code as string | undefined) ||
+    undefined;
+
+  const product_sku =
+    (raw.product_sku as string | undefined) ||
+    (raw.product_code as string | undefined) ||
+    undefined;
+
+  const product_name =
+    (raw.product_name as string | undefined) ||
+    (raw.name as string | undefined) ||
+    (raw.furniture_type as string | undefined) ||
+    'Item sem descrição';
+
+  const unit =
+    (raw.uom_code as string | undefined) ||
+    (raw.unit as string | undefined) ||
+    (raw.uom as string | undefined) ||
+    '';
+
+  return {
+    id: (raw.id as string | undefined) || undefined,
+    product_sku,
+    product_code,
+    code: product_code,
+    product_name,
+    quantity,
+    unit,
+    unit_price,
+    price: unit_price,
+    total_price,
+    total: total_price,
+    description: readableDesc || undefined,
+    measurement: measure || undefined,
+    image_url:
+      (raw.image_url as string | undefined) ||
+      (raw.product_image as string | undefined) ||
+      (parsed?.image_url as string | undefined) ||
+      undefined,
+    furniture_specs: parsed || {},
+  };
+};

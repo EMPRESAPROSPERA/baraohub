@@ -22,6 +22,35 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
     const isWood = data.is_wood || data.requires_dof;
     const productId = data.id;
     const { data: companyData } = useCompanyScope();
+    // P0 — MOVEIS: gravar exclusivamente em chaves snake_case canônicas.
+    const isMoveis =
+        (companyData as unknown as { companyCode?: string })?.companyCode?.toUpperCase() === 'MOVEIS';
+    const handleChange = (key: string, value: unknown) => {
+        if (!isMoveis) return onChange(key, value);
+        const allowed = new Set([
+            'cost_price',
+            'sale_price',
+            'min_stock',
+            'uom_code',
+            'stock_quantity',
+        ]);
+        // Bloqueia aliases camelCase silenciosamente — força chaves canônicas.
+        if (!allowed.has(key)) {
+            const map: Record<string, string> = {
+                costPrice: 'cost_price',
+                sellPrice: 'sale_price',
+                sale_price: 'sale_price',
+                minStock: 'min_stock',
+                currentStock: 'stock_quantity',
+                unit: 'uom_code',
+                uom: 'uom_code',
+            };
+            const mapped = map[key];
+            if (!mapped) return; // ignora chave fora do contrato canônico MOVEIS
+            return onChange(mapped, value);
+        }
+        return onChange(key, value);
+    };
 
     // Fetch variations from Supabase (same source as AttributesStep)
     const { variations: dbVariations } = useProductVariations(productId);
@@ -69,14 +98,14 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                             <Label>Preço de Custo</Label>
                             <CurrencyInput
                                 value={data.cost_price ?? data.costPrice}
-                                onChange={(val) => onChange('cost_price', val)}
+                                onChange={(val) => handleChange('cost_price', val)}
                             />
                         </div>
                         <div className="space-y-2">
                             <Label>Preço de Venda</Label>
                             <CurrencyInput
                                 value={data.sale_price ?? data.sellPrice}
-                                onChange={(val) => onChange('sale_price', val)}
+                                onChange={(val) => handleChange('sale_price', val)}
                             />
                         </div>
                     </div>
@@ -107,7 +136,7 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
                             <Label className="text-xs text-muted-foreground">Estoque Mínimo</Label>
                             <MetricInput
                                 value={data.min_stock ?? data.minStock}
-                                onChange={(val) => onChange('min_stock', val)}
+                                onChange={(val) => handleChange('min_stock', val)}
                                 unit="und"
                             />
                         </div>

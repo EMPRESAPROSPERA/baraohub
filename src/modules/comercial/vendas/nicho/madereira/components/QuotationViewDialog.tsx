@@ -39,7 +39,10 @@ import {
   parseDescriptionPayload,
   composeReadableDescription,
   composeMeasurement,
+  normalizeFurnitureQuoteItem,
 } from "../utils/quoteItemNormalizer";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { COMPANY_CODES } from "@/core/constants/companies";
 
 interface QuoteItem {
   id?: string;
@@ -96,6 +99,11 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("geral");
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+
+  // P0 G3 — gate MOVEIS para usar normalizador canônico em render e PDF.
+  const { data: companyScopeData } = useCompanyScope();
+  const isMoveis =
+    companyScopeData?.companyCode?.toUpperCase() === COMPANY_CODES.MOVEIS;
 
   const toggleRow = (idx: number) => {
     const newExpanded = new Set(expandedRows);
@@ -154,6 +162,21 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
     || [];
 
   const quoteItems: QuoteItem[] = (Array.isArray(rawItemsSource) ? rawItemsSource : []).map((it: any) => {
+    if (isMoveis) {
+      const n = normalizeFurnitureQuoteItem(it);
+      return {
+        id: n.id,
+        product_code: n.product_code || '',
+        product_name: n.product_name,
+        description: n.description || '',
+        measurement: n.measurement || '',
+        unit: n.unit || 'un',
+        quantity: n.quantity,
+        unit_price: n.unit_price,
+        total_price: n.total_price,
+        image_url: n.image_url,
+      };
+    }
     const raw = it as Record<string, unknown>;
     const parsed = parseDescriptionPayload(raw.description);
     const readableDesc = composeReadableDescription(raw, parsed);
@@ -186,6 +209,21 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
     return {
       ...q,
       quote_items: (Array.isArray(rawItems) ? rawItems : []).map((it: any) => {
+        if (isMoveis) {
+          const n = normalizeFurnitureQuoteItem(it);
+          return {
+            ...it,
+            code: n.product_code || '',
+            description: n.description || n.product_name || '',
+            measurement: n.measurement || '',
+            unit: n.unit || 'un',
+            quantity: n.quantity,
+            unit_price: n.unit_price,
+            total_price: n.total_price,
+            product_code: n.product_code || '',
+            product_name: n.product_name,
+          };
+        }
         const raw = it as Record<string, unknown>;
         const parsed = parseDescriptionPayload(raw.description);
         const readableDesc = composeReadableDescription(raw, parsed);

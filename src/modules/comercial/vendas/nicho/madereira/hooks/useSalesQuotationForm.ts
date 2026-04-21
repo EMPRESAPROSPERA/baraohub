@@ -167,7 +167,64 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
   }, [productsPageData]);
 
   // Handlers
+  const isMoveis = companyScopeData?.companyCode?.toUpperCase() === 'MOVEIS';
+
   const handleProductSelect = (product: any) => {
+    // P0 — MOVEIS: validação estrita do contrato canônico
+    // (sale_price + uom_code + sku obrigatórios, sem fallback silencioso).
+    if (isMoveis) {
+      const sku = (product.sku as string | undefined)?.trim();
+      const uomCode = (product.uom_code as string | undefined)?.trim();
+      const salePrice = Number(product.sale_price);
+
+      if (!sku) {
+        toast({
+          title: 'Produto sem SKU cadastrado',
+          description: 'Cadastre um SKU em Catálogo antes de usar este produto no orçamento.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (!uomCode) {
+        toast({
+          title: 'Produto sem unidade cadastrada',
+          description: 'Cadastre a unidade (uom_code) em Catálogo antes de usar este produto no orçamento.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (!Number.isFinite(salePrice) || salePrice <= 0) {
+        toast({
+          title: 'Produto sem preço de venda cadastrado',
+          description: 'Cadastre o preço de venda (sale_price) em Catálogo antes de usar este produto no orçamento.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      setSelectedProductId(product.id);
+      setCurrentItem({
+        ...currentItem,
+        productId: product.id,
+        productName: product.name,
+        quantity: 1,
+        price: salePrice,
+        basePrice: salePrice,
+        planingSurchargePercent: product.planing_surcharge_percent || 0,
+        total: salePrice,
+        unit: uomCode,
+        is_custom_manual: false,
+        essence: product.essence,
+        caliber: product.caliber,
+        categoryName: product.categoryName,
+        description_manual: product.description || '',
+        code: sku,
+      });
+      setIsProductDetailsOpen(false);
+      return;
+    }
+
+    // MADEIRAS — caminho original preservado.
     const resolvedPrice = Number(product.sellPrice ?? product.sale_price ?? product.price ?? 0);
     setSelectedProductId(product.id);
     setCurrentItem({
@@ -386,27 +443,48 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             return uuidRegex.test(val) ? val : null;
         };
 
-        const mappedItems = items.map(item => ({
-            product_id: item.productId,
-            product_code: item.is_custom_manual ? "MANUAL" : (item.code || "MANUAL"),
-            product_name: item.productName,
-            quantity: item.quantity,
-            unit_price: item.price,
-            total_price: item.total,
-            unit: item.unit,
-            description: JSON.stringify({
-                essence: item.essence,
-                caliber: item.caliber,
-                requestedLength: item.requestedLength,
-                selectedLength: item.selectedLength,
-                category: item.categoryName,
-                furniture_dimensions: item.furniture_dimensions,
-                furniture_finish: item.furniture_finish,
-                is_custom_manual: item.is_custom_manual,
-                description_manual: item.description_manual
-            }),
-            dof_lote_id: item.dof_lote_id
-        }));
+        const mappedItems = items.map(item => {
+            // P0 — MOVEIS: item de catálogo deve carregar product_code = sku
+            // (G1 já bloqueia ausência no select). Item manual mantém caminho explícito.
+            let product_code: string | null;
+            if (isMoveis) {
+              if (item.is_custom_manual) {
+                product_code = null;
+              } else {
+                if (!item.code) {
+                  throw new Error(
+                    'Item de catálogo sem SKU/product_code. Selecione novamente o produto.'
+                  );
+                }
+                product_code = item.code;
+              }
+            } else {
+              // MADEIRAS — caminho original preservado.
+              product_code = item.is_custom_manual ? 'MANUAL' : (item.code || 'MANUAL');
+            }
+
+            return {
+              product_id: item.productId,
+              product_code,
+              product_name: item.productName,
+              quantity: item.quantity,
+              unit_price: item.price,
+              total_price: item.total,
+              unit: item.unit,
+              description: JSON.stringify({
+                  essence: item.essence,
+                  caliber: item.caliber,
+                  requestedLength: item.requestedLength,
+                  selectedLength: item.selectedLength,
+                  category: item.categoryName,
+                  furniture_dimensions: item.furniture_dimensions,
+                  furniture_finish: item.furniture_finish,
+                  is_custom_manual: item.is_custom_manual,
+                  description_manual: item.description_manual
+              }),
+              dof_lote_id: item.dof_lote_id
+            };
+        });
 
         await SalesRepository.update(quoteId, {
             customer_id: toUUID(quotationForm.customer_id) || undefined,
