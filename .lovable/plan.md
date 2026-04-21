@@ -1,75 +1,59 @@
 
 
-## Correção cirúrgica do erro `'dimensions' column not found` no save de produto
+## Correção cirúrgica do erro `'materials' column not found` no save de produto
 
 ### Causa raiz confirmada
 
-`UnitaryInputWidget.tsx` (passo "Atributos" do wizard, usado no MOVEIS) grava no estado do produto 6 campos descritivos de UI que não existem em `mod_stock.catalog_items`:
+`materials` é um array usado pelo wizard (e consumido por `useProductSKU.ts` para gerar o SKU legível), mas **não existe como coluna física** em `mod_stock.catalog_items`. Material é uma entidade própria, gerida por `MaterialsManager.tsx` na tabela `mod_stock.materials`, com mapeamento N:N via `category_allowed_materials`.
 
-| Campo gravado pelo widget | Existe na tabela física? |
-|---|---|
-| `furniture_type` | ❌ |
-| `finish` | ❌ |
-| `dimensions` | ❌ ← **erro atual** |
-| `doors` | ❌ |
-| `accessories` | ❌ |
-| `weight_kg` | ❌ (já blindado em VIRTUAL_FIELDS) |
+Hoje em `useProductMutation.ts` o campo `materials`:
+- não está em `VIRTUAL_FIELDS` (vaza para o `update`/`insert`)
+- e ainda é **injetado explicitamente** no payload quando é criação:
+  ```ts
+  if (!editingProductId && !payload.materials) payload.materials = [];
+  ```
+- Resultado: PostgREST rejeita com `Could not find the 'materials' column`.
 
-`useProductMutation.ts` hoje só remove `weight_kg`. Os outros 5 vazam para o `update`/`insert` da `catalog_items`. Qualquer campo preenchido pelo usuário dispara `Could not find the '<campo>' column of 'catalog_items'`.
+Mesmo padrão já corrigido para `furniture_type`, `finish`, `dimensions`, `doors`, `accessories`.
 
-Esse mesmo bloco de campos é exatamente o que a auditoria P1 prevê migrar para a coluna `furniture_specs JSONB`. Como P1 não está aprovado agora, a correção desta rodada é **estabilizar o save** removendo esses campos do payload físico.
+### Escopo (mínimo)
 
-### Escopo (mínimo, cirúrgico)
+#### `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
 
-#### 1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
+1. Adicionar `'materials'` à lista `VIRTUAL_FIELDS` (mesma seção dos outros campos sem coluna física).
+2. Remover o bloco que injeta `materials = []` no payload de criação:
+   ```ts
+   if (!editingProductId && !payload.materials) payload.materials = [];
+   ```
+   Esse bloco era a única razão para `materials` ser repassado em insert; com `materials` virtual, ele só atrapalha.
 
-Adicionar à constante `VIRTUAL_FIELDS` os 5 campos do widget unitário/móvel que faltam:
+Comentário inline: "materials é entidade N:N gerida em mod_stock.materials; não persistir como coluna de catalog_items".
 
-- `furniture_type`
-- `finish`
-- `dimensions`
-- `doors`
-- `accessories`
+### Fora de escopo
 
-Comentário inline indicando: "campos descritivos de móvel, hoje sem coluna física; serão movidos para `furniture_specs` (JSONB) quando P1 for aprovado".
+- não tocar em `useProductSKU.ts` (continua usando `formData.materials` para gerar SKU legível — apenas leitura local)
+- não tocar em `MaterialsManager.tsx`
+- não tocar em `StockRepository.ts`
+- não criar coluna nova
+- não tocar em MADEIRAS/MOVEIS além desse hook compartilhado (a correção é neutra para os dois nichos, igual à anterior)
+- não abrir P1/P2 da auditoria
 
-Resultado: o save deixa de quebrar, independentemente de quais desses campos o usuário preencher. Os valores **não são persistidos** (mesmo comportamento que já acontece hoje com `weight_kg`, `material`, `thickness` etc.). Sem alteração de banco.
+### Limitação aceita
 
-#### 2. Nada além disso
-
-- Não tocar em `StockRepository.ts`
-- Não tocar em `UnitaryInputWidget.tsx` (não escondemos o widget agora — só impedimos que ele quebre o save)
-- Não tocar em MADEIRAS
-- Não criar coluna `furniture_specs`
-- Não tocar em wizard, steps ou layout
-- Não tocar em orçamento/PDF/normalizador (já estabilizados na rodada anterior)
-
-### Aviso explícito sobre limitação aceita nesta rodada
-
-Os campos preenchidos no widget "Detalhes do Produto (Unitário/Móvel)" — Tipo de Móvel, Acabamento, Dimensões Gerais, Portas, Acessórios — **continuarão não sendo persistidos no banco** após esta correção. Eles estão na UI hoje sem destino físico. A persistência real desses dados só será resolvida quando o P1 da auditoria for aprovado (criação da coluna `furniture_specs JSONB` em `mod_stock.catalog_items` e em `mod_crm.mod_crm_quote_items`).
-
-Esta correção é exclusivamente para **destravar o save** que está quebrado em produção/preview.
+Como hoje, a associação produto ↔ materiais não é persistida pelo wizard nesse caminho. Se houver necessidade futura de gravar essa relação, será via tabela de junção dedicada (ex.: `mod_stock.product_materials`), em rodada própria.
 
 ### Arquivos alterados
 
-1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts` (adicionar 5 entradas em `VIRTUAL_FIELDS`)
+1. `src/modules/operacional/catalogo/comum/hooks/useProductMutation.ts`
 
 ### Validação
 
-1. Em `/produtos/catalogo`, editar um produto.
-2. No passo "Atributos" do wizard MOVEIS, preencher "Dimensões Gerais" com `220x240x60`.
-3. Avançar até "Dados Fiscais" e clicar em Salvar.
-4. Confirmar:
-   - toast de sucesso
-   - sem erro `Could not find the 'dimensions' column`
-   - reabrir o produto: `name`, `cost_price`, `sale_price`, `uom_code`, `min_stock` continuam persistidos
-5. Smoke MADEIRAS: editar um produto de madeira, alterar preço, salvar — sem regressão.
+1. `/produtos/catalogo` → editar produto MOVEIS → salvar → toast de sucesso, sem erro de coluna.
+2. Criar novo produto MOVEIS sem mexer em materiais → salvar → ok.
+3. Criar/editar produto MADEIRAS com material selecionado → salvar → ok (material não é mais empurrado para `catalog_items`).
+4. Reabrir os produtos → `name`, `cost_price`, `sale_price`, `uom_code`, `min_stock` persistidos.
 
 ### Risco
 
-Mínimo. Apenas amplia uma lista de exclusão já existente. Não muda comportamento de MADEIRAS nem de qualquer outro fluxo.
-
-### Próximo passo recomendado (não executar agora)
-
-Aprovar P1 da auditoria para criar `furniture_specs JSONB` e finalmente persistir os campos do widget de móvel — hoje eles existem só na UI.
+Mínimo. Apenas amplia `VIRTUAL_FIELDS` e remove uma injeção que já não tinha destino físico.
 
