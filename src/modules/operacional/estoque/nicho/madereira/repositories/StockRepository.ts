@@ -141,6 +141,7 @@ export class StockRepository {
     // Supabase fallback: separar categorias (N:N) e blindar contra qualquer campo não físico
     // usando a fonte única CATALOG_VIRTUAL_FIELDS (ver constants/virtualFields.ts).
     const rawCategories = (payload as Record<string, unknown>).categories;
+    const rawMeasurements = (payload as Record<string, unknown>).measurements;
     const catalogPayload: Record<string, unknown> = { ...payload };
     for (const field of CATALOG_VIRTUAL_FIELDS) {
       delete catalogPayload[field];
