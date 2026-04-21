@@ -37,6 +37,12 @@ export const CATALOG_VIRTUAL_FIELDS = [
   'sku_hash',
   'commercial_unit',
 
+  // Lookups derivados injetados pelo adapter em useCatalogItems
+  // (display-only — NÃO são colunas físicas em mod_stock.catalog_items)
+  'category_name',
+  'unit_of_measure',
+  'essence_name',
+
   // Timestamps gerenciados pelo banco
   'created_at',
   'updated_at',
