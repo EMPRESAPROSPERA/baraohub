@@ -603,13 +603,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   });
 
   const deleteQuoteWithDependencies = async (quoteId: string) => {
-    // We still handle production orders here if they exist, but commercial delete goes to API
-    // Using try-catch to ignore 406 errors from Supabase REST when orders table hasn't rows or schema is hidden
-    try {
-      await supabase.schema('mod_production').from('orders').delete().or(`quote_id.eq.${quoteId},mod_quote_id.eq.${quoteId}`);
-    } catch (e) {
-      console.warn("Could not delete from mod_production.orders", e);
-    }
+    // mod_production schema não é exposto via PostgREST. A limpeza de OS vinculadas
+    // deve ser feita via cascade no banco (FK quote_id) ou por uma RPC futura.
+    // Aqui apenas removemos o orçamento — OS órfãs (se houver) ficam para limpeza server-side.
     await SalesRepository.delete(quoteId, userCompany || undefined);
   };
 
