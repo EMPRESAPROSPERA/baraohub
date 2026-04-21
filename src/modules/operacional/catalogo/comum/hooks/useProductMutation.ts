@@ -44,6 +44,8 @@ const VIRTUAL_FIELDS = [
     'accessories',
     // materials é entidade N:N gerida em mod_stock.materials; não persistir como coluna de catalog_items
     'materials',
+    // measurements é estrutura UI multi-papel (PRICING/STOCK/LOGISTICS); persistência real depende de coluna JSONB dedicada (P1)
+    'measurements',
 ] as const;
 
 // Mapeamento de aliases camelCase do wizard → colunas físicas snake_case
