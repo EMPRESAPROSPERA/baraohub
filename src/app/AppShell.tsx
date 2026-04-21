@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/core/ui/library/tooltip';
 import { Toaster } from '@/core/ui/library/toaster';
 import { Toaster as Sonner } from '@/core/ui/library/sonner';
 import { useDynamicRoutes } from '@/core/systems/routing/DynamicRoutes';
+import { useModulesReady } from '@/core/systems/module-loader/hooks/useModulesReady';
 import { ImpersonationControls } from '@/core/components/ImpersonationControls';
 import { BackendHealthIndicator } from '@/core/components/BackendHealthIndicator';
 import { Pages, ROUTES } from './routes';
@@ -37,6 +38,18 @@ const PageLoader = () => (
 export const AppShell = () => {
   // 🎯 Carregar rotas dinâmicas dos módulos
   const dynamicRoutes = useDynamicRoutes();
+  // 🛡️ Gate anti flash-404: aguarda primeiro ciclo de registro de módulos
+  // antes de montar <Routes>. Evita que o catch-all "*" responda antes
+  // das rotas dinâmicas serem registradas (race condition de bootstrap).
+  const modulesReady = useModulesReady();
+
+  if (!modulesReady) {
+    return (
+      <TooltipProvider>
+        <PageLoader />
+      </TooltipProvider>
+    );
+  }
 
   return (
     <TooltipProvider>
