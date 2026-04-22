@@ -1,81 +1,91 @@
 
 
-## Auditoria + correção cirúrgica — 2 bugs no fluxo Pedido + PDF
+## Auditoria Produtos — matriz única origem→destino e correção mínima
 
-### Bug 1 — "Erro ao converter em pedido: schema must be one of..."
+### Matriz canônica (1 produto editado, do click até reabrir)
 
-**Causa raiz (dupla):**
+Legenda: ✅ persiste · ❌ descartado · 🟡 derivado da view
 
-1. **RPC quebrada.** `public.generate_production_orders_from_quote` (migration `20260419181557`) faz:
-   ```sql
-   INSERT INTO mod_production.orders
-     (quote_id, quote_item_id, customer_id, hub_company_id, product_id, product_name,
-      quantity, unit_price, total_price, status, created_at)
-   ```
-   Mas `mod_production.orders` **não tem** as colunas `quote_item_id`, `product_id`, `unit_price`, `total_price`. Consulta no banco confirma; colunas reais relevantes: `id, order_id, product_name, quantity, status, quote_id, customer_id, hub_company_id, mod_quote_id, mod_customer_id, payment_terms, quality_notes, ...`. Logo a RPC sempre retorna `42703 column "quote_item_id" of relation "orders" does not exist` (visível no console).
+| Campo UI / formData | Em VIRTUAL_FIELDS? | Vai p/ payload? | Coluna física `catalog_items` | Relido em `getProductById` | Wizard espera como |
+|---|---|---|---|---|---|
+| `name` | não | ✅ | `name` | view → `name` | `name` |
+| `description` | não | ✅ | `description` | view → `description` | `description` |
+| `sku` | não | ✅ | `sku` | view → `sku` | `sku` |
+| `cost_price` (ou alias `costPrice`) | só alias | ✅ | `cost_price` | view → `cost_price` | `cost_price` |
+| `sale_price` (ou alias `sellPrice`) | só alias | ✅ | `sale_price` | view → `sale_price` | `sale_price` |
+| `min_stock` (ou alias `minStock`) | só alias | ✅ | `min_stock` | view → `min_stock` | `min_stock` |
+| `uom_code` | não | ✅ (default `un`) | `uom_code` | view → `uom_code` | `uom_code` |
+| `is_active` | não | ✅ | `is_active` | view → `is_active` | `is_active` |
+| `is_wood` | não | ✅ | `is_wood` | view → `is_wood` | `is_wood` |
+| `species_id` | não | ✅ | `species_id` | view → `species_id` | `species_id` |
+| `ncm` | não | ✅ | `ncm` | view → `ncm` | `ncm` |
+| `dof_required` | não | ✅ | `dof_required` | view → `dof_required` | `dof_required` |
+| `planing_surcharge_percent` | não | ✅ | `planing_surcharge_percent` | view → idem | idem |
+| `height` / `width` / `length` | não | ✅ | `height/width/length` | view → idem | idem |
+| `supplier_code` | não | ✅ | `supplier_code` | view → idem | idem |
+| `categoryIds` / `categories` | sim (categoryIds) | extraído antes, vira N:N | tabela `catalog_item_categories` (par `catalog_item_id, category_id`) | hidratado: `categoryIds` + `categories` | `categoryIds` ✅ |
+| `measurements[]` | sim | extraído antes, vira N:N | tabela `catalog_item_measurements` | hidratado real | `measurements` ✅ |
+| **`status`** | não | ✅ wizard envia `'draft'`/`'published'` | **`status` EXISTE** | view **NÃO retorna** `status` | wizard reabre sem status |
+| **`thickness`** | **❌ blacklist** | descartado | **`thickness` EXISTE** | view → `thickness` | reabre vazio se mudou |
+| **`uom`** | **❌ blacklist** | descartado | **`uom` EXISTE** | view → `uom` | reabre vazio |
+| **`material`** | **❌ blacklist** | descartado | **`material` EXISTE** | tabela tem; view tem `base_material_id` | reabre vazio |
+| **`weight_kg`** | **❌ blacklist** | descartado | **`weight_kg` EXISTE** na tabela base; view não traz | nunca volta | reabre vazio |
+| **`volume_l`** | **❌ blacklist** | descartado | **`volume_l` EXISTE** na tabela base; view não traz | nunca volta | reabre vazio |
+| **`sales_unit_id`** | **❌ blacklist** | descartado | **EXISTE** na tabela base; view não traz | nunca volta | reabre vazio |
+| **`stock_unit_id`** | **❌ blacklist** | descartado | **EXISTE** na tabela base; view não traz | nunca volta | reabre vazio |
+| **`is_finished_product`** | **❌ blacklist** | descartado | **EXISTE** | view → idem | reabre stale |
+| **`inventory_type`** | **❌ blacklist** + delete extra no repo (l.130) | descartado 2× | **EXISTE** | view → idem | reabre stale |
+| `furniture_type / finish / dimensions / doors / accessories` | sim | descartado | **NÃO existe** (decisão consciente) | — | não esperado nesta rodada |
+| `category_id` (singular) / `category_name` / `unit_of_measure` / `essence_name` / `sku_readable` / `effective_*` / `current_quantity` etc. | sim | descartado | derivados/relacionais | view computa | display only |
+| `tags` | não está em VIRTUAL_FIELDS | **vai pro payload** ⚠️ | **NÃO existe na `catalog_items`** | hidratado como `[]` | risco PGRST204 se preenchido |
 
-2. **Fallback manual também quebrado.** Quando a RPC falha, `QuotationModule.tsx:600-602` chama `createProductionOrderMutation` que faz:
-   ```ts
-   await supabase.schema('mod_production').from('orders').insert(productionItems);
-   ```
-   O cliente PostgREST **não expõe** o schema `mod_production` (mensagem: "schema must be one of: public, mod_finance, storage, graphql_public, mod_stock"). Resultado: o erro do schema sobrescreve o erro real e estoura para o usuário.
+### Diagnóstico bruto
 
-**Correção (cirúrgica, sem nova migration de schema):**
-
-| Onde | O quê |
+| Categoria | Achado |
 |---|---|
-| Nova migration | `CREATE OR REPLACE FUNCTION public.generate_production_orders_from_quote` removendo `quote_item_id`, `product_id`, `unit_price`, `total_price` do INSERT (alinhar com colunas reais de `mod_production.orders`). Manter campos válidos: `quote_id, customer_id, hub_company_id, product_name, quantity, status, created_at`. Retornar contagem. |
-| `QuotationModule.tsx` linhas 539-574 (`createProductionOrderMutation`) | Remover `supabase.schema('mod_production').from('orders')...` (impossível via REST). Trocar por chamada à mesma RPC `generate_production_orders_from_quote` ou simplesmente apagar o fallback — a RPC corrigida é suficiente. Recomendado: remover o fallback inteiro e fazer a `convertToOrderMutation` (linhas 577-617) propagar erro real da RPC, sem `console.warn` mascarando. |
-| `QuotationModule.tsx` linha 543 (verificação de existência prévia) | Trocar `supabase.schema('mod_production').from('orders').select('id').eq('quote_id', quoteId)` por `supabase.from('vw_mod_production_orders').select('id').eq('quote_id', quoteId)` (view já está em `TABLES.PRODUCTION_ORDERS` e é exposta). |
-| `QuotationModule.tsx` linha 631 (delete on cancel) | Mesma troca: usar uma RPC nova `delete_production_orders_for_quote(uuid)` ou ignorar — não pode acessar `mod_production` direto via REST. |
-| `useQuotationMutations.ts` linhas 173-224 | Já usa só RPC: nada a mexer ali além de garantir que RPC corrigida funcione. |
+| **Filtragem indevida (causa raiz do "não persistiu")** | 7 campos físicos estão na blacklist e somem antes do INSERT/UPDATE: `thickness`, `uom`, `material`, `weight_kg`, `volume_l`, `sales_unit_id`, `stock_unit_id`. Também `is_finished_product` e `inventory_type` (este último é deletado 2 vezes). Resultado: usuário preenche, salva sem erro, reabre vazio → percepção de "save quebrado". |
+| **Relido com shape errado** | `getProductById` lê de `vw_mod_stock_catalog_items`, que **não expõe**: `status`, `material` (texto), `weight_kg`, `volume_l`, `sales_unit_id`, `stock_unit_id`. Mesmo que persistíssemos, o reabrir não traria. |
+| **Risco de PGRST204** | `tags` viaja no payload sem coluna física. Hoje só não quebra porque o wizard envia `[]`. Qualquer tag preenchida estoura. |
+| **Salvo corretamente (não mexer)** | name, description, sku, cost_price, sale_price, min_stock, uom_code, is_active, is_wood, species_id, ncm, dof_required, planing_surcharge_percent, height, width, length, supplier_code, categoryIds (N:N), measurements (N:N). |
+| **Atributos MOVEIS** | `furniture_type / finish / dimensions / doors / accessories` continuam fora — decisão sua de adiar. Permanecem na blacklist. |
 
-**Não tocar:** schemas expostos no Supabase, FK existente da migration `20260419181557`, `vw_mod_production_orders`, código de produção.
+### Correção mínima (escopo travado a Produtos)
 
-### Bug 2 — PDF não traz endereço do cliente
+**Único arquivo de código:** `src/modules/operacional/catalogo/comum/constants/virtualFields.ts`
+Remover da blacklist os 9 campos que **são colunas físicas** de `mod_stock.catalog_items`:
+- `uom`, `thickness`, `material`, `weight_kg`, `volume_l`, `sales_unit_id`, `stock_unit_id`, `is_finished_product`, `inventory_type`
 
-**Causa raiz:** `src/modules/comercial/crm/nicho/madereira/hooks/useCustomers.ts` linha 59 faz SELECT minimalista para "otimização de autocomplete":
-```ts
-.select('id, name, document, phone, email, is_active, hub_company_id, created_at, updated_at')
-```
-Não inclui `street_type, street_name, number, neighborhood, city, state, zip_code, complement, full_address, ...`. O wizard joga esse objeto truncado direto em `quoteData.customer` → `WoodQuotationN8NService` envia ao N8N → log do usuário confirma `customer` sem endereço. A view `vw_mod_crm_customers` **tem** todos esses campos.
+Adicionar à blacklist (faltava): `tags` (sem coluna física — evita PGRST204 futuro).
 
-**Correção (1 linha):**
+**Único arquivo do repositório:** `StockRepository.ts`
+- Remover linha 130 `if ('inventory_type' in payload) delete payload.inventory_type;` (redundante e contraditório com o fix acima).
+- Em `getProductById`, complementar o retorno com SELECT direto na tabela base apenas dos 6 campos que a view não expõe (`status, material, weight_kg, volume_l, sales_unit_id, stock_unit_id`) e fazer merge no objeto. Sem mexer em nada além desses campos.
 
-| Onde | O quê |
-|---|---|
-| `useCustomers.ts` linha 59 | Expandir SELECT incluindo: `street_type, street_name, number, complement, neighborhood, city, state, zip_code, block, lot, condominium, km, reference, phone_secondary, full_address, customer_type`. Manter `staleTime` 5min — overhead irrisório (mesma linha, só mais colunas). |
+**Migration:** nenhuma. Tudo já existe fisicamente. Não tocar em view, RLS, trigger, função.
 
-**Efeito colateral positivo:** PDF de aprovação (`ApprovedQuotationPDF.tsx`) e gerador legacy (`QuotationPDFGenerator.tsx`) — ambos já leem `customer_address`, `customer_bairro`, `customer_cep` — passam a receber dados reais sem outras mudanças.
+### Bloqueado nesta rodada
+❌ Não tocar em wizard, steps, hooks de leitura, adapter, PDF, orçamento, logística, dashboard, rotas.
+❌ Não criar colunas para atributos MOVEIS.
+❌ Não alterar a view `vw_mod_stock_catalog_items`.
 
-**Não tocar:** view, RLS, sanitizer de write, hook de update/create do customer.
+### Validação obrigatória (você executa)
 
-### Arquivos tocados
-
-| Arquivo | Mudança | Risco |
-|---|---|---|
-| Nova migration SQL | Recriar RPC `generate_production_orders_from_quote` com colunas válidas | Baixo — substitui versão quebrada |
-| `src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx` | Remover acessos a `supabase.schema('mod_production')` (linhas ~543, 566, 631); simplificar fallback removendo `createProductionOrderMutation` ou redirecionar para RPC | Médio — escopo MADEIRAS |
-| `src/modules/comercial/crm/nicho/madereira/hooks/useCustomers.ts` linha 59 | Expandir lista de colunas no SELECT | Baixíssimo |
-
-**Não tocar:** `useQuotationMutations.ts` (já usa RPC), wizard, steps, view `vw_mod_crm_customers`, RLS.
-
-### Validação obrigatória
-
-1. **MADEIRAS — converter pedido**
-   - Aprovar orçamento → "Converter em Pedido".
-   - Esperado: toast "Pedido PED-YYYY-XXXX Criado!" com N OS geradas. Sem erro de schema.
-   - SQL de prova: `SELECT count(*) FROM mod_production.orders WHERE quote_id = '<id>';`
-2. **MADEIRAS — PDF com endereço**
-   - Editar/abrir orçamento de cliente com endereço cadastrado.
-   - Gerar preview PDF.
-   - Esperado: `ENDEREÇO`, `CEP`, `BAIRRO`, `CIDADE` preenchidos no PDF; payload N8N (console raw data) traz `customer.street_name`, `customer.zip_code`, etc.
-3. **MOVEIS — não-regressão**
-   - Confirmar que conversão e PDF de móveis não regrediram (usam mesmo hook de customers + mesma RPC).
+1. **Editar produto MADEIRAS**
+   - Abrir tábua IPÊ → mudar nome, preço de venda, e adicionar `thickness=2.5` e `uom='m³'` → Salvar.
+   - SQL: `SELECT name, sale_price, thickness, uom, status FROM mod_stock.catalog_items WHERE id='<id>';` → tudo presente.
+   - Reabrir → todos os campos vêm do banco.
+2. **Editar produto MOVEIS**
+   - ADEGA PATINADA → mudar venda para 1500, `material='MDF'`, `weight_kg=42`, `is_finished_product=true` → Salvar.
+   - SQL: `SELECT sale_price, material, weight_kg, is_finished_product FROM mod_stock.catalog_items WHERE id='<id>';` → 1500/MDF/42/true.
+   - Reabrir → confirma que veio do banco (não default).
+3. **Criar novo produto**
+   - Nome+categoria+venda+custo → Salvar → reabrir → tudo persistido.
+4. **Não-regressão N:N**
+   - Categorias e measurements continuam funcionando (não foram tocados).
 
 ### Entrega ao final
 
-- Diff dos 2 arquivos TS + 1 migration SQL.
-- 2 queries SQL para prova de persistência.
-- Confirmação explícita de não-regressão MOVEIS.
+- Diff de 2 arquivos (`virtualFields.ts` + `StockRepository.ts`).
+- 3 queries SQL para prova de persistência real.
+- Confirmação explícita: nada fora de Produtos foi tocado.
 
