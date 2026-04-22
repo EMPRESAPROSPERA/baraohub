@@ -332,8 +332,19 @@ export class StockRepository {
       dim_3: r.dim_3,
     }));
 
+    // Hidratar campos físicos que a view vw_mod_stock_catalog_items não expõe
+    // (status, material, weight_kg, volume_l, sales_unit_id, stock_unit_id) lendo
+    // direto da tabela base. Sem isso o wizard reabre vazio mesmo com dados gravados.
+    const { data: extra } = await (supabase as any)
+      .schema('mod_stock')
+      .from('catalog_items')
+      .select('status, material, weight_kg, volume_l, sales_unit_id, stock_unit_id')
+      .eq('id', productId)
+      .maybeSingle();
+
     return {
       ...base,
+      ...(extra || {}),
       categoryIds,
       categories: categoryIds,
       sku_readable: (base as any).sku,
