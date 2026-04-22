@@ -47,24 +47,16 @@ export const CATALOG_VIRTUAL_FIELDS = [
   'created_at',
   'updated_at',
 
-  // Flags / classificações UI
-  'is_finished_product',
-  'inventory_type',
-
   // Aliases camelCase (snake_case já normalizado upstream)
   'costPrice',
   'sellPrice',
   'minStock',
   'currentStock',
 
-  // Atributos UI sem coluna física (futuro: furniture_specs JSONB)
-  'uom',
-  'thickness',
-  'material',
-  'weight_kg',
-  'volume_l',
-  'sales_unit_id',
-  'stock_unit_id',
+  // Sem coluna física na catalog_items — evita PGRST204 quando preenchido
+  'tags',
+
+  // Atributos MOVEIS sem coluna física (decisão consciente — futuro: furniture_specs JSONB)
   'furniture_type',
   'finish',
   'dimensions',
