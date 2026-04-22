@@ -127,7 +127,7 @@ export class StockRepository {
 
   async upsertProduct(companyId: string, productData: Record<string, unknown>, editingId?: string) {
     const payload: Record<string, unknown> = { ...productData, hub_company_id: companyId };
-    if ('inventory_type' in payload) delete payload.inventory_type;
+    
 
     if (HAS_BACKEND) {
       if (editingId) {
