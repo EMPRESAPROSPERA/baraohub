@@ -164,25 +164,25 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   }, [onSelectCustomer]);
 
   const getAddressString = (c: Customer) => {
-    const parts = [];
+    const parts: string[] = [];
     if (c.street_name) parts.push(`${c.street_type || ''} ${c.street_name}`.trim());
     if (c.number) parts.push(`nº ${c.number}`);
     if (c.complement) parts.push(c.complement);
     if (c.neighborhood) parts.push(c.neighborhood);
     if (c.city) parts.push(c.city + (c.state ? ` - ${c.state}` : ''));
     if (c.zip_code) parts.push(`CEP: ${c.zip_code}`);
-    
-    // Additional details for Madereira context
-    const extras = [];
+
+    const extras: string[] = [];
     if (c.block) extras.push(`Quadra: ${c.block}`);
     if (c.lot) extras.push(`Lote: ${c.lot}`);
     if (c.condominium) extras.push(`Cond: ${c.condominium}`);
     if (c.km) extras.push(`km ${c.km}`);
-    
-    let base = parts.join(', ') || "Endereço não cadastrado";
+
+    let base = parts.join(', ');
+    if (!base) base = c.full_address || c.address || 'Endereço não cadastrado';
     if (extras.length > 0) base += ` (${extras.join(', ')})`;
     if (c.reference) base += ` [Ref: ${c.reference}]`;
-    
+
     return base;
   };
 
