@@ -33,40 +33,47 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [isEditing, setIsEditing] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [addressHighlight, setAddressHighlight] = useState(false);
 
-  // Encontra ancestral scrollável e rola o bloco de endereço para o topo,
-  // funcionando tanto em containers internos (overflow-y:auto) quanto no viewport.
+  // Rolagem determinística: usa o container rolável real (ref) e calcula
+  // a posição do bloco relativa a ele. Mantém fallback para scrollIntoView.
   const scrollToAddress = useCallback(() => {
     const el = addressBlockRef.current;
     if (!el) return;
-    requestAnimationFrame(() => {
-      let parent: HTMLElement | null = el.parentElement;
-      while (parent && parent !== document.body) {
-        const oy = window.getComputedStyle(parent).overflowY;
-        if (oy === 'auto' || oy === 'scroll') {
-          const top = el.offsetTop - parent.offsetTop - 8;
-          if (typeof parent.scrollTo === 'function') {
-            parent.scrollTo({ top, behavior: 'smooth' });
-          } else {
-            parent.scrollTop = top;
-          }
-          break;
-        }
-        parent = parent.parentElement;
+    const container = scrollContainerRef.current;
+    const offset = 8;
+
+    if (container) {
+      const containerRect = container.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const top = container.scrollTop + (elRect.top - containerRect.top) - offset;
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top, behavior: 'smooth' });
+      } else {
+        container.scrollTop = top;
       }
+    } else if (typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (isEditing) {
-        requestAnimationFrame(() => {
-          el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
-        });
-      }
-    });
+    }
+
+    // Destaque visual temporário para confirmar a rota ao usuário.
+    setAddressHighlight(true);
+    window.setTimeout(() => setAddressHighlight(false), 1600);
+
+    if (isEditing) {
+      requestAnimationFrame(() => {
+        el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+      });
+    }
   }, [isEditing]);
 
   // Quando entra em modo edição, rola até o bloco de endereço.
   useEffect(() => {
     if (isEditing && editingCustomer) {
-      scrollToAddress();
+      // pequeno delay para garantir que o layout de edição já renderizou
+      const id = window.setTimeout(() => scrollToAddress(), 50);
+      return () => window.clearTimeout(id);
     }
   }, [isEditing, editingCustomer, scrollToAddress]);
 
