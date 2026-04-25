@@ -447,7 +447,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    </div>
                                </div>
 
-                               <div className="col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden">
+                               <div ref={addressBlockRef} className="col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden scroll-mt-2">
+                                   {isEditing && (
+                                     <div className="px-3 py-1 bg-primary/10 border-b border-primary/20 text-[10px] text-primary font-semibold uppercase tracking-wider">
+                                       ✓ Endereço carregado — edite os campos abaixo
+                                     </div>
+                                   )}
                                    <div className="flex items-center gap-2 py-1.5 px-3 border-b bg-muted/30 shadow-sm h-8 shrink-0">
                                        <MapPin className="h-3.5 w-3.5 text-muted-foreground" />
                                        <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Endereço de Entrega / Faturamento</span>
