@@ -57,7 +57,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             customer_id: customerId,
             customer_name: customerName,
             status: 'draft',
-            quote_type: 'furniture', // Specific to this dialog context
+            quote_type: isMoveis ? 'furniture' : 'wood',
             total: 0.01, // ✅ Backend requires positive number (0 rejected)
             items: [] // ✅ CREATE endpoint expects 'items' (not 'quote_items')
         }, props.userCompany);
