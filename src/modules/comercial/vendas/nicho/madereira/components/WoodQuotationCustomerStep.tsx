@@ -723,10 +723,8 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                      </div>
                 </div>
           ) : null}
-                               </div>
-                               {/* Spacer para garantir que o bloco de endereço suba ao topo da área visível ao clicar em "Ver endereço" */}
-                               <div aria-hidden className="shrink-0 h-32" />
-                          </div>
+          </div>
+        </div>
 
       {/* RIGHT COLUMN: LIST (The Expanding Area) */}
       <div className={cn(
