@@ -33,40 +33,47 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [isEditing, setIsEditing] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [addressHighlight, setAddressHighlight] = useState(false);
 
-  // Encontra ancestral scrollável e rola o bloco de endereço para o topo,
-  // funcionando tanto em containers internos (overflow-y:auto) quanto no viewport.
+  // Rolagem determinística: usa o container rolável real (ref) e calcula
+  // a posição do bloco relativa a ele. Mantém fallback para scrollIntoView.
   const scrollToAddress = useCallback(() => {
     const el = addressBlockRef.current;
     if (!el) return;
-    requestAnimationFrame(() => {
-      let parent: HTMLElement | null = el.parentElement;
-      while (parent && parent !== document.body) {
-        const oy = window.getComputedStyle(parent).overflowY;
-        if (oy === 'auto' || oy === 'scroll') {
-          const top = el.offsetTop - parent.offsetTop - 8;
-          if (typeof parent.scrollTo === 'function') {
-            parent.scrollTo({ top, behavior: 'smooth' });
-          } else {
-            parent.scrollTop = top;
-          }
-          break;
-        }
-        parent = parent.parentElement;
+    const container = scrollContainerRef.current;
+    const offset = 8;
+
+    if (container) {
+      const containerRect = container.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const top = container.scrollTop + (elRect.top - containerRect.top) - offset;
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top, behavior: 'smooth' });
+      } else {
+        container.scrollTop = top;
       }
+    } else if (typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (isEditing) {
-        requestAnimationFrame(() => {
-          el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
-        });
-      }
-    });
+    }
+
+    // Destaque visual temporário para confirmar a rota ao usuário.
+    setAddressHighlight(true);
+    window.setTimeout(() => setAddressHighlight(false), 1600);
+
+    if (isEditing) {
+      requestAnimationFrame(() => {
+        el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+      });
+    }
   }, [isEditing]);
 
   // Quando entra em modo edição, rola até o bloco de endereço.
   useEffect(() => {
     if (isEditing && editingCustomer) {
-      scrollToAddress();
+      // pequeno delay para garantir que o layout de edição já renderizou
+      const id = window.setTimeout(() => scrollToAddress(), 50);
+      return () => window.clearTimeout(id);
     }
   }, [isEditing, editingCustomer, scrollToAddress]);
 
@@ -341,6 +348,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                     <button
                                         type="button"
                                         data-testid="ver-endereco-button"
+                                        aria-controls="quotation-customer-address"
                                         className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
                                         onClick={scrollToAddress}
                                         title="Rolar até o endereço de entrega/faturamento"
@@ -363,7 +371,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
                      {/* Details Content - SCROLL SYNCED WITH LIST */}
                      <div className="flex-1 p-3 overflow-hidden min-h-0 flex flex-col h-full bg-transparent">
-                          <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
+                          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
                             [scrollbar-gutter:stable]
                             [&::-webkit-scrollbar]:w-2
                             [&::-webkit-scrollbar-track]:bg-muted/20
@@ -485,7 +493,16 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    </div>
                                </div>
 
-                               <div ref={addressBlockRef} data-testid="address-block" className="col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden scroll-mt-4">
+                               <div
+                                 ref={addressBlockRef}
+                                 id="quotation-customer-address"
+                                 data-testid="address-block"
+                                 data-highlight={addressHighlight ? 'true' : 'false'}
+                                 className={cn(
+                                   "col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden scroll-mt-4 transition-all",
+                                   addressHighlight ? "ring-2 ring-primary/60 shadow-lg border-primary/40" : ""
+                                 )}
+                               >
                                    {isEditing && (
                                      <div className="px-3 py-1 bg-primary/10 border-b border-primary/20 text-[10px] text-primary font-semibold uppercase tracking-wider">
                                        ✓ Endereço carregado — edite os campos abaixo
