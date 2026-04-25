@@ -96,10 +96,44 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   // Fetch Customers
   const { data: customers = [] } = useCustomers(userCompany);
 
-  const selectedCustomer = useMemo(() => 
-    customers.find(c => c.id === selectedCustomerId), 
+  const listCustomer = useMemo(() =>
+    customers.find(c => c.id === selectedCustomerId),
     [customers, selectedCustomerId]
   );
+
+  // Hidrata o cliente selecionado direto da view para garantir TODOS os campos
+  // de endereço, mesmo que a lista em cache esteja resumida ou desatualizada.
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedCustomerId) {
+      setHydratedCustomer(null);
+      return;
+    }
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('vw_mod_crm_customers')
+          .select('id,name,document,phone,email,customer_type,street_type,street_name,number,complement,neighborhood,city,state,zip_code,block,lot,condominium,km,reference,phone_secondary,address,full_address')
+          .eq('id', selectedCustomerId)
+          .maybeSingle();
+        if (!cancelled && !error && data) {
+          setHydratedCustomer(data as unknown as Customer);
+        }
+      } catch (err) {
+        console.warn('[WoodQuotationCustomerStep] Falha ao hidratar cliente', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedCustomerId]);
+
+  // Mescla: prioriza dados frescos da view, com fallback para a lista.
+  const selectedCustomer = useMemo(() => {
+    if (!selectedCustomerId) return undefined;
+    if (hydratedCustomer && hydratedCustomer.id === selectedCustomerId) {
+      return { ...(listCustomer || {}), ...hydratedCustomer } as Customer;
+    }
+    return listCustomer;
+  }, [hydratedCustomer, listCustomer, selectedCustomerId]);
 
   const filteredCustomers = useMemo(() => {
      return customers.filter(customer => {
