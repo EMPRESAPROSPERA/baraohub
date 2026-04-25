@@ -49,7 +49,7 @@ export const useCustomers = (initialCompanyId?: string) => {
 
   // 1. Listagem de Clientes (Supabase Direct)
   const useCustomersQuery = () => useQuery({
-    queryKey: ['customers', companyId],
+    queryKey: ['customers', 'v2-with-address', companyId],
     queryFn: async () => {
       if (!companyId) return [];
 
