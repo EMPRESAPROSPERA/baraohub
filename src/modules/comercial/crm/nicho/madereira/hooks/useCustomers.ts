@@ -142,6 +142,9 @@ export const useCustomers = (initialCompanyId?: string) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
     }
+  });
+
+  // 3. Atualizar Cliente (Supabase Direct)
   const useUpdateCustomer = (id: string) => useMutation({
     mutationFn: async (payload: Partial<Customer>) => {
       const safePayload = sanitizePayload(payload);
@@ -157,7 +160,7 @@ export const useCustomers = (initialCompanyId?: string) => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customers', companyId] });
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
     }
   });
 
