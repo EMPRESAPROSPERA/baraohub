@@ -294,8 +294,8 @@ export const AppShell = () => {
             </ProtectedRoute>
           } />
 
-          {/* 🎯 Rotas Dinâmicas dos Módulos */}
-          {dynamicRoutes}
+          {/* 🎯 Rotas Dinâmicas dos Módulos — montadas só quando o registry estiver pronto */}
+          {modulesReady ? dynamicRoutes : null}
 
           <Route path="*" element={<Pages.NotFound />} />
         </Routes>
