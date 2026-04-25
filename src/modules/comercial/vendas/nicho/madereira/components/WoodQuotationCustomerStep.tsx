@@ -34,21 +34,41 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
 
-  // Quando entra em modo edição, rola até o bloco de endereço para garantir
-  // que o usuário veja imediatamente os campos de rua, número, cidade, etc.
-  useEffect(() => {
-    if (isEditing && editingCustomer && addressBlockRef.current) {
-      requestAnimationFrame(() => {
-        addressBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    }
-  }, [isEditing, editingCustomer]);
-
+  // Encontra ancestral scrollável e rola o bloco de endereço para o topo,
+  // funcionando tanto em containers internos (overflow-y:auto) quanto no viewport.
   const scrollToAddress = useCallback(() => {
+    const el = addressBlockRef.current;
+    if (!el) return;
     requestAnimationFrame(() => {
-      addressBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      let parent: HTMLElement | null = el.parentElement;
+      while (parent && parent !== document.body) {
+        const oy = window.getComputedStyle(parent).overflowY;
+        if (oy === 'auto' || oy === 'scroll') {
+          const top = el.offsetTop - parent.offsetTop - 8;
+          if (typeof parent.scrollTo === 'function') {
+            parent.scrollTo({ top, behavior: 'smooth' });
+          } else {
+            parent.scrollTop = top;
+          }
+          break;
+        }
+        parent = parent.parentElement;
+      }
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (isEditing) {
+        requestAnimationFrame(() => {
+          el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+        });
+      }
     });
-  }, []);
+  }, [isEditing]);
+
+  // Quando entra em modo edição, rola até o bloco de endereço.
+  useEffect(() => {
+    if (isEditing && editingCustomer) {
+      scrollToAddress();
+    }
+  }, [isEditing, editingCustomer, scrollToAddress]);
 
   // OPTIMIZATION: Debounce state for search filters
   const [searchFilters, setSearchFilters] = useState({
@@ -317,25 +337,25 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                 <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-700 ease-out"></div>
                                             </button>
                                         </>
-                                    ) : (
-                                        <>
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        data-testid="ver-endereco-button"
+                                        className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
+                                        onClick={scrollToAddress}
+                                        title="Rolar até o endereço de entrega/faturamento"
+                                    >
+                                        <MapPin className="h-3.5 w-3.5" />
+                                        Ver endereço
+                                    </button>
+                                    {!isEditing && (
                                         <button
-                                            type="button"
-                                            className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
-                                            onClick={scrollToAddress}
-                                            title="Rolar até o endereço de entrega/faturamento"
-                                        >
-                                            <MapPin className="h-3.5 w-3.5" />
-                                            Ver endereço
-                                        </button>
-                                        <button 
                                             className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
                                             onClick={handleStartEdit}
                                         >
                                             <Edit2 className="h-3.5 w-3.5" />
                                             Editar
                                         </button>
-                                        </>
                                     )}
                                 </div>
                            </div>
@@ -465,7 +485,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    </div>
                                </div>
 
-                               <div ref={addressBlockRef} className="col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden scroll-mt-2">
+                               <div ref={addressBlockRef} data-testid="address-block" className="col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden scroll-mt-4">
                                    {isEditing && (
                                      <div className="px-3 py-1 bg-primary/10 border-b border-primary/20 text-[10px] text-primary font-semibold uppercase tracking-wider">
                                        ✓ Endereço carregado — edite os campos abaixo

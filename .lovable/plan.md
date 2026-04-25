@@ -1,48 +1,73 @@
-## Diagnóstico (rota `/comercial/orcamentos/lista` — empresa Barão dos Móveis)
 
-### 1) Wizard abre como "Orçamento Madeireira" mesmo na empresa Móveis
-- `SalesQuotationDialog` (`src/modules/comercial/vendas/nicho/madereira/components/SalesQuotationDialog.tsx`) hoje usa **sempre** `WOOD_SALES_CONFIG`, cujo título é hardcoded `"Orçamento Madeireira"` (`registerModule.ts:49`).
-- O `companyCode` do usuário é `MOVEIS` (`f7e8d9c0-1234-5678-9abc-def012345678`), e o `quote_type` já é enviado como `'furniture'`, mas o título/branding visual permanece como Madeireira (verde).
+## Contexto
 
-### 2) Bloco "Endereço de Entrega / Faturamento" não aparece
-- Em `WoodQuotationCustomerStep.tsx`, a seção de endereço (linhas 450‑629) está dentro do scroll interno `flex-1 overflow-y-auto pr-2` (linha 329). Os campos só renderizam quando há cliente selecionado, e em modo "view" o conteúdo se reduz a uma única linha (`getAddressString`) + grids de número/bairro/cidade/UF/CEP/complemento/quadra/lote/km/condomínio/referência.
-- O cliente "Mario Augusto Rodrigues Azevedo" foi consultado no banco e tem todos os campos preenchidos (Rua Francisco Rodrigues, 87, Parque Campolim, Sorocaba/SP, CEP 18048‑080). Ou seja, **não falta dado**: o bloco está sendo cortado abaixo do viewport sem indicação visual de scroll. No print do usuário só aparece a barra de título da seção, sem o conteúdo.
+O botão "Ver endereço" em `WoodQuotationCustomerStep.tsx` chama `addressBlockRef.current?.scrollIntoView()`, mas o scroll nem sempre acontece porque:
 
-### 3) Endereço usa o título "Madereira (Madereira)" no Step
-- Mesmo dentro do step, no header e em rótulos como "Seleção de Cliente (Madeireira)", o componente é o mesmo para os dois nichos. Sem contexto de empresa, o usuário não distingue se está no fluxo certo.
+1. O alvo está dentro de um container com `overflow-y-auto` próprio (linha 346). Quando a janela já cabe a página, `scrollIntoView` no documento não faz nada — é o container interno que precisa rolar.
+2. No modo visual (sem `isEditing`), o bloco de endereço só renderiza dentro do mesmo painel scrollável; o botão dispara o scroll global, não o do container correto.
+3. Em mobile (viewport estreito), o painel detalhes é montado em coluna e o `scrollIntoView({block:'start'})` colide com headers `sticky`, deixando o bloco escondido atrás do cabeçalho.
+4. Não existe nenhum teste cobrindo o comportamento, então qualquer regressão passa despercebida.
 
----
+## O que será feito
 
-## Plano de correção
+### 1. Corrigir o scroll do botão "Ver endereço"
+Arquivo: `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
 
-### A) Branding do Wizard por nicho (Móveis = azul, Madeiras = verde)
-1. Em `src/modules/comercial/vendas/nicho/madereira/registerModule.ts`, criar uma segunda configuração `FURNITURE_SALES_CONFIG` espelhando `WOOD_SALES_CONFIG`, com:
-   - `title: "Orçamento Móveis"`
-   - mesmo conjunto de steps (Cliente / Itens / Pagamento / Revisão), reaproveitando os adapters já registrados (`WoodCustomerStepAdapter`, `WoodItemSelectionStep`, `GenericPaymentStep`, `GenericReviewStep`).
-2. Em `SalesQuotationDialog.tsx`, ler `useCompanyScope().companyCode` e escolher `WOOD_SALES_CONFIG` (MADEIRAS) ou `FURNITURE_SALES_CONFIG` (MOVEIS) no `useMemo` de `config`.
-3. No header do `GenericSalesWizard`, manter `config.sales_flow.title` (já é dinâmico). Garantir que rótulos internos do step Cliente ("Gerenciamento de Clientes" + chip "X clientes encontrados") permaneçam neutros — sem citar "Madeireira".
-4. Atualizar o nome interno do step para "Seleção de Cliente" (sem o sufixo "(Madeireira)") na configuração de FURNITURE.
+- Substituir o `scrollIntoView` direto por uma função que:
+  - Sobe pela árvore DOM a partir de `addressBlockRef.current` procurando o ancestral scrollável mais próximo (o `div` com `overflow-y-auto` na linha 346) e seta `scrollTop` para alinhar o bloco no topo, com `scroll-margin-top` (já presente via `scroll-mt-2`, será aumentado para `scroll-mt-4`).
+  - Também chama `scrollIntoView({ block: 'start', behavior: 'smooth' })` como fallback para o viewport.
+  - Tenta o foco no primeiro input de endereço se `isEditing` estiver ativo, garantindo visibilidade após teclado mobile.
+- Adicionar atributo `data-testid="address-block"` no `<div ref={addressBlockRef}>` (linha 468) e `data-testid="ver-endereco-button"` no botão (linha 322), permitindo seleção determinística pelo teste.
+- Garantir que o botão "Ver endereço" também esteja disponível **no modo edição** (hoje some quando `isEditing=true`), mudando o `<>` da linha 320 para sempre renderizá-lo, inclusive ao lado de "Cancelar/Salvar".
 
-### B) Mostrar a seção "Endereço de Entrega / Faturamento"
-1. Em `WoodQuotationCustomerStep.tsx` (linhas 327‑629):
-   - Trocar o container interno de detalhes para garantir altura útil: substituir o wrapper que contém `flex-1 overflow-y-auto pr-2` por uma estrutura com `min-h-0` no pai imediato (linha 328) e `max-h-full` no scroller, evitando que o bloco de endereço fique abaixo do viewport sem possibilidade de rolagem visível.
-   - Adicionar um indicador visual (chevron/seta) e um botão âncora "Ver endereço" no cabeçalho do card de cliente que faz `addressBlockRef.current?.scrollIntoView({behavior:'smooth'})`. Hoje esse scroll só é disparado ao entrar em modo edição.
-   - Renderizar o bloco de endereço em modo "view" como **expandido por padrão**, mostrando os campos (Rua, Número, Bairro, Cidade/UF, CEP, Complemento, Quadra, Lote, Km, Condomínio, Referência) em texto, mesmo sem entrar em edição. Hoje só a primeira linha (`getAddressString`) aparece com destaque.
-2. Garantir scrollbar visível: adicionar `scrollbar-gutter: stable` ao scroller para que o usuário perceba que há mais conteúdo.
+### 2. Configurar Vitest + Testing Library (caso ainda não exista)
+- Adicionar `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom` em `devDependencies`.
+- Criar `vitest.config.ts`, `src/test/setup.ts` e ajustar `tsconfig.app.json` conforme padrão do projeto (`frontend-testing-setup`).
+- Adicionar script `"test": "vitest run"` em `package.json`.
 
-### C) Auditoria final antes de prod
-1. Conferir no DevTools (Console) que o `[QuotationModule]` continua logando `count` correto para Móveis e Madeiras separadamente (já segregado por `useFurnitureQuotes` / `useWoodQuotes`).
-2. Verificar que os clientes da view `vw_mod_crm_customers` filtrados por `hub_company_id` MOVEIS aparecem somente para Móveis (já confirmado: Mario Augusto está corretamente vinculado a `f7e8d9c0...`).
-3. Garantir que `SalesRepository.create` continua enviando `quote_type: 'furniture'` ao reservar um orçamento na empresa Móveis (já implementado em `useSalesQuotationForm.ts:400`).
+### 3. Criar teste visual automatizado
+Arquivo novo: `src/modules/comercial/vendas/nicho/madereira/components/__tests__/WoodQuotationCustomerStep.verEndereco.test.tsx`
 
-### D) Detalhes técnicos (resumo)
-- Tabela física: `mod_crm.mod_crm_quotes` (PK `id`, `hub_company_id`, `amount_total`, `quote_type`, `lost_reason/lost_notes/lost_at` já adicionados na migração anterior).
-- View canônica de leitura/escrita: `public.vw_mod_crm_proposals` e `public.vw_mod_crm_quote_items`.
-- Clientes: `public.vw_mod_crm_customers` (filtro `hub_company_id`). MOVEIS = `f7e8d9c0-1234-5678-9abc-def012345678`, MADEIRAS = `ca5a72d0-55af-4367-bb99-255b2c43c580`.
-- Não haverá migração de banco neste passo — apenas alterações de UI/configuração de wizard.
+Cobertura:
+- **Desktop (1280x800)** modo visual: renderizar o componente com um cliente selecionado, clicar em "Ver endereço", verificar que `scrollIntoView` foi chamado no `data-testid="address-block"` e que o bloco está visível (`getByTestId('address-block')` no DOM e não `aria-hidden`).
+- **Desktop modo edição**: ativar `isEditing`, clicar em "Ver endereço", validar que o foco vai para o primeiro input de endereço e que `scrollIntoView` é chamado.
+- **Mobile (375x812)**: aplicar viewport via `window.innerWidth` + `matchMedia` mock, repetir os dois cenários acima.
+- Mock de `useCustomers` retornando um cliente com endereço completo; mock de `Element.prototype.scrollIntoView` com `vi.fn()` para asserir chamadas.
 
-## Arquivos que serão alterados
-- `src/modules/comercial/vendas/nicho/madereira/registerModule.ts` (adicionar `FURNITURE_SALES_CONFIG`).
-- `src/modules/comercial/vendas/nicho/madereira/components/SalesQuotationDialog.tsx` (escolha da config por `companyCode`).
-- `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx` (endereço sempre visível + scroll/âncora).
-- `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodCustomerStepAdapter.tsx` (ajustar rótulo neutro do step).
+### 4. Documentar como rodar
+- Adicionar comando `npm test` no README curto da pasta de testes.
+
+## Detalhes técnicos
+
+```ts
+// nova implementação resumida
+const scrollToAddress = useCallback(() => {
+  const el = addressBlockRef.current;
+  if (!el) return;
+  // ancestral scrollável
+  let parent: HTMLElement | null = el.parentElement;
+  while (parent && parent !== document.body) {
+    const oy = getComputedStyle(parent).overflowY;
+    if (oy === 'auto' || oy === 'scroll') {
+      parent.scrollTo({ top: el.offsetTop - parent.offsetTop - 8, behavior: 'smooth' });
+      break;
+    }
+    parent = parent.parentElement;
+  }
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (isEditing) {
+    requestAnimationFrame(() => {
+      el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+    });
+  }
+}, [isEditing]);
+```
+
+## Arquivos afetados
+- editar: `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
+- criar: `src/modules/comercial/vendas/nicho/madereira/components/__tests__/WoodQuotationCustomerStep.verEndereco.test.tsx`
+- criar/editar (se ausentes): `vitest.config.ts`, `src/test/setup.ts`, `tsconfig.app.json`, `package.json`
+
+## Validação
+- `npm test` deve passar com 4 cenários verdes (visual/edição × desktop/mobile).
+- Smoke manual: abrir um orçamento Móveis, clicar em "Ver endereço" no modo visual e no modo edição, em desktop e em mobile (DevTools 375px) — bloco deve aparecer no topo da área visível.
