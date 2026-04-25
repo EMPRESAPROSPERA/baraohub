@@ -32,12 +32,15 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [openCombobox, setOpenCombobox] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  // Cliente "hidratado" buscado diretamente da view vw_mod_crm_customers,
+  // garantindo TODOS os campos de endereço, independente do cache da lista.
+  const [hydratedCustomer, setHydratedCustomer] = useState<Customer | null>(null);
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [addressHighlight, setAddressHighlight] = useState(false);
 
   // Rolagem determinística: usa o container rolável real (ref) e calcula
-  // a posição do bloco relativa a ele. Mantém fallback para scrollIntoView.
+  // a posição do bloco relativa a ele, respeitando o scroll máximo.
   const scrollToAddress = useCallback(() => {
     const el = addressBlockRef.current;
     if (!el) return;
@@ -47,7 +50,9 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     if (container) {
       const containerRect = container.getBoundingClientRect();
       const elRect = el.getBoundingClientRect();
-      const top = container.scrollTop + (elRect.top - containerRect.top) - offset;
+      const desired = container.scrollTop + (elRect.top - containerRect.top) - offset;
+      const max = Math.max(0, container.scrollHeight - container.clientHeight);
+      const top = Math.min(Math.max(0, desired), max);
       if (typeof container.scrollTo === 'function') {
         container.scrollTo({ top, behavior: 'smooth' });
       } else {
@@ -71,7 +76,6 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   // Quando entra em modo edição, rola até o bloco de endereço.
   useEffect(() => {
     if (isEditing && editingCustomer) {
-      // pequeno delay para garantir que o layout de edição já renderizou
       const id = window.setTimeout(() => scrollToAddress(), 50);
       return () => window.clearTimeout(id);
     }
