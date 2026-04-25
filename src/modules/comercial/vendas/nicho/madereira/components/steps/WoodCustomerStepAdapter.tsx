@@ -6,7 +6,8 @@ import { useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useC
 
 export function WoodCustomerStepAdapter({ data, onUpdate }: unknown) {
   const { data: companyData } = useCompanyScope();
-  const { data: customers = [] } = useCustomers(data.hub_company_id);
+  const effectiveCompanyId = data?.hub_company_id || companyData?.companyId || '';
+  const { data: customers = [] } = useCustomers(effectiveCompanyId);
 
   const handleSelect = (customerId: string) => {
       const customer = customers.find(c => c.id === customerId);
@@ -19,9 +20,9 @@ export function WoodCustomerStepAdapter({ data, onUpdate }: unknown) {
 
   return (
     <WoodQuotationCustomerStep
-        selectedCustomerId={data.customer?.id}
+        selectedCustomerId={data?.customer?.id}
         onSelectCustomer={handleSelect}
-        userCompany={companyData?.companyId || ''}
+        userCompany={effectiveCompanyId}
     />
   );
 }
