@@ -24,6 +24,8 @@ export interface Customer {
   km?: string | null;
   reference?: string | null;
   phone_secondary?: string | null;
+  address?: string | null;
+  full_address?: string | null;
   is_active?: boolean | null;
   hub_company_id?: string | null;
   company_id?: string | null;
