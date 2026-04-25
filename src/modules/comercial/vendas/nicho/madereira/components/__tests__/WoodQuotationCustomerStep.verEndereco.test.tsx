@@ -129,7 +129,7 @@ describe('WoodQuotationCustomerStep — botão "Ver endereço"', () => {
     restoreGeometry = installGeometryMocks();
   });
 
-  afterEach?.(() => {
+  afterEach(() => {
     restoreGeometry?.();
   });
 
