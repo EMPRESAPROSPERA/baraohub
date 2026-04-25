@@ -36,6 +36,7 @@ vi.mock('@/modules/comercial/crm/nicho/madereira/hooks/useCustomers', () => ({
   useCustomers: () => ({
     data: [mockCustomer],
     useUpdateCustomer: () => ({ mutate: vi.fn(), isPending: false }),
+    useCreateCustomer: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   }),
 }));
 
