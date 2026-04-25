@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -32,6 +32,17 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [openCombobox, setOpenCombobox] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const addressBlockRef = useRef<HTMLDivElement | null>(null);
+
+  // Quando entra em modo edição, rola até o bloco de endereço para garantir
+  // que o usuário veja imediatamente os campos de rua, número, cidade, etc.
+  useEffect(() => {
+    if (isEditing && editingCustomer && addressBlockRef.current) {
+      requestAnimationFrame(() => {
+        addressBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [isEditing, editingCustomer]);
 
   // OPTIMIZATION: Debounce state for search filters
   const [searchFilters, setSearchFilters] = useState({
