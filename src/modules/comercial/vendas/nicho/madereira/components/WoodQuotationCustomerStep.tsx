@@ -343,12 +343,13 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
                      {/* Details Content - SCROLL SYNCED WITH LIST */}
                      <div className="flex-1 p-3 overflow-hidden min-h-0 flex flex-col h-full bg-transparent">
-                          <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3
-                            [&::-webkit-scrollbar]:w-1.5 
-                            [&::-webkit-scrollbar-track]:bg-transparent 
-                            [&::-webkit-scrollbar-thumb]:bg-muted-foreground/10 
-                            [&::-webkit-scrollbar-thumb]:rounded-full 
-                            hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/20
+                          <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
+                            [scrollbar-gutter:stable]
+                            [&::-webkit-scrollbar]:w-2
+                            [&::-webkit-scrollbar-track]:bg-muted/20
+                            [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30
+                            [&::-webkit-scrollbar-thumb]:rounded-full
+                            hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/50
                             transition-colors">
                                {/* Identification */}
                                <div className="space-y-0 rounded-md border bg-background overflow-hidden shrink-0">
