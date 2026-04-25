@@ -44,6 +44,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     }
   }, [isEditing, editingCustomer]);
 
+  const scrollToAddress = useCallback(() => {
+    requestAnimationFrame(() => {
+      addressBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
+
   // OPTIMIZATION: Debounce state for search filters
   const [searchFilters, setSearchFilters] = useState({
     name: '',
