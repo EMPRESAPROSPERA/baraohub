@@ -108,6 +108,27 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const customerPhone = selectedCustomer?.phone;
   const customerEmail = selectedCustomer?.email;
 
+  const handleStartEdit = useCallback(async () => {
+    if (!selectedCustomerId) return;
+    setIsEditing(true);
+    // Otimista: popula com o que já temos para feedback imediato
+    if (selectedCustomer) setEditingCustomer(selectedCustomer);
+    // Busca fresca direto da view para garantir TODOS os campos de endereço,
+    // independente de cache antigo do React Query ou da lista filtrada.
+    try {
+      const { data, error } = await supabase
+        .from('vw_mod_crm_customers')
+        .select('id,name,document,phone,email,customer_type,street_type,street_name,number,complement,neighborhood,city,state,zip_code,block,lot,condominium,km,reference,phone_secondary')
+        .eq('id', selectedCustomerId)
+        .maybeSingle();
+      if (!error && data) {
+        setEditingCustomer(data as unknown as Customer);
+      }
+    } catch (err) {
+      console.warn('[WoodQuotationCustomerStep] Falha ao recarregar cliente para edição', err);
+    }
+  }, [selectedCustomerId, selectedCustomer]);
+
   const handleSaveEdit = () => {
     if (!editingCustomer) return;
     updateCustomerMutation.mutate({
