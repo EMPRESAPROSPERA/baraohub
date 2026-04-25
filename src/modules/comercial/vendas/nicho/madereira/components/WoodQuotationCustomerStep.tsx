@@ -44,6 +44,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     }
   }, [isEditing, editingCustomer]);
 
+  const scrollToAddress = useCallback(() => {
+    requestAnimationFrame(() => {
+      addressBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
+
   // OPTIMIZATION: Debounce state for search filters
   const [searchFilters, setSearchFilters] = useState({
     name: '',
@@ -312,6 +318,16 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                             </button>
                                         </>
                                     ) : (
+                                        <>
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
+                                            onClick={scrollToAddress}
+                                            title="Rolar até o endereço de entrega/faturamento"
+                                        >
+                                            <MapPin className="h-3.5 w-3.5" />
+                                            Ver endereço
+                                        </button>
                                         <button 
                                             className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
                                             onClick={handleStartEdit}
@@ -319,6 +335,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                             <Edit2 className="h-3.5 w-3.5" />
                                             Editar
                                         </button>
+                                        </>
                                     )}
                                 </div>
                            </div>
@@ -326,12 +343,13 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
                      {/* Details Content - SCROLL SYNCED WITH LIST */}
                      <div className="flex-1 p-3 overflow-hidden min-h-0 flex flex-col h-full bg-transparent">
-                          <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3
-                            [&::-webkit-scrollbar]:w-1.5 
-                            [&::-webkit-scrollbar-track]:bg-transparent 
-                            [&::-webkit-scrollbar-thumb]:bg-muted-foreground/10 
-                            [&::-webkit-scrollbar-thumb]:rounded-full 
-                            hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/20
+                          <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
+                            [scrollbar-gutter:stable]
+                            [&::-webkit-scrollbar]:w-2
+                            [&::-webkit-scrollbar-track]:bg-muted/20
+                            [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30
+                            [&::-webkit-scrollbar-thumb]:rounded-full
+                            hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/50
                             transition-colors">
                                {/* Identification */}
                                <div className="space-y-0 rounded-md border bg-background overflow-hidden shrink-0">

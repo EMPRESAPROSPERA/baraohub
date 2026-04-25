@@ -55,6 +55,18 @@ export const WOOD_SALES_CONFIG: ModuleConfig['sales_flow'] = {
     ]
 };
 
+// Configuração para Móveis (mesmos steps, branding diferente)
+export const FURNITURE_SALES_CONFIG: ModuleConfig['sales_flow'] = {
+    enabled: true,
+    title: "Orçamento Móveis",
+    steps: [
+        { id: 'customer', type: WOOD_MODULE_KEYS.CUSTOMER, title: 'Cliente' },
+        { id: 'items', type: WOOD_MODULE_KEYS.ITEMS, title: 'Itens' },
+        { id: 'payment', type: WOOD_MODULE_KEYS.PAYMENT, title: 'Pagamento' },
+        { id: 'review', type: WOOD_MODULE_KEYS.REVIEW, title: 'Revisão' }
+    ]
+};
+
 // Função de Registro (Chamada no Boot do App ou do Módulo)
 export function registerMadereiraModule() {
     // Sales

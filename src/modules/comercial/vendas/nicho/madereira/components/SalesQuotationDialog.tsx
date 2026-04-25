@@ -1,13 +1,14 @@
 
 import React, { useCallback, useEffect, useMemo } from "react";
 import { GenericSalesWizard } from "@/modules/comercial/vendas/_base/components/SalesWizard";
-import { WOOD_SALES_CONFIG, registerMadereiraModule } from "../registerModule";
+import { FURNITURE_SALES_CONFIG, WOOD_SALES_CONFIG, registerMadereiraModule } from "../registerModule";
 import { ModuleConfig } from "@/core/registry/ModuleConfig";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Loader2 } from "lucide-react";
 
 import { SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
@@ -23,6 +24,9 @@ interface SalesQuotationDialogProps {
 export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyScope } = useCompanyScope();
+  const companyCode = companyScope?.companyCode?.toUpperCase();
+  const isMoveis = companyCode === 'MOVEIS';
 
   // Ensure Module is Registered (Idempotent usually, or use a init hook)
   useEffect(() => {
@@ -32,12 +36,12 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   // Detect if quotation is in non-draft status (readonly)
   const isReadOnly = !!(props.quotationToEdit?.status && props.quotationToEdit.status !== 'draft');
 
-  // OPTIMIZATION: Memoize config to prevent unnecessary re-renders
+  // Branding por nicho — Móveis (azul, "Orçamento Móveis") vs Madeiras (verde, "Orçamento Madeireira").
   const config: ModuleConfig = useMemo(() => ({
-      module_niche: 'madereira',
-      sales_flow: WOOD_SALES_CONFIG,
+      module_niche: isMoveis ? 'moveis' : 'madereira',
+      sales_flow: isMoveis ? FURNITURE_SALES_CONFIG : WOOD_SALES_CONFIG,
       stock_module: { enabled: true, tabs: [] } // Placeholder
-  }), []);
+  }), [isMoveis]);
 
   const [reservedQuote, setReservedQuote] = React.useState<{ id: string; document_number: string | number; customer_id?: string } | null>(null);
 
@@ -53,7 +57,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             customer_id: customerId,
             customer_name: customerName,
             status: 'draft',
-            quote_type: 'furniture', // Specific to this dialog context
+            quote_type: isMoveis ? 'furniture' : 'wood',
             total: 0.01, // ✅ Backend requires positive number (0 rejected)
             items: [] // ✅ CREATE endpoint expects 'items' (not 'quote_items')
         }, props.userCompany);

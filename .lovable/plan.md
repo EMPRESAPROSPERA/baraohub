@@ -1,77 +1,48 @@
-## Auditoria — Comercial/Orçamentos & Catálogo de Produtos (empresa MÓVEIS)
+## Diagnóstico (rota `/comercial/orcamentos/lista` — empresa Barão dos Móveis)
 
-### O que está certo (não mexer)
+### 1) Wizard abre como "Orçamento Madeireira" mesmo na empresa Móveis
+- `SalesQuotationDialog` (`src/modules/comercial/vendas/nicho/madereira/components/SalesQuotationDialog.tsx`) hoje usa **sempre** `WOOD_SALES_CONFIG`, cujo título é hardcoded `"Orçamento Madeireira"` (`registerModule.ts:49`).
+- O `companyCode` do usuário é `MOVEIS` (`f7e8d9c0-1234-5678-9abc-def012345678`), e o `quote_type` já é enviado como `'furniture'`, mas o título/branding visual permanece como Madeireira (verde).
 
-**Empresas confirmadas no banco**
-- `MOVEIS` → `f7e8d9c0-1234-5678-9abc-def012345678` ("Barão dos Móveis")
-- `MADEIRAS` → `ca5a72d0-55af-4367-bb99-255b2c43c580` ("Barão das Madeiras")
+### 2) Bloco "Endereço de Entrega / Faturamento" não aparece
+- Em `WoodQuotationCustomerStep.tsx`, a seção de endereço (linhas 450‑629) está dentro do scroll interno `flex-1 overflow-y-auto pr-2` (linha 329). Os campos só renderizam quando há cliente selecionado, e em modo "view" o conteúdo se reduz a uma única linha (`getAddressString`) + grids de número/bairro/cidade/UF/CEP/complemento/quadra/lote/km/condomínio/referência.
+- O cliente "Mario Augusto Rodrigues Azevedo" foi consultado no banco e tem todos os campos preenchidos (Rua Francisco Rodrigues, 87, Parque Campolim, Sorocaba/SP, CEP 18048‑080). Ou seja, **não falta dado**: o bloco está sendo cortado abaixo do viewport sem indicação visual de scroll. No print do usuário só aparece a barra de título da seção, sem o conteúdo.
 
-**Tabelas/views usadas para Orçamentos (corretas)**
-- Frontend escreve em `vw_mod_crm_proposals` (alias `TABLES.PROPOSALS`)
-- A view aponta para `mod_crm.mod_crm_quotes` (tabela física correta)
-- Colunas físicas: `amount_total`, `amount_discount`, `amount_net` (é por isso que `SalesRepository.create` mapeia `payload.total → amount_total`)
-- Itens em `vw_mod_crm_quote_items` → grava em `mod_crm.mod_crm_quote_items`, coluna física é `product_sku` (a view a expõe como `product_code`) — o repositório já trata isso corretamente
+### 3) Endereço usa o título "Madereira (Madereira)" no Step
+- Mesmo dentro do step, no header e em rótulos como "Seleção de Cliente (Madeireira)", o componente é o mesmo para os dois nichos. Sem contexto de empresa, o usuário não distingue se está no fluxo certo.
 
-**Catálogo de Produtos**
-- Frontend usa `vw_mod_stock_catalog_items` para leitura/escrita (correto)
-- Para DELETE/UPDATE direto usa `TABLES.CATALOG_ITEMS_PHYSICAL = 'catalog_items'` que é uma view pública para `mod_stock.catalog_items` (correto)
-- MOVEIS tem 290 produtos cadastrados, MADEIRAS tem 3
+---
 
-### Problemas encontrados (precisam correção antes de produção)
+## Plano de correção
 
-**1. Total fantasma 0.01 em orçamentos novos**
-- O orçamento `ORC-2026-MOEVD7VZ` (Móveis, criado agora) ficou salvo com `amount_total = 0.01` na tabela física, sem itens
-- O código envia `total: 0` no `reserveQuote`, então o `0.01` está vindo de outra origem (não há trigger, default ou constraint que produzam isso)
-- Suspeita: alguma chamada de update legada (fallback/normalizer) está sobrescrevendo o total durante a reserva
-- Risco em produção: relatórios e dashboards somam orçamentos rascunho com valor falso
+### A) Branding do Wizard por nicho (Móveis = azul, Madeiras = verde)
+1. Em `src/modules/comercial/vendas/nicho/madereira/registerModule.ts`, criar uma segunda configuração `FURNITURE_SALES_CONFIG` espelhando `WOOD_SALES_CONFIG`, com:
+   - `title: "Orçamento Móveis"`
+   - mesmo conjunto de steps (Cliente / Itens / Pagamento / Revisão), reaproveitando os adapters já registrados (`WoodCustomerStepAdapter`, `WoodItemSelectionStep`, `GenericPaymentStep`, `GenericReviewStep`).
+2. Em `SalesQuotationDialog.tsx`, ler `useCompanyScope().companyCode` e escolher `WOOD_SALES_CONFIG` (MADEIRAS) ou `FURNITURE_SALES_CONFIG` (MOVEIS) no `useMemo` de `config`.
+3. No header do `GenericSalesWizard`, manter `config.sales_flow.title` (já é dinâmico). Garantir que rótulos internos do step Cliente ("Gerenciamento de Clientes" + chip "X clientes encontrados") permaneçam neutros — sem citar "Madeireira".
+4. Atualizar o nome interno do step para "Seleção de Cliente" (sem o sufixo "(Madeireira)") na configuração de FURNITURE.
 
-**2. Hook `useCustomers` não recebe `companyId` no `WoodCustomerStepAdapter`**
-- Verifiquei a alteração anterior: agora o adapter passa `effectiveCompanyId` corretamente, mas o hook `useCustomers(initialCompanyId)` é chamado apenas no nível superior — não no adapter — o que pode levar a duas listas de cache diferentes coexistindo
+### B) Mostrar a seção "Endereço de Entrega / Faturamento"
+1. Em `WoodQuotationCustomerStep.tsx` (linhas 327‑629):
+   - Trocar o container interno de detalhes para garantir altura útil: substituir o wrapper que contém `flex-1 overflow-y-auto pr-2` por uma estrutura com `min-h-0` no pai imediato (linha 328) e `max-h-full` no scroller, evitando que o bloco de endereço fique abaixo do viewport sem possibilidade de rolagem visível.
+   - Adicionar um indicador visual (chevron/seta) e um botão âncora "Ver endereço" no cabeçalho do card de cliente que faz `addressBlockRef.current?.scrollIntoView({behavior:'smooth'})`. Hoje esse scroll só é disparado ao entrar em modo edição.
+   - Renderizar o bloco de endereço em modo "view" como **expandido por padrão**, mostrando os campos (Rua, Número, Bairro, Cidade/UF, CEP, Complemento, Quadra, Lote, Km, Condomínio, Referência) em texto, mesmo sem entrar em edição. Hoje só a primeira linha (`getAddressString`) aparece com destaque.
+2. Garantir scrollbar visível: adicionar `scrollbar-gutter: stable` ao scroller para que o usuário perceba que há mais conteúdo.
 
-**3. Dois caminhos paralelos para orçamento**
-- Existe `SalesQuotationDialog.tsx` (atual) e `SalesQuotationDialog.legacy.tsx` (antigo) com lógica duplicada de reserva, deleção e pré-carregamento de cliente
-- O legado escreve em `TABLES.ORCAMENTOS_PROPOSTAS` (tabela legada `mod_comercial.orcamentos_propostas`) enquanto o atual usa `vw_mod_crm_proposals` → tabela `mod_crm.mod_crm_quotes` (tabelas DIFERENTES)
-- Risco: orçamentos podem ser gravados em uma tabela e listados de outra
+### C) Auditoria final antes de prod
+1. Conferir no DevTools (Console) que o `[QuotationModule]` continua logando `count` correto para Móveis e Madeiras separadamente (já segregado por `useFurnitureQuotes` / `useWoodQuotes`).
+2. Verificar que os clientes da view `vw_mod_crm_customers` filtrados por `hub_company_id` MOVEIS aparecem somente para Móveis (já confirmado: Mario Augusto está corretamente vinculado a `f7e8d9c0...`).
+3. Garantir que `SalesRepository.create` continua enviando `quote_type: 'furniture'` ao reservar um orçamento na empresa Móveis (já implementado em `useSalesQuotationForm.ts:400`).
 
-**4. Coluna `total` removida da view, mas código ainda lê `total`**
-- A view `vw_mod_crm_proposals` expõe `amount_total AS total`, mas a view base `vw_mod_comercial_proposals` (e a tabela física) NÃO têm `total`
-- Update no `SalesRepository.update` mapeia `total → amount_total`: correto
-- Risco baixo, mas qualquer `select('total')` sem alias pode quebrar em uma migração
+### D) Detalhes técnicos (resumo)
+- Tabela física: `mod_crm.mod_crm_quotes` (PK `id`, `hub_company_id`, `amount_total`, `quote_type`, `lost_reason/lost_notes/lost_at` já adicionados na migração anterior).
+- View canônica de leitura/escrita: `public.vw_mod_crm_proposals` e `public.vw_mod_crm_quote_items`.
+- Clientes: `public.vw_mod_crm_customers` (filtro `hub_company_id`). MOVEIS = `f7e8d9c0-1234-5678-9abc-def012345678`, MADEIRAS = `ca5a72d0-55af-4367-bb99-255b2c43c580`.
+- Não haverá migração de banco neste passo — apenas alterações de UI/configuração de wizard.
 
-### Plano de correção
-
-**Etapa 1 — Investigar e bloquear o "0.01 fantasma"**
-- Adicionar log temporário em `SalesRepository.create` e na update do `useSalesQuotationForm` mostrando o valor exato enviado para o Supabase
-- Fazer um teste real: criar orçamento novo, ver no log se vai 0 ou 0.01
-- Se for 0.01, identificar quem está fazendo o segundo update e remover
-- Se for 0, criar uma migração que adiciona uma constraint impedindo `amount_total = 0.01` em rascunhos
-
-**Etapa 2 — Unificar caminho de orçamento (Móveis)**
-- Confirmar que `SalesQuotationDialog.legacy.tsx` não é mais usado em nenhuma rota
-- Se não for, marcar como `@deprecated` e remover do bundle (mover para `_archive/`)
-- Garantir que TODAS as escritas de orçamento usem `vw_mod_crm_proposals` (e não a view legada `vw_mod_comercial_proposals` ou a tabela `mod_comercial.orcamentos_propostas`)
-
-**Etapa 3 — Padronizar `useCustomers` no adapter**
-- Garantir que o `WoodCustomerStepAdapter` use o mesmo `companyId` em todas as queries
-- Confirmar que o `useCustomers` interno do `WoodQuotationCustomerStep` recebe `userCompany` (já recebe — verificado)
-
-**Etapa 4 — Validação Catálogo Móveis**
-- Listar os 290 produtos de Móveis e checar se categorias, preços e SKUs estão consistentes
-- Verificar se a página `/operacional/catalogo` está filtrando corretamente por `hub_company_id` (já está — confirmado)
-
-**Etapa 5 — Lints e testes finais**
-- Rodar `npm run lint` e `npm run typecheck`
-- Validar manualmente: criar orçamento novo, salvar com itens, reabrir, editar cliente — confirmar que `amount_total` reflete a soma dos itens
-- Validar listagem em `/comercial/orcamentos/lista` — confirmar que orçamentos aparecem com valor real
-
-### Arquivos previstos para alteração
-- `src/modules/comercial/vendas/shared/repositories/SalesRepository.ts` — log temporário + remoção do caminho legado se aplicável
-- `src/modules/comercial/vendas/nicho/madereira/hooks/useSalesQuotationForm.ts` — log na reserva
-- `src/modules/comercial/vendas/nicho/madereira/components/SalesQuotationDialog.legacy.tsx` — depreciar/arquivar se confirmado sem uso
-- `supabase/migrations/` — possível migração para limpar orçamentos com `amount_total = 0.01` sem itens (pré-go-live)
-
-### Resultado esperado
-- Sistema de Orçamentos da empresa MÓVEIS escrevendo apenas em `mod_crm.mod_crm_quotes` (via `vw_mod_crm_proposals`)
-- Sem registros fantasmas com `total = 0.01`
-- Catálogo de produtos da Móveis intacto e seguro
-- Pronto para produção
+## Arquivos que serão alterados
+- `src/modules/comercial/vendas/nicho/madereira/registerModule.ts` (adicionar `FURNITURE_SALES_CONFIG`).
+- `src/modules/comercial/vendas/nicho/madereira/components/SalesQuotationDialog.tsx` (escolha da config por `companyCode`).
+- `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx` (endereço sempre visível + scroll/âncora).
+- `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodCustomerStepAdapter.tsx` (ajustar rótulo neutro do step).
