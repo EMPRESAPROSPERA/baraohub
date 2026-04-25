@@ -72,13 +72,12 @@ const requestIdleCallback =
   };
 
 if (!isPublicAuthRoute) {
+  // Prefetch real dos chunks JS das páginas críticas durante idle.
+  // Faz o browser baixar os módulos lazy de fato, em vez de requisitar HTML.
   requestIdleCallback(() => {
-    const criticalRoutes = ['/home', '/comercial', '/estoque', '/financeiro'];
-    criticalRoutes.forEach((route) => {
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.href = route;
-      document.head.appendChild(link);
-    });
+    void import('@/modules/plataforma/home/_base/pages/Home');
+    void import('@/modules/comercial/CommercialModuleFacade');
+    void import('@/modules/operacional/estoque/nicho/madereira/pages/Estoque');
+    void import('@/modules/financeiro/contas/pages/Financeiro');
   });
 }

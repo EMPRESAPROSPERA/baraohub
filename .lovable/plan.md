@@ -1,69 +1,72 @@
-## Veredito da auditoria — nada a executar
+## Objetivo
 
-Reli o código real e o estado da RPC no banco. Os 4 itens do pacote que você aprovou **já estão aplicados** em iteração anterior. Re-executá-los significaria sobrescrever código correto e gerar novo loop. Por isso esta resposta é uma plano de **validação apenas**, sem mudanças.
+Diminuir a sensação de "loop" / lentidão entre o login e a tela /home renderizada, atacando 3 causas reais identificadas no boot atual:
 
-### Prova ponto a ponto
+1. **Prefetch ineficaz**: `main.tsx` adiciona `<link rel="prefetch" href="/home">` — isso faz o browser baixar o `index.html`, **não** o chunk JS da página Home. Não acelera nada.
+2. **Skeleton "cheio" duplicado**: `AppShell` mostra um `PageLoader` grande (header + 4 cards + bloco 96) **antes mesmo** das rotas montarem, enquanto `useModulesReady` espera evento (até 1500ms de fallback). Resulta em 2 skeletons em sequência (`PublicRouteLoader` do `providers.tsx` → `PageLoader` do `AppShell` → `PageLoader` do Suspense da Home), reforçando a sensação de "pisca-pisca/loop".
+3. **Gate `useModulesReady` bloqueia rotas estáticas**: rotas como `/home`, `/comercial`, `/produtos/*` são definidas estaticamente em `AppShell.tsx` e não dependem de `dynamicRoutes`. Mesmo assim, o gate atrasa o `<Routes>` inteiro até os módulos dinâmicos sinalizarem prontidão. Isso bloqueia desnecessariamente o caminho mais comum pós-login.
 
-**1. RPC `generate_production_orders_from_quote` — colunas válidas**
+## Mudanças propostas
 
-Definição atual no banco (verificada agora) insere apenas em colunas reais de `mod_production.orders`:
+### 1. Prefetch real do chunk da Home (e rotas críticas) — `src/main.tsx`
+
+Substituir o bloco que cria `<link rel="prefetch" href="/home">` (rotas) por um prefetch direto dos **módulos lazy** durante o `requestIdleCallback`. Isso dispara o download dos chunks reais de `Home.tsx`, `CommercialModuleFacade.tsx`, `Estoque.tsx` e `Financeiro.tsx`, que ficarão prontos no cache do Vite quando o usuário navegar.
+
+```ts
+requestIdleCallback(() => {
+  import('@/modules/plataforma/home/_base/pages/Home');
+  import('@/modules/comercial/CommercialModuleFacade');
+  import('@/modules/operacional/estoque/nicho/madereira/pages/Estoque');
+  import('@/modules/financeiro/contas/pages/Financeiro');
+});
 ```
-INSERT INTO mod_production.orders
-  (quote_id, customer_id, hub_company_id, product_name,
-   quantity, status, quality_notes, created_at)
+
+Resultado esperado: quando o `Suspense` da Home dispara, o chunk já está baixado → render quase instantâneo.
+
+### 2. Skeleton menor e único — `src/app/AppShell.tsx` e `src/app/providers.tsx`
+
+- Trocar o `PageLoader` do gate inicial (`!modulesReady`) por um skeleton mínimo (apenas uma faixa fina no topo + área central vazia com `bg-background`), idêntico visualmente ao `PublicRouteLoader` do `providers.tsx`. Isso evita a transição "skeleton grande → outro skeleton → conteúdo".
+- Reaproveitar o mesmo componente em ambos arquivos (extrair para `src/core/ui/components/BootSkeleton.tsx` se ainda não existir, ou inline mínimo).
+
+### 3. Não bloquear rotas estáticas no gate — `src/app/AppShell.tsx`
+
+Remover o `if (!modulesReady) return <PageLoader/>` que envolve o `<Routes>` inteiro. Em vez disso, renderizar o `<Routes>` imediatamente e:
+
+- Deixar o `Suspense fallback={<PageLoader/>}` cobrir o tempo de download de chunk (que será curto graças ao prefetch da etapa 1).
+- Renderizar `{dynamicRoutes}` **somente quando** `modulesReady === true`. Enquanto não estiver pronto, renderizar `null` no lugar — rotas estáticas (incluindo `/home`) seguem funcionando normalmente. O catch-all `*` (NotFound) continua, mas como `/home` é estática, não há flash 404 para o caminho pós-login.
+
+```tsx
+<Suspense fallback={<MinimalLoader/>}>
+  <Routes>
+    {/* ... rotas estáticas como hoje ... */}
+    {modulesReady ? dynamicRoutes : null}
+    <Route path="*" element={<Pages.NotFound />} />
+  </Routes>
+</Suspense>
 ```
-Todas existem na tabela física. Não há mais erro de schema.
 
-**2. `QuotationModule.tsx` não acessa mais `mod_production` via REST**
+Isso elimina ~500–1500ms de espera observados no boot atual.
 
-- Linha 446: checagem usa `vw_mod_production_orders` (view exposta).
-- Linha 544 e 576: criação de OS usa `supabase.rpc('generate_production_orders_from_quote', ...)`.
-- Linha 606: comentário explícito "schema não exposto via PostgREST".
+### 4. Reduzir AuthProvider monts (opcional, apenas se 1–3 não bastarem)
 
-Nenhum `.from('mod_production...')` direto sobrou.
+Os logs mostram `AuthProvider` montando várias vezes no boot. Causa provável: re-render do `AppProviders` por mudança de `currentPath` derivado de `window.location.pathname` na ramificação `isPublicAuthRoute` vs. shell completo. Não tocar nesta etapa para manter escopo cirúrgico — incluído como item 4 do "out of scope" abaixo.
 
-**3. `vw_mod_production_orders` na checagem de OS vinculada**
+## Arquivos tocados
 
-Já é a fonte usada em `quoteIdsWithOS` para decidir se mostra "Converter em Pedido". Conforme.
+- `src/main.tsx` — substituir prefetch de URL por prefetch de chunks lazy.
+- `src/app/AppShell.tsx` — skeleton mínimo, remover gate global, renderizar `dynamicRoutes` condicionalmente.
+- `src/app/providers.tsx` — alinhar `PublicRouteLoader` com o novo skeleton mínimo (visual unificado).
 
-**4. `useCustomers.ts` traz endereço completo**
+## Validação
 
-SELECT atual já inclui: `street_type, street_name, number, complement, neighborhood, city, state, zip_code, block, lot, condominium, km, reference, phone_secondary, full_address`. Suficiente para PDF.
+1. Login → /home: medir tempo até render do dashboard. Esperado: redução perceptível e ausência de "double skeleton".
+2. Navegar para `/comercial`, `/produtos/estoque`, `/financeiro`: chunks já estarão em cache (prefetch).
+3. Smoke test no nicho MOVEIS e MADEIRAS (rotas dinâmicas continuam montando após `modulesReady`).
+4. Confirmar que rotas dinâmicas de módulos ainda funcionam (ex.: rotas registradas via `moduleRegistry`).
+5. Confirmar que `*` (NotFound) não dispara para `/home` durante o boot inicial.
 
-### O que isso significa
+## Out of scope
 
-- Não vou tocar em RPC.
-- Não vou tocar em `QuotationModule.tsx`.
-- Não vou tocar em `useCustomers.ts`.
-- Não vou tocar em PDF, logística, dashboard, rotas.
-
-### Validações que você pediu (executáveis por você agora, sem código novo)
-
-1. **Aprovar orçamento → converter em pedido**
-   - Em `/comercial/orcamentos/lista`, abrir um orçamento com itens, marcar como ganho, clicar "Converter em Pedido".
-   - Esperado: toast "Pedido PED-YYYY-XXXX Criado!" + "N ordem(ns) de serviço gerada(s)".
-   - Sem erro de schema (a RPC só usa colunas existentes).
-
-2. **Confirmar criação em `mod_production.orders`** (eu rodo a query quando você me passar o ID do orçamento aprovado):
-   ```sql
-   SELECT id, quote_id, product_name, quantity, status, hub_company_id, created_at
-   FROM mod_production.orders
-   WHERE quote_id = '<ID_DO_ORCAMENTO>';
-   ```
-
-3. **Gerar PDF e confirmar endereço completo**
-   - Abrir o orçamento → gerar PDF.
-   - Esperado: rua, número, bairro, cidade/UF, CEP visíveis no bloco do cliente.
-   - Se algum campo sumir, o problema está no **template do PDF**, não no fetch — e aí abrimos um ticket isolado SÓ para o template.
-
-4. **Smoke test não-regressão MOVEIS**
-   - Em MOVEIS: abrir um orçamento, marcar como ganho, converter em pedido.
-   - Esperado: mesmo fluxo funciona (a RPC é compartilhada e cobre `mod_crm.mod_crm_quote_items`).
-
-### Se alguma validação falhar
-
-Me mande **o ID do orçamento + o erro exato (texto do toast ou console)**. Aí eu reabro escopo cirúrgico apenas no ponto que falhou — nada mais. Sem mexer em outras camadas.
-
-### Próximo passo se tudo passar
-
-Você define qual o "próximo bloco". Eu não vou propor nada novo até você dizer.
+- Investigação dos múltiplos mounts do `AuthProvider` (separar em outra tarefa se ainda incomodar após 1–3).
+- Mudanças no `bootstrap.ts` / `initializeBaraoHub` (sem ganho proporcional ao risco agora).
+- Qualquer alteração no fluxo de orçamentos / produção / PDF (já validado nas sessões anteriores).

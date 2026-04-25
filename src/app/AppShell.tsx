@@ -21,35 +21,20 @@ import { Pages, ROUTES } from './routes';
  * - Estruturar layout
  */
 
-// Loading component
+// Loader minimalista — evita "double skeleton" no boot.
 const PageLoader = () => (
   <div className="min-h-screen bg-background p-6 space-y-4">
     <Skeleton className="h-12 w-64" />
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-      <Skeleton className="h-32" />
-      <Skeleton className="h-32" />
-      <Skeleton className="h-32" />
-      <Skeleton className="h-32" />
-    </div>
-    <Skeleton className="h-96" />
+    <Skeleton className="h-[32rem] w-full max-w-md mx-auto" />
   </div>
 );
 
 export const AppShell = () => {
   // 🎯 Carregar rotas dinâmicas dos módulos
   const dynamicRoutes = useDynamicRoutes();
-  // 🛡️ Gate anti flash-404: aguarda primeiro ciclo de registro de módulos
-  // antes de montar <Routes>. Evita que o catch-all "*" responda antes
-  // das rotas dinâmicas serem registradas (race condition de bootstrap).
+  // 🛡️ Gate apenas para rotas dinâmicas: rotas estáticas (incl. /home)
+  // renderizam imediatamente. Evita bloqueio global do <Routes>.
   const modulesReady = useModulesReady();
-
-  if (!modulesReady) {
-    return (
-      <TooltipProvider>
-        <PageLoader />
-      </TooltipProvider>
-    );
-  }
 
   return (
     <TooltipProvider>
@@ -309,8 +294,8 @@ export const AppShell = () => {
             </ProtectedRoute>
           } />
 
-          {/* 🎯 Rotas Dinâmicas dos Módulos */}
-          {dynamicRoutes}
+          {/* 🎯 Rotas Dinâmicas dos Módulos — montadas só quando o registry estiver pronto */}
+          {modulesReady ? dynamicRoutes : null}
 
           <Route path="*" element={<Pages.NotFound />} />
         </Routes>
