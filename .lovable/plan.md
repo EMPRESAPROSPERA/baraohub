@@ -1,52 +1,39 @@
-## Diagnóstico
+Plano para corrigir o “Ver endereço”
 
-O erro persiste porque o botão **“Ver endereço”** está chamando uma rolagem frágil dentro de um layout com vários containers `overflow-hidden` e um container interno `overflow-y-auto`. Na prática, ele chama `scrollIntoView`, mas não existe uma “rota”/âncora confiável para o bloco dentro do scroll real do formulário. Além disso, o teste criado antes só verifica se a função `scrollIntoView` foi chamada, mas não garante que o endereço ficou visível de verdade.
+O problema não parece ser ausência de dados na tabela: a view `vw_mod_crm_customers` já expõe os campos de endereço e encontrei o cliente Mario Augusto com `street_name`, `number`, `neighborhood`, `city`, `state`, `zip_code` e `full_address`. O defeito está mais no componente: o botão rola até o cabeçalho do bloco, mas o conteúdo fica preso/baixo demais na área rolável, e a seleção usa principalmente a lista em cache.
 
-Pelo print, o bloco **“Endereço de Entrega / Faturamento”** fica recolhido/na parte inferior e o clique em “Ver endereço” não desloca o conteúdo até lá.
+Vou ajustar assim:
 
-## Plano de correção
+1. Referenciar o cliente completo de forma determinística
+   - Ao selecionar um cliente, carregar diretamente o registro completo em `vw_mod_crm_customers` pelo `id`.
+   - Usar esse cliente “hidratado” para exibir endereço, em vez de depender apenas da lista filtrada/cache.
+   - Incluir no tipo `Customer` os campos `address` e `full_address`, que já existem na view.
 
-1. **Criar uma rota interna real para o endereço no formulário**
-   - Adicionar um `id` fixo ao bloco de endereço, por exemplo `id="quotation-customer-address"`.
-   - Manter `data-testid="address-block"`.
-   - Fazer o botão “Ver endereço” apontar para esse alvo com `aria-controls="quotation-customer-address"`.
-   - Isso dá ao botão uma referência real e acessível, não apenas uma função solta de scroll.
+2. Corrigir a exibição do endereço
+   - Atualizar `getAddressString` para usar esta ordem:
+     1. campos estruturados: rua, número, bairro, cidade, UF, CEP;
+     2. `full_address`;
+     3. `address` legado;
+     4. “Endereço não cadastrado”.
+   - No modo visual, mostrar o conteúdo real do endereço logo abaixo do título, não só o cabeçalho do bloco.
 
-2. **Controlar explicitamente o container rolável**
-   - Adicionar um `ref` no container que realmente rola, hoje o `div` com `overflow-y-auto` na área de detalhes.
-   - Trocar a lógica atual por uma rolagem determinística:
-     - calcular a posição do bloco de endereço relativa ao container rolável;
-     - aplicar `scrollTo({ top, behavior })` diretamente nesse container;
-     - usar um pequeno offset para não esconder o título do endereço atrás do cabeçalho do card;
-     - manter fallback com `scrollIntoView` apenas se o container não existir.
+3. Corrigir a rolagem para que o conteúdo apareça, não apenas o título
+   - Adicionar espaço inferior dentro do container rolável (`padding-bottom`/spacer) para permitir que o bloco de endereço suba o suficiente acima do rodapé.
+   - Ajustar o cálculo de scroll para considerar o limite máximo (`scrollHeight - clientHeight`) e alinhar o bloco em posição visível.
+   - Depois do clique, confirmar visualmente com destaque azul no padrão Barão dos Móveis.
 
-3. **Corrigir o modo edição**
-   - No clique em “Ver endereço”, se estiver no modo visual, rolar até o endereço.
-   - No modo edição, rolar até o endereço e focar o primeiro campo de endereço após a rolagem.
-   - Ao clicar em “Editar”, manter o comportamento de abrir edição e levar o usuário até o endereço, mas sem depender de `scrollIntoView` do browser.
+4. Melhorar o modo edição
+   - Manter “Ver endereço” disponível em edição.
+   - Ao clicar, rolar até o bloco e focar o primeiro campo de endereço.
+   - Garantir que os campos de edição recebam o cliente carregado diretamente da view.
 
-4. **Melhorar o feedback visual**
-   - Ao clicar em “Ver endereço”, destacar temporariamente o bloco de endereço com borda/ring azul no nicho Móveis.
-   - Preservar a lógica de cores: Móveis azul; Madeiras verde via tokens/tema atual.
+5. Fortalecer o teste automatizado
+   - Atualizar `WoodQuotationCustomerStep.verEndereco.test.tsx` para validar não só que `scrollTo` foi chamado, mas que:
+     - o bloco de endereço fica em área visível;
+     - os valores reais do endereço aparecem no modo visual;
+     - os inputs de endereço aparecem e recebem foco no modo edição;
+     - funciona em desktop e mobile.
 
-5. **Substituir o teste automatizado por um teste que valide visibilidade real**
-   - Atualizar `WoodQuotationCustomerStep.verEndereco.test.tsx` para não aceitar apenas “função chamada”.
-   - Mockar geometria (`getBoundingClientRect`, `clientHeight`, `scrollTop`) do container e do bloco.
-   - Validar que após o clique:
-     - o container rolável recebeu `scrollTop`/`scrollTo` com valor que posiciona o bloco de endereço dentro da área visível;
-     - o bloco está marcado como alvo ativo/destacado;
-     - no modo edição, o primeiro input do endereço fica focável.
-   - Rodar cenários desktop e mobile.
-
-6. **Validação local**
-   - Rodar o teste específico do botão “Ver endereço”.
-   - Rodar typecheck/testes relevantes se disponíveis.
-
-## Arquivos a alterar
-
-- `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
-- `src/modules/comercial/vendas/nicho/madereira/components/__tests__/WoodQuotationCustomerStep.verEndereco.test.tsx`
-
-## Resultado esperado
-
-Ao clicar em **“Ver endereço”**, o bloco **“Endereço de Entrega / Faturamento”** ficará visível de forma consistente no formulário de **Orçamento Móveis**, tanto em visualização quanto em edição, em desktop e mobile.
+6. Validar sem mudança de banco
+   - Não será necessária migration, pois a view/tabela já possui os campos.
+   - Rodar o teste específico do botão “Ver endereço” após a correção.

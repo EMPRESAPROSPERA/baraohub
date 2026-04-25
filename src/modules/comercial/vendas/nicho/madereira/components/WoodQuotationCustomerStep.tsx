@@ -32,12 +32,15 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [openCombobox, setOpenCombobox] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  // Cliente "hidratado" buscado diretamente da view vw_mod_crm_customers,
+  // garantindo TODOS os campos de endereço, independente do cache da lista.
+  const [hydratedCustomer, setHydratedCustomer] = useState<Customer | null>(null);
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [addressHighlight, setAddressHighlight] = useState(false);
 
   // Rolagem determinística: usa o container rolável real (ref) e calcula
-  // a posição do bloco relativa a ele. Mantém fallback para scrollIntoView.
+  // a posição do bloco relativa a ele, respeitando o scroll máximo.
   const scrollToAddress = useCallback(() => {
     const el = addressBlockRef.current;
     if (!el) return;
@@ -47,7 +50,9 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     if (container) {
       const containerRect = container.getBoundingClientRect();
       const elRect = el.getBoundingClientRect();
-      const top = container.scrollTop + (elRect.top - containerRect.top) - offset;
+      const desired = container.scrollTop + (elRect.top - containerRect.top) - offset;
+      const max = Math.max(0, container.scrollHeight - container.clientHeight);
+      const top = Math.min(Math.max(0, desired), max);
       if (typeof container.scrollTo === 'function') {
         container.scrollTo({ top, behavior: 'smooth' });
       } else {
@@ -71,7 +76,6 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   // Quando entra em modo edição, rola até o bloco de endereço.
   useEffect(() => {
     if (isEditing && editingCustomer) {
-      // pequeno delay para garantir que o layout de edição já renderizou
       const id = window.setTimeout(() => scrollToAddress(), 50);
       return () => window.clearTimeout(id);
     }
@@ -92,10 +96,44 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   // Fetch Customers
   const { data: customers = [] } = useCustomers(userCompany);
 
-  const selectedCustomer = useMemo(() => 
-    customers.find(c => c.id === selectedCustomerId), 
+  const listCustomer = useMemo(() =>
+    customers.find(c => c.id === selectedCustomerId),
     [customers, selectedCustomerId]
   );
+
+  // Hidrata o cliente selecionado direto da view para garantir TODOS os campos
+  // de endereço, mesmo que a lista em cache esteja resumida ou desatualizada.
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedCustomerId) {
+      setHydratedCustomer(null);
+      return;
+    }
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('vw_mod_crm_customers')
+          .select('id,name,document,phone,email,customer_type,street_type,street_name,number,complement,neighborhood,city,state,zip_code,block,lot,condominium,km,reference,phone_secondary,address,full_address')
+          .eq('id', selectedCustomerId)
+          .maybeSingle();
+        if (!cancelled && !error && data) {
+          setHydratedCustomer(data as unknown as Customer);
+        }
+      } catch (err) {
+        console.warn('[WoodQuotationCustomerStep] Falha ao hidratar cliente', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedCustomerId]);
+
+  // Mescla: prioriza dados frescos da view, com fallback para a lista.
+  const selectedCustomer = useMemo(() => {
+    if (!selectedCustomerId) return undefined;
+    if (hydratedCustomer && hydratedCustomer.id === selectedCustomerId) {
+      return { ...(listCustomer || {}), ...hydratedCustomer } as Customer;
+    }
+    return listCustomer;
+  }, [hydratedCustomer, listCustomer, selectedCustomerId]);
 
   const filteredCustomers = useMemo(() => {
      return customers.filter(customer => {
@@ -126,25 +164,25 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   }, [onSelectCustomer]);
 
   const getAddressString = (c: Customer) => {
-    const parts = [];
+    const parts: string[] = [];
     if (c.street_name) parts.push(`${c.street_type || ''} ${c.street_name}`.trim());
     if (c.number) parts.push(`nº ${c.number}`);
     if (c.complement) parts.push(c.complement);
     if (c.neighborhood) parts.push(c.neighborhood);
     if (c.city) parts.push(c.city + (c.state ? ` - ${c.state}` : ''));
     if (c.zip_code) parts.push(`CEP: ${c.zip_code}`);
-    
-    // Additional details for Madereira context
-    const extras = [];
+
+    const extras: string[] = [];
     if (c.block) extras.push(`Quadra: ${c.block}`);
     if (c.lot) extras.push(`Lote: ${c.lot}`);
     if (c.condominium) extras.push(`Cond: ${c.condominium}`);
     if (c.km) extras.push(`km ${c.km}`);
-    
-    let base = parts.join(', ') || "Endereço não cadastrado";
+
+    let base = parts.join(', ');
+    if (!base) base = c.full_address || c.address || 'Endereço não cadastrado';
     if (extras.length > 0) base += ` (${extras.join(', ')})`;
     if (c.reference) base += ` [Ref: ${c.reference}]`;
-    
+
     return base;
   };
 
@@ -488,9 +526,8 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                    </div>
                                                )}
                                            </div>
-                                       </div>
                                    </div>
-                                   </div>
+                                    </div>
                                </div>
 
                                <div
