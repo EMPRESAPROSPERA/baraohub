@@ -526,12 +526,13 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                    </div>
                                                )}
                                            </div>
-                                   </div>
                                     </div>
-                               </div>
+                                     </div>
+                                    </div>
+                                </div>
 
-                               <div
-                                 ref={addressBlockRef}
+                                <div
+                                  ref={addressBlockRef}
                                  id="quotation-customer-address"
                                  data-testid="address-block"
                                  data-highlight={addressHighlight ? 'true' : 'false'}
