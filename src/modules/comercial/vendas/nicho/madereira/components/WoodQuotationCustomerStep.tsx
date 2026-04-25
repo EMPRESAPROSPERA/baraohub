@@ -371,7 +371,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
                      {/* Details Content - SCROLL SYNCED WITH LIST */}
                      <div className="flex-1 p-3 overflow-hidden min-h-0 flex flex-col h-full bg-transparent">
-                          <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
+                          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
                             [scrollbar-gutter:stable]
                             [&::-webkit-scrollbar]:w-2
                             [&::-webkit-scrollbar-track]:bg-muted/20
