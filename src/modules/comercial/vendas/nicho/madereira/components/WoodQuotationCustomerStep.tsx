@@ -337,25 +337,25 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                 <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 translate-x-[-100%] hover:translate-x-[100%] transition-transform duration-700 ease-out"></div>
                                             </button>
                                         </>
-                                    ) : (
-                                        <>
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        data-testid="ver-endereco-button"
+                                        className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
+                                        onClick={scrollToAddress}
+                                        title="Rolar até o endereço de entrega/faturamento"
+                                    >
+                                        <MapPin className="h-3.5 w-3.5" />
+                                        Ver endereço
+                                    </button>
+                                    {!isEditing && (
                                         <button
-                                            type="button"
-                                            className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
-                                            onClick={scrollToAddress}
-                                            title="Rolar até o endereço de entrega/faturamento"
-                                        >
-                                            <MapPin className="h-3.5 w-3.5" />
-                                            Ver endereço
-                                        </button>
-                                        <button 
                                             className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
                                             onClick={handleStartEdit}
                                         >
                                             <Edit2 className="h-3.5 w-3.5" />
                                             Editar
                                         </button>
-                                        </>
                                     )}
                                 </div>
                            </div>
