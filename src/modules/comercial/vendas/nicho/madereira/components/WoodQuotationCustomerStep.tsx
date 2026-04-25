@@ -13,6 +13,7 @@ import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
 import { cn } from "@/core/ui/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { type Customer, useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/core/ui/hooks/useToast";
 import { formatCNPJ, formatCPF } from "@/core/utils/formatUtils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
@@ -106,6 +107,27 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const customerDocument = selectedCustomer?.document ? (formatCPF(selectedCustomer.document) || formatCNPJ(selectedCustomer.document) || selectedCustomer.document) : null;
   const customerPhone = selectedCustomer?.phone;
   const customerEmail = selectedCustomer?.email;
+
+  const handleStartEdit = useCallback(async () => {
+    if (!selectedCustomerId) return;
+    setIsEditing(true);
+    // Otimista: popula com o que já temos para feedback imediato
+    if (selectedCustomer) setEditingCustomer(selectedCustomer);
+    // Busca fresca direto da view para garantir TODOS os campos de endereço,
+    // independente de cache antigo do React Query ou da lista filtrada.
+    try {
+      const { data, error } = await supabase
+        .from('vw_mod_crm_customers')
+        .select('id,name,document,phone,email,customer_type,street_type,street_name,number,complement,neighborhood,city,state,zip_code,block,lot,condominium,km,reference,phone_secondary')
+        .eq('id', selectedCustomerId)
+        .maybeSingle();
+      if (!error && data) {
+        setEditingCustomer(data as unknown as Customer);
+      }
+    } catch (err) {
+      console.warn('[WoodQuotationCustomerStep] Falha ao recarregar cliente para edição', err);
+    }
+  }, [selectedCustomerId, selectedCustomer]);
 
   const handleSaveEdit = () => {
     if (!editingCustomer) return;
@@ -281,10 +303,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                     ) : (
                                         <button 
                                             className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
-                                            onClick={() => {
-                                                setEditingCustomer(selectedCustomer);
-                                                setIsEditing(true);
-                                            }}
+                                            onClick={handleStartEdit}
                                         >
                                             <Edit2 className="h-3.5 w-3.5" />
                                             Editar
