@@ -526,10 +526,12 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                    </div>
                                                )}
                                            </div>
-                                       </div>
                                    </div>
-                                   </div>
+                                    </div>
                                </div>
+                               {/* Spacer para permitir que o bloco de endereço suba ao topo da área visível */}
+                               <div aria-hidden className="shrink-0 h-32" />
+                          </div>
 
                                <div
                                  ref={addressBlockRef}
