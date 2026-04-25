@@ -34,21 +34,41 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
 
-  // Quando entra em modo edição, rola até o bloco de endereço para garantir
-  // que o usuário veja imediatamente os campos de rua, número, cidade, etc.
-  useEffect(() => {
-    if (isEditing && editingCustomer && addressBlockRef.current) {
-      requestAnimationFrame(() => {
-        addressBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    }
-  }, [isEditing, editingCustomer]);
-
+  // Encontra ancestral scrollável e rola o bloco de endereço para o topo,
+  // funcionando tanto em containers internos (overflow-y:auto) quanto no viewport.
   const scrollToAddress = useCallback(() => {
+    const el = addressBlockRef.current;
+    if (!el) return;
     requestAnimationFrame(() => {
-      addressBlockRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      let parent: HTMLElement | null = el.parentElement;
+      while (parent && parent !== document.body) {
+        const oy = window.getComputedStyle(parent).overflowY;
+        if (oy === 'auto' || oy === 'scroll') {
+          const top = el.offsetTop - parent.offsetTop - 8;
+          if (typeof parent.scrollTo === 'function') {
+            parent.scrollTo({ top, behavior: 'smooth' });
+          } else {
+            parent.scrollTop = top;
+          }
+          break;
+        }
+        parent = parent.parentElement;
+      }
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (isEditing) {
+        requestAnimationFrame(() => {
+          el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+        });
+      }
     });
-  }, []);
+  }, [isEditing]);
+
+  // Quando entra em modo edição, rola até o bloco de endereço.
+  useEffect(() => {
+    if (isEditing && editingCustomer) {
+      scrollToAddress();
+    }
+  }, [isEditing, editingCustomer, scrollToAddress]);
 
   // OPTIMIZATION: Debounce state for search filters
   const [searchFilters, setSearchFilters] = useState({
