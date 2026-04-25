@@ -493,7 +493,16 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    </div>
                                </div>
 
-                               <div ref={addressBlockRef} data-testid="address-block" className="col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden scroll-mt-4">
+                               <div
+                                 ref={addressBlockRef}
+                                 id="quotation-customer-address"
+                                 data-testid="address-block"
+                                 data-highlight={addressHighlight ? 'true' : 'false'}
+                                 className={cn(
+                                   "col-span-1 md:col-span-2 space-y-0 rounded-md border bg-background overflow-hidden scroll-mt-4 transition-all",
+                                   addressHighlight ? "ring-2 ring-primary/60 shadow-lg border-primary/40" : ""
+                                 )}
+                               >
                                    {isEditing && (
                                      <div className="px-3 py-1 bg-primary/10 border-b border-primary/20 text-[10px] text-primary font-semibold uppercase tracking-wider">
                                        ✓ Endereço carregado — edite os campos abaixo
