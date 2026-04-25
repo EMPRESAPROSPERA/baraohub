@@ -279,12 +279,26 @@ class SupabaseSalesFallback {
       quote_type: payload.quote_type || 'furniture',
     };
 
+    // 🔍 LOG DIAGNÓSTICO (auditoria pré-go-live MOVEIS):
+    // Confirma o valor exato sendo enviado ao Supabase. Remover após validação.
+    console.log('[SalesRepository.create] 📝 Inserindo orçamento:', {
+      quote_number: quoteNumber,
+      hub_company_id: companyId,
+      customer_id: insertData.customer_id,
+      amount_total: insertData.amount_total,
+      payload_total: payload.total,
+      quote_type: insertData.quote_type,
+    });
+
     const { data, error } = await supabase
       .from('vw_mod_crm_proposals')
       .insert(insertData)
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      console.error('[SalesRepository.create] ❌ Erro:', error);
+      throw error;
+    }
 
     // Insert items if provided
     const items = (payload as Record<string, unknown>).items as unknown[] || payload.quote_items || [];
