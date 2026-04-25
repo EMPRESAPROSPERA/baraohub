@@ -13,6 +13,7 @@ import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
 import { cn } from "@/core/ui/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { type Customer, useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useCustomers";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/core/ui/hooks/useToast";
 import { formatCNPJ, formatCPF } from "@/core/utils/formatUtils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
