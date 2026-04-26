@@ -19,48 +19,13 @@ export default defineConfig(({ mode }) => ({
     // esbuild é o minificador padrão do Vite 5 e não exige dependência extra.
     minify: 'esbuild',
     // terserOptions removidas — não se aplicam quando minify !== 'terser'.
-    rollupOptions: {
-      output: {
-        // Split de vendors para cache eficiente — quando publica nova
-        // versão, só o chunk alterado é re-baixado pelo browser.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          // Normaliza separadores p/ funcionar em Windows/pnpm/Linux
-          const nid = id.replace(/\\/g, '/');
-
-          // CRÍTICO: React + qualquer lib que IMPORTE React precisam estar
-          // no MESMO chunk. Caso contrário, em produção o "vendor" genérico
-          // pode carregar antes do "react-vendor" e quebrar com:
-          //   Cannot read properties of undefined (reading 'useLayoutEffect')
-          // (tela branca). Lista explícita de libs React-dependentes:
-          if (
-            /\/node_modules\/(react|react-dom|scheduler)\//.test(nid) ||
-            /\/node_modules\/react-router(-dom)?\//.test(nid) ||
-            /\/node_modules\/@radix-ui\//.test(nid) ||
-            /\/node_modules\/react-hook-form\//.test(nid) ||
-            /\/node_modules\/@hookform\//.test(nid) ||
-            /\/node_modules\/react-day-picker\//.test(nid) ||
-            /\/node_modules\/cmdk\//.test(nid) ||
-            /\/node_modules\/vaul\//.test(nid) ||
-            /\/node_modules\/sonner\//.test(nid) ||
-            /\/node_modules\/react-resizable-panels\//.test(nid) ||
-            /\/node_modules\/embla-carousel-react\//.test(nid) ||
-            /\/node_modules\/input-otp\//.test(nid) ||
-            /\/node_modules\/react-helmet/.test(nid) ||
-            /\/node_modules\/next-themes\//.test(nid) ||
-            /\/node_modules\/react-error-boundary\//.test(nid) ||
-            /\/node_modules\/use-sync-external-store\//.test(nid) ||
-            /\/node_modules\/@tanstack\/react-/.test(nid)
-          ) return 'react-vendor';
-
-          if (nid.includes('@supabase')) return 'supabase-vendor';
-          if (nid.includes('recharts') || nid.includes('/d3-')) return 'chart-vendor';
-          if (nid.includes('lucide-react')) return 'icons-vendor';
-          if (nid.includes('framer-motion')) return 'motion-vendor';
-          return 'vendor';
-        },
-      },
-    },
+    // P0 FIX (tela branca em produção): removemos o `manualChunks` customizado
+    // porque ele estava criando dependência circular entre os chunks
+    // `vendor-*.js` e `react-vendor-*.js` (cada um importava do outro), o que
+    // quebrava a inicialização antes do React montar e deixava a tela branca
+    // mesmo em aba anônima. Deixamos o Rollup decidir a divisão de chunks
+    // automaticamente, que é segura e evita esse tipo de ciclo.
+    rollupOptions: {},
     // Otimizações de chunk
     chunkSizeWarningLimit: 1000,
     cssCodeSplit: true,
