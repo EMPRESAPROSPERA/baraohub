@@ -907,7 +907,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             if (action === 'download') {
               const a = document.createElement('a');
               a.href = url;
-              a.download = `orcamento-${quotation.number || quotation.id}.pdf`;
+              a.download = `orcamento-${fullQuotation.number || fullQuotation.id}.pdf`;
               a.click();
             } else {
               window.open(url, '_blank');
