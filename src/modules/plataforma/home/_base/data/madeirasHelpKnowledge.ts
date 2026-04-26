@@ -260,6 +260,47 @@ export interface FindResult {
   score: number;
 }
 
+function scoreEntry(q: string, tokens: string[], entry: KnowledgeEntry): number {
+  let score = 0;
+  for (const intent of entry.intents) {
+    const ni = normalize(intent);
+    if (q.includes(ni)) score += 6;
+    else {
+      const itoks = ni.split(" ");
+      const hits = itoks.filter((t) => tokens.includes(t)).length;
+      if (hits >= 2) score += 3;
+    }
+  }
+  for (const kw of entry.keywords) {
+    const nk = normalize(kw);
+    if (tokens.includes(nk)) score += 2;
+    else if (q.includes(nk)) score += 1;
+  }
+  // Boost leve por match no título
+  const nt = normalize(entry.title);
+  for (const t of tokens) if (nt.includes(t)) score += 0.5;
+  return score;
+}
+
+/**
+ * Busca permissiva: retorna até `limit` entradas com score >= 1,
+ * ordenadas por relevância. Útil para sugerir alternativas quando
+ * `findAnswer` não atinge o threshold de match exato.
+ */
+export function searchKnowledge(query: string, limit = 3): KnowledgeEntry[] {
+  const q = normalize(query);
+  if (!q) return [];
+  const tokens = q.split(" ").filter(Boolean);
+
+  const scored: { entry: KnowledgeEntry; score: number }[] = [];
+  for (const entry of knowledge) {
+    const score = scoreEntry(q, tokens, entry);
+    if (score >= 1) scored.push({ entry, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit).map((s) => s.entry);
+}
+
 export function findAnswer(query: string): FindResult | null {
   const q = normalize(query);
   if (!q) return null;
