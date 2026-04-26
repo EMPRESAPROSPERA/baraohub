@@ -1,99 +1,121 @@
 
-# Auditoria Cirúrgica P0 — "Converter em Pedido" (Barão dos Móveis)
+# Auditoria Cirúrgica P0 — Pós-conversão (Barão dos Móveis)
 
-> Sem alterações no código, banco, FKs ou tabelas. Apenas diagnóstico.
+> Somente diagnóstico. Nenhuma alteração no código, banco, RPC, FK ou tabelas.
 
-## 1. Cadeia de execução do botão
+## Caso real auditado
 
-| # | Camada | Arquivo / Função | O que faz |
-|---|--------|------------------|-----------|
-| 1 | UI | `src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx:1020` (botão "Converter em Pedido", `convertToOrderMutation.mutate(quotation.id)`) | Dispara a mutation com o `id` do orçamento |
-| 2 | Hook | Mesmo arquivo, linhas 558–603, `convertToOrderMutation` | (a) `SalesRepository.update(...)` muda status p/ `won`; (b) chama RPC |
-| 3 | RPC | `public.generate_production_orders_from_quote(p_quote_id uuid)` | INSERT em `mod_production.orders` |
-| 4 | DB | `mod_production.orders` | Sofre o INSERT, validado pela FK |
+- Quote CRM: `eb535059-0a6f-461b-8a4f-f47aa8ede08e` (status `won`, R$ 4.410)
+- Cliente: Mario Augusto Rodrigues Azevedo (`115c5180-…`) — endereço **existe** no CRM:
+  `Rua Francisco Rodrigues, 87, Parque Campolim, 265, SP`
+- 3 itens (ADEGA070313, APARAD070564, APARAD071179), todos com `product_name = ''` (vazio) e SKU/medidas no `description` JSON
+- 3 OS criadas em `mod_production.orders` com `[CRM_QUOTE:eb535059…]` em `issue_notes` ✅
+- 0 lançamentos em `mod_finance.cash_entries` para esse cliente/quote ❌
 
-Observação: o módulo é compartilhado (`nicho/madereira/.../QuotationModule.tsx`) e está sendo reaproveitado pelo Móveis — não existe variante separada em `nicho/moveis/`.
+---
 
-## 2. O que a RPC faz (corpo real no banco)
+## 1) Endereço não aparece no pedido — CAUSA RAIZ
 
-```text
-search_path = public, mod_production, mod_comercial, mod_crm
-1) Tenta achar o orçamento em mod_comercial.orcamentos_propostas
-2) Se não achar, tenta em mod_crm.mod_crm_quotes  ← caminho do MÓVEIS
-3) Itera itens (UNION) de mod_comercial.orcamentos_itens + mod_crm.mod_crm_quote_items
-4) INSERT INTO mod_production.orders (quote_id, ...)  ← usa SEMPRE o p_quote_id original
+**Onde está**: `src/modules/comercial/vendas/shared/repositories/SalesRepository.ts` → `SupabaseSalesFallback.list()` (linhas 141–152).
+
+A listagem usada nos cards de orçamento/pedido carrega **somente** `id, name, phone, email` da view `vw_mod_crm_customers`:
+
+```ts
+.select('id, name, phone, email')   // ← endereço NÃO é carregado
 ```
 
-A RPC foi escrita para aceitar as duas origens de orçamento, **mas o INSERT sempre grava o `p_quote_id` puro na coluna `quote_id`** — sem traduzir conforme a origem.
+Resultado: o objeto `Quotation` montado em `list()` (linhas 180–203) não inclui `customer_address`, `customer_cep`, `customer_cidade`, etc. Esses campos só existem quando se abre detalhes (`getById`, linha 219, que carrega tudo corretamente).
 
-## 3. As Foreign Keys reais de `mod_production.orders`
+**Confirmação no banco**:
+- `vw_mod_crm_customers` expõe `address`, `full_address`, `city`, `zip_code`, `street_name`, `number`, `neighborhood` ✅
+- O cliente do quote testado tem `full_address` populado ✅
+- Logo, **o dado existe**; o problema é puramente de SELECT incompleto na listagem.
 
-| Constraint | Coluna | Aponta para |
-|---|---|---|
-| `production_orders_quote_id_fkey` | `quote_id` | **`mod_comercial.orcamentos_propostas(id)`** |
-| `production_orders_mod_quote_id_fkey` | `mod_quote_id` | `mod_crm.orcamentos(id)` (legado, nem é a tabela atual do Móveis) |
+**Menor correção segura**: ampliar o `select` em `SupabaseSalesFallback.list()` para incluir os campos de endereço e mapeá-los em `customer_address / _cep / _cidade / _bairro / _document` no objeto retornado (mesmo padrão já implementado em `getById`).
 
-Não existe FK que aponte para `mod_crm.mod_crm_quotes` (a fonte oficial do Móveis).
+**Camada da correção**: **frontend** (1 arquivo, ~10 linhas). Não exige migration nem mudança de view.
 
-## 4. Matriz de causa raiz
+---
 
-| Etapa | Arquivo/Função | Tabela usada | quote_id enviado | Onde quote_id existe | FK aponta para | Causa raiz | Correção mínima |
-|---|---|---|---|---|---|---|---|
-| Click | `QuotationModule.tsx:1020` | — | `quotation.id` (UUID do `mod_crm.mod_crm_quotes`) | `mod_crm.mod_crm_quotes` ✅ | — | OK | — |
-| Update status | `SalesRepository.update` | `mod_crm.mod_crm_quotes` (Móveis) | mesmo UUID | mesma tabela ✅ | — | OK | — |
-| RPC find | `generate_production_orders_from_quote` | tenta `mod_comercial.orcamentos_propostas` ❌, depois `mod_crm.mod_crm_quotes` ✅ | mesmo UUID | `mod_crm.mod_crm_quotes` | — | OK | — |
-| **INSERT orders** | mesma RPC | `mod_production.orders` | UUID do **mod_crm.mod_crm_quotes** | **NÃO existe** em `mod_comercial.orcamentos_propostas` | `mod_comercial.orcamentos_propostas(id)` | **FK incompatível com a fonte oficial do Móveis** | Gravar o id no campo certo conforme origem (ver §6) |
+## 2) OS de produção sem todos os itens — CAUSA RAIZ
 
-## 5. Onde o `quote_id` de Móveis existe / não existe
+As 3 OS foram criadas (1 por item ✅), mas **`product_name` está vazio** em todas. Olhando os dados de `mod_crm.mod_crm_quote_items`:
 
-- `mod_crm.mod_crm_quotes` → ✅ existe (origem)
-- `vw_mod_crm_proposals` → ✅ (view sobre a anterior)
-- `mod_comercial.orcamentos_propostas` → ❌ **não existe** → causa direta da violação de FK
-- `mod_crm.orcamentos` (legado) → ❌ não existe (tabela com 5 linhas legadas)
+| product_sku   | product_name | description (JSON com medidas) |
+|---------------|--------------|--------------------------------|
+| ADEGA070313   | `""`         | `{"measurement":"0.6 x 0.9", …}` |
+| APARAD070564  | `""`         | `{"measurement":"1 x 0.9", …}`   |
+| APARAD071179  | `""`         | `{"measurement":"1.6 x 0.9", …}` |
 
-## 6. Diagnóstico final
+A RPC `generate_production_orders_from_quote` faz:
 
-A tabela `mod_production.orders` foi modelada para o **mundo antigo** (orçamento em `mod_comercial.orcamentos_propostas`). Existe inclusive uma coluna paralela `mod_quote_id` com FK para `mod_crm.orcamentos` (legado), o que prova que houve uma tentativa anterior de suportar duas origens — mas a coluna nova para a fonte oficial atual do Móveis (`mod_crm.mod_crm_quotes`) **nunca foi adicionada**.
-
-A RPC, por sua vez, joga o id sempre em `quote_id` — independente da origem detectada.
-
-### Respostas diretas
-
-1. **A FK `production_orders_quote_id_fkey` aponta para qual tabela?**
-   `mod_comercial.orcamentos_propostas(id)`.
-
-2. **O orçamento convertido está vindo de `mod_crm.mod_crm_quotes`?**
-   Sim — é a fonte oficial do Móveis e o id que chega na RPC é dela.
-
-3. **A tabela `orders` está compatível com `mod_crm.mod_crm_quotes`?**
-   **Não.** Não há FK nem coluna apontando para `mod_crm.mod_crm_quotes`. As únicas FKs existentes (`quote_id`, `mod_quote_id`) apontam para tabelas legadas/comerciais.
-
-4. **Qual é a menor correção segura?**
-   Ajustar a RPC `generate_production_orders_from_quote` para, quando a origem for `mod_crm` (Móveis), **não preencher `quote_id`** (que tem FK para a tabela errada) e gravar o id em uma coluna sem FK conflitante (ex.: `mod_quote_id` permanece NULL pois também é legado, ou usar uma coluna nova/livre). Na prática, a opção mais segura e cirúrgica é:
-   - **Opção A (mínima, sem DDL):** alterar somente a RPC para gravar `quote_id = NULL` quando a origem for `mod_crm`, mantendo rastreabilidade pelo `customer_id` + `product_name`. Não viola FK, não perde dados (id original já está no `mod_crm.mod_crm_quotes` via `won` + `order_number`).
-   - **Opção B (recomendada, requer migration futura):** adicionar coluna `crm_quote_id uuid` (sem FK ou com FK para `mod_crm.mod_crm_quotes`) e a RPC grava no campo correto conforme a origem.
-
-   Para o **go-live imediato** (sem DDL/migration, conforme regra), use **Opção A**.
-
-5. **A correção deve ser no banco, na RPC ou no frontend?**
-   **Na RPC** (`public.generate_production_orders_from_quote`). O frontend está correto e a FK no banco é a constraint legítima — o erro está na RPC, que escolhe a coluna errada para gravar o id de orçamentos vindos do CRM.
-
-6. **Isso bloqueia produção ou só bloqueia conversão em pedido?**
-   **Bloqueia apenas a conversão "Orçamento → Pedido" no Móveis.** Não bloqueia: cadastro de orçamento, aprovação (status `won`), baixa manual de estoque, financeiro, nem qualquer operação em `mod_crm.*`. A produção em si (kanban, OS já existentes) segue funcionando — só não consegue criar OS novas a partir desse caminho.
-
-## 7. Fluxo correto para o go-live MOVEIS (recomendação de produto)
-
-Pela memória do projeto (`mem://constraints/barao-moveis/manual-stock-week-one` + `mem://features/barao-moveis/production-order-automation`), o fluxo do Móveis no go-live é:
-
-```text
-Orçamento (mod_crm.mod_crm_quotes) → Aprovação (won) → Baixa MANUAL de estoque + Financeiro
-                                                  └→ (opcional) OS de produção
+```sql
+SELECT product_name, quantity, description
+  FROM mod_crm.mod_crm_quote_items
+ WHERE quote_id = p_quote_id
 ```
 
-A geração automática de OS é **desejada** (existe automação para isso), mas **não é P0 para o go-live** se a baixa de estoque é manual. Portanto:
-- Se o cliente precisa converter em pedido **agora**: aplicar Opção A (RPC fix) — 1 linha de mudança, sem DDL.
-- Se pode aguardar: aplicar Opção B em janela controlada.
+Como `product_name` na tabela base está vazio (Móveis grava o nome só em `product_sku` + JSON description), a OS herda o vazio. Não é problema da RPC nem da FK — é falta de **fallback de nome** no INSERT.
 
-## 8. Próximo passo (somente após sua aprovação)
+**Confirmações**:
+- Todos os 3 itens viraram OS (não há item perdido) ✅
+- Quantidade copiada correta (1 cada) ✅
+- O que falta: **rótulo legível** do produto na OS
 
-Aplicar a correção mínima — **Opção A** — na RPC `public.generate_production_orders_from_quote`: quando a origem detectada for `crm`, gravar `quote_id = NULL` no INSERT. Sem mexer em FK, tabela, frontend ou na fonte oficial de orçamentos.
+**Menor correção segura — duas opções, ambas só na RPC**:
+
+- **Opção A (mínima)**: trocar `product_name` no SELECT por
+  `COALESCE(NULLIF(product_name,''), product_sku, 'Item')`
+  Resultado imediato: OS passa a mostrar `ADEGA070313`, `APARAD070564`, etc.
+
+- **Opção B (mais rica)**: fazer LEFT JOIN com `mod_estoque_produto` por SKU para puxar o nome real do produto do catálogo. Funciona se a vinculação SKU estiver consistente.
+
+**Camada da correção**: **RPC** (`public.generate_production_orders_from_quote`). Frontend e tabela ficam intactos.
+
+**Importante (efeito colateral controlado)**: a idempotência por `[CRM_QUOTE:<uuid>]` já está em vigor — re-rodar a RPC para um quote já convertido devolve 0 sem duplicar. Para reprocessar este quote específico seria necessário deletar as 3 OS existentes antes (decisão sua).
+
+---
+
+## 3) Financeiro NÃO está sendo alimentado — CONFIRMADO
+
+**Resultado do banco** (consulta direta a `mod_finance.cash_entries`):
+
+```sql
+WHERE customer_supplier_id = '115c5180-…'  → 0 linhas
+   OR source_ref ILIKE '%eb535059%'        → 0 linhas
+```
+
+Nenhuma receita/lançamento foi gerado para o quote convertido.
+
+**Por que não foi**: existe um helper `FinancialIntegrationService.createRevenueFromQuote` em `packages/lib/services/financial-integration-service.ts`, mas:
+
+- Ele aponta para tabelas legadas (`from('cash_entries')` sem schema, `from('quotes')`) que **não existem mais** — a tabela atual é `mod_finance.cash_entries` e o orçamento vive em `mod_crm.mod_crm_quotes`.
+- Ele **não é invocado** em momento algum dentro de `convertToOrderMutation` (linhas 558–603 de `QuotationModule.tsx`). Confirmado via `rg`: zero referências a `createRevenueFromQuote`, `cash_entries` ou `FinancialIntegrationService` nesse arquivo e em `SalesRepository.ts`.
+- A RPC `generate_production_orders_from_quote` também não cria lançamento financeiro — ela só insere em `mod_production.orders`.
+
+**Conclusão**: o fluxo de "Converter em Pedido" hoje executa apenas:
+1. `update status = 'won'` em `mod_crm.mod_crm_quotes`
+2. `INSERT` em `mod_production.orders` via RPC
+
+O financeiro **não é tocado**. Isso é consistente com a memória `mem://constraints/barao-moveis/manual-stock-week-one` (baixa de estoque manual no go-live), mas o usuário precisa decidir se o lançamento financeiro também deve ser manual ou automático.
+
+---
+
+## Resumo executivo
+
+| Item | Status atual | Causa | Camada da correção | Risco |
+|---|---|---|---|---|
+| Endereço no pedido | ❌ não aparece na lista | `SELECT` incompleto em `SupabaseSalesFallback.list()` | Frontend | Baixo |
+| Itens completos na OS | ✅ todos vieram, ❌ sem nome | `product_name` vazio na tabela CRM (Móveis usa `product_sku`) | RPC (COALESCE) | Baixo |
+| Financeiro alimentado | ❌ zero lançamentos | Nenhum código chama integração financeira no convert | Decisão de produto + frontend/RPC | Médio (precisa definir conta, plano, status default) |
+
+## Perguntas antes de qualquer correção
+
+1. Endereço na **listagem** ou também precisa aparecer em algum outro card específico (kanban, OS, etc.)?
+2. OS deve mostrar **SKU** (Opção A — mínima) ou **nome do produto do catálogo** (Opção B — JOIN com estoque)?
+3. Lançamento financeiro automático no convert deve ser:
+   - receita pendente em "Vendas"? valor = `amount_net` ou `amount_total`?
+   - data = hoje ou conforme `delivery_forecast`?
+   - vincular ao `customer_id` em `customer_supplier_id`?
+   - origem (`source_ref`) deve usar `quote_number` ou `id`?
+4. Manter regra atual de "baixa manual de estoque" (memory ativa) ou financeiro entra junto agora?
