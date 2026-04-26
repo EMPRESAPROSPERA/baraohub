@@ -220,7 +220,7 @@ serve(async (req) => {
             status,
             ...sanitizedData
           })
-          .eq('user_id', authData.user.id);
+          .eq('user_id', typedAuthData.user.id);
 
         if (error) {
           console.error('Profile update error:', error);
@@ -237,7 +237,7 @@ serve(async (req) => {
         const { error: roleError } = await supabaseClient
           .from('user_roles')
           .upsert({
-            user_id: authData.user.id,
+            user_id: typedAuthData.user.id,
             role: role
           }, {
             onConflict: 'user_id,role'
@@ -251,8 +251,8 @@ serve(async (req) => {
         console.log(`Employee created: ${email} with role ${role} at company ${company_id}`);
         return new Response(JSON.stringify({ 
           success: true, 
-          userId: authData.user.id,
-          user: authData.user, 
+          userId: typedAuthData.user.id,
+          user: typedAuthData.user, 
           profile: data 
         }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -282,7 +282,7 @@ serve(async (req) => {
             role: profile.role,
             status: profile.status || 'approved'
           })
-          .eq('user_id', authData.user.id);
+          .eq('user_id', typedAuthData.user.id);
 
         if (error) throw error;
 
@@ -290,7 +290,7 @@ serve(async (req) => {
         const { error: roleError } = await supabaseClient
           .from('user_roles')
           .upsert({
-            user_id: authData.user.id,
+            user_id: typedAuthData.user.id,
             role: profile.role
           }, {
             onConflict: 'user_id,role'
@@ -301,7 +301,7 @@ serve(async (req) => {
         }
 
         console.log(`User created: ${email} with role ${profile.role}`);
-        return new Response(JSON.stringify({ success: true, user: authData.user, profile: data }), {
+        return new Response(JSON.stringify({ success: true, user: typedAuthData.user, profile: data }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
