@@ -42,6 +42,8 @@ import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { useDashboardMetrics, useDashboardNotifications, useUserProfile } from "@/modules/plataforma/home/_base/hooks/useDashboardData";
 import { useModuleKPIs } from "@/modules/plataforma/home/_base/hooks/useHomeData";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { COMPANY_CODES } from "@/core/constants/companies";
+import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
@@ -380,7 +382,10 @@ const Dashboard = () => {
 
         {/* Modules Grid */}
         <div className="mb-8">
-          <h3 className="text-2xl font-bold mb-6">Módulos do Sistema</h3>
+          <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
+            <h3 className="text-2xl font-bold">Módulos do Sistema</h3>
+            {selectedCompany?.code === COMPANY_CODES.MADEIRAS && <MadeirasHelpActions />}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {modules.map((module) => (
               <Collapsible 
