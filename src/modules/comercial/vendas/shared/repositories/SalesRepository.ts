@@ -138,16 +138,24 @@ class SupabaseSalesFallback {
       return { items: [], total: 0, page, pageSize };
     }
 
-    // 2. Get customer data for all proposals
+    // 2. Get customer data for all proposals (inclui endereço — necessário para listagem/pedido Móveis)
     const customerIds = [...new Set(proposals.map(p => p.customer_id).filter(Boolean))];
-    let customersMap: Record<string, { name: string; phone?: string; email?: string }> = {};
+    let customersMap: Record<string, {
+      name: string; phone?: string; email?: string;
+      full_address?: string; street_name?: string; number?: string;
+      neighborhood?: string; city?: string; state?: string; zip_code?: string;
+    }> = {};
     if (customerIds.length > 0) {
       const { data: customers } = await supabase
         .from('vw_mod_crm_customers')
-        .select('id, name, phone, email')
+        .select('id, name, phone, email, full_address, street_name, number, neighborhood, city, state, zip_code')
         .in('id', customerIds);
       if (customers) {
-        customersMap = Object.fromEntries(customers.map(c => [c.id, { name: c.name, phone: c.phone, email: c.email }]));
+        customersMap = Object.fromEntries(customers.map((c: any) => [c.id, {
+          name: c.name, phone: c.phone, email: c.email,
+          full_address: c.full_address, street_name: c.street_name, number: c.number,
+          neighborhood: c.neighborhood, city: c.city, state: c.state, zip_code: c.zip_code,
+        }]));
       }
     }
 
@@ -178,7 +186,7 @@ class SupabaseSalesFallback {
 
     // 4. Map to Quotation interface
     const items: Quotation[] = proposals.map(p => {
-      const customer = customersMap[p.customer_id] || {};
+      const customer = customersMap[p.customer_id] || ({} as any);
       return {
         id: p.id,
         number: p.quote_number || p.id.substring(0, 8).toUpperCase(),
@@ -186,6 +194,11 @@ class SupabaseSalesFallback {
         customer_name: customer.name || 'Cliente',
         customer_phone: customer.phone,
         customer_email: customer.email,
+        customer_address: customer.full_address || (customer.street_name ? `${customer.street_name}${customer.number ? ', ' + customer.number : ''}` : undefined),
+        customer_bairro: customer.neighborhood,
+        customer_cep: customer.zip_code,
+        customer_cidade: customer.city,
+        customer_state: customer.state,
         status: p.status || 'draft',
         total: p.total || p.amount_total || 0,
         gross_amount: p.amount_total,
