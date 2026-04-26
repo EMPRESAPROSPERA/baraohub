@@ -227,7 +227,7 @@ const Financeiro = () => {
       
       const { data, error } = await supabase
         .schema('mod_finance')
-        .from('lancamentos_caixa')
+        .from('cash_entries')
         .select(`
           *,
           chart_of_accounts:chart_account_id(name, code),
@@ -271,7 +271,7 @@ const Financeiro = () => {
         {
           event: '*',
           schema: 'mod_finance',
-          table: 'lancamentos_caixa',
+          table: 'cash_entries',
           filter: `hub_company_id=eq.${effectiveCompanyId}`
         },
         () => {
@@ -388,7 +388,7 @@ const Financeiro = () => {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('lancamentos_caixa')
+        .from('cash_entries')
         .insert(entries);
 
       if (error) throw error;
@@ -457,7 +457,7 @@ const Financeiro = () => {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('lancamentos_caixa')
+        .from('cash_entries')
         .update({
           ...data,
           type: data.type === 'in' ? 'receita' : 'despesa', // Padronizar para receita/despesa
@@ -489,7 +489,7 @@ const Financeiro = () => {
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .schema('mod_finance')
-        .from('lancamentos_caixa')
+        .from('cash_entries')
         .delete()
         .eq('id', id);
 
@@ -517,7 +517,7 @@ const Financeiro = () => {
 
       const { error } = await supabase
         .schema('mod_finance')
-        .from('lancamentos_caixa')
+        .from('cash_entries')
         .update({
           status: 'pago',
           payment_date: getTodayDate()
@@ -550,7 +550,7 @@ const Financeiro = () => {
       // Deletar lan�amentos financeiros
       const { error } = await supabase
         .schema('mod_finance')
-        .from('lancamentos_caixa')
+        .from('cash_entries')
         .delete()
         .eq('hub_company_id', effectiveCompanyId);
 
