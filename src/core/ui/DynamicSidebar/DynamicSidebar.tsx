@@ -45,6 +45,7 @@ import {
   Settings
 } from 'lucide-react';
 import { useGroupedModuleMenu } from '@/core/systems/module-loader';
+import { usePrefetchRoute } from '@/core/hooks/usePrefetchRoute';
 import { initializeApp } from '@/core/systems/bootstrap';
 import { SYSTEMS, getArea } from '@/core/systems/module-loader/systemMapping';
 import { cn } from '@/core/ui/utils';
@@ -136,6 +137,7 @@ export function DynamicSidebar({
   const location = useLocation();
   const navigate = useNavigate();
   const groupedMenus = useGroupedModuleMenu();
+  const prefetchRoute = usePrefetchRoute();
   const { setOpenMobile, isMobile } = useSidebar();
   const [expandedSystem, setExpandedSystem] = useState<string | null>(null);
   const [expandedArea, setExpandedArea] = useState<string | null>(null);
@@ -807,6 +809,8 @@ export function DynamicSidebar({
                                   <SidebarMenuButton 
                                     data-sidebar="menu-button"
                                     isActive={isItemActive}
+                                    onMouseEnter={() => menuItem.path && prefetchRoute(menuItem.path)}
+                                    onFocus={() => menuItem.path && prefetchRoute(menuItem.path)}
                                     onClick={() => menuItem.path && handleNavigation(menuItem.path)}
                                     className={getSidebarItemClassName({
                                       isActive: isItemActive,
@@ -1330,6 +1334,8 @@ export function DynamicSidebar({
                         <SidebarMenuButton 
                                              data-sidebar="menu-button"
                                              isActive={isItemActive}
+                                             onMouseEnter={() => menuItem.path && prefetchRoute(menuItem.path)}
+                                             onFocus={() => menuItem.path && prefetchRoute(menuItem.path)}
                                              onClick={() => menuItem.path && handleNavigation(menuItem.path)}
                                              className={cn(
                                                SIDEBAR_THEME.animations,

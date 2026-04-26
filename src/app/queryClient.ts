@@ -14,11 +14,16 @@ import type { AxiosError } from 'axios';
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000,   // 5 minutos
-      gcTime: 10 * 60 * 1000,     // 10 minutos
+      staleTime: 5 * 60 * 1000,    // 5 minutos
+      gcTime: 30 * 60 * 1000,      // 30 minutos — mantém cache por mais tempo
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
       refetchOnMount: false,
+      // Mostra dado anterior enquanto refetch acontece em background
+      // (elimina skeleton ao revisitar telas)
+      placeholderData: (prev: unknown) => prev,
+      // Serve do cache imediatamente, mesmo offline
+      networkMode: 'offlineFirst',
       retry: (failureCount, error) => {
         // Não retenta erros de cliente (4xx)
         const axiosError = error as AxiosError;

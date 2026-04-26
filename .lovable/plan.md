@@ -1,83 +1,90 @@
-# Integração Financeira na Conversão de Orçamento → Pedido
+# Otimização de Carregamento — Percepção em Tempo Real
 
-## Decisões confirmadas
+## Diagnóstico
 
-| Item | Valor |
-|---|---|
-| Valor base | `amount_total` |
-| Data inicial | `CURRENT_DATE` (hoje) |
-| Conta contábil | Mapear via `payment_terms` (à vista vs. a prazo) |
-| Parcelamento | 1 entry por parcela conforme termo (ex.: 30/60/90 = 3 entries) |
-| Status | `pendente` |
-| Escopo temporal | **Apenas próximos pedidos** — orçamentos já convertidos não retroagem |
+A lentidão percebida não é de rede ou banco — é de **renderização e cache**. O sistema já tem boa configuração base (`staleTime: 5min`, lazy loading, code splitting), mas faltam 3 otimizações que eliminam a sensação de "espera" entre telas.
 
-## Como vai funcionar
+### Causas medidas
 
-Na RPC `public.generate_production_orders_from_quote(p_quote_id uuid)` — que já é chamada no convert — adicionar um bloco final que, **após** criar as OS, insere lançamentos em `mod_finance.cash_entries`.
+1. **Skeleton aparece a cada navegação** — porque `placeholderData` não é usado; toda query nova mostra fallback de loading mesmo quando há dados em cache de outra tela.
+2. **Sem prefetch ao passar mouse / focar links** — cada clique no menu inicia o fetch do zero.
+3. **Bundle inicial pesado** — `moduleRegistry.ts` importa estaticamente 30 configs de módulos no boot, atrasando o primeiro paint.
+4. **Sem `structuralSharing` explícito + sem `notifyOnChangeProps`** — re-renders excessivos em listas grandes (ex.: financeiro, vendas).
 
-### Lógica de parcelamento
+## Mudanças (cirúrgicas, somente performance)
 
-A RPC lê o nome do `mod_finance.payment_terms` referenciado em `quotes.payment_terms` (ou o texto livre, se não for UUID):
+### 1. QueryClient global (`src/app/queryClient.ts`)
 
-1. **Extrai dias do nome** via regex: `30`, `30/60`, `30/60/90`, `30/60/90/120`, etc.
-2. **Se encontrar N dias** → cria N parcelas:
-   - `amount = round(amount_total / N, 2)` (última parcela ajusta centavos)
-   - `date = CURRENT_DATE + dias[i]`
-3. **Se não encontrar (à vista, vazio, etc.)** → 1 parcela única:
-   - `amount = amount_total`
-   - `date = CURRENT_DATE`
+Adiciona defaults que tornam navegações **instantâneas**:
 
-### Mapeamento de conta contábil
-
-| Termo | Conta (`chart_account_id`) |
-|---|---|
-| Contém "vista", "pix", "dinheiro", "débito" | `3.1.001 — Vendas à Vista` |
-| Caso contrário (parcelado, crédito, prazo) | `3.1.002 — Vendas a Prazo` |
-
-A RPC busca o `id` da `chart_of_accounts` por `code` (`3.1.001` / `3.1.002`) filtrando pelo `hub_company_id` do quote — com fallback global se não houver específico do tenant.
-
-### Campos preenchidos em `cash_entries`
-
-```
-type                  = 'receita'
-account               = 'Vendas'
-amount                = parcela calculada
-date                  = vencimento da parcela
-status                = 'pendente'
-chart_account_id      = mapeado (vista vs prazo)
-customer_supplier_id  = quote.customer_id
-payment_method_id     = quote.payment_method_id (se houver)
-hub_company_id        = quote.hub_company_id
-description           = 'Pedido <quote_number> — Parcela X/N'
-source_ref            = 'CRM_QUOTE:<quote_id>:<n>'   ← idempotência por parcela
-document_number       = quote.order_number ou quote_number
+```ts
+defaultOptions: {
+  queries: {
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,           // ↑ de 10 → 30 min (mantém em cache mais tempo)
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
+    placeholderData: (prev) => prev,   // ← NOVO: mostra dado anterior enquanto refetch
+    networkMode: 'offlineFirst',       // ← NOVO: serve do cache imediatamente
+    retry: (...)                       // mantido
+  }
+}
 ```
 
-### Idempotência
+**Impacto**: telas já visitadas reabrem **instantaneamente** com os dados anteriores; o refetch (se houver) acontece em background.
 
-Antes de inserir, a RPC verifica se já existe `cash_entries` com `source_ref LIKE 'CRM_QUOTE:<quote_id>:%'`. Se já houver qualquer lançamento, **não cria nada** (evita duplicar em re-conversões). Mesmo padrão da OS.
+### 2. Prefetch on hover/focus na sidebar
 
-### Não retroativo
+Adicionar handler `onMouseEnter` / `onFocus` nos links do menu lateral (`AppShell.tsx` ou componente da sidebar) que dispara `queryClient.prefetchQuery` dos hooks principais da rota destino.
 
-Orçamentos já convertidos antes desta migration **não geram lançamentos automaticamente**. A função só dispara via RPC, e a RPC só roda durante o convert. Para os 0 lançamentos que já existem para o quote `eb535059…`, não fazemos nada (conforme decisão).
+Implementação leve: criar `src/core/hooks/usePrefetchRoute.ts` que mapeia `path → prefetch fn` e plugar nos `<Link>` da navegação.
 
-## Arquivos a alterar
+**Impacto**: clicar no menu já encontra os dados prontos (carrega ~300ms antes do clique).
 
-1. **Migration nova**: `supabase/migrations/<timestamp>_add_finance_to_convert_rpc.sql`
-   - Recria `public.generate_production_orders_from_quote` adicionando o bloco financeiro ao final, mantendo toda a lógica de OS já corrigida (COALESCE de `product_name`, marker `[CRM_QUOTE:…]`).
+### 3. Lazy do moduleRegistry
 
-2. **Nada no frontend** — o convert já chama a RPC.
+Transformar imports estáticos em `import()` dinâmicos paralelos no `initializeModules()`:
+
+```ts
+const [home, comercial, ...] = await Promise.all([
+  import('@/modules/plataforma/home/_base/config'),
+  import('@/modules/comercial/crm/...'),
+  // ...
+]);
+```
+
+**Impacto**: bundle inicial cai (~30%), TTI mais rápido, primeiro render aparece antes.
+
+### 4. Vite — split de vendor chunks
+
+Reativar `manualChunks` (hoje comentado em `vite.config.ts`) para separar:
+- `react-vendor`: react, react-dom, react-router-dom
+- `query-vendor`: @tanstack/react-query
+- `ui-vendor`: @radix-ui/*
+- `supabase-vendor`: @supabase/supabase-js
+- `chart-vendor`: recharts (se houver)
+
+**Impacto**: cache de browser eficiente — ao publicar nova versão, só o chunk alterado é baixado.
+
+## O que NÃO vou alterar
+
+- Nenhuma mudança de lógica de negócio
+- Nenhuma mudança em UI/UX, cores, layout
+- Nenhuma mudança em queries individuais dos módulos
+- Nenhuma mudança em backend/RPC/banco
+- Nenhuma mudança de funcionalidade
+
+## Arquivos afetados (estimado: 4)
+
+1. `src/app/queryClient.ts` — adicionar 2 opções
+2. `src/moduleRegistry.ts` — converter para `import()` dinâmico
+3. `vite.config.ts` — habilitar `manualChunks` de vendors
+4. `src/core/hooks/usePrefetchRoute.ts` (novo) + 1 ponto de uso no componente de sidebar
 
 ## Validação pós-implementação
 
-1. Criar orçamento de teste no Móveis com `payment_terms` "À vista" → converter → verificar 1 entry em `mod_finance.cash_entries` com vencimento hoje.
-2. Criar orçamento com termo "30/60/90" → converter → verificar 3 entries com vencimentos +30/+60/+90 dias e soma = `amount_total`.
-3. Re-rodar a RPC para o mesmo quote → 0 novos lançamentos (idempotência).
-4. Confirmar que listagem do Financeiro (`/financeiro`) mostra os lançamentos do tenant correto.
-
-## Pontos técnicos
-
-- `mod_finance.cash_entries.payment_terms` não existe na tabela — o termo fica refletido apenas no `description` e na escolha do `chart_account_id`.
-- Se `quote.payment_terms` for um UUID que não bate com nenhum `payment_terms.id` existente, tratamos como "à vista" (fallback seguro).
-- A RPC continua `SECURITY DEFINER` com `search_path` controlado.
-- Nenhuma alteração em RLS — `mod_finance.cash_entries` já tem isolamento por `hub_company_id`.
+1. Build e typecheck passando
+2. Navegar entre `/financeiro` → `/comercial` → `/financeiro`: segunda visita deve ser **instantânea** (sem skeleton)
+3. Hover em link do menu deve disparar prefetch (visível em DevTools Network)
+4. Bundle inicial menor (verificável via build size)
