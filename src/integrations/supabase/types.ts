@@ -500,6 +500,13 @@ export type Database = {
             referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
         ]
       }
       mod_comercial_pdf_templates: {
@@ -581,6 +588,13 @@ export type Database = {
             columns: ["dof_lote_id"]
             isOneToOne: false
             referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_files_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_lotes"
             referencedColumns: ["id"]
           },
         ]
@@ -709,6 +723,27 @@ export type Database = {
             columns: ["dof_carga_id"]
             isOneToOne: false
             referencedRelation: "legacy_mod_erp_stock_dof_cargas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_saidas_dof_carga_id_fkey"
+            columns: ["dof_carga_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_cargas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_saidas_dof_carga_id_fkey"
+            columns: ["dof_carga_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_cargas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_saidas_dof_carga_id_fkey"
+            columns: ["dof_carga_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_items"
             referencedColumns: ["id"]
           },
         ]
@@ -1066,6 +1101,105 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      mod_erp_stock_dof_cargas: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          dof_lote_id: string | null
+          entry_date: string | null
+          hub_company_id: string | null
+          id: string | null
+          processing_type: string | null
+          product_id: string | null
+          quantity: number | null
+          remaining_quantity: number | null
+          total_price: number | null
+          unit_price: number | null
+          updated_at: string | null
+          volume_m3: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          dof_lote_id?: string | null
+          entry_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          processing_type?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          remaining_quantity?: number | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+          volume_m3?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          dof_lote_id?: string | null
+          entry_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          processing_type?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          remaining_quantity?: number | null
+          total_price?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+          volume_m3?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_stock_by_dof: {
+        Row: {
+          color_tag: string | null
+          dof_entry_date: string | null
+          dof_lote_id: string | null
+          dof_number: string | null
+          first_entry_date: string | null
+          hub_company_id: string | null
+          last_entry_date: string | null
+          product_id: string | null
+          product_name: string | null
+          remaining_quantity: number | null
+          sku: string | null
+          total_quantity: number | null
+          total_volume_m3: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vw_ai_features: {
         Row: {
@@ -7452,16 +7586,16 @@ export type Database = {
           entry_date?: string | null
           hub_company_id?: string | null
           id?: string | null
-          length?: number | null
+          length?: never
           product_id?: string | null
           quantity?: number | null
           remaining_quantity?: number | null
-          thickness?: number | null
+          thickness?: never
           total_price?: number | null
           unit_price?: number | null
           updated_at?: string | null
           volume_m3?: number | null
-          width?: number | null
+          width?: never
         }
         Update: {
           created_at?: string | null
@@ -7470,18 +7604,33 @@ export type Database = {
           entry_date?: string | null
           hub_company_id?: string | null
           id?: string | null
-          length?: number | null
+          length?: never
           product_id?: string | null
           quantity?: number | null
           remaining_quantity?: number | null
-          thickness?: number | null
+          thickness?: never
           total_price?: number | null
           unit_price?: number | null
           updated_at?: string | null
           volume_m3?: number | null
-          width?: number | null
+          width?: never
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vw_mod_stock_dof_files: {
         Row: {
@@ -7511,7 +7660,22 @@ export type Database = {
           uploaded_at?: string | null
           uploaded_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_files_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_files_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vw_mod_stock_dof_items: {
         Row: {
@@ -7539,16 +7703,16 @@ export type Database = {
           entry_date?: string | null
           hub_company_id?: string | null
           id?: string | null
-          length?: number | null
+          length?: never
           product_id?: string | null
           quantity?: number | null
           remaining_quantity?: number | null
-          thickness?: number | null
+          thickness?: never
           total_price?: number | null
           unit_price?: number | null
           updated_at?: string | null
           volume_m3?: number | null
-          width?: number | null
+          width?: never
         }
         Update: {
           created_at?: string | null
@@ -7557,18 +7721,33 @@ export type Database = {
           entry_date?: string | null
           hub_company_id?: string | null
           id?: string | null
-          length?: number | null
+          length?: never
           product_id?: string | null
           quantity?: number | null
           remaining_quantity?: number | null
-          thickness?: number | null
+          thickness?: never
           total_price?: number | null
           unit_price?: number | null
           updated_at?: string | null
           volume_m3?: number | null
-          width?: number | null
+          width?: never
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "mod_erp_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
+            columns: ["dof_lote_id"]
+            isOneToOne: false
+            referencedRelation: "vw_mod_stock_dof_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vw_mod_stock_dof_lotes: {
         Row: {
