@@ -1,39 +1,74 @@
-Plano para corrigir o “Ver endereço”
+## Problema
 
-O problema não parece ser ausência de dados na tabela: a view `vw_mod_crm_customers` já expõe os campos de endereço e encontrei o cliente Mario Augusto com `street_name`, `number`, `neighborhood`, `city`, `state`, `zip_code` e `full_address`. O defeito está mais no componente: o botão rola até o cabeçalho do bloco, mas o conteúdo fica preso/baixo demais na área rolável, e a seleção usa principalmente a lista em cache.
+Ao clicar em "Acessar Sistema" (Móveis ou Madeiras) no preview do Lovable, **a URL nem muda** — a tela do login nunca abre. O console mostra repetidos `🏢 Redirecionando para: /auth/moveis` e `[BOOT 30] Index.tsx`, indicando que `navigate()` é chamado mas o React Router não navega.
 
-Vou ajustar assim:
+## Causa raiz
 
-1. Referenciar o cliente completo de forma determinística
-   - Ao selecionar um cliente, carregar diretamente o registro completo em `vw_mod_crm_customers` pelo `id`.
-   - Usar esse cliente “hidratado” para exibir endereço, em vez de depender apenas da lista filtrada/cache.
-   - Incluir no tipo `Customer` os campos `address` e `full_address`, que já existem na view.
+O projeto registra um Service Worker via `vite-plugin-pwa` em `src/core/utils/pwa.ts` (`initPWA()`), e dispara `registration.update()` a cada 30s. Dentro do iframe do preview do Lovable, o Service Worker **intercepta** as navegações de SPA, bloqueando silenciosamente o `navigate("/auth/moveis")`.
 
-2. Corrigir a exibição do endereço
-   - Atualizar `getAddressString` para usar esta ordem:
-     1. campos estruturados: rua, número, bairro, cidade, UF, CEP;
-     2. `full_address`;
-     3. `address` legado;
-     4. “Endereço não cadastrado”.
-   - No modo visual, mostrar o conteúdo real do endereço logo abaixo do título, não só o cabeçalho do bloco.
+A documentação oficial do Lovable diz explicitamente para **não usar Service Workers**, e quando existirem, **desregistrá-los em preview/iframe**. Hoje o projeto não tem esse guard — por isso quebra só no preview, mas funciona em produção.
 
-3. Corrigir a rolagem para que o conteúdo apareça, não apenas o título
-   - Adicionar espaço inferior dentro do container rolável (`padding-bottom`/spacer) para permitir que o bloco de endereço suba o suficiente acima do rodapé.
-   - Ajustar o cálculo de scroll para considerar o limite máximo (`scrollHeight - clientHeight`) e alinhar o bloco em posição visível.
-   - Depois do clique, confirmar visualmente com destaque azul no padrão Barão dos Móveis.
+Confirmação:
+- Sintoma só aparece no preview (`id-preview--*.lovable.app`).
+- A URL não muda quando `navigate()` é chamado (clássico de SW interceptando).
+- Em produção (`app.grupobarao.com.br`) o login abre normalmente.
 
-4. Melhorar o modo edição
-   - Manter “Ver endereço” disponível em edição.
-   - Ao clicar, rolar até o bloco e focar o primeiro campo de endereço.
-   - Garantir que os campos de edição recebam o cliente carregado diretamente da view.
+## Correção mínima
 
-5. Fortalecer o teste automatizado
-   - Atualizar `WoodQuotationCustomerStep.verEndereco.test.tsx` para validar não só que `scrollTo` foi chamado, mas que:
-     - o bloco de endereço fica em área visível;
-     - os valores reais do endereço aparecem no modo visual;
-     - os inputs de endereço aparecem e recebem foco no modo edição;
-     - funciona em desktop e mobile.
+Arquivo único: `src/core/utils/pwa.ts`
 
-6. Validar sem mudança de banco
-   - Não será necessária migration, pois a view/tabela já possui os campos.
-   - Rodar o teste específico do botão “Ver endereço” após a correção.
+Adicionar no início de `initPWA()` um guard que:
+1. Detecta se a app está rodando dentro de um `<iframe>` (`window.self !== window.top`).
+2. Detecta se o hostname é de preview Lovable (`id-preview--*`, `lovableproject.com`).
+3. Em qualquer um desses casos:
+   - Desregistra todos os Service Workers existentes.
+   - Limpa o cache da API `caches`.
+   - **Aborta** o registro de novo SW (`return` antes de `registerSW`).
+
+Em produção (fora de iframe, hostname `app.grupobarao.com.br`), a função continua funcionando exatamente como hoje — nada muda no go-live.
+
+## O que NÃO é tocado
+
+- Nenhum código de autenticação (`AuthContext`, `Auth.tsx`, Supabase).
+- Nenhuma rota (`providers.tsx`, `AppShell.tsx`, `routes.ts`).
+- Nenhum redirect ou guard (`ProtectedRoute`).
+- Nenhum env var ou config Supabase.
+- Nenhum repositório, hook ou módulo de negócio.
+- `vite.config.ts` permanece igual (PWA segue habilitado para produção).
+
+## Validação após aplicar
+
+1. Abrir o preview do Lovable.
+2. Console deve mostrar: `[PWA] Preview/iframe detectado — desregistrando service workers e abortando init`.
+3. Clicar em "Acessar Sistema" no card MOVEIS → URL muda para `/auth/moveis` → tela de login do Barão dos Móveis (azul) renderiza.
+4. Clicar em "Acessar Sistema" no card MADEIRAS → tela de login do Madeiras (verde).
+5. Em produção (`app.grupobarao.com.br`) — após Publish/Update — o SW continua registrado normalmente; nada regride.
+
+## Detalhes técnicos
+
+```ts
+// src/core/utils/pwa.ts (início de initPWA)
+if (!('serviceWorker' in navigator)) return
+
+const isInIframe = (() => {
+  try { return window.self !== window.top } catch { return true }
+})()
+const hostname = window.location.hostname
+const isPreviewHost =
+  hostname.includes('id-preview--') ||
+  hostname.includes('lovableproject.com')
+
+if (isInIframe || isPreviewHost) {
+  navigator.serviceWorker.getRegistrations()
+    .then((regs) => regs.forEach((r) => r.unregister()))
+    .catch(() => {})
+  try {
+    caches.keys().then((names) => names.forEach((n) => caches.delete(n)))
+  } catch {}
+  return  // aborta antes de registrar novo SW
+}
+
+// ...resto da função permanece igual
+```
+
+Mudança total: ~25 linhas adicionadas no topo de uma única função, zero linhas removidas, zero impacto em produção.
