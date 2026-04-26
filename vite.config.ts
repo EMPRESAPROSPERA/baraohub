@@ -13,14 +13,12 @@ export default defineConfig(({ mode }) => ({
   // OTIMIZAÇÃO FASE 3: Build otimizado para produção
   build: {
     target: 'es2020',
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: mode === 'production', // Remove console.log em produção
-        drop_debugger: true,
-        pure_funcs: mode === 'production' ? ['console.log', 'console.info'] : [],
-      },
-    },
+    // P0 FIX: trocado de 'terser' para 'esbuild' porque o pacote opcional
+    // `terser` não estava instalado, fazendo o build de produção falhar com
+    // "terser not found" e impedindo o Publish/Update no domínio customizado.
+    // esbuild é o minificador padrão do Vite 5 e não exige dependência extra.
+    minify: 'esbuild',
+    // terserOptions removidas — não se aplicam quando minify !== 'terser'.
     rollupOptions: {
       output: {
         // manualChunks(id) {
