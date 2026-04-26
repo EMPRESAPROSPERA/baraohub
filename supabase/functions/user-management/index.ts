@@ -173,16 +173,18 @@ serve(async (req) => {
           }
         } catch (authErr: unknown) {
           console.error('❌ Exceção ao criar usuário:', authErr);
+          const msg = authErr instanceof Error ? authErr.message : 'Erro ao criar usuário';
           return new Response(JSON.stringify({
             success: false,
-            error: authErr.message || 'Erro ao criar usuário'
+            error: msg
           }), {
             status: 500,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         }
 
-        if (!authData?.user?.id) {
+        const typedAuthData = authData as { user?: { id: string; [k: string]: unknown } } | null;
+        if (!typedAuthData?.user?.id) {
           return new Response(JSON.stringify({
             success: false,
             error: 'Falha ao obter ID do usuário'
@@ -193,7 +195,7 @@ serve(async (req) => {
         }
 
         // Sanitize additional data: convert empty strings to null for database compatibility
-        const sanitizedData: unknown = {};
+        const sanitizedData: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(additionalData)) {
           if (value === '' || value === null || value === undefined) {
             sanitizedData[key] = null;
@@ -218,7 +220,7 @@ serve(async (req) => {
             status,
             ...sanitizedData
           })
-          .eq('user_id', authData.user.id);
+          .eq('user_id', typedAuthData.user.id);
 
         if (error) {
           console.error('Profile update error:', error);
@@ -235,7 +237,7 @@ serve(async (req) => {
         const { error: roleError } = await supabaseClient
           .from('user_roles')
           .upsert({
-            user_id: authData.user.id,
+            user_id: typedAuthData.user.id,
             role: role
           }, {
             onConflict: 'user_id,role'
@@ -249,8 +251,8 @@ serve(async (req) => {
         console.log(`Employee created: ${email} with role ${role} at company ${company_id}`);
         return new Response(JSON.stringify({ 
           success: true, 
-          userId: authData.user.id,
-          user: authData.user, 
+          userId: typedAuthData.user.id,
+          user: typedAuthData.user, 
           profile: data 
         }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -271,6 +273,7 @@ serve(async (req) => {
         });
 
         if (authError) throw authError;
+        const typedAuthData = authData as unknown as { user: { id: string; [k: string]: unknown } };
 
         // Update profile with additional data
         const { data, error } = await supabaseClient
@@ -280,7 +283,7 @@ serve(async (req) => {
             role: profile.role,
             status: profile.status || 'approved'
           })
-          .eq('user_id', authData.user.id);
+          .eq('user_id', typedAuthData.user.id);
 
         if (error) throw error;
 
@@ -288,7 +291,7 @@ serve(async (req) => {
         const { error: roleError } = await supabaseClient
           .from('user_roles')
           .upsert({
-            user_id: authData.user.id,
+            user_id: typedAuthData.user.id,
             role: profile.role
           }, {
             onConflict: 'user_id,role'
@@ -299,7 +302,7 @@ serve(async (req) => {
         }
 
         console.log(`User created: ${email} with role ${profile.role}`);
-        return new Response(JSON.stringify({ success: true, user: authData.user, profile: data }), {
+        return new Response(JSON.stringify({ success: true, user: typedAuthData.user, profile: data }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
