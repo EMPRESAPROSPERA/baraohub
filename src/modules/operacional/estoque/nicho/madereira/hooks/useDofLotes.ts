@@ -225,26 +225,29 @@ export function useDofLote(id: string) {
 
       const { data, error } = await supabase
         .from(TABLES.DOF_LOTES)
-        .select(`
-          *,
-          supplier:${TABLES.SUPPLIERS}(id, name)
-        `)
+        .select('*')
         .eq('id', id)
         .eq('hub_company_id', companyId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
+      if (!data) throw new Error('Lote DOF não encontrado');
 
-      // Mapear os dados para garantir consistência
+      let supplier: { id: string; name: string } | undefined;
+      if ((data as any).supplier_id) {
+        const { data: sup } = await supabase
+          .from(TABLES.SUPPLIERS)
+          .select('id, name')
+          .eq('id', (data as any).supplier_id)
+          .maybeSingle();
+        if (sup) supplier = { id: (sup as any).id, name: (sup as any).name };
+      }
+
       const mappedData = {
         ...data,
-        wood_species: (data as unknown).wood_species || null,
-        scientific_name: (data as unknown).scientific_name || null,
-        // Garantir que supplier está no formato correto
-        supplier: (data as unknown).supplier ? {
-          id: (data as unknown).supplier.id,
-          name: (data as unknown).supplier.name
-        } : undefined
+        wood_species: (data as any).wood_species || null,
+        scientific_name: (data as any).scientific_name || null,
+        supplier,
       };
 
       return mappedData as DofLote;
