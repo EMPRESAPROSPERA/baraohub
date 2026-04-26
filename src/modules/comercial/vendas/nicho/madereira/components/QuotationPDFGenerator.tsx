@@ -128,15 +128,87 @@ const extractMeasurement = (item: QuoteItem): { measurement: string; cleanDesc: 
 
 // ============ MAIN GENERATOR ============
 
+// ============ SANITIZAÇÃO WINANSI ============
+// StandardFonts (TimesRoman) só aceita WinAnsi-1252. Caracteres como aspas
+// curvas, travessões longos, emojis ou símbolos especiais quebram o PDF
+// (erro "WinAnsi cannot encode ..."). Substituímos por equivalentes ASCII.
+const WINANSI_REPLACEMENTS: Record<string, string> = {
+  '\u2013': '-',  // –
+  '\u2014': '-',  // —
+  '\u2018': "'",  // ‘
+  '\u2019': "'",  // ’
+  '\u201A': "'",
+  '\u201B': "'",
+  '\u201C': '"',  // “
+  '\u201D': '"',  // ”
+  '\u201E': '"',
+  '\u2022': '-',  // •
+  '\u2026': '...',
+  '\u00A0': ' ',  // nbsp
+  '\u2010': '-',
+  '\u2011': '-',
+  '\u2012': '-',
+  '\u2212': '-',
+  '\u00AD': '',   // soft hyphen
+};
+
+function safeText(input: unknown): string {
+  if (input === null || input === undefined) return '';
+  let s = String(input);
+  // Substituições explícitas
+  s = s.replace(/[\u2013\u2014\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u2022\u2026\u00A0\u2010\u2011\u2012\u2212\u00AD]/g,
+    (ch) => WINANSI_REPLACEMENTS[ch] ?? '');
+  // Remove caracteres de controle (exceto \n \r \t)
+  s = s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+  // Remove qualquer code point fora do range WinAnsi-1252 representável
+  // (emojis, CJK, etc.) — substitui por '?' para não quebrar o PDF
+  s = s.replace(/[^\x09\x0A\x0D\x20-\x7E\u00A1-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\u017E\u0192\u02C6\u02DC\u2030\u2039\u203A\u20AC\u2122]/g, '?');
+  return s;
+}
+
 export const generateQuotationPDF = async (
   quotation: QuotationPDFData,
   action: 'download' | 'print' | 'open' = 'download'
 ): Promise<Uint8Array | Blob | void> => {
   const pdfDoc = await PDFDocument.create();
-  const font = await pdfDoc.embedFont(StandardFonts.TimesRoman);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+  const rawFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+  const rawFontBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
 
-  let page: PDFPage = pdfDoc.addPage([PAGE_W, PAGE_H]);
+  // Proxy seguro: intercepta widthOfTextAtSize e encodeText para sanitizar.
+  const wrapFont = (f: PDFFont): PDFFont => new Proxy(f, {
+    get(target, prop, receiver) {
+      const orig = Reflect.get(target, prop, receiver);
+      if (prop === 'widthOfTextAtSize' && typeof orig === 'function') {
+        return (text: string, size: number) => orig.call(target, safeText(text), size);
+      }
+      if (prop === 'encodeText' && typeof orig === 'function') {
+        return (text: string) => orig.call(target, safeText(text));
+      }
+      if (prop === 'heightAtSize' && typeof orig === 'function') {
+        return (...args: unknown[]) => (orig as (...a: unknown[]) => unknown).apply(target, args);
+      }
+      return typeof orig === 'function' ? orig.bind(target) : orig;
+    }
+  });
+
+  const font = wrapFont(rawFont);
+  const fontBold = wrapFont(rawFontBold);
+
+  let rawPage: PDFPage = pdfDoc.addPage([PAGE_W, PAGE_H]);
+
+  // Proxy de página: sanitiza qualquer texto enviado a drawText.
+  const wrapPage = (p: PDFPage): PDFPage => new Proxy(p, {
+    get(target, prop, receiver) {
+      const orig = Reflect.get(target, prop, receiver);
+      if (prop === 'drawText' && typeof orig === 'function') {
+        return (text: string, options: Parameters<PDFPage['drawText']>[1]) =>
+          orig.call(target, safeText(text), options);
+      }
+      return typeof orig === 'function' ? orig.bind(target) : orig;
+    }
+  });
+
+  let page: PDFPage = wrapPage(rawPage);
 
   // helper: y from top
   const topY = (yFromTop: number) => PAGE_H - yFromTop;
