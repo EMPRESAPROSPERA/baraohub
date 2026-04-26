@@ -112,21 +112,30 @@ export function useDofLotes(filters?: DofLoteFilters) {
         } : null
       });
 
-      // Mapear os dados para garantir consistência (já vêm do view)
-      let mappedData = (data || []).map((lote: unknown) => ({
+      // Hidratar suppliers em query separada (evita embed PostgREST entre views sem FK)
+      const supplierIds = Array.from(
+        new Set((data || []).map((l: any) => l.supplier_id).filter(Boolean))
+      );
+      let suppliersMap = new Map<string, { id: string; name: string }>();
+      if (supplierIds.length > 0) {
+        const { data: suppliers } = await supabase
+          .from(TABLES.SUPPLIERS)
+          .select('id, name')
+          .in('id', supplierIds as string[]);
+        suppliersMap = new Map(
+          (suppliers || []).map((s: any) => [s.id, { id: s.id, name: s.name }])
+        );
+      }
+
+      let mappedData = (data || []).map((lote: any) => ({
         ...lote,
         wood_species: lote.wood_species || null,
         scientific_name: lote.scientific_name || null,
-        // Garantir que supplier está no formato correto
-        supplier: lote.supplier ? {
-          id: lote.supplier.id,
-          name: lote.supplier.name
-        } : undefined
+        supplier: lote.supplier_id ? suppliersMap.get(lote.supplier_id) : undefined,
       }));
 
-      // Aplicar filtro de wood_species após o mapeamento (já que não podemos filtrar diretamente no join)
       if (filters?.wood_species) {
-        mappedData = mappedData.filter((lote: DofLote) => 
+        mappedData = mappedData.filter((lote: DofLote) =>
           lote.wood_species?.toLowerCase() === filters.wood_species?.toLowerCase()
         );
       }
