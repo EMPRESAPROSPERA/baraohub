@@ -1,44 +1,29 @@
-Plano de correção P0 — tela branca no domínio publicado
+## Problema
 
-Diagnóstico confirmado:
-- O preview/live interno está renderizando a aplicação.
-- O domínio publicado `baron-uni-nexus.lovable.app` entrega `index.html`, mas a tela fica branca.
-- O bundle publicado ainda ficou com dependência circular de chunks:
+Ao excluir um lote DOF, a UI mostra:
 
-```text
-vendor-BwFq87gR.js  -> importa react-vendor-DsWY5Bfr.js
-react-vendor-DsWY5Bfr.js -> importa vendor-BwFq87gR.js
-```
+> Erro ao buscar cargas do DOF: Could not find a relationship between 'vw_mod_stock_dof_items' and 'vw_mod_stock_catalog_items' in the schema cache
 
-Isso mantém o risco de erro de inicialização antes do React montar a tela. Como acontece antes do render, a página aparece totalmente branca até em aba anônima.
+## Causa raiz
 
-Escopo aprovado proposto: somente corrigir o boot/build da aplicação. Sem alterar PDF, UX, orçamento, aprovação, layout ou fluxo de negócio.
+Mesmo padrão de bug do `useDofLotes.ts` que já corrigimos: o hook `useDeleteDofLote.ts` faz um embed PostgREST entre **duas views** (`vw_mod_stock_dof_items` ↔ `vw_mod_stock_catalog_items`). PostgREST só infere relacionamentos a partir de FKs em **tabelas base** — não entre views — então retorna `PGRST200` e a exclusão é abortada antes mesmo de tocar no banco.
 
-1. Corrigir `vite.config.ts`
-- Remover o `manualChunks` customizado atual que separa `vendor`, `react-vendor`, `icons-vendor`, `supabase-vendor`, etc.
-- Voltar para chunking automático do Vite/Rollup, ou usar uma estratégia mínima sem dependência circular.
-- Objetivo: impedir que React e bibliotecas dependentes carreguem em ordem quebrada.
+Nenhuma mudança no banco, nenhuma migration, nenhuma alteração em Móveis. Correção é puramente no frontend.
 
-2. Ajustar PWA/cache para forçar atualização limpa
-- Atualizar `PWA_RESET_VERSION` em `src/core/utils/pwa.ts` para uma nova versão.
-- Isso força limpeza de caches e service workers nos navegadores que já abriram a versão quebrada.
-- Manter a regra existente que não registra SW no preview/iframe.
+## Mudança
 
-3. Validar build local
-- Rodar build de produção.
-- Conferir no HTML gerado que os assets existem e que a estrutura de chunks não tem dependência circular óbvia entre `vendor` e `react-vendor`.
+Arquivo: `src/modules/operacional/estoque/nicho/madereira/hooks/useDeleteDofLote.ts`
 
-4. Validar comportamento esperado
-- Preview interno deve continuar abrindo.
-- Após Publish/Update, o domínio publicado deve carregar a tela em aba normal e anônima.
-- Se algum usuário ainda estiver com cache antigo, o reset PWA deve limpar e recarregar automaticamente.
+1. Trocar o `select` com embed `product:vw_mod_stock_catalog_items!product_id(...)` por um `select` simples das cargas.
+2. Coletar os `product_id` distintos retornados.
+3. Fazer uma segunda query em `vw_mod_stock_catalog_items` filtrando por `id IN (...)` e `hub_company_id` para hidratar `id`, `stock_quantity` e `name`.
+4. Anexar o produto hidratado em cada `carga.product` antes do loop de reversão de estoque.
 
-Arquivos previstos:
-- `vite.config.ts`
-- `src/core/utils/pwa.ts`
+Toda a lógica subsequente (reversão de `stock_quantity`, ajuste em `STANDARD_LENGTHS`, exclusão de movimentações e DELETE final do lote) permanece idêntica.
 
-Fora do escopo:
-- Não mexer no módulo de orçamento/PDF.
-- Não alterar banco de dados.
-- Não alterar layout/cores/UX.
-- Não refatorar rotas ou módulos além do necessário para remover a tela branca.
+## Validação
+
+- Abrir tela DOF / Lotes
+- Excluir um dos 4 lotes existentes (ex.: DOF-Teste, 99876, 2911 ou 564738)
+- Confirmar: sem erro PGRST200, toast "DOF excluído com sucesso", lote some da lista
+- Demais hooks DOF (listagem, FIFO, saída) já funcionando — não são tocados
