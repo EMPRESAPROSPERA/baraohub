@@ -301,3 +301,67 @@ export const QUICK_SUGGESTIONS = [
 
 export const FALLBACK_ANSWER =
   "Ainda não encontrei essa função no manual. Verifique com o administrador do sistema ou consulte o Manual de Instruções PDF.";
+
+export const OFF_TOPIC_ANSWER =
+  "Sou o assistente do Barão das Madeiras e respondo apenas sobre funções do sistema (orçamentos, produtos, estoque, DOF, financeiro, produção, logística, RH, marketing). Reformule sua pergunta nesse contexto.";
+
+export const TOO_SHORT_ANSWER =
+  "Não entendi. Descreva em uma frase o que você quer fazer no sistema, ex: 'como aprovar um orçamento'.";
+
+// Termos que claramente NÃO pertencem ao escopo operacional do sistema.
+export const OFF_TOPIC_TERMS: string[] = [
+  "clima", "tempo hoje", "previsao", "futebol", "jogo", "time", "campeonato",
+  "politica", "eleicao", "presidente", "governo",
+  "piada", "anedota", "namoro", "namorada", "namorado", "amor",
+  "bitcoin", "cripto", "acao bolsa", "bolsa de valores", "investimento pessoal",
+  "chatgpt", "openai", "gemini", "claude",
+  "codigo", "programacao", "javascript", "python", "react",
+  "traduz", "traducao", "ingles", "espanhol",
+  "musica", "cantor", "filme", "serie", "novela",
+  "noticia", "horoscopo", "signo", "religiao", "biblia",
+  "receita de", "comida", "cozinhar", "bolo", "churrasco",
+  "viagem", "hotel", "passagem",
+];
+
+// Vocabulário in-scope construído a partir das entradas + termos institucionais.
+const EXTRA_IN_SCOPE = [
+  "barao", "madeiras", "sistema", "modulo", "modulos", "hub", "tela",
+  "botao", "cadastro", "relatorio", "usuario", "permissao", "menu",
+  "comercial", "produtos", "produto", "estoque", "dof", "financeiro",
+  "producao", "logistica", "rh", "marketing", "fornecedor", "cliente",
+  "orcamento", "pedido", "os", "pdf", "manual",
+];
+
+export const IN_SCOPE_VOCABULARY: Set<string> = (() => {
+  const set = new Set<string>();
+  for (const e of knowledge) {
+    for (const k of e.keywords) set.add(normalize(k));
+    for (const i of e.intents) {
+      for (const t of normalize(i).split(" ")) {
+        if (t.length >= 3) set.add(t);
+      }
+    }
+  }
+  for (const t of EXTRA_IN_SCOPE) set.add(normalize(t));
+  return set;
+})();
+
+export type QueryKind = "empty" | "off_topic" | "in_scope";
+
+export function classifyQuery(query: string): { kind: QueryKind } {
+  const q = normalize(query);
+  const letters = q.replace(/[^a-z]/g, "");
+  if (!q || letters.length < 2) return { kind: "empty" };
+
+  const tokens = q.split(" ").filter(Boolean);
+  const hasInScope = tokens.some((t) => IN_SCOPE_VOCABULARY.has(t));
+
+  const hasOffTopic = OFF_TOPIC_TERMS.some((term) => {
+    const nt = normalize(term);
+    return nt.includes(" ") ? q.includes(nt) : tokens.includes(nt);
+  });
+
+  if (hasOffTopic && !hasInScope) return { kind: "off_topic" };
+  if (!hasInScope) return { kind: "off_topic" };
+  return { kind: "in_scope" };
+}
