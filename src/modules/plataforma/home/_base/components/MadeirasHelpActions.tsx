@@ -77,7 +77,11 @@ export function MadeirasHelpActions() {
         </DialogContent>
       </Dialog>
 
-      <MadeirasAIFunctionsModal open={aiOpen} onOpenChange={setAiOpen} />
+      <MadeirasAIFunctionsModal
+        open={aiOpen}
+        onOpenChange={setAiOpen}
+        hubCompanyId={effectiveCompanyId ?? null}
+      />
     </>
   );
 }
