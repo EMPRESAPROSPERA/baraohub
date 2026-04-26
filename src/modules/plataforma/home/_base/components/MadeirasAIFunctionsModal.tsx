@@ -71,19 +71,38 @@ export function MadeirasAIFunctionsModal({ open, onOpenChange }: Props) {
       content: q,
     };
 
-    const result = findAnswer(q);
-    const assistantMsg: Message = result
-      ? {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          title: result.entry.title,
-          content: result.entry.answer,
-        }
-      : {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content: FALLBACK_ANSWER,
-        };
+    const classification = classifyQuery(q);
+    let assistantMsg: Message;
+
+    if (classification.kind === "empty") {
+      assistantMsg = {
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        title: "Reformule a pergunta",
+        content: TOO_SHORT_ANSWER,
+      };
+    } else if (classification.kind === "off_topic") {
+      assistantMsg = {
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        title: "Fora do escopo",
+        content: OFF_TOPIC_ANSWER,
+      };
+    } else {
+      const result = findAnswer(q);
+      assistantMsg = result
+        ? {
+            id: `a-${Date.now()}`,
+            role: "assistant",
+            title: result.entry.title,
+            content: result.entry.answer,
+          }
+        : {
+            id: `a-${Date.now()}`,
+            role: "assistant",
+            content: FALLBACK_ANSWER,
+          };
+    }
 
     setMessages((prev) => [...prev, userMsg, assistantMsg]);
     setInput("");
