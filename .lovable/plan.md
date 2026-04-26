@@ -1,74 +1,68 @@
-## Problema
+Correção cirúrgica P0 — destravar build de produção bloqueado por terser ausente.
 
-Ao clicar em "Acessar Sistema" (Móveis ou Madeiras) no preview do Lovable, **a URL nem muda** — a tela do login nunca abre. O console mostra repetidos `🏢 Redirecionando para: /auth/moveis` e `[BOOT 30] Index.tsx`, indicando que `navigate()` é chamado mas o React Router não navega.
+Escopo
+- Alterar somente `vite.config.ts`.
+- Não mexer em catálogo, produto, orçamento, Supabase, repositórios, hooks ou qualquer outro arquivo.
+- Não instalar nenhuma dependência nova.
+- Não refatorar e não alterar lógica de negócio.
 
-## Causa raiz
+Diagnóstico confirmado
+- Produção (`app.grupoobarao.com.br`) ainda serve:
+  - `index-DG4orkuv.js`
+  - `Catalogo-DckkUkIr.js`
+- Bundle publicado ainda contém `nexus-api` e não contém `[P0 FIX]`.
+- `vite.config.ts` força `build.minify: 'terser'`.
+- `require.resolve('terser')` falha com `MODULE_NOT_FOUND`.
+- `terser` não é dependência raiz do `package.json` e não existe em `node_modules/terser`.
+- Vite 5 trata `terser` como dependência opcional e quebra o build de produção com `terser not found` quando ele é exigido mas não está instalado, o que explica o build novo nunca ser publicado.
 
-O projeto registra um Service Worker via `vite-plugin-pwa` em `src/core/utils/pwa.ts` (`initPWA()`), e dispara `registration.update()` a cada 30s. Dentro do iframe do preview do Lovable, o Service Worker **intercepta** as navegações de SPA, bloqueando silenciosamente o `navigate("/auth/moveis")`.
+Mudança exata no `vite.config.ts` (apenas o bloco de minificação)
 
-A documentação oficial do Lovable diz explicitamente para **não usar Service Workers**, e quando existirem, **desregistrá-los em preview/iframe**. Hoje o projeto não tem esse guard — por isso quebra só no preview, mas funciona em produção.
-
-Confirmação:
-- Sintoma só aparece no preview (`id-preview--*.lovable.app`).
-- A URL não muda quando `navigate()` é chamado (clássico de SW interceptando).
-- Em produção (`app.grupobarao.com.br`) o login abre normalmente.
-
-## Correção mínima
-
-Arquivo único: `src/core/utils/pwa.ts`
-
-Adicionar no início de `initPWA()` um guard que:
-1. Detecta se a app está rodando dentro de um `<iframe>` (`window.self !== window.top`).
-2. Detecta se o hostname é de preview Lovable (`id-preview--*`, `lovableproject.com`).
-3. Em qualquer um desses casos:
-   - Desregistra todos os Service Workers existentes.
-   - Limpa o cache da API `caches`.
-   - **Aborta** o registro de novo SW (`return` antes de `registerSW`).
-
-Em produção (fora de iframe, hostname `app.grupobarao.com.br`), a função continua funcionando exatamente como hoje — nada muda no go-live.
-
-## O que NÃO é tocado
-
-- Nenhum código de autenticação (`AuthContext`, `Auth.tsx`, Supabase).
-- Nenhuma rota (`providers.tsx`, `AppShell.tsx`, `routes.ts`).
-- Nenhum redirect ou guard (`ProtectedRoute`).
-- Nenhum env var ou config Supabase.
-- Nenhum repositório, hook ou módulo de negócio.
-- `vite.config.ts` permanece igual (PWA segue habilitado para produção).
-
-## Validação após aplicar
-
-1. Abrir o preview do Lovable.
-2. Console deve mostrar: `[PWA] Preview/iframe detectado — desregistrando service workers e abortando init`.
-3. Clicar em "Acessar Sistema" no card MOVEIS → URL muda para `/auth/moveis` → tela de login do Barão dos Móveis (azul) renderiza.
-4. Clicar em "Acessar Sistema" no card MADEIRAS → tela de login do Madeiras (verde).
-5. Em produção (`app.grupobarao.com.br`) — após Publish/Update — o SW continua registrado normalmente; nada regride.
-
-## Detalhes técnicos
-
+Antes
 ```ts
-// src/core/utils/pwa.ts (início de initPWA)
-if (!('serviceWorker' in navigator)) return
-
-const isInIframe = (() => {
-  try { return window.self !== window.top } catch { return true }
-})()
-const hostname = window.location.hostname
-const isPreviewHost =
-  hostname.includes('id-preview--') ||
-  hostname.includes('lovableproject.com')
-
-if (isInIframe || isPreviewHost) {
-  navigator.serviceWorker.getRegistrations()
-    .then((regs) => regs.forEach((r) => r.unregister()))
-    .catch(() => {})
-  try {
-    caches.keys().then((names) => names.forEach((n) => caches.delete(n)))
-  } catch {}
-  return  // aborta antes de registrar novo SW
-}
-
-// ...resto da função permanece igual
+  // OTIMIZAÇÃO FASE 3: Build otimizado para produção
+  build: {
+    target: 'es2020',
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: mode === 'production', // Remove console.log em produção
+        drop_debugger: true,
+        pure_funcs: mode === 'production' ? ['console.log', 'console.info'] : [],
+      },
+    },
+    rollupOptions: {
 ```
 
-Mudança total: ~25 linhas adicionadas no topo de uma única função, zero linhas removidas, zero impacto em produção.
+Depois
+```ts
+  // OTIMIZAÇÃO FASE 3: Build otimizado para produção
+  build: {
+    target: 'es2020',
+    // P0 FIX: trocado de 'terser' para 'esbuild' porque o pacote opcional
+    // `terser` não estava instalado, fazendo o build falhar com
+    // "terser not found" e impedindo o Publish/Update.
+    // esbuild é o minificador padrão do Vite 5 e não exige dependência extra.
+    minify: 'esbuild',
+    // terserOptions removidas — não se aplicam quando minify !== 'terser'.
+    rollupOptions: {
+```
+
+Nada mais no arquivo é tocado: PWA, alias, dedupe, optimizeDeps, plugins e demais blocos permanecem idênticos.
+
+Validação após a edição
+1. Rodar `bun run build`.
+2. Se o build falhar com um erro novo de import (ex.: `Could not resolve ...`), eu paro e reporto a mensagem exata e o arquivo, sem corrigir nada além disso sem nova autorização.
+3. Se o build passar, confirmar:
+   - `dist/` foi gerado.
+   - Existe novo `dist/assets/index-*.js` com hash diferente de `DG4orkuv`.
+   - Existe novo `dist/assets/Catalogo-*.js` com hash diferente de `DckkUkIr`.
+   - O bundle local não contém mais a string `nexus-api` em chamadas para `/products`.
+
+Entregáveis ao final
+- Antes/depois do `vite.config.ts` (somente bloco de minificação).
+- Resultado do build (sucesso ou erro).
+- Se apareceu erro novo, qual é exatamente.
+- Confirmação se está liberado para você acionar Publish → Update.
+
+Após sua aprovação eu saio do modo Plan, aplico a edição e executo o build.
