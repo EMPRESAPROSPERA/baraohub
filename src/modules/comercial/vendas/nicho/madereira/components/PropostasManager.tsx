@@ -6,8 +6,18 @@ import { Building, Calendar, Eye, Mail, Phone, User } from 'lucide-react';
 import { usePropostaCliente } from '@/modules/comercial/crm/nicho/madereira/hooks/usePropostaCliente';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export const PropostasManager = () => {
+  const { data: companyScopeData } = useCompanyScope();
+  const isMoveis = companyScopeData?.companyCode?.toUpperCase() === 'MOVEIS';
+
+  // P0 GO-LIVE MOVEIS — depende da tabela CONGELADA `dados_proposta_cliente` e do CRM interno.
+  // Para o Barão dos Móveis, este painel fica oculto até que o fluxo seja substituído pela fonte oficial.
+  if (isMoveis) {
+    return null;
+  }
+
   const { data: propostas, isLoading } = usePropostaCliente();
 
   if (isLoading) {
