@@ -10,6 +10,7 @@ import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 export const PropostasManager = () => {
   const { data: companyScopeData } = useCompanyScope();
+  const { data: propostas, isLoading } = usePropostaCliente();
   const isMoveis = companyScopeData?.companyCode?.toUpperCase() === 'MOVEIS';
 
   // P0 GO-LIVE MOVEIS — depende da tabela CONGELADA `dados_proposta_cliente` e do CRM interno.
@@ -17,8 +18,6 @@ export const PropostasManager = () => {
   if (isMoveis) {
     return null;
   }
-
-  const { data: propostas, isLoading } = usePropostaCliente();
 
   if (isLoading) {
     return (
