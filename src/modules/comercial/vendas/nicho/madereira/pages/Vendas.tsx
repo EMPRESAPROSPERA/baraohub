@@ -58,22 +58,24 @@ const Vendas = () => {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="propostas" className="mt-0 flex-1 min-h-0">
-          <div className="h-full bg-gradient-to-br from-muted/30 dark:from-muted/20/50 to-white rounded-xl border border-border/60 dark:border-border/40 shadow-sm overflow-hidden flex flex-col">
-            <div className="flex-shrink-0 px-6 py-3 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-muted/30 dark:from-muted/20/50 to-white">
-              <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-primary" />
-                <div>
-                  <h3 className="text-base font-bold text-foreground dark:text-foreground">Propostas de Cliente</h3>
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Gerencie propostas de cadastro de clientes em tempo real</p>
+        {!isMoveis && (
+          <TabsContent value="propostas" className="mt-0 flex-1 min-h-0">
+            <div className="h-full bg-gradient-to-br from-muted/30 dark:from-muted/20/50 to-white rounded-xl border border-border/60 dark:border-border/40 shadow-sm overflow-hidden flex flex-col">
+              <div className="flex-shrink-0 px-6 py-3 border-b border-border/60 dark:border-border/40 bg-gradient-to-r from-muted/30 dark:from-muted/20/50 to-white">
+                <div className="flex items-center gap-2">
+                  <Users className="w-5 h-5 text-primary" />
+                  <div>
+                    <h3 className="text-base font-bold text-foreground dark:text-foreground">Propostas de Cliente</h3>
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground/80">Gerencie propostas de cadastro de clientes em tempo real</p>
+                  </div>
                 </div>
               </div>
+              <div className="flex-1 min-h-0 overflow-auto p-4">
+                <PropostasManager />
+              </div>
             </div>
-            <div className="flex-1 min-h-0 overflow-auto p-4">
-              <PropostasManager />
-            </div>
-          </div>
-        </TabsContent>
+          </TabsContent>
+        )}
 
         <TabsContent value="proposals" className="mt-0 flex-1 min-h-0">
           <div className="h-full bg-gradient-to-br from-muted/30 dark:from-muted/20/50 to-white rounded-xl border border-border/60 dark:border-border/40 shadow-sm overflow-hidden flex flex-col">
