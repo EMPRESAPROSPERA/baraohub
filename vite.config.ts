@@ -25,10 +25,18 @@ export default defineConfig(({ mode }) => ({
         // versão, só o chunk alterado é re-baixado pelo browser.
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
-          if (id.includes('react-router')) return 'react-vendor';
-          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('scheduler')) return 'react-vendor';
+          // CRÍTICO: React + React-DOM + scheduler + react-router + Radix
+          // precisam estar no MESMO chunk para evitar erro de inicialização
+          // (Radix tenta usar React antes do react-vendor terminar de carregar
+          // se estiverem em chunks separados, gerando tela branca).
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('scheduler') ||
+            id.includes('react-router') ||
+            id.includes('@radix-ui')
+          ) return 'react-vendor';
           if (id.includes('@tanstack/react-query')) return 'query-vendor';
-          if (id.includes('@radix-ui')) return 'ui-vendor';
           if (id.includes('@supabase')) return 'supabase-vendor';
           if (id.includes('recharts') || id.includes('d3-')) return 'chart-vendor';
           if (id.includes('lucide-react')) return 'icons-vendor';
