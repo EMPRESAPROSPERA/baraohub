@@ -13,7 +13,10 @@ import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { useToast } from "@/core/ui/library/use-toast";
 import {
   FALLBACK_ANSWER,
+  OFF_TOPIC_ANSWER,
   QUICK_SUGGESTIONS,
+  TOO_SHORT_ANSWER,
+  classifyQuery,
   findAnswer,
 } from "../data/madeirasHelpKnowledge";
 
