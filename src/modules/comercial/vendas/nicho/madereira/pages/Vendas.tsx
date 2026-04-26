@@ -5,8 +5,11 @@ import { GoalsManager } from '../components/GoalsManager';
 import { SalesReports } from '../components/SalesReports';
 import { PropostasManager } from '../components/PropostasManager';
 import { BarChart3, FileText, Target, Users } from 'lucide-react';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 const Vendas = () => {
+  const { data: companyScopeData } = useCompanyScope();
+  const isMoveis = companyScopeData?.companyCode?.toUpperCase() === 'MOVEIS';
   return (
     <div className="h-[calc(100vh-6rem)] bg-gradient-to-br from-muted/30 dark:from-muted/20 via-background dark:via-background to-muted/30 dark:to-muted/20 mx-4 mb-2 rounded-2xl overflow-hidden flex flex-col shadow-lg border border-border/60 dark:border-border/40">
       {/* Header */}
@@ -21,15 +24,17 @@ const Vendas = () => {
       
       {/* Content */}
       <div className="flex-1 min-h-0 bg-card/50 dark:bg-card/30 p-4">
-        <Tabs defaultValue="propostas" className="h-full flex flex-col">
-        <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl">
-          <TabsTrigger 
-            value="propostas" 
-            className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/70 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
-          >
-            <Users className="w-3 h-3" />
-            Propostas
-          </TabsTrigger>
+        <Tabs defaultValue={isMoveis ? "proposals" : "propostas"} className="h-full flex flex-col">
+        <TabsList className={`grid w-full ${isMoveis ? 'grid-cols-3' : 'grid-cols-4'} bg-gradient-to-r from-slate-100 to-slate-200 border border-slate-300/60 shadow-sm flex-shrink-0 mb-3 h-9 rounded-xl`}>
+          {!isMoveis && (
+            <TabsTrigger
+              value="propostas"
+              className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/70 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
+            >
+              <Users className="w-3 h-3" />
+              Propostas
+            </TabsTrigger>
+          )}
           <TabsTrigger 
             value="proposals" 
             className="flex items-center gap-1.5 text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/70 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium transition-all duration-200"
