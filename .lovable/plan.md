@@ -1,121 +1,83 @@
+# Integração Financeira na Conversão de Orçamento → Pedido
 
-# Auditoria Cirúrgica P0 — Pós-conversão (Barão dos Móveis)
+## Decisões confirmadas
 
-> Somente diagnóstico. Nenhuma alteração no código, banco, RPC, FK ou tabelas.
+| Item | Valor |
+|---|---|
+| Valor base | `amount_total` |
+| Data inicial | `CURRENT_DATE` (hoje) |
+| Conta contábil | Mapear via `payment_terms` (à vista vs. a prazo) |
+| Parcelamento | 1 entry por parcela conforme termo (ex.: 30/60/90 = 3 entries) |
+| Status | `pendente` |
+| Escopo temporal | **Apenas próximos pedidos** — orçamentos já convertidos não retroagem |
 
-## Caso real auditado
+## Como vai funcionar
 
-- Quote CRM: `eb535059-0a6f-461b-8a4f-f47aa8ede08e` (status `won`, R$ 4.410)
-- Cliente: Mario Augusto Rodrigues Azevedo (`115c5180-…`) — endereço **existe** no CRM:
-  `Rua Francisco Rodrigues, 87, Parque Campolim, 265, SP`
-- 3 itens (ADEGA070313, APARAD070564, APARAD071179), todos com `product_name = ''` (vazio) e SKU/medidas no `description` JSON
-- 3 OS criadas em `mod_production.orders` com `[CRM_QUOTE:eb535059…]` em `issue_notes` ✅
-- 0 lançamentos em `mod_finance.cash_entries` para esse cliente/quote ❌
+Na RPC `public.generate_production_orders_from_quote(p_quote_id uuid)` — que já é chamada no convert — adicionar um bloco final que, **após** criar as OS, insere lançamentos em `mod_finance.cash_entries`.
 
----
+### Lógica de parcelamento
 
-## 1) Endereço não aparece no pedido — CAUSA RAIZ
+A RPC lê o nome do `mod_finance.payment_terms` referenciado em `quotes.payment_terms` (ou o texto livre, se não for UUID):
 
-**Onde está**: `src/modules/comercial/vendas/shared/repositories/SalesRepository.ts` → `SupabaseSalesFallback.list()` (linhas 141–152).
+1. **Extrai dias do nome** via regex: `30`, `30/60`, `30/60/90`, `30/60/90/120`, etc.
+2. **Se encontrar N dias** → cria N parcelas:
+   - `amount = round(amount_total / N, 2)` (última parcela ajusta centavos)
+   - `date = CURRENT_DATE + dias[i]`
+3. **Se não encontrar (à vista, vazio, etc.)** → 1 parcela única:
+   - `amount = amount_total`
+   - `date = CURRENT_DATE`
 
-A listagem usada nos cards de orçamento/pedido carrega **somente** `id, name, phone, email` da view `vw_mod_crm_customers`:
+### Mapeamento de conta contábil
 
-```ts
-.select('id, name, phone, email')   // ← endereço NÃO é carregado
+| Termo | Conta (`chart_account_id`) |
+|---|---|
+| Contém "vista", "pix", "dinheiro", "débito" | `3.1.001 — Vendas à Vista` |
+| Caso contrário (parcelado, crédito, prazo) | `3.1.002 — Vendas a Prazo` |
+
+A RPC busca o `id` da `chart_of_accounts` por `code` (`3.1.001` / `3.1.002`) filtrando pelo `hub_company_id` do quote — com fallback global se não houver específico do tenant.
+
+### Campos preenchidos em `cash_entries`
+
+```
+type                  = 'receita'
+account               = 'Vendas'
+amount                = parcela calculada
+date                  = vencimento da parcela
+status                = 'pendente'
+chart_account_id      = mapeado (vista vs prazo)
+customer_supplier_id  = quote.customer_id
+payment_method_id     = quote.payment_method_id (se houver)
+hub_company_id        = quote.hub_company_id
+description           = 'Pedido <quote_number> — Parcela X/N'
+source_ref            = 'CRM_QUOTE:<quote_id>:<n>'   ← idempotência por parcela
+document_number       = quote.order_number ou quote_number
 ```
 
-Resultado: o objeto `Quotation` montado em `list()` (linhas 180–203) não inclui `customer_address`, `customer_cep`, `customer_cidade`, etc. Esses campos só existem quando se abre detalhes (`getById`, linha 219, que carrega tudo corretamente).
+### Idempotência
 
-**Confirmação no banco**:
-- `vw_mod_crm_customers` expõe `address`, `full_address`, `city`, `zip_code`, `street_name`, `number`, `neighborhood` ✅
-- O cliente do quote testado tem `full_address` populado ✅
-- Logo, **o dado existe**; o problema é puramente de SELECT incompleto na listagem.
+Antes de inserir, a RPC verifica se já existe `cash_entries` com `source_ref LIKE 'CRM_QUOTE:<quote_id>:%'`. Se já houver qualquer lançamento, **não cria nada** (evita duplicar em re-conversões). Mesmo padrão da OS.
 
-**Menor correção segura**: ampliar o `select` em `SupabaseSalesFallback.list()` para incluir os campos de endereço e mapeá-los em `customer_address / _cep / _cidade / _bairro / _document` no objeto retornado (mesmo padrão já implementado em `getById`).
+### Não retroativo
 
-**Camada da correção**: **frontend** (1 arquivo, ~10 linhas). Não exige migration nem mudança de view.
+Orçamentos já convertidos antes desta migration **não geram lançamentos automaticamente**. A função só dispara via RPC, e a RPC só roda durante o convert. Para os 0 lançamentos que já existem para o quote `eb535059…`, não fazemos nada (conforme decisão).
 
----
+## Arquivos a alterar
 
-## 2) OS de produção sem todos os itens — CAUSA RAIZ
+1. **Migration nova**: `supabase/migrations/<timestamp>_add_finance_to_convert_rpc.sql`
+   - Recria `public.generate_production_orders_from_quote` adicionando o bloco financeiro ao final, mantendo toda a lógica de OS já corrigida (COALESCE de `product_name`, marker `[CRM_QUOTE:…]`).
 
-As 3 OS foram criadas (1 por item ✅), mas **`product_name` está vazio** em todas. Olhando os dados de `mod_crm.mod_crm_quote_items`:
+2. **Nada no frontend** — o convert já chama a RPC.
 
-| product_sku   | product_name | description (JSON com medidas) |
-|---------------|--------------|--------------------------------|
-| ADEGA070313   | `""`         | `{"measurement":"0.6 x 0.9", …}` |
-| APARAD070564  | `""`         | `{"measurement":"1 x 0.9", …}`   |
-| APARAD071179  | `""`         | `{"measurement":"1.6 x 0.9", …}` |
+## Validação pós-implementação
 
-A RPC `generate_production_orders_from_quote` faz:
+1. Criar orçamento de teste no Móveis com `payment_terms` "À vista" → converter → verificar 1 entry em `mod_finance.cash_entries` com vencimento hoje.
+2. Criar orçamento com termo "30/60/90" → converter → verificar 3 entries com vencimentos +30/+60/+90 dias e soma = `amount_total`.
+3. Re-rodar a RPC para o mesmo quote → 0 novos lançamentos (idempotência).
+4. Confirmar que listagem do Financeiro (`/financeiro`) mostra os lançamentos do tenant correto.
 
-```sql
-SELECT product_name, quantity, description
-  FROM mod_crm.mod_crm_quote_items
- WHERE quote_id = p_quote_id
-```
+## Pontos técnicos
 
-Como `product_name` na tabela base está vazio (Móveis grava o nome só em `product_sku` + JSON description), a OS herda o vazio. Não é problema da RPC nem da FK — é falta de **fallback de nome** no INSERT.
-
-**Confirmações**:
-- Todos os 3 itens viraram OS (não há item perdido) ✅
-- Quantidade copiada correta (1 cada) ✅
-- O que falta: **rótulo legível** do produto na OS
-
-**Menor correção segura — duas opções, ambas só na RPC**:
-
-- **Opção A (mínima)**: trocar `product_name` no SELECT por
-  `COALESCE(NULLIF(product_name,''), product_sku, 'Item')`
-  Resultado imediato: OS passa a mostrar `ADEGA070313`, `APARAD070564`, etc.
-
-- **Opção B (mais rica)**: fazer LEFT JOIN com `mod_estoque_produto` por SKU para puxar o nome real do produto do catálogo. Funciona se a vinculação SKU estiver consistente.
-
-**Camada da correção**: **RPC** (`public.generate_production_orders_from_quote`). Frontend e tabela ficam intactos.
-
-**Importante (efeito colateral controlado)**: a idempotência por `[CRM_QUOTE:<uuid>]` já está em vigor — re-rodar a RPC para um quote já convertido devolve 0 sem duplicar. Para reprocessar este quote específico seria necessário deletar as 3 OS existentes antes (decisão sua).
-
----
-
-## 3) Financeiro NÃO está sendo alimentado — CONFIRMADO
-
-**Resultado do banco** (consulta direta a `mod_finance.cash_entries`):
-
-```sql
-WHERE customer_supplier_id = '115c5180-…'  → 0 linhas
-   OR source_ref ILIKE '%eb535059%'        → 0 linhas
-```
-
-Nenhuma receita/lançamento foi gerado para o quote convertido.
-
-**Por que não foi**: existe um helper `FinancialIntegrationService.createRevenueFromQuote` em `packages/lib/services/financial-integration-service.ts`, mas:
-
-- Ele aponta para tabelas legadas (`from('cash_entries')` sem schema, `from('quotes')`) que **não existem mais** — a tabela atual é `mod_finance.cash_entries` e o orçamento vive em `mod_crm.mod_crm_quotes`.
-- Ele **não é invocado** em momento algum dentro de `convertToOrderMutation` (linhas 558–603 de `QuotationModule.tsx`). Confirmado via `rg`: zero referências a `createRevenueFromQuote`, `cash_entries` ou `FinancialIntegrationService` nesse arquivo e em `SalesRepository.ts`.
-- A RPC `generate_production_orders_from_quote` também não cria lançamento financeiro — ela só insere em `mod_production.orders`.
-
-**Conclusão**: o fluxo de "Converter em Pedido" hoje executa apenas:
-1. `update status = 'won'` em `mod_crm.mod_crm_quotes`
-2. `INSERT` em `mod_production.orders` via RPC
-
-O financeiro **não é tocado**. Isso é consistente com a memória `mem://constraints/barao-moveis/manual-stock-week-one` (baixa de estoque manual no go-live), mas o usuário precisa decidir se o lançamento financeiro também deve ser manual ou automático.
-
----
-
-## Resumo executivo
-
-| Item | Status atual | Causa | Camada da correção | Risco |
-|---|---|---|---|---|
-| Endereço no pedido | ❌ não aparece na lista | `SELECT` incompleto em `SupabaseSalesFallback.list()` | Frontend | Baixo |
-| Itens completos na OS | ✅ todos vieram, ❌ sem nome | `product_name` vazio na tabela CRM (Móveis usa `product_sku`) | RPC (COALESCE) | Baixo |
-| Financeiro alimentado | ❌ zero lançamentos | Nenhum código chama integração financeira no convert | Decisão de produto + frontend/RPC | Médio (precisa definir conta, plano, status default) |
-
-## Perguntas antes de qualquer correção
-
-1. Endereço na **listagem** ou também precisa aparecer em algum outro card específico (kanban, OS, etc.)?
-2. OS deve mostrar **SKU** (Opção A — mínima) ou **nome do produto do catálogo** (Opção B — JOIN com estoque)?
-3. Lançamento financeiro automático no convert deve ser:
-   - receita pendente em "Vendas"? valor = `amount_net` ou `amount_total`?
-   - data = hoje ou conforme `delivery_forecast`?
-   - vincular ao `customer_id` em `customer_supplier_id`?
-   - origem (`source_ref`) deve usar `quote_number` ou `id`?
-4. Manter regra atual de "baixa manual de estoque" (memory ativa) ou financeiro entra junto agora?
+- `mod_finance.cash_entries.payment_terms` não existe na tabela — o termo fica refletido apenas no `description` e na escolha do `chart_account_id`.
+- Se `quote.payment_terms` for um UUID que não bate com nenhum `payment_terms.id` existente, tratamos como "à vista" (fallback seguro).
+- A RPC continua `SECURITY DEFINER` com `search_path` controlado.
+- Nenhuma alteração em RLS — `mod_finance.cash_entries` já tem isolamento por `hub_company_id`.
