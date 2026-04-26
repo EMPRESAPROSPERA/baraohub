@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/core/systems/auth/context/AuthContext';
 import { ThemeProvider } from '@/core/ui/context/ThemeProvider';
 import { ActiveInstanceProvider } from '@/integrations/evolution/contexts/ActiveInstanceContext';
@@ -15,6 +15,7 @@ import { Pages, ROUTES } from './routes';
 import { queryClient } from './queryClient';
 
 import { AppShell } from './AppShell';
+
 const PUBLIC_AUTH_ROUTE_PATTERN = /^\/(auth(?:\/[^/]+)?|login|reset-password)\/?$/i;
 
 const PublicRouteLoader = () => (
@@ -38,51 +39,54 @@ const PublicAuthShell = () => (
 );
 
 /**
+ * RouteAwareShell - escolhe reativamente entre o shell público de auth
+ * e o AppShell completo, baseado na URL atual (com useLocation).
+ * Isso evita o "tela branca" quando o usuário sai de /auth para /home
+ * dentro do mesmo BrowserRouter.
+ */
+const RouteAwareShell = () => {
+  const location = useLocation();
+  const isPublicAuthRoute = PUBLIC_AUTH_ROUTE_PATTERN.test(location.pathname);
+
+  if (isPublicAuthRoute) {
+    return <PublicAuthShell />;
+  }
+
+  return (
+    <Suspense fallback={<PublicRouteLoader />}>
+      <AppShell />
+    </Suspense>
+  );
+};
+
+/**
  * AppProviders - Componente que envolve todos os providers da aplicação
  */
 export function AppProviders() {
-  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
-  const isPublicAuthRoute = PUBLIC_AUTH_ROUTE_PATTERN.test(currentPath);
-
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <QueryCacheProvider>
           <AuthProvider>
-            {isPublicAuthRoute ? (
-              <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-                <BrowserRouter
-                  future={{
-                    v7_startTransition: true,
-                    v7_relativeSplatPath: true,
-                  }}
-                >
-                  <PublicAuthShell />
-                </BrowserRouter>
-              </ThemeProvider>
-            ) : (
-              <ActiveInstanceProvider>
-                <ThemeEngine />
-                <SidebarPreferenceProvider>
-                  <BackendHealthPreferenceProvider>
-                    <ImpersonationPreferenceProvider>
-                      <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-                        <BrowserRouter
-                          future={{
-                            v7_startTransition: true,
-                            v7_relativeSplatPath: true,
-                          }}
-                        >
-                          <Suspense fallback={<PublicRouteLoader />}>
-                            <AppShell />
-                          </Suspense>
-                        </BrowserRouter>
-                      </ThemeProvider>
-                    </ImpersonationPreferenceProvider>
-                  </BackendHealthPreferenceProvider>
-                </SidebarPreferenceProvider>
-              </ActiveInstanceProvider>
-            )}
+            <ActiveInstanceProvider>
+              <ThemeEngine />
+              <SidebarPreferenceProvider>
+                <BackendHealthPreferenceProvider>
+                  <ImpersonationPreferenceProvider>
+                    <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
+                      <BrowserRouter
+                        future={{
+                          v7_startTransition: true,
+                          v7_relativeSplatPath: true,
+                        }}
+                      >
+                        <RouteAwareShell />
+                      </BrowserRouter>
+                    </ThemeProvider>
+                  </ImpersonationPreferenceProvider>
+                </BackendHealthPreferenceProvider>
+              </SidebarPreferenceProvider>
+            </ActiveInstanceProvider>
           </AuthProvider>
         </QueryCacheProvider>
       </QueryClientProvider>
