@@ -823,7 +823,24 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
   const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
     try {
-        if (!quotation.quote_items || quotation.quote_items.length === 0) {
+        // Hidrata os dados completos (itens, endereço do cliente, totais) via o
+        // mesmo caminho usado dentro do orçamento. Isso evita gerar PDF com
+        // payload incompleto vindo da listagem.
+        let fullQuotation: Quotation = quotation;
+        try {
+          if (shouldHydrateQuotation(quotation)) {
+            const fetched = await SalesRepository.getById(quotation.id, userCompany || undefined);
+            fullQuotation = normalizeQuotation(fetched) as unknown as Quotation;
+            // Preserva itens originais se a hidratação retornar lista vazia
+            if ((!fullQuotation.quote_items || fullQuotation.quote_items.length === 0) && quotation.quote_items?.length) {
+              fullQuotation.quote_items = quotation.quote_items;
+            }
+          }
+        } catch (hydrationError) {
+          console.warn('[QuotationModule] Falha ao hidratar orçamento para PDF, usando dados da lista.', hydrationError);
+        }
+
+        if (!fullQuotation.quote_items || fullQuotation.quote_items.length === 0) {
             toast({ title: "Não é possível gerar PDF", description: "Este orçamento não possui itens.", variant: "destructive" });
             return;
         }
