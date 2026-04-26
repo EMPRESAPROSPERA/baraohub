@@ -173,16 +173,18 @@ serve(async (req) => {
           }
         } catch (authErr: unknown) {
           console.error('❌ Exceção ao criar usuário:', authErr);
+          const msg = authErr instanceof Error ? authErr.message : 'Erro ao criar usuário';
           return new Response(JSON.stringify({
             success: false,
-            error: authErr.message || 'Erro ao criar usuário'
+            error: msg
           }), {
             status: 500,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         }
 
-        if (!authData?.user?.id) {
+        const typedAuthData = authData as { user?: { id: string; [k: string]: unknown } } | null;
+        if (!typedAuthData?.user?.id) {
           return new Response(JSON.stringify({
             success: false,
             error: 'Falha ao obter ID do usuário'
@@ -193,7 +195,7 @@ serve(async (req) => {
         }
 
         // Sanitize additional data: convert empty strings to null for database compatibility
-        const sanitizedData: unknown = {};
+        const sanitizedData: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(additionalData)) {
           if (value === '' || value === null || value === undefined) {
             sanitizedData[key] = null;
