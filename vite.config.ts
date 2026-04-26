@@ -21,12 +21,20 @@ export default defineConfig(({ mode }) => ({
     // terserOptions removidas — não se aplicam quando minify !== 'terser'.
     rollupOptions: {
       output: {
-        // manualChunks(id) {
-        //   // Vendor Isolation for Stability & Cache
-        //   if (id.includes('node_modules')) {
-        //     return 'vendor'; // Default to single vendor chunk for simplicity and safety
-        //   }
-        // },
+        // Split de vendors para cache eficiente — quando publica nova
+        // versão, só o chunk alterado é re-baixado pelo browser.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('react-router')) return 'react-vendor';
+          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('scheduler')) return 'react-vendor';
+          if (id.includes('@tanstack/react-query')) return 'query-vendor';
+          if (id.includes('@radix-ui')) return 'ui-vendor';
+          if (id.includes('@supabase')) return 'supabase-vendor';
+          if (id.includes('recharts') || id.includes('d3-')) return 'chart-vendor';
+          if (id.includes('lucide-react')) return 'icons-vendor';
+          if (id.includes('framer-motion')) return 'motion-vendor';
+          return 'vendor';
+        },
       },
     },
     // Otimizações de chunk
