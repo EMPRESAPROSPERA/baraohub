@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/core/ui/library/dialog";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { MadeirasAIFunctionsModal } from "./MadeirasAIFunctionsModal";
 
 const PDF_HREF = "/manual-operacional-barao-das-madeiras.pdf";
@@ -15,6 +16,7 @@ const PDF_HREF = "/manual-operacional-barao-das-madeiras.pdf";
 export function MadeirasHelpActions() {
   const [aiOpen, setAiOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const { effectiveCompanyId } = useCompanyScope();
 
   return (
     <>
