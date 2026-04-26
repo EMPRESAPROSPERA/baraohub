@@ -211,16 +211,14 @@ export function useDeleteDofLote(companyId: string) {
         }
       }
 
-      // 3. Excluir o DOF (isso vai excluir em cascata:
-      //    - mod_erp_stock_dof_cargas (CASCADE)
-      //    - mod_erp_stock_dof_files (CASCADE)
-      //    - mod_erp_stock_dof_saidas (CASCADE através de cargas)
-      //    E vai limpar (SET NULL):
-      //    - mod_stock.produtos.dof_lote_id (já limpo acima, mas SET NULL garante)
-      //    - mod_stock.movimentacoes.dof_carga_id (SET NULL)
-      //    - mod_comercial_orcamentos_itens.dof_lote_id (SET NULL)
-      //    - mod_logistics.deliveries.dof_lote_id (SET NULL)
-      //    - mod_production.orders.dof_lote_id (SET NULL)
+      // 3. Excluir o lote DOF.
+      //    Após a migration de 2026-04-26, as FKs propagam:
+      //    CASCADE  -> legacy_mod_erp_stock_dof_cargas, mod_erp_stock_dof_files
+      //    SET NULL -> mod_erp_stock_dof_saidas.dof_carga_id,
+      //                mod_stock.stock_movements.dof_carga_id,
+      //                mod_crm_quote_items.dof_lote_id,
+      //                mod_logistics.deliveries.dof_lote_id,
+      //                mod_production.orders.dof_lote_id
       const { error } = await supabase
         .from(TABLES.DOF_LOTES)
         .delete()
