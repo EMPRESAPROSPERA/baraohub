@@ -34,7 +34,7 @@ export function useGenerateQuotationPDF(companyId: string | undefined) {
     mutationFn: async (quoteId: string): Promise<QuotationPDFData> => {
       if (!companyId) throw new Error('Empresa não identificada');
 
-      // Fetch quote
+      // Fetch quote (view exposes quote_number, not document_number)
       const { data: quote, error: quoteError } = await supabase
         .from(TABLES.PROPOSALS)
         .select('*')
@@ -44,22 +44,39 @@ export function useGenerateQuotationPDF(companyId: string | undefined) {
 
       if (quoteError || !quote) throw new Error('Orçamento não encontrado');
 
-      // If quotation_number already exists, return it
-      if (quote.document_number) {
+      // Hydrate via SalesRepository to reuse the same payload that already works
+      // inside the quotation modal (items, customer address, totals, etc.)
+      const { SalesRepository } = await import('@/modules/comercial/vendas/shared/repositories/SalesRepository');
+      let hydrated: any = null;
+      try {
+        hydrated = await SalesRepository.getById(quoteId, companyId);
+      } catch (e) {
+        console.warn('[useGenerateQuotationPDF] Hidratação falhou, usando dados da view.', e);
+      }
+
+      const baseQuote: any = hydrated || quote;
+      const existingNumber: string | null =
+        (hydrated?.number as string | undefined) ||
+        (quote.quote_number as string | undefined) ||
+        (quote.document_number as string | undefined) ||
+        null;
+
+      // If quotation number already exists, return it without calling the RPC
+      if (existingNumber) {
         return {
           quotation_id: quoteId,
-          quotation_number: quote.document_number,
-          customer_name: quote.customer_name || '',
-          customer_email: quote.customer_email,
-          customer_phone: quote.customer_phone,
-          customer_address: quote.customer_address,
-          created_at: quote.created_at,
-          total: quote.total || 0,
-          subtotal: quote.gross_amount,
-          discount: quote.discount_amount,
-          payment_terms: quote.payment_terms,
-          valid_until: quote.valid_until,
-          items: quote.quote_items || [],
+          quotation_number: existingNumber,
+          customer_name: baseQuote.customer_name || '',
+          customer_email: baseQuote.customer_email,
+          customer_phone: baseQuote.customer_phone,
+          customer_address: baseQuote.customer_address,
+          created_at: baseQuote.created_at,
+          total: baseQuote.total || quote.amount_total || 0,
+          subtotal: baseQuote.gross_amount ?? quote.amount_total,
+          discount: baseQuote.discount_amount ?? quote.amount_discount,
+          payment_terms: baseQuote.payment_terms,
+          valid_until: baseQuote.valid_until,
+          items: baseQuote.quote_items || [],
         };
       }
 
@@ -75,16 +92,18 @@ export function useGenerateQuotationPDF(companyId: string | undefined) {
         throw new Error(`Erro ao gerar número de documento: ${rpcError?.message}`);
       }
 
-      // Update quote with new quotation_number
+      // Persist on the updatable view (vw_mod_crm_proposals → mod_crm_quotes.quote_number)
       const { error: updateError } = await supabase
         .from(TABLES.PROPOSALS)
         .update({
-          document_number: newNumber,
+          quote_number: newNumber,
         })
         .eq('id', quoteId)
         .eq('hub_company_id', companyId);
 
-      if (updateError) throw new Error(`Erro ao salvar número: ${updateError.message}`);
+      if (updateError) {
+        console.warn('[useGenerateQuotationPDF] Falha ao salvar quote_number, prosseguindo com número gerado:', updateError.message);
+      }
 
       // Fetch company data for PDF header
       const { data: company } = await supabase
@@ -95,18 +114,18 @@ export function useGenerateQuotationPDF(companyId: string | undefined) {
 
       return {
         quotation_id: quoteId,
-        quotation_number: newNumber,
-        customer_name: quote.customer_name || '',
-        customer_email: quote.customer_email,
-        customer_phone: quote.customer_phone,
-        customer_address: quote.customer_address,
-        created_at: quote.created_at,
-        total: quote.total || 0,
-        subtotal: quote.gross_amount,
-        discount: quote.discount_amount,
-        payment_terms: quote.payment_terms,
-        valid_until: quote.valid_until,
-        items: quote.quote_items || [],
+        quotation_number: newNumber as string,
+        customer_name: baseQuote.customer_name || '',
+        customer_email: baseQuote.customer_email,
+        customer_phone: baseQuote.customer_phone,
+        customer_address: baseQuote.customer_address,
+        created_at: baseQuote.created_at,
+        total: baseQuote.total || quote.amount_total || 0,
+        subtotal: baseQuote.gross_amount ?? quote.amount_total,
+        discount: baseQuote.discount_amount ?? quote.amount_discount,
+        payment_terms: baseQuote.payment_terms,
+        valid_until: baseQuote.valid_until,
+        items: baseQuote.quote_items || [],
         company_name: company?.name,
         company_cnpj: company?.cnpj,
       };

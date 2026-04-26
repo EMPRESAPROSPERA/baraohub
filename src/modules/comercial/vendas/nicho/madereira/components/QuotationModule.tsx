@@ -823,7 +823,24 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
   const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
     try {
-        if (!quotation.quote_items || quotation.quote_items.length === 0) {
+        // Hidrata os dados completos (itens, endereço do cliente, totais) via o
+        // mesmo caminho usado dentro do orçamento. Isso evita gerar PDF com
+        // payload incompleto vindo da listagem.
+        let fullQuotation: Quotation = quotation;
+        try {
+          if (shouldHydrateQuotation(quotation)) {
+            const fetched = await SalesRepository.getById(quotation.id, userCompany || undefined);
+            fullQuotation = normalizeQuotation(fetched) as unknown as Quotation;
+            // Preserva itens originais se a hidratação retornar lista vazia
+            if ((!fullQuotation.quote_items || fullQuotation.quote_items.length === 0) && quotation.quote_items?.length) {
+              fullQuotation.quote_items = quotation.quote_items;
+            }
+          }
+        } catch (hydrationError) {
+          console.warn('[QuotationModule] Falha ao hidratar orçamento para PDF, usando dados da lista.', hydrationError);
+        }
+
+        if (!fullQuotation.quote_items || fullQuotation.quote_items.length === 0) {
             toast({ title: "Não é possível gerar PDF", description: "Este orçamento não possui itens.", variant: "destructive" });
             return;
         }
@@ -840,23 +857,23 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         const currentCompanyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || "Barão dos Móveis";
 
         const payload = {
-          number: quotation.number,
-          created_at: quotation.created_at,
-          valid_until: quotation.valid_until,
-          delivery_forecast: (quotation as Quotation & { delivery_forecast?: string }).delivery_forecast,
-          seller_name: (quotation as Quotation & { seller_name?: string }).seller_name,
-          customer_name: quotation.customer_name,
-          customer_phone: quotation.customer_phone,
-          customer_email: quotation.customer_email,
-          customer_address: quotation.customer_address,
-          customer_bairro: (quotation as Quotation & { customer_bairro?: string }).customer_bairro,
-          customer_cep: (quotation as Quotation & { customer_cep?: string }).customer_cep,
-          customer_cidade: (quotation as Quotation & { customer_cidade?: string }).customer_cidade,
-          customer_document: quotation.customer_document,
-          customer_reference: (quotation as Quotation & { customer_reference?: string }).customer_reference,
+          number: fullQuotation.number,
+          created_at: fullQuotation.created_at,
+          valid_until: fullQuotation.valid_until,
+          delivery_forecast: (fullQuotation as Quotation & { delivery_forecast?: string }).delivery_forecast,
+          seller_name: (fullQuotation as Quotation & { seller_name?: string }).seller_name,
+          customer_name: fullQuotation.customer_name,
+          customer_phone: fullQuotation.customer_phone,
+          customer_email: fullQuotation.customer_email,
+          customer_address: fullQuotation.customer_address,
+          customer_bairro: (fullQuotation as Quotation & { customer_bairro?: string }).customer_bairro,
+          customer_cep: (fullQuotation as Quotation & { customer_cep?: string }).customer_cep,
+          customer_cidade: (fullQuotation as Quotation & { customer_cidade?: string }).customer_cidade,
+          customer_document: fullQuotation.customer_document,
+          customer_reference: (fullQuotation as Quotation & { customer_reference?: string }).customer_reference,
           company_name: currentCompanyName,
           company_cnpj: dbCompany.cnpj || undefined,
-          quote_items: (quotation.quote_items || []).map((item) => {
+          quote_items: (fullQuotation.quote_items || []).map((item) => {
             const it = item as QuoteItem & { product_code?: string; code?: string };
             return {
               id: it.id,
@@ -871,9 +888,9 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
               image_url: it.image_url,
             };
           }),
-          total: quotation.total || 0,
-          payment_terms: quotation.payment_terms,
-          observations: quotation.observations || quotation.notes,
+          total: fullQuotation.total || 0,
+          payment_terms: fullQuotation.payment_terms,
+          observations: fullQuotation.observations || fullQuotation.notes,
         };
 
         // Se há um template editável marcado como padrão para Orçamento, usa ele.
@@ -890,7 +907,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             if (action === 'download') {
               const a = document.createElement('a');
               a.href = url;
-              a.download = `orcamento-${quotation.number || quotation.id}.pdf`;
+              a.download = `orcamento-${fullQuotation.number || fullQuotation.id}.pdf`;
               a.click();
             } else {
               window.open(url, '_blank');

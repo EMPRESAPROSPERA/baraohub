@@ -8420,6 +8420,12 @@ export type Database = {
           entry_date: string
         }[]
       }
+      fn_generate_next_quotation_number:
+        | { Args: { p_hub_company_id: string }; Returns: string }
+        | {
+            Args: { p_hub_company_id: string; p_year?: number }
+            Returns: string
+          }
       fn_get_next_dof_carga_fifo: {
         Args: {
           p_hub_company_id: string
