@@ -115,7 +115,7 @@ export default defineConfig(({ mode }) => ({
         disableDevLogs: true,
         sourcemap: false,
         // Aumentar limite de tamanho de arquivo para cache
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MB
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024, // 8 MB
         // Cache de assets estáticos
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
         // Estratégias de cache otimizadas
