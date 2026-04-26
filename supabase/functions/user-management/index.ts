@@ -273,7 +273,7 @@ serve(async (req) => {
         });
 
         if (authError) throw authError;
-        const typedAuthData = authData as { user: { id: string; [k: string]: unknown } };
+        const typedAuthData = authData as unknown as { user: { id: string; [k: string]: unknown } };
 
         // Update profile with additional data
         const { data, error } = await supabaseClient
