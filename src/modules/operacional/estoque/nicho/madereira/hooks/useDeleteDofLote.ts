@@ -11,22 +11,11 @@ export function useDeleteDofLote(companyId: string) {
       console.log('[useDeleteDofLote] 🗑️ Iniciando exclusão do DOF:', id);
 
       // 1. Buscar todas as cargas do DOF antes de deletar
-      const { data: cargas, error: cargasError } = await supabase
+      // PostgREST não infere FK entre views (vw_mod_stock_dof_items ↔ vw_mod_stock_catalog_items),
+      // então buscamos as cargas e hidratamos os produtos em uma segunda query.
+      const { data: cargasRaw, error: cargasError } = await supabase
         .from(TABLES.DOF_CARGAS_ERP)
-        .select(`
-          id,
-          product_id,
-          quantity,
-          volume_m3,
-          length,
-          width,
-          thickness,
-          product:vw_mod_stock_catalog_items!product_id(
-            id,
-            stock_quantity,
-            name
-          )
-        `)
+        .select('id, product_id, quantity, volume_m3, length, width, thickness')
         .eq('dof_lote_id', id)
         .eq('hub_company_id', companyId);
 
@@ -35,12 +24,36 @@ export function useDeleteDofLote(companyId: string) {
         throw new Error('Erro ao buscar cargas do DOF: ' + cargasError.message);
       }
 
-      console.log('[useDeleteDofLote] 📦 Cargas encontradas:', cargas?.length || 0);
+      const productIds = Array.from(
+        new Set((cargasRaw || []).map((c: any) => c.product_id).filter(Boolean))
+      );
+      const productsMap = new Map<string, { id: string; stock_quantity: number; name: string }>();
+      if (productIds.length > 0) {
+        const { data: products } = await supabase
+          .from(TABLES.CATALOG_ITEMS_WRITABLE)
+          .select('id, stock_quantity, name')
+          .in('id', productIds as string[])
+          .eq('hub_company_id', companyId);
+        for (const p of products || []) {
+          productsMap.set((p as any).id, {
+            id: (p as any).id,
+            stock_quantity: (p as any).stock_quantity || 0,
+            name: (p as any).name,
+          });
+        }
+      }
+
+      const cargas = (cargasRaw || []).map((c: any) => ({
+        ...c,
+        product: c.product_id ? productsMap.get(c.product_id) : null,
+      }));
+
+      console.log('[useDeleteDofLote] 📦 Cargas encontradas:', cargas.length);
 
       // 2. Reverter movimentações de estoque para cada carga
-      if (cargas && cargas.length > 0) {
+      if (cargas.length > 0) {
         for (const carga of cargas) {
-          const product = carga.product as unknown;
+          const product = carga.product as any;
           if (!product || !product.id) {
             console.warn('[useDeleteDofLote] ⚠️ Produto não encontrado para carga:', carga.id);
             continue;
