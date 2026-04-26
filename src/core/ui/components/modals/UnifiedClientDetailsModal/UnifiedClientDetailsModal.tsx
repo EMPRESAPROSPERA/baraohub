@@ -27,6 +27,7 @@ import { Button } from '@/core/ui/library/button';
 import { AlertCircle, Building2, Edit2, MessageSquare, Save, Trash2, User, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DeleteConfirmationDialog } from '@/core/ui/components/dialogs/DeleteConfirmationDialog';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 /**
  * Generic data type for unified client details
@@ -181,10 +182,20 @@ export const UnifiedClientDetailsModal = React.forwardRef<
   headerClassName,
   footerClassName,
 }, ref) => {
+  // P0 GO-LIVE MOVEIS — bloqueia o modal compartilhado para o nicho Móveis,
+  // pois ele depende da tabela CONGELADA `dados_proposta_cliente`.
+  // Esta guarda neutraliza simultaneamente as 12 cópias/wrappers existentes.
+  const { data: companyScopeData } = useCompanyScope();
+  const isMoveis = companyScopeData?.companyCode?.toUpperCase() === 'MOVEIS';
+
   const [isEditMode, setIsEditMode] = useState(mode === 'edit');
   const [editedData, setEditedData] = useState<UnifiedClientData | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  if (isMoveis) {
+    return null;
+  }
 
   /**
    * Sync mode from props
