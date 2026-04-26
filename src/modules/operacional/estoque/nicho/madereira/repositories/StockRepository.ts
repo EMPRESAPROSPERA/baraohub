@@ -45,10 +45,13 @@ export type StockMovement = StockMovementEntry;
  */
 export class StockRepository {
   async getCatalogItems(companyId: string, filters: StockFilters) {
-    if (HAS_BACKEND) {
-      const { data } = await api.get('/products', { params: { ...filters, companyId } });
-      return { items: data.items, count: data.total };
-    }
+    // [P0 FIX] Bypass HAS_BACKEND para catálogo: API NestJS externa (nexus-api) está
+    // legada/offline. Fonte oficial é Supabase (vw_mod_stock_catalog_items).
+    // Não remover este bypass sem validar que o backend NestJS está ativo e populado.
+    // if (HAS_BACKEND) {
+    //   const { data } = await api.get('/products', { params: { ...filters, companyId } });
+    //   return { items: data.items, count: data.total };
+    // }
 
     let query = supabase
       .from('vw_mod_stock_catalog_items')
