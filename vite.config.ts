@@ -25,22 +25,38 @@ export default defineConfig(({ mode }) => ({
         // versão, só o chunk alterado é re-baixado pelo browser.
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
-          // CRÍTICO: React + React-DOM + scheduler + react-router + Radix
-          // precisam estar no MESMO chunk para evitar erro de inicialização
-          // (Radix tenta usar React antes do react-vendor terminar de carregar
-          // se estiverem em chunks separados, gerando tela branca).
+          // Normaliza separadores p/ funcionar em Windows/pnpm/Linux
+          const nid = id.replace(/\\/g, '/');
+
+          // CRÍTICO: React + qualquer lib que IMPORTE React precisam estar
+          // no MESMO chunk. Caso contrário, em produção o "vendor" genérico
+          // pode carregar antes do "react-vendor" e quebrar com:
+          //   Cannot read properties of undefined (reading 'useLayoutEffect')
+          // (tela branca). Lista explícita de libs React-dependentes:
           if (
-            id.includes('/react/') ||
-            id.includes('/react-dom/') ||
-            id.includes('scheduler') ||
-            id.includes('react-router') ||
-            id.includes('@radix-ui')
+            /\/node_modules\/(react|react-dom|scheduler)\//.test(nid) ||
+            /\/node_modules\/react-router(-dom)?\//.test(nid) ||
+            /\/node_modules\/@radix-ui\//.test(nid) ||
+            /\/node_modules\/react-hook-form\//.test(nid) ||
+            /\/node_modules\/@hookform\//.test(nid) ||
+            /\/node_modules\/react-day-picker\//.test(nid) ||
+            /\/node_modules\/cmdk\//.test(nid) ||
+            /\/node_modules\/vaul\//.test(nid) ||
+            /\/node_modules\/sonner\//.test(nid) ||
+            /\/node_modules\/react-resizable-panels\//.test(nid) ||
+            /\/node_modules\/embla-carousel-react\//.test(nid) ||
+            /\/node_modules\/input-otp\//.test(nid) ||
+            /\/node_modules\/react-helmet/.test(nid) ||
+            /\/node_modules\/next-themes\//.test(nid) ||
+            /\/node_modules\/react-error-boundary\//.test(nid) ||
+            /\/node_modules\/use-sync-external-store\//.test(nid) ||
+            /\/node_modules\/@tanstack\/react-/.test(nid)
           ) return 'react-vendor';
-          if (id.includes('@tanstack/react-query')) return 'query-vendor';
-          if (id.includes('@supabase')) return 'supabase-vendor';
-          if (id.includes('recharts') || id.includes('d3-')) return 'chart-vendor';
-          if (id.includes('lucide-react')) return 'icons-vendor';
-          if (id.includes('framer-motion')) return 'motion-vendor';
+
+          if (nid.includes('@supabase')) return 'supabase-vendor';
+          if (nid.includes('recharts') || nid.includes('/d3-')) return 'chart-vendor';
+          if (nid.includes('lucide-react')) return 'icons-vendor';
+          if (nid.includes('framer-motion')) return 'motion-vendor';
           return 'vendor';
         },
       },
@@ -55,6 +71,7 @@ export default defineConfig(({ mode }) => ({
     include: [
       'react',
       'react-dom',
+      'react/jsx-runtime',
       'react-router-dom',
       '@tanstack/react-query',
       '@supabase/supabase-js',
