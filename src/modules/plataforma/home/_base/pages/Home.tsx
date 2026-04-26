@@ -44,6 +44,7 @@ import { useModuleKPIs } from "@/modules/plataforma/home/_base/hooks/useHomeData
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
+import { MoveisHelpActions } from "@/modules/plataforma/home/_base/components/MoveisHelpActions";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
