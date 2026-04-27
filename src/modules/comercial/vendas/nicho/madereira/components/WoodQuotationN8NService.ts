@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { generateWoodQuotationPDF, type WoodQuotationPDFData, type WoodQuoteItem } from "@/modules/comercial/vendas/_base/lib/MadereiraPDFTemplates";
+import { generateWoodQuotationPDF, type WoodQuotationPDFData, type WoodQuoteItem } from "@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationPDFGenerator";
 
 // Hardcoded fallback REMOVED for security
 // const DEFAULT_N8N_WEBHOOK = '...';
@@ -234,6 +234,7 @@ export const generatePreviewQuotePDF = async (quoteData: unknown, _hubCompanyId?
     const q = (quoteData ?? {}) as Record<string, unknown>;
     const customer = (q.customer ?? {}) as Record<string, unknown>;
     const company = (q.company ?? {}) as Record<string, unknown>;
+    const payment = (q.payment ?? {}) as Record<string, unknown>;
     const rawItems = (Array.isArray(q.items) ? q.items : Array.isArray(q.quote_items) ? q.quote_items : []) as Array<Record<string, unknown>>;
 
     console.log('[WoodQuotationN8NService] 🧾 Gerando PREVIEW PDF localmente (sem webhook)...', {
@@ -241,60 +242,101 @@ export const generatePreviewQuotePDF = async (quoteData: unknown, _hubCompanyId?
         items: rawItems.length,
     });
 
+    // Resilient number parser: numbers, "1234.56", pt-BR "1.234,56", "R$ 1.234,56".
     const toNum = (v: unknown): number => {
         if (v == null || v === '') return 0;
-        const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
+        if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+        let s = String(v).trim().replace(/[R$\s]/g, '');
+        if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+        else if (s.includes(',')) s = s.replace(',', '.');
+        const n = Number(s);
         return Number.isFinite(n) ? n : 0;
+    };
+
+    // First non-null/non-empty value among possible aliases.
+    const pick = <T = unknown>(obj: Record<string, unknown>, keys: string[]): T | undefined => {
+        for (const k of keys) {
+            const v = obj[k];
+            if (v !== undefined && v !== null && v !== '') return v as T;
+        }
+        return undefined;
+    };
+
+    // pt-BR "dd/MM/yyyy" → ISO "yyyy-MM-dd" so the template's Date parser works.
+    const normalizeDate = (v: unknown): string | undefined => {
+        if (v == null || v === '') return undefined;
+        const s = String(v);
+        const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
     };
 
     const quote_items: WoodQuoteItem[] = rawItems.map((it) => {
         const product = (it.product ?? {}) as Record<string, unknown>;
-        const quantity = toNum(it.quantity);
-        const unit_price = toNum(it.unit_price ?? it.price);
-        const total_price = toNum(it.total_price) || quantity * unit_price;
+
+        const quantity = toNum(pick(it, ['quantity', 'qty', 'qtd', 'quantidade']));
+        const unit_price = toNum(pick(it, ['unit_price', 'price', 'preco_unitario', 'valor_unitario']));
+        const total_price = toNum(pick(it, ['total_price', 'total', 'valor_total', 'subtotal'])) || quantity * unit_price;
+
+        const length = toNum(pick(it, ['length', 'comprimento', 'C']));
+        const width = toNum(pick(it, ['width', 'largura', 'L']));
+        const height = toNum(pick(it, ['height', 'altura', 'espessura', 'A']));
+        const volume_m3 = toNum(pick(it, ['volume_m3', 'volume', 'm3']));
+
         return {
-            product_name: String(it.product_name ?? it.description ?? product.name ?? '-'),
-            code: (it.product_code ?? it.sku ?? product.code ?? undefined) as string | undefined,
-            material: (it.essence ?? it.material ?? product.name ?? undefined) as string | undefined,
-            length: it.length != null ? toNum(it.length) : undefined,
-            width: it.width != null ? toNum(it.width) : undefined,
-            height: it.height != null ? toNum(it.height) : undefined,
-            volume_m3: it.volume_m3 != null ? toNum(it.volume_m3) : undefined,
-            dof_number: (it.dof_number ?? it.dof ?? null) as string | null | undefined,
+            product_name: String(
+                pick(it, ['product_name', 'name', 'nome', 'description', 'descricao']) ??
+                pick(product, ['name', 'product_name']) ??
+                '-'
+            ),
+            code: (pick(it, ['code', 'product_code', 'product_sku', 'sku', 'codigo']) ??
+                pick(product, ['code', 'sku'])) as string | undefined,
+            material: (pick(it, ['material', 'essence', 'wood_essence', 'essencia']) ??
+                pick(product, ['name', 'essence', 'wood_essence'])) as string | undefined,
+            length: length || undefined,
+            width: width || undefined,
+            height: height || undefined,
+            volume_m3: volume_m3 || undefined,
+            dof_number: (pick(it, ['dof_number', 'dof', 'numero_dof']) ?? null) as string | null | undefined,
             quantity,
             unit_price,
             total_price,
-            unit: (it.unit ?? 'm³') as string,
-            description: (it.description ?? undefined) as string | undefined,
+            unit: String(pick(it, ['unit', 'unidade', 'un']) ?? 'm³'),
+            description: pick(it, ['description', 'descricao', 'observation']) as string | undefined,
         };
     });
 
-    const total = toNum(q.total ?? q.total_amount) || quote_items.reduce((s, i) => s + i.total_price, 0);
+    const total = toNum(pick(q, ['total', 'total_amount', 'valor_total', 'grand_total'])) ||
+        quote_items.reduce((s, i) => s + i.total_price, 0);
+    const discount = toNum(pick(q, ['discount', 'discount_amount', 'desconto'])) ||
+        toNum(pick(payment, ['discount', 'desconto']));
 
     const data: WoodQuotationPDFData = {
-        number: String(q.quote_number ?? q.order_number ?? q.number ?? 'RASCUNHO'),
-        created_at: String(q.created_at ?? new Date().toISOString()),
-        valid_until: q.valid_until as string | undefined,
-        delivery_forecast: q.delivery_forecast as string | undefined,
-        seller_name: q.seller_name as string | undefined,
-        customer_name: String(customer.name ?? ''),
-        customer_phone: customer.phone as string | undefined,
-        customer_email: customer.email as string | undefined,
-        customer_address: customer.address as string | undefined,
-        customer_bairro: (customer.neighborhood ?? customer.bairro) as string | undefined,
-        customer_cep: (customer.zip_code ?? customer.cep) as string | undefined,
-        customer_cidade: (customer.city ?? customer.cidade) as string | undefined,
-        customer_document: customer.document as string | undefined,
-        customer_reference: (customer.reference ?? q.reference) as string | undefined,
-        company_cnpj: company.cnpj as string | undefined,
-        company_name: company.name as string | undefined,
-        company_address: company.address as string | undefined,
-        company_phone: company.phone as string | undefined,
+        number: String(pick(q, ['quote_number', 'order_number', 'number', 'budget_number', 'numero']) ?? 'RASCUNHO'),
+        created_at: normalizeDate(q.created_at) ?? new Date().toISOString(),
+        valid_until: normalizeDate(pick(q, ['valid_until', 'valid_date', 'validade'])),
+        delivery_forecast: normalizeDate(pick(q, ['delivery_forecast', 'delivery_date', 'previsao_entrega'])),
+        seller_name: (pick(q, ['seller_name', 'vendedor']) as string | undefined) ?? 'Barão das Madeiras',
+        customer_name: String(pick(customer, ['name', 'nome', 'razao_social']) ?? ''),
+        customer_phone: pick(customer, ['phone', 'telefone', 'celular', 'whatsapp']) as string | undefined,
+        customer_email: pick(customer, ['email', 'e_mail']) as string | undefined,
+        customer_address: pick(customer, ['address', 'endereco', 'logradouro']) as string | undefined,
+        customer_bairro: pick(customer, ['neighborhood', 'bairro']) as string | undefined,
+        customer_cep: pick(customer, ['zip_code', 'cep', 'postal_code']) as string | undefined,
+        customer_cidade: pick(customer, ['city', 'cidade', 'municipio']) as string | undefined,
+        customer_document: pick(customer, ['document', 'cpf_cnpj', 'cnpj', 'cpf']) as string | undefined,
+        customer_reference: (pick(customer, ['reference', 'referencia']) ??
+            pick(q, ['reference', 'referencia'])) as string | undefined,
+        company_cnpj: pick(company, ['cnpj', 'document']) as string | undefined,
+        company_name: pick(company, ['name', 'nome', 'razao_social']) as string | undefined,
+        company_address: pick(company, ['address', 'endereco']) as string | undefined,
+        company_phone: pick(company, ['phone', 'telefone']) as string | undefined,
         quote_items,
         total,
-        discount: toNum(q.discount),
-        payment_terms: (q.payment_terms ?? q.payment_method ?? q.payment_conditions) as string | undefined,
-        observations: (q.observations ?? q.notes) as string | undefined,
+        discount,
+        payment_terms: (pick(q, ['payment_terms', 'payment_conditions', 'payment_method', 'condicao_pagamento']) ??
+            pick(payment, ['terms', 'method', 'condicao'])) as string | undefined,
+        observations: (pick(q, ['observations', 'notes', 'observacoes', 'obs']) ??
+            pick(payment, ['notes', 'observacoes'])) as string | undefined,
     };
 
     try {

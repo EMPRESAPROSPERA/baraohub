@@ -1,58 +1,88 @@
-# Plano — Geração interna do preview do orçamento (sem webhook N8N)
+# Plano — Mapeamento robusto do payload no gerador local de PDF
 
 ## Objetivo
 
-Substituir a chamada `fetch(webhookUrl)` do N8N por geração local em pdf-lib usando o template `generateWoodQuotationPDF` que já existe no projeto. Resolve definitivamente o "Failed to fetch" para qualquer perfil de usuário.
+Tornar `generatePreviewQuotePDF` (em `WoodQuotationN8NService.ts`) tolerante a múltiplos formatos de entrada vindos do `GenericReviewStep` e de futuros chamadores, garantindo que o PDF saia consistente independentemente de o payload usar `items` ou `quote_items`, valores numéricos ou strings formatadas pt-BR, e nomes de campo em inglês ou português.
 
-## O que já existe (não precisa criar)
+## Problemas identificados no payload real
 
-- **Template visual completo**: `src/modules/comercial/vendas/_base/lib/MadereiraPDFTemplates.tsx` → `generateWoodQuotationPDF` (pdf-lib).
-  - Header verde Barão das Madeiras + logo
-  - Seções DADOS DO CLIENTE / DADOS DO PEDIDO
-  - Tabela de itens com CÓDIGO, ITEM, MATERIAL, C/L/A, M³, DOF, UNID, QUANT, TOTAL
-  - Caixa verde de TOTAL, forma de pagamento, validade, observações
-  - Quebra de página automática
-- **Biblioteca**: `pdf-lib` já instalada no `package.json`.
+Inspecionei `GenericReviewStep.tsx` (linhas 30-54) e o normalizador `quoteItemNormalizer.ts`. O payload chega com:
 
-## Mudanças (apenas frontend, sem RLS, sem SQL, sem edge function)
+1. **`total_amount`, `total`, `discount_amount`** como **strings pt-BR** (`"1.234,56"`) — `Number()` puro retorna `NaN` ⇒ totais zerados no PDF.
+2. **`item.unit_price` e `item.total_price`** também como **strings pt-BR**.
+3. **`item.volume_m3`** como string `.toFixed(3)`.
+4. **`created_at`** já formatado como `dd/MM/yyyy` — `new Date("27/04/2026")` retorna *Invalid Date*.
+5. Campos numéricos originais de medidas podem vir em **PT** (`largura`, `altura`, `comprimento`) vindos de produtos importados.
+6. Código do produto pode vir como `product_sku`, `product_code`, `code` ou `sku` (vide normalizer).
+7. Essência pode vir como `essence`, `wood_essence`, `material` ou `essencia`.
+8. `payment.terms` / `payment.method` / `payment.notes` ficam aninhados em `data.payment`.
 
-### 1) `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService.ts`
+## Mudanças (somente em `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService.ts`)
 
-Reescrever `generatePreviewQuotePDF` para:
-- **Não** chamar `getQuoteSettings` nem `fetch(webhookUrl)`.
-- Mapear o `payload` recebido de `GenericReviewStep` para a interface `WoodQuotationPDFData` (`number`, `customer_*`, `quote_items[]`, `total`, `discount`, `payment_terms`, `observations`, `delivery_forecast`, `valid_until`, `seller_name`).
-- Chamar `generateWoodQuotationPDF(data, 'download')` que retorna `Uint8Array`.
-- Embrulhar em `new Blob([bytes], { type: 'application/pdf' })` e retornar.
+Reescrever o corpo de `generatePreviewQuotePDF` (linhas 233-298) com:
 
-Manter `generateRemoteQuotePDF` intacto (segue usando N8N para PDF "final" caso o admin use). O preview, que era o ponto de erro para usuários comuns, passa a ser 100% local.
+### 1. Parser numérico resiliente
 
-### 2) `src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
+```ts
+const toNum = (v) => {
+  if (typeof v === 'number') return v;
+  let s = String(v).trim().replace(/[R$\s]/g, '');
+  if (s.includes(',') && s.includes('.')) s = s.replace(/\./g,'').replace(',','.'); // pt-BR
+  else if (s.includes(',')) s = s.replace(',', '.');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+};
+```
 
-Não precisa mudar a assinatura — continua chamando `generatePreviewQuotePDF(payload, hub_company_id)`. O `hub_company_id` passa a ser ignorado pelo serviço (já que não há mais consulta a settings).
+### 2. Helper `pick(obj, [keys])`
 
-Pequeno ajuste: como agora não há rede envolvida, o mapeamento de itens precisa enviar campos numéricos puros (não pré-formatados como string) para o template usar. Vou adaptar o payload do `handleGeneratePreview` para passar `unit_price`, `total_price`, `length`, `width`, `height`, `volume_m3`, `quantity` como números.
+Retorna o primeiro valor não-nulo/não-vazio entre múltiplos aliases.
 
-## Compatibilidade
+### 3. Normalizador de data pt-BR → ISO
 
-- Cores verdes mantidas (padrão Madeiras).
-- Logo `@/assets/barao-madeiras-logo.jpg` já está nos assets.
-- Móveis **não tocado** (constraint freeze 26/04/2026) — este componente é exclusivo de `nicho/madereira`.
+`"dd/MM/yyyy"` ⇒ `"yyyy-MM-dd"`.
 
-## Validação obrigatória pós-mudança
+### 4. Aliases cobertos
 
-1. Superadmin → preview gera localmente, sem rede.
-2. Admin → idem.
-3. User com empresa → idem (problema original resolvido).
-4. Manager com empresa → idem.
-5. Sem internet/N8N offline → preview ainda funciona.
-6. Móveis (`/comercial/orcamentos/lista` no nicho moveis) → sem regressão (componente não é compartilhado).
-7. Botão "Baixar PDF" continua funcionando com o blob gerado localmente.
+| Campo template | Aliases aceitos |
+|---|---|
+| quantity | quantity, qty, qtd, quantidade |
+| unit_price | unit_price, price, preco_unitario, valor_unitario |
+| total_price | total_price, total, valor_total, subtotal |
+| length | length, comprimento, C |
+| width | width, largura, L |
+| height | height, altura, espessura, A |
+| volume_m3 | volume_m3, volume, m3 |
+| code | code, product_code, product_sku, sku, codigo |
+| material | material, essence, wood_essence, essencia |
+| dof_number | dof_number, dof, numero_dof |
+| unit | unit, unidade, un |
+| customer.* | name/nome, phone/telefone/celular/whatsapp, email, address/endereco, neighborhood/bairro, zip_code/cep, city/cidade, document/cpf_cnpj |
+| total geral | total, total_amount, valor_total, grand_total |
+| desconto | discount, discount_amount, desconto, payment.discount |
+| payment_terms | payment_terms, payment_conditions, payment_method, payment.terms, payment.method |
+| observations | observations, notes, observacoes, obs, payment.notes |
+| number | quote_number, order_number, number, budget_number, numero |
 
-## O que NÃO muda
+### 5. Fallbacks de coerência
 
-- `generateRemoteQuotePDF` (PDF final via N8N) → preservado.
-- Configurações N8N na UI Admin → preservadas (continuam úteis para o PDF final).
-- RLS / RPC / DB → nada tocado.
-- Nicho Móveis → nada tocado.
+- `total` final = `pick(...)` ou soma de `total_price` dos itens.
+- `seller_name` default `"Barão das Madeiras"` (alinha com payload do GenericReviewStep).
+- Medidas `0` viram `undefined` para o template renderizar `"-"`.
 
-Aprove para sair do plan mode e aplicar as duas alterações.
+## Restrições mantidas
+
+- Não toca em `generateRemoteQuotePDF` (PDF final via N8N preservado).
+- Sem alterações em RLS, RPC, edge functions, banco, Móveis, ou na assinatura pública da função.
+- Sem mudanças no `GenericReviewStep.tsx` — toda a robustez fica do lado do serviço.
+
+## Validação pós-mudança
+
+1. Preview gera com itens pt-BR (strings formatadas) ⇒ totais corretos.
+2. Preview gera com itens em formato cru (números) ⇒ idem.
+3. Datas pt-BR exibidas corretamente no PDF.
+4. Códigos `product_sku` aparecem na coluna CÓDIGO.
+5. Itens sem medidas mostram `"-"` (sem `0`).
+6. User comum, manager, admin e superadmin todos geram preview sem rede.
+
+Aprove para sair do plan mode e aplicar a alteração no único arquivo `WoodQuotationN8NService.ts`.
