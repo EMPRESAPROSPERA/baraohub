@@ -164,7 +164,10 @@ export const TABLES = {
   STOCK_MOVEMENTS: 'vw_mod_stock_movements',
   CATALOG_FISCAL: 'vw_mod_stock_catalog_fiscal_data',
   // Acessar via supabase.schema('mod_stock').from('catalog_items') — PostgREST não aceita 'schema.table' em .from()
-  CATALOG_ITEMS_PHYSICAL: 'catalog_items',
+  // Aponta para a view pública (mod_stock.catalog_items não é exposta via PostgREST).
+  // UPDATEs em colunas simples (ex.: is_active) funcionam via security_invoker.
+  // Para DELETE físico, usar a RPC `delete_catalog_item`.
+  CATALOG_ITEMS_PHYSICAL: 'vw_mod_stock_catalog_items',
   CATALOG_ITEMS_WRITABLE: 'vw_mod_stock_catalog_items', // Updated to point to standard view (now writable via triggers)
   DOF_LOTES: 'vw_mod_stock_dof_lotes',
   DOF_CARGAS_ERP: 'vw_mod_stock_dof_items', // New standard view
