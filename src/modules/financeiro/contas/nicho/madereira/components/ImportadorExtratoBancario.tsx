@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   AlertCircle, ArrowDownCircle, ArrowUpCircle, CheckCircle, 
-  FileSpreadsheet, Info, Trash2, Upload
+  FileSpreadsheet, Info, Trash2, Upload, Download
 } from "lucide-react";
 import * as XLSX from 'xlsx';
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -141,13 +141,16 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     return new Date().toISOString().split('T')[0];
   };
 
-  // Upload e parse do arquivo
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  // Regex para validar data DD/MM/YYYY (filtra rodapé Sicredi com colunas deslocadas)
+  const isValidDateCell = (cell: unknown): boolean => {
+    if (cell === null || cell === undefined || cell === '') return false;
+    const s = String(cell).trim();
+    return /^\d{2}\/\d{2}\/\d{4}$/.test(s);
+  };
 
+  // Núcleo de parse (reutilizado por upload manual e pré-carga)
+  const parseExtratoArrayBuffer = async (data: ArrayBuffer, sourceLabel: string) => {
     try {
-      const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const jsonData: unknown[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
@@ -194,6 +197,8 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
 
         // Ignorar linhas sem data ou descrição
         if (!dataCell || !descricao) continue;
+        // Filtro estrito: data deve ser DD/MM/YYYY (ignora rodapé Sicredi com colunas deslocadas)
+        if (!isValidDateCell(dataCell)) continue;
         // Ignorar linha de saldo anterior
         if (descricao.toLowerCase().includes('saldo anterior')) continue;
 
@@ -240,16 +245,45 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
       
       toast({
         title: "Extrato carregado",
-        description: `${parsedRows.length} transações identificadas (${parsedRows.filter(r => r.tipo === 'entrada').length} entradas, ${parsedRows.filter(r => r.tipo === 'saida').length} saídas)`
+        description: `${sourceLabel}: ${parsedRows.length} transações (${parsedRows.filter(r => r.tipo === 'entrada').length} entradas, ${parsedRows.filter(r => r.tipo === 'saida').length} saídas)`
       });
 
     } catch (error: unknown) {
       console.error('❌ Erro ao processar extrato:', error);
       toast({
         title: "Erro ao processar extrato",
-        description: error.message,
+        description: (error as Error)?.message ?? 'Falha ao ler o arquivo',
         variant: "destructive"
       });
+    }
+  };
+
+  // Upload manual via input
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const data = await file.arrayBuffer();
+    await parseExtratoArrayBuffer(data, file.name);
+  };
+
+  // Pré-carga do extrato Sicredi mar–abr/2026 (Barão das Madeiras)
+  const [loadingPreset, setLoadingPreset] = useState(false);
+  const handleLoadSicrediMarAbr = async () => {
+    try {
+      setLoadingPreset(true);
+      const resp = await fetch('/extratos/sicredi-madeiras-mar-abr-2026.xls');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} ao baixar o arquivo`);
+      const buf = await resp.arrayBuffer();
+      await parseExtratoArrayBuffer(buf, 'Sicredi mar–abr/2026');
+    } catch (error: unknown) {
+      console.error('❌ Erro ao carregar extrato pré-anexado:', error);
+      toast({
+        title: "Erro ao carregar extrato",
+        description: (error as Error)?.message ?? 'Falha ao buscar o arquivo',
+        variant: "destructive"
+      });
+    } finally {
+      setLoadingPreset(false);
     }
   };
 
@@ -427,7 +461,29 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Upload */}
+          {/* Atalho de pré-carga (Sicredi mar–abr/2026, Barão das Madeiras) */}
+          <div className="rounded-lg border border-emerald-600/30 bg-emerald-50/40 dark:bg-emerald-900/10 p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+            <div className="text-sm">
+              <p className="font-medium text-emerald-900 dark:text-emerald-200">
+                Extrato Sicredi pronto para importar
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Período 01/03/2026 a 18/04/2026 — conta 0723 / 81256-2. Selecione a conta bancária Sicredi antes de importar.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="default"
+              onClick={handleLoadSicrediMarAbr}
+              disabled={loadingPreset}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              {loadingPreset ? 'Carregando…' : 'Carregar extrato Sicredi (mar–abr/2026)'}
+            </Button>
+          </div>
+
+          {/* Upload manual */}
           <div className="flex items-center gap-4">
             <Input
               type="file"
