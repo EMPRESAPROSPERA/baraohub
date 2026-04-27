@@ -8,6 +8,7 @@ import {
 
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 import { 
   ModuleContainer, 
   ModuleDataToolbar, 
