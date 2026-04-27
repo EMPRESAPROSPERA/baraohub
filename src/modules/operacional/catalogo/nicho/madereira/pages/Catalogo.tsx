@@ -48,6 +48,7 @@ import { DimensionStandardsManager } from "../components/DimensionStandardsManag
 import { MaterialsManager } from "../components/MaterialsManager";
 import { TagsManager } from "../components/TagsManager";
 import { useToast } from "@/core/ui/hooks/useToast";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
