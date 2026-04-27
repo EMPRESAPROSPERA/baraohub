@@ -152,7 +152,8 @@ describe('generatePreviewQuotePDF — preview local sem rede', () => {
       expect(blob.type).toBe('application/pdf');
       expect(blob.size).toBeGreaterThan(500);
 
-      const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      const buf = await blob.arrayBuffer();
+      const head = new Uint8Array(buf).slice(0, 4);
       expect(String.fromCharCode(...head)).toBe('%PDF');
     },
   );
