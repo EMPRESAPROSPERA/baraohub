@@ -45,6 +45,7 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
 import { MoveisHelpActions } from "@/modules/plataforma/home/_base/components/MoveisHelpActions";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
