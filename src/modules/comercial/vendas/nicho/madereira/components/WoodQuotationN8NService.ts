@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { generateWoodQuotationPDF, type WoodQuotationPDFData, type WoodQuoteItem } from "@/modules/comercial/vendas/_base/lib/MadereiraPDFTemplates";
 
 // Hardcoded fallback REMOVED for security
 // const DEFAULT_N8N_WEBHOOK = '...';
@@ -224,46 +225,85 @@ export const generateRemoteQuotePDF = async (payload: unknown, hubCompanyId?: st
 };
 
 /**
- * Sends a full data payload to n8n to generate a Preview Quote PDF.
- * DIRECT CALL (No Proxy).
+ * Generates a Preview Quote PDF LOCALLY (no network, no webhook).
+ * Uses the internal Madeireira template (pdf-lib) — same visual style as the
+ * approved-quote PDF. This eliminates the "Failed to fetch" error for
+ * non-admin users and removes the dependency on the N8N webhook for previews.
  */
-export const generatePreviewQuotePDF = async (quoteData: unknown, hubCompanyId?: string): Promise<Blob> => {
-    console.log('[WoodQuotationN8NService] 🚀 Iniciando geração de PREVIEW PDF via N8N (Direct)...', { customer: quoteData.customer?.name });
+export const generatePreviewQuotePDF = async (quoteData: unknown, _hubCompanyId?: string): Promise<Blob> => {
+    const q = (quoteData ?? {}) as Record<string, unknown>;
+    const customer = (q.customer ?? {}) as Record<string, unknown>;
+    const company = (q.company ?? {}) as Record<string, unknown>;
+    const rawItems = (Array.isArray(q.items) ? q.items : Array.isArray(q.quote_items) ? q.quote_items : []) as Array<Record<string, unknown>>;
 
-    const settings = await getQuoteSettings(hubCompanyId);
-    const webhookUrl = settings.webhookUrl;
+    console.log('[WoodQuotationN8NService] 🧾 Gerando PREVIEW PDF localmente (sem webhook)...', {
+        customer: customer.name,
+        items: rawItems.length,
+    });
 
-    if (!webhookUrl) {
-        throw new Error("Webhook N8N não configurado nas configurações da empresa.");
-    }
-    
-    // Apply Filters and ensure is_preview is true
-    const filteredPayload = {
-        ...filterPayload(quoteData, settings),
-        is_preview: true
+    const toNum = (v: unknown): number => {
+        if (v == null || v === '') return 0;
+        const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'));
+        return Number.isFinite(n) ? n : 0;
+    };
+
+    const quote_items: WoodQuoteItem[] = rawItems.map((it) => {
+        const product = (it.product ?? {}) as Record<string, unknown>;
+        const quantity = toNum(it.quantity);
+        const unit_price = toNum(it.unit_price ?? it.price);
+        const total_price = toNum(it.total_price) || quantity * unit_price;
+        return {
+            product_name: String(it.product_name ?? it.description ?? product.name ?? '-'),
+            code: (it.product_code ?? it.sku ?? product.code ?? undefined) as string | undefined,
+            material: (it.essence ?? it.material ?? product.name ?? undefined) as string | undefined,
+            length: it.length != null ? toNum(it.length) : undefined,
+            width: it.width != null ? toNum(it.width) : undefined,
+            height: it.height != null ? toNum(it.height) : undefined,
+            volume_m3: it.volume_m3 != null ? toNum(it.volume_m3) : undefined,
+            dof_number: (it.dof_number ?? it.dof ?? null) as string | null | undefined,
+            quantity,
+            unit_price,
+            total_price,
+            unit: (it.unit ?? 'm³') as string,
+            description: (it.description ?? undefined) as string | undefined,
+        };
+    });
+
+    const total = toNum(q.total ?? q.total_amount) || quote_items.reduce((s, i) => s + i.total_price, 0);
+
+    const data: WoodQuotationPDFData = {
+        number: String(q.quote_number ?? q.order_number ?? q.number ?? 'RASCUNHO'),
+        created_at: String(q.created_at ?? new Date().toISOString()),
+        valid_until: q.valid_until as string | undefined,
+        delivery_forecast: q.delivery_forecast as string | undefined,
+        seller_name: q.seller_name as string | undefined,
+        customer_name: String(customer.name ?? ''),
+        customer_phone: customer.phone as string | undefined,
+        customer_email: customer.email as string | undefined,
+        customer_address: customer.address as string | undefined,
+        customer_bairro: (customer.neighborhood ?? customer.bairro) as string | undefined,
+        customer_cep: (customer.zip_code ?? customer.cep) as string | undefined,
+        customer_cidade: (customer.city ?? customer.cidade) as string | undefined,
+        customer_document: customer.document as string | undefined,
+        customer_reference: (customer.reference ?? q.reference) as string | undefined,
+        company_cnpj: company.cnpj as string | undefined,
+        company_name: company.name as string | undefined,
+        company_address: company.address as string | undefined,
+        company_phone: company.phone as string | undefined,
+        quote_items,
+        total,
+        discount: toNum(q.discount),
+        payment_terms: (q.payment_terms ?? q.payment_method ?? q.payment_conditions) as string | undefined,
+        observations: (q.observations ?? q.notes) as string | undefined,
     };
 
     try {
-        const response = await fetch(webhookUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/pdf, application/json'
-            },
-            body: JSON.stringify(filteredPayload)
-        });
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error('[WoodQuotationN8NService] ❌ Erro no N8N (Preview):', response.status, errorText);
-            throw new Error(`Erro no N8N Preview (${response.status}): ${errorText}`);
-        }
-
-        return await response.blob();
-
+        const result = await generateWoodQuotationPDF(data, 'download');
+        const bytes = result instanceof Blob ? await result.arrayBuffer() : result;
+        return new Blob([bytes], { type: 'application/pdf' });
     } catch (error) {
-        console.error('[WoodQuotationN8NService] ❌ Falha na geração de preview (Direct):', error);
-        throw error;
+        console.error('[WoodQuotationN8NService] ❌ Falha na geração local do preview:', error);
+        throw new Error('Não foi possível gerar o preview do orçamento. Tente novamente.');
     }
 };
 
