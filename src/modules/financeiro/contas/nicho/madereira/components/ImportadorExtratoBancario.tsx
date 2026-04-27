@@ -461,7 +461,29 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Upload */}
+          {/* Atalho de pré-carga (Sicredi mar–abr/2026, Barão das Madeiras) */}
+          <div className="rounded-lg border border-emerald-600/30 bg-emerald-50/40 dark:bg-emerald-900/10 p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+            <div className="text-sm">
+              <p className="font-medium text-emerald-900 dark:text-emerald-200">
+                Extrato Sicredi pronto para importar
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Período 01/03/2026 a 18/04/2026 — conta 0723 / 81256-2. Selecione a conta bancária Sicredi antes de importar.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="default"
+              onClick={handleLoadSicrediMarAbr}
+              disabled={loadingPreset}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              {loadingPreset ? 'Carregando…' : 'Carregar extrato Sicredi (mar–abr/2026)'}
+            </Button>
+          </div>
+
+          {/* Upload manual */}
           <div className="flex items-center gap-4">
             <Input
               type="file"
