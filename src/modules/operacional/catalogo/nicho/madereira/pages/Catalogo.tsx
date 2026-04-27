@@ -307,9 +307,10 @@ const Catalogo = () => {
             queryClient.invalidateQueries({ queryKey: ['stock'] });
         } catch (err) {
             console.error("Bulk delete error:", err);
+            const msg = (err as any)?.message || (err as any)?.error_description || (typeof err === 'string' ? err : 'Erro desconhecido');
             toast({
                 title: "Erro",
-                description: `Falha ao excluir produtos: ${err instanceof Error ? err.message : 'Erro desconhecido'}`,
+                description: `Falha ao excluir produtos: ${msg}`,
                 variant: "destructive"
             });
         }
