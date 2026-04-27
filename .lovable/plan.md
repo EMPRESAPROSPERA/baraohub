@@ -1,47 +1,58 @@
-## Correção P0 — Erro inesperado para usuários não-admin (Madeiras)
+# Plano — Geração interna do preview do orçamento (sem webhook N8N)
 
-Escopo estritamente seguro: **somente código frontend**. Sem RLS, sem RPC, sem migration, sem vincular usuários, sem promover roles, sem tocar em Móveis.
+## Objetivo
 
-### Arquivos a alterar
+Substituir a chamada `fetch(webhookUrl)` do N8N por geração local em pdf-lib usando o template `generateWoodQuotationPDF` que já existe no projeto. Resolve definitivamente o "Failed to fetch" para qualquer perfil de usuário.
 
-**1. Novo: `src/core/ui/components/NoCompanyAccess.tsx`**
-Card amigável (verde Madeiras) exibido quando `effectiveCompanyId == null`.
+## O que já existe (não precisa criar)
 
-**2. `src/core/modules/users/types/accessLevels.ts`**
-Adicionar mapeamento das roles que existem no banco mas faltam no frontend:
-- `'user'` → `LEVEL_4` (operacional)
-- `'manager'` → `LEVEL_2` (gerencial)
+- **Template visual completo**: `src/modules/comercial/vendas/_base/lib/MadereiraPDFTemplates.tsx` → `generateWoodQuotationPDF` (pdf-lib).
+  - Header verde Barão das Madeiras + logo
+  - Seções DADOS DO CLIENTE / DADOS DO PEDIDO
+  - Tabela de itens com CÓDIGO, ITEM, MATERIAL, C/L/A, M³, DOF, UNID, QUANT, TOTAL
+  - Caixa verde de TOTAL, forma de pagamento, validade, observações
+  - Quebra de página automática
+- **Biblioteca**: `pdf-lib` já instalada no `package.json`.
 
-Sem isso, ambos caem em LEVEL_7 (bloqueado).
+## Mudanças (apenas frontend, sem RLS, sem SQL, sem edge function)
 
-**3. `src/core/hooks/useCompanyScopeCache.ts`**
-Trocar `throw rpcError` por log + retorno `{ companies: [], defaultCompanyId: null }`. Hook deixa de derrubar o React tree quando RPC falha ou usuário não tem empresa.
+### 1) `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService.ts`
 
-**4. `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`**
-- Guard: se `!isLoading && !effectiveCompanyId` → renderizar `<NoCompanyAccess/>`.
-- Null-safety em `loadSavedColumns`: `Array.isArray(cols) ? cols.filter(...) : []`.
+Reescrever `generatePreviewQuotePDF` para:
+- **Não** chamar `getQuoteSettings` nem `fetch(webhookUrl)`.
+- Mapear o `payload` recebido de `GenericReviewStep` para a interface `WoodQuotationPDFData` (`number`, `customer_*`, `quote_items[]`, `total`, `discount`, `payment_terms`, `observations`, `delivery_forecast`, `valid_until`, `seller_name`).
+- Chamar `generateWoodQuotationPDF(data, 'download')` que retorna `Uint8Array`.
+- Embrulhar em `new Blob([bytes], { type: 'application/pdf' })` e retornar.
 
-**5. `src/modules/operacional/estoque/nicho/madereira/pages/Estoque.tsx`**
-- Guard: se `!companyData?.companyId` (após carregamento via `useCompanyScope`) → renderizar `<NoCompanyAccess/>` dentro do `ModularLayout`.
+Manter `generateRemoteQuotePDF` intacto (segue usando N8N para PDF "final" caso o admin use). O preview, que era o ponto de erro para usuários comuns, passa a ser 100% local.
 
-**6. `src/modules/comercial/crm/nicho/madereira/pages/Comercial.tsx`**
-- Já trata loading; trocar o spinner permanente por `<NoCompanyAccess/>` quando não está carregando e ainda assim não tem `companyId`.
+### 2) `src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
 
-**7. `src/modules/plataforma/home/_base/pages/Home.tsx`**
-- Guard no topo do return: se `!scopeLoading && !companyId` → `<NoCompanyAccess/>`.
+Não precisa mudar a assinatura — continua chamando `generatePreviewQuotePDF(payload, hub_company_id)`. O `hub_company_id` passa a ser ignorado pelo serviço (já que não há mais consulta a settings).
 
-### Garantias
+Pequeno ajuste: como agora não há rede envolvida, o mapeamento de itens precisa enviar campos numéricos puros (não pré-formatados como string) para o template usar. Vou adaptar o payload do `handleGeneratePreview` para passar `unit_price`, `total_price`, `length`, `width`, `height`, `volume_m3`, `quantity` como números.
 
-- ❌ Sem `INSERT` em `core.core_user_companies` (8 usuários de teste ignorados)
-- ❌ Sem alterar RLS / RPC / migration
-- ❌ Sem promover usuário
-- ❌ Sem tocar em Móveis (alterações só em `nicho/madereira/*`, `home/_base` e core compartilhado com guards null-safe que beneficiam ambos os nichos sem mudar comportamento)
+## Compatibilidade
 
-### Validação obrigatória pós-deploy
+- Cores verdes mantidas (padrão Madeiras).
+- Logo `@/assets/barao-madeiras-logo.jpg` já está nos assets.
+- Móveis **não tocado** (constraint freeze 26/04/2026) — este componente é exclusivo de `nicho/madereira`.
 
-1. superadmin — todas as telas funcionam
-2. admin — todas as telas funcionam
-3. user com empresa — telas funcionam (sem tela de erro)
-4. manager com empresa — telas funcionam
-5. usuário sem empresa — vê card amigável, nunca crash
-6. Móveis (`/moveis/*`) — sem regressão
+## Validação obrigatória pós-mudança
+
+1. Superadmin → preview gera localmente, sem rede.
+2. Admin → idem.
+3. User com empresa → idem (problema original resolvido).
+4. Manager com empresa → idem.
+5. Sem internet/N8N offline → preview ainda funciona.
+6. Móveis (`/comercial/orcamentos/lista` no nicho moveis) → sem regressão (componente não é compartilhado).
+7. Botão "Baixar PDF" continua funcionando com o blob gerado localmente.
+
+## O que NÃO muda
+
+- `generateRemoteQuotePDF` (PDF final via N8N) → preservado.
+- Configurações N8N na UI Admin → preservadas (continuam úteis para o PDF final).
+- RLS / RPC / DB → nada tocado.
+- Nicho Móveis → nada tocado.
+
+Aprove para sair do plan mode e aplicar as duas alterações.
