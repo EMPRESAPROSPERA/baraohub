@@ -37,7 +37,7 @@ import { StockImportExport } from "../components/StockImportExport";
 const Estoque = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { data: companyData, isRealSuperAdmin } = useCompanyScope();
+    const { data: companyData, isRealSuperAdmin, isLoading: isScopeLoading } = useCompanyScope();
     const effectiveCompanyId = companyData?.companyId || '';
     const isMadereira = companyData?.companyCode === 'MADEIRAS';
 
