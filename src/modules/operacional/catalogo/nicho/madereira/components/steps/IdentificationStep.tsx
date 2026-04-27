@@ -136,7 +136,25 @@ export const IdentificationStep = ({
         enabled: !!currentCompanyId
     });
 
-    // 3. Tags
+    // 2.b Species (Essências) — para o seletor de Essência na seção Classificação
+    const { data: speciesList = [] } = useQuery({
+        queryKey: ['catalog-species-classification', currentCompanyId, data.base_material_id],
+        queryFn: async () => {
+            if (!currentCompanyId) return [];
+            let query = supabase
+                .from(TABLES.SPECIES_CATALOG)
+                .select('id, popular_name')
+                .eq('hub_company_id', currentCompanyId)
+                .order('popular_name');
+            if (data.base_material_id) {
+                query = query.eq('base_material_id', data.base_material_id);
+            }
+            const { data: rows, error } = await query;
+            if (error) return [];
+            return (rows || []) as { id: string; popular_name: string }[];
+        },
+        enabled: !!currentCompanyId && (!!data.is_wood || !!data.dof_required)
+    });
     const { data: availableTags = [] } = useQuery({
         queryKey: ['catalog-tags', currentCompanyId],
         queryFn: async () => {
