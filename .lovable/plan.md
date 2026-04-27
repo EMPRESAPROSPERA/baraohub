@@ -1,39 +1,47 @@
-## Problema
+## Correção P0 — Erro inesperado para usuários não-admin (Madeiras)
 
-Hoje, na tela de cadastro/edição de produto (Barão das Madeiras), a seção **2. Classificação** tem apenas: Categorias, Tipo de Material (Base) e Etiquetas. O campo **Essência** (espécie de madeira) só aparece em outra etapa (`AttributesStep`) e somente quando `is_wood = true`. Quando o usuário marca um produto como madeira mas o DOF não é exigido (ou vice-versa), a Essência fica "escondida" e o usuário reclama que falta o campo.
+Escopo estritamente seguro: **somente código frontend**. Sem RLS, sem RPC, sem migration, sem vincular usuários, sem promover roles, sem tocar em Móveis.
 
-## Solução
+### Arquivos a alterar
 
-Adicionar um seletor de **Essência** dentro da própria seção **2. Classificação** do `IdentificationStep.tsx`, ao lado de "Tipo de Material (Base)". O campo será exibido sempre que o produto for de madeira **OU** exigir DOF — exatamente a mesma regra já usada no `AttributesStep` (`is_wood || requires_dof`), garantindo consistência total e zero impacto no Móveis (alteração restrita ao nicho `madereira`).
+**1. Novo: `src/core/ui/components/NoCompanyAccess.tsx`**
+Card amigável (verde Madeiras) exibido quando `effectiveCompanyId == null`.
 
-### Regra de negócio (alinhada à existente)
+**2. `src/core/modules/users/types/accessLevels.ts`**
+Adicionar mapeamento das roles que existem no banco mas faltam no frontend:
+- `'user'` → `LEVEL_4` (operacional)
+- `'manager'` → `LEVEL_2` (gerencial)
 
-- Se `is_wood = true` **OU** `dof_required = true` → exibe o seletor de Essência (campo `madeira_id` / `species_id`).
-- Caso contrário → o campo fica oculto (não obriga essência em produto unitário comum).
-- O campo é opcional por padrão. Marcação visual de obrigatoriedade só quando `dof_required = true` (DOF exige rastreabilidade da espécie).
+Sem isso, ambos caem em LEVEL_7 (bloqueado).
 
-### Mudanças (1 arquivo)
+**3. `src/core/hooks/useCompanyScopeCache.ts`**
+Trocar `throw rpcError` por log + retorno `{ companies: [], defaultCompanyId: null }`. Hook deixa de derrubar o React tree quando RPC falha ou usuário não tem empresa.
 
-**`src/modules/operacional/catalogo/nicho/madereira/components/steps/IdentificationStep.tsx`**
+**4. `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`**
+- Guard: se `!isLoading && !effectiveCompanyId` → renderizar `<NoCompanyAccess/>`.
+- Null-safety em `loadSavedColumns`: `Array.isArray(cols) ? cols.filter(...) : []`.
 
-1. Adicionar query (com `useQuery`) para buscar espécies de `TABLES.SPECIES_CATALOG`, filtradas por `hub_company_id` e `base_material_id` (mesma query já usada em `AttributesStep`, garantindo paridade).
-2. Renderizar dentro do grid da seção "2. Classificação" um novo bloco condicional:
-   - Visível quando `data.is_wood || data.dof_required`.
-   - Componente: `Select` (ShadCN) listando `popular_name` das espécies.
-   - `value`: `data.madeira_id` (com fallback para `data.species_id` na edição).
-   - `onChange`: `onChange('madeira_id', val)`.
-   - Label: "Essência" + asterisco vermelho quando `dof_required` for true.
-   - Estado vazio: "Nenhuma essência cadastrada — cadastre em Espécies".
-3. Manter o seletor existente em `AttributesStep` intacto (sincronizado pelo mesmo campo `madeira_id`), para não quebrar o fluxo de variações por essência.
+**5. `src/modules/operacional/estoque/nicho/madereira/pages/Estoque.tsx`**
+- Guard: se `!companyData?.companyId` (após carregamento via `useCompanyScope`) → renderizar `<NoCompanyAccess/>` dentro do `ModularLayout`.
 
-### Garantias de não-regressão
+**6. `src/modules/comercial/crm/nicho/madereira/pages/Comercial.tsx`**
+- Já trata loading; trocar o spinner permanente por `<NoCompanyAccess/>` quando não está carregando e ainda assim não tem `companyId`.
 
-- Nenhuma alteração em Móveis (arquivo está em `nicho/madereira`).
-- Nenhuma alteração em DB / RLS / migrações.
-- Nenhuma mudança em `CatalogForm.tsx` (campo `madeira_id` já é persistido — linha 244 e 356).
-- Nenhuma alteração em `requires_dof`/`is_wood` (apenas leitura para condição de exibição).
-- Compatível tanto com criação quanto com edição (já existe `editingProduct.species_id || editingProduct.madeira_id`).
+**7. `src/modules/plataforma/home/_base/pages/Home.tsx`**
+- Guard no topo do return: se `!scopeLoading && !companyId` → `<NoCompanyAccess/>`.
 
-## Resultado esperado
+### Garantias
 
-Na seção **Classificação**, ao marcar uma categoria de madeira (que deriva `is_wood=true`) ou ao marcar manualmente "Exige DOF" no widget dimensional, aparecerá imediatamente o seletor **Essência** ao lado de "Tipo de Material", com lista vinda do cadastro de Espécies da empresa atual. O valor selecionado é gravado em `species_id` ao salvar (já implementado).
+- ❌ Sem `INSERT` em `core.core_user_companies` (8 usuários de teste ignorados)
+- ❌ Sem alterar RLS / RPC / migration
+- ❌ Sem promover usuário
+- ❌ Sem tocar em Móveis (alterações só em `nicho/madereira/*`, `home/_base` e core compartilhado com guards null-safe que beneficiam ambos os nichos sem mudar comportamento)
+
+### Validação obrigatória pós-deploy
+
+1. superadmin — todas as telas funcionam
+2. admin — todas as telas funcionam
+3. user com empresa — telas funcionam (sem tela de erro)
+4. manager com empresa — telas funcionam
+5. usuário sem empresa — vê card amigável, nunca crash
+6. Móveis (`/moveis/*`) — sem regressão

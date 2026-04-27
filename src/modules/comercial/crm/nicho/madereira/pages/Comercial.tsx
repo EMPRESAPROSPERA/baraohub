@@ -23,6 +23,7 @@ import { AtendimentoLiveLayout } from '@/modules/plataforma/atendimento/_base/co
 import { useConversations } from '@/modules/plataforma/atendimento/_base/hooks/useConversations';
 import { StandardPage } from '@/core/ui/library/StandardPage';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ContactsSubMenu } from '../components/ContactsSubMenu';
@@ -178,20 +179,24 @@ const Comercial: React.FC = () => {
     });
   }, [companyScopeLoading, companyScopeData.companyId]);
 
-  if (companyScopeLoading || !companyScopeData.companyId) {
-    console.warn('[Comercial] ⏳ Still loading or no company:', {
-      isLoading: companyScopeLoading,
-      companyId: companyScopeData.companyId
-    });
+  if (companyScopeLoading) {
     return (
       <ModularLayout>
         <div className="flex items-center justify-center h-full">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
               <p className="mt-4 text-muted-foreground">Carregando dados da empresa...</p>
-              <p className="mt-2 text-xs text-muted-foreground/70">{companyScopeData.companyId ? 'Inicializando...' : 'Aguardando empresa...'}</p>
             </div>
           </div>
+      </ModularLayout>
+    );
+  }
+
+  // P0 fix 27/04/2026: usuário sem empresa vinculada vê card amigável
+  if (!companyScopeData.companyId) {
+    return (
+      <ModularLayout>
+        <NoCompanyAccess />
       </ModularLayout>
     );
   }

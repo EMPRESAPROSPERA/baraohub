@@ -48,6 +48,7 @@ import { DimensionStandardsManager } from "../components/DimensionStandardsManag
 import { MaterialsManager } from "../components/MaterialsManager";
 import { TagsManager } from "../components/TagsManager";
 import { useToast } from "@/core/ui/hooks/useToast";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 
 import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
@@ -62,7 +63,7 @@ const Catalogo = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { data: companyData, isRealSuperAdmin } = useCompanyScope();
+  const { data: companyData, isRealSuperAdmin, isLoading: isScopeLoading } = useCompanyScope();
   
   // Navigation State
   const [currentModuleTab, setCurrentModuleTab] = useState('catalogo'); 
@@ -148,14 +149,15 @@ const Catalogo = () => {
             const savedCols = data?.settings?.catalog_columns || data?.settings?.columns;
 
             if (savedCols) {
-                const cols = savedCols as unknown[]; 
-                const enabledSavedCols = cols.filter(c => c.enabled !== false);
-                const merged = enabledSavedCols.map(saved => {
+                // P0 fix 27/04/2026: garantir que savedCols seja array antes de .filter
+                const cols = (Array.isArray(savedCols) ? savedCols : []) as unknown[];
+                const enabledSavedCols = cols.filter((c: any) => c && c.enabled !== false);
+                const merged = enabledSavedCols.map((saved: any) => {
                     const def = FULL_CATALOG_COLUMNS.find(f => f.id === saved.id);
                     return def ? { ...def, ...saved } : saved;
                 });
                 FULL_CATALOG_COLUMNS.forEach(def => {
-                    const wasSaved = cols.some(s => s.id === def.id);
+                    const wasSaved = cols.some((s: any) => s && s.id === def.id);
                     if (!wasSaved) merged.push(def);
                 });
                 setCatalogColumns(merged);
@@ -467,6 +469,16 @@ const Catalogo = () => {
       ]
     }
   ];
+
+  // P0 fix 27/04/2026: usuário sem empresa vinculada vê card amigável
+  // em vez da tela genérica de "Erro inesperado".
+  if (!isScopeLoading && !effectiveCompanyId) {
+    return (
+      <ModularLayout>
+        <NoCompanyAccess />
+      </ModularLayout>
+    );
+  }
 
   return (
     <ModuleTableProvider>

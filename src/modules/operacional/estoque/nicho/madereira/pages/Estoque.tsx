@@ -8,6 +8,7 @@ import {
 
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 import { 
   ModuleContainer, 
   ModuleDataToolbar, 
@@ -36,7 +37,7 @@ import { StockImportExport } from "../components/StockImportExport";
 const Estoque = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { data: companyData, isRealSuperAdmin } = useCompanyScope();
+    const { data: companyData, isRealSuperAdmin, isLoading: isScopeLoading } = useCompanyScope();
     const effectiveCompanyId = companyData?.companyId || '';
     const isMadereira = companyData?.companyCode === 'MADEIRAS';
 
@@ -94,6 +95,15 @@ const Estoque = () => {
             ]
         }
     ];
+
+    // P0 fix 27/04/2026: usuário sem empresa vinculada vê card amigável
+    if (!isScopeLoading && !effectiveCompanyId) {
+        return (
+            <ModularLayout>
+                <NoCompanyAccess />
+            </ModularLayout>
+        );
+    }
 
     return (
         <ModuleTableProvider>

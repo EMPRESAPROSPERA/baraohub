@@ -45,6 +45,7 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
 import { MoveisHelpActions } from "@/modules/plataforma/home/_base/components/MoveisHelpActions";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
@@ -283,6 +284,17 @@ const Dashboard = () => {
     // Módulo Precificação Móveis — OCULTO no go-live (100% placeholder, feature futura)
     // ...(isAdmin && companyId === "f7e8d9c0-1234-5678-9abc-def012345678" ? [{ ... }] : [])
   ], [moduleKPIs, isAdmin, companyId]); // Dependência dos KPIs, status admin e companyId
+
+  // P0 fix 27/04/2026: usuário sem empresa vinculada vê card amigável
+  // em vez da tela de "Erro inesperado" que ocorria quando metrics/KPIs
+  // tentavam consultar com companyId nulo.
+  if (!scopeLoading && !companyId) {
+    return (
+      <div className="bg-background min-h-screen">
+        <NoCompanyAccess />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-background">
