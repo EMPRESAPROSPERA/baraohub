@@ -62,7 +62,7 @@ const Catalogo = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { data: companyData, isRealSuperAdmin } = useCompanyScope();
+  const { data: companyData, isRealSuperAdmin, isLoading: isScopeLoading } = useCompanyScope();
   
   // Navigation State
   const [currentModuleTab, setCurrentModuleTab] = useState('catalogo'); 
