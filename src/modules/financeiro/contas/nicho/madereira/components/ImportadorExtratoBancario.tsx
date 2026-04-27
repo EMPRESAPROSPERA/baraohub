@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   AlertCircle, ArrowDownCircle, ArrowUpCircle, CheckCircle, 
-  FileSpreadsheet, Info, Trash2, Upload
+  FileSpreadsheet, Info, Trash2, Upload, Download
 } from "lucide-react";
 import * as XLSX from 'xlsx';
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -141,13 +141,16 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
     return new Date().toISOString().split('T')[0];
   };
 
-  // Upload e parse do arquivo
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  // Regex para validar data DD/MM/YYYY (filtra rodapé Sicredi com colunas deslocadas)
+  const isValidDateCell = (cell: unknown): boolean => {
+    if (cell === null || cell === undefined || cell === '') return false;
+    const s = String(cell).trim();
+    return /^\d{2}\/\d{2}\/\d{4}$/.test(s);
+  };
 
+  // Núcleo de parse (reutilizado por upload manual e pré-carga)
+  const parseExtratoArrayBuffer = async (data: ArrayBuffer, sourceLabel: string) => {
     try {
-      const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const jsonData: unknown[] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
