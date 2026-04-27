@@ -385,8 +385,17 @@ const Dashboard = () => {
         <div className="mb-8">
           <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
             <h3 className="text-2xl font-bold">Módulos do Sistema</h3>
-            {selectedCompany?.code === COMPANY_CODES.MADEIRAS && <MadeirasHelpActions />}
-            {selectedCompany?.code === COMPANY_CODES.MOVEIS && <MoveisHelpActions />}
+            {(() => {
+              const code =
+                selectedCompany?.code ||
+                companyScope.companyCode ||
+                (typeof window !== "undefined"
+                  ? localStorage.getItem("currentCompanyCode")
+                  : null);
+              if (code === COMPANY_CODES.MADEIRAS) return <MadeirasHelpActions />;
+              if (code === COMPANY_CODES.MOVEIS) return <MoveisHelpActions />;
+              return null;
+            })()}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {modules.map((module) => (
