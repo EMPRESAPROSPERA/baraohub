@@ -219,12 +219,20 @@ const Catalogo = () => {
     
     if (window.confirm(message)) {
       try {
-        // Use physical table directly — the view may not support UPDATE/DELETE
-        const { error } = hard 
-          ? await supabase.from(TABLES.CATALOG_ITEMS_PHYSICAL).delete().eq('id', id).eq('hub_company_id', effectiveCompanyId)
-          : await supabase.from(TABLES.CATALOG_ITEMS_PHYSICAL).update({ is_active: false } as any).eq('id', id).eq('hub_company_id', effectiveCompanyId);
+        if (hard) {
+          // DELETE físico via RPC SECURITY DEFINER (a view não suporta DELETE)
+          const { error } = await supabase.rpc('delete_catalog_item' as any, { p_id: id });
+          if (error) throw error;
+        } else {
+          // Soft delete via view pública (security_invoker honra RLS da tabela base)
+          const { error } = await supabase
+            .from(TABLES.CATALOG_ITEMS_PHYSICAL)
+            .update({ is_active: false } as any)
+            .eq('id', id)
+            .eq('hub_company_id', effectiveCompanyId);
+          if (error) throw error;
+        }
 
-        if (error) throw error;
         queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
         queryClient.invalidateQueries({ queryKey: ['stock'] });
         toast({
@@ -233,9 +241,10 @@ const Catalogo = () => {
         });
       } catch (err: unknown) {
         console.error("Delete error:", err);
+        const msg = (err as any)?.message || (err as any)?.error_description || (typeof err === 'string' ? err : 'Erro desconhecido');
         toast({
           title: "Erro",
-          description: `Falha ao excluir produto: ${err instanceof Error ? err.message : 'Erro desconhecido'}`,
+          description: `Falha ao excluir produto: ${msg}`,
           variant: "destructive"
         });
       }
@@ -298,9 +307,10 @@ const Catalogo = () => {
             queryClient.invalidateQueries({ queryKey: ['stock'] });
         } catch (err) {
             console.error("Bulk delete error:", err);
+            const msg = (err as any)?.message || (err as any)?.error_description || (typeof err === 'string' ? err : 'Erro desconhecido');
             toast({
                 title: "Erro",
-                description: `Falha ao excluir produtos: ${err instanceof Error ? err.message : 'Erro desconhecido'}`,
+                description: `Falha ao excluir produtos: ${msg}`,
                 variant: "destructive"
             });
         }
