@@ -33,9 +33,11 @@ export const ROLE_TO_LEVEL: Record<string, AccessLevel> = {
   'master': AccessLevel.LEVEL_0,
   'superadmin': AccessLevel.LEVEL_0,
   'admin': AccessLevel.LEVEL_1,
+  'manager': AccessLevel.LEVEL_2,        // role do banco (gerencial) — P0 fix 27/04/2026
   'supervisor': AccessLevel.LEVEL_2,
   'marketing': AccessLevel.LEVEL_3,
   'vendedor': AccessLevel.LEVEL_4,
+  'user': AccessLevel.LEVEL_4,           // role do banco (operacional) — P0 fix 27/04/2026
   'parceiro': AccessLevel.LEVEL_5,
   'indicador': AccessLevel.LEVEL_6,
   
