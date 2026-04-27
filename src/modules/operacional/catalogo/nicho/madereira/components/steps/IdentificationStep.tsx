@@ -576,6 +576,34 @@ export const IdentificationStep = ({
                     </div>
                     )}
 
+                    {/* 2.3b Essência — visível quando o produto é madeira OU exige DOF */}
+                    {(data.is_wood || data.dof_required) && (
+                        <div className="space-y-1.5 transition-all duration-300 animate-in fade-in slide-in-from-top-2">
+                            <Label>
+                                Essência
+                                {data.dof_required && <span className="text-destructive"> *</span>}
+                            </Label>
+                            <Select
+                                value={data.madeira_id || data.species_id || ""}
+                                onValueChange={(val) => onChange('madeira_id', val)}
+                            >
+                                <SelectTrigger className="h-9">
+                                    <SelectValue placeholder={speciesList.length === 0 ? "Nenhuma essência cadastrada" : "Selecione a essência..."} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {speciesList.map((s: { id: string; popular_name: string }) => (
+                                        <SelectItem key={s.id} value={s.id}>
+                                            {s.popular_name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {data.dof_required && !(data.madeira_id || data.species_id) && (
+                                <p className="text-[10px] text-destructive">DOF exige a seleção da essência.</p>
+                            )}
+                        </div>
+                    )}
+
                     {/* 2.4 Etiquetas (Tags) — SÓ habilitado quando Categoria preenchido */}
                     <div className={cn("space-y-1.5 transition-all duration-300", !hasCategory && "opacity-40 pointer-events-none")}
                          title={!hasCategory ? "Selecione pelo menos uma Categoria primeiro" : undefined}

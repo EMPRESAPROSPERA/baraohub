@@ -1,38 +1,39 @@
-## Problema confirmado
+## Problema
 
-Ao excluir um produto no Catálogo do Barão das Madeiras, aparece "Erro desconhecido". Causa real (do console):
+Hoje, na tela de cadastro/edição de produto (Barão das Madeiras), a seção **2. Classificação** tem apenas: Categorias, Tipo de Material (Base) e Etiquetas. O campo **Essência** (espécie de madeira) só aparece em outra etapa (`AttributesStep`) e somente quando `is_wood = true`. Quando o usuário marca um produto como madeira mas o DOF não é exigido (ou vice-versa), a Essência fica "escondida" e o usuário reclama que falta o campo.
 
-```
-PGRST205: Could not find the table 'public.catalog_items' in the schema cache
-hint: Perhaps you meant the table 'public.vw_mod_stock_catalog_items'
-```
+## Solução
 
-A tabela física `catalog_items` está no schema `mod_stock` (não em `public`), mas o código chama `supabase.from('catalog_items')` diretamente. O PostgREST só enxerga `public`, então toda operação de exclusão/desativação falha. Como o erro retornado é um `PostgrestError` (não `Error`), o toast mostra "Erro desconhecido".
+Adicionar um seletor de **Essência** dentro da própria seção **2. Classificação** do `IdentificationStep.tsx`, ao lado de "Tipo de Material (Base)". O campo será exibido sempre que o produto for de madeira **OU** exigir DOF — exatamente a mesma regra já usada no `AttributesStep` (`is_wood || requires_dof`), garantindo consistência total e zero impacto no Móveis (alteração restrita ao nicho `madereira`).
 
-Isso afeta também a tela "Ocorreu um erro inesperado" — o mesmo padrão errado é usado em vários pontos do módulo Catálogo (verificado: 13 ocorrências de `from(TABLES.CATALOG_ITEMS_PHYSICAL)` em hooks de mutação, hard delete e bulk delete).
+### Regra de negócio (alinhada à existente)
 
-## Correção
+- Se `is_wood = true` **OU** `dof_required = true` → exibe o seletor de Essência (campo `madeira_id` / `species_id`).
+- Caso contrário → o campo fica oculto (não obriga essência em produto unitário comum).
+- O campo é opcional por padrão. Marcação visual de obrigatoriedade só quando `dof_required = true` (DOF exige rastreabilidade da espécie).
 
-### 1. `src/core/utils/supabase-tables.ts`
-Apontar `CATALOG_ITEMS_PHYSICAL` para a view pública `vw_mod_stock_catalog_items` (que tem `security_invoker=on` e aceita UPDATE em colunas simples como `is_active`). Isso corrige TODAS as 13 ocorrências de uma vez sem ter que mexer em cada arquivo.
+### Mudanças (1 arquivo)
 
-### 2. `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
-- `handleDelete` (linha 215): extrair mensagem de erro de forma robusta — `(err as any)?.message ?? 'Erro desconhecido'` — para que o usuário veja o erro real caso volte a acontecer.
-- `handleBulkDelete` (linha 269): mesma melhoria de mensagem.
-- Para o **hard delete** (DELETE físico), criar uma RPC `delete_catalog_item(p_id uuid)` em `mod_stock` com `SECURITY DEFINER` que valide `hub_company_id` do usuário, já que views com JOIN não suportam DELETE. O hard delete passa a chamar `supabase.rpc('delete_catalog_item', { p_id: id })`.
+**`src/modules/operacional/catalogo/nicho/madereira/components/steps/IdentificationStep.tsx`**
 
-### 3. Migration SQL
-Criar a função `public.delete_catalog_item(p_id uuid)` (SECURITY DEFINER) que:
-- Valida que o produto pertence a uma empresa do usuário autenticado (via `core.core_user_companies`).
-- Faz DELETE em `mod_stock.catalog_items` retornando boolean.
+1. Adicionar query (com `useQuery`) para buscar espécies de `TABLES.SPECIES_CATALOG`, filtradas por `hub_company_id` e `base_material_id` (mesma query já usada em `AttributesStep`, garantindo paridade).
+2. Renderizar dentro do grid da seção "2. Classificação" um novo bloco condicional:
+   - Visível quando `data.is_wood || data.dof_required`.
+   - Componente: `Select` (ShadCN) listando `popular_name` das espécies.
+   - `value`: `data.madeira_id` (com fallback para `data.species_id` na edição).
+   - `onChange`: `onChange('madeira_id', val)`.
+   - Label: "Essência" + asterisco vermelho quando `dof_required` for true.
+   - Estado vazio: "Nenhuma essência cadastrada — cadastre em Espécies".
+3. Manter o seletor existente em `AttributesStep` intacto (sincronizado pelo mesmo campo `madeira_id`), para não quebrar o fluxo de variações por essência.
 
-## Escopo
-- Somente nicho `madereira` do módulo Catálogo.
-- Zero alteração no nicho Móveis (constraint freeze go-live respeitada — Móveis não usa `TABLES.CATALOG_ITEMS_PHYSICAL`, já validado).
-- Zero alteração em RLS de outras tabelas.
+### Garantias de não-regressão
 
-## Validação pós-deploy
-- Soft delete (botão padrão "Excluir"): produto fica inativo e some da lista.
-- Hard delete (opção "Exclusão Total"): produto e vínculos removidos.
-- Bulk delete: múltiplos produtos desativados.
-- Em caso de erro, toast mostra a mensagem real do banco (não mais "Erro desconhecido").
+- Nenhuma alteração em Móveis (arquivo está em `nicho/madereira`).
+- Nenhuma alteração em DB / RLS / migrações.
+- Nenhuma mudança em `CatalogForm.tsx` (campo `madeira_id` já é persistido — linha 244 e 356).
+- Nenhuma alteração em `requires_dof`/`is_wood` (apenas leitura para condição de exibição).
+- Compatível tanto com criação quanto com edição (já existe `editingProduct.species_id || editingProduct.madeira_id`).
+
+## Resultado esperado
+
+Na seção **Classificação**, ao marcar uma categoria de madeira (que deriva `is_wood=true`) ou ao marcar manualmente "Exige DOF" no widget dimensional, aparecerá imediatamente o seletor **Essência** ao lado de "Tipo de Material", com lista vinda do cadastro de Espécies da empresa atual. O valor selecionado é gravado em `species_id` ao salvar (já implementado).
