@@ -96,6 +96,15 @@ const Estoque = () => {
         }
     ];
 
+    // P0 fix 27/04/2026: usuário sem empresa vinculada vê card amigável
+    if (!isScopeLoading && !effectiveCompanyId) {
+        return (
+            <ModularLayout>
+                <NoCompanyAccess />
+            </ModularLayout>
+        );
+    }
+
     return (
         <ModuleTableProvider>
             <ModularLayout>
