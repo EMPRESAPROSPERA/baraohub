@@ -136,7 +136,25 @@ export const IdentificationStep = ({
         enabled: !!currentCompanyId
     });
 
-    // 3. Tags
+    // 2.b Species (Essências) — para o seletor de Essência na seção Classificação
+    const { data: speciesList = [] } = useQuery({
+        queryKey: ['catalog-species-classification', currentCompanyId, data.base_material_id],
+        queryFn: async () => {
+            if (!currentCompanyId) return [];
+            let query = supabase
+                .from(TABLES.SPECIES_CATALOG)
+                .select('id, popular_name')
+                .eq('hub_company_id', currentCompanyId)
+                .order('popular_name');
+            if (data.base_material_id) {
+                query = query.eq('base_material_id', data.base_material_id);
+            }
+            const { data: rows, error } = await query;
+            if (error) return [];
+            return (rows || []) as { id: string; popular_name: string }[];
+        },
+        enabled: !!currentCompanyId && (!!data.is_wood || !!data.dof_required)
+    });
     const { data: availableTags = [] } = useQuery({
         queryKey: ['catalog-tags', currentCompanyId],
         queryFn: async () => {
@@ -574,6 +592,34 @@ export const IdentificationStep = ({
                                 </Popover>
                             </div>
                     </div>
+                    )}
+
+                    {/* 2.3b Essência — visível quando o produto é madeira OU exige DOF */}
+                    {(data.is_wood || data.dof_required) && (
+                        <div className="space-y-1.5 transition-all duration-300 animate-in fade-in slide-in-from-top-2">
+                            <Label>
+                                Essência
+                                {data.dof_required && <span className="text-destructive"> *</span>}
+                            </Label>
+                            <Select
+                                value={data.madeira_id || data.species_id || ""}
+                                onValueChange={(val) => onChange('madeira_id', val)}
+                            >
+                                <SelectTrigger className="h-9">
+                                    <SelectValue placeholder={speciesList.length === 0 ? "Nenhuma essência cadastrada" : "Selecione a essência..."} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {speciesList.map((s: { id: string; popular_name: string }) => (
+                                        <SelectItem key={s.id} value={s.id}>
+                                            {s.popular_name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {data.dof_required && !(data.madeira_id || data.species_id) && (
+                                <p className="text-[10px] text-destructive">DOF exige a seleção da essência.</p>
+                            )}
+                        </div>
                     )}
 
                     {/* 2.4 Etiquetas (Tags) — SÓ habilitado quando Categoria preenchido */}
