@@ -105,10 +105,24 @@ describe('generatePreviewQuotePDF — preview local sem rede', () => {
   let fetchSpy: ReturnType<typeof vi.fn>;
   let originalFetch: typeof globalThis.fetch | undefined;
 
+  // Considera "externo" qualquer fetch que NÃO seja para um asset local
+  // (a logo Madeireira é importada como módulo Vite e resolvida via fetch
+  // interno em ambiente de teste — isso é filesystem, não rede).
+  const isExternalUrl = (input: unknown): boolean => {
+    const url = typeof input === 'string' ? input : (input as { url?: string })?.url ?? '';
+    if (/^https?:\/\//i.test(url)) return true;
+    if (/n8n|webhook/i.test(url)) return true;
+    return false;
+  };
+
   beforeEach(() => {
     originalFetch = globalThis.fetch;
-    fetchSpy = vi.fn(() => {
-      throw new Error('fetch NÃO deve ser chamado durante o preview local');
+    fetchSpy = vi.fn(async (input: unknown) => {
+      if (isExternalUrl(input)) {
+        throw new Error(`Chamada externa proibida durante o preview local: ${String(input)}`);
+      }
+      // Para assets locais (logo), delega ao fetch original do ambiente.
+      return (originalFetch as typeof fetch)(input as RequestInfo);
     });
     // @ts-expect-error sobrescreve fetch global para o teste
     globalThis.fetch = fetchSpy;
@@ -120,23 +134,24 @@ describe('generatePreviewQuotePDF — preview local sem rede', () => {
     vi.restoreAllMocks();
   });
 
+  const expectNoExternalCalls = () => {
+    const externalCalls = fetchSpy.mock.calls.filter((c) => isExternalUrl(c[0]));
+    expect(externalCalls).toEqual([]);
+    expect(supabaseSpy).not.toHaveBeenCalled();
+  };
+
   it.each(ROLES)(
-    'gera Blob PDF para perfil "%s" sem chamar fetch nem Supabase',
+    'gera Blob PDF para perfil "%s" sem chamar webhook/Supabase',
     async (role) => {
       const payload = { ...buildRealisticPayload(), __role: role };
 
       const blob = await generatePreviewQuotePDF(payload, payload.hub_company_id);
 
-      // 1. Nenhuma rede / DB tocada.
-      expect(fetchSpy).not.toHaveBeenCalled();
-      expect(supabaseSpy).not.toHaveBeenCalled();
-
-      // 2. Blob é um PDF válido.
+      expectNoExternalCalls();
       expect(blob).toBeInstanceOf(Blob);
       expect(blob.type).toBe('application/pdf');
       expect(blob.size).toBeGreaterThan(500);
 
-      // 3. Magic bytes "%PDF" no início.
       const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
       expect(String.fromCharCode(...head)).toBe('%PDF');
     },
@@ -148,7 +163,7 @@ describe('generatePreviewQuotePDF — preview local sem rede', () => {
 
     const blob = await generatePreviewQuotePDF(payload);
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expectNoExternalCalls();
     expect(blob.type).toBe('application/pdf');
     expect(blob.size).toBeGreaterThan(500);
   });
@@ -163,8 +178,7 @@ describe('generatePreviewQuotePDF — preview local sem rede', () => {
 
     const blob = await generatePreviewQuotePDF(minimal);
 
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(supabaseSpy).not.toHaveBeenCalled();
+    expectNoExternalCalls();
     expect(blob.type).toBe('application/pdf');
   });
 });
