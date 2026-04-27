@@ -197,6 +197,8 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
 
         // Ignorar linhas sem data ou descrição
         if (!dataCell || !descricao) continue;
+        // Filtro estrito: data deve ser DD/MM/YYYY (ignora rodapé Sicredi com colunas deslocadas)
+        if (!isValidDateCell(dataCell)) continue;
         // Ignorar linha de saldo anterior
         if (descricao.toLowerCase().includes('saldo anterior')) continue;
 
@@ -243,16 +245,45 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
       
       toast({
         title: "Extrato carregado",
-        description: `${parsedRows.length} transações identificadas (${parsedRows.filter(r => r.tipo === 'entrada').length} entradas, ${parsedRows.filter(r => r.tipo === 'saida').length} saídas)`
+        description: `${sourceLabel}: ${parsedRows.length} transações (${parsedRows.filter(r => r.tipo === 'entrada').length} entradas, ${parsedRows.filter(r => r.tipo === 'saida').length} saídas)`
       });
 
     } catch (error: unknown) {
       console.error('❌ Erro ao processar extrato:', error);
       toast({
         title: "Erro ao processar extrato",
-        description: error.message,
+        description: (error as Error)?.message ?? 'Falha ao ler o arquivo',
         variant: "destructive"
       });
+    }
+  };
+
+  // Upload manual via input
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const data = await file.arrayBuffer();
+    await parseExtratoArrayBuffer(data, file.name);
+  };
+
+  // Pré-carga do extrato Sicredi mar–abr/2026 (Barão das Madeiras)
+  const [loadingPreset, setLoadingPreset] = useState(false);
+  const handleLoadSicrediMarAbr = async () => {
+    try {
+      setLoadingPreset(true);
+      const resp = await fetch('/extratos/sicredi-madeiras-mar-abr-2026.xls');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} ao baixar o arquivo`);
+      const buf = await resp.arrayBuffer();
+      await parseExtratoArrayBuffer(buf, 'Sicredi mar–abr/2026');
+    } catch (error: unknown) {
+      console.error('❌ Erro ao carregar extrato pré-anexado:', error);
+      toast({
+        title: "Erro ao carregar extrato",
+        description: (error as Error)?.message ?? 'Falha ao buscar o arquivo',
+        variant: "destructive"
+      });
+    } finally {
+      setLoadingPreset(false);
     }
   };
 
