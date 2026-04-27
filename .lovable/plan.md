@@ -1,56 +1,38 @@
-## Objetivo
+## Problema confirmado
 
-Deixar o arquivo `extrato_20.xls` (Sicredi, Barão das Madeiras, conta 0723/81256-2, período 01/03/2026 a 18/04/2026) pré-carregado dentro da aba **Extrato Bancário** da tela `Financeiro → Importar Extrato` da Madeiras. O usuário só precisa abrir, escolher a conta bancária e clicar em **Importar**.
+Ao excluir um produto no Catálogo do Barão das Madeiras, aparece "Erro desconhecido". Causa real (do console):
 
-## Validações já feitas
+```
+PGRST205: Could not find the table 'public.catalog_items' in the schema cache
+hint: Perhaps you meant the table 'public.vw_mod_stock_catalog_items'
+```
 
-- O arquivo é um `.xls` Excel binário válido (771 linhas, planilha "Extrato").
-- Cabeçalho na linha 8: `Data | Descrição | Documento | Valor (R$) | Saldo (R$)`.
-- O parser atual de `ImportadorExtratoBancario.tsx` já reconhece esse layout (testado com o `xlsx` do projeto).
-- Detecção automática de PIX, TED, Boleto, IOF, Tarifa, Cheque etc. já funciona com os documentos `PIX_CRED`, `PIX_DEB`, `VE`, `CX`, `C32521344` desse extrato.
-- A tabela de destino (`mod_finance.transactions` via view) e o RLS por `hub_company_id` já estão corretos.
-- A conta bancária Sicredi já existe no sistema (confirmado por você).
+A tabela física `catalog_items` está no schema `mod_stock` (não em `public`), mas o código chama `supabase.from('catalog_items')` diretamente. O PostgREST só enxerga `public`, então toda operação de exclusão/desativação falha. Como o erro retornado é um `PostgrestError` (não `Error`), o toast mostra "Erro desconhecido".
 
-## Riscos identificados (e mitigação)
+Isso afeta também a tela "Ocorreu um erro inesperado" — o mesmo padrão errado é usado em vários pontos do módulo Catálogo (verificado: 13 ocorrências de `from(TABLES.CATALOG_ITEMS_PHYSICAL)` em hooks de mutação, hard delete e bulk delete).
 
-1. **Linhas finais "Valores das operações…" e blocos sem data válida (linhas 766–769 do arquivo)**: hoje seriam descartadas porque não passam no `parseDate`/`!dataCell`, mas vou adicionar um filtro explícito que ignora qualquer linha cuja `Data` não case com `DD/MM/YYYY`. Evita ruído silencioso.
-2. **Linha "Saldo Anterior"**: já é ignorada pelo parser.
-3. **Risco zero para Móveis**: a alteração é restrita à variante `nicho/madereira` (`ImportadorExtratoBancario.tsx` da Madeiras) e ao arquivo público novo. Nenhum import compartilhado com Móveis é tocado.
-4. **Banco**: nenhuma migration. Nenhuma RPC. Nenhuma RLS. Nenhuma alteração de schema.
+## Correção
 
-## Mudanças
+### 1. `src/core/utils/supabase-tables.ts`
+Apontar `CATALOG_ITEMS_PHYSICAL` para a view pública `vw_mod_stock_catalog_items` (que tem `security_invoker=on` e aceita UPDATE em colunas simples como `is_active`). Isso corrige TODAS as 13 ocorrências de uma vez sem ter que mexer em cada arquivo.
 
-### 1. Adicionar o arquivo ao `public/`
-- `public/extratos/sicredi-madeiras-mar-abr-2026.xls` ← cópia de `extrato_20.xls`.
+### 2. `src/modules/operacional/catalogo/nicho/madereira/pages/Catalogo.tsx`
+- `handleDelete` (linha 215): extrair mensagem de erro de forma robusta — `(err as any)?.message ?? 'Erro desconhecido'` — para que o usuário veja o erro real caso volte a acontecer.
+- `handleBulkDelete` (linha 269): mesma melhoria de mensagem.
+- Para o **hard delete** (DELETE físico), criar uma RPC `delete_catalog_item(p_id uuid)` em `mod_stock` com `SECURITY DEFINER` que valide `hub_company_id` do usuário, já que views com JOIN não suportam DELETE. O hard delete passa a chamar `supabase.rpc('delete_catalog_item', { p_id: id })`.
 
-### 2. Pequeno ajuste defensivo no parser (Madeiras only)
-Arquivo: `src/modules/financeiro/contas/nicho/madereira/components/ImportadorExtratoBancario.tsx`
+### 3. Migration SQL
+Criar a função `public.delete_catalog_item(p_id uuid)` (SECURITY DEFINER) que:
+- Valida que o produto pertence a uma empresa do usuário autenticado (via `core.core_user_companies`).
+- Faz DELETE em `mod_stock.catalog_items` retornando boolean.
 
-- Em `handleFileUpload`, validar que `dataCell` é uma data `DD/MM/YYYY` antes de aceitar a linha. Linhas sem data válida (rodapé do extrato) são puladas.
-- Nenhum outro comportamento muda.
+## Escopo
+- Somente nicho `madereira` do módulo Catálogo.
+- Zero alteração no nicho Móveis (constraint freeze go-live respeitada — Móveis não usa `TABLES.CATALOG_ITEMS_PHYSICAL`, já validado).
+- Zero alteração em RLS de outras tabelas.
 
-### 3. Botão "Carregar extrato Sicredi mar–abr/2026"
-Arquivo: mesmo componente acima.
-
-- Adicionar botão acima do `<Input type="file">` com label `Carregar extrato Sicredi (mar–abr/2026)`.
-- Ao clicar: faz `fetch('/extratos/sicredi-madeiras-mar-abr-2026.xls')`, transforma em `File` e chama o mesmo fluxo já existente de parse (`handleFileUpload` reaproveitado via função interna refatorada — sem mudar a lógica).
-- Toast informa quantas transações foram identificadas (igual ao upload manual).
-- Botão fica visível em qualquer empresa, mas o componente em si só é renderizado dentro do nicho Madeiras (variante `nicho/madereira`) — Móveis não é impactado.
-
-### 4. Texto auxiliar
-- Pequena nota: "Lembre-se de selecionar a conta bancária Sicredi 0723 / 81256-2 antes de importar."
-
-## Fora de escopo (não vou mexer)
-
-- `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx` (variante genérica usada por outros nichos, incluindo Móveis se aplicável).
-- `ImportadorFinanceiroCompleto.tsx` (orquestrador com abas — não precisa mudar).
-- Banco de dados, edge functions, RLS, views.
-- Qualquer arquivo de Móveis.
-
-## Validação final
-
-1. Build OK.
-2. Em Madeiras → Financeiro → Importar Extrato → aba **Extrato Bancário** aparece o botão novo.
-3. Clicar no botão pré-carrega o extrato e mostra ~750 transações detectadas.
-4. Selecionar conta Sicredi, clicar Importar → lançamentos vão para `mod_finance.transactions` da Madeiras.
-5. Em Móveis a tela continua igual (sem botão, sem efeito colateral).
+## Validação pós-deploy
+- Soft delete (botão padrão "Excluir"): produto fica inativo e some da lista.
+- Hard delete (opção "Exclusão Total"): produto e vínculos removidos.
+- Bulk delete: múltiplos produtos desativados.
+- Em caso de erro, toast mostra a mensagem real do banco (não mais "Erro desconhecido").
