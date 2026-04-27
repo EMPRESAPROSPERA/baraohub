@@ -469,6 +469,16 @@ const Catalogo = () => {
     }
   ];
 
+  // P0 fix 27/04/2026: usuário sem empresa vinculada vê card amigável
+  // em vez da tela genérica de "Erro inesperado".
+  if (!isScopeLoading && !effectiveCompanyId) {
+    return (
+      <ModularLayout>
+        <NoCompanyAccess />
+      </ModularLayout>
+    );
+  }
+
   return (
     <ModuleTableProvider>
       <ModularLayout>
