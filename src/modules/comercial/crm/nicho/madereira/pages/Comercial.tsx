@@ -23,6 +23,7 @@ import { AtendimentoLiveLayout } from '@/modules/plataforma/atendimento/_base/co
 import { useConversations } from '@/modules/plataforma/atendimento/_base/hooks/useConversations';
 import { StandardPage } from '@/core/ui/library/StandardPage';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ContactsSubMenu } from '../components/ContactsSubMenu';
