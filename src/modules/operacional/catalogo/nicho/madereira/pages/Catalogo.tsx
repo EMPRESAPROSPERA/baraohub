@@ -148,14 +148,15 @@ const Catalogo = () => {
             const savedCols = data?.settings?.catalog_columns || data?.settings?.columns;
 
             if (savedCols) {
-                const cols = savedCols as unknown[]; 
-                const enabledSavedCols = cols.filter(c => c.enabled !== false);
-                const merged = enabledSavedCols.map(saved => {
+                // P0 fix 27/04/2026: garantir que savedCols seja array antes de .filter
+                const cols = (Array.isArray(savedCols) ? savedCols : []) as unknown[];
+                const enabledSavedCols = cols.filter((c: any) => c && c.enabled !== false);
+                const merged = enabledSavedCols.map((saved: any) => {
                     const def = FULL_CATALOG_COLUMNS.find(f => f.id === saved.id);
                     return def ? { ...def, ...saved } : saved;
                 });
                 FULL_CATALOG_COLUMNS.forEach(def => {
-                    const wasSaved = cols.some(s => s.id === def.id);
+                    const wasSaved = cols.some((s: any) => s && s.id === def.id);
                     if (!wasSaved) merged.push(def);
                 });
                 setCatalogColumns(merged);
