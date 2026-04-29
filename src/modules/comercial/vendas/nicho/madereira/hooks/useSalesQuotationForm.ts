@@ -9,6 +9,7 @@ import { addDays, format } from "date-fns";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { useWoodStockByLength } from "@/modules/comercial/crm/_base/hooks/useWoodStockByLength";
 import { SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
+import { calculateItemM3 } from "@/core/utils/wood-calculations";
 
 export interface QuoteForm {
   customer_id: string;
@@ -52,6 +53,10 @@ export interface WoodItem {
   width?: number;
   height?: number;
   length?: number;
+  thickness?: number;
+  is_wood?: boolean;
+  dof_required?: boolean;
+  volume_m3?: number;
 }
 
 interface UseSalesQuotationFormProps {
