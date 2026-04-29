@@ -124,21 +124,27 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   // -- Handlers --
 
   const handleProductClick = (product: CatalogItem) => {
+     const basePrice = product.sellPrice || product.sale_price || 0;
+     const planingPct = Number((product as unknown as { planing_surcharge_percent?: number }).planing_surcharge_percent || 0);
      const stagingItem: WoodItem = {
          productId: product.id,
          productName: product.name,
          quantity: 1,
-         price: product.sellPrice || product.sale_price || 0,
-         total: (product.sellPrice || product.sale_price || 0),
+         price: basePrice,
+         basePrice,
+         planingSurchargePercent: planingPct,
+         isPlaned: false,
+         total: basePrice,
          unit: product.uom || product.unit_of_measure,
          code: product.sku,
          categoryName: product.category_name,
          width: product.width,
+         thickness: product.thickness,
          height: product.thickness || product.height,
          essence: product.essence_name,
          is_wood: product.is_wood || product.dof_required || product.unit_of_measure === 'm3',
          dof_required: product.dof_required
-     } as unknown;
+     } as WoodItem;
 
      setCurrentItem(stagingItem);
 
