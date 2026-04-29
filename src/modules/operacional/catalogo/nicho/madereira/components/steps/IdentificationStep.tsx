@@ -602,8 +602,8 @@ export const IdentificationStep = ({
                                 {data.dof_required && <span className="text-destructive"> *</span>}
                             </Label>
                             <Select
-                                value={data.madeira_id || data.species_id || ""}
-                                onValueChange={(val) => onChange('madeira_id', val)}
+                                value={data.species_id || data.madeira_id || ""}
+                                onValueChange={(val) => onChange('species_id', val)}
                             >
                                 <SelectTrigger className="h-9">
                                     <SelectValue placeholder={speciesList.length === 0 ? "Nenhuma essência cadastrada" : "Selecione a essência..."} />
@@ -616,7 +616,7 @@ export const IdentificationStep = ({
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {data.dof_required && !(data.madeira_id || data.species_id) && (
+                            {data.dof_required && !(data.species_id || data.madeira_id) && (
                                 <p className="text-[10px] text-destructive">DOF exige a seleção da essência.</p>
                             )}
                         </div>

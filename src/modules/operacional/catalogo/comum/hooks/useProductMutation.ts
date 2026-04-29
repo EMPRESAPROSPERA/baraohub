@@ -32,6 +32,26 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             // Snapshot do input (cópia rasa)
             const src = { ...data } as Record<string, unknown>;
 
+            // 0) Normalizar madeira_id / madeiraId → species_id (coluna canônica em mod_stock.catalog_items).
+            // A coluna 'madeira_id' foi renomeada para 'species_id' (migration 20260206000002).
+            // Este passo garante que QUALQUER caller (wizard, form legado, widgets dimensionais)
+            // possa enviar 'madeira_id' sem quebrar com PGRST204. Móveis nunca envia esse campo,
+            // então a guarda é no-op para o nicho de Móveis.
+            const rawMadeira = (src as Record<string, unknown>).madeira_id ?? (src as Record<string, unknown>).madeiraId;
+            if (rawMadeira !== undefined) {
+                const normalized = (rawMadeira === '' || rawMadeira === 'none') ? null : rawMadeira;
+                if ((src as Record<string, unknown>).species_id === undefined) {
+                    (src as Record<string, unknown>).species_id = normalized;
+                }
+            }
+            delete (src as Record<string, unknown>).madeira_id;
+            delete (src as Record<string, unknown>).madeiraId;
+
+            // Coerência: se o produto não é madeira, species_id deve ser null
+            if ((src as Record<string, unknown>).is_wood === false) {
+                (src as Record<string, unknown>).species_id = null;
+            }
+
             // 1) Resolver aliases camelCase → snake_case (snake-case já existente tem prioridade)
             for (const [camel, snake] of ALIAS_MAP) {
                 if (src[camel] !== undefined && src[snake] === undefined) {

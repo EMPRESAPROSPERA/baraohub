@@ -196,6 +196,16 @@ export const GenericProductWizard = ({
                 }}
                 onPrevious={() => setCurrentStep(curr => Math.max(curr - 1, 0))}
                 onFinish={() => {
+                    // Guarda DOF (Madeiras): se exige DOF, a essência (species_id) é obrigatória.
+                    // No-op para Móveis (dof_required nunca é true).
+                    if (formData.dof_required && !formData.species_id && !formData.madeira_id) {
+                        toast({
+                            title: "Essência obrigatória",
+                            description: "Produtos com DOF exigem a seleção da essência (madeira). Volte para a Etapa 1 e selecione.",
+                            variant: "destructive",
+                        });
+                        return;
+                    }
                     if (formData.measurements && formData.measurements.length > 0) {
                         const missingUom = formData.measurements.find((m: unknown) => !m.uomCode || m.uomCode.trim() === '');
                         // Não bloquear se for madeira (pois a unidade é m³ por padrão e o fluxo é diferente)
