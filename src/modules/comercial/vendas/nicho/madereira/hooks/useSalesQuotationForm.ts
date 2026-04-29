@@ -474,6 +474,16 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             return uuidRegex.test(val) ? val : null;
         };
 
+        // MADEIRAS — DOF guard: bloqueia rascunho/aprovação se item exige DOF mas não tem lote.
+        if (!isMoveis) {
+          const dofMissing = items.find(it => it.dof_required && !it.dof_lote_id);
+          if (dofMissing) {
+            throw new Error(
+              `Item "${dofMissing.productName}" exige DOF. Selecione um lote DOF antes de salvar.`
+            );
+          }
+        }
+
         const mappedItems = items.map(item => {
             // P0 — MOVEIS: item de catálogo deve carregar product_code = sku
             // (G1 já bloqueia ausência no select). Item manual mantém caminho explícito.
@@ -494,6 +504,35 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
               product_code = item.is_custom_manual ? 'MANUAL' : (item.code || 'MANUAL');
             }
 
+            // Snapshot de cálculo (apenas Madeiras grava dados de m³/aparelhado).
+            const itemVolume = !isMoveis
+              ? (item.volume_m3 ?? calculateItemM3({
+                  is_wood: item.is_wood,
+                  uom_code: item.unit,
+                  length: item.length,
+                  width: item.width,
+                  thickness: item.thickness,
+                  height: item.height,
+                  quantity: item.quantity,
+                  selectedLength: item.selectedLength,
+                }))
+              : undefined;
+
+            const calcSnapshot = !isMoveis ? {
+              volume_m3: itemVolume ?? 0,
+              is_wood: !!item.is_wood,
+              dof_required: !!item.dof_required,
+              is_planed: !!item.isPlaned,
+              base_price: item.basePrice ?? item.price,
+              planing_surcharge_percent: item.planingSurchargePercent ?? 0,
+              dims: {
+                length: item.length ?? null,
+                width: item.width ?? null,
+                thickness: item.thickness ?? null,
+                height: item.height ?? null,
+              },
+            } : undefined;
+
             return {
               product_id: item.productId,
               product_code,
@@ -513,7 +552,8 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
                   is_custom_manual: item.is_custom_manual,
                   description_manual: item.description_manual
               }),
-              dof_lote_id: item.dof_lote_id
+              dof_lote_id: item.dof_lote_id,
+              ...(calcSnapshot ? { calc_snapshot: calcSnapshot } : {}),
             };
         });
 
