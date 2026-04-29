@@ -231,24 +231,42 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
 
     // MADEIRAS — caminho original preservado.
     const resolvedPrice = Number(product.sellPrice ?? product.sale_price ?? product.price ?? 0);
+    const isWood = !!(product.is_wood || product.dof_required || ['m3','m³','m2','m²'].includes(String(product.uom_code || product.uom || product.unit || '').toLowerCase()));
     setSelectedProductId(product.id);
-    setCurrentItem({
-        ...currentItem, 
+    const baseItem: WoodItem = {
+        ...currentItem,
         productId: product.id,
         productName: product.name,
         quantity: 1,
         price: resolvedPrice,
         basePrice: resolvedPrice,
         planingSurchargePercent: product.planing_surcharge_percent || 0,
+        isPlaned: false,
         total: resolvedPrice,
-        unit: String(product.unit || product.uom || 'un').toLowerCase(),
+        unit: String(product.uom_code || product.unit || product.uom || 'un').toLowerCase(),
         is_custom_manual: false,
         essence: product.essence,
         caliber: product.caliber,
         categoryName: product.categoryName,
         description_manual: product.description || '',
-        code: product.sku
+        code: product.sku,
+        width: product.width ?? undefined,
+        thickness: product.thickness ?? undefined,
+        height: product.height ?? undefined,
+        length: product.length ?? undefined,
+        is_wood: isWood,
+        dof_required: !!product.dof_required,
+    };
+    baseItem.volume_m3 = calculateItemM3({
+        is_wood: baseItem.is_wood,
+        uom_code: baseItem.unit,
+        length: baseItem.length,
+        width: baseItem.width,
+        thickness: baseItem.thickness,
+        height: baseItem.height,
+        quantity: baseItem.quantity,
     });
+    setCurrentItem(baseItem);
     setIsProductDetailsOpen(false);
   };
 
