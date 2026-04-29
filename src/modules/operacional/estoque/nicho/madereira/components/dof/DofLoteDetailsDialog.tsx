@@ -354,6 +354,11 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
 
           <Separator />
 
+          {/* Peças individuais (granular) */}
+          <DofLotePiecesSection lote={lote} />
+
+          <Separator />
+
           {/* Histórico de Movimentações */}
           <div>
             <h3 className="font-semibold mb-4 flex items-center gap-2">
