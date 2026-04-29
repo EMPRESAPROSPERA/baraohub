@@ -319,10 +319,10 @@ export const generatePreviewQuotePDF = async (quoteData: unknown, _hubCompanyId?
         customer_name: String(pick(customer, ['name', 'nome', 'razao_social']) ?? ''),
         customer_phone: pick(customer, ['phone', 'telefone', 'celular', 'whatsapp']) as string | undefined,
         customer_email: pick(customer, ['email', 'e_mail']) as string | undefined,
-        customer_address: pick(customer, ['address', 'endereco', 'logradouro']) as string | undefined,
+        customer_address: pick(customer, ['full_address', 'address', 'endereco', 'logradouro']) as string | undefined,
         customer_bairro: pick(customer, ['neighborhood', 'bairro']) as string | undefined,
-        customer_cep: pick(customer, ['zip_code', 'cep', 'postal_code']) as string | undefined,
-        customer_cidade: pick(customer, ['city', 'cidade', 'municipio']) as string | undefined,
+        customer_cep: pick(customer, ['zip_code', 'cep', 'postal_code', 'cep_postal']) as string | undefined,
+        customer_cidade: pick(customer, ['city', 'cidade', 'municipio', 'municipio_nome']) as string | undefined,
         customer_document: pick(customer, ['document', 'cpf_cnpj', 'cnpj', 'cpf']) as string | undefined,
         customer_reference: (pick(customer, ['reference', 'referencia']) ??
             pick(q, ['reference', 'referencia'])) as string | undefined,
