@@ -1,69 +1,132 @@
-# Plano — Verificação automatizada + manual do preview local
+## Correção cirúrgica — PDF do Orçamento (Madeiras)
 
-## Objetivo
+Escopo limitado a **3 arquivos**, apenas camada de apresentação. Nenhuma mudança em totais, criação, aprovação, estoque, DOF, financeiro ou banco.
 
-Provar, de forma reproduzível, que `generatePreviewQuotePDF` gera o PDF do orçamento Madeireira **100% local** (zero `fetch`, zero Supabase) para os 4 perfis: `user`, `manager`, `admin`, `superadmin`.
+---
 
-## A) Teste automatizado (Vitest)
+### Diagnóstico (revisado, com cadastro inocentado)
 
-**Novo arquivo:** `src/modules/comercial/vendas/nicho/madereira/components/__tests__/WoodQuotationPreview.test.ts`
+Após inspecionar `WoodQuotationCustomerStep.tsx` (linha 116) confirmei que o select do cliente já traz **todos** os campos: `street_type, street_name, number, complement, neighborhood, city, state, zip_code, block, lot, condominium, km, reference, phone_secondary, address, full_address`. O `WoodCustomerStepAdapter` repassa o objeto inteiro para `data.customer`. **Portanto o cadastro está OK e o endereço/CEP existem no payload** — o que falha é o consumo.
 
-O setup Vitest já existe (`vitest.config.ts` + `src/core/test/setup.ts`). O teste:
+| Sintoma no PDF | Causa real | Onde corrigir |
+|---|---|---|
+| ENDEREÇO vazio | `pick(customer, ['address','endereco','logradouro'])` ignora `street_name + number + complement` e `full_address` | `WoodQuotationN8NService.generatePreviewQuotePDF` |
+| CEP vazio | `zip_code` chega como `"18110-000"` ou `null`; `pick` cobre, mas `GenericReviewStep` não passa nada se `data.customer` cair no spread bruto sem objeto `customer` aninhado | idem + ler também `cep` |
+| BAIRRO/CIDADE às vezes vazios | mesmo padrão acima | idem |
+| CÓDIGO `TABUA--UN` / `VIGA--UN` | SKU auto-gerado `<categoria>--<unidade>`; o gerador imprime `it.code` cru | `WoodQuotationPDFGenerator` (sanitização de exibição) |
+| C / L / A / M³ / DOF com `-` | item de estoque sem dimensões/lote vinculados — fallback `-` está correto, **manter** | nenhum |
+| QUANT. = 1 | valor real digitado (1 m³) — **manter** | nenhum |
+| TOTAL R$ 262,57 | correto, recalculado pelo serviço | **NÃO TOCAR** |
 
-1. **Mocka `globalThis.fetch`** com uma função que LANÇA erro se for invocada — qualquer chamada de rede falha o teste imediatamente.
-2. **Mocka `@/integrations/supabase/client`** via `vi.mock` retornando um `Proxy` cujo acesso a qualquer método também lança erro — qualquer query Supabase falha o teste.
-3. **Roda o mesmo payload realista 4 vezes** (uma por role), no formato exato que `GenericReviewStep.tsx` envia hoje:
-   - `total_amount`/`total`/`unit_price`/`total_price` como **strings pt-BR** (`"3.456,78"`)
-   - `created_at` como **`dd/MM/yyyy`**
-   - Itens com aliases mistos: `product_sku`, `wood_essence`, `comprimento`/`largura`/`altura`, `quantidade`, `preco_unitario`, `valor_total`, `unidade`
-4. **Asserts por execução:**
-   - `fetchSpy` nunca chamado
-   - `supabaseSpy` nunca chamado
-   - Retorno é `Blob` com `type === "application/pdf"` e `size > 500`
-   - Primeiros 4 bytes do Blob são `%PDF` (magic bytes válidos)
-5. **Casos extras:**
-   - Payload usando `quote_items` (em vez de `items`) → mesmo resultado.
-   - Payload mínimo (sem itens, total 0) → ainda gera PDF, sem rede.
+---
 
-Como rodar:
+### Mudanças propostas (3 arquivos)
+
+#### 1. `src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
+
+Garantir que o objeto `customer` seja **sempre repassado como objeto aninhado** com todos os aliases, em vez de espalhar o data e perder estrutura.
+
+Trocar a montagem do `payload` (linhas 32–54) para:
+
+- Construir `customer` explicitamente a partir de `data.customer`, montando `address` por fallback em cascata:
+  `data.customer.full_address` → composição `street_type + street_name, number - complement` → `data.customer.address` → `''`.
+- Repassar `zip_code`, `cep`, `neighborhood`, `bairro`, `city`, `cidade`, `state`, `reference`, `referencia`, `document`, `phone`, `email` como estão (sem reformatar).
+- Manter o restante da função idêntico (totais, items, datas).
+
+**Não alterar** o cálculo de `total_amount` / `total` (somatório `item.total`).
+
+#### 2. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService.ts`
+
+Função `generatePreviewQuotePDF` (linhas 233–350):
+
+- **Endereço**: ampliar o `pick` do `customer_address` para tentar, em ordem:
+  `full_address` → `address` → `endereco` → `logradouro` → composição `street_name + number + complement`.
+- **CEP**: incluir aliases `cep_postal` e normalizar removendo apenas espaços extras (manter o hífen).
+- **Bairro**: já cobre `neighborhood`/`bairro` — manter.
+- **Cidade**: incluir aliases `municipio_nome`.
+- Não tocar em `quote_items`, `total`, `discount`, datas — já estão corretos.
+
+#### 3. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationPDFGenerator.tsx`
+
+Apenas a função `getColumns()` (linha 133–147), coluna **CÓDIGO** (linha 135):
+
+- Criar helper local `cleanProductCode(code)` que:
+  - Remove sufixos `--UN`, `--KG`, `--PC`, `--M`, `--M2`, `--M3`, `--CX`, `--PCT`, `--BAR` (case-insensitive) e qualquer `--<sufixo curto>` no fim.
+  - Remove duplos hífens órfãos no fim (`PONTALETE-` → `PONTALETE`).
+  - Se o resultado ficar vazio, retorna `'-'`.
+- Trocar `getValue: (it) => it.code || '-'` por `getValue: (it) => cleanProductCode(it.code)`.
+
+**Não alterar nenhuma outra coluna** — `MATERIAL`, `C/L/A`, `M³`, `DOF`, `QUANT.`, `TOTAL`, `UNID.` permanecem com a lógica atual (o fallback `-` está correto quando o produto realmente não tem o dado).
+
+---
+
+### Pseudocódigo das mudanças
+
+```ts
+// 1) GenericReviewStep — montagem explícita do customer
+const c = data.customer || {};
+const composedAddress =
+  c.full_address ||
+  [c.street_type, c.street_name].filter(Boolean).join(' ') +
+    (c.number ? `, ${c.number}` : '') +
+    (c.complement ? ` - ${c.complement}` : '') ||
+  c.address || '';
+
+const payload = {
+  ...data,
+  customer: {
+    ...c,
+    address: composedAddress,
+    zip_code: c.zip_code || c.cep || '',
+    neighborhood: c.neighborhood || c.bairro || '',
+    city: c.city || c.cidade || '',
+    reference: c.reference || c.referencia || '',
+  },
+  // ...resto inalterado (totais, items, datas)
+};
+
+// 2) WoodQuotationN8NService — só ampliar aliases
+customer_address: pick(customer, [
+  'full_address','address','endereco','logradouro'
+]) as string | undefined,
+customer_cep: pick(customer, [
+  'zip_code','cep','postal_code','cep_postal'
+]) as string | undefined,
+
+// 3) WoodQuotationPDFGenerator — sanitização do código
+const cleanProductCode = (code?: string): string => {
+  if (!code) return '-';
+  const cleaned = code
+    .replace(/--(UN|KG|PC|M|M2|M3|CX|PCT|BAR)\s*$/i, '')
+    .replace(/-+\s*$/,'')
+    .trim();
+  return cleaned || '-';
+};
+// ...
+{ header: 'CÓDIGO', width: 55, align: 'center',
+  getValue: (it) => cleanProductCode(it.code) },
 ```
-bunx vitest run src/modules/comercial/vendas/nicho/madereira/components/__tests__/WoodQuotationPreview.test.ts
-```
 
-## B) Roteiro de verificação manual no app
+---
 
-Para cada um dos 4 perfis, repetir os mesmos passos:
+### Validações pós-correção
 
-1. Login com o usuário do perfil em `/auth/madeiras`.
-2. Abrir DevTools → aba **Network**, filtro `Fetch/XHR`, e **limpar**.
-3. Ir em **Comercial → Orçamentos → Novo orçamento**.
-4. Selecionar cliente, adicionar 1 item de madeira com medidas, escolher forma de pagamento.
-5. Avançar até a etapa **Revisão / Preview**.
-6. Verificar:
-   - O PDF aparece embutido na tela (sem toast de erro).
-   - **Network**: nenhuma requisição para `*.n8n.*`, `webhook`, ou domínio externo de PDF.
-   - Console: log `🧾 Gerando PREVIEW PDF localmente (sem webhook)` aparece.
-7. Clicar em **Baixar PDF** → arquivo `.pdf` salva e abre corretamente.
-8. Conferir visual: header verde Barão das Madeiras, dados do cliente, tabela de itens com totais.
+1. **Build**: `npm run lint && npm run typecheck` passam.
+2. **Preview com cliente que tem CEP/endereço completos**: PDF mostra `Av. ..., 2240` e `CEP 18000-000`.
+3. **Preview com cliente legado** (só `address` cru preenchido): continua mostrando o que existe, sem regressão.
+4. **CÓDIGO**: `TABUA--UN` → `TABUA`, `VIGA--UN` → `VIGA`, `PONTALETE--UN` → `PONTALETE`.
+5. **Total**: o R$ 262,57 do PDF anexo continua idêntico (soma 32,48 + 76,56 + 153,53).
+6. **Campos sem dado** (C/L/A/M³/DOF de produto sem dimensões cadastradas): continuam com `-`. Para preencher é necessário cadastrar dimensões e lote DOF no estoque — fora do escopo desta correção.
+7. **Roles**: testes existentes em `__tests__/WoodQuotationPreview.test.ts` continuam verdes (sem chamadas externas para `user`, `manager`, `admin`, `superadmin`).
 
-Marcar OK na matriz:
+### O que NÃO será tocado
 
-| Perfil | Preview gerado | Sem requests externos | Download OK | Visual OK |
-|---|---|---|---|---|
-| superadmin | ☐ | ☐ | ☐ | ☐ |
-| admin | ☐ | ☐ | ☐ | ☐ |
-| manager | ☐ | ☐ | ☐ | ☐ |
-| user | ☐ | ☐ | ☐ | ☐ |
+- `WoodQuotationN8NService.generateRemoteQuotePDF` (webhook N8N).
+- Cálculo de totais / desconto.
+- Persistência, aprovação, estoque, DOF, financeiro.
+- Banco / RLS / RPC.
+- `ApprovedQuotationPDF.tsx` (PDF pós-aprovação).
+- `useQuotationPDF.ts` (hook de outro fluxo).
+- Qualquer arquivo de Móveis (módulo congelado).
 
-## C) Regressão Móveis (constraint do freeze)
-
-Bonus check rápido para garantir que nada vazou para Móveis:
-- Login como admin de Móveis → **Comercial → Orçamentos** → criar preview de móveis.
-- Confirmar que o fluxo de Móveis continua usando o caminho próprio (sem reaproveitar o gerador Madeira).
-
-## Restrições mantidas
-
-- Apenas **1 arquivo novo** (o teste). Nenhuma alteração em código de produção.
-- Sem SQL, RLS, RPC, edge functions, ou Móveis.
-
-Aprove para sair do plan mode e criar o arquivo de teste.
+Aguardando aprovação para sair do plan mode e aplicar as 3 edições.

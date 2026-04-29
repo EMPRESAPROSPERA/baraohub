@@ -29,8 +29,39 @@ export function GenericReviewStep({ data }: ReviewStepProps) {
         
         const fmtMoney = (val: number) => val ? val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0,00";
 
+        // Hidratação cirúrgica do cliente: garante que endereço/CEP/bairro/cidade
+        // cheguem ao gerador de PDF, mesmo quando o cadastro usa campos compostos
+        // (street_type/street_name/number/complement) ou aliases pt-BR.
+        const c: any = (data as any).customer || {};
+        const composedStreet =
+            [c.street_type, c.street_name].filter(Boolean).join(' ').trim() +
+            (c.number ? `, ${c.number}` : '') +
+            (c.complement ? ` - ${c.complement}` : '');
+        const composedAddress =
+            c.full_address ||
+            (composedStreet.trim() ? composedStreet.trim() : '') ||
+            c.address ||
+            c.endereco ||
+            c.logradouro ||
+            '';
+
+        const hydratedCustomer = {
+            ...c,
+            name: c.name || c.nome || c.razao_social || '',
+            phone: c.phone || c.telefone || c.celular || c.whatsapp || '',
+            email: c.email || c.e_mail || '',
+            document: c.document || c.cpf_cnpj || c.cnpj || c.cpf || '',
+            address: composedAddress,
+            zip_code: c.zip_code || c.cep || c.postal_code || '',
+            neighborhood: c.neighborhood || c.bairro || '',
+            city: c.city || c.cidade || c.municipio || '',
+            state: c.state || c.uf || '',
+            reference: c.reference || c.referencia || '',
+        };
+
         const payload = {
             ...data,
+            customer: hydratedCustomer,
             quote_number: data.budget_number || "PREVIEW",
             order_number: "PREVIEW",
             created_at: new Date().toLocaleDateString('pt-BR'),
