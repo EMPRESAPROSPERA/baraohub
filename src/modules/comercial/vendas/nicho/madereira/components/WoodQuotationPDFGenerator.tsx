@@ -395,6 +395,15 @@ export const generateWoodQuotationPDF = async (
   const discount = quotation.discount || 0;
   const subtotal = quotation.total + discount;
   const finalTotal = quotation.total;
+  const totalM3 = quotation.quote_items.reduce(
+    (acc, it) => acc + (Number(it.volume_m3) > 0 ? Number(it.volume_m3) : 0),
+    0
+  );
+
+  if (totalM3 > 0) {
+    drawTextRight(page, `Total m³ do pedido: ${totalM3.toFixed(3)} m³`, PAGE_W - MARGIN, y, 9, fontBold, GREEN);
+    y += 14;
+  }
 
   if (discount > 0) {
     drawTextRight(page, `Subtotal: R$ ${fmtMoney(subtotal)}`, PAGE_W - MARGIN, y, 9, font, DARK);
