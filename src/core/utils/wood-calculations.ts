@@ -59,3 +59,64 @@ export function calculateWoodVolume({
 
   return 0;
 }
+
+/**
+ * Heurística de conversão para metros (Madeiras).
+ * - hint='cm': v/100  | hint='mm': v/1000
+ * - sem hint: v>1000 → mm; v>50 → cm; senão metros.
+ */
+function toMeters(v: number | undefined | null, hint?: 'cm' | 'mm'): number {
+  if (v === undefined || v === null) return 0;
+  const n = Number(v);
+  if (!isFinite(n) || isNaN(n) || n <= 0) return 0;
+  if (hint === 'cm') return n / 100;
+  if (hint === 'mm') return n / 1000;
+  if (n > 1000) return n / 1000;
+  if (n > 50) return n / 100;
+  return n;
+}
+
+export interface ItemM3Params {
+  is_wood?: boolean;
+  uom_code?: string;
+  unit?: string;
+  length?: number | null;
+  width?: number | null;       // bitola — cm
+  thickness?: number | null;   // bitola — cm
+  height?: number | null;      // fallback de espessura
+  quantity?: number | null;
+  selectedLength?: number | null;
+}
+
+/**
+ * Cálculo unificado de m³ por item de orçamento (Madeiras).
+ * - Retorna 0 para produto comum (is_wood=false).
+ * - uom_code='m3' → volume = quantity (já vendido em m³).
+ * - uom_code='m2' → 0 (área, fora do escopo m³).
+ * - Caso contrário, calcula L×W×T×qty com conversão automática cm→m.
+ * - Sempre retorna número finito (nunca NaN).
+ */
+export function calculateItemM3(item: ItemM3Params): number {
+  if (!item || item.is_wood === false) return 0;
+  const qty = Number(item.quantity ?? 0);
+  if (!(qty > 0)) return 0;
+
+  const uom = String(item.uom_code || item.unit || '').toLowerCase();
+
+  if (uom === 'm3' || uom === 'm³') {
+    return Math.round(qty * 1000) / 1000;
+  }
+  if (uom === 'm2' || uom === 'm²') {
+    return 0;
+  }
+
+  const L = toMeters(item.length ?? item.selectedLength ?? null);
+  const W = toMeters(item.width ?? null, 'cm');
+  const T = toMeters(item.thickness ?? item.height ?? null, 'cm');
+
+  if (!(L > 0 && W > 0 && T > 0)) return 0;
+
+  const vol = L * W * T * qty;
+  if (!isFinite(vol) || isNaN(vol)) return 0;
+  return Math.round(vol * 1000) / 1000;
+}

@@ -15,6 +15,8 @@ import { useWoodStockByLength } from "../hooks/useWoodStockByLength";
 import { useDofBalance } from "../hooks/useDofBalance";
 import { cn } from "@/core/ui/utils";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
+import { calculateItemM3 } from "@/core/utils/wood-calculations";
+import { Switch } from "@/core/ui/library/switch";
 
 // Interfaces
 interface WoodItem {
@@ -43,6 +45,8 @@ interface WoodItem {
   requestedLength?: number;
   is_wood?: boolean;
   dof_required?: boolean;
+  thickness?: number;
+  volume_m3?: number;
 }
 
 interface CatalogItem {
@@ -120,21 +124,27 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   // -- Handlers --
 
   const handleProductClick = (product: CatalogItem) => {
+     const basePrice = product.sellPrice || product.sale_price || 0;
+     const planingPct = Number((product as unknown as { planing_surcharge_percent?: number }).planing_surcharge_percent || 0);
      const stagingItem: WoodItem = {
          productId: product.id,
          productName: product.name,
          quantity: 1,
-         price: product.sellPrice || product.sale_price || 0,
-         total: (product.sellPrice || product.sale_price || 0),
+         price: basePrice,
+         basePrice,
+         planingSurchargePercent: planingPct,
+         isPlaned: false,
+         total: basePrice,
          unit: product.uom || product.unit_of_measure,
          code: product.sku,
          categoryName: product.category_name,
          width: product.width,
+         thickness: product.thickness,
          height: product.thickness || product.height,
          essence: product.essence_name,
          is_wood: product.is_wood || product.dof_required || product.unit_of_measure === 'm3',
          dof_required: product.dof_required
-     } as unknown;
+     } as WoodItem;
 
      setCurrentItem(stagingItem);
 
@@ -146,11 +156,23 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   };
 
   const addItemManual = () => {
-      onItemsChange([...currentItems, { 
-          ...currentItem, 
-          is_custom_manual: !currentItem.productId, 
-          total: currentItem.quantity * currentItem.price 
-      }]);
+      const total = currentItem.quantity * currentItem.price;
+      const enriched: WoodItem = {
+        ...currentItem,
+        is_custom_manual: !currentItem.productId,
+        total,
+        volume_m3: calculateItemM3({
+          is_wood: currentItem.is_wood,
+          uom_code: currentItem.unit,
+          length: currentItem.length,
+          width: currentItem.width,
+          thickness: currentItem.thickness,
+          height: currentItem.height,
+          quantity: currentItem.quantity,
+          selectedLength: currentItem.selectedLength,
+        }),
+      };
+      onItemsChange([...currentItems, enriched]);
       setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" }); // Reset
   };
 
@@ -177,22 +199,38 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                   total = vol * finalPrice;
               }
 
-              selections.push({
+              const item: WoodItem = {
                   productId: selectedDimensionalProduct.id,
                   productName: selectedDimensionalProduct.name,
                   quantity: qty,
                   selectedLength: length,
                   length: length,
                   price: finalPrice,
+                  basePrice: finalPrice,
+                  planingSurchargePercent: Number(selectedDimensionalProduct.planing_surcharge_percent || 0),
+                  isPlaned: false,
                   total: total,
                   unit: selectedDimensionalProduct.unit_of_measure,
                   width: selectedDimensionalProduct.width,
+                  thickness: selectedDimensionalProduct.thickness,
                   height: selectedDimensionalProduct.height,
                   essence: selectedDimensionalProduct.essence_name,
                   categoryName: selectedDimensionalProduct.category_name,
                   code: selectedDimensionalProduct.sku,
+                  is_wood: true,
                   dof_required: selectedDimensionalProduct.dof_required
+              };
+              item.volume_m3 = calculateItemM3({
+                is_wood: true,
+                uom_code: item.unit,
+                length: item.length,
+                width: item.width,
+                thickness: item.thickness,
+                height: item.height,
+                quantity: item.quantity,
+                selectedLength: item.selectedLength,
               });
+              selections.push(item);
           }
       });
       
@@ -509,10 +547,52 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             <Check className="h-2.5 w-2.5" /> Configuração
                                         </div>
                                         <div className="bg-background rounded-md border p-2 space-y-2 h-full flex flex-col justify-center">
-                                            <div className="flex items-center justify-center gap-2 py-1 opacity-60">
+                                            {(currentItem.planingSurchargePercent ?? 0) > 0 && (
+                                              <div className="flex items-center justify-between gap-2 py-0.5">
+                                                <span className="text-[10px] text-muted-foreground">
+                                                  Aparelhado <span className="font-mono">(+{currentItem.planingSurchargePercent}%)</span>
+                                                </span>
+                                                <Switch
+                                                  checked={!!currentItem.isPlaned}
+                                                  onCheckedChange={(checked) => {
+                                                    setCurrentItem(prev => {
+                                                      const base = prev.basePrice ?? prev.price;
+                                                      const pct = prev.planingSurchargePercent ?? 0;
+                                                      const newPrice = checked ? base * (1 + pct / 100) : base;
+                                                      return {
+                                                        ...prev,
+                                                        isPlaned: checked,
+                                                        price: Number(newPrice.toFixed(2)),
+                                                        total: Number((newPrice * prev.quantity).toFixed(2)),
+                                                      };
+                                                    });
+                                                  }}
+                                                />
+                                              </div>
+                                            )}
+                                            {currentItem.is_wood && (
+                                              <div className="flex items-center justify-between gap-2 py-0.5">
+                                                <span className="text-[10px] text-muted-foreground">Volume (m³)</span>
+                                                <span className="text-[10px] font-mono font-bold text-primary">
+                                                  {calculateItemM3({
+                                                    is_wood: currentItem.is_wood,
+                                                    uom_code: currentItem.unit,
+                                                    length: currentItem.length,
+                                                    width: currentItem.width,
+                                                    thickness: currentItem.thickness,
+                                                    height: currentItem.height,
+                                                    quantity: currentItem.quantity,
+                                                    selectedLength: currentItem.selectedLength,
+                                                  }).toFixed(3)}
+                                                </span>
+                                              </div>
+                                            )}
+                                            {!currentItem.is_wood && (currentItem.planingSurchargePercent ?? 0) === 0 && (
+                                              <div className="flex items-center justify-center gap-2 py-1 opacity-60">
                                                 <Check className="h-4 w-4 text-primary/50" />
                                                 <span className="text-[10px] text-muted-foreground">Item pronto</span>
-                                            </div>
+                                              </div>
+                                            )}
                                         </div>
                                     </div>
                                     {currentItem.dof_required && (

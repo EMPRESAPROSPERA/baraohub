@@ -5,6 +5,7 @@ import { QuoteForm, WoodItem } from "./useSalesQuotationForm";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { normalizeFurnitureQuoteItem } from "../utils/quoteItemNormalizer";
+import { calculateItemM3 } from "@/core/utils/wood-calculations";
 
 interface UseQuotationPDFProps {
   userCompany: string;
@@ -100,7 +101,17 @@ export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProp
                   length: item.length || item.selectedLength || null,
                   width: item.width || null,
                   height: item.height || null,
-                  volume_m3: item.unit === 'm³' ? item.quantity : null,
+                  volume_m3: (item as unknown as { volume_m3?: number }).volume_m3
+                    ?? calculateItemM3({
+                      is_wood: (item as unknown as { is_wood?: boolean }).is_wood,
+                      uom_code: item.unit,
+                      length: item.length,
+                      width: item.width,
+                      thickness: (item as unknown as { thickness?: number }).thickness,
+                      height: item.height,
+                      quantity: item.quantity,
+                      selectedLength: item.selectedLength,
+                    }),
                   dof_number: item.dof_lote?.dof_number || null,
                   details: item.is_custom_manual ? item.description_manual : `${item.essence || ''} ${item.caliber || ''}`.trim(),
                 };

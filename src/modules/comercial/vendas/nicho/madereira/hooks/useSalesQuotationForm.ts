@@ -9,6 +9,7 @@ import { addDays, format } from "date-fns";
 import { useDebounce } from "@/core/hooks/useDebounce";
 import { useWoodStockByLength } from "@/modules/comercial/crm/_base/hooks/useWoodStockByLength";
 import { SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
+import { calculateItemM3 } from "@/core/utils/wood-calculations";
 
 export interface QuoteForm {
   customer_id: string;
@@ -52,6 +53,10 @@ export interface WoodItem {
   width?: number;
   height?: number;
   length?: number;
+  thickness?: number;
+  is_wood?: boolean;
+  dof_required?: boolean;
+  volume_m3?: number;
 }
 
 interface UseSalesQuotationFormProps {
@@ -226,24 +231,42 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
 
     // MADEIRAS — caminho original preservado.
     const resolvedPrice = Number(product.sellPrice ?? product.sale_price ?? product.price ?? 0);
+    const isWood = !!(product.is_wood || product.dof_required || ['m3','m³','m2','m²'].includes(String(product.uom_code || product.uom || product.unit || '').toLowerCase()));
     setSelectedProductId(product.id);
-    setCurrentItem({
-        ...currentItem, 
+    const baseItem: WoodItem = {
+        ...currentItem,
         productId: product.id,
         productName: product.name,
         quantity: 1,
         price: resolvedPrice,
         basePrice: resolvedPrice,
         planingSurchargePercent: product.planing_surcharge_percent || 0,
+        isPlaned: false,
         total: resolvedPrice,
-        unit: String(product.unit || product.uom || 'un').toLowerCase(),
+        unit: String(product.uom_code || product.unit || product.uom || 'un').toLowerCase(),
         is_custom_manual: false,
         essence: product.essence,
         caliber: product.caliber,
         categoryName: product.categoryName,
         description_manual: product.description || '',
-        code: product.sku
+        code: product.sku,
+        width: product.width ?? undefined,
+        thickness: product.thickness ?? undefined,
+        height: product.height ?? undefined,
+        length: product.length ?? undefined,
+        is_wood: isWood,
+        dof_required: !!product.dof_required,
+    };
+    baseItem.volume_m3 = calculateItemM3({
+        is_wood: baseItem.is_wood,
+        uom_code: baseItem.unit,
+        length: baseItem.length,
+        width: baseItem.width,
+        thickness: baseItem.thickness,
+        height: baseItem.height,
+        quantity: baseItem.quantity,
     });
+    setCurrentItem(baseItem);
     setIsProductDetailsOpen(false);
   };
 
@@ -272,11 +295,19 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
   };
 
   const handleQuantityChange = (qty: number) => {
-    setCurrentItem(prev => ({
-      ...prev,
-      quantity: qty,
-      total: qty * prev.price
-    }));
+    setCurrentItem(prev => {
+      const next = { ...prev, quantity: qty, total: qty * prev.price };
+      next.volume_m3 = calculateItemM3({
+        is_wood: next.is_wood,
+        uom_code: next.unit,
+        length: next.length,
+        width: next.width,
+        thickness: next.thickness,
+        height: next.height,
+        quantity: qty,
+      });
+      return next;
+    });
   };
 
   // Fetch Quotation Settings
@@ -443,6 +474,16 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             return uuidRegex.test(val) ? val : null;
         };
 
+        // MADEIRAS — DOF guard: bloqueia rascunho/aprovação se item exige DOF mas não tem lote.
+        if (!isMoveis) {
+          const dofMissing = items.find(it => it.dof_required && !it.dof_lote_id);
+          if (dofMissing) {
+            throw new Error(
+              `Item "${dofMissing.productName}" exige DOF. Selecione um lote DOF antes de salvar.`
+            );
+          }
+        }
+
         const mappedItems = items.map(item => {
             // P0 — MOVEIS: item de catálogo deve carregar product_code = sku
             // (G1 já bloqueia ausência no select). Item manual mantém caminho explícito.
@@ -463,6 +504,35 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
               product_code = item.is_custom_manual ? 'MANUAL' : (item.code || 'MANUAL');
             }
 
+            // Snapshot de cálculo (apenas Madeiras grava dados de m³/aparelhado).
+            const itemVolume = !isMoveis
+              ? (item.volume_m3 ?? calculateItemM3({
+                  is_wood: item.is_wood,
+                  uom_code: item.unit,
+                  length: item.length,
+                  width: item.width,
+                  thickness: item.thickness,
+                  height: item.height,
+                  quantity: item.quantity,
+                  selectedLength: item.selectedLength,
+                }))
+              : undefined;
+
+            const calcSnapshot = !isMoveis ? {
+              volume_m3: itemVolume ?? 0,
+              is_wood: !!item.is_wood,
+              dof_required: !!item.dof_required,
+              is_planed: !!item.isPlaned,
+              base_price: item.basePrice ?? item.price,
+              planing_surcharge_percent: item.planingSurchargePercent ?? 0,
+              dims: {
+                length: item.length ?? null,
+                width: item.width ?? null,
+                thickness: item.thickness ?? null,
+                height: item.height ?? null,
+              },
+            } : undefined;
+
             return {
               product_id: item.productId,
               product_code,
@@ -482,7 +552,8 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
                   is_custom_manual: item.is_custom_manual,
                   description_manual: item.description_manual
               }),
-              dof_lote_id: item.dof_lote_id
+              dof_lote_id: item.dof_lote_id,
+              ...(calcSnapshot ? { calc_snapshot: calcSnapshot } : {}),
             };
         });
 
