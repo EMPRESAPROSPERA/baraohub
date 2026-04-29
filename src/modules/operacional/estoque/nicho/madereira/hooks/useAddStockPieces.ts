@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from "@/core/utils/supabase-tables";
 import { toast } from 'sonner';
 import type { StockPiece } from '../types/dof.types';
 
@@ -11,138 +10,61 @@ interface AddStockPiecesInput {
   notes?: string;
 }
 
+const TABLE_PIECES = 'mod_erp_stock_dof_pieces';
+
 export function useAddStockPieces() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (input: AddStockPiecesInput) => {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .from('vw_core_profiles')
-        .select('user_id')
-        .eq('user_id', user?.user?.id)
-        .maybeSingle();
+      const { data: userRes } = await supabase.auth.getUser();
+      const userId = userRes?.user?.id ?? null;
 
-      // 1. Buscar lote DOF para validação
+      // 1. Buscar lote DOF (saldo + company)
       const { data: dofLote, error: loteError } = await supabase
-        .from(TABLES.DOF_LOTES)
-        .select('current_quantity, unit, hub_company_id')
+        .from('vw_mod_stock_dof_lotes' as any)
+        .select('current_quantity, hub_company_id')
         .eq('id', input.dof_lote_id)
         .single();
 
       if (loteError) throw loteError;
+      if (!dofLote) throw new Error('Lote DOF não encontrado.');
 
-      // 2. Calcular volume total das peças (em m³)
+      // 2. Calcular volume total das peças (m³) p/ validar saldo
       const totalVolume = input.pieces.reduce((sum, piece) => {
-        const lengthM = piece.length;
-        const widthM = (piece.width || 0) / 100; // cm para metros
-        const thicknessM = (piece.thickness || 0) / 100; // cm para metros
-        const volume = lengthM * widthM * thicknessM * piece.quantity;
-        return sum + volume;
+        const lengthM = piece.length || 0;
+        const widthM = (piece.width || 0) / 100;
+        const thicknessM = (piece.thickness || 0) / 100;
+        return sum + lengthM * widthM * thicknessM * (piece.quantity || 0);
       }, 0);
 
-      // 3. Validar volume disponível
-      if (totalVolume > dofLote.current_quantity) {
-        throw new Error(`Volume total (${totalVolume.toFixed(3)}m³) excede o disponível no lote (${dofLote.current_quantity.toFixed(3)}m³)`);
+      const totalPieces = input.pieces.reduce((sum, p) => sum + (p.quantity || 0), 0);
+
+      if (totalVolume > Number(dofLote.current_quantity)) {
+        throw new Error(
+          `Volume total (${totalVolume.toFixed(3)}m³) excede o saldo do lote (${Number(
+            dofLote.current_quantity,
+          ).toFixed(3)}m³).`,
+        );
       }
 
-      // 4. Agrupar peças por comprimento para mod_stock.comprimentos
-      const piecesByLength = input.pieces.reduce((acc, piece) => {
-        const key = piece.length.toString();
-        if (!acc[key]) {
-          acc[key] = { length: piece.length, quantity: 0 };
-        }
-        acc[key].quantity += piece.quantity;
-        return acc;
-      }, {} as Record<string, { length: number; quantity: number }>);
+      // 3. Gravar uma linha por peça na tabela granular
+      // O trigger BEFORE INSERT calcula volume_m3; o AFTER trigger
+      // recalcula current_quantity do lote DOF automaticamente.
+      const rows = input.pieces.map((p) => ({
+        hub_company_id: (dofLote as any).hub_company_id,
+        dof_lote_id: input.dof_lote_id,
+        product_id: input.product_id,
+        length: p.length,
+        width_cm: p.width ?? null,
+        thickness_cm: p.thickness ?? null,
+        quantity: p.quantity,
+        notes: input.notes ?? null,
+        created_by: userId,
+      }));
 
-      // 5. Inserir/atualizar mod_stock.comprimentos
-      for (const lengthData of Object.values(piecesByLength)) {
-        // Verificar se já existe registro para este produto/comprimento
-        const { data: existing } = await supabase
-          
-          .from(TABLES.STANDARD_LENGTHS)
-          .select('quantity')
-          .eq('product_id', input.product_id)
-          .eq('hub_company_id', dofLote.hub_company_id)
-          .eq('length', lengthData.length)
-          .maybeSingle();
-
-        if (existing) {
-          // Atualizar quantidade existente
-          const { error: updateError } = await supabase
-            
-            .from(TABLES.STANDARD_LENGTHS)
-            .update({ quantity: existing.quantity + lengthData.quantity })
-            .eq('product_id', input.product_id)
-            .eq('hub_company_id', dofLote.hub_company_id)
-            .eq('length', lengthData.length);
-
-          if (updateError) throw updateError;
-        } else {
-          // Inserir novo registro
-          const { error: insertError } = await supabase
-            
-            .from(TABLES.STANDARD_LENGTHS)
-            .insert({
-              product_id: input.product_id,
-              hub_company_id: dofLote.hub_company_id,
-              length: lengthData.length,
-              quantity: lengthData.quantity,
-            });
-
-          if (insertError) throw insertError;
-        }
-      }
-
-      // 6. Atualizar stock_quantity do produto (soma de todas as peças)
-      const totalPieces = input.pieces.reduce((sum, p) => sum + p.quantity, 0);
-      
-      const { data: product, error: productError } = await supabase
-        
-        .from(TABLES.CATALOG_ITEMS)
-        .select('stock_quantity')
-        .eq('id', input.product_id)
-        .single();
-
-      if (productError) throw productError;
-
-      const { error: updateProductError } = await supabase
-        
-        .from(TABLES.CATALOG_ITEMS)
-        .update({ stock_quantity: product.stock_quantity + totalPieces })
-        .eq('id', input.product_id);
-
-      if (updateProductError) throw updateProductError;
-
-      // 7. Recalcular saldo do lote DOF usando a função
-      const { error: recalcError } = await supabase.rpc('fn_recalculate_dof_lote_current_quantity', {
-        p_dof_lote_id: input.dof_lote_id
-      });
-      
-      if (recalcError) {
-        console.warn('[useAddStockPieces] ⚠️ Erro ao recalcular saldo (não crítico):', recalcError);
-      }
-
-      // 8. Registrar movimentação de saída do lote DOF
-      // Tabela correta: mod_stock.movimentacoes
-      const { error: movementError } = await supabase
-        
-        .from(TABLES.STOCK_MOVEMENTS)
-        .insert({
-          hub_company_id: dofLote.hub_company_id,
-          product_id: input.product_id,
-          user_id: user?.user?.id || null,
-          movement_type: 'saida',
-          quantity: Math.round(totalVolume),
-          reason: `Lançamento de ${totalPieces} peças no estoque. ${input.notes || ''}`,
-          dof_carga_id: null, // Será preenchido se houver relação com carga
-        });
-
-      if (movementError) {
-        console.warn('[useAddStockPieces] ⚠️ Erro ao criar movimentação (não crítico):', movementError);
-        // Não lançar erro, pois as peças já foram lançadas
-      }
+      const { error: insertError } = await supabase.from(TABLE_PIECES as any).insert(rows);
+      if (insertError) throw insertError;
 
       return { totalVolume, totalPieces };
     },
@@ -150,12 +72,13 @@ export function useAddStockPieces() {
       queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
       queryClient.invalidateQueries({ queryKey: ['dof-lote'] });
       queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+      queryClient.invalidateQueries({ queryKey: ['dof-pieces'] });
       queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['wood-stock-by-length'] });
-      
+
       toast.success(
-        `${data.totalPieces} peças lançadas no estoque com sucesso! Volume: ${data.totalVolume.toFixed(3)}m³`
+        `${data.totalPieces} peças lançadas. Volume: ${data.totalVolume.toFixed(3)} m³`,
       );
     },
     onError: (error: Error) => {

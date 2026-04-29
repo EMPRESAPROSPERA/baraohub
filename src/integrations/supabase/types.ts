@@ -777,6 +777,54 @@ export type Database = {
         }
         Relationships: []
       }
+      mod_erp_stock_dof_pieces: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dof_lote_id: string
+          hub_company_id: string
+          id: string
+          length: number
+          notes: string | null
+          product_id: string | null
+          quantity: number
+          thickness_cm: number | null
+          updated_at: string
+          volume_m3: number
+          width_cm: number | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dof_lote_id: string
+          hub_company_id: string
+          id?: string
+          length: number
+          notes?: string | null
+          product_id?: string | null
+          quantity: number
+          thickness_cm?: number | null
+          updated_at?: string
+          volume_m3: number
+          width_cm?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dof_lote_id?: string
+          hub_company_id?: string
+          id?: string
+          length?: number
+          notes?: string | null
+          product_id?: string | null
+          quantity?: number
+          thickness_cm?: number | null
+          updated_at?: string
+          volume_m3?: number
+          width_cm?: number | null
+        }
+        Relationships: []
+      }
       mod_erp_stock_dof_saidas: {
         Row: {
           created_at: string | null
@@ -8756,6 +8804,10 @@ export type Database = {
           quantity_allocated: number
           saida_id: string
         }[]
+      }
+      fn_recalculate_dof_lote_current_quantity: {
+        Args: { p_dof_lote_id: string }
+        Returns: number
       }
       fn_save_price_snapshot: {
         Args: {

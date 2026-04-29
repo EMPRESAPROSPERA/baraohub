@@ -17,6 +17,7 @@ import type { DofLote } from '../../types/dof.types';
 import { COLOR_TAGS, DOF_STATUS_LABELS, MOVEMENT_REASON_LABELS } from '../../types/dof.types';
 import { useStockMovements } from '../../hooks/useStockMovements';
 import { useDofProducts } from '../../hooks/useDofProducts';
+import { DofLotePiecesSection } from './DofLotePiecesSection';
 import { Card } from '@/core/ui/library/card';
 import {
   Table,
@@ -350,6 +351,11 @@ export function DofLoteDetailsDialog({ lote, open, onOpenChange }: DofLoteDetail
               </Card>
             )}
           </div>
+
+          <Separator />
+
+          {/* Peças individuais (granular) */}
+          <DofLotePiecesSection lote={lote} />
 
           <Separator />
 
