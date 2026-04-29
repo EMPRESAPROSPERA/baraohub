@@ -295,11 +295,19 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
   };
 
   const handleQuantityChange = (qty: number) => {
-    setCurrentItem(prev => ({
-      ...prev,
-      quantity: qty,
-      total: qty * prev.price
-    }));
+    setCurrentItem(prev => {
+      const next = { ...prev, quantity: qty, total: qty * prev.price };
+      next.volume_m3 = calculateItemM3({
+        is_wood: next.is_wood,
+        uom_code: next.unit,
+        length: next.length,
+        width: next.width,
+        thickness: next.thickness,
+        height: next.height,
+        quantity: qty,
+      });
+      return next;
+    });
   };
 
   // Fetch Quotation Settings
