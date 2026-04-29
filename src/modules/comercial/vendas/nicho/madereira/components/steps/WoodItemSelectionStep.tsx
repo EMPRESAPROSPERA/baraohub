@@ -15,6 +15,8 @@ import { useWoodStockByLength } from "../hooks/useWoodStockByLength";
 import { useDofBalance } from "../hooks/useDofBalance";
 import { cn } from "@/core/ui/utils";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
+import { calculateItemM3 } from "@/core/utils/wood-calculations";
+import { Switch } from "@/core/ui/library/switch";
 
 // Interfaces
 interface WoodItem {
@@ -43,6 +45,8 @@ interface WoodItem {
   requestedLength?: number;
   is_wood?: boolean;
   dof_required?: boolean;
+  thickness?: number;
+  volume_m3?: number;
 }
 
 interface CatalogItem {
