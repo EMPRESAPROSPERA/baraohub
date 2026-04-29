@@ -547,10 +547,52 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             <Check className="h-2.5 w-2.5" /> Configuração
                                         </div>
                                         <div className="bg-background rounded-md border p-2 space-y-2 h-full flex flex-col justify-center">
-                                            <div className="flex items-center justify-center gap-2 py-1 opacity-60">
+                                            {(currentItem.planingSurchargePercent ?? 0) > 0 && (
+                                              <div className="flex items-center justify-between gap-2 py-0.5">
+                                                <span className="text-[10px] text-muted-foreground">
+                                                  Aparelhado <span className="font-mono">(+{currentItem.planingSurchargePercent}%)</span>
+                                                </span>
+                                                <Switch
+                                                  checked={!!currentItem.isPlaned}
+                                                  onCheckedChange={(checked) => {
+                                                    setCurrentItem(prev => {
+                                                      const base = prev.basePrice ?? prev.price;
+                                                      const pct = prev.planingSurchargePercent ?? 0;
+                                                      const newPrice = checked ? base * (1 + pct / 100) : base;
+                                                      return {
+                                                        ...prev,
+                                                        isPlaned: checked,
+                                                        price: Number(newPrice.toFixed(2)),
+                                                        total: Number((newPrice * prev.quantity).toFixed(2)),
+                                                      };
+                                                    });
+                                                  }}
+                                                />
+                                              </div>
+                                            )}
+                                            {currentItem.is_wood && (
+                                              <div className="flex items-center justify-between gap-2 py-0.5">
+                                                <span className="text-[10px] text-muted-foreground">Volume (m³)</span>
+                                                <span className="text-[10px] font-mono font-bold text-primary">
+                                                  {calculateItemM3({
+                                                    is_wood: currentItem.is_wood,
+                                                    uom_code: currentItem.unit,
+                                                    length: currentItem.length,
+                                                    width: currentItem.width,
+                                                    thickness: currentItem.thickness,
+                                                    height: currentItem.height,
+                                                    quantity: currentItem.quantity,
+                                                    selectedLength: currentItem.selectedLength,
+                                                  }).toFixed(3)}
+                                                </span>
+                                              </div>
+                                            )}
+                                            {!currentItem.is_wood && (currentItem.planingSurchargePercent ?? 0) === 0 && (
+                                              <div className="flex items-center justify-center gap-2 py-1 opacity-60">
                                                 <Check className="h-4 w-4 text-primary/50" />
                                                 <span className="text-[10px] text-muted-foreground">Item pronto</span>
-                                            </div>
+                                              </div>
+                                            )}
                                         </div>
                                     </div>
                                     {currentItem.dof_required && (
