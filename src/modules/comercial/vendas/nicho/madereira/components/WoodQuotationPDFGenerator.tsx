@@ -130,9 +130,20 @@ interface ColDef {
   getValue: (item: WoodQuoteItem, index: number) => string;
 }
 
+// Sanitiza códigos auto-gerados tipo "TABUA--UN", "PONTALETE--UN", "VIGA--M3"
+// removendo o sufixo de unidade. Se o resultado ficar vazio, retorna '-'.
+function cleanProductCode(code?: string | null): string {
+  if (!code) return '-';
+  const cleaned = String(code)
+    .replace(/--(UN|KG|PC|M|M2|M3|CX|PCT|BAR|L|G|MT)\s*$/i, '')
+    .replace(/-+\s*$/, '')
+    .trim();
+  return cleaned || '-';
+}
+
 function getColumns(): ColDef[] {
   return [
-    { header: 'CÓDIGO', width: 55, align: 'center', getValue: (it) => it.code || '-' },
+    { header: 'CÓDIGO', width: 55, align: 'center', getValue: (it) => cleanProductCode(it.code) },
     { header: 'ITEM', width: 30, align: 'center', getValue: (_, i) => String(i + 1) },
     { header: 'MATERIAL', width: 80, align: 'left', getValue: (it) => it.material || it.product_name || '-' },
     { header: 'C', width: 30, align: 'center', getValue: (it) => it.length ? String(it.length) : '-' },
