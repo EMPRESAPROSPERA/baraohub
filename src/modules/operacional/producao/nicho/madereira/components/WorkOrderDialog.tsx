@@ -487,14 +487,14 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         {/* CABEÇALHO */}
-        <DialogHeader className="bg-gradient-to-r from-green-600 to-green-700 -mx-6 -mt-6 px-6 py-6 rounded-t-lg">
+        <DialogHeader className={`${brand.headerGradient} -mx-6 -mt-6 px-6 py-6 rounded-t-lg`}>
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-2xl font-bold text-white flex items-center gap-3">
                 <Factory className="w-8 h-8" />
-                ORDEM DE SERVIÇO
+                ORDEM DE SERVIÇO — {brand.name}
               </DialogTitle>
-              <p className="text-green-100 mt-1">OS Nº {order?.id?.slice(0, 8).toUpperCase()}</p>
+              <p className={`${brand.accentTextSubtle} mt-1`}>OS Nº {order?.id?.slice(0, 8).toUpperCase()}</p>
             </div>
             <Badge className={`${statusConfig.bgColor} ${statusConfig.color} text-sm px-4 py-2`}>
               {statusConfig.label}
