@@ -885,7 +885,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             if (action === 'download') {
               const a = document.createElement('a');
               a.href = url;
-              a.download = `orcamento-${fullQuotation.number || fullQuotation.id}.pdf`;
+              a.download = `${filePrefix}-${fullQuotation.number || fullQuotation.id}.pdf`;
               a.click();
             } else {
               window.open(url, '_blank');
@@ -897,7 +897,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         }
 
         // Fallback: template oficial hard-coded (bordô).
-        await generateQuotationPDF(payload, action);
+        await generateQuotationPDF(payload, action, { documentLabel });
     } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : 'Erro desconhecido';
         toast({ title: "Erro na geração do PDF", description: msg, variant: "destructive" });
