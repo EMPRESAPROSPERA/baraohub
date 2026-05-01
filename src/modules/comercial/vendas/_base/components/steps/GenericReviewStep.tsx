@@ -76,7 +76,7 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
             total_amount: fmtMoney((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)),
             discount_amount: fmtMoney(data.payment?.discount || 0), 
             total: fmtMoney(((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)) - (data.payment?.discount || 0)),
-            seller_name: "Barão das Madeiras",
+            seller_name: isMoveis ? "Barão dos Móveis Rústicos" : "Barão das Madeiras",
             items: (data.items || []).map((item: unknown, index: number) => ({
                 ...item,
                 index: index + 1,
@@ -86,9 +86,49 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
             }))
         };
 
-        const blob = await generatePreviewQuotePDF(payload, data.hub_company_id);
+        let blob: Blob;
+        if (isMoveis) {
+            // Branding Móveis Rústicos: bordô, logo Móveis, sem fallback Madeiras
+            const totalNum = (data.items || []).reduce(
+              (acc: number, item: unknown) => acc + ((item as any).total || 0), 0
+            ) - (data.payment?.discount || 0);
+            const moveisPayload: any = {
+              number: data.budget_number || "PREVIEW",
+              created_at: new Date().toISOString(),
+              valid_until: data.valid_date || undefined,
+              delivery_forecast: data.delivery_date || undefined,
+              seller_name: "Barão dos Móveis Rústicos",
+              customer_name: hydratedCustomer.name || '',
+              customer_phone: hydratedCustomer.phone,
+              customer_email: hydratedCustomer.email,
+              customer_address: hydratedCustomer.address,
+              customer_bairro: hydratedCustomer.neighborhood,
+              customer_cep: hydratedCustomer.zip_code,
+              customer_cidade: hydratedCustomer.city,
+              customer_document: hydratedCustomer.document,
+              customer_reference: hydratedCustomer.reference,
+              quote_items: (data.items || []).map((item: any) => ({
+                product_name: item.product_name || item.name || item.productName || 'Item',
+                description: item.description || item.description_manual,
+                measurement: item.measurement || item.dimensions,
+                quantity: Number(item.quantity || 0),
+                unit_price: Number(item.price || item.unit_price || 0),
+                total_price: Number(item.total || item.total_price || 0),
+                unit: item.unit || 'UN',
+                code: item.code || item.product_code || item.sku,
+              })),
+              total: totalNum,
+              payment_terms: data.payment?.terms,
+              observations: data.payment?.notes,
+            };
+            const result = await generateQuotationPDF(moveisPayload, 'open');
+            const bytes = result instanceof Blob ? await result.arrayBuffer() : (result as Uint8Array);
+            blob = new Blob([bytes!], { type: 'application/pdf' });
+        } else {
+            blob = await generatePreviewQuotePDF(payload, data.hub_company_id);
+        }
         setPdfBlob(blob);
-        
+
         // Convert blob to data URL for better iframe compatibility
         const reader = new FileReader();
         reader.onloadend = () => {
