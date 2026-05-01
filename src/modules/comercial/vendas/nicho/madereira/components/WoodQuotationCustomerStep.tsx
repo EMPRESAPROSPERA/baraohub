@@ -589,11 +589,20 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                                         value={editingCustomer?.street_name || ''}
                                                         onChange={(e) => setEditingCustomer(prev => prev ? {...prev, street_name: e.target.value} : null)}
                                                     />
-                                                ) : (
-                                                    <div className="font-semibold text-sm leading-tight italic">
-                                                        {getAddressString(selectedCustomer)}
-                                                    </div>
-                                                )}
+                                                 ) : (
+                                                     <div className="font-semibold text-sm leading-tight italic">
+                                                         {(() => {
+                                                             const c = selectedCustomer || ({} as Customer);
+                                                             const composed = [c.street_type, c.street_name]
+                                                                 .filter(Boolean)
+                                                                 .join(' ')
+                                                                 .trim();
+                                                             // Mostrar APENAS rua/logradouro neste campo.
+                                                             // Bairro, Número, Cidade, UF e CEP têm campos próprios.
+                                                             return composed || "—";
+                                                         })()}
+                                                     </div>
+                                                 )}
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div className="space-y-1">

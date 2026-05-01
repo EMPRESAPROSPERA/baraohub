@@ -1,45 +1,42 @@
-## Objetivo
+Vou corrigir a lógica do endereço para que Rua/Logradouro, Número, Bairro, Cidade, UF e CEP sejam tratados como campos separados, sem juntar tudo dentro de “Rua/Logradouro”.
 
-Quando o orçamento estiver **aprovado/ganho** e o usuário clicar em **"PDF Aprovado"** (botão de baixar PDF), o sistema deve gerar **exatamente o mesmo PDF do orçamento** (template oficial bordô da Barão dos Móveis Rústicos), com apenas duas diferenças:
+Plano de ajuste:
 
-1. O título do documento muda de **"ORÇAMENTO"** para **"PEDIDO"**.
-2. O label **"PEDIDO Nº"** continua igual (já está correto).
-3. O cabeçalho ACRESCENTA (RUSTICOS) **"BARÃO DOS MOVEIS RUSTICOS"** sobrescrito ao lado, na mesma formatação bordô do orçamento (já existe — só vai ser herdado automaticamente pelo template oficial).
+1. Corrigir a exibição do endereço no formulário
+- No bloco “Endereço de Entrega / Faturamento”, o campo “Rua/Logradouro” deixará de mostrar o endereço completo.
+- Ele passará a mostrar somente o tipo + nome da rua/logradouro, por exemplo: “Rua Francisco Rodrigues”.
+- Número, Bairro, Cidade, UF, CEP, Complemento, Quadra, Lote, Km, Condomínio e Referência continuarão cada um em seu próprio campo.
 
-## Situação atual
+2. Corrigir a edição para não salvar dados misturados
+- Ao editar o cliente, o campo `street_name` será tratado apenas como o nome da rua/logradouro.
+- O salvamento continuará enviando os campos separados para o cadastro do cliente.
+- Não vou alterar banco de dados nem estrutura de tabelas; será uma correção cirúrgica no frontend do formulário.
 
-- **PDF do orçamento (não aprovado)** → usa `generateQuotationPDF()` em `QuotationPDFGenerator.tsx`. Esse é o template oficial bordô com "BARÃO DOS MOVEIS / RUSTICOS", logo, blocos sublinhados de cliente, tabela bordô e a palavra **"ORÇAMENTO"** logo acima do bloco do cliente (ver imagem 397 enviada).
-- **PDF do orçamento aprovado** → hoje usa `ApprovedQuotationPDF.tsx` (`@react-pdf/renderer`), que é um layout **diferente**, sem o cabeçalho oficial, com badge verde "ORÇAMENTO APROVADO". Não é o que o cliente quer.
+3. Ajustar a montagem do endereço usado no orçamento/PDF
+- Para o PDF e revisão do orçamento, vou montar o endereço completo somente na hora de gerar o documento.
+- A montagem correta será baseada nos campos separados:
+  - Rua/Logradouro: tipo + nome da rua
+  - Número
+  - Complemento, se houver
+  - Bairro
+  - Cidade/UF
+  - CEP
+- Isso evita que o bairro/cidade/CEP apareçam duplicados dentro do campo Rua/Logradouro.
 
-O cliente quer que o PDF aprovado seja **idêntico** ao do orçamento, só trocando o título para "PEDIDO".
+4. Evitar fallback errado quando já existem campos separados
+- Hoje há trechos que priorizam `full_address` ou `address`, que podem vir do banco já concatenados.
+- Vou ajustar a prioridade: se houver `street_name`, usar os campos separados; só usar `full_address/address` quando não houver rua/logradouro separado.
 
-## Mudanças
+5. Preservar Móveis congelado com mudança mínima e direcionada
+- A mudança será limitada ao fluxo de orçamento/cliente de Móveis dentro da estrutura atual da madereira, sem mexer em regras de produção, estoque, RLS ou banco.
+- Vou manter a identidade visual azul/bordô já aplicada para Barão dos Móveis Rústicos, sem voltar ao verde de Madeiras.
 
-### 1. `QuotationPDFGenerator.tsx`
+Arquivos previstos:
+- `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
+- `src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
+- Possivelmente `src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx`, se a mesma priorização de endereço concatenado estiver afetando o PDF baixado da lista.
 
-- Adicionar um parâmetro opcional `documentLabel?: 'ORÇAMENTO' | 'PEDIDO'` (default `'ORÇAMENTO'`) na função `generateQuotationPDF`.
-- Renderizar esse rótulo centralizado abaixo do cabeçalho da empresa (como no template aprovado pelo cliente — ver imagem 397, palavra "ORÇAMENTO" centralizada acima do bloco "NOME / FONE").
-- Verificar se o rótulo já está presente no template; se sim, apenas tornar dinâmico.
-- Manter "BARÃO DOS MOVEIS" + "RUSTICOS" (já existe via `COMPANY_DEFAULTS.subtitle`).
-
-### 2. `QuotationModule.tsx` — função `handleGenerateApprovedPDF`
-
-- Substituir o uso de `ApprovedQuotationPDF` (react-pdf) pelo `generateQuotationPDF()` do template oficial bordô.
-- Reutilizar o **mesmo payload** já montado em `handleGeneratePDF` (hidratação via `SalesRepository.getById`, dados de empresa, itens, etc.) — extrair para um helper compartilhado `buildQuotationPdfPayload(quotation)` para não duplicar código.
-- Chamar `generateQuotationPDF(payload, 'download', { documentLabel: 'PEDIDO' })`.
-- Nome do arquivo baixado: `pedido-${number}.pdf` (em vez de `${quotation_number}.pdf`).
-
-### 3. `ApprovedQuotationPDF.tsx`
-
-- **Manter o arquivo** (não excluir — está referenciado em outros pontos), mas deixar de ser usado pelo botão "PDF Aprovado". Adicionar um comentário no topo indicando que está deprecated em favor do template oficial.
-
-## O que NÃO muda
-
-- Banco de dados, RPCs, RLS, fluxo de aprovação — nada.
-- Nicho Madeiras — só altera o caminho de Móveis (a função `handleGenerateApprovedPDF` só é acionada para orçamentos aprovados de Móveis nesse módulo).
-- Layout do PDF do orçamento normal — continua exatamente igual; apenas ganha um parâmetro opcional.
-
-## Resultado esperado
-
-- Botão **"PDF"** (orçamento não aprovado) → gera PDF bordô com **"ORÇAMENTO"** no centro.
-- Botão **"PDF Aprovado"** (orçamento ganho) → gera o **mesmo PDF bordô**, idêntico em layout, logo, cores e formatação, trocando apenas a palavra **"ORÇAMENTO"** por **"PEDIDO"** e o nome do arquivo para `pedido-{numero}.pdf`.
+Resultado esperado:
+- No formulário, “Rua/Logradouro” mostrará apenas a rua.
+- “Bairro” não será mais juntado dentro de “Rua/Logradouro”.
+- O endereço completo continuará aparecendo corretamente no orçamento/PDF, mas montado de forma limpa e sem duplicação.
