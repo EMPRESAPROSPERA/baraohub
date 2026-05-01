@@ -190,9 +190,9 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
                 <div className="absolute inset-0 p-6 flex flex-col overflow-hidden">
                     {CurrentComponent ? (
                         <CurrentComponent 
-                            data={quoteData}
+                            data={{ ...quoteData, module_niche: (config as any).module_niche }}
                             onUpdate={(val: unknown) => updateQuoteData(CurrentStepDef.id === 'items' ? 'items' : CurrentStepDef.id, val)}
-                            config={CurrentStepDef.config}
+                            config={{ ...(CurrentStepDef.config || {}), module_niche: (config as any).module_niche }}
                             onItemsChange={(items: unknown[]) => updateQuoteData('items', items)}
                             currentItems={quoteData.items || []}
                         />
