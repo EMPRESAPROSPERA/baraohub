@@ -38,6 +38,9 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [addressHighlight, setAddressHighlight] = useState(false);
+  // Quando true, recolhe Identificação/Contato e amplia o bloco de Endereço,
+  // garantindo visibilidade mesmo em modais compactos (ex.: Móveis).
+  const [addressExpanded, setAddressExpanded] = useState(false);
 
   // Rolagem determinística: usa o container rolável real (ref) e calcula
   // a posição do bloco relativa a ele, respeitando o scroll máximo.
@@ -72,6 +75,20 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
       });
     }
   }, [isEditing]);
+
+  // Toggle do botão "Ver endereço": amplia (recolhe os outros blocos) e rola até o endereço.
+  const toggleAddress = useCallback(() => {
+    setAddressExpanded((prev) => {
+      const next = !prev;
+      if (next) {
+        // Após o React aplicar o colapso dos outros blocos, calcula o scroll.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => scrollToAddress());
+        });
+      }
+      return next;
+    });
+  }, [scrollToAddress]);
 
   // Quando entra em modo edição, rola até o bloco de endereço.
   useEffect(() => {
