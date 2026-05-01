@@ -454,7 +454,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             // Checkbox
             page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, borderColor: blackColor, borderWidth: 1 });
             if (step.is_completed) {
-                page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: greenColor });
+                page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: primaryColor });
             }
 
             page.drawText(step.step_name, { x: 76, y: height - currentY, font: fontBold, size: 10, color: blackColor });
