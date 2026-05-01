@@ -158,7 +158,7 @@ export function ApprovedQuotationPDF({ data, logoUrl }: ApprovedQuotationPDFProp
           </View>
           <View style={styles.companyInfo}>
             <Text style={{ ...styles.bold, fontSize: 14 }}>
-              {data.company_name || 'Barão Madeiras'}
+              {data.company_name || 'Barão dos Móveis Rústicos'}
             </Text>
             {data.company_cnpj && <Text>CNPJ: {data.company_cnpj}</Text>}
           </View>
