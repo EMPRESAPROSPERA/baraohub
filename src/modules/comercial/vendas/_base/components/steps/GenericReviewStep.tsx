@@ -121,7 +121,7 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
               payment_terms: data.payment?.terms,
               observations: data.payment?.notes,
             };
-            const result = await generateQuotationPDF(moveisPayload, 'open');
+            const result = await generateQuotationPDF(moveisPayload, 'silent' as any);
             const bytes = result instanceof Blob ? await result.arrayBuffer() : (result as Uint8Array);
             blob = new Blob([bytes!], { type: 'application/pdf' });
         } else {
