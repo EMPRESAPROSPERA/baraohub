@@ -1,72 +1,51 @@
-Plano de correção — Barão dos Móveis Rústicos
 
-Objetivo: garantir que todo o fluxo de Móveis Rústicos use a marca correta no orçamento, PDF, pedido e ordem de serviço, sem alterar banco, RPC, views, RLS ou regras de Madeiras.
+## Problema
 
-O que foi identificado
+No Step 1 do orçamento (`WoodQuotationCustomerStep.tsx`, usado tanto por Madeiras quanto por Móveis), o botão **"Ver endereço"** apenas rola o container interno até o bloco de endereço. No modal compacto de Móveis (≈840px de altura, viewport atual do print), o painel direito fica com altura limitada e o conteúdo "Identificação + Contato" já ocupa toda a área visível. Como resultado:
 
-- A tela do wizard já abre como “Orçamento Móveis”, mas a pré-visualização do PDF da revisão chama um gerador genérico/local de Madeiras.
-- Esse gerador usa `WoodQuotationPDFGenerator`, logo e cor verde de Barão das Madeiras, por isso o preview aparece errado.
-- O PDF correto de Móveis já existe em `QuotationPDFGenerator.tsx`, com logo de Móveis Rústicos e cor bordô, e é usado em outro ponto do fluxo.
-- O PDF “aprovado” ainda passa logo de Madeiras em `QuotationModule.tsx` e o componente `ApprovedQuotationPDF` possui fallback “Barão Madeiras”.
-- A Ordem de Serviço/produção está em componentes compartilhados dentro do nicho madereira e usa cabeçalhos e seções verdes fixos, além de texto “MADEREIRA” dentro do PDF da OS.
+- A rolagem interna acontece, mas o usuário não percebe (poucos px de scroll, o bloco aparece "embaixo" com o destaque, mas a área visível não muda).
+- A sensação é de que **o formulário não amplia** para mostrar o endereço.
 
-Escopo que vou executar
+O endereço **existe** no DOM (`#quotation-customer-address`), está sendo hidratado corretamente — o problema é puramente de UX/layout.
 
-1. Corrigir a pré-visualização do PDF dentro do wizard de orçamento de Móveis
+## Objetivo
 
-- Em `GenericSalesWizard`, repassar o contexto do nicho/empresa para os componentes de etapa, especialmente a revisão.
-- Em `GenericReviewStep`, detectar quando o fluxo é Móveis.
-- Para Móveis, gerar o preview com o template oficial de Móveis Rústicos (`generateQuotationPDF`) e não com o gerador de Madeiras.
-- Manter Madeiras no fluxo atual verde/local de Madeiras.
-- Garantir que o título do orçamento continue “Orçamento Barão dos Móveis Rusticos”.
+Quando o usuário clicar em **"Ver endereço"**, o card de detalhes do cliente deve **ampliar visualmente** e levar o bloco de endereço para a área visível, de forma evidente, em qualquer tamanho de modal (Móveis e Madeiras).
 
-2. Corrigir dados e identidade no PDF de Móveis
+## Solução proposta (3 ajustes no MESMO arquivo)
 
-- No payload do PDF de Móveis, usar explicitamente:
-  - empresa: “BARÃO DOS MÓVEIS” / “BARÃO DOS MÓVEIS RÚSTICOS”, conforme o layout atual;
-  - CNPJ e endereço de Móveis quando a empresa atual for MOVEIS;
-  - logo `barao-moveis-rusticos-logo.jpg`.
-- Evitar que qualquer fallback “Barão das Madeiras” apareça no PDF de Móveis.
-- Preservar o template verde de Madeiras para quando o nicho/empresa for Madeiras.
+Arquivo único: `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
 
-3. Corrigir PDF aprovado / convertido em ganho
+### 1. Estado novo: `addressExpanded`
+Ao clicar em "Ver endereço":
+- Marca `addressExpanded = true`.
+- Recolhe visualmente os blocos **Identificação** e **Contato** para um modo "compacto" (apenas título + valor inline em uma linha cada), liberando espaço vertical.
+- Mantém o bloco **Endereço** totalmente expandido e em destaque (`addressHighlight`).
+- Faz o `scrollToAddress()` existente em seguida.
 
-- Em `QuotationModule.tsx`, trocar o logo hardcoded de Madeiras por uma escolha baseada no contexto da empresa.
-- Para Móveis, usar logo de Móveis Rústicos e nome de Móveis.
-- Ajustar fallback do `ApprovedQuotationPDF` para não mostrar “Barão Madeiras” quando o documento é de Móveis.
-- Manter a lógica de aprovação/conversão em ganho como está; não alterar RPC nem persistência.
+Clicar novamente em "Ver endereço" (toggle) ou em qualquer outro botão (Editar/Cancelar) restaura o modo padrão.
 
-4. Corrigir visual da Ordem de Serviço no módulo Produção para Móveis
+### 2. Container rolável com altura mínima garantida
+No wrapper interno (`scrollContainerRef`), adicionar `min-h-[420px]` para garantir que sempre exista área suficiente para mostrar o bloco de endereço logo após o scroll, mesmo em modais menores.
 
-- Em `WorkOrderDialog`, aplicar branding por empresa:
-  - MOVEIS: bordô/azul conforme padrão de Móveis Rústicos, texto “BARÃO DOS MÓVEIS RÚSTICOS” ou “MÓVEIS”, e não “MADEREIRA”.
-  - MADEIRAS: manter verde e textos atuais.
-- Ajustar o PDF da Ordem de Serviço para Móveis, removendo “MADEREIRA” e cores verdes quando a OS pertencer a Móveis.
-- Ajustar seções visuais do modal da OS que hoje estão fixas em verde.
-- Não alterar a geração da OS no banco/RPC; somente apresentação e PDF.
+### 3. Reforço visual no botão
+- Quando `addressExpanded = true`, o botão "Ver endereço" passa a estado ativo (cor primária preenchida) e troca o label para **"Ocultar endereço"**, deixando claro que é um toggle.
+- Mantém `aria-expanded` para acessibilidade.
 
-5. Verificações finais sem tocar no banco
+## O que NÃO muda
 
-- Conferir que o preview do orçamento de Móveis não chama mais o gerador de Madeiras.
-- Conferir que o PDF baixado/gerado para Móveis mantém o layout correto do print 2.
-- Conferir que o fluxo de Madeiras continua apontando para o PDF verde de Madeiras.
-- Conferir que não há alteração em Móveis no banco, views, RPC, RLS ou migrations.
+- Nenhuma alteração em banco, RPC, view, RLS.
+- Nenhuma alteração em fluxo de Móveis (regra de congelamento mantida — só ajuste visual no step compartilhado, sem mexer em payload, mutations ou validações).
+- Nenhuma alteração nos campos do endereço (mesma lógica de hidratação via `vw_mod_crm_customers`).
+- Nenhuma alteração em `useCustomers`, `useUpdateCustomer` ou edge functions.
+- Madeiras continua com o mesmo comportamento, apenas com o botão funcionando melhor.
 
-Arquivos previstos para ajuste
+## Impacto
 
-- `src/modules/comercial/vendas/_base/components/SalesWizard/GenericSalesWizard.tsx`
-- `src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
-- `src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx`
-- `src/modules/comercial/vendas/nicho/madereira/components/ApprovedQuotationPDF.tsx`
-- `src/modules/operacional/producao/nicho/madereira/components/WorkOrderDialog.tsx`
+- ✅ Móveis: o "Ver endereço" passa a ampliar o card e mostrar o endereço imediatamente.
+- ✅ Madeiras: mesmo comportamento, mais claro visualmente.
+- ✅ Testes existentes (`WoodQuotationCustomerStep.verEndereco.test.tsx`) continuam válidos — eles validam scroll/foco, que continuam acontecendo.
 
-Restrições respeitadas
+## Arquivos a editar
 
-- Não alterar banco.
-- Não alterar RPC.
-- Não alterar views.
-- Não alterar RLS.
-- Não alterar Móveis em regras de negócio congeladas; a intervenção será somente correção de branding/apresentação do fluxo já existente.
-- Não unificar Madeiras e Móveis em lógica de negócio; apenas aplicar ramificação visual correta por empresa/nicho.
-- Manter Madeiras verde e Móveis com identidade de Móveis Rústicos.
-- Não alterar nada em barao das madeiras.
+1. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx` (único arquivo)
