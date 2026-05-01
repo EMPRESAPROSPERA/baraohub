@@ -469,7 +469,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    </div>
                                </div>
                               
-                               <div className="space-y-0 rounded-md border bg-background overflow-hidden shrink-0">
+                               <div className={cn("space-y-0 rounded-md border bg-background overflow-hidden shrink-0", addressExpanded && "hidden")}>
                                    <div className="flex items-center gap-2 py-1.5 px-3 border-b bg-muted/30 shadow-sm h-8 shrink-0">
                                        <Phone className="h-3.5 w-3.5 text-muted-foreground" />
                                        <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Contato</span>
