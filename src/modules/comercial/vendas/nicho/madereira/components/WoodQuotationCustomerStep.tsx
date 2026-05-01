@@ -432,7 +432,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
                      {/* Details Content - SCROLL SYNCED WITH LIST */}
                      <div className="flex-1 p-3 overflow-hidden min-h-0 flex flex-col h-full bg-transparent">
-                          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
+                          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-[420px]
                             [scrollbar-gutter:stable]
                             [&::-webkit-scrollbar]:w-2
                             [&::-webkit-scrollbar-track]:bg-muted/20
@@ -441,7 +441,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                             hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/50
                             transition-colors">
                                {/* Identification */}
-                               <div className="space-y-0 rounded-md border bg-background overflow-hidden shrink-0">
+                               <div className={cn("space-y-0 rounded-md border bg-background overflow-hidden shrink-0", addressExpanded && "hidden")}>
                                    <div className="flex items-center gap-2 py-1.5 px-3 border-b bg-muted/30 shadow-sm h-8 shrink-0">
                                        <User className="h-3.5 w-3.5 text-muted-foreground" />
                                        <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Identificação</span>
