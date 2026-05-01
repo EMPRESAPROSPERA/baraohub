@@ -29,6 +29,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
 import { TABLES } from "@/core/utils/supabase-tables";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { COMPANY_CODES } from "@/core/constants/companies";
 import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
  
 interface WorkOrderDialogProps {
@@ -59,6 +61,29 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyScope } = useCompanyScope();
+  const isMoveis = companyScope?.companyCode?.toUpperCase() === COMPANY_CODES.MOVEIS;
+  const brand = isMoveis
+    ? {
+        name: 'BARÃO DOS MÓVEIS RÚSTICOS',
+        subtitle: 'MÓVEIS',
+        headerGradient: 'bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--primary))]',
+        headerSolid: 'bg-[#731923]',
+        accentBg: 'bg-[#731923]/10',
+        accentBorder: 'border-[#731923]',
+        accentText: 'text-[#731923]',
+        accentTextSubtle: 'text-[#731923]/80',
+      }
+    : {
+        name: 'BARÃO DAS MADEIRAS',
+        subtitle: 'MADEREIRA',
+        headerGradient: 'bg-gradient-to-r from-green-600 to-green-700',
+        headerSolid: 'bg-green-700',
+        accentBg: 'bg-green-50',
+        accentBorder: 'border-green-600',
+        accentText: 'text-green-800',
+        accentTextSubtle: 'text-green-100',
+      };
 
   // Carregar templates de etapas
   useEffect(() => {
@@ -351,16 +376,18 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
         const fontNormal = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-        // Colors
+        // Colors — branding por empresa
         const greenColor = rgb(34/255, 139/255, 34/255);
+        const darkGreenColor = rgb(46/255, 125/255, 50/255);
+        const maroonColor = rgb(0.45, 0.10, 0.13);
+        const darkMaroonColor = rgb(0.35, 0.08, 0.10);
+        const primaryColor = isMoveis ? maroonColor : greenColor;
+        const primaryDarkColor = isMoveis ? darkMaroonColor : darkGreenColor;
         const whiteColor = rgb(1, 1, 1);
         const blackColor = rgb(0, 0, 0);
-        const darkGreenColor = rgb(46/255, 125/255, 50/255);
 
-        const yPos = 841.89 - 20; // Start from top (pdf-lib coordinates are bottom-up by default, but we can flip or calc)
-        // Wait, standard pdf-lib origin is bottom-left. Let's stick to standard and calc Y.
-        // Actually, easier to think Top-Down and subtract from height.
-        
+        const yPos = 841.89 - 20;
+
         const drawRect = (x: number, y: number, w: number, h: number, color: unknown) => {
             page.drawRectangle({ x, y: height - y - h, width: w, height: h, color });
         };
@@ -369,20 +396,22 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         };
 
         // CABEÇALHO
-        drawRect(0, 0, width, 113, greenColor); // 40mm approx 113pt
-        
+        drawRect(0, 0, width, 113, primaryColor);
+
         page.drawText('ORDEM DE SERVIÇO', { x: width / 2 - 130, y: height - 56, font: fontBold, size: 28, color: whiteColor });
-        page.drawText('MADEREIRA', { x: width / 2 - 40, y: height - 85, font: fontNormal, size: 12, color: whiteColor });
+        const subtitleText = isMoveis ? 'BARÃO DOS MÓVEIS RÚSTICOS' : 'MADEREIRA';
+        const subtitleW = fontNormal.widthOfTextAtSize(subtitleText, 12);
+        page.drawText(subtitleText, { x: width / 2 - subtitleW / 2, y: height - 85, font: fontNormal, size: 12, color: whiteColor });
 
         // Box com número da OS
         drawRect(42, 127, 510, 34, whiteColor);
-        page.drawText(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, { x: width/2 - 60, y: height - 150, font: fontBold, size: 16, color: greenColor });
+        page.drawText(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, { x: width/2 - 60, y: height - 150, font: fontBold, size: 16, color: primaryColor });
 
         let currentY = 184;
 
         // Helper for sections
         const drawSectionHeader = (title: string, y: number) => {
-            drawRect(42, y, 510, 22, darkGreenColor);
+            drawRect(42, y, 510, 22, primaryDarkColor);
             page.drawText(title, { x: 56, y: height - y - 16, font: fontBold, size: 12, color: whiteColor });
             return y + 34;
         };
@@ -411,7 +440,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         if (order.expected_finish_date) {
              drawText(`Prazo de Entrega: ${new Date(order.expected_finish_date).toLocaleDateString('pt-BR')}`, 56, currentY, { size: 10 }); currentY += 17;
         }
-        page.drawText(`Status: ${statusConfig.label}`, { x: 56, y: height - currentY, font: fontBold, size: 10, color: greenColor });
+        page.drawText(`Status: ${statusConfig.label}`, { x: 56, y: height - currentY, font: fontBold, size: 10, color: primaryColor });
         currentY += 22;
 
         // PROCESSO DE EXECUÇÃO
@@ -425,7 +454,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             // Checkbox
             page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, borderColor: blackColor, borderWidth: 1 });
             if (step.is_completed) {
-                page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: greenColor });
+                page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: primaryColor });
             }
 
             page.drawText(step.step_name, { x: 76, y: height - currentY, font: fontBold, size: 10, color: blackColor });
@@ -458,14 +487,14 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         {/* CABEÇALHO */}
-        <DialogHeader className="bg-gradient-to-r from-green-600 to-green-700 -mx-6 -mt-6 px-6 py-6 rounded-t-lg">
+        <DialogHeader className={`${brand.headerGradient} -mx-6 -mt-6 px-6 py-6 rounded-t-lg`}>
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-2xl font-bold text-white flex items-center gap-3">
                 <Factory className="w-8 h-8" />
-                ORDEM DE SERVIÇO
+                ORDEM DE SERVIÇO — {brand.name}
               </DialogTitle>
-              <p className="text-green-100 mt-1">OS Nº {order?.id?.slice(0, 8).toUpperCase()}</p>
+              <p className={`${brand.accentTextSubtle} mt-1`}>OS Nº {order?.id?.slice(0, 8).toUpperCase()}</p>
             </div>
             <Badge className={`${statusConfig.bgColor} ${statusConfig.color} text-sm px-4 py-2`}>
               {statusConfig.label}

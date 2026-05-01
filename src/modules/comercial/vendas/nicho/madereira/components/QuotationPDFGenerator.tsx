@@ -168,7 +168,7 @@ function safeText(input: unknown): string {
 
 export const generateQuotationPDF = async (
   quotation: QuotationPDFData,
-  action: 'download' | 'print' | 'open' = 'download'
+  action: 'download' | 'print' | 'open' | 'silent' = 'download'
 ): Promise<Uint8Array | Blob | void> => {
   const pdfDoc = await PDFDocument.create();
   const rawFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
@@ -592,6 +592,10 @@ export const generateQuotationPDF = async (
   // ============ SAVE & RETURN ============
   const pdfBytes = await pdfDoc.save();
   const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+
+  if (action === 'silent') {
+    return blob;
+  }
 
   if (action === 'open' || action === 'print') {
     const blobUrl = URL.createObjectURL(blob);
