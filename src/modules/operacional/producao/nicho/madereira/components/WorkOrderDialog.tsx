@@ -440,7 +440,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         if (order.expected_finish_date) {
              drawText(`Prazo de Entrega: ${new Date(order.expected_finish_date).toLocaleDateString('pt-BR')}`, 56, currentY, { size: 10 }); currentY += 17;
         }
-        page.drawText(`Status: ${statusConfig.label}`, { x: 56, y: height - currentY, font: fontBold, size: 10, color: greenColor });
+        page.drawText(`Status: ${statusConfig.label}`, { x: 56, y: height - currentY, font: fontBold, size: 10, color: primaryColor });
         currentY += 22;
 
         // PROCESSO DE EXECUÇÃO
