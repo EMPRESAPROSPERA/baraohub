@@ -166,10 +166,21 @@ function safeText(input: unknown): string {
   return s;
 }
 
+export interface GenerateQuotationPDFOptions {
+  /**
+   * Rótulo do documento, exibido em destaque abaixo do cabeçalho da empresa.
+   * Use 'ORÇAMENTO' para orçamentos em aberto e 'PEDIDO' para orçamentos
+   * já aprovados/ganhos (gera o mesmo layout, apenas trocando o título).
+   */
+  documentLabel?: 'ORÇAMENTO' | 'PEDIDO';
+}
+
 export const generateQuotationPDF = async (
   quotation: QuotationPDFData,
-  action: 'download' | 'print' | 'open' | 'silent' = 'download'
+  action: 'download' | 'print' | 'open' | 'silent' = 'download',
+  options: GenerateQuotationPDFOptions = {}
 ): Promise<Uint8Array | Blob | void> => {
+  const documentLabel = options.documentLabel ?? 'ORÇAMENTO';
   const pdfDoc = await PDFDocument.create();
   const rawFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const rawFontBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
