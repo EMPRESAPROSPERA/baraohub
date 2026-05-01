@@ -793,7 +793,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     await handleGeneratePDF(quotation, 'download', { documentLabel: 'PEDIDO' });
   };
 
-  const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
+  const handleGeneratePDF = async (
+    quotation: Quotation,
+    action: 'download' | 'print' | 'open' = 'download',
+    options: { documentLabel?: 'ORÇAMENTO' | 'PEDIDO' } = {}
+  ) => {
+    const documentLabel = options.documentLabel ?? 'ORÇAMENTO';
+    const filePrefix = documentLabel === 'PEDIDO' ? 'pedido' : 'orcamento';
     try {
         // Hidrata os dados completos (itens, endereço do cliente, totais) via o
         // mesmo caminho usado dentro do orçamento. Isso evita gerar PDF com
