@@ -794,7 +794,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       const pdfData = await generatePDFMutation.mutateAsync(quotation.id);
 
       const pdfElement = (
-        <ApprovedQuotationPDF data={pdfData} logoUrl="/barao-madeiras-logo.jpg" />
+        <ApprovedQuotationPDF data={pdfData} logoUrl="/barao-moveis-rusticos-logo.jpg" />
       );
       const pdfInstance = pdf(pdfElement);
       const pdfBlob = await pdfInstance.toBlob();
