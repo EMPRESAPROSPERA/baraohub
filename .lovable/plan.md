@@ -1,42 +1,37 @@
-Vou corrigir a lógica do endereço para que Rua/Logradouro, Número, Bairro, Cidade, UF e CEP sejam tratados como campos separados, sem juntar tudo dentro de “Rua/Logradouro”.
+Vou corrigir dois problemas separados em paralelo:
 
-Plano de ajuste:
+## 1. Erro "Edge Function returned a non-2xx status code" ao cadastrar funcionário
 
-1. Corrigir a exibição do endereço no formulário
-- No bloco “Endereço de Entrega / Faturamento”, o campo “Rua/Logradouro” deixará de mostrar o endereço completo.
-- Ele passará a mostrar somente o tipo + nome da rua/logradouro, por exemplo: “Rua Francisco Rodrigues”.
-- Número, Bairro, Cidade, UF, CEP, Complemento, Quadra, Lote, Km, Condomínio e Referência continuarão cada um em seu próprio campo.
+**Causa raiz:** O frontend (`EmployeeForm.tsx`) chama a edge function `create-employee-user`, mas essa função **não existe** no projeto. Existe apenas `user-management` (com action `create`), que faz exatamente o trabalho necessário.
 
-2. Corrigir a edição para não salvar dados misturados
-- Ao editar o cliente, o campo `street_name` será tratado apenas como o nome da rua/logradouro.
-- O salvamento continuará enviando os campos separados para o cadastro do cliente.
-- Não vou alterar banco de dados nem estrutura de tabelas; será uma correção cirúrgica no frontend do formulário.
+**Correção:**
+- Criar a edge function `supabase/functions/create-employee-user/index.ts` como um wrapper enxuto que:
+  - Recebe `{ email, name, companyId, role }`
+  - Cria o usuário em `auth.users` via `supabase.auth.admin.createUser` (com tratamento de e-mail duplicado: vincula ao perfil existente da mesma empresa, ou retorna erro claro se for de outra empresa)
+  - Atualiza o perfil em `core_profiles`/`profiles` com `name`, `company_id`, `role`, `status: 'approved'`
+  - Sincroniza o role em `user_roles` (sistema oficial de roles)
+  - Retorna `{ success: true, user_id }` para o frontend
+  - Inclui CORS headers em TODAS as respostas (sucesso e erro)
+- Não vou alterar o `EmployeeForm.tsx` — ele já chama corretamente.
+- Respeita a regra do projeto: criação de funcionário sempre via edge function (memória `employee-creation-edge-function`).
+- Usa o sistema oficial de 10 roles e converte qualquer role legado para core role antes de gravar.
 
-3. Ajustar a montagem do endereço usado no orçamento/PDF
-- Para o PDF e revisão do orçamento, vou montar o endereço completo somente na hora de gerar o documento.
-- A montagem correta será baseada nos campos separados:
-  - Rua/Logradouro: tipo + nome da rua
-  - Número
-  - Complemento, se houver
-  - Bairro
-  - Cidade/UF
-  - CEP
-- Isso evita que o bairro/cidade/CEP apareçam duplicados dentro do campo Rua/Logradouro.
+## 2. Cursor "volta para Rua/Logradouro" ao digitar Cidade no formulário de endereço
 
-4. Evitar fallback errado quando já existem campos separados
-- Hoje há trechos que priorizam `full_address` ou `address`, que podem vir do banco já concatenados.
-- Vou ajustar a prioridade: se houver `street_name`, usar os campos separados; só usar `full_address/address` quando não houver rua/logradouro separado.
+**Causa raiz:** Em `WoodQuotationCustomerStep.tsx`, o `useEffect` que rola e foca o bloco de endereço tem dependência em `editingCustomer`. A cada tecla digitada, `editingCustomer` muda → o effect dispara → `scrollToAddress` chama `block.querySelector('input').focus()` → foca o **primeiro input do bloco**, que é Rua/Logradouro. Por isso o cursor "salta" para lá a cada letra digitada em qualquer outro campo (Cidade, Bairro, CEP etc.).
 
-5. Preservar Móveis congelado com mudança mínima e direcionada
-- A mudança será limitada ao fluxo de orçamento/cliente de Móveis dentro da estrutura atual da madereira, sem mexer em regras de produção, estoque, RLS ou banco.
-- Vou manter a identidade visual azul/bordô já aplicada para Barão dos Móveis Rústicos, sem voltar ao verde de Madeiras.
+**Correção (cirúrgica, 1 arquivo):**
+- Em `WoodQuotationCustomerStep.tsx`, mudar a dependência do `useEffect` de `[isEditing, editingCustomer, scrollToAddress]` para apenas `[isEditing]`.
+- Resultado: o auto-scroll/auto-foco para o bloco de endereço acontece **uma única vez**, quando o usuário entra em modo edição — e nunca mais durante a digitação.
+- Não altera nenhum outro comportamento (botão "Ver endereço" continua funcionando, salvar continua funcionando, layout idêntico).
 
-Arquivos previstos:
-- `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
-- `src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
-- Possivelmente `src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx`, se a mesma priorização de endereço concatenado estiver afetando o PDF baixado da lista.
+## Escopo e segurança
 
-Resultado esperado:
-- No formulário, “Rua/Logradouro” mostrará apenas a rua.
-- “Bairro” não será mais juntado dentro de “Rua/Logradouro”.
-- O endereço completo continuará aparecendo corretamente no orçamento/PDF, mas montado de forma limpa e sem duplicação.
+- Móveis está congelado, mas estes são **bugs reportados pelo usuário** que impedem uso (cadastrar funcionário e editar endereço de cliente). A correção é mínima e cirúrgica.
+- Nenhuma mudança de banco, RLS, schema ou regra de negócio.
+- Nenhuma mudança visual.
+
+## Arquivos
+
+- **Criar:** `supabase/functions/create-employee-user/index.ts`
+- **Editar:** `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx` (apenas as dependências de 1 useEffect)

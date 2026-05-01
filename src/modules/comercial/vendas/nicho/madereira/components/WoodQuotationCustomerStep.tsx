@@ -90,13 +90,16 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
     });
   }, [scrollToAddress]);
 
-  // Quando entra em modo edição, rola até o bloco de endereço.
+  // Quando entra em modo edição, rola até o bloco de endereço UMA VEZ.
+  // IMPORTANTE: NÃO depender de `editingCustomer` — isso causaria re-foco a cada
+  // tecla digitada, jogando o cursor de volta para o primeiro input (Rua/Logradouro).
   useEffect(() => {
-    if (isEditing && editingCustomer) {
+    if (isEditing) {
       const id = window.setTimeout(() => scrollToAddress(), 50);
       return () => window.clearTimeout(id);
     }
-  }, [isEditing, editingCustomer, scrollToAddress]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing]);
 
   // OPTIMIZATION: Debounce state for search filters
   const [searchFilters, setSearchFilters] = useState({
