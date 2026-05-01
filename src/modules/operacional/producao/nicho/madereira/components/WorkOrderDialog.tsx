@@ -411,7 +411,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
         // Helper for sections
         const drawSectionHeader = (title: string, y: number) => {
-            drawRect(42, y, 510, 22, darkGreenColor);
+            drawRect(42, y, 510, 22, primaryDarkColor);
             page.drawText(title, { x: 56, y: height - y - 16, font: fontBold, size: 12, color: whiteColor });
             return y + 34;
         };
