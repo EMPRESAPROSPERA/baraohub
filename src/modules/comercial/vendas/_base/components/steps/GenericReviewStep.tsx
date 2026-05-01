@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { FileDigit, FileText, Info, Loader2, Download, RefreshCw } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { generatePreviewQuotePDF, downloadBlob } from "@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService";
+import { generateQuotationPDF } from "@/modules/comercial/vendas/nicho/madereira/components/QuotationPDFGenerator";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 export interface ReviewStepProps {
