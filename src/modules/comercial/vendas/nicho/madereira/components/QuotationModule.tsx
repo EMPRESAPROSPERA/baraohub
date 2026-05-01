@@ -788,40 +788,18 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   };
 
   const handleGenerateApprovedPDF = async (quotation: Quotation) => {
-    try {
-      toast({ title: 'Gerando PDF...', description: 'Aguarde um momento.' });
-
-      const pdfData = await generatePDFMutation.mutateAsync(quotation.id);
-
-      const pdfElement = (
-        <ApprovedQuotationPDF data={pdfData} logoUrl="/barao-moveis-rusticos-logo.jpg" />
-      );
-      const pdfInstance = pdf(pdfElement);
-      const pdfBlob = await pdfInstance.toBlob();
-
-      const url = URL.createObjectURL(pdfBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${pdfData.quotation_number}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 100);
-
-      toast({
-        title: 'PDF gerado com sucesso!',
-        description: `Documento: ${pdfData.quotation_number}`,
-      });
-    } catch (error: unknown) {
-      toast({
-        title: 'Erro ao gerar PDF',
-        description: error.message,
-        variant: 'destructive',
-      });
-    }
+    // Reusa exatamente o mesmo template oficial bordô do orçamento, trocando
+    // somente o rótulo "ORÇAMENTO" por "PEDIDO" e o nome do arquivo baixado.
+    await handleGeneratePDF(quotation, 'download', { documentLabel: 'PEDIDO' });
   };
 
-  const handleGeneratePDF = async (quotation: Quotation, action: 'download' | 'print' | 'open' = 'download') => {
+  const handleGeneratePDF = async (
+    quotation: Quotation,
+    action: 'download' | 'print' | 'open' = 'download',
+    options: { documentLabel?: 'ORÇAMENTO' | 'PEDIDO' } = {}
+  ) => {
+    const documentLabel = options.documentLabel ?? 'ORÇAMENTO';
+    const filePrefix = documentLabel === 'PEDIDO' ? 'pedido' : 'orcamento';
     try {
         // Hidrata os dados completos (itens, endereço do cliente, totais) via o
         // mesmo caminho usado dentro do orçamento. Isso evita gerar PDF com
@@ -907,7 +885,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             if (action === 'download') {
               const a = document.createElement('a');
               a.href = url;
-              a.download = `orcamento-${fullQuotation.number || fullQuotation.id}.pdf`;
+              a.download = `${filePrefix}-${fullQuotation.number || fullQuotation.id}.pdf`;
               a.click();
             } else {
               window.open(url, '_blank');
@@ -919,7 +897,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         }
 
         // Fallback: template oficial hard-coded (bordô).
-        await generateQuotationPDF(payload, action);
+        await generateQuotationPDF(payload, action, { documentLabel });
     } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : 'Erro desconhecido';
         toast({ title: "Erro na geração do PDF", description: msg, variant: "destructive" });

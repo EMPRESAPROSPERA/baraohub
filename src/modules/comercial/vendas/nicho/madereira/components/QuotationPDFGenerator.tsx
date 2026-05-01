@@ -166,10 +166,21 @@ function safeText(input: unknown): string {
   return s;
 }
 
+export interface GenerateQuotationPDFOptions {
+  /**
+   * Rótulo do documento, exibido em destaque abaixo do cabeçalho da empresa.
+   * Use 'ORÇAMENTO' para orçamentos em aberto e 'PEDIDO' para orçamentos
+   * já aprovados/ganhos (gera o mesmo layout, apenas trocando o título).
+   */
+  documentLabel?: 'ORÇAMENTO' | 'PEDIDO';
+}
+
 export const generateQuotationPDF = async (
   quotation: QuotationPDFData,
-  action: 'download' | 'print' | 'open' | 'silent' = 'download'
+  action: 'download' | 'print' | 'open' | 'silent' = 'download',
+  options: GenerateQuotationPDFOptions = {}
 ): Promise<Uint8Array | Blob | void> => {
+  const documentLabel = options.documentLabel ?? 'ORÇAMENTO';
   const pdfDoc = await PDFDocument.create();
   const rawFont = await pdfDoc.embedFont(StandardFonts.TimesRoman);
   const rawFontBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
@@ -254,6 +265,17 @@ export const generateQuotationPDF = async (
     color: MAROON,
   });
 
+  // "RUSTICOS" sobrescrito em vermelho/bordô ao lado direito do nome
+  const subSize = 10;
+  const subW = fontBold.widthOfTextAtSize(subtitle, subSize);
+  page.drawText(subtitle, {
+    x: centerX + nameW / 2 + 4,
+    y: topY(y + 10),
+    size: subSize,
+    font: fontBold,
+    color: MAROON,
+  });
+
   // Linhas de endereço/cnpj/fone
   const drawCentered = (text: string, yOff: number, size: number, f: PDFFont, color = DARK) => {
     const w = f.widthOfTextAtSize(text, size);
@@ -264,7 +286,20 @@ export const generateQuotationPDF = async (
   drawCentered(cnpj, y + 40, 9, font);
   drawCentered(phone, y + 52, 9, font);
 
-  y += 70;
+  y += 64;
+
+  // ============ RÓTULO DO DOCUMENTO (ORÇAMENTO / PEDIDO) ============
+  // Centralizado, em destaque, conforme template oficial aprovado pelo cliente.
+  const labelSize = 13;
+  const labelW = fontBold.widthOfTextAtSize(documentLabel, labelSize);
+  page.drawText(documentLabel, {
+    x: centerX - labelW / 2,
+    y: topY(y + 10),
+    size: labelSize,
+    font: fontBold,
+    color: BLACK,
+  });
+  y += 18;
 
   // separador horizontal
   page.drawLine({

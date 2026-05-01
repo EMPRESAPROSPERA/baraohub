@@ -1,51 +1,45 @@
-
-## Problema
-
-No Step 1 do orçamento (`WoodQuotationCustomerStep.tsx`, usado tanto por Madeiras quanto por Móveis), o botão **"Ver endereço"** apenas rola o container interno até o bloco de endereço. No modal compacto de Móveis (≈840px de altura, viewport atual do print), o painel direito fica com altura limitada e o conteúdo "Identificação + Contato" já ocupa toda a área visível. Como resultado:
-
-- A rolagem interna acontece, mas o usuário não percebe (poucos px de scroll, o bloco aparece "embaixo" com o destaque, mas a área visível não muda).
-- A sensação é de que **o formulário não amplia** para mostrar o endereço.
-
-O endereço **existe** no DOM (`#quotation-customer-address`), está sendo hidratado corretamente — o problema é puramente de UX/layout.
-
 ## Objetivo
 
-Quando o usuário clicar em **"Ver endereço"**, o card de detalhes do cliente deve **ampliar visualmente** e levar o bloco de endereço para a área visível, de forma evidente, em qualquer tamanho de modal (Móveis e Madeiras).
+Quando o orçamento estiver **aprovado/ganho** e o usuário clicar em **"PDF Aprovado"** (botão de baixar PDF), o sistema deve gerar **exatamente o mesmo PDF do orçamento** (template oficial bordô da Barão dos Móveis Rústicos), com apenas duas diferenças:
 
-## Solução proposta (3 ajustes no MESMO arquivo)
+1. O título do documento muda de **"ORÇAMENTO"** para **"PEDIDO"**.
+2. O label **"PEDIDO Nº"** continua igual (já está correto).
+3. O cabeçalho ACRESCENTA (RUSTICOS) **"BARÃO DOS MOVEIS RUSTICOS"** sobrescrito ao lado, na mesma formatação bordô do orçamento (já existe — só vai ser herdado automaticamente pelo template oficial).
 
-Arquivo único: `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx`
+## Situação atual
 
-### 1. Estado novo: `addressExpanded`
-Ao clicar em "Ver endereço":
-- Marca `addressExpanded = true`.
-- Recolhe visualmente os blocos **Identificação** e **Contato** para um modo "compacto" (apenas título + valor inline em uma linha cada), liberando espaço vertical.
-- Mantém o bloco **Endereço** totalmente expandido e em destaque (`addressHighlight`).
-- Faz o `scrollToAddress()` existente em seguida.
+- **PDF do orçamento (não aprovado)** → usa `generateQuotationPDF()` em `QuotationPDFGenerator.tsx`. Esse é o template oficial bordô com "BARÃO DOS MOVEIS / RUSTICOS", logo, blocos sublinhados de cliente, tabela bordô e a palavra **"ORÇAMENTO"** logo acima do bloco do cliente (ver imagem 397 enviada).
+- **PDF do orçamento aprovado** → hoje usa `ApprovedQuotationPDF.tsx` (`@react-pdf/renderer`), que é um layout **diferente**, sem o cabeçalho oficial, com badge verde "ORÇAMENTO APROVADO". Não é o que o cliente quer.
 
-Clicar novamente em "Ver endereço" (toggle) ou em qualquer outro botão (Editar/Cancelar) restaura o modo padrão.
+O cliente quer que o PDF aprovado seja **idêntico** ao do orçamento, só trocando o título para "PEDIDO".
 
-### 2. Container rolável com altura mínima garantida
-No wrapper interno (`scrollContainerRef`), adicionar `min-h-[420px]` para garantir que sempre exista área suficiente para mostrar o bloco de endereço logo após o scroll, mesmo em modais menores.
+## Mudanças
 
-### 3. Reforço visual no botão
-- Quando `addressExpanded = true`, o botão "Ver endereço" passa a estado ativo (cor primária preenchida) e troca o label para **"Ocultar endereço"**, deixando claro que é um toggle.
-- Mantém `aria-expanded` para acessibilidade.
+### 1. `QuotationPDFGenerator.tsx`
+
+- Adicionar um parâmetro opcional `documentLabel?: 'ORÇAMENTO' | 'PEDIDO'` (default `'ORÇAMENTO'`) na função `generateQuotationPDF`.
+- Renderizar esse rótulo centralizado abaixo do cabeçalho da empresa (como no template aprovado pelo cliente — ver imagem 397, palavra "ORÇAMENTO" centralizada acima do bloco "NOME / FONE").
+- Verificar se o rótulo já está presente no template; se sim, apenas tornar dinâmico.
+- Manter "BARÃO DOS MOVEIS" + "RUSTICOS" (já existe via `COMPANY_DEFAULTS.subtitle`).
+
+### 2. `QuotationModule.tsx` — função `handleGenerateApprovedPDF`
+
+- Substituir o uso de `ApprovedQuotationPDF` (react-pdf) pelo `generateQuotationPDF()` do template oficial bordô.
+- Reutilizar o **mesmo payload** já montado em `handleGeneratePDF` (hidratação via `SalesRepository.getById`, dados de empresa, itens, etc.) — extrair para um helper compartilhado `buildQuotationPdfPayload(quotation)` para não duplicar código.
+- Chamar `generateQuotationPDF(payload, 'download', { documentLabel: 'PEDIDO' })`.
+- Nome do arquivo baixado: `pedido-${number}.pdf` (em vez de `${quotation_number}.pdf`).
+
+### 3. `ApprovedQuotationPDF.tsx`
+
+- **Manter o arquivo** (não excluir — está referenciado em outros pontos), mas deixar de ser usado pelo botão "PDF Aprovado". Adicionar um comentário no topo indicando que está deprecated em favor do template oficial.
 
 ## O que NÃO muda
 
-- Nenhuma alteração em banco, RPC, view, RLS.
-- Nenhuma alteração em fluxo de Móveis (regra de congelamento mantida — só ajuste visual no step compartilhado, sem mexer em payload, mutations ou validações).
-- Nenhuma alteração nos campos do endereço (mesma lógica de hidratação via `vw_mod_crm_customers`).
-- Nenhuma alteração em `useCustomers`, `useUpdateCustomer` ou edge functions.
-- Madeiras continua com o mesmo comportamento, apenas com o botão funcionando melhor.
+- Banco de dados, RPCs, RLS, fluxo de aprovação — nada.
+- Nicho Madeiras — só altera o caminho de Móveis (a função `handleGenerateApprovedPDF` só é acionada para orçamentos aprovados de Móveis nesse módulo).
+- Layout do PDF do orçamento normal — continua exatamente igual; apenas ganha um parâmetro opcional.
 
-## Impacto
+## Resultado esperado
 
-- ✅ Móveis: o "Ver endereço" passa a ampliar o card e mostrar o endereço imediatamente.
-- ✅ Madeiras: mesmo comportamento, mais claro visualmente.
-- ✅ Testes existentes (`WoodQuotationCustomerStep.verEndereco.test.tsx`) continuam válidos — eles validam scroll/foco, que continuam acontecendo.
-
-## Arquivos a editar
-
-1. `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx` (único arquivo)
+- Botão **"PDF"** (orçamento não aprovado) → gera PDF bordô com **"ORÇAMENTO"** no centro.
+- Botão **"PDF Aprovado"** (orçamento ganho) → gera o **mesmo PDF bordô**, idêntico em layout, logo, cores e formatação, trocando apenas a palavra **"ORÇAMENTO"** por **"PEDIDO"** e o nome do arquivo para `pedido-{numero}.pdf`.
