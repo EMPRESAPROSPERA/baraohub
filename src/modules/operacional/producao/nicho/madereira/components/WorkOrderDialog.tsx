@@ -376,16 +376,18 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
         const fontNormal = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-        // Colors
+        // Colors — branding por empresa
         const greenColor = rgb(34/255, 139/255, 34/255);
+        const darkGreenColor = rgb(46/255, 125/255, 50/255);
+        const maroonColor = rgb(0.45, 0.10, 0.13);
+        const darkMaroonColor = rgb(0.35, 0.08, 0.10);
+        const primaryColor = isMoveis ? maroonColor : greenColor;
+        const primaryDarkColor = isMoveis ? darkMaroonColor : darkGreenColor;
         const whiteColor = rgb(1, 1, 1);
         const blackColor = rgb(0, 0, 0);
-        const darkGreenColor = rgb(46/255, 125/255, 50/255);
 
-        const yPos = 841.89 - 20; // Start from top (pdf-lib coordinates are bottom-up by default, but we can flip or calc)
-        // Wait, standard pdf-lib origin is bottom-left. Let's stick to standard and calc Y.
-        // Actually, easier to think Top-Down and subtract from height.
-        
+        const yPos = 841.89 - 20;
+
         const drawRect = (x: number, y: number, w: number, h: number, color: unknown) => {
             page.drawRectangle({ x, y: height - y - h, width: w, height: h, color });
         };
@@ -394,14 +396,16 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         };
 
         // CABEÇALHO
-        drawRect(0, 0, width, 113, greenColor); // 40mm approx 113pt
-        
+        drawRect(0, 0, width, 113, primaryColor);
+
         page.drawText('ORDEM DE SERVIÇO', { x: width / 2 - 130, y: height - 56, font: fontBold, size: 28, color: whiteColor });
-        page.drawText('MADEREIRA', { x: width / 2 - 40, y: height - 85, font: fontNormal, size: 12, color: whiteColor });
+        const subtitleText = isMoveis ? 'BARÃO DOS MÓVEIS RÚSTICOS' : 'MADEREIRA';
+        const subtitleW = fontNormal.widthOfTextAtSize(subtitleText, 12);
+        page.drawText(subtitleText, { x: width / 2 - subtitleW / 2, y: height - 85, font: fontNormal, size: 12, color: whiteColor });
 
         // Box com número da OS
         drawRect(42, 127, 510, 34, whiteColor);
-        page.drawText(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, { x: width/2 - 60, y: height - 150, font: fontBold, size: 16, color: greenColor });
+        page.drawText(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, { x: width/2 - 60, y: height - 150, font: fontBold, size: 16, color: primaryColor });
 
         let currentY = 184;
 
