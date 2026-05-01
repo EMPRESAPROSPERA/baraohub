@@ -385,7 +385,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                         <>
                                             <button 
                                                 className="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-all duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden rounded-xl px-4 h-8 text-xs text-muted-foreground hover:bg-primary/50/10 hover:text-primary dark:text-muted-foreground dark:hover:text-primary border border-transparent hover:border-primary/20 dark:hover:border-blue-800"
-                                                onClick={() => setIsEditing(false)}
+                                                onClick={() => { setIsEditing(false); setAddressExpanded(false); }}
                                             >
                                                 Cancelar
                                             </button>
