@@ -11,7 +11,8 @@ export interface ReviewStepProps {
   config?: unknown;
 }
 
-export function GenericReviewStep({ data }: ReviewStepProps) {
+export function GenericReviewStep({ data, config }: ReviewStepProps) {
+  const isMoveis = ((data as any)?.module_niche || (config as any)?.module_niche) === 'moveis';
   const [pdfDataUrl, setPdfDataUrl] = useState<string | null>(null);
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [isLoading, setIsLoading] = useState(false);
