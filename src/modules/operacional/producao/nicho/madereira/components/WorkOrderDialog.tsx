@@ -29,6 +29,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
 import { TABLES } from "@/core/utils/supabase-tables";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { COMPANY_CODES } from "@/core/constants/companies";
 import { ProductionHistoryTimeline } from "./ProductionHistoryTimeline";
  
 interface WorkOrderDialogProps {
