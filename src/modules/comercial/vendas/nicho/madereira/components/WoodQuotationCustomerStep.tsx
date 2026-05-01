@@ -38,6 +38,9 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const addressBlockRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [addressHighlight, setAddressHighlight] = useState(false);
+  // Quando true, recolhe Identificação/Contato e amplia o bloco de Endereço,
+  // garantindo visibilidade mesmo em modais compactos (ex.: Móveis).
+  const [addressExpanded, setAddressExpanded] = useState(false);
 
   // Rolagem determinística: usa o container rolável real (ref) e calcula
   // a posição do bloco relativa a ele, respeitando o scroll máximo.
@@ -72,6 +75,20 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
       });
     }
   }, [isEditing]);
+
+  // Toggle do botão "Ver endereço": amplia (recolhe os outros blocos) e rola até o endereço.
+  const toggleAddress = useCallback(() => {
+    setAddressExpanded((prev) => {
+      const next = !prev;
+      if (next) {
+        // Após o React aplicar o colapso dos outros blocos, calcula o scroll.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => scrollToAddress());
+        });
+      }
+      return next;
+    });
+  }, [scrollToAddress]);
 
   // Quando entra em modo edição, rola até o bloco de endereço.
   useEffect(() => {
@@ -368,7 +385,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                         <>
                                             <button 
                                                 className="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-all duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden rounded-xl px-4 h-8 text-xs text-muted-foreground hover:bg-primary/50/10 hover:text-primary dark:text-muted-foreground dark:hover:text-primary border border-transparent hover:border-primary/20 dark:hover:border-blue-800"
-                                                onClick={() => setIsEditing(false)}
+                                                onClick={() => { setIsEditing(false); setAddressExpanded(false); }}
                                             >
                                                 Cancelar
                                             </button>
@@ -387,17 +404,23 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                         type="button"
                                         data-testid="ver-endereco-button"
                                         aria-controls="quotation-customer-address"
-                                        className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
-                                        onClick={scrollToAddress}
-                                        title="Rolar até o endereço de entrega/faturamento"
+                                        aria-expanded={addressExpanded}
+                                        className={cn(
+                                            "inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 rounded-xl px-4 gap-2 h-8 text-xs shadow-sm transition-all font-semibold",
+                                            addressExpanded
+                                                ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90"
+                                                : "dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30"
+                                        )}
+                                        onClick={toggleAddress}
+                                        title={addressExpanded ? "Voltar e mostrar todos os blocos" : "Ampliar e mostrar o endereço"}
                                     >
                                         <MapPin className="h-3.5 w-3.5" />
-                                        Ver endereço
+                                        {addressExpanded ? "Ocultar endereço" : "Ver endereço"}
                                     </button>
                                     {!isEditing && (
                                         <button
                                             className="inline-flex items-center justify-center whitespace-nowrap duration-300 focus:outline-none focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 relative overflow-hidden border-2 dark:border-border/50 bg-background/50 dark:bg-background/30 dark:hover:bg-accent/80 text-foreground dark:text-foreground rounded-xl px-4 gap-2 h-8 text-xs shadow-sm border-muted-foreground/20 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-semibold"
-                                            onClick={handleStartEdit}
+                                            onClick={() => { setAddressExpanded(false); handleStartEdit(); }}
                                         >
                                             <Edit2 className="h-3.5 w-3.5" />
                                             Editar
@@ -409,7 +432,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
 
                      {/* Details Content - SCROLL SYNCED WITH LIST */}
                      <div className="flex-1 p-3 overflow-hidden min-h-0 flex flex-col h-full bg-transparent">
-                          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-0
+                          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 min-h-[420px]
                             [scrollbar-gutter:stable]
                             [&::-webkit-scrollbar]:w-2
                             [&::-webkit-scrollbar-track]:bg-muted/20
@@ -418,7 +441,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                             hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/50
                             transition-colors">
                                {/* Identification */}
-                               <div className="space-y-0 rounded-md border bg-background overflow-hidden shrink-0">
+                               <div className={cn("space-y-0 rounded-md border bg-background overflow-hidden shrink-0", addressExpanded && "hidden")}>
                                    <div className="flex items-center gap-2 py-1.5 px-3 border-b bg-muted/30 shadow-sm h-8 shrink-0">
                                        <User className="h-3.5 w-3.5 text-muted-foreground" />
                                        <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Identificação</span>
@@ -446,7 +469,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                                    </div>
                                </div>
                               
-                               <div className="space-y-0 rounded-md border bg-background overflow-hidden shrink-0">
+                               <div className={cn("space-y-0 rounded-md border bg-background overflow-hidden shrink-0", addressExpanded && "hidden")}>
                                    <div className="flex items-center gap-2 py-1.5 px-3 border-b bg-muted/30 shadow-sm h-8 shrink-0">
                                        <Phone className="h-3.5 w-3.5 text-muted-foreground" />
                                        <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">Contato</span>
