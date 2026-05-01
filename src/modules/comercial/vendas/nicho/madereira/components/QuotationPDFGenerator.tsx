@@ -593,6 +593,10 @@ export const generateQuotationPDF = async (
   const pdfBytes = await pdfDoc.save();
   const blob = new Blob([pdfBytes], { type: 'application/pdf' });
 
+  if (action === 'silent') {
+    return blob;
+  }
+
   if (action === 'open' || action === 'print') {
     const blobUrl = URL.createObjectURL(blob);
     window.open(blobUrl, '_blank');
