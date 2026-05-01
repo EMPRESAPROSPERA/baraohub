@@ -61,6 +61,29 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { data: companyScope } = useCompanyScope();
+  const isMoveis = companyScope?.companyCode?.toUpperCase() === COMPANY_CODES.MOVEIS;
+  const brand = isMoveis
+    ? {
+        name: 'BARÃO DOS MÓVEIS RÚSTICOS',
+        subtitle: 'MÓVEIS',
+        headerGradient: 'bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--primary))]',
+        headerSolid: 'bg-[#731923]',
+        accentBg: 'bg-[#731923]/10',
+        accentBorder: 'border-[#731923]',
+        accentText: 'text-[#731923]',
+        accentTextSubtle: 'text-[#731923]/80',
+      }
+    : {
+        name: 'BARÃO DAS MADEIRAS',
+        subtitle: 'MADEREIRA',
+        headerGradient: 'bg-gradient-to-r from-green-600 to-green-700',
+        headerSolid: 'bg-green-700',
+        accentBg: 'bg-green-50',
+        accentBorder: 'border-green-600',
+        accentText: 'text-green-800',
+        accentTextSubtle: 'text-green-100',
+      };
 
   // Carregar templates de etapas
   useEffect(() => {
