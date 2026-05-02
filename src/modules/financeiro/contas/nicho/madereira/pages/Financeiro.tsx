@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DollarSign, BarChart3, TrendingUp, Settings, Plus, Filter, X } from 'lucide-react';
 import { startOfMonth, endOfMonth, format, subMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -111,8 +111,24 @@ export function Financeiro() {
   const pageState = useModulePageState('dashboard');
   const filters = useModuleFilters(50);
 
-  // Mês selecionado para o Dashboard (formato YYYY-MM). Default: mês atual.
+  // Mês selecionado para o Dashboard (formato YYYY-MM).
+  // Default = mês corrente; assim que descobrirmos o mês da última transação
+  // da empresa, sincronizamos para evitar abrir o dashboard num mês vazio.
   const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+  const [userPickedMonth, setUserPickedMonth] = useState(false);
+
+  const { data: lastDataMonth } = useLastTransactionMonth(companyId);
+
+  useEffect(() => {
+    if (!userPickedMonth && lastDataMonth && lastDataMonth !== selectedMonth) {
+      setSelectedMonth(lastDataMonth);
+    }
+  }, [lastDataMonth, userPickedMonth, selectedMonth]);
+
+  const handleMonthChange = (value: string) => {
+    setUserPickedMonth(true);
+    setSelectedMonth(value);
+  };
 
   const monthOptions = useMemo(() => {
     const opts: { value: string; label: string }[] = [];
