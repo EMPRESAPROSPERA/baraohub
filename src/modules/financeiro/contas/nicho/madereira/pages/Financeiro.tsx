@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DollarSign, BarChart3, TrendingUp, Settings, Plus, Filter, X } from 'lucide-react';
 import { startOfMonth, endOfMonth, format, subMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -14,6 +14,7 @@ import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/nicho/made
 import { TransactionsList } from '@/modules/financeiro/contas/components/financial/TransactionsList';
 import { TransactionForm } from '@/modules/financeiro/contas/components/financial/TransactionForm';
 import { useFinancialMetrics } from '@/modules/financeiro/contas/hooks/useFinancialMetrics';
+import { useLastTransactionMonth } from '@/modules/financeiro/contas/hooks/useLastTransactionMonth';
 import { formatCurrency } from '@/modules/financeiro/contas/utils/formatters';
 
 /**
@@ -33,7 +34,7 @@ function DashboardContent({
   startDate: Date;
   endDate: Date;
 }) {
-  const { data: metrics, isLoading } = useFinancialMetrics(startDate, endDate, companyId);
+  const { data: metrics, isLoading, error } = useFinancialMetrics(startDate, endDate, companyId);
 
   const cards = [
     { label: 'Receita Total', value: metrics?.totalReceita ?? 0, color: 'text-green-600' },
@@ -41,8 +42,23 @@ function DashboardContent({
     { label: 'Saldo Disponível', value: metrics?.saldo ?? 0, color: 'text-blue-600' },
   ];
 
+  const isEmpty =
+    !isLoading &&
+    !error &&
+    (metrics?.totalReceita ?? 0) === 0 &&
+    (metrics?.totalDespesa ?? 0) === 0;
+
   return (
     <div className="p-6 space-y-4">
+      {error && (
+        <Card className="border-destructive/50 bg-destructive/5">
+          <CardContent className="pt-6">
+            <p className="text-sm text-destructive">
+              Erro ao carregar métricas financeiras: {(error as Error).message}
+            </p>
+          </CardContent>
+        </Card>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {cards.map((c) => (
           <Card key={c.label}>
@@ -59,6 +75,11 @@ function DashboardContent({
           </Card>
         ))}
       </div>
+      {isEmpty && (
+        <p className="text-center text-sm text-muted-foreground">
+          Sem lançamentos no período selecionado.
+        </p>
+      )}
     </div>
   );
 }
@@ -90,20 +111,48 @@ export function Financeiro() {
   const pageState = useModulePageState('dashboard');
   const filters = useModuleFilters(50);
 
-  // Mês selecionado para o Dashboard (formato YYYY-MM). Default: mês atual.
+  // Mês selecionado para o Dashboard (formato YYYY-MM).
+  // Default = mês corrente; assim que descobrirmos o mês da última transação
+  // da empresa, sincronizamos para evitar abrir o dashboard num mês vazio.
   const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+  const [userPickedMonth, setUserPickedMonth] = useState(false);
+
+  const { data: lastDataMonth } = useLastTransactionMonth(companyId);
+
+  useEffect(() => {
+    if (!userPickedMonth && lastDataMonth && lastDataMonth !== selectedMonth) {
+      setSelectedMonth(lastDataMonth);
+    }
+  }, [lastDataMonth, userPickedMonth, selectedMonth]);
+
+  const handleMonthChange = (value: string) => {
+    setUserPickedMonth(true);
+    setSelectedMonth(value);
+  };
 
   const monthOptions = useMemo(() => {
     const opts: { value: string; label: string }[] = [];
+    const seen = new Set<string>();
     for (let i = 0; i < 12; i++) {
       const d = subMonths(new Date(), i);
-      opts.push({
-        value: format(d, 'yyyy-MM'),
-        label: format(d, "MMMM 'de' yyyy", { locale: ptBR }),
-      });
+      const value = format(d, 'yyyy-MM');
+      if (seen.has(value)) continue;
+      seen.add(value);
+      opts.push({ value, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
     }
-    return opts;
-  }, []);
+    // Garante que o mês selecionado (e o último com dados) sempre apareça
+    const ensure = (value?: string | null) => {
+      if (!value || seen.has(value)) return;
+      const [y, m] = value.split('-').map(Number);
+      if (!y || !m) return;
+      const d = new Date(y, m - 1, 1);
+      seen.add(value);
+      opts.push({ value, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
+    };
+    ensure(selectedMonth);
+    ensure(lastDataMonth);
+    return opts.sort((a, b) => (a.value < b.value ? 1 : -1));
+  }, [selectedMonth, lastDataMonth]);
 
   const { dashStart, dashEnd } = useMemo(() => {
     const [year, month] = selectedMonth.split('-').map(Number);
@@ -130,7 +179,7 @@ export function Financeiro() {
         className="flex-1"
       />
       {isDashboard && (
-        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+        <Select value={selectedMonth} onValueChange={handleMonthChange}>
           <SelectTrigger className="w-[200px] capitalize">
             <SelectValue placeholder="Selecionar mês" />
           </SelectTrigger>
