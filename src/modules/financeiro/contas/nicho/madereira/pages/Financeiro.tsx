@@ -167,7 +167,7 @@ export function Financeiro() {
         className="flex-1"
       />
       {isDashboard && (
-        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+        <Select value={selectedMonth} onValueChange={handleMonthChange}>
           <SelectTrigger className="w-[200px] capitalize">
             <SelectValue placeholder="Selecionar mês" />
           </SelectTrigger>
