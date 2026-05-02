@@ -80,9 +80,9 @@ export const useFinanceMutations = ({
           status: data.status,
           document_number: data.document_number,
           customer_supplier_id: data.customer_supplier_id,
-          card_brand_id: data.card_brand_id,
-          installment_index: i,
-          total_installments: installments
+          // NOTE: card_brand_id, installment_index e total_installments NÃO existem
+          // em vw_mod_finance_transactions. card_brand_id é usado apenas para resolver
+          // a configuração de juros acima.
         });
       }
 
@@ -132,7 +132,7 @@ export const useFinanceMutations = ({
         status: data.status,
         document_number: data.document_number,
         customer_supplier_id: data.customer_supplier_id,
-        card_brand_id: data.card_brand_id
+        // card_brand_id removido: não existe na view vw_mod_finance_transactions
       };
 
       try {
