@@ -44,8 +44,6 @@ export const InterviewManager = () => {
     queryFn: async () => {
       if (!companyId) return [];
 
-      console.log('[InterviewManager] 🔍 Buscando entrevistas para company:', companyId);
-
       const { data, error } = await supabase
         .from('vw_mod_rh_entrevistas')
         .select('*')
@@ -53,8 +51,35 @@ export const InterviewManager = () => {
         .order('scheduled_date', { ascending: true });
 
       if (error) throw error;
-      console.log('[InterviewManager] ✅ Entrevistas encontradas:', data?.length || 0);
-      return data;
+      const rows = data ?? [];
+      if (rows.length === 0) return [];
+
+      const candidateIds = Array.from(new Set(rows.map((r: any) => r.candidate_id).filter(Boolean)));
+      const interviewerIds = Array.from(new Set(rows.map((r: any) => r.interviewer_id).filter(Boolean)));
+
+      const [candidatesRes, interviewersRes] = await Promise.all([
+        candidateIds.length
+          ? supabase
+              .from('vw_mod_rh_candidatos')
+              .select('id, name, position_applied, classification, resume_file_url')
+              .in('id', candidateIds)
+          : Promise.resolve({ data: [] as any[] }),
+        interviewerIds.length
+          ? supabase
+              .from('vw_core_profiles')
+              .select('id, name')
+              .in('id', interviewerIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const candMap = new Map((candidatesRes.data ?? []).map((c: any) => [c.id, c]));
+      const intMap = new Map((interviewersRes.data ?? []).map((p: any) => [p.id, p]));
+
+      return rows.map((r: any) => ({
+        ...r,
+        candidate: candMap.get(r.candidate_id) ?? null,
+        interviewer: intMap.get(r.interviewer_id) ?? null,
+      }));
     },
     enabled: !!companyId
   });
