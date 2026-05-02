@@ -132,15 +132,27 @@ export function Financeiro() {
 
   const monthOptions = useMemo(() => {
     const opts: { value: string; label: string }[] = [];
+    const seen = new Set<string>();
     for (let i = 0; i < 12; i++) {
       const d = subMonths(new Date(), i);
-      opts.push({
-        value: format(d, 'yyyy-MM'),
-        label: format(d, "MMMM 'de' yyyy", { locale: ptBR }),
-      });
+      const value = format(d, 'yyyy-MM');
+      if (seen.has(value)) continue;
+      seen.add(value);
+      opts.push({ value, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
     }
-    return opts;
-  }, []);
+    // Garante que o mês selecionado (e o último com dados) sempre apareça
+    const ensure = (value?: string | null) => {
+      if (!value || seen.has(value)) return;
+      const [y, m] = value.split('-').map(Number);
+      if (!y || !m) return;
+      const d = new Date(y, m - 1, 1);
+      seen.add(value);
+      opts.push({ value, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
+    };
+    ensure(selectedMonth);
+    ensure(lastDataMonth);
+    return opts.sort((a, b) => (a.value < b.value ? 1 : -1));
+  }, [selectedMonth, lastDataMonth]);
 
   const { dashStart, dashEnd } = useMemo(() => {
     const [year, month] = selectedMonth.split('-').map(Number);
