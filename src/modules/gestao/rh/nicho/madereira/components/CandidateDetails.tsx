@@ -54,7 +54,7 @@ export const CandidateDetails = ({
     mutationFn: async (data: unknown) => {
       const {
         error
-      } = await supabase.from('candidates').update({
+      } = await supabase.from('vw_mod_rh_candidatos').update({
         status: data.status,
         classification: data.classification,
         classification_score: parseInt(data.score)

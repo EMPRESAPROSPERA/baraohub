@@ -46,15 +46,10 @@ export const InterviewManager = () => {
 
       console.log('[InterviewManager] 🔍 Buscando entrevistas para company:', companyId);
 
-      // ✅ CORRIGIDO: interviews usa company_id
       const { data, error } = await supabase
-        .from('mod_rh_entrevistas')
-        .select(`
-          *,
-          candidate:mod_rh_candidatos(id, name, position_applied, classification, resume_file_url),
-          interviewer:core_profiles(name)
-        `)
-        .eq('company_id', companyId)
+        .from('vw_mod_rh_entrevistas')
+        .select('*')
+        .eq('hub_company_id', companyId)
         .order('scheduled_date', { ascending: true });
 
       if (error) throw error;

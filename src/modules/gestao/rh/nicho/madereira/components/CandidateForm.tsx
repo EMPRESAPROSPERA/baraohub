@@ -45,26 +45,18 @@ export const CandidateForm = ({ onSuccess, onCancel }: CandidateFormProps) => {
     try {
       const user = userResp?.data?.user;
       if (!user) throw new Error('Usuário não autenticado');
-
-      // Buscar o ID do perfil vinculado ao usuário autenticado para satisfazer a FK
-      const { data: profile } = await supabase
-        .from('vw_core_profiles')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (!profile) throw new Error('Perfil de usuário não encontrado');
+      if (!companyId) throw new Error('Empresa não selecionada');
 
       const skillsArray = formData.skills.split(',').map(skill => skill.trim()).filter(Boolean);
-      
-      // ✅ CORRIGIDO: Usar companyId do hook e o ID do perfil correto para created_by
+
+      // ✅ Usa view pública (vw_mod_rh_candidatos) e hub_company_id; created_by = auth user id
       const { error } = await supabase
-        .from('mod_rh_candidatos')
+        .from('vw_mod_rh_candidatos')
         .insert({
           ...formData,
           skills: skillsArray,
-          company_id: companyId,
-          created_by: profile.id
+          hub_company_id: companyId,
+          created_by: user.id,
         });
 
       if (error) throw error;
