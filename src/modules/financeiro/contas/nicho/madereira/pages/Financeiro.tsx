@@ -14,6 +14,7 @@ import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/nicho/made
 import { TransactionsList } from '@/modules/financeiro/contas/components/financial/TransactionsList';
 import { TransactionForm } from '@/modules/financeiro/contas/components/financial/TransactionForm';
 import { useFinancialMetrics } from '@/modules/financeiro/contas/hooks/useFinancialMetrics';
+import { useLastTransactionMonth } from '@/modules/financeiro/contas/hooks/useLastTransactionMonth';
 import { formatCurrency } from '@/modules/financeiro/contas/utils/formatters';
 
 /**
@@ -33,7 +34,7 @@ function DashboardContent({
   startDate: Date;
   endDate: Date;
 }) {
-  const { data: metrics, isLoading } = useFinancialMetrics(startDate, endDate, companyId);
+  const { data: metrics, isLoading, error } = useFinancialMetrics(startDate, endDate, companyId);
 
   const cards = [
     { label: 'Receita Total', value: metrics?.totalReceita ?? 0, color: 'text-green-600' },
@@ -41,8 +42,23 @@ function DashboardContent({
     { label: 'Saldo Disponível', value: metrics?.saldo ?? 0, color: 'text-blue-600' },
   ];
 
+  const isEmpty =
+    !isLoading &&
+    !error &&
+    (metrics?.totalReceita ?? 0) === 0 &&
+    (metrics?.totalDespesa ?? 0) === 0;
+
   return (
     <div className="p-6 space-y-4">
+      {error && (
+        <Card className="border-destructive/50 bg-destructive/5">
+          <CardContent className="pt-6">
+            <p className="text-sm text-destructive">
+              Erro ao carregar métricas financeiras: {(error as Error).message}
+            </p>
+          </CardContent>
+        </Card>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {cards.map((c) => (
           <Card key={c.label}>
@@ -59,6 +75,11 @@ function DashboardContent({
           </Card>
         ))}
       </div>
+      {isEmpty && (
+        <p className="text-center text-sm text-muted-foreground">
+          Sem lançamentos no período selecionado.
+        </p>
+      )}
     </div>
   );
 }
