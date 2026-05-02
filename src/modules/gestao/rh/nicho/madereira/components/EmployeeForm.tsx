@@ -95,21 +95,11 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
 
         // If email provided, check if user already exists or create new one
         if (data.email) {
-          // Check both old and new profile tables
-          const [profileCheck, coreProfileCheck] = await Promise.all([
-            supabase
-              .from('vw_core_profiles')
-              .select('user_id, company_id, name')
-              .eq('email', data.email)
-              .maybeSingle(),
-            supabase
-              .from('vw_core_profiles')
-              .select('user_id')
-              .eq('email', data.email)
-              .maybeSingle()
-          ]);
-
-          const existingProfile = profileCheck.data || coreProfileCheck.data;
+          const { data: existingProfile } = await supabase
+            .from('vw_core_profiles')
+            .select('user_id')
+            .eq('email', data.email)
+            .maybeSingle();
 
           if (existingProfile) {
             // User already exists - just link to mod_rh_funcionarios
