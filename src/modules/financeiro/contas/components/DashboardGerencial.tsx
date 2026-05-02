@@ -22,17 +22,45 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
     }).format(value);
   };
 
-  // Query para dados do dashboard
+  // Query para dados do dashboard (flat select + lookup local de categoria/centro de custo)
   const { data: cashEntries = [] } = useQuery({
     queryKey: ['dashboard-cash-entries', companyId, sisterCompanyIds],
     queryFn: async () => {
+      const ids = sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId];
       const { data, error } = await supabase
         .from('vw_mod_finance_transactions')
         .select('*')
-        .in('hub_company_id', sisterCompanyIds && sisterCompanyIds.length > 0 ? sisterCompanyIds : [companyId])
+        .in('hub_company_id', ids)
         .order('date', { ascending: false });
       if (error) throw error;
-      return data;
+
+      const rows = (data ?? []) as any[];
+      const chartIds = Array.from(new Set(rows.map(r => r.chart_account_id).filter(Boolean)));
+      const ccIds = Array.from(new Set(rows.map(r => r.cost_center_id).filter(Boolean)));
+
+      const chartById = new Map<string, { name: string; type?: string }>();
+      const ccById = new Map<string, { name: string }>();
+
+      if (chartIds.length > 0) {
+        const { data: charts } = await supabase
+          .from('vw_mod_finance_chart_of_accounts')
+          .select('id, name, type')
+          .in('id', chartIds);
+        (charts ?? []).forEach((c: any) => chartById.set(c.id, { name: c.name, type: c.type }));
+      }
+      if (ccIds.length > 0) {
+        const { data: ccs } = await supabase
+          .from('vw_mod_finance_cost_centers')
+          .select('id, name')
+          .in('id', ccIds);
+        (ccs ?? []).forEach((c: any) => ccById.set(c.id, { name: c.name }));
+      }
+
+      return rows.map(r => ({
+        ...r,
+        chart_of_accounts: r.chart_account_id ? chartById.get(r.chart_account_id) : undefined,
+        cost_centers: r.cost_center_id ? ccById.get(r.cost_center_id) : undefined,
+      }));
     },
     enabled: !!companyId
   });
