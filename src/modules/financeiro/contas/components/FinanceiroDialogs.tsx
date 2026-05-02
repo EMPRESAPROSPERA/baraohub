@@ -384,8 +384,8 @@ export function FinanceiroDialogs({
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex justify-end gap-2 pt-4 border-t">
+            {/* Action Buttons (sticky no rodapé do form rolável) */}
+            <div className="sticky bottom-0 -mx-6 px-6 pt-4 pb-2 bg-background border-t flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => reset()}>
                 Limpar
               </Button>
