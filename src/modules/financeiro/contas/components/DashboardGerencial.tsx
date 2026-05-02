@@ -69,10 +69,35 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
     enabled: !!companyId
   });
 
-  // Calcular métricas principais
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  
+  // Filtro de mês (formato yyyy-MM). Default = mês corrente.
+  const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+
+  const monthOptions = useMemo(() => {
+    const opts: { value: string; label: string }[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const d = subMonths(new Date(), i);
+      const value = format(d, 'yyyy-MM');
+      if (seen.has(value)) continue;
+      seen.add(value);
+      opts.push({ value, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
+    }
+    if (selectedMonth && !seen.has(selectedMonth)) {
+      const [y, m] = selectedMonth.split('-').map(Number);
+      if (y && m) {
+        const d = new Date(y, m - 1, 1);
+        seen.add(selectedMonth);
+        opts.push({ value: selectedMonth, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
+      }
+    }
+    return opts.sort((a, b) => (a.value < b.value ? 1 : -1));
+  }, [selectedMonth]);
+
+  // Calcular métricas com base no mês selecionado
+  const [selYear, selMonth] = selectedMonth.split('-').map(Number);
+  const currentMonth = (selMonth ?? new Date().getMonth() + 1) - 1;
+  const currentYear = selYear ?? new Date().getFullYear();
+
   const currentMonthEntries = cashEntries.filter(entry => {
     const entryDate = new Date(entry.date);
     return entryDate.getMonth() === currentMonth && entryDate.getFullYear() === currentYear;
