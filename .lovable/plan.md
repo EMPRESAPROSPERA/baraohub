@@ -1,26 +1,50 @@
-## Problema
-O diálogo "Novo/Editar Lançamento Financeiro" (Barão das Madeiras) tem mais conteúdo do que cabe na tela (especialmente em tablet/laptop), e hoje não há scroll — o usuário não consegue chegar até os botões "Salvar/Atualizar".
+## Diagnóstico
 
-## Causa
-Em `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx`, o `DialogContent` do lançamento usa apenas `className="max-w-4xl"` e o `<form>` interno não tem limite de altura nem `overflow`. Resultado: o modal cresce além da viewport e o conteúdo é cortado.
+Auditei a view, a tabela base e o frontend. O erro `could not find the company_id column of vw_mod_rh_funcionarios in the schema cache` é **legítimo**: a coluna realmente não existe.
 
-## Correção (1 arquivo, ~15 linhas)
+**Schema real (confirmado no banco agora):**
 
-Em `FinanceiroDialogs.tsx`, no diálogo de Cash Entry (linhas ~141–153):
+- `mod_rh.employees` (tabela base) e `public.vw_mod_rh_funcionarios` (view) expõem apenas: `id, user_id, name, email, cpf, phone, birth_date, address, position, department, salary, hire_date, role, is_archived, created_at, updated_at, hub_company_id`.
+- **Não existe `company_id`** — só `hub_company_id`.
 
-1. **`DialogContent`** → adicionar `max-h-[90vh] flex flex-col p-0 gap-0` para limitar à viewport e organizar header/body/footer em coluna.
-2. **`DialogHeader`** → `px-6 pt-6 pb-4 border-b shrink-0` (fixo no topo).
-3. **`<form>`** → trocar `className="space-y-6"` por `className="flex-1 overflow-y-auto px-6 py-4 space-y-6 overscroll-contain"`. Isso faz o corpo do formulário rolar internamente.
-4. **Footer de ações** (linhas ~384–397, "Limpar/Salvar"): mover para fora do `<form>` rolável **OU** mantê-lo dentro com `sticky bottom-0 bg-background pb-2 pt-4 border-t -mx-6 px-6` para ficar sempre visível mesmo durante o scroll. Vou usar a abordagem **sticky** (mantém o submit do form funcionando sem refatorar refs).
+**Onde o frontend está errado** (`src/modules/gestao/rh/nicho/madereira/components/EmployeeForm.tsx`, linhas 78-83):
 
-Resultado:
-- Header fixo com título.
-- Corpo do formulário rolável com a roda do mouse / dedo no tablet.
-- Botões "Limpar" e "Salvar/Atualizar" sempre visíveis no rodapé.
-- Funciona em qualquer altura de viewport (mobile, tablet, desktop).
+```ts
+const employeeData = {
+  name: data.name,
+  company_id: currentCompanyId,    // ❌ coluna não existe → quebra o INSERT
+  hub_company_id: currentCompanyId,
+  role: data.role,
+};
+```
 
-### Arquivo alterado
-- `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx` (apenas o bloco do diálogo de lançamento — não toca no diálogo de Conta Bancária nem no de Reset).
+Esse `company_id` "Legacy" é exatamente o que dispara o erro do PostgREST no cadastro. A exclusão falha em sequência porque o registro nunca chegou a ser criado corretamente (e/ou o `user-management` recebe `userId` nulo).
 
-### Não impacta
-- Móveis (congelado): este componente é da camada Madeiras (`contas/components/`); o equivalente compartilhado em `contas/comum/` não é alterado, então o nicho Móveis fica intacto.
+A Edge Function `create-employee-user` em si já está correta (usa `hub_company_id` e `core.core_user_companies`). O problema atual é puramente no payload do frontend.
+
+## Plano de correção (somente Madeiras, sem tocar Móveis)
+
+### 1. Corrigir `EmployeeForm.tsx` (cadastro)
+Arquivo: `src/modules/gestao/rh/nicho/madereira/components/EmployeeForm.tsx`
+
+- Remover `company_id: currentCompanyId` do objeto `employeeData` (manter apenas `hub_company_id`).
+- Remover o segundo lookup duplicado em `vw_core_profiles` (mesma query feita duas vezes em `Promise.all`).
+- Manter `user_id` opcional (apenas quando email é informado e a edge function retorna sucesso).
+
+### 2. Validar exclusão (`RH.tsx` / `RHAlt.tsx`)
+- O fluxo `deleteEmployeeMutation` usa `from(TABLES.RH_EMPLOYEES).delete().eq('id', ...)` — isso já é compatível com a view.
+- A chamada a `user-management` (`action: 'delete_user'`) só dispara se `employee.user_id` existir; nada a alterar aqui no schema. Vou apenas confirmar logs após o cadastro voltar a funcionar.
+
+### 3. Validação pós-deploy
+- Testar cadastro com e sem e-mail.
+- Testar exclusão de funcionário com e sem `user_id`.
+- Verificar logs da edge function `create-employee-user` e `user-management` se algo persistir.
+
+### 4. Atualizar memória
+Atualizar `mem://constraints/auth/employee-creation-edge-function` adicionando regra: **frontend NUNCA deve enviar `company_id` para `vw_mod_rh_funcionarios` — a view só aceita `hub_company_id`.**
+
+## Fora de escopo
+
+- Não tocar em Móveis (congelado em 26/04/2026).
+- Não alterar a view `vw_mod_rh_funcionarios`, a tabela `mod_rh.employees`, nem RLS.
+- Não alterar a edge function `create-employee-user` (já está correta).

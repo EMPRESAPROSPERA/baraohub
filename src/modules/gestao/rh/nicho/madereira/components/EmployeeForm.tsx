@@ -75,10 +75,10 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         if (error) throw error;
       } else {
         // Create new employee
+        // ⚠️ vw_mod_rh_funcionarios / mod_rh.employees NÃO possui company_id, apenas hub_company_id
         const employeeData: unknown = {
           name: data.name,
-          company_id: currentCompanyId, // Legacy
-          hub_company_id: currentCompanyId, // New Standard
+          hub_company_id: currentCompanyId,
           role: data.role,
         };
 
