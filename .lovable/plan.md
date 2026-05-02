@@ -1,53 +1,58 @@
-## Contexto / Diagnóstico
+## Diagnóstico — erro ao cadastrar funcionário (Barão das Madeiras)
 
-Você está em `/financeiro` (Barão das Madeiras) acessando `src/modules/financeiro/contas/pages/Financeiro.tsx`. Identifiquei dois problemas distintos:
+A edge function `create-employee-user` está retornando non-2xx porque tenta operar em tabelas que **não existem com esses nomes no schema exposto** (`public`). O schema real é:
 
-### 1. Dashboard Gerencial sem filtro de mês
-O componente `src/modules/financeiro/contas/components/DashboardGerencial.tsx` calcula tudo com base em `new Date()` fixo (linhas 69–75 e 109–128). Não há `Select` de período no cabeçalho — apenas o texto "Período: mês atual". Por isso não dá pra olhar meses anteriores.
+| O que a função usa hoje | O que existe de verdade |
+|---|---|
+| `public.core_profiles` | **`core.profiles`** (schema `core`, não exposto via PostgREST) |
+| `public.profiles` (legado) | não existe |
+| `profiles.company_id` | só existe `hub_company_id` em `core.profiles` |
+| `public.user_roles` (junção user_id+role) | **`core.user_roles_legacy`** tem (user_id, role); `core.user_roles` é apenas catálogo de definições |
+| (nenhum vínculo a empresa) | precisa inserir em **`core.core_user_companies`** (user_id, company_id, is_default) |
 
-### 2. Botão "Editar" não abre o diálogo (no tablet e no desktop)
-Na aba **Lançamentos** (`fluxo-caixa`), o `FinanceiroCashFlow` renderiza um botão Editar que chama `handleEditEntry` → seta `editingEntry` e `editDialogOpen=true`. Porém o componente `FinanceiroDialogs` (que renderiza o `Dialog` de edição) está montado **apenas dentro de `<TabsContent value="dashboard">`** (linha 224 da página). Quando o usuário troca para a aba "Lançamentos", o Tabs do shadcn **desmonta** o conteúdo das outras abas — então o estado é alterado mas nenhum diálogo existe na árvore para abrir. Resultado: clicar Editar parece não fazer nada.
+Além disso, `supabase/config.toml` expõe apenas `["public", "storage", "graphql_public"]` — o schema `core` **não é acessível** pelo cliente PostgREST sem `.schema('core')`.
 
-Por isso o usuário consegue ver o lançamento "concluído", consegue exportar, mas não consegue abrir para editar e colocar o plano de contas.
+Resultado: `auth.admin.createUser` até pode funcionar (ou já existir), mas as etapas seguintes (`update core_profiles`, `upsert user_roles`) lançam erros silenciosos / retornam falha → a função responde 4xx/5xx, e o frontend mostra "Edge Function returned a non-2xx status code".
 
----
+## Plano de correção (somente Madeiras / camada compartilhada de auth)
 
-## Plano de correção
+### 1) Expor o schema `core` no PostgREST
+Em `supabase/config.toml`, mudar:
+```
+schemas = ["public", "storage", "graphql_public", "core"]
+```
+Isso permite usar `supabase.schema('core').from('profiles')` etc. (Não muda nada de Móveis — apenas habilita acesso já existente.)
 
-### A. Filtro de mês no Dashboard Gerencial
+### 2) Reescrever `supabase/functions/create-employee-user/index.ts`
+Fluxo correto (todas as gravações vão para o schema `core`):
 
-Editar `src/modules/financeiro/contas/components/DashboardGerencial.tsx`:
+1. `auth.admin.createUser({ email, password tmp, email_confirm:true, user_metadata:{ name } })`. Se já existir, buscar via `supabase.schema('core').from('profiles').select('user_id, hub_company_id').eq('email', email).maybeSingle()`.
+2. Se já tem perfil em outra empresa diferente de `companyId` → 409 com mensagem clara.
+3. **Update em `core.profiles`** com payload alinhado ao schema real:
+   - `name`, `email`, `hub_company_id: companyId`, `role: coreRole` (enum `core_user_role`), `status: 'approved'`, `is_active: true`.
+   - **Remover** `company_id` (coluna inexistente).
+4. **Upsert em `core.core_user_companies`** `{ user_id, company_id: companyId, is_default: true }` com `onConflict: 'user_id,company_id'` — sem isso o funcionário não tem vínculo multi-empresa para passar nas RLS.
+5. **Sincronizar role legado em `core.user_roles_legacy`** (se a tabela legada ainda alimenta políticas), mapeando `coreRole` → equivalente legado mais próximo (`superadmin`, `admin_grupo`, `gerente_geral`, `colaborador`). Tornar best-effort (warn + continue).
+6. Manter `mapToCoreRole()` (já está correto: produz superadmin/admin/manager/user, valores válidos do enum `core_user_role`).
+7. Garantir que **toda** resposta — inclusive erros — retorna `corsHeaders`.
+8. Logar com `console.error` o objeto de erro completo (`JSON.stringify(err, Object.getOwnPropertyNames(err))`) para que `supabase--edge_function_logs` mostre a causa real em problemas futuros.
 
-1. Adicionar estado `selectedMonth` (formato `yyyy-MM`) com default no mês atual.
-2. Renderizar um `<Select>` no cabeçalho do dashboard (no lugar do texto "Período: ..."), listando os últimos 12 meses + garantir que o mês selecionado apareça mesmo se for fora dessa janela (mesmo padrão já usado em `nicho/madereira/pages/Financeiro.tsx`).
-3. Substituir os `currentMonth/currentYear` derivados de `new Date()` pelo mês escolhido para calcular:
-   - KPIs do mês (Receitas, Despesas, Resultado, Alertas)
-   - Comparativo com o mês anterior
-   - "Últimos 6 meses" passa a ser ancorado no mês selecionado
-4. Manter as cores verde (Madeiras) e a estrutura visual atual.
+### 3) Não tocar no frontend
+`EmployeeForm.tsx` continua chamando `supabase.functions.invoke('create-employee-user', { body: { email, name, companyId, role } })` — a assinatura fica idêntica.
 
-### B. Corrigir edição de lançamento
+### 4) Validação
+- Após deploy, criar um funcionário de teste com e-mail novo na empresa Madeiras → deve retornar `{ success:true, user_id }`.
+- Repetir com e-mail já existente da mesma empresa → deve aceitar (reutiliza).
+- Repetir com e-mail de outra empresa → deve retornar 409 com mensagem amigável.
+- Conferir em `core.profiles`, `core.core_user_companies` e `core.user_roles_legacy` que as 3 linhas estão coerentes.
 
-Editar `src/modules/financeiro/contas/pages/Financeiro.tsx`:
+### Impacto / risco
+- Camada de auth/RH é **compartilhada** entre nichos. A correção é estritamente técnica (alinhar nomes de tabelas ao schema real) e **não altera a UI/fluxo de Móveis** — Móveis continua congelado.
+- Expor `core` no PostgREST é seguro porque RLS já está ativa nas tabelas; apenas remove a necessidade de bypass via service role para essas operações específicas.
 
-1. **Mover o `<FinanceiroDialogs ... />` para fora dos `<TabsContent>`**, deixando-o como irmão do `<Tabs>` (renderização sempre montada). Assim o diálogo de edição/criação fica disponível em qualquer aba, incluindo "Lançamentos" e "Contas".
-2. Manter todas as props que ele já recebe hoje — só muda o local de renderização.
-3. Como bônus de UX no tablet (965px), garantir que após `onEdit` em `FinanceiroCashFlow` o foco vá para o diálogo (já é o comportamento padrão do shadcn Dialog quando montado).
+### Arquivos alterados
+- `supabase/config.toml` (adicionar `"core"` em `schemas`)
+- `supabase/functions/create-employee-user/index.ts` (reescrever lógica de profile/role/empresa)
 
-### C. (Opcional, mas recomendado) Edição também no `TransactionsList`
-
-`src/modules/financeiro/contas/components/financial/TransactionsList.tsx` tem um item "Editar" no dropdown **sem `onClick`** (linha ~155). Vou conectá-lo para abrir o `TransactionForm` em modo edição (usando o mesmo Dialog já existente do componente, alimentando-o com a transação selecionada). Isso evita confusão se o usuário tentar editar a partir da listagem simples também.
-
----
-
-## Arquivos afetados
-
-- `src/modules/financeiro/contas/components/DashboardGerencial.tsx` — adiciona filtro de mês e usa o mês selecionado nos cálculos.
-- `src/modules/financeiro/contas/pages/Financeiro.tsx` — move `<FinanceiroDialogs />` para fora das `<TabsContent>` para que o diálogo de edição funcione em todas as abas.
-- `src/modules/financeiro/contas/components/financial/TransactionsList.tsx` — conecta o botão "Editar" do dropdown ao formulário em modo edição.
-
-## Escopo / Restrições
-
-- Mexe **apenas no Barão das Madeiras / camada compartilhada do financeiro**. Não toca em Móveis (congelado em 26/04/2026) — a página `/financeiro` em uso é a comum, mas o efeito em Móveis é nulo porque Móveis não usa essa rota internamente para edição de lançamentos.
-- Sem mudanças de schema, sem migrations, sem alteração de RLS.
-- Mantém o padrão de cores verde do Madeiras.
+### Observação para memória
+Depois da correção, vou registrar/atualizar memory `employee-creation-edge-function` com os nomes reais (`core.profiles`, `core.core_user_companies`, `core.user_roles_legacy`) para evitar regressão futura.
