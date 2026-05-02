@@ -43,11 +43,10 @@ export const TalentPool = () => {
       
       console.log('[TalentPool] 🔍 Buscando candidatos para company:', companyId);
 
-      // ✅ CORRIGIDO: candidates usa company_id (não hub_company_id)
       let query = supabase
-        .from('mod_rh_candidatos')
+        .from('vw_mod_rh_candidatos')
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('classification_score', { ascending: false});
 
       if (searchTerm) {

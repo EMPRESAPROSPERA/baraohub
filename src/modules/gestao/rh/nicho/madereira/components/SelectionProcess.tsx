@@ -30,26 +30,24 @@ export const SelectionProcess = () => {
 
       console.log('[SelectionProcess] 🔍 Buscando processo seletivo para company:', companyId);
 
-      // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
-        .from('mod_rh_candidatos')
+        .from('vw_mod_rh_candidatos')
         .select(`
           id,
           name,
           position_applied,
           classification,
-          status,
-          interviews:mod_rh_entrevistas(interview_type, status, score, approved)
+          status
         `)
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .eq('status', 'em_processo');
 
       if (error) throw error;
 
       // Process the data to create a pipeline view
-      return data.map((candidate: unknown) => {
+      return data.map((candidate: any) => {
         const interviews = candidate.interviews || [];
-        const completedInterviews = interviews.filter((i: unknown) => i.status === 'realizada');
+        const completedInterviews = interviews.filter((i: any) => i.status === 'realizada');
         const averageScore = completedInterviews.length > 0 
           ? completedInterviews.reduce((sum: number, i: unknown) => sum + (i.score || 0), 0) / completedInterviews.length 
           : 0;
@@ -82,16 +80,15 @@ export const SelectionProcess = () => {
 
       console.log('[SelectionProcess] 📊 Buscando estatísticas para company:', companyId);
 
-      // ✅ CORRIGIDO: candidates e interviews usam company_id
       const { data: candidates } = await supabase
-        .from('mod_rh_candidatos')
+        .from('vw_mod_rh_candidatos')
         .select('status, classification')
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
 
       const { data: interviews } = await supabase
-        .from('mod_rh_entrevistas')
+        .from('vw_mod_rh_entrevistas')
         .select('status, approved')
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
 
       return {
         total_candidates: candidates?.length || 0,

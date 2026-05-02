@@ -8721,6 +8721,7 @@ export type Database = {
         Returns: string
       }
       delete_catalog_item: { Args: { p_id: string }; Returns: boolean }
+      delete_user_full: { Args: { p_user_id: string }; Returns: Json }
       extract_phone_from_jid: { Args: { jid: string }; Returns: string }
       find_registered_client_by_atendimento: {
         Args: { p_document?: string; p_name?: string; p_phone?: string }

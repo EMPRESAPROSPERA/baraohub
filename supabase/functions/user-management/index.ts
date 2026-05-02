@@ -1,10 +1,11 @@
 // Edge Function: user-management
-// Atualizada para o schema atual (core.*, mod_rh.*) — substitui o legado em public.profiles/user_companies/user_roles.
+// Atualizada: usa views públicas (vw_core_*) e RPC public.delete_user_full
+// para contornar o fato de que os schemas core/mod_rh não estão expostos no PostgREST remoto.
 //
 // Actions suportadas:
-//   - approve_user / reject_user  → atualiza status em core.profiles
-//   - create / create_user        → cria usuário auth e atualiza core.profiles
-//   - delete_user                 → remove vínculos e usuário do auth (ordem de FK respeitada)
+//   - approve_user / reject_user  → atualiza status em vw_core_profiles
+//   - create / create_user        → cria usuário auth e atualiza perfil/vínculo
+//   - delete_user                 → chama RPC delete_user_full + auth.admin.deleteUser
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -31,16 +32,13 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
-    const core = supabase.schema("core");
-    // mod_rh requer schema dedicado; fallback para a view pública se necessário.
-    const modRh = supabase.schema("mod_rh");
 
     const { action, userId, profileData, userData } = await req.json();
 
     switch (action) {
       case "approve_user": {
-        const { error } = await core
-          .from("profiles")
+        const { error } = await supabase
+          .from("vw_core_profiles")
           .update({
             status: "approved",
             approved_by: profileData?.approved_by ?? null,
@@ -52,8 +50,8 @@ serve(async (req) => {
       }
 
       case "reject_user": {
-        const { error } = await core
-          .from("profiles")
+        const { error } = await supabase
+          .from("vw_core_profiles")
           .update({
             status: "rejected",
             approved_by: profileData?.approved_by ?? null,
@@ -97,8 +95,8 @@ serve(async (req) => {
             console.error("[user-management] createUser:", authErr);
             return json(400, { success: false, error: authErr.message });
           }
-          const { data: existing } = await core
-            .from("profiles")
+          const { data: existing } = await supabase
+            .from("vw_core_profiles")
             .select("user_id")
             .eq("email", email)
             .maybeSingle();
@@ -121,8 +119,8 @@ serve(async (req) => {
           });
         }
 
-        const { error: profErr } = await core
-          .from("profiles")
+        const { error: profErr } = await supabase
+          .from("vw_core_profiles")
           .update({
             email,
             hub_company_id: company_id,
@@ -134,8 +132,8 @@ serve(async (req) => {
           console.error("[user-management] update profile:", profErr);
         }
 
-        const { error: linkErr } = await core
-          .from("core_user_companies")
+        const { error: linkErr } = await supabase
+          .from("vw_core_user_companies")
           .upsert(
             { user_id: createdUserId, company_id, is_default: true },
             { onConflict: "user_id,company_id" },
@@ -166,62 +164,17 @@ serve(async (req) => {
           }
         }
 
-        // Segurança: proteger superadmin fixo
-        const { data: profCheck } = await core
-          .from("profiles")
-          .select("email, role")
-          .eq("user_id", userId)
-          .maybeSingle();
-        if (profCheck?.email === "gutorazevedo@gmail.com") {
-          return json(400, {
-            success: false,
-            error: "Não é possível deletar o superadmin",
-          });
+        // Limpeza atômica via RPC security definer
+        const { data: rpcRes, error: rpcErr } = await supabase.rpc(
+          "delete_user_full",
+          { p_user_id: userId },
+        );
+        if (rpcErr) {
+          console.error("[user-management] rpc delete_user_full:", rpcErr);
+          return json(500, { success: false, error: rpcErr.message });
         }
-
-        // Limpeza ordenada (FKs reais do schema atual)
-        const steps: Array<[string, () => Promise<{ error: unknown }>]> = [
-          [
-            "core.profiles.approved_by → null",
-            () =>
-              core
-                .from("profiles")
-                .update({ approved_by: null })
-                .eq("approved_by", userId),
-          ],
-          [
-            "delete core.core_user_companies",
-            () =>
-              core
-                .from("core_user_companies")
-                .delete()
-                .eq("user_id", userId),
-          ],
-          [
-            "delete core.user_roles_legacy",
-            () =>
-              core
-                .from("user_roles_legacy")
-                .delete()
-                .eq("user_id", userId),
-          ],
-          [
-            "delete mod_rh.employees",
-            () =>
-              modRh.from("employees").delete().eq("user_id", userId),
-          ],
-          [
-            "delete core.profiles",
-            () => core.from("profiles").delete().eq("user_id", userId),
-          ],
-        ];
-
-        for (const [label, run] of steps) {
-          const { error } = await run();
-          if (error) {
-            // Best-effort: não aborta limpeza, mas registra
-            console.warn(`[user-management] step "${label}" falhou:`, error);
-          }
+        if (rpcRes && rpcRes.success === false) {
+          return json(400, { success: false, error: rpcRes.error });
         }
 
         const { error: delAuthErr } = await supabase.auth.admin.deleteUser(
