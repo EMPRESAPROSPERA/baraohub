@@ -1,37 +1,59 @@
-Vou corrigir dois problemas separados em paralelo:
 
-## 1. Erro "Edge Function returned a non-2xx status code" ao cadastrar funcionário
+# Material Visual: Financeiro e RH — Barão das Madeiras
 
-**Causa raiz:** O frontend (`EmployeeForm.tsx`) chama a edge function `create-employee-user`, mas essa função **não existe** no projeto. Existe apenas `user-management` (com action `create`), que faz exatamente o trabalho necessário.
+## Objetivo
+Criar **2 mapas mentais visuais em alta resolução** (PNG, ~2400x1600px) que você possa usar para **apresentar e explicar** os módulos Financeiro e RH do Barão das Madeiras. Sem alterações de código.
 
-**Correção:**
-- Criar a edge function `supabase/functions/create-employee-user/index.ts` como um wrapper enxuto que:
-  - Recebe `{ email, name, companyId, role }`
-  - Cria o usuário em `auth.users` via `supabase.auth.admin.createUser` (com tratamento de e-mail duplicado: vincula ao perfil existente da mesma empresa, ou retorna erro claro se for de outra empresa)
-  - Atualiza o perfil em `core_profiles`/`profiles` com `name`, `company_id`, `role`, `status: 'approved'`
-  - Sincroniza o role em `user_roles` (sistema oficial de roles)
-  - Retorna `{ success: true, user_id }` para o frontend
-  - Inclui CORS headers em TODAS as respostas (sucesso e erro)
-- Não vou alterar o `EmployeeForm.tsx` — ele já chama corretamente.
-- Respeita a regra do projeto: criação de funcionário sempre via edge function (memória `employee-creation-edge-function`).
-- Usa o sistema oficial de 10 roles e converte qualquer role legado para core role antes de gravar.
+## Entregáveis
+Dois arquivos salvos em `/mnt/documents/`:
 
-## 2. Cursor "volta para Rua/Logradouro" ao digitar Cidade no formulário de endereço
+1. **`mapa_mental_financeiro_madeiras.png`** — Mapa mental do módulo Financeiro
+2. **`mapa_mental_rh_madeiras.png`** — Mapa mental do módulo RH
 
-**Causa raiz:** Em `WoodQuotationCustomerStep.tsx`, o `useEffect` que rola e foca o bloco de endereço tem dependência em `editingCustomer`. A cada tecla digitada, `editingCustomer` muda → o effect dispara → `scrollToAddress` chama `block.querySelector('input').focus()` → foca o **primeiro input do bloco**, que é Rua/Logradouro. Por isso o cursor "salta" para lá a cada letra digitada em qualquer outro campo (Cidade, Bairro, CEP etc.).
+## Conteúdo do Mapa — FINANCEIRO (centro: "Financeiro Barão das Madeiras")
 
-**Correção (cirúrgica, 1 arquivo):**
-- Em `WoodQuotationCustomerStep.tsx`, mudar a dependência do `useEffect` de `[isEditing, editingCustomer, scrollToAddress]` para apenas `[isEditing]`.
-- Resultado: o auto-scroll/auto-foco para o bloco de endereço acontece **uma única vez**, quando o usuário entra em modo edição — e nunca mais durante a digitação.
-- Não altera nenhum outro comportamento (botão "Ver endereço" continua funcionando, salvar continua funcionando, layout idêntico).
+Ramos principais (baseados no que existe no sistema):
 
-## Escopo e segurança
+- **Dashboard Gerencial** — visão executiva, KPIs, indicadores
+- **Contas a Pagar / Receber** — lançamentos, vencimentos, baixas
+- **Fluxo de Caixa** — entradas, saídas, saldo, projeção visual
+- **DRE** — Gerencial (realizado) e Projetada
+- **Planejamento Financeiro** — metas mensais, orçamento
+- **Configurações** — formas de pagamento, condições, matriz, regras de comissão
+- **Importadores** — extrato bancário, importação em lote
+- **Assistente Financeiro (IA)** — apoio analítico
+- **Precificação** — custo, margem, markup, cenários (agressivo/balanceado/premium)
 
-- Móveis está congelado, mas estes são **bugs reportados pelo usuário** que impedem uso (cadastrar funcionário e editar endereço de cliente). A correção é mínima e cirúrgica.
-- Nenhuma mudança de banco, RLS, schema ou regra de negócio.
-- Nenhuma mudança visual.
+## Conteúdo do Mapa — RH (centro: "RH Barão das Madeiras")
 
-## Arquivos
+- **Funcionários** — cadastro, edição, histórico, documentos
+- **Candidatos** — cadastro, currículo (upload), pool de talentos
+- **Processo Seletivo** — pipeline, etapas, estatísticas
+- **Entrevistas** — agendamento, formulário, avaliação
+- **Credenciais & Acessos** — monitor de credenciais, criação de usuário (edge function)
+- **Relatórios de RH** — indicadores de pessoas
+- **Papéis (Roles)** — sistema oficial de 10 roles (superadmin, admin, manager, user…)
 
-- **Criar:** `supabase/functions/create-employee-user/index.ts`
-- **Editar:** `src/modules/comercial/vendas/nicho/madereira/components/WoodQuotationCustomerStep.tsx` (apenas as dependências de 1 useEffect)
+## Estilo Visual
+
+- Paleta **verde** (padrão Barão das Madeiras conforme regra do projeto)
+- Layout radial/mapa mental clássico: nó central + ramos coloridos + sub-tópicos
+- Tipografia limpa e hierarquia clara (título grande, ramos médios, folhas pequenas)
+- Ícones simples (formas geométricas) para cada ramo
+- Fundo claro com nós em tons de verde graduados
+- Alta resolução para projeção/impressão
+
+## Como será gerado (técnico)
+
+Script Python usando **matplotlib** (já disponível no sandbox):
+- Layout radial calculado por trigonometria
+- Curvas Bézier suaves conectando nó central → ramos → folhas
+- Caixas arredondadas com sombra sutil
+- Salvo em PNG 300 DPI
+
+## QA
+Após gerar, vou abrir cada PNG, verificar legibilidade, sobreposições e contraste, e ajustar se necessário antes de entregar.
+
+## Fora do escopo
+- Nenhuma alteração de código, banco ou UI do sistema
+- Não toca em Móveis (congelado)
