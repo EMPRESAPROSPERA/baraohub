@@ -45,12 +45,12 @@ export const useFinancialMetrics = (
       // For now, if no companyId, we might query nothing or error unless we assume single tenant context?
       // Since this is a refactor, best to rely on passed companyId.
       
+      // NOTE: vw_mod_finance_transactions does not expose a foreign-key embed
+      // for chart_of_accounts — only the chart_account_id uuid. Using a nested
+      // select here makes PostgREST fail and the dashboard renders R$ 0,00.
       let transactionsQuery = supabase
-        .from('vw_mod_finance_transactions') // Public View/Table
-        .select(`
-          *,
-          chart_of_accounts (name, type)
-        `)
+        .from('vw_mod_finance_transactions')
+        .select('*')
         .gte('date', format(start, 'yyyy-MM-dd'))
         .lte('date', format(end, 'yyyy-MM-dd'));
 
@@ -97,13 +97,28 @@ export const useFinancialMetrics = (
       const totalReceita = transacoesReceita.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       const totalDespesa = transacoesDespesa.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
+      // Resolver nomes do plano de contas em uma segunda consulta simples
+      const chartIds = Array.from(
+        new Set((transactions || []).map(t => t.chart_account_id).filter(Boolean) as string[])
+      );
+      const chartNameById = new Map<string, string>();
+      if (chartIds.length > 0) {
+        const { data: chartRows } = await supabase
+          .from('vw_mod_finance_chart_of_accounts')
+          .select('id, name')
+          .in('id', chartIds);
+        (chartRows || []).forEach((row: { id: string; name: string }) => {
+          if (row?.id && row?.name) chartNameById.set(row.id, row.name);
+        });
+      }
+
       // Calcular por categoria
       const categorias = new Map<string, { receita: number; despesa: number }>();
-      
+
       transactions?.forEach(transaction => {
-        // Mapeando financial_categories -> chart_of_accounts
-        // @ts-ignore - TS might not know join structure yet
-        const categoriaNome = transaction.chart_of_accounts?.name || 'Sem categoria';
+        const categoriaNome =
+          (transaction.chart_account_id && chartNameById.get(transaction.chart_account_id)) ||
+          'Sem categoria';
         const current = categorias.get(categoriaNome) || { receita: 0, despesa: 0 };
         
         const valor = Number(transaction.amount) || 0;
