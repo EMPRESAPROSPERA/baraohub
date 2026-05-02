@@ -1,58 +1,26 @@
-## Diagnóstico — erro ao cadastrar funcionário (Barão das Madeiras)
+## Problema
+O diálogo "Novo/Editar Lançamento Financeiro" (Barão das Madeiras) tem mais conteúdo do que cabe na tela (especialmente em tablet/laptop), e hoje não há scroll — o usuário não consegue chegar até os botões "Salvar/Atualizar".
 
-A edge function `create-employee-user` está retornando non-2xx porque tenta operar em tabelas que **não existem com esses nomes no schema exposto** (`public`). O schema real é:
+## Causa
+Em `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx`, o `DialogContent` do lançamento usa apenas `className="max-w-4xl"` e o `<form>` interno não tem limite de altura nem `overflow`. Resultado: o modal cresce além da viewport e o conteúdo é cortado.
 
-| O que a função usa hoje | O que existe de verdade |
-|---|---|
-| `public.core_profiles` | **`core.profiles`** (schema `core`, não exposto via PostgREST) |
-| `public.profiles` (legado) | não existe |
-| `profiles.company_id` | só existe `hub_company_id` em `core.profiles` |
-| `public.user_roles` (junção user_id+role) | **`core.user_roles_legacy`** tem (user_id, role); `core.user_roles` é apenas catálogo de definições |
-| (nenhum vínculo a empresa) | precisa inserir em **`core.core_user_companies`** (user_id, company_id, is_default) |
+## Correção (1 arquivo, ~15 linhas)
 
-Além disso, `supabase/config.toml` expõe apenas `["public", "storage", "graphql_public"]` — o schema `core` **não é acessível** pelo cliente PostgREST sem `.schema('core')`.
+Em `FinanceiroDialogs.tsx`, no diálogo de Cash Entry (linhas ~141–153):
 
-Resultado: `auth.admin.createUser` até pode funcionar (ou já existir), mas as etapas seguintes (`update core_profiles`, `upsert user_roles`) lançam erros silenciosos / retornam falha → a função responde 4xx/5xx, e o frontend mostra "Edge Function returned a non-2xx status code".
+1. **`DialogContent`** → adicionar `max-h-[90vh] flex flex-col p-0 gap-0` para limitar à viewport e organizar header/body/footer em coluna.
+2. **`DialogHeader`** → `px-6 pt-6 pb-4 border-b shrink-0` (fixo no topo).
+3. **`<form>`** → trocar `className="space-y-6"` por `className="flex-1 overflow-y-auto px-6 py-4 space-y-6 overscroll-contain"`. Isso faz o corpo do formulário rolar internamente.
+4. **Footer de ações** (linhas ~384–397, "Limpar/Salvar"): mover para fora do `<form>` rolável **OU** mantê-lo dentro com `sticky bottom-0 bg-background pb-2 pt-4 border-t -mx-6 px-6` para ficar sempre visível mesmo durante o scroll. Vou usar a abordagem **sticky** (mantém o submit do form funcionando sem refatorar refs).
 
-## Plano de correção (somente Madeiras / camada compartilhada de auth)
+Resultado:
+- Header fixo com título.
+- Corpo do formulário rolável com a roda do mouse / dedo no tablet.
+- Botões "Limpar" e "Salvar/Atualizar" sempre visíveis no rodapé.
+- Funciona em qualquer altura de viewport (mobile, tablet, desktop).
 
-### 1) Expor o schema `core` no PostgREST
-Em `supabase/config.toml`, mudar:
-```
-schemas = ["public", "storage", "graphql_public", "core"]
-```
-Isso permite usar `supabase.schema('core').from('profiles')` etc. (Não muda nada de Móveis — apenas habilita acesso já existente.)
+### Arquivo alterado
+- `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx` (apenas o bloco do diálogo de lançamento — não toca no diálogo de Conta Bancária nem no de Reset).
 
-### 2) Reescrever `supabase/functions/create-employee-user/index.ts`
-Fluxo correto (todas as gravações vão para o schema `core`):
-
-1. `auth.admin.createUser({ email, password tmp, email_confirm:true, user_metadata:{ name } })`. Se já existir, buscar via `supabase.schema('core').from('profiles').select('user_id, hub_company_id').eq('email', email).maybeSingle()`.
-2. Se já tem perfil em outra empresa diferente de `companyId` → 409 com mensagem clara.
-3. **Update em `core.profiles`** com payload alinhado ao schema real:
-   - `name`, `email`, `hub_company_id: companyId`, `role: coreRole` (enum `core_user_role`), `status: 'approved'`, `is_active: true`.
-   - **Remover** `company_id` (coluna inexistente).
-4. **Upsert em `core.core_user_companies`** `{ user_id, company_id: companyId, is_default: true }` com `onConflict: 'user_id,company_id'` — sem isso o funcionário não tem vínculo multi-empresa para passar nas RLS.
-5. **Sincronizar role legado em `core.user_roles_legacy`** (se a tabela legada ainda alimenta políticas), mapeando `coreRole` → equivalente legado mais próximo (`superadmin`, `admin_grupo`, `gerente_geral`, `colaborador`). Tornar best-effort (warn + continue).
-6. Manter `mapToCoreRole()` (já está correto: produz superadmin/admin/manager/user, valores válidos do enum `core_user_role`).
-7. Garantir que **toda** resposta — inclusive erros — retorna `corsHeaders`.
-8. Logar com `console.error` o objeto de erro completo (`JSON.stringify(err, Object.getOwnPropertyNames(err))`) para que `supabase--edge_function_logs` mostre a causa real em problemas futuros.
-
-### 3) Não tocar no frontend
-`EmployeeForm.tsx` continua chamando `supabase.functions.invoke('create-employee-user', { body: { email, name, companyId, role } })` — a assinatura fica idêntica.
-
-### 4) Validação
-- Após deploy, criar um funcionário de teste com e-mail novo na empresa Madeiras → deve retornar `{ success:true, user_id }`.
-- Repetir com e-mail já existente da mesma empresa → deve aceitar (reutiliza).
-- Repetir com e-mail de outra empresa → deve retornar 409 com mensagem amigável.
-- Conferir em `core.profiles`, `core.core_user_companies` e `core.user_roles_legacy` que as 3 linhas estão coerentes.
-
-### Impacto / risco
-- Camada de auth/RH é **compartilhada** entre nichos. A correção é estritamente técnica (alinhar nomes de tabelas ao schema real) e **não altera a UI/fluxo de Móveis** — Móveis continua congelado.
-- Expor `core` no PostgREST é seguro porque RLS já está ativa nas tabelas; apenas remove a necessidade de bypass via service role para essas operações específicas.
-
-### Arquivos alterados
-- `supabase/config.toml` (adicionar `"core"` em `schemas`)
-- `supabase/functions/create-employee-user/index.ts` (reescrever lógica de profile/role/empresa)
-
-### Observação para memória
-Depois da correção, vou registrar/atualizar memory `employee-creation-edge-function` com os nomes reais (`core.profiles`, `core.core_user_companies`, `core.user_roles_legacy`) para evitar regressão futura.
+### Não impacta
+- Móveis (congelado): este componente é da camada Madeiras (`contas/components/`); o equivalente compartilhado em `contas/comum/` não é alterado, então o nicho Móveis fica intacto.

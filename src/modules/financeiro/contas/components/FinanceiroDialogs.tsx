@@ -138,8 +138,8 @@ export function FinanceiroDialogs({
             Novo Lançamento
           </Button>
         </DialogTrigger>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
             <DialogTitle>
               {editingEntry ? 'Editar Lançamento Financeiro' : 'Novo Lançamento Financeiro'}
             </DialogTitle>
@@ -150,7 +150,10 @@ export function FinanceiroDialogs({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit(onCashEntrySubmit)} className="space-y-6">
+          <form
+            onSubmit={handleSubmit(onCashEntrySubmit)}
+            className="flex-1 overflow-y-auto px-6 py-4 space-y-6 overscroll-contain"
+          >
             {/* Row 1: Type, Date, Payment Date */}
             <div className="grid grid-cols-3 gap-4">
               <div>
@@ -381,8 +384,8 @@ export function FinanceiroDialogs({
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex justify-end gap-2 pt-4 border-t">
+            {/* Action Buttons (sticky no rodapé do form rolável) */}
+            <div className="sticky bottom-0 -mx-6 px-6 pt-4 pb-2 bg-background border-t flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => reset()}>
                 Limpar
               </Button>
