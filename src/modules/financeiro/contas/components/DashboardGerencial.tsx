@@ -134,20 +134,20 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
     ? ((currentTotals.despesas - previousTotals.despesas) / previousTotals.despesas) * 100 
     : 0;
 
-  // Dados para gráfico mensal (últimos 6 meses)
+  // Dados para gráfico mensal (últimos 6 meses ancorados no mês selecionado)
   const monthlyData = Array.from({ length: 6 }, (_, i) => {
-    const date = new Date();
+    const date = new Date(currentYear, currentMonth, 1);
     date.setMonth(date.getMonth() - (5 - i));
     const month = date.getMonth();
     const year = date.getFullYear();
-    
+
     const monthEntries = cashEntries.filter(entry => {
       const entryDate = new Date(entry.date);
       return entryDate.getMonth() === month && entryDate.getFullYear() === year;
     });
-    
+
     const totals = calculateTotals(monthEntries);
-    
+
     return {
       name: date.toLocaleDateString('pt-BR', { month: 'short' }),
       receitas: totals.receitas,
