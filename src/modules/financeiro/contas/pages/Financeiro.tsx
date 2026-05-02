@@ -293,6 +293,41 @@ export function Financeiro() {
             </TabsContent>
           </div>
         </Tabs>
+
+        {/* Diálogos globais — fora dos TabsContent para que o botão "Editar"
+            funcione em qualquer aba (Lançamentos, Contas, etc.). O Tabs do
+            shadcn desmonta o conteúdo das abas inativas, então o Dialog
+            precisa ficar aqui para estar sempre disponível. */}
+        <FinanceiroDialogs
+          cashEntryForm={state.cashEntryForm}
+          bankAccountForm={state.bankAccountForm}
+          editDialogOpen={state.editDialogOpen}
+          onEditDialogOpenChange={state.setEditDialogOpen}
+          editingEntry={state.editingEntry}
+          keepValues={state.keepValues}
+          onKeepValuesChange={state.setKeepValues}
+          isCreatingCashEntry={mutations.createCashEntryMutation.isPending}
+          isUpdatingCashEntry={mutations.updateCashEntryMutation.isPending}
+          isCreatingBankAccount={mutations.createBankAccountMutation.isPending}
+          isResettingData={mutations.resetFinancialDataMutation.isPending}
+          chartOfAccounts={chartOfAccounts}
+          costCenters={costCenters}
+          paymentMethods={paymentMethods}
+          bankAccounts={bankAccounts}
+          suppliers={suppliers}
+          paymentRules={paymentRules}
+          dynamicStatuses={dynamicStatuses}
+          isLoadingStatuses={isLoadingStatuses}
+          bankAccountTypeOptionsResolved={bankAccountTypeOptionsResolved}
+          onCashEntrySubmit={handleCashEntrySubmit}
+          onBankAccountSubmit={handleBankAccountSubmit}
+          onResetFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
+          companyName={currentCompany?.name}
+          companyId={effectiveCompanyId}
+          isSuperAdmin={isSuperAdmin}
+          resetDialogOpen={state.resetDialogOpen}
+          onResetDialogOpenChange={state.setResetDialogOpen}
+        />
       </div>
     </ModularLayout>
   );
