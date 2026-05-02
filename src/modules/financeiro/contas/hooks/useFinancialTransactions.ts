@@ -1,4 +1,3 @@
-
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
@@ -33,28 +32,56 @@ export const useFinancialTransactions = (startDate?: string, endDate?: string) =
   return useQuery({
     queryKey: ['financial-transactions', startDate, endDate],
     queryFn: async () => {
+      // Flat select — vw_mod_finance_transactions não tem FK exposta para PostgREST
       let query = supabase
         .from('vw_mod_finance_transactions')
-        .select(`
-          *,
-          financial_categories:chart_of_accounts (id, name, type),
-          cost_centers (id, name)
-        `)
+        .select('*')
         .order('date', { ascending: false })
-        .range(0, 9999); // Garantir que puxe até 10.000 registros
+        .range(0, 9999);
 
-      if (startDate) {
-        query = query.gte('date', startDate);
-      }
-      if (endDate) {
-        query = query.lte('date', endDate);
-      }
+      if (startDate) query = query.gte('date', startDate);
+      if (endDate) query = query.lte('date', endDate);
 
       const { data, error } = await query;
       if (error) throw error;
-      
-      console.log(`📊 Financial Transactions: ${data?.length || 0} registros carregados`);
-      return data as FinancialTransaction[];
+
+      const rows = (data ?? []) as any[];
+
+      // Lookups separados para resolver nomes de categoria e centro de custo
+      const chartIds = Array.from(new Set(rows.map(r => r.chart_account_id).filter(Boolean)));
+      const ccIds = Array.from(new Set(rows.map(r => r.cost_center_id).filter(Boolean)));
+
+      const chartById = new Map<string, { id: string; name: string; type: string }>();
+      const ccById = new Map<string, { id: string; name: string; description?: string }>();
+
+      if (chartIds.length > 0) {
+        const { data: charts } = await supabase
+          .from('vw_mod_finance_chart_of_accounts')
+          .select('id, name, type')
+          .in('id', chartIds);
+        (charts ?? []).forEach((c: any) =>
+          chartById.set(c.id, { id: c.id, name: c.name, type: c.type })
+        );
+      }
+
+      if (ccIds.length > 0) {
+        const { data: ccs } = await supabase
+          .from('vw_mod_finance_cost_centers')
+          .select('id, name, description')
+          .in('id', ccIds);
+        (ccs ?? []).forEach((c: any) =>
+          ccById.set(c.id, { id: c.id, name: c.name, description: c.description })
+        );
+      }
+
+      const enriched = rows.map(r => ({
+        ...r,
+        financial_categories: r.chart_account_id ? chartById.get(r.chart_account_id) : undefined,
+        cost_centers: r.cost_center_id ? ccById.get(r.cost_center_id) : undefined,
+      }));
+
+      console.log(`📊 Financial Transactions: ${enriched.length} registros carregados`);
+      return enriched as FinancialTransaction[];
     },
   });
 };
@@ -113,9 +140,11 @@ export const useUpdateFinancialTransaction = () => {
 
   return useMutation({
     mutationFn: async ({ id, ...updates }: Partial<FinancialTransaction> & { id: string }) => {
+      // Remover campos enriquecidos do client antes do update
+      const { financial_categories, cost_centers, ...clean } = updates as any;
       const { data, error } = await supabase
         .from('vw_mod_finance_transactions')
-        .update(updates)
+        .update(clean)
         .eq('id', id)
         .select()
         .single();
