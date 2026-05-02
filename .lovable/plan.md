@@ -1,70 +1,53 @@
-# Auditoria do Financeiro – Barão das Madeiras
+## Contexto / Diagnóstico
 
-## Causa raiz do erro do usuário
+Você está em `/financeiro` (Barão das Madeiras) acessando `src/modules/financeiro/contas/pages/Financeiro.tsx`. Identifiquei dois problemas distintos:
 
-Mensagem real do PostgREST:
-`Could not find the 'card_brand_id' column of 'vw_mod_finance_transactions' in the schema cache`
-(o "could_brand_id" relatado é como o erro foi lido — é `card_brand_id`).
+### 1. Dashboard Gerencial sem filtro de mês
+O componente `src/modules/financeiro/contas/components/DashboardGerencial.tsx` calcula tudo com base em `new Date()` fixo (linhas 69–75 e 109–128). Não há `Select` de período no cabeçalho — apenas o texto "Período: mês atual". Por isso não dá pra olhar meses anteriores.
 
-A view `public.vw_mod_finance_transactions` e a tabela base `mod_finance.transactions` **não possuem** as colunas:
-- `card_brand_id`
-- `installment_index`
-- `total_installments`
+### 2. Botão "Editar" não abre o diálogo (no tablet e no desktop)
+Na aba **Lançamentos** (`fluxo-caixa`), o `FinanceiroCashFlow` renderiza um botão Editar que chama `handleEditEntry` → seta `editingEntry` e `editDialogOpen=true`. Porém o componente `FinanceiroDialogs` (que renderiza o `Dialog` de edição) está montado **apenas dentro de `<TabsContent value="dashboard">`** (linha 224 da página). Quando o usuário troca para a aba "Lançamentos", o Tabs do shadcn **desmonta** o conteúdo das outras abas — então o estado é alterado mas nenhum diálogo existe na árvore para abrir. Resultado: clicar Editar parece não fazer nada.
 
-Mas o hook `src/modules/financeiro/contas/hooks/useFinanceMutations.ts` (usado pelo modal "Nova Despesa/Receita" do Madeiras) faz `INSERT` enviando exatamente essas colunas, o que dispara o erro e impede o cadastro de qualquer despesa/receita. O mesmo hook também envia `card_brand_id` no `UPDATE`.
+Por isso o usuário consegue ver o lançamento "concluído", consegue exportar, mas não consegue abrir para editar e colocar o plano de contas.
 
-`card_brand_id` só existe em `mod_finance.payment_configurations` (tabela de configuração de bandeira × método × regra), não no lançamento individual. A bandeira do cartão deve ser usada apenas para *resolver* a configuração (taxa de juros / antecipação), nunca persistida no lançamento.
+---
 
-## Bugs adicionais detectados na auditoria do dashboard
+## Plano de correção
 
-1. `useFinancialExpenses.ts` – ainda faz join inválido `chart_of_accounts:chart_account_id (category, name)` na view (PostgREST não tem FK exposta). Resultado: card "Despesas" e gráfico por categoria caem em erro silencioso ⇒ aparece R$ 0.
-2. `useFinancialTransactions.ts` – mesmo problema: `select('*, financial_categories:chart_of_accounts(...), cost_centers(...)')`. Quebra a listagem de transações.
-3. Cópias espelhadas em `src/modules/financeiro/contas/comum/hooks/useFinancialExpenses.ts` e `comum/hooks/useFinancialTransactions.ts` com o mesmo defeito.
-4. `DashboardGerencial.tsx` (root e nicho/madereira) também faz `select('*, chart_of_accounts(...), cost_centers(...)')` e usa `entry.chart_of_accounts?.category` — referência quebrada.
-5. `useFinanceMutations.createBankAccountMutation` insere em `vw_mod_finance_bank_accounts` (precisa validar se a view aceita insert e quais colunas — pode ser próximo ponto de quebra, mas fora do escopo do bug atual).
+### A. Filtro de mês no Dashboard Gerencial
 
-## Correções propostas (apenas Madeiras / camada compartilhada já usada por Madeiras)
+Editar `src/modules/financeiro/contas/components/DashboardGerencial.tsx`:
 
-### 1. `src/modules/financeiro/contas/hooks/useFinanceMutations.ts`
-- Remover `card_brand_id`, `installment_index`, `total_installments` dos payloads de INSERT e UPDATE em `vw_mod_finance_transactions`.
-- Manter `card_brand_id` apenas no `paymentConfigs.find(...)` (uso local para calcular juros). Já está correto ali.
-- Remover também o campo `account` do payload se não estiver no schema da base — manter `description` apenas. (A view tem `account`, então pode ficar; verificar e manter `account = description` se útil ao import.)
+1. Adicionar estado `selectedMonth` (formato `yyyy-MM`) com default no mês atual.
+2. Renderizar um `<Select>` no cabeçalho do dashboard (no lugar do texto "Período: ..."), listando os últimos 12 meses + garantir que o mês selecionado apareça mesmo se for fora dessa janela (mesmo padrão já usado em `nicho/madereira/pages/Financeiro.tsx`).
+3. Substituir os `currentMonth/currentYear` derivados de `new Date()` pelo mês escolhido para calcular:
+   - KPIs do mês (Receitas, Despesas, Resultado, Alertas)
+   - Comparativo com o mês anterior
+   - "Últimos 6 meses" passa a ser ancorado no mês selecionado
+4. Manter as cores verde (Madeiras) e a estrutura visual atual.
 
-### 2. `src/modules/financeiro/contas/hooks/useFinancialExpenses.ts`
-- Trocar o `select` aninhado por flat select e fazer lookup de nome de categoria via `vw_mod_finance_chart_of_accounts` (mesmo padrão já aplicado em `useFinancialMetrics.ts`).
-- Aceitar tanto `'despesa'` quanto `'out'` como já faz.
+### B. Corrigir edição de lançamento
 
-### 3. `src/modules/financeiro/contas/hooks/useFinancialTransactions.ts`
-- Remover join `financial_categories:chart_of_accounts(...)` e `cost_centers(...)`.
-- Resolver nomes via lookups (Map por id) usando `vw_mod_finance_chart_of_accounts` e `vw_mod_finance_cost_centers`.
-- Manter compatibilidade com componentes que esperam `transaction.financial_categories?.name` (preencher esses campos no client após o lookup).
+Editar `src/modules/financeiro/contas/pages/Financeiro.tsx`:
 
-### 4. `src/modules/financeiro/contas/comum/hooks/useFinancialExpenses.ts` e `comum/hooks/useFinancialTransactions.ts`
-- Aplicar exatamente as mesmas correções dos itens 2 e 3 (são duplicatas usadas por Madeiras em alguns pontos).
+1. **Mover o `<FinanceiroDialogs ... />` para fora dos `<TabsContent>`**, deixando-o como irmão do `<Tabs>` (renderização sempre montada). Assim o diálogo de edição/criação fica disponível em qualquer aba, incluindo "Lançamentos" e "Contas".
+2. Manter todas as props que ele já recebe hoje — só muda o local de renderização.
+3. Como bônus de UX no tablet (965px), garantir que após `onEdit` em `FinanceiroCashFlow` o foco vá para o diálogo (já é o comportamento padrão do shadcn Dialog quando montado).
 
-### 5. `src/modules/financeiro/contas/components/DashboardGerencial.tsx` e `nicho/madereira/components/DashboardGerencial.tsx`
-- Substituir `select('*, chart_of_accounts(...), cost_centers(...)')` por flat select + lookup local.
-- Ajustar uso de `entry.chart_of_accounts?.category` para usar o Map de categoria carregado.
+### C. (Opcional, mas recomendado) Edição também no `TransactionsList`
 
-## O que NÃO será alterado
+`src/modules/financeiro/contas/components/financial/TransactionsList.tsx` tem um item "Editar" no dropdown **sem `onClick`** (linha ~155). Vou conectá-lo para abrir o `TransactionForm` em modo edição (usando o mesmo Dialog já existente do componente, alimentando-o com a transação selecionada). Isso evita confusão se o usuário tentar editar a partir da listagem simples também.
 
-- Nada em Barão dos Móveis (módulo congelado).
-- Estrutura de banco (não criamos colunas novas; o conceito correto é não persistir `card_brand_id` no lançamento).
-- Lógica de juros/antecipação — continua sendo calculada via `paymentConfigs`.
-- View `vw_mod_finance_transactions` e seus rules `INSTEAD OF` — permanecem intactos.
+---
 
-## Resultado esperado
+## Arquivos afetados
 
-- Cadastro de despesa/receita no Madeiras volta a funcionar (sem erro de `card_brand_id`).
-- Cards do dashboard (Receitas, Despesas, Saldo, Contas Vencidas) e DRE Gerencial passam a exibir valores reais.
-- Listagem de transações volta a renderizar com nome de categoria/centro de custo.
+- `src/modules/financeiro/contas/components/DashboardGerencial.tsx` — adiciona filtro de mês e usa o mês selecionado nos cálculos.
+- `src/modules/financeiro/contas/pages/Financeiro.tsx` — move `<FinanceiroDialogs />` para fora das `<TabsContent>` para que o diálogo de edição funcione em todas as abas.
+- `src/modules/financeiro/contas/components/financial/TransactionsList.tsx` — conecta o botão "Editar" do dropdown ao formulário em modo edição.
 
-## Arquivos a editar
+## Escopo / Restrições
 
-- `src/modules/financeiro/contas/hooks/useFinanceMutations.ts`
-- `src/modules/financeiro/contas/hooks/useFinancialExpenses.ts`
-- `src/modules/financeiro/contas/hooks/useFinancialTransactions.ts`
-- `src/modules/financeiro/contas/comum/hooks/useFinancialExpenses.ts`
-- `src/modules/financeiro/contas/comum/hooks/useFinancialTransactions.ts`
-- `src/modules/financeiro/contas/components/DashboardGerencial.tsx`
-- `src/modules/financeiro/contas/nicho/madereira/components/DashboardGerencial.tsx`
+- Mexe **apenas no Barão das Madeiras / camada compartilhada do financeiro**. Não toca em Móveis (congelado em 26/04/2026) — a página `/financeiro` em uso é a comum, mas o efeito em Móveis é nulo porque Móveis não usa essa rota internamente para edição de lançamentos.
+- Sem mudanças de schema, sem migrations, sem alteração de RLS.
+- Mantém o padrão de cores verde do Madeiras.

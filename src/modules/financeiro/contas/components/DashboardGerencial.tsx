@@ -1,10 +1,14 @@
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, Calendar, DollarSign, Target, TrendingDown, TrendingUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { getColorValue } from "@/modules/comercial/crm/utils/colorMappings";
+import { format, subMonths } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
 interface DashboardGerencialProps {
   companyId: string;
@@ -65,10 +69,35 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
     enabled: !!companyId
   });
 
-  // Calcular métricas principais
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  
+  // Filtro de mês (formato yyyy-MM). Default = mês corrente.
+  const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), 'yyyy-MM'));
+
+  const monthOptions = useMemo(() => {
+    const opts: { value: string; label: string }[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const d = subMonths(new Date(), i);
+      const value = format(d, 'yyyy-MM');
+      if (seen.has(value)) continue;
+      seen.add(value);
+      opts.push({ value, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
+    }
+    if (selectedMonth && !seen.has(selectedMonth)) {
+      const [y, m] = selectedMonth.split('-').map(Number);
+      if (y && m) {
+        const d = new Date(y, m - 1, 1);
+        seen.add(selectedMonth);
+        opts.push({ value: selectedMonth, label: format(d, "MMMM 'de' yyyy", { locale: ptBR }) });
+      }
+    }
+    return opts.sort((a, b) => (a.value < b.value ? 1 : -1));
+  }, [selectedMonth]);
+
+  // Calcular métricas com base no mês selecionado
+  const [selYear, selMonth] = selectedMonth.split('-').map(Number);
+  const currentMonth = (selMonth ?? new Date().getMonth() + 1) - 1;
+  const currentYear = selYear ?? new Date().getFullYear();
+
   const currentMonthEntries = cashEntries.filter(entry => {
     const entryDate = new Date(entry.date);
     return entryDate.getMonth() === currentMonth && entryDate.getFullYear() === currentYear;
@@ -105,20 +134,20 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
     ? ((currentTotals.despesas - previousTotals.despesas) / previousTotals.despesas) * 100 
     : 0;
 
-  // Dados para gráfico mensal (últimos 6 meses)
+  // Dados para gráfico mensal (últimos 6 meses ancorados no mês selecionado)
   const monthlyData = Array.from({ length: 6 }, (_, i) => {
-    const date = new Date();
+    const date = new Date(currentYear, currentMonth, 1);
     date.setMonth(date.getMonth() - (5 - i));
     const month = date.getMonth();
     const year = date.getFullYear();
-    
+
     const monthEntries = cashEntries.filter(entry => {
       const entryDate = new Date(entry.date);
       return entryDate.getMonth() === month && entryDate.getFullYear() === year;
     });
-    
+
     const totals = calculateTotals(monthEntries);
-    
+
     return {
       name: date.toLocaleDateString('pt-BR', { month: 'short' }),
       receitas: totals.receitas,
@@ -172,9 +201,20 @@ export const DashboardGerencial = ({ companyId, companyName, sisterCompanyIds }:
             Visão executiva completa - {companyName}
           </p>
         </div>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Calendar className="h-4 w-4" />
-          Período: {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+        <div className="flex items-center gap-2">
+          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger className="w-[200px] capitalize">
+              <SelectValue placeholder="Selecionar mês" />
+            </SelectTrigger>
+            <SelectContent>
+              {monthOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value} className="capitalize">
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
