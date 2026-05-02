@@ -15,6 +15,7 @@ import { formatCurrency } from '../../utils/formatters';
 
 export const TransactionsList = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
   const { data: transactions, isLoading, error } = useFinancialTransactions();
   const deleteTransaction = useDeleteFinancialTransaction();
 
