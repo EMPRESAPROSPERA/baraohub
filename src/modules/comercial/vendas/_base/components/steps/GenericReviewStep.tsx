@@ -30,70 +30,65 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
     try {
         console.log("Generating Preview for raw data:", data);
         
-        const fmtMoney = (val: number) => val ? val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0,00";
-
-        // Hidratação cirúrgica do cliente: garante que endereço/CEP/bairro/cidade
-        // cheguem ao gerador de PDF, mesmo quando o cadastro usa campos compostos
-        // (street_type/street_name/number/complement) ou aliases pt-BR.
-        const c: any = (data as any).customer || {};
-        const composedStreet =
-            [c.street_type, c.street_name].filter(Boolean).join(' ').trim() +
-            (c.number ? `, ${c.number}` : '') +
-            (c.complement ? ` - ${c.complement}` : '');
-        const composedAddress =
-            c.full_address ||
-            (composedStreet.trim() ? composedStreet.trim() : '') ||
-            c.address ||
-            c.endereco ||
-            c.logradouro ||
-            '';
-
-        const hydratedCustomer = {
-            ...c,
-            name: c.name || c.nome || c.razao_social || '',
-            phone: c.phone || c.telefone || c.celular || c.whatsapp || '',
-            email: c.email || c.e_mail || '',
-            document: c.document || c.cpf_cnpj || c.cnpj || c.cpf || '',
-            address: composedAddress,
-            zip_code: c.zip_code || c.cep || c.postal_code || '',
-            neighborhood: c.neighborhood || c.bairro || '',
-            city: c.city || c.cidade || c.municipio || '',
-            state: c.state || c.uf || '',
-            reference: c.reference || c.referencia || '',
-        };
-
-        const payload = {
-            ...data,
-            customer: hydratedCustomer,
-            quote_number: data.budget_number || "PREVIEW",
-            order_number: "PREVIEW",
-            created_at: new Date().toLocaleDateString('pt-BR'),
-            valid_until: data.valid_date || null,
-            delivery_forecast: data.delivery_date || null,
-            payment_conditions: data.payment?.terms,
-            payment_terms: data.payment?.terms,
-            payment_method: data.payment?.method,
-            notes: data.payment?.notes || "",
-            total_amount: fmtMoney((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)),
-            discount_amount: fmtMoney(data.payment?.discount || 0), 
-            total: fmtMoney(((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)) - (data.payment?.discount || 0)),
-            seller_name: isMoveis ? "Barão dos Móveis Rústicos" : "Barão das Madeiras",
-            items: (data.items || []).map((item: unknown, index: number) => ({
-                ...item,
-                index: index + 1,
-                unit_price: fmtMoney(item.price || 0),
-                total_price: fmtMoney(item.total || 0),
-                volume_m3: (item.volume_m3 || 0).toFixed(3)
-            }))
-        };
-
-        let blob: Blob;
+        // Móveis utiliza FurniturePDFService para normalização total
         if (isMoveis) {
-            const moveisPayload = prepareFurniturePDFPayload(data);
-            const result = await generateQuotationPDF(moveisPayload as any, 'silent' as any);
-            const bytes = result instanceof Blob ? await result.arrayBuffer() : (result as Uint8Array);
-            blob = new Blob([bytes!], { type: 'application/pdf' });
+            // No manual hydration here for Furniture
         } else {
+            const fmtMoney = (val: number) => val ? val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0,00";
+
+            // Hidratação cirúrgica do cliente legada para Madeiras
+            const c: any = (data as any).customer || {};
+            const composedStreet =
+                [c.street_type, c.street_name].filter(Boolean).join(' ').trim() +
+                (c.number ? `, ${c.number}` : '') +
+                (c.complement ? ` - ${c.complement}` : '');
+            const composedAddress =
+                c.full_address ||
+                (composedStreet.trim() ? composedStreet.trim() : '') ||
+                c.address ||
+                c.endereco ||
+                c.logradouro ||
+                '';
+
+            const hydratedCustomer = {
+                ...c,
+                name: c.name || c.nome || c.razao_social || '',
+                phone: c.phone || c.telefone || c.celular || c.whatsapp || '',
+                email: c.email || c.e_mail || '',
+                document: c.document || c.cpf_cnpj || c.cnpj || c.cpf || '',
+                address: composedAddress,
+                zip_code: c.zip_code || c.cep || c.postal_code || '',
+                neighborhood: c.neighborhood || c.bairro || '',
+                city: c.city || c.cidade || c.municipio || '',
+                state: c.state || c.uf || '',
+                reference: c.reference || c.referencia || '',
+            };
+
+            const payload = {
+                ...data,
+                customer: hydratedCustomer,
+                quote_number: data.budget_number || "PREVIEW",
+                order_number: "PREVIEW",
+                created_at: new Date().toLocaleDateString('pt-BR'),
+                valid_until: data.valid_date || null,
+                delivery_forecast: data.delivery_date || null,
+                payment_conditions: data.payment?.terms,
+                payment_terms: data.payment?.terms,
+                payment_method: data.payment?.method,
+                notes: data.payment?.notes || "",
+                total_amount: fmtMoney((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)),
+                discount_amount: fmtMoney(data.payment?.discount || 0), 
+                total: fmtMoney(((data.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0)) - (data.payment?.discount || 0)),
+                seller_name: "Barão das Madeiras",
+                items: (data.items || []).map((item: unknown, index: number) => ({
+                    ...item,
+                    index: index + 1,
+                    unit_price: fmtMoney((item as any).price || 0),
+                    total_price: fmtMoney((item as any).total || 0),
+                    volume_m3: ((item as any).volume_m3 || 0).toFixed(3)
+                }))
+            };
+            
             blob = await generatePreviewQuotePDF(payload, data.hub_company_id);
         }
         setPdfBlob(blob);

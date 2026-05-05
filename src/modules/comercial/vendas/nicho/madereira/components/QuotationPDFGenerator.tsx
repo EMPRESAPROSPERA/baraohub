@@ -54,6 +54,7 @@ export interface QuotationPDFData {
   payment_terms?: string;
   delivery_terms?: string;
   observations?: string;
+  hidePrices?: boolean;
 }
 
 // ============ CONSTANTS ============
@@ -408,11 +409,13 @@ export const generateQuotationPDF = async (
   // Colunas: CÓDIGO | DESCRIÇÃO | MEDIDA | QUANT. | UNITÁRIO | TOTAL
   const cols = [
     { key: 'code',    header: 'CÓDIGO',    width: 80,  align: 'left'   as const },
-    { key: 'desc',    header: 'DESCRIÇÃO', width: 0,   align: 'left'   as const }, // flexible
+    { key: 'desc',    header: 'DESCRIÇÃO', width: 0,   align: 'left'   as const },
     { key: 'measure', header: 'MEDIDA',    width: 90,  align: 'center' as const },
     { key: 'qty',     header: 'QUANT.',    width: 50,  align: 'center' as const },
-    { key: 'unit',    header: 'UNITÁRIO',  width: 75,  align: 'right'  as const },
-    { key: 'total',   header: 'TOTAL',     width: 75,  align: 'right'  as const },
+    ...(!quotation.hidePrices ? [
+      { key: 'unit',    header: 'UNITÁRIO',  width: 75,  align: 'right'  as const },
+      { key: 'total',   header: 'TOTAL',     width: 75,  align: 'right'  as const },
+    ] : [])
   ];
   const fixedW = cols.reduce((s, c) => s + c.width, 0);
   cols[1].width = CONTENT_W - fixedW; // descrição flexível
@@ -525,8 +528,10 @@ export const generateQuotationPDF = async (
         fullDesc,
         measurement || '',
         String(item.quantity || ''),
-        fmtMoney(item.unit_price),
-        fmtMoney(item.total_price),
+        ...(!quotation.hidePrices ? [
+          fmtMoney(item.unit_price),
+          fmtMoney(item.total_price),
+        ] : [])
       ];
 
       let xCursor = MARGIN;
@@ -579,27 +584,30 @@ export const generateQuotationPDF = async (
   y += 16;
 
   // ============ TOTAIS ============
-  const totalLabel = 'TOTAIS:';
-  const totalValue = fmtMoney(quotation.total || 0);
-  const tvW = fontBold.widthOfTextAtSize(totalValue, 12);
-  const tlW = fontBold.widthOfTextAtSize(totalLabel, 11);
+  if (!quotation.hidePrices) {
+    const totalLabel = 'TOTAIS:';
+    const totalValue = fmtMoney(quotation.total || 0);
+    const tvW = fontBold.widthOfTextAtSize(totalValue, 12);
+    const tlW = fontBold.widthOfTextAtSize(totalLabel, 11);
 
-  page.drawText(totalLabel, {
-    x: PAGE_W - MARGIN - tvW - 12 - tlW,
-    y: topY(y + 12),
-    size: 11,
-    font: fontBold,
-    color: BLACK,
-  });
-  page.drawText(totalValue, {
-    x: PAGE_W - MARGIN - tvW,
-    y: topY(y + 12),
-    size: 12,
-    font: fontBold,
-    color: BLACK,
-  });
-
-  y += 30;
+    page.drawText(totalLabel, {
+      x: PAGE_W - MARGIN - tvW - 12 - tlW,
+      y: topY(y + 12),
+      size: 11,
+      font: fontBold,
+      color: BLACK,
+    });
+    page.drawText(totalValue, {
+      x: PAGE_W - MARGIN - tvW,
+      y: topY(y + 12),
+      size: 12,
+      font: fontBold,
+      color: BLACK,
+    });
+    y += 30;
+  } else {
+    y += 10;
+  }
 
   // ============ FOOTER INFO ============
   const drawFooterLine = (label: string, value: string) => {
@@ -620,9 +628,34 @@ export const generateQuotationPDF = async (
     y += 16;
   };
 
-  drawFooterLine('Forma de Pagamento:', quotation.payment_terms || '');
+  if (!quotation.hidePrices) {
+    drawFooterLine('Forma de Pagamento:', quotation.payment_terms || '');
+  }
   drawFooterLine('Valido Até:', fmtDate(quotation.valid_until));
   drawFooterLine('Condição/Obs:', quotation.observations || '');
+
+  // Approved Badge
+  const badgeText = quotation.hidePrices ? '✓ ORDEM DE PRODUÇÃO LIBERADA' : '✓ ORÇAMENTO APROVADO';
+  const badgeSize = 12;
+  const badgeW = fontBold.widthOfTextAtSize(badgeText, badgeSize);
+  
+  page.drawRectangle({
+    x: centerX - (badgeW + 40) / 2,
+    y: topY(y + 35),
+    width: badgeW + 40,
+    height: 30,
+    color: rgb(0.83, 0.93, 0.85),
+    borderColor: rgb(0.16, 0.65, 0.27),
+    borderWidth: 1,
+  });
+  
+  page.drawText(badgeText, {
+    x: centerX - badgeW / 2,
+    y: topY(y + 24),
+    size: badgeSize,
+    font: fontBold,
+    color: rgb(0.08, 0.34, 0.14),
+  });
 
   // ============ SAVE & RETURN ============
   const pdfBytes = await pdfDoc.save();
