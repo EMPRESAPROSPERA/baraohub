@@ -35,6 +35,7 @@ interface UseFinanceStateResult {
   setSearchQuery: (query: string) => void;
   setStatusFilter: (status: string) => void;
   setTypeFilter: (type: string) => void;
+  setReconciliationFilter: (value: 'all' | 'reconciled' | 'unreconciled') => void;
   resetFilters: () => void;
 
   // Filtered entries
