@@ -85,6 +85,8 @@ export function FinanceiroCashFlow({
   onStatusChange,
   typeFilter,
   onTypeChange,
+  reconciliationFilter = 'all',
+  onReconciliationChange,
   filteredEntries,
   selectedTransaction,
   onSelectTransaction,
@@ -100,7 +102,11 @@ export function FinanceiroCashFlow({
   onClearFilters,
   isSettling
 }: FinanceiroCashFlowProps) {
-  const hasFilters = searchQuery || typeFilter !== 'all' || statusFilter !== 'all';
+  const hasFilters =
+    searchQuery ||
+    typeFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    reconciliationFilter !== 'all';
 
   return (
     <div className="space-y-4">
