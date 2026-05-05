@@ -61,6 +61,7 @@ export const Pages = {
   PDFTemplateDesignerCore: lazy(() => import("@/core/modules/pdf-designer/components/PDFTemplateDesigner").then(m => ({ default: m.PDFTemplateDesigner }))),
   SmartDocumentEditorPage: lazy(() => import("@/core/modules/document-editor/SmartDocumentEditor").then(m => ({ default: m.SmartDocumentEditor }))),
   ThemeSettings: lazy(() => import("@/core/pages/admin/ThemeSettings")),
+  SmokeTestMoveis: lazy(() => import("@/modules/comercial/vendas/nicho/moveis/pages/SmokeTestDashboard.tsx")),
 };
 
 export type PageKey = keyof typeof Pages;
