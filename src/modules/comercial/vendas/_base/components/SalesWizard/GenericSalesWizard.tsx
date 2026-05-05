@@ -205,24 +205,25 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
             </div>
 
             {/* --- PREMIUM FOOTER --- */}
-            <div className="px-6 py-4 border-t bg-background dark:bg-muted/20 grid grid-cols-1 md:grid-cols-12 items-center gap-4 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+            <div className="px-3 sm:px-6 py-2 sm:py-4 border-t bg-background dark:bg-muted/20 grid grid-cols-2 md:grid-cols-12 items-center gap-2 sm:gap-4 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
                 <div className="md:col-span-3 flex justify-start order-2 md:order-1 items-center gap-2">
                     <Button 
                         variant="ghost" 
-                        className="h-12 py-3 px-4 font-medium text-red-600 hover:bg-red-50 hover:text-red-700 rounded-2xl"
+                        className="h-10 sm:h-12 py-2 sm:py-3 px-3 sm:px-4 text-xs sm:text-sm font-medium text-red-600 hover:bg-red-50 hover:text-red-700 rounded-xl sm:rounded-2xl"
                         onClick={() => {
                             if (onCancel) onCancel(quoteData);
                             else onOpenChange(false);
                         }}
                     >
-                        Cancelar e Sair
+                        <span className="hidden sm:inline">Cancelar e Sair</span>
+                        <span className="sm:hidden">Cancelar</span>
                     </Button>
                 </div>
 
-                <div className="md:col-span-6 flex justify-center order-1 md:order-2 w-full">
+                <div className="col-span-2 md:col-span-6 flex justify-center order-3 md:order-2 w-full">
                     <Button 
                         variant="outline" 
-                        className="h-12 px-6 py-3 border-primary/30 text-primary hover:bg-primary/5 gap-2 rounded-2xl"
+                        className="h-9 sm:h-12 px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm border-primary/30 text-primary hover:bg-primary/5 gap-2 rounded-xl sm:rounded-2xl"
                         onClick={() => {
                             if (onSaveDraft) onSaveDraft(quoteData);
                             else toast({ title: "Rascunho salvo!" });
@@ -233,18 +234,18 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
                     </Button>
                 </div>
 
-                <div className="md:col-span-3 flex gap-3 justify-end order-3">
+                <div className="md:col-span-3 flex gap-2 sm:gap-3 justify-end order-1 md:order-3">
                     {currentStepIndex > 0 && (
-                        <Button variant="outline" className="h-12 px-6 py-3 hover:bg-muted text-muted-foreground rounded-2xl" onClick={handleBack}>
-                            <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
+                        <Button variant="outline" className="h-10 sm:h-12 px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm hover:bg-muted text-muted-foreground rounded-xl sm:rounded-2xl" onClick={handleBack}>
+                            <ChevronLeft className="h-4 w-4 sm:mr-1" /> <span className="hidden sm:inline">Voltar</span>
                         </Button>
                     )}
                     <Button 
                         className={cn(
-                            "h-12 px-6 py-3 rounded-2xl font-bold transition-all duration-300 shadow-md",
+                            "h-10 sm:h-12 px-3 sm:px-6 py-2 sm:py-3 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm transition-all duration-300 shadow-md",
                             currentStepIndex === steps.length - 1 
-                                ? "bg-green-600 hover:bg-green-700 text-white w-48 gap-2" 
-                                : "bg-gradient-to-r from-primary to-primary-gradient text-white hover:from-primary/90 hover:shadow-lg w-32"
+                                ? "bg-green-600 hover:bg-green-700 text-white w-auto sm:w-48 gap-2" 
+                                : "bg-gradient-to-r from-primary to-primary-gradient text-white hover:from-primary/90 hover:shadow-lg w-auto sm:w-32"
                         )}
                         onClick={handleNext}
                     >
