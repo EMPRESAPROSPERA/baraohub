@@ -172,7 +172,7 @@ export function ApprovedQuotationPDF({ data, logoUrl }: ApprovedQuotationPDFProp
 
         {/* Document Title */}
         <View style={styles.title}>
-          <Text>{data.hidePrices ? 'ORDEM DE SERVIÇO' : 'ORÇAMENTO APROVADO'}</Text>
+          <Text>{data.hidePrices ? 'ORDEM DE SERVIÇO' : (data as any).documentLabel || 'ORÇAMENTO APROVADO'}</Text>
         </View>
 
         {/* Date and Reference */}

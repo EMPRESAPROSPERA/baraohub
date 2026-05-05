@@ -850,61 +850,44 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
         const currentCompanyName = dbCompany.trade_name || dbCompany.legal_name || (isMoveis ? "Barão dos Móveis" : "Barão das Madeiras");
 
-        const payload = {
-          number: fullQuotation.number,
-          created_at: fullQuotation.created_at,
-          valid_until: fullQuotation.valid_until,
-          delivery_forecast: (fullQuotation as Quotation & { delivery_forecast?: string }).delivery_forecast,
-          seller_name: (fullQuotation as Quotation & { seller_name?: string }).seller_name,
-          customer_name: fullQuotation.customer_name,
-          customer_phone: fullQuotation.customer_phone,
-          customer_email: fullQuotation.customer_email,
-          customer_address: fullQuotation.customer_address,
-          customer_bairro: (fullQuotation as Quotation & { customer_bairro?: string }).customer_bairro,
-          customer_cep: (fullQuotation as Quotation & { customer_cep?: string }).customer_cep,
-          customer_cidade: (fullQuotation as Quotation & { customer_cidade?: string }).customer_cidade,
-          customer_document: fullQuotation.customer_document,
-          customer_reference: (fullQuotation as Quotation & { customer_reference?: string }).customer_reference,
-          company_name: currentCompanyName,
-          company_cnpj: dbCompany.cnpj || undefined,
-          quote_items: (fullQuotation.quote_items || []).map((item) => {
-            // MOVEIS: usa o mesmo normalizador do QuotationViewDialog para garantir
-            // que o ícone PDF da lista produza o mesmo resultado do botão "Gerar PDF"
-            // de dentro do orçamento.
-            if (isMoveis) {
-              const n = normalizeFurnitureQuoteItem(item);
-              return {
-                id: n.id,
-                product_name: n.product_name,
-                description: n.description || n.product_name || '',
-                measurement: n.measurement || '',
-                quantity: n.quantity,
-                unit_price: n.unit_price,
-                total_price: n.total_price,
-                unit: n.unit || 'un',
-                code: n.product_code || '',
-                product_code: n.product_code || '',
-                image_url: n.image_url,
-              };
-            }
-            const it = item as QuoteItem & { product_code?: string; code?: string };
-            return {
-              id: it.id,
-              product_name: it.product_name,
-              description: it.description,
-              measurement: it.measurement,
-              quantity: it.quantity,
-              unit_price: it.unit_price,
-              total_price: it.total_price,
-              unit: it.unit,
-              code: it.product_code || it.code,
-              image_url: it.image_url,
+        const payload = isMoveis 
+          ? { ...prepareFurniturePDFPayload(fullQuotation), documentLabel }
+          : {
+              number: fullQuotation.number,
+              created_at: fullQuotation.created_at,
+              valid_until: fullQuotation.valid_until,
+              delivery_forecast: (fullQuotation as Quotation & { delivery_forecast?: string }).delivery_forecast,
+              seller_name: (fullQuotation as Quotation & { seller_name?: string }).seller_name,
+              customer_name: fullQuotation.customer_name,
+              customer_phone: fullQuotation.customer_phone,
+              customer_email: fullQuotation.customer_email,
+              customer_address: fullQuotation.customer_address,
+              customer_bairro: (fullQuotation as Quotation & { customer_bairro?: string }).customer_bairro,
+              customer_cep: (fullQuotation as Quotation & { customer_cep?: string }).customer_cep,
+              customer_cidade: (fullQuotation as Quotation & { customer_cidade?: string }).customer_cidade,
+              customer_document: fullQuotation.customer_document,
+              customer_reference: (fullQuotation as Quotation & { customer_reference?: string }).customer_reference,
+              company_name: currentCompanyName,
+              company_cnpj: dbCompany.cnpj || undefined,
+              quote_items: (fullQuotation.quote_items || []).map((item) => {
+                const it = item as QuoteItem & { product_code?: string; code?: string };
+                return {
+                  id: it.id,
+                  product_name: it.product_name,
+                  description: it.description,
+                  measurement: it.measurement,
+                  quantity: it.quantity,
+                  unit_price: it.unit_price,
+                  total_price: it.total_price,
+                  unit: it.unit,
+                  code: it.product_code || it.code,
+                  image_url: it.image_url,
+                };
+              }),
+              total: fullQuotation.total || 0,
+              payment_terms: fullQuotation.payment_terms,
+              observations: fullQuotation.observations || fullQuotation.notes,
             };
-          }),
-          total: fullQuotation.total || 0,
-          payment_terms: fullQuotation.payment_terms,
-          observations: fullQuotation.observations || fullQuotation.notes,
-        };
 
         // MOVEIS: pula o template customizado (canvas) — ele foi pensado para
         // Madeiras e produz PDF errado para Móveis. Vai direto pro template
