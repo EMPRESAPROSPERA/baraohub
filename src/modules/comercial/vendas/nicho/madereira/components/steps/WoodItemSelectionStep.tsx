@@ -17,6 +17,7 @@ import { cn } from "@/core/ui/utils";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
 import { calculateItemM3 } from "@/core/utils/wood-calculations";
 import { Switch } from "@/core/ui/library/switch";
+import { CustomProductDialog } from "./CustomProductDialog";
 
 // Interfaces
 interface WoodItem {
@@ -91,6 +92,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       productName: "", quantity: 1, price: 0, total: 0, unit: "un"
   });
   const [isStagingExpanded, setIsStagingExpanded] = useState(true);
+  const [customProductOpen, setCustomProductOpen] = useState(false);
 
   // -- Queries --
   const { data: productsData, isLoading: isLoadingProducts, error: productsError } = useQuery({
@@ -293,10 +295,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                             <Button
                                 variant="ghost"
                                 className="h-6 text-xs text-muted-foreground hover:text-primary rounded-md px-2 hover:bg-muted"
-                                onClick={() => {
-                                    setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
-                                    setActiveTab("manual");
-                                }}
+                                onClick={() => setCustomProductOpen(true)}
                             >
                                 <BoxIcon className="mr-1.5 h-3.5 w-3.5" />Item Personalizado
                             </Button>
@@ -803,6 +802,15 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+
+        <CustomProductDialog
+          open={customProductOpen}
+          onOpenChange={setCustomProductOpen}
+          hubCompanyId={userCompany}
+          onCreated={(item) => {
+            onItemsChange([...currentItems, item]);
+          }}
+        />
     </>
   );
 }
