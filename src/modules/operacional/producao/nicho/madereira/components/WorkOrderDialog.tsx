@@ -58,6 +58,7 @@ interface OrderItemRow {
   product_name: string;
   product_sku: string | null;
   quantity: number;
+  pending_purchase?: boolean;
 }
 
 interface EmployeeRow {
@@ -148,6 +149,15 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     };
 
     loadSteps();
+
+    // Carregar itens da OS (Móveis usa order_items granular)
+    (async () => {
+      const { data, error } = await supabase
+        .from('vw_mod_production_order_items' as never)
+        .select('id,product_name,product_sku,quantity,pending_purchase')
+        .eq('production_order_id', order.id);
+      if (!error) setOrderItems((data as OrderItemRow[]) || []);
+    })();
   }, [open, order?.id]);
 
   // Carregar dados do cliente
@@ -619,6 +629,34 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                 </div>
               )}
             </div>
+
+            {orderItems.length > 0 && (
+              <div className="mt-4 border rounded-lg overflow-hidden">
+                <div className="bg-muted/30 px-3 py-2 text-xs font-bold uppercase text-muted-foreground">
+                  Itens do Pedido ({orderItems.length})
+                </div>
+                <div className="divide-y">
+                  {orderItems.map((it) => (
+                    <div key={it.id} className="flex items-center justify-between px-3 py-2 text-sm">
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium truncate">{it.product_name}</div>
+                        {it.product_sku && (
+                          <div className="text-xs text-muted-foreground font-mono">{it.product_sku}</div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">{it.quantity} un.</span>
+                        {it.pending_purchase && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                            Aguardando Compra
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <Separator />
