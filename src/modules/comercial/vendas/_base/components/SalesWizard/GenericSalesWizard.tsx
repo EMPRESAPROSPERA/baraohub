@@ -81,7 +81,7 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-[95vw] w-full h-[95vh] flex flex-col p-0 gap-0 bg-background overflow-hidden border shadow-lg">
+        <DialogContent className="max-w-[100vw] sm:max-w-[95vw] w-full h-[100dvh] sm:h-[95vh] flex flex-col p-0 gap-0 bg-background overflow-hidden border shadow-lg rounded-none sm:rounded-lg">
             <VisuallyHidden>
                 <DialogTitle>{config.sales_flow.title}</DialogTitle>
             </VisuallyHidden>
