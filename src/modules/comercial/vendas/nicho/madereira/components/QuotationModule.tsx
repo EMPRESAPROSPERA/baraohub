@@ -38,6 +38,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { COMPANY_CODES } from '@/core/constants/companies';
 import { cn } from "@/core/ui/utils";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useFinancialIntegration } from "@/modules/financeiro/contas/hooks/useFinancialIntegration";
