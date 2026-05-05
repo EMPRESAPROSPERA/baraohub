@@ -22,7 +22,8 @@ import {
   Send,
   ThumbsDown,
   ThumbsUp,
-  Trash2
+  Trash2,
+  FileMinus
 } from 'lucide-react';
 import { canApproveQuotation, canDeleteQuotation, canEditQuotation } from '../utils/quotationValidation';
 import type { QuoteWithDetails } from '../types/quotation.types';
@@ -31,7 +32,7 @@ interface QuotationActionsProps {
   quotation: QuoteWithDetails;
   onView: () => void;
   onEdit?: () => void;
-  onExportPDF: () => void | Promise<void>;
+  onExportPDF: (hidePrices?: boolean) => void | Promise<void>;
   onSendToCRM?: () => void | Promise<void>;
   onApprove?: () => void | Promise<void>;
   onReject?: () => void | Promise<void>;
@@ -88,10 +89,18 @@ export const WoodQuotationActions: React.FC<QuotationActionsProps> = ({
         )}
 
         {/* Export PDF */}
-        <DropdownMenuItem onClick={onExportPDF} disabled={isLoading}>
+        <DropdownMenuItem onClick={() => onExportPDF(false)} disabled={isLoading}>
           <FileDown className="mr-2 h-4 w-4" />
           Baixar PDF
         </DropdownMenuItem>
+
+        {/* Export PDF Production (Furniture only) */}
+        {quotation.quote_type === 'furniture' && (
+          <DropdownMenuItem onClick={() => onExportPDF(true)} disabled={isLoading}>
+            <FileMinus className="mr-2 h-4 w-4" />
+            PDF p/ Produção
+          </DropdownMenuItem>
+        )}
 
         {/* Print */}
         {onPrint && (

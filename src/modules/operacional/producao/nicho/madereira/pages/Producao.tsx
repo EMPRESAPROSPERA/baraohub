@@ -177,12 +177,21 @@ const Producao = () => {
       if (action === 'approve') {
         const { data: productionOrder, error: orderError } = await supabase
           .from(TABLES.PRODUCTION_ORDERS)
-          .select('*')
+          .select('*, mod_crm_customers(*)')
           .eq('id', orderId)
           .single();
 
         if (orderError) throw new Error(`Não foi possível buscar dados da ordem: ${orderError.message}`);
         if (!productionOrder) throw new Error('Ordem de produção não encontrada');
+
+        // P0 G3 - Se for Móveis, usamos o FurniturePDFService para formatar o endereço correto
+        const isMoveis = companyData?.companyCode?.toUpperCase() === 'MOVEIS';
+        let formattedAddress = productionOrder.delivery_address || 'Endereço a definir';
+        
+        if (isMoveis && (productionOrder as any).mod_crm_customers) {
+          const { formatCustomerAddress } = await import('../../../../comercial/vendas/nicho/moveis/services/FurniturePDFService');
+          formattedAddress = formatCustomerAddress((productionOrder as any).mod_crm_customers);
+        }
 
         const { error: deliveryError } = await supabase
           .from(TABLES.LOGISTICS_DELIVERIES)
@@ -192,7 +201,7 @@ const Producao = () => {
             order_id: productionOrder.order_id,
             customer_id: productionOrder.customer_id,
             mod_customer_id: productionOrder.mod_customer_id,
-            delivery_address: productionOrder.delivery_address || 'Endereço a definir',
+            delivery_address: formattedAddress,
             customer_phone: productionOrder.customer_phone || '',
             payment_terms: productionOrder.payment_terms,
             status: 'pending',

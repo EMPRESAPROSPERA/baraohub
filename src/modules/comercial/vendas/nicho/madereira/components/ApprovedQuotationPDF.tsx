@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
 });
 
 interface ApprovedQuotationPDFProps {
-  data: QuotationPDFData;
+  data: QuotationPDFData & { hidePrices?: boolean };
   logoUrl?: string;
 }
 
@@ -172,7 +172,7 @@ export function ApprovedQuotationPDF({ data, logoUrl }: ApprovedQuotationPDFProp
 
         {/* Document Title */}
         <View style={styles.title}>
-          <Text>ORÇAMENTO APROVADO</Text>
+          <Text>{data.hidePrices ? 'ORDEM DE SERVIÇO' : 'ORÇAMENTO APROVADO'}</Text>
         </View>
 
         {/* Date and Reference */}
@@ -224,53 +224,55 @@ export function ApprovedQuotationPDF({ data, logoUrl }: ApprovedQuotationPDFProp
             <Text style={styles.colProduct}>PRODUTO</Text>
             <Text style={styles.colQty}>QTD</Text>
             <Text style={styles.colUnit}>UN</Text>
-            <Text style={styles.colPrice}>VLR UNIT</Text>
-            <Text style={styles.colTotal}>TOTAL</Text>
+            {!data.hidePrices && <Text style={styles.colPrice}>VLR UNIT</Text>}
+            {!data.hidePrices && <Text style={styles.colTotal}>TOTAL</Text>}
           </View>
           {data.items.map((item, idx) => (
             <View key={idx} style={styles.tableRow}>
               <Text style={styles.colProduct}>{item.product_name}</Text>
               <Text style={styles.colQty}>{item.quantity.toFixed(2)}</Text>
               <Text style={styles.colUnit}>{item.unit || 'un'}</Text>
-              <Text style={styles.colPrice}>{currencyFormat(item.unit_price)}</Text>
-              <Text style={styles.colTotal}>{currencyFormat(item.total_price)}</Text>
+              {!data.hidePrices && <Text style={styles.colPrice}>{currencyFormat(item.unit_price)}</Text>}
+              {!data.hidePrices && <Text style={styles.colTotal}>{currencyFormat(item.total_price)}</Text>}
             </View>
           ))}
         </View>
 
         {/* Totals */}
-        <View style={styles.totalsSection}>
-          {data.subtotal && data.discount !== undefined && data.discount > 0 && (
-            <>
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>Subtotal:</Text>
-                <Text style={styles.totalValue}>{currencyFormat(data.subtotal)}</Text>
-              </View>
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>Desconto:</Text>
-                <Text style={styles.totalValue}>{currencyFormat(data.discount)}</Text>
-              </View>
-            </>
-          )}
-          <View
-            style={{
-              ...styles.totalRow,
-              marginTop: 10,
-              paddingTop: 10,
-              borderTop: '1pt solid #000',
-            }}
-          >
-            <Text style={{ ...styles.totalLabel, fontFamily: 'Helvetica-Bold', fontSize: 12 }}>
-              TOTAL:
-            </Text>
-            <Text style={{ ...styles.totalValue, fontFamily: 'Helvetica-Bold', fontSize: 12 }}>
-              {currencyFormat(data.total)}
-            </Text>
+        {!data.hidePrices && (
+          <View style={styles.totalsSection}>
+            {data.subtotal && data.discount !== undefined && data.discount > 0 && (
+              <>
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Subtotal:</Text>
+                  <Text style={styles.totalValue}>{currencyFormat(data.subtotal)}</Text>
+                </View>
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Desconto:</Text>
+                  <Text style={styles.totalValue}>{currencyFormat(data.discount)}</Text>
+                </View>
+              </>
+            )}
+            <View
+              style={{
+                ...styles.totalRow,
+                marginTop: 10,
+                paddingTop: 10,
+                borderTop: '1pt solid #000',
+              }}
+            >
+              <Text style={{ ...styles.totalLabel, fontFamily: 'Helvetica-Bold', fontSize: 12 }}>
+                TOTAL:
+              </Text>
+              <Text style={{ ...styles.totalValue, fontFamily: 'Helvetica-Bold', fontSize: 12 }}>
+                {currencyFormat(data.total)}
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
 
         {/* Conditions */}
-        {data.payment_terms && (
+        {data.payment_terms && !data.hidePrices && (
           <View style={styles.section}>
             <Text style={styles.subtitle}>CONDIÇÕES</Text>
             <Text>{data.payment_terms}</Text>
@@ -279,7 +281,7 @@ export function ApprovedQuotationPDF({ data, logoUrl }: ApprovedQuotationPDFProp
 
         {/* Approved Badge */}
         <View style={styles.approvedBadge}>
-          <Text>✓ ORÇAMENTO APROVADO</Text>
+          <Text>{data.hidePrices ? '✓ ORDEM DE PRODUÇÃO LIBERADA' : '✓ ORÇAMENTO APROVADO'}</Text>
         </View>
 
         {/* Footer */}
