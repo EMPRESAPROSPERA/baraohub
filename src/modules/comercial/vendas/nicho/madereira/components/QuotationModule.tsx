@@ -78,6 +78,7 @@ import { RejectionData, RejectionReasonDialog } from './RejectionReasonDialog';
 import { useRejectQuotation } from '../hooks/useRejectQuotation';
 import { useGenerateQuotationPDF } from '../hooks/useGenerateQuotationPDF';
 import { ApprovedQuotationPDF } from './ApprovedQuotationPDF';
+import { prepareFurniturePDFPayload } from '../../moveis/services/FurniturePDFService';
 
 interface FurnitureItem {
   id: string;
