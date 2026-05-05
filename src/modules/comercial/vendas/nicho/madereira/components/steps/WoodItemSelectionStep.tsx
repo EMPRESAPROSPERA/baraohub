@@ -290,7 +290,14 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                             <BoxIcon className="h-4 w-4" />Catálogo
                         </h3>
                         <div className="flex items-center gap-2">
-                            <Button variant="ghost" className="h-6 text-xs text-muted-foreground hover:text-primary rounded-md px-2 hover:bg-muted">
+                            <Button
+                                variant="ghost"
+                                className="h-6 text-xs text-muted-foreground hover:text-primary rounded-md px-2 hover:bg-muted"
+                                onClick={() => {
+                                    setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
+                                    setActiveTab("manual");
+                                }}
+                            >
                                 <BoxIcon className="mr-1.5 h-3.5 w-3.5" />Item Personalizado
                             </Button>
                         </div>
