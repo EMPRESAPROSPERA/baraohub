@@ -14,8 +14,7 @@ export async function runFurnitureSmokeTest() {
   try {
     // 1. Criar orçamento novo de Móveis
     console.log("1. Criando orçamento de teste...");
-    const { data: userData } = await supabase.auth.getUser();
-    const companyId = "78641151-6d9b-449a-9e79-58b73f8e5f7a"; // ID fixo da Móveis
+    const companyId = "f7e8d9c0-1234-5678-9abc-def012345678"; // ID fixo da Móveis (fiel ao core)
 
     const { data: quote, error: quoteError } = await supabase
       .from('vw_mod_crm_proposals')
