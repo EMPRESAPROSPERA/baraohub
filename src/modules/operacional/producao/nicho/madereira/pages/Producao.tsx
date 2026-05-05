@@ -189,7 +189,7 @@ const Producao = () => {
         let formattedAddress = productionOrder.delivery_address || 'Endereço a definir';
         
         if (isMoveis && (productionOrder as any).mod_crm_customers) {
-          const { formatCustomerAddress } = await import('../../../../comercial/vendas/nicho/moveis/services/FurniturePDFService');
+          const { formatCustomerAddress } = await import('@/modules/comercial/vendas/nicho/moveis/services/FurniturePDFService');
           formattedAddress = formatCustomerAddress((productionOrder as any).mod_crm_customers);
         }
 
