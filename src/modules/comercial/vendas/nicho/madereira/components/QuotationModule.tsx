@@ -49,6 +49,7 @@ import { generatePDFFromTemplate, type PDFTemplate } from '@/core/modules/pdf-de
 import { useDefaultTemplates } from '../hooks/useDefaultTemplates';
 import { usePDFTemplates } from '../hooks/usePDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
+import { ConvertToOrderDialog } from '@/modules/operacional/producao/nicho/madereira/components/ConvertToOrderDialog';
 import { useSales } from '../hooks/useSales';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
