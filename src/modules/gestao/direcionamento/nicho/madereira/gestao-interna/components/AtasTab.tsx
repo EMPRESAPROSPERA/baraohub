@@ -281,7 +281,7 @@ export const AtasTab = () => {
                   Nova Ata
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-[95vw] sm:max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{editingId ? 'Editar Ata de Reunião' : 'Registrar Ata de Reunião'}</DialogTitle>
                 </DialogHeader>

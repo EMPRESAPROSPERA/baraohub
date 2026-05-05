@@ -389,14 +389,14 @@ export const ReunioesTab = () => {
                   Nova Reunião
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>
                     {editingReuniao ? 'Editar Reunião' : 'Agendar Nova Reunião'}
                   </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="titulo">Título da Reunião</Label>
                       <Input
@@ -450,7 +450,7 @@ export const ReunioesTab = () => {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="data_hora">Data e Hora</Label>
                       <Input
@@ -595,7 +595,7 @@ export const ReunioesTab = () => {
                           <Badge variant="outline">{getTipoLabel(reuniao.tipo)}</Badge>
                           {reuniao.setor && <Badge variant="secondary">{reuniao.setor}</Badge>}
                         </div>
-                        <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-muted-foreground">
                           <div className="flex items-center gap-1">
                             <Calendar className="h-4 w-4" />
                             {new Date(reuniao.data_hora).toLocaleDateString('pt-BR')}
@@ -659,7 +659,7 @@ export const ReunioesTab = () => {
 
       {/* Dialog para ver detalhes da reunião */}
       <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{selectedReuniao?.titulo}</DialogTitle>
           </DialogHeader>
@@ -675,7 +675,7 @@ export const ReunioesTab = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <Label className="text-xs text-muted-foreground">Data e Hora</Label>
                   <p className="flex items-center gap-1 mt-1">
