@@ -57,6 +57,8 @@ interface FinanceiroCashFlowProps {
   onStatusChange: (status: string) => void;
   typeFilter: string;
   onTypeChange: (type: string) => void;
+  reconciliationFilter?: 'all' | 'reconciled' | 'unreconciled';
+  onReconciliationChange?: (value: 'all' | 'reconciled' | 'unreconciled') => void;
   filteredEntries: CashEntry[];
   selectedTransaction: CashEntry | null;
   onSelectTransaction: (entry: CashEntry | null) => void;
