@@ -355,11 +355,21 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                 <p className="text-sm">Nenhum produto encontrado no catálogo</p>
                             </div>
                         )}
-                        {products.map((product: CatalogItem) => (
-                            <div key={product.id} 
-                                 className="group flex items-stretch border rounded-[4px] cursor-pointer transition-all hover:shadow-sm relative overflow-hidden bg-background border-border/60 hover:border-primary/40 hover:bg-muted/30"
-                                 onClick={() => handleProductClick(product)}
-                            >
+                        {!isLoadingProducts && products.length > 0 && (
+                          (() => { try { console.log('[Catalog Render]', products.length, products[0]); } catch {} return null; })()
+                        )}
+                        {products.map((product: CatalogItem) => {
+                          try {
+                            const widthNum = typeof product.width === 'number' ? product.width : undefined;
+                            const thicknessNum = typeof product.thickness === 'number' ? product.thickness : undefined;
+                            const heightNum = typeof product.height === 'number' ? product.height : undefined;
+                            const priceNum = Number(product.sellPrice ?? product.sale_price ?? 0);
+                            const stockQty = Number(product.stockQuantity ?? 0);
+                            return (
+                              <div key={product.id}
+                                   className="group flex items-stretch border rounded-[4px] cursor-pointer transition-all hover:shadow-sm relative overflow-hidden bg-background border-border/60 hover:border-primary/40 hover:bg-muted/30"
+                                   onClick={() => handleProductClick(product)}
+                              >
                                 <div className="flex-1 min-w-0 p-2 flex flex-col justify-center pl-3">
                                     <div className="flex items-center justify-between gap-2 mb-1">
                                         <span className="font-bold text-xs truncate leading-none text-foreground">{product.name}</span>
@@ -367,16 +377,16 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                     <div className="mb-1 text-[10px] text-muted-foreground italic flex items-center gap-1">
                                         {product.essence_name || 'Geral'}
                                     </div>
-                                    
+
                                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
                                         <span className={cn(
                                             "font-medium font-mono flex items-center justify-between min-w-[80px]",
-                                            product.stockQuantity > 0 ? "text-green-600" : "text-red-500"
+                                            stockQty > 0 ? "text-green-600" : "text-red-500"
                                         )}>
-                                            <BoxIcon className={cn("h-3 w-3 flex-shrink-0", product.stockQuantity <= 0 && "opacity-50")} />
-                                            {product.stockQuantity > 0 ? (
+                                            <BoxIcon className={cn("h-3 w-3 flex-shrink-0", stockQty <= 0 && "opacity-50")} />
+                                            {stockQty > 0 ? (
                                                 <span className="flex items-center">
-                                                    {product.stockQuantity}
+                                                    {stockQty}
                                                     <span className="ml-1 text-[9px] uppercase">{product.uom}</span>
                                                 </span>
                                             ) : (
@@ -384,20 +394,20 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             )}
                                         </span>
                                         <span className="w-px h-3 bg-border" />
-                                        
-                                        {product.width && (
+
+                                        {widthNum != null && (
                                             <>
                                                 <span className="font-medium text-foreground/80 flex items-center gap-1 bg-muted/30 px-1 rounded-sm">
                                                     <span className="uppercase text-[9px] font-bold text-muted-foreground mr-0.5">Dim:</span>
-                                                    {product.width.toFixed(2)}
+                                                    {widthNum.toFixed(2)}
                                                     <span className="text-[8px] mx-0.5">x</span>
-                                                    {product.thickness?.toFixed(2) || (product.height ? product.height.toFixed(2) : '??')}
+                                                    {thicknessNum != null ? thicknessNum.toFixed(2) : (heightNum != null ? heightNum.toFixed(2) : '??')}
                                                     <span className="text-[9px] ml-0.5 text-muted-foreground">cm</span>
                                                 </span>
                                                 <span className="w-px h-3 bg-border" />
                                             </>
                                         )}
-                                        
+
                                         <span className="font-mono opacity-80">{product.sku}</span>
                                     </div>
 
@@ -406,7 +416,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             <span className="text-[9px] text-muted-foreground font-medium mr-1">Comp no Estoque:</span>
                                             {product.available_dimensions.slice(0, 5).map((len: number, lidx: number) => (
                                                 <div key={lidx} className="inline-flex items-center rounded-full border py-0.5 font-semibold transition-colors text-[9px] h-3.5 px-1 bg-muted/50 font-mono text-muted-foreground border-border/60">
-                                                    {len.toFixed(2)}m
+                                                    {Number(len).toFixed(2)}m
                                                 </div>
                                             ))}
                                             {product.available_dimensions.length > 5 && (
@@ -415,14 +425,19 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                         </div>
                                     )}
                                 </div>
-                                
+
                                 <div className="flex flex-col justify-center items-end px-3 bg-muted/10 border-l border-dashed border-border/60 min-w-[100px]">
                                     <div className="text-xs font-bold text-primary whitespace-nowrap font-mono text-right w-full">
-                                        R$ {(product.sellPrice ?? product.sale_price ?? 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                                        R$ {priceNum.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
                                     </div>
                                 </div>
-                            </div>
-                        ))}
+                              </div>
+                            );
+                          } catch (err) {
+                            console.warn('[Catalog Render] item failed', product?.id, err);
+                            return null;
+                          }
+                        })}
                     </div>
                  </TabsContent>
 
