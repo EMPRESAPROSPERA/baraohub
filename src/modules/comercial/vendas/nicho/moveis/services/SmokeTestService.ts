@@ -14,20 +14,18 @@ export async function runFurnitureSmokeTest() {
   try {
     // 1. Criar orçamento novo de Móveis
     console.log("1. Criando orçamento de teste...");
-    const { data: profile } = await supabase.auth.getUser();
-    const companyId = "78641151-6d9b-449a-9e79-58b73f8e5f7a"; // ID fixo da Móveis para o teste
+    const { data: userData } = await supabase.auth.getUser();
+    const companyId = "78641151-6d9b-449a-9e79-58b73f8e5f7a"; // ID fixo da Móveis
 
     const { data: quote, error: quoteError } = await supabase
-      .from('mod_crm_proposals')
+      .from('mod_crm_quotes')
       .insert({
-        company_id: companyId,
         hub_company_id: companyId,
-        customer_name: "CLIENTE TESTE SMOKE",
-        customer_phone: "11999999999",
         status: 'draft',
         quote_type: 'furniture',
-        total: 1500.00,
-        items: [{ title: "Mesa Rústica Teste", quantity: 1, price: 1500.00 }]
+        amount_total: 1500.00,
+        amount_net: 1500.00,
+        notes: "TESTE SMOKE OPERACIONAL"
       })
       .select()
       .single();
