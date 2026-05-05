@@ -152,16 +152,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
     );
   }
 
-  // P0 fix: normalize items reading from all possible sources (view, base table,
-  // legacy keys) and map column aliases (product_code/product_sku/code,
-  // unit_price/price, unit/uom, total_price/total) — same shape as buildPDFPayload.
-  const rawItemsSource =
-    (quotation as any).quote_items
-    || (quotation as any).mod_crm_quote_items
-    || (quotation as any).mod_comercial_orcamentos_itens
-    || (quotation as any).items
-    || [];
-
+  // Itens normalizados para renderização na tabela (manteve para compatibilidade visual do modal)
   const quoteItems: QuoteItem[] = (Array.isArray(rawItemsSource) ? rawItemsSource : []).map((it: any) => {
     if (isMoveis) {
       const n = normalizeFurnitureQuoteItem(it);
@@ -178,6 +169,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
         image_url: n.image_url,
       };
     }
+    // ... Madeiras legadas
     const raw = it as Record<string, unknown>;
     const parsed = parseDescriptionPayload(raw.description);
     const readableDesc = composeReadableDescription(raw, parsed);

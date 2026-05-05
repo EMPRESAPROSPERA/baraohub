@@ -55,28 +55,34 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
  * Garante que os itens e o endereço estejam normalizados.
  */
 export function prepareFurniturePDFPayload(data: any): QuotationPDFData {
-  const customer = data.customer || data; // Dependendo de quem chama, o objeto pode variar
+  const customer = data.customer || data;
   
-  // Normalização de Itens (Reutiliza lógica canônica se disponível, ou aplica local)
-  const rawItems = data.quote_items || data.items || [];
-  const normalizedItems = rawItems.map((it: any) => ({
-    product_name: it.product_name || it.name || 'Item',
-    quantity: Number(it.quantity || 0),
-    unit_price: Number(it.unit_price || it.price || 0),
-    total_price: Number(it.total_price || it.total || 0),
-    unit: it.unit || 'un',
-    description: it.description || it.product_description || '',
-    measurement: it.measurement || it.medida || it.dimensions || '',
-  }));
+  // Itens: Normalização via normalizeFurnitureQuoteItem para garantir consistência
+  const { normalizeFurnitureQuoteItem } = require("../../madereira/utils/quoteItemNormalizer");
+  
+  const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || [];
+  const normalizedItems = rawItems.map((it: any) => {
+    const n = normalizeFurnitureQuoteItem(it);
+    return {
+      product_name: n.product_name,
+      quantity: n.quantity,
+      unit_price: n.unit_price,
+      total_price: n.total_price,
+      unit: n.unit || 'un',
+      description: n.description || '',
+      measurement: n.measurement || '',
+      code: n.product_code || '',
+    };
+  });
 
   const total = Number(data.total || data.amount_total || 0);
   const discount = Number(data.discount_amount || data.amount_discount || data.discount || 0);
-  const subtotal = Number(data.subtotal || data.amount_total || (total + discount));
+  const subtotal = Number(data.subtotal || data.gross_amount || data.amount_total || (total + discount));
 
   return {
     quotation_id: data.id || '',
     quotation_number: data.number || data.quote_number || data.document_number || '---',
-    customer_name: customer.name || customer.customer_name || 'Cliente',
+    customer_name: customer.name || customer.customer_name || customer.razao_social || 'Cliente',
     customer_email: customer.email || customer.customer_email,
     customer_phone: customer.phone || customer.customer_phone,
     customer_address: formatCustomerAddress(customer),
