@@ -1,4 +1,5 @@
-import { QuotationPDFData } from '../hooks/useGenerateQuotationPDF';
+import { QuotationPDFData } from '../../madereira/hooks/useGenerateQuotationPDF';
+import { normalizeFurnitureQuoteItem } from "../../madereira/utils/quoteItemNormalizer";
 
 /**
  * FurniturePDFService
@@ -56,9 +57,6 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
  */
 export function prepareFurniturePDFPayload(data: any): QuotationPDFData {
   const customer = data.customer || data;
-  
-  // Itens: Normalização via normalizeFurnitureQuoteItem para garantir consistência
-  const { normalizeFurnitureQuoteItem } = require("../../madereira/utils/quoteItemNormalizer");
   
   const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || [];
   const normalizedItems = rawItems.map((it: any) => {
