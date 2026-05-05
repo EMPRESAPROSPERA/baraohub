@@ -43,6 +43,11 @@ export const useQuotationQueries = ({
         query = query.eq('hub_company_id', userCompany);
       }
 
+      // Isolar por quote_type (Regra Barão)
+      const isMoveis = (companyData as any)?.companyCode?.toUpperCase() === 'MOVEIS';
+      const quoteType = isMoveis ? 'furniture' : 'wood';
+      query = query.eq('quote_type', quoteType);
+
       const { data, error } = await query.order('created_at', { ascending: false });
 
       if (error) {
