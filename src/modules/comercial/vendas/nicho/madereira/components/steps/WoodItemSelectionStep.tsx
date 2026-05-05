@@ -92,6 +92,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       productName: "", quantity: 1, price: 0, total: 0, unit: "un"
   });
   const [isStagingExpanded, setIsStagingExpanded] = useState(true);
+  const [customProductOpen, setCustomProductOpen] = useState(false);
 
   // -- Queries --
   const { data: productsData, isLoading: isLoadingProducts, error: productsError } = useQuery({
