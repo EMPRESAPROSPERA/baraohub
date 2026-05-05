@@ -16,6 +16,12 @@ import {
   SelectValue
 } from '@/core/ui/library/select';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/core/ui/library/tooltip';
+import {
   AlertCircle,
   Calendar,
   CheckCircle2,
