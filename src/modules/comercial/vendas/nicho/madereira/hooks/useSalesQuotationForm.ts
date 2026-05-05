@@ -533,10 +533,18 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
               },
             } : undefined;
 
+            // P0 — MOVEIS: garantir product_name não-vazio (PDF e RPC dependem dele).
+            const safeProductName =
+              (item.productName && String(item.productName).trim()) ||
+              (item as unknown as { name?: string }).name ||
+              (isMoveis ? (item.description_manual || product_code || 'Produto sem nome') : (product_code || 'Item'));
+            if (isMoveis && !safeProductName) {
+              throw new Error('Item sem nome de produto. Selecione novamente ou preencha a descrição.');
+            }
             return {
               product_id: item.productId,
               product_code,
-              product_name: item.productName,
+              product_name: safeProductName,
               quantity: item.quantity,
               unit_price: item.price,
               total_price: item.total,

@@ -98,7 +98,14 @@ function buildItemInsertPayload(item: unknown, quoteId: string): Record<string, 
   return {
     quote_id: quoteId,
     product_id: it.product_id || it.id || null,
-    product_name: it.product_name || it.name || '',
+    product_name:
+      it.product_name ||
+      it.name ||
+      (it as { productName?: string }).productName ||
+      it.product_code ||
+      it.sku ||
+      it.code ||
+      'Produto sem nome',
     // The view `vw_mod_crm_quote_items` exposes the physical column `product_sku`
     // through the alias `product_code`. INSERTs must use the alias name.
     product_code: it.product_code || it.sku || it.code || null,
