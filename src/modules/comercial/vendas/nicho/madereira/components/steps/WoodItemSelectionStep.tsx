@@ -448,9 +448,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                              />
                          </div>
                      </div>
-                     <Button className="w-full" onClick={addItemManual}>
-                         <Plus className="mr-2 h-4 w-4" /> Adicionar Item Manual
-                     </Button>
+                      <Button className="w-full" onClick={addItemManual}>
+                          <Plus className="mr-2 h-4 w-4" /> Adicionar Item Manual
+                      </Button>
+                    </div>
                 </TabsContent>
             </Tabs>
             }
