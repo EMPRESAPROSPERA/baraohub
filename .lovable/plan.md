@@ -1,28 +1,61 @@
-## Problema
+## Objetivo
 
-Na etapa 2 (Itens) do orçamento de Móveis, o botão **"Item Personalizado"** (canto superior direito do painel Catálogo) não faz nada ao ser clicado. O usuário não consegue adicionar produtos personalizados/sob encomenda — quebrando o fluxo de geração de OS para itens fora do catálogo.
+Transformar o "Item Personalizado" em um **produto sob encomenda** real do catálogo, integrado ao fluxo padrão de orçamento → estoque → produção. Hoje é texto livre que não alimenta nada além do PDF.
 
-## Causa Raiz
+## Decisões aprovadas
 
-Em `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`:
+- **Cadastro:** cria produto novo em `mod_stock.catalog_items` (com SKU gerado, `inventory_type='sob_encomenda'`, `is_active=true`), e o orçamento usa o `product_id` real.
+- **Campos no formulário:** Nome, Categoria, Unidade, Dimensões (largura/altura/comprimento), Acabamento (opcional), Etapas de produção previstas, Quantidade, Preço de venda.
+- **Pós-aprovação:**
+  - Se houver estoque → baixa automática (fluxo padrão).
+  - Se não houver → marca pendência ("aguardando compra"), sem disparar OC automático (compra manual pela operação).
+  - Item entra na OS de produção (já suportado pela Fase C: `order_items`).
+  - Etapas pré-selecionadas no momento do cadastro são gravadas em `order_steps` quando a OS for confirmada.
 
-- A `TabsList` que alterna entre `catalog` e `manual` está dentro de `<div className="hidden">` (linha 280), então o usuário só consegue ver a aba `catalog`.
-- O botão "Item Personalizado" (linhas 293-295) **não tem `onClick`** — é puramente decorativo.
-- A aba `manual` (TabsContent, linha 407) já existe e funciona, mas é inacessível.
+## Arquivos / mudanças
 
-## Correção
+### 1. Nova tabela auxiliar (Migration)
+- Adicionar coluna `pending_purchase` (boolean, default false) em `mod_production.order_items` — para marcar itens sob encomenda sem estoque.
+- Adicionar coluna `default_step_template_ids` (uuid[]) em `mod_stock.catalog_items` — guarda etapas sugeridas para produtos sob encomenda (usadas no `ConvertToOrderDialog` como pré-seleção).
+- Permitir `inventory_type='sob_encomenda'` (não há CHECK constraint hoje, então só doc).
 
-Arquivo: `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
+### 2. Novo componente: `CustomProductDialog.tsx`
+Localização: `src/modules/comercial/vendas/nicho/madereira/components/steps/CustomProductDialog.tsx`
 
-1. Adicionar `onClick` no botão "Item Personalizado" para alternar `activeTab` entre `catalog` ↔ `manual` (toggle), permitindo voltar ao catálogo.
-2. Atualizar o label dinamicamente ("Item Personalizado" quando em `catalog`; "Voltar ao Catálogo" quando em `manual`) e ajustar o título do painel ("Catálogo" vs "Item Personalizado").
-3. Garantir que ao entrar em modo manual o `currentItem` seja resetado com `is_custom_manual: true` implícito (já tratado em `addItemManual` via `!currentItem.productId`).
+Modal acionado pelo botão "Item Personalizado" com:
+- Nome (obrigatório)
+- Categoria (select de `mod_stock.categories`)
+- Unidade (select; default `un`)
+- Largura / Altura / Comprimento (cm) — opcionais
+- Acabamento / Material (text)
+- Preço de venda (R$)
+- Quantidade
+- **Etapas de produção previstas** — multi-select de `vw_mod_production_step_templates` (opcional; default = "Acabamento sob encomenda")
 
-Mudança cirúrgica, ~10 linhas, escopo restrito ao componente. Não afeta Madeiras (componente é compartilhado mas botão já era decorativo para ambos; comportamento atual = nenhum, novo = funcional para os dois nichos, alinhado ao que a UI já promete).
+Ao confirmar:
+1. Insere em `mod_stock.catalog_items` com `hub_company_id`, `inventory_type='sob_encomenda'`, SKU auto-gerado (`SOB-{6 chars}`), `default_step_template_ids` salvos.
+2. Recebe `product_id` e adiciona o item ao orçamento com o mesmo shape de um produto do catálogo (com `productId`, `code`, etc.) — não é mais `is_custom_manual`.
+3. Invalida cache de catálogo.
 
-## Validação
+### 3. `WoodItemSelectionStep.tsx`
+- Substituir o toggle de aba "manual" pelo `CustomProductDialog` (botão abre modal em vez de trocar tab).
+- Remover/limpar a aba `manual` (mantida só para compat caso já exista código).
 
-- Clicar "Item Personalizado" → abre formulário manual (Descrição, Quantidade, Preço Unit., botão Adicionar).
-- Adicionar item manual → aparece na lista de itens do orçamento com `is_custom_manual: true`.
-- Avançar para etapa 3, gerar PDF → nome do produto aparece corretamente (já corrigido em Fase A).
-- Converter em OS de produção (Móveis) → item personalizado entra em `order_items` (já suportado pela RPC v2 da Fase C).
+### 4. `ConvertToOrderDialog.tsx`
+- Quando carregar os `order_items`, buscar `catalog_items.default_step_template_ids` e pré-selecionar essas etapas para cada item sob encomenda.
+
+### 5. Fluxo de aprovação (já existente, ajuste mínimo)
+- Em `useQuotationMutations` / RPC de aprovação: se `quantity_on_hand < quantity_needed` para item com `inventory_type='sob_encomenda'`, gravar `pending_purchase=true` no `order_items` correspondente. Não dispara OC.
+- UI da OS exibe badge "Aguardando Compra" para esses itens (chip simples no `WorkOrderDialog`).
+
+### 6. PDF
+- Como agora vira produto real, o `product_name` já vem certo. Remover ramo `is_custom_manual` do `useQuotationPDF` (deixa fallback genérico).
+
+## Restrição de escopo
+
+- Móveis está congelado; este fluxo é **Madeiras**. Mas o componente `WoodItemSelectionStep` é compartilhado — vou usar guard `isMoveis` para manter o comportamento atual de Móveis intocado (botão continua abrindo formulário simples sem cadastro de produto, conforme freeze).
+
+## Fora de escopo
+
+- Disparo automático de Pedido de Compra ao fornecedor (decisão: manual).
+- Edição posterior do produto sob encomenda (usa o cadastro padrão de produtos existente).
