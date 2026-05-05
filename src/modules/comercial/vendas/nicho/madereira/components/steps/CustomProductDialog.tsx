@@ -121,6 +121,7 @@ export function CustomProductDialog({ open, onOpenChange, hubCompanyId, onCreate
       };
 
       const { data, error } = await supabase
+        .schema("mod_stock" as never)
         .from("catalog_items" as never)
         .insert(payload as never)
         .select("id, sku, name")
