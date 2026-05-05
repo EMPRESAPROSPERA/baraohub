@@ -58,6 +58,7 @@ interface OrderItemRow {
   product_name: string;
   product_sku: string | null;
   quantity: number;
+  pending_purchase?: boolean;
 }
 
 interface EmployeeRow {
