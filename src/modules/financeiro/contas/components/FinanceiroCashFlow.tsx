@@ -158,6 +158,23 @@ export function FinanceiroCashFlow({
                 </SelectContent>
               </Select>
 
+              <Select
+                value={reconciliationFilter}
+                onValueChange={(v) => onReconciliationChange?.(v as 'all' | 'reconciled' | 'unreconciled')}
+              >
+                <SelectTrigger className="w-[180px] bg-background">
+                  <div className="flex items-center gap-2">
+                    <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+                    <SelectValue placeholder="Conciliação" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas conciliações</SelectItem>
+                  <SelectItem value="reconciled">🟢 Com plano de contas</SelectItem>
+                  <SelectItem value="unreconciled">🔴 Sem plano de contas</SelectItem>
+                </SelectContent>
+              </Select>
+
               {hasFilters && (
                 <Button variant="ghost" size="sm" onClick={onClearFilters} className="text-xs h-9">
                   <X className="h-3 w-3 mr-2" />
