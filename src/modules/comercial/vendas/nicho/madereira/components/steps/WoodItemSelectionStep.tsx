@@ -290,7 +290,14 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                             <BoxIcon className="h-4 w-4" />Catálogo
                         </h3>
                         <div className="flex items-center gap-2">
-                            <Button variant="ghost" className="h-6 text-xs text-muted-foreground hover:text-primary rounded-md px-2 hover:bg-muted">
+                            <Button
+                                variant="ghost"
+                                className="h-6 text-xs text-muted-foreground hover:text-primary rounded-md px-2 hover:bg-muted"
+                                onClick={() => {
+                                    setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
+                                    setActiveTab("manual");
+                                }}
+                            >
                                 <BoxIcon className="mr-1.5 h-3.5 w-3.5" />Item Personalizado
                             </Button>
                         </div>
@@ -404,7 +411,20 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                     </div>
                  </TabsContent>
 
-                <TabsContent value="manual" className="p-6 space-y-4">
+                <TabsContent value="manual" className="m-0 p-0 flex flex-col h-full">
+                    <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10 shrink-0">
+                        <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
+                            <BoxIcon className="h-4 w-4" />Item Personalizado
+                        </h3>
+                        <Button
+                            variant="ghost"
+                            className="h-6 text-xs text-muted-foreground hover:text-primary rounded-md px-2 hover:bg-muted"
+                            onClick={() => setActiveTab("catalog")}
+                        >
+                            ← Voltar ao Catálogo
+                        </Button>
+                    </div>
+                    <div className="p-6 space-y-4 flex-1 overflow-y-auto">
                      <div className="space-y-2">
                          <Label>Descrição do Item</Label>
                          <Input 
@@ -428,9 +448,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                              />
                          </div>
                      </div>
-                     <Button className="w-full" onClick={addItemManual}>
-                         <Plus className="mr-2 h-4 w-4" /> Adicionar Item Manual
-                     </Button>
+                      <Button className="w-full" onClick={addItemManual}>
+                          <Plus className="mr-2 h-4 w-4" /> Adicionar Item Manual
+                      </Button>
+                    </div>
                 </TabsContent>
             </Tabs>
             }
