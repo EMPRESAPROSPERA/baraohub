@@ -421,7 +421,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                     </div>
                  </TabsContent>
 
-                <TabsContent value="manual" className="m-0 p-0 flex flex-col h-full">
+                <TabsContent value="manual" className="m-0 p-0 data-[state=active]:flex flex-col h-full min-h-0 flex-1">
                     <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10 shrink-0">
                         <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
                             <BoxIcon className="h-4 w-4" />Item Personalizado
