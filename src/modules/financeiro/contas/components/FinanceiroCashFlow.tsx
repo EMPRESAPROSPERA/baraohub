@@ -16,6 +16,12 @@ import {
   SelectValue
 } from '@/core/ui/library/select';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '@/core/ui/library/tooltip';
+import {
   AlertCircle,
   Calendar,
   CheckCircle2,
@@ -51,6 +57,8 @@ interface FinanceiroCashFlowProps {
   onStatusChange: (status: string) => void;
   typeFilter: string;
   onTypeChange: (type: string) => void;
+  reconciliationFilter?: 'all' | 'reconciled' | 'unreconciled';
+  onReconciliationChange?: (value: 'all' | 'reconciled' | 'unreconciled') => void;
   filteredEntries: CashEntry[];
   selectedTransaction: CashEntry | null;
   onSelectTransaction: (entry: CashEntry | null) => void;
@@ -77,6 +85,8 @@ export function FinanceiroCashFlow({
   onStatusChange,
   typeFilter,
   onTypeChange,
+  reconciliationFilter = 'all',
+  onReconciliationChange,
   filteredEntries,
   selectedTransaction,
   onSelectTransaction,
@@ -92,9 +102,14 @@ export function FinanceiroCashFlow({
   onClearFilters,
   isSettling
 }: FinanceiroCashFlowProps) {
-  const hasFilters = searchQuery || typeFilter !== 'all' || statusFilter !== 'all';
+  const hasFilters =
+    searchQuery ||
+    typeFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    reconciliationFilter !== 'all';
 
   return (
+    <TooltipProvider delayDuration={150}>
     <div className="space-y-4">
       {/* Filters Header */}
       <Card className="border-none shadow-sm bg-muted/20">
@@ -143,6 +158,23 @@ export function FinanceiroCashFlow({
                 </SelectContent>
               </Select>
 
+              <Select
+                value={reconciliationFilter}
+                onValueChange={(v) => onReconciliationChange?.(v as 'all' | 'reconciled' | 'unreconciled')}
+              >
+                <SelectTrigger className="w-[180px] bg-background">
+                  <div className="flex items-center gap-2">
+                    <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+                    <SelectValue placeholder="Conciliação" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas conciliações</SelectItem>
+                  <SelectItem value="reconciled">🟢 Com plano de contas</SelectItem>
+                  <SelectItem value="unreconciled">🔴 Sem plano de contas</SelectItem>
+                </SelectContent>
+              </Select>
+
               {hasFilters && (
                 <Button variant="ghost" size="sm" onClick={onClearFilters} className="text-xs h-9">
                   <X className="h-3 w-3 mr-2" />
@@ -161,14 +193,28 @@ export function FinanceiroCashFlow({
           {/* Legenda de conciliação */}
           {!isLoading && !error && filteredEntries.length > 0 && (
             <div className="flex items-center gap-3 text-[11px] text-muted-foreground px-1 pb-1">
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
-                Conciliado
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
-                Sem plano de contas
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center gap-1.5 cursor-help">
+                    <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+                    Conciliado
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Lançamento conciliado — possui plano de contas atribuído.
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center gap-1.5 cursor-help">
+                    <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
+                    Sem plano de contas
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Sem plano de contas — atribua um plano para conciliar este lançamento.
+                </TooltipContent>
+              </Tooltip>
             </div>
           )}
           {isLoading ? (
@@ -230,17 +276,26 @@ export function FinanceiroCashFlow({
                         {getTransactionTypeEmoji(entry.type)}{formatCurrency(entry.amount)}
                       </div>
                     </div>
-                    <div className="mt-2">
-                      <Badge
-                        variant="outline"
-                        className={`text-[9px] h-4 px-1.5 ${
-                          isReconciled
-                            ? 'border-green-500/40 text-green-700 dark:text-green-400 bg-green-500/5'
-                            : 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/5'
-                        }`}
-                      >
-                        {isReconciled ? '● Conciliado' : '● Sem plano'}
-                      </Badge>
+                    <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Badge
+                            variant="outline"
+                            className={`text-[9px] h-4 px-1.5 cursor-help ${
+                              isReconciled
+                                ? 'border-green-500/40 text-green-700 dark:text-green-400 bg-green-500/5'
+                                : 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/5'
+                            }`}
+                          >
+                            {isReconciled ? '● Conciliado' : '● Sem plano'}
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">
+                          {isReconciled
+                            ? 'Conciliado: este lançamento já tem plano de contas atribuído.'
+                            : 'Sem plano de contas: edite o lançamento e atribua um plano para conciliar.'}
+                        </TooltipContent>
+                      </Tooltip>
                     </div>
                   </CardContent>
                 </Card>
@@ -486,5 +541,6 @@ export function FinanceiroCashFlow({
         </div>
       </div>
     </div>
+    </TooltipProvider>
   );
 }

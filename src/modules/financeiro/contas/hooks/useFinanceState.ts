@@ -35,6 +35,7 @@ interface UseFinanceStateResult {
   setSearchQuery: (query: string) => void;
   setStatusFilter: (status: string) => void;
   setTypeFilter: (type: string) => void;
+  setReconciliationFilter: (value: 'all' | 'reconciled' | 'unreconciled') => void;
   resetFilters: () => void;
 
   // Filtered entries
@@ -78,7 +79,8 @@ export const useFinanceState = (): UseFinanceStateResult => {
   const [filters, setFilters] = useState<FinancialFilters>({
     searchQuery: '',
     statusFilter: 'all',
-    typeFilter: 'all'
+    typeFilter: 'all',
+    reconciliationFilter: 'all'
   });
 
   // Update individual filters
@@ -94,12 +96,17 @@ export const useFinanceState = (): UseFinanceStateResult => {
     setFilters(prev => ({ ...prev, typeFilter: type }));
   }, []);
 
+  const setReconciliationFilter = useCallback((value: 'all' | 'reconciled' | 'unreconciled') => {
+    setFilters(prev => ({ ...prev, reconciliationFilter: value }));
+  }, []);
+
   // Reset all filters
   const resetFilters = useCallback(() => {
     setFilters({
       searchQuery: '',
       statusFilter: 'all',
-      typeFilter: 'all'
+      typeFilter: 'all',
+      reconciliationFilter: 'all'
     });
   }, []);
 
@@ -121,7 +128,13 @@ export const useFinanceState = (): UseFinanceStateResult => {
       const matchesType =
         filters.typeFilter === 'all' || entryTypeNormalized === filters.typeFilter;
 
-      return matchesSearch && matchesStatus && matchesType;
+      const isReconciled = Boolean(entry.chart_account_id);
+      const matchesReconciliation =
+        filters.reconciliationFilter === 'all' ||
+        (filters.reconciliationFilter === 'reconciled' && isReconciled) ||
+        (filters.reconciliationFilter === 'unreconciled' && !isReconciled);
+
+      return matchesSearch && matchesStatus && matchesType && matchesReconciliation;
     });
   }, [filters]);
 
@@ -165,6 +178,7 @@ export const useFinanceState = (): UseFinanceStateResult => {
     setSearchQuery,
     setStatusFilter,
     setTypeFilter,
+    setReconciliationFilter,
     resetFilters,
     filteredEntries,
     resetCashEntryForm,

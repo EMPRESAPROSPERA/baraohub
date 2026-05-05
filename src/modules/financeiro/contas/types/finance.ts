@@ -117,4 +117,5 @@ export interface FinancialFilters {
   searchQuery: string;
   statusFilter: string;
   typeFilter: string;
+  reconciliationFilter: 'all' | 'reconciled' | 'unreconciled';
 }
