@@ -153,6 +153,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   }
 
   // Itens normalizados para renderização na tabela (manteve para compatibilidade visual do modal)
+  const rawItemsSource = quotation.quote_items || (quotation as any).mod_crm_quote_items || [];
   const quoteItems: QuoteItem[] = (Array.isArray(rawItemsSource) ? rawItemsSource : []).map((it: any) => {
     const n = normalizeFurnitureQuoteItem(it);
     return {
