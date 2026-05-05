@@ -661,7 +661,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updateCostCenterMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CostCenterForm }) => {
-      const { data: result } = await api.put(`/finance/cost-centers/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/cost-centers/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_cost_centers')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
