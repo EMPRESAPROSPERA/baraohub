@@ -73,6 +73,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   const [showAddStep, setShowAddStep] = useState(false);
   const [stepTemplates, setStepTemplates] = useState<Array<{ id: string; step_name: string; step_description: string; is_default: boolean; usage_count: number }>>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [orderItems, setOrderItems] = useState<OrderItemRow[]>([]);
+  const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: companyScope } = useCompanyScope();
