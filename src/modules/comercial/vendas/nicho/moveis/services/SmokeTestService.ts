@@ -18,7 +18,7 @@ export async function runFurnitureSmokeTest() {
     const companyId = "78641151-6d9b-449a-9e79-58b73f8e5f7a"; // ID fixo da Móveis
 
     const { data: quote, error: quoteError } = await supabase
-      .from('mod_crm_quotes')
+      .from('vw_mod_crm_proposals')
       .insert({
         hub_company_id: companyId,
         status: 'draft',
@@ -46,7 +46,7 @@ export async function runFurnitureSmokeTest() {
     const orderNumber = `PED-TESTE-${testQuoteId.slice(0, 4)}`;
     
     const { error: approveError } = await supabase
-      .from('mod_crm_quotes')
+      .from('vw_mod_crm_proposals')
       .update({ 
         status: 'won', 
         order_number: orderNumber
