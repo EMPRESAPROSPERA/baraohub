@@ -258,6 +258,8 @@ export function Financeiro() {
                 onStatusChange={state.setStatusFilter}
                 typeFilter={state.filters.typeFilter}
                 onTypeChange={state.setTypeFilter}
+                reconciliationFilter={state.filters.reconciliationFilter}
+                onReconciliationChange={state.setReconciliationFilter}
                 filteredEntries={filteredEntries}
                 selectedTransaction={state.selectedTransaction}
                 onSelectTransaction={state.setSelectedTransaction}
