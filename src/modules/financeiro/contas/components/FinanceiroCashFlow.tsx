@@ -193,14 +193,28 @@ export function FinanceiroCashFlow({
           {/* Legenda de conciliação */}
           {!isLoading && !error && filteredEntries.length > 0 && (
             <div className="flex items-center gap-3 text-[11px] text-muted-foreground px-1 pb-1">
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
-                Conciliado
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
-                Sem plano de contas
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center gap-1.5 cursor-help">
+                    <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+                    Conciliado
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Lançamento conciliado — possui plano de contas atribuído.
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center gap-1.5 cursor-help">
+                    <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
+                    Sem plano de contas
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Sem plano de contas — atribua um plano para conciliar este lançamento.
+                </TooltipContent>
+              </Tooltip>
             </div>
           )}
           {isLoading ? (
