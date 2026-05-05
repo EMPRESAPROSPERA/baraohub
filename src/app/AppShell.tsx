@@ -297,6 +297,7 @@ export const AppShell = () => {
           {/* 🎯 Rotas Dinâmicas dos Módulos — montadas só quando o registry estiver pronto */}
           {modulesReady ? dynamicRoutes : null}
 
+          <Route path="/qa/smoke-test/moveis" element={<ProtectedRoute><Pages.SmokeTestMoveis /></ProtectedRoute>} />
           <Route path="*" element={<Pages.NotFound />} />
         </Routes>
       </Suspense>
