@@ -624,9 +624,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => {
-      // Backend vai lidar com cascade delete (remover configurações vinculadas primeiro)
-      const { data } = await api.delete(`/finance/payment-rules/${id}`);
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.delete(`/finance/payment-rules/${id}`);
+        return data;
+      }
+      const { error } = await supabase.from('vw_mod_finance_payment_rules').delete().eq('id', id);
+      if (error) throw error;
+      return { success: true };
     },
     onSuccess: () => {
       toast({ title: "Regra removida" });
@@ -638,7 +642,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // Edit mutations
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
-      const { data: result } = await api.put(`/finance/chart-accounts/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/chart-accounts/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_chart_of_accounts')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -654,7 +665,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updateCostCenterMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CostCenterForm }) => {
-      const { data: result } = await api.put(`/finance/cost-centers/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/cost-centers/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_cost_centers')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -670,7 +688,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updatePaymentMethodMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
-      const { data: result } = await api.put(`/finance/payment-methods/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/payment-methods/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_payment_methods')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -686,7 +711,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updateBankAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
-      const { data: result } = await api.put(`/finance/bank-accounts/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/bank-accounts/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_bank_accounts')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -703,13 +735,21 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updatePaymentRuleMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentRuleForm }) => {
-      const { data: result } = await api.put(`/finance/payment-rules/${id}`, {
+      const payload = {
         ...data,
         display_name: data.display_name,
         interest_rate: data.interest_rate || 0,
         description: data.description,
         observation: data.observation
-      });
+      };
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/payment-rules/${id}`, payload);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_payment_rules')
+        .update(payload).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -726,8 +766,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // Delete mutations
   const deleteAccountMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete(`/finance/chart-accounts/${id}`);
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.delete(`/finance/chart-accounts/${id}`);
+        return data;
+      }
+      const { error } = await supabase.from('vw_mod_finance_chart_of_accounts').delete().eq('id', id);
+      if (error) throw error;
+      return { success: true };
     },
     onSuccess: () => {
       toast({ title: "Conta excluída com sucesso!" });
@@ -740,8 +785,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteCostCenterMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete(`/finance/cost-centers/${id}`);
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.delete(`/finance/cost-centers/${id}`);
+        return data;
+      }
+      const { error } = await supabase.from('vw_mod_finance_cost_centers').delete().eq('id', id);
+      if (error) throw error;
+      return { success: true };
     },
     onSuccess: () => {
       toast({ title: "Centro de custo excluído com sucesso!" });
@@ -754,8 +804,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deletePaymentMethodMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await api.delete(`/finance/payment-methods/${id}`);
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.delete(`/finance/payment-methods/${id}`);
+        return data;
+      }
+      const { error } = await supabase.from('vw_mod_finance_payment_methods').delete().eq('id', id);
+      if (error) throw error;
+      return { success: true };
     },
     onSuccess: () => {
       toast({ title: "Forma de pagamento excluída com sucesso!" });
@@ -768,9 +823,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteBankAccountMutation = useMutation({
     mutationFn: async (id: string) => {
-      // Backend vai lidar com limpeza de referências em transactions
-      const { data } = await api.delete(`/finance/bank-accounts/${id}`);
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.delete(`/finance/bank-accounts/${id}`);
+        return data;
+      }
+      const { error } = await supabase.from('vw_mod_finance_bank_accounts').delete().eq('id', id);
+      if (error) throw error;
+      return { success: true };
     },
     onSuccess: () => {
       toast({

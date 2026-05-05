@@ -158,6 +158,19 @@ export function FinanceiroCashFlow({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 min-h-[600px]">
         {/* Left Column: List */}
         <div className="md:col-span-4 lg:col-span-4 space-y-3 overflow-y-auto max-h-[700px] pr-2 scrollbar-thin scrollbar-thumb-muted">
+          {/* Legenda de conciliação */}
+          {!isLoading && !error && filteredEntries.length > 0 && (
+            <div className="flex items-center gap-3 text-[11px] text-muted-foreground px-1 pb-1">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+                Conciliado
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
+                Sem plano de contas
+              </span>
+            </div>
+          )}
           {isLoading ? (
             <div className="flex flex-col items-center justify-center h-64 border rounded-xl bg-muted/5">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-3"></div>
@@ -177,44 +190,62 @@ export function FinanceiroCashFlow({
               <p className="text-xs text-muted-foreground mt-1">Tente ajustar seus filtros</p>
             </div>
           ) : (
-            filteredEntries.map(entry => (
-              <Card
-                key={entry.id}
-                className={`cursor-pointer transition-all border-l-4 group hover:shadow-md ${
-                  selectedTransaction?.id === entry.id
-                    ? 'border-primary shadow-sm bg-primary/5'
-                    : getTransactionColor(entry.type)
-                } hover:border-l-red-600`}
-                onClick={() => onSelectTransaction(entry)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start mb-1">
-                    <h4 className="font-semibold text-sm truncate flex-1 pr-2 group-hover:text-primary transition-colors">
-                      {entry.description || 'Sem descrição'}
-                    </h4>
-                    <Badge
-                      variant={getStatusBadgeVariant(entry.status)}
-                      className="text-[10px] h-4 px-1"
-                    >
-                      {entry.status === 'pago'
-                        ? 'PAGO'
-                        : entry.status === 'pendente'
-                          ? 'PEND'
-                          : 'CANC'}
-                    </Badge>
-                  </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <div className="flex items-center gap-1.5 text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      {formatISODate(entry.date)}
+            filteredEntries.map(entry => {
+              const isReconciled = Boolean(entry.chart_account_id);
+              const reconciliationClass = isReconciled
+                ? 'border-l-green-500 bg-green-50/40 dark:bg-green-950/10'
+                : 'border-l-red-500 bg-red-50/40 dark:bg-red-950/10';
+              return (
+                <Card
+                  key={entry.id}
+                  className={`cursor-pointer transition-all border-l-4 group hover:shadow-md ${
+                    selectedTransaction?.id === entry.id
+                      ? 'border-primary shadow-sm bg-primary/5'
+                      : reconciliationClass
+                  }`}
+                  onClick={() => onSelectTransaction(entry)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex justify-between items-start mb-1">
+                      <h4 className="font-semibold text-sm truncate flex-1 pr-2 group-hover:text-primary transition-colors">
+                        {entry.description || 'Sem descrição'}
+                      </h4>
+                      <Badge
+                        variant={getStatusBadgeVariant(entry.status)}
+                        className="text-[10px] h-4 px-1"
+                      >
+                        {entry.status === 'pago'
+                          ? 'PAGO'
+                          : entry.status === 'pendente'
+                            ? 'PEND'
+                            : 'CANC'}
+                      </Badge>
                     </div>
-                    <div className={`font-bold ${getTransactionColor(entry.type, true)}`}>
-                      {getTransactionTypeEmoji(entry.type)}{formatCurrency(entry.amount)}
+                    <div className="flex justify-between items-center text-xs">
+                      <div className="flex items-center gap-1.5 text-muted-foreground">
+                        <Calendar className="h-3 w-3" />
+                        {formatISODate(entry.date)}
+                      </div>
+                      <div className={`font-bold ${getTransactionColor(entry.type, true)}`}>
+                        {getTransactionTypeEmoji(entry.type)}{formatCurrency(entry.amount)}
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+                    <div className="mt-2">
+                      <Badge
+                        variant="outline"
+                        className={`text-[9px] h-4 px-1.5 ${
+                          isReconciled
+                            ? 'border-green-500/40 text-green-700 dark:text-green-400 bg-green-500/5'
+                            : 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/5'
+                        }`}
+                      >
+                        {isReconciled ? '● Conciliado' : '● Sem plano'}
+                      </Badge>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })
           )}
         </div>
 
