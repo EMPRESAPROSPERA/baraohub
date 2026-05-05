@@ -624,9 +624,13 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const deleteRuleMutation = useMutation({
     mutationFn: async (id: string) => {
-      // Backend vai lidar com cascade delete (remover configurações vinculadas primeiro)
-      const { data } = await api.delete(`/finance/payment-rules/${id}`);
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.delete(`/finance/payment-rules/${id}`);
+        return data;
+      }
+      const { error } = await supabase.from('vw_mod_finance_payment_rules').delete().eq('id', id);
+      if (error) throw error;
+      return { success: true };
     },
     onSuccess: () => {
       toast({ title: "Regra removida" });
