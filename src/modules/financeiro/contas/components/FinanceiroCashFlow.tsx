@@ -109,6 +109,7 @@ export function FinanceiroCashFlow({
     reconciliationFilter !== 'all';
 
   return (
+    <TooltipProvider delayDuration={150}>
     <div className="space-y-4">
       {/* Filters Header */}
       <Card className="border-none shadow-sm bg-muted/20">
