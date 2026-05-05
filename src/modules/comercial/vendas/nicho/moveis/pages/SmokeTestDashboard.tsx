@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/core/ui/library/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card";
+import { Button, Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library";
 import { runFurnitureSmokeTest } from "../services/SmokeTestService";
 import { CheckCircle2, XCircle, Play, Loader2 } from "lucide-react";
 
