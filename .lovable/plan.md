@@ -1,61 +1,49 @@
-## Objetivo
+## Auditoria do fluxo de Orçamento (Madeiras)
 
-Transformar o "Item Personalizado" em um **produto sob encomenda** real do catálogo, integrado ao fluxo padrão de orçamento → estoque → produção. Hoje é texto livre que não alimenta nada além do PDF.
+Fiz uma varredura no que mudou nas últimas alterações pontuais (Item Personalizado / Sob Encomenda) e cruzei com os erros do banco. Achei **um bug real introduzido por mim** e validei que o restante do fluxo de orçamento continua intacto. Nada precisa ser revertido — só corrigir 1 ponto.
 
-## Decisões aprovadas
+### Diagnóstico
 
-- **Cadastro:** cria produto novo em `mod_stock.catalog_items` (com SKU gerado, `inventory_type='sob_encomenda'`, `is_active=true`), e o orçamento usa o `product_id` real.
-- **Campos no formulário:** Nome, Categoria, Unidade, Dimensões (largura/altura/comprimento), Acabamento (opcional), Etapas de produção previstas, Quantidade, Preço de venda.
-- **Pós-aprovação:**
-  - Se houver estoque → baixa automática (fluxo padrão).
-  - Se não houver → marca pendência ("aguardando compra"), sem disparar OC automático (compra manual pela operação).
-  - Item entra na OS de produção (já suportado pela Fase C: `order_items`).
-  - Etapas pré-selecionadas no momento do cadastro são gravadas em `order_steps` quando a OS for confirmada.
+**1. Bug introduzido — `CustomProductDialog` quebra ao abrir**
+- O dialog faz `select("id,name")` em `vw_mod_production_step_templates`.
+- Erro real no Postgres logs (timestamp de hoje):
+  `column vw_mod_production_step_templates.name does not exist`
+- A view tem na verdade `step_name` / `step_description` (confirmado no schema).
+- Resultado: ao clicar em "Item Personalizado" o cadastro falha (toast de erro), exatamente o sintoma relatado.
 
-## Arquivos / mudanças
+**2. Catálogo continua OK**
+- Os logs do console mostram `getCatalogItems` retornando produtos normalmente.
+- O insert em `mod_stock.catalog_items` via `supabase.schema('mod_stock')` é o mesmo padrão usado no hook de catálogo que já funciona — quando o passo 1 for corrigido, o produto aparece no estoque normalmente.
 
-### 1. Nova tabela auxiliar (Migration)
-- Adicionar coluna `pending_purchase` (boolean, default false) em `mod_production.order_items` — para marcar itens sob encomenda sem estoque.
-- Adicionar coluna `default_step_template_ids` (uuid[]) em `mod_stock.catalog_items` — guarda etapas sugeridas para produtos sob encomenda (usadas no `ConvertToOrderDialog` como pré-seleção).
-- Permitir `inventory_type='sob_encomenda'` (não há CHECK constraint hoje, então só doc).
+**3. Lista de orçamentos `/comercial/orcamentos/lista` — sem regressão**
+- `WoodQuotationModule` / `useQuotationQueries` lê de `vw_mod_crm_proposals` e `vw_mod_crm_quote_items`. Não foi tocado.
+- Migrations 162931 / 163302 só adicionaram `default_step_template_ids` em `mod_stock.catalog_items` e `pending_purchase` em `mod_production.order_items`, mais a recriação da view `vw_mod_production_order_items` (não usada pela lista de orçamentos).
+- O erro `vw_mod_crm_proposals.sale_date does not exist` que aparece nos logs é **pré-existente** (vem de `useEnhancedDashboardMetrics` / Relatórios) e não tem relação com as mudanças desta sessão.
 
-### 2. Novo componente: `CustomProductDialog.tsx`
-Localização: `src/modules/comercial/vendas/nicho/madereira/components/steps/CustomProductDialog.tsx`
+**4. RPC `generate_production_order_v2_from_quote`**
+- Lógica de baixa de estoque / `pending_purchase` aplicada está correta e idempotente.
+- Não interfere na lista nem na criação de orçamento — só roda na aprovação.
 
-Modal acionado pelo botão "Item Personalizado" com:
-- Nome (obrigatório)
-- Categoria (select de `mod_stock.categories`)
-- Unidade (select; default `un`)
-- Largura / Altura / Comprimento (cm) — opcionais
-- Acabamento / Material (text)
-- Preço de venda (R$)
-- Quantidade
-- **Etapas de produção previstas** — multi-select de `vw_mod_production_step_templates` (opcional; default = "Acabamento sob encomenda")
+### Correção (mínima, cirúrgica)
 
-Ao confirmar:
-1. Insere em `mod_stock.catalog_items` com `hub_company_id`, `inventory_type='sob_encomenda'`, SKU auto-gerado (`SOB-{6 chars}`), `default_step_template_ids` salvos.
-2. Recebe `product_id` e adiciona o item ao orçamento com o mesmo shape de um produto do catálogo (com `productId`, `code`, etc.) — não é mais `is_custom_manual`.
-3. Invalida cache de catálogo.
+**Arquivo:** `src/modules/comercial/vendas/nicho/madereira/components/steps/CustomProductDialog.tsx`
 
-### 3. `WoodItemSelectionStep.tsx`
-- Substituir o toggle de aba "manual" pelo `CustomProductDialog` (botão abre modal em vez de trocar tab).
-- Remover/limpar a aba `manual` (mantida só para compat caso já exista código).
+1. Trocar a query de `step_templates`:
+   - `.select("id,name")` → `.select("id, step_name")`
+   - Atualizar a interface `StepTemplate` para `{ id: string; step_name: string }`
+   - Renderizar `s.step_name` no checkbox.
 
-### 4. `ConvertToOrderDialog.tsx`
-- Quando carregar os `order_items`, buscar `catalog_items.default_step_template_ids` e pré-selecionar essas etapas para cada item sob encomenda.
+2. Garantir que falha no carregamento das etapas **não bloqueia o cadastro** (já está com `useQuery` retornando array vazio em erro, mas vou logar erro silencioso para diagnosticar).
 
-### 5. Fluxo de aprovação (já existente, ajuste mínimo)
-- Em `useQuotationMutations` / RPC de aprovação: se `quantity_on_hand < quantity_needed` para item com `inventory_type='sob_encomenda'`, gravar `pending_purchase=true` no `order_items` correspondente. Não dispara OC.
-- UI da OS exibe badge "Aguardando Compra" para esses itens (chip simples no `WorkOrderDialog`).
+### O que NÃO vou tocar
 
-### 6. PDF
-- Como agora vira produto real, o `product_name` já vem certo. Remover ramo `is_custom_manual` do `useQuotationPDF` (deixa fallback genérico).
+- `WoodQuotationModule`, `useQuotationQueries`, `useQuotationMutations` — intactos.
+- `WoodItemSelectionStep` (exceto o que já está) — botão e wiring continuam.
+- Migrations já aplicadas — mantidas.
+- `WorkOrderDialog` — badge `pending_purchase` mantida.
+- Erro `sale_date` em relatórios/dashboard — fora de escopo (não foi causado por mim).
 
-## Restrição de escopo
-
-- Móveis está congelado; este fluxo é **Madeiras**. Mas o componente `WoodItemSelectionStep` é compartilhado — vou usar guard `isMoveis` para manter o comportamento atual de Móveis intocado (botão continua abrindo formulário simples sem cadastro de produto, conforme freeze).
-
-## Fora de escopo
-
-- Disparo automático de Pedido de Compra ao fornecedor (decisão: manual).
-- Edição posterior do produto sob encomenda (usa o cadastro padrão de produtos existente).
+Após o fix, peço para você testar:
+1. Abrir um orçamento → clicar **Item Personalizado** → preencher → cadastrar.
+2. Verificar que aparece em **Estoque › Catálogo** com SKU `SOB-XXXXXX`.
+3. Aprovar o orçamento e confirmar OS gerada com badge "Aguardando Compra" (já que sob encomenda não tem estoque).

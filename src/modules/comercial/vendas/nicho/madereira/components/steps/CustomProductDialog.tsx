@@ -31,7 +31,7 @@ interface CustomProductDialogProps {
 
 interface StepTemplate {
   id: string;
-  name: string;
+  step_name: string;
 }
 
 export function CustomProductDialog({ open, onOpenChange, hubCompanyId, onCreated }: CustomProductDialogProps) {
@@ -66,9 +66,12 @@ export function CustomProductDialog({ open, onOpenChange, hubCompanyId, onCreate
     queryFn: async () => {
       const { data, error } = await supabase
         .from("vw_mod_production_step_templates" as never)
-        .select("id,name")
+        .select("id, step_name")
         .eq("hub_company_id", hubCompanyId);
-      if (error) throw error;
+      if (error) {
+        console.warn("[CustomProductDialog] Falha ao carregar etapas:", error.message);
+        return [] as StepTemplate[];
+      }
       return (data || []) as StepTemplate[];
     },
     enabled: !!hubCompanyId && open,
@@ -228,7 +231,7 @@ export function CustomProductDialog({ open, onOpenChange, hubCompanyId, onCreate
               {stepTemplates.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-muted/50 p-1 rounded">
                   <Checkbox checked={selectedSteps.includes(s.id)} onCheckedChange={() => toggleStep(s.id)} />
-                  <span>{s.name}</span>
+                  <span>{s.step_name}</span>
                 </label>
               ))}
             </div>
