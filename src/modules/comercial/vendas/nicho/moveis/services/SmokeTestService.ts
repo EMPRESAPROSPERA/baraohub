@@ -46,11 +46,10 @@ export async function runFurnitureSmokeTest() {
     const orderNumber = `PED-TESTE-${testQuoteId.slice(0, 4)}`;
     
     const { error: approveError } = await supabase
-      .from('mod_crm_proposals')
+      .from('mod_crm_quotes')
       .update({ 
         status: 'won', 
-        order_number: orderNumber,
-        converted_at: new Date().toISOString()
+        order_number: orderNumber
       })
       .eq('id', testQuoteId);
 
