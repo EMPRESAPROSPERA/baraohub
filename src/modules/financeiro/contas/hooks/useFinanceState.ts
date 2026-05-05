@@ -178,6 +178,7 @@ export const useFinanceState = (): UseFinanceStateResult => {
     setSearchQuery,
     setStatusFilter,
     setTypeFilter,
+    setReconciliationFilter,
     resetFilters,
     filteredEntries,
     resetCashEntryForm,
