@@ -108,25 +108,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           console.log("Catalog items result:", result);
           return result;
       },
-      enabled: !!userCompany
+      enabled: !!userCompany,
   });
-  // Normaliza shape: a view vw_mod_stock_catalog_items expõe snake_case e numeric pode chegar como string via PostgREST
-  const products: CatalogItem[] = ((productsData?.items || []) as any[]).map((p) => ({
-    ...p,
-    stockQuantity: Number(p.stockQuantity ?? p.stock_quantity ?? p.effective_stock_quantity ?? 0),
-    sellPrice: Number(p.sellPrice ?? p.sale_price ?? 0),
-    sale_price: Number(p.sale_price ?? p.sellPrice ?? 0),
-    uom: p.uom ?? p.uom_code ?? 'un',
-    unit_of_measure: p.unit_of_measure ?? p.uom ?? p.uom_code,
-    category_name: p.category_name ?? null,
-    essence_name: p.essence_name ?? null,
-    width: p.width != null ? Number(p.width) : undefined,
-    thickness: p.thickness != null ? Number(p.thickness) : undefined,
-    height: p.height != null ? Number(p.height) : undefined,
-    available_dimensions: Array.isArray(p.available_dimensions)
-      ? p.available_dimensions.map((d: any) => Number(d)).filter((n: number) => !isNaN(n))
-      : [],
-  }));
+  // Fonte oficial: vw_mod_stock_catalog_items (snake_case). Sem normalização agressiva.
+  const products = (productsData?.items || []) as any[];
 
   const { data: stockByLengthRaw } = useWoodStockByLength(selectedDimensionalProduct?.id, userCompany);
   const stockByLength = stockByLengthRaw || [];
@@ -141,9 +126,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
 
   // -- Handlers --
 
-  const handleProductClick = (product: CatalogItem) => {
-     const basePrice = product.sellPrice || product.sale_price || 0;
-     const planingPct = Number((product as unknown as { planing_surcharge_percent?: number }).planing_surcharge_percent || 0);
+  const handleProductClick = (product: any) => {
+     const basePrice = Number(product.sale_price ?? product.sellPrice ?? 0);
+     const planingPct = Number(product.planing_surcharge_percent || 0);
+     const widthNum = product.width != null ? Number(product.width) : undefined;
+     const thicknessNum = product.thickness != null ? Number(product.thickness) : undefined;
+     const heightNum = product.height != null ? Number(product.height) : undefined;
+     const unit = product.uom ?? product.uom_code ?? product.unit_of_measure ?? 'un';
      const stagingItem: WoodItem = {
          productId: product.id,
          productName: product.name,
@@ -153,15 +142,15 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
          planingSurchargePercent: planingPct,
          isPlaned: false,
          total: basePrice,
-         unit: product.uom || product.unit_of_measure,
+         unit,
          code: product.sku,
          categoryName: product.category_name,
-         width: product.width,
-         thickness: product.thickness,
-         height: product.thickness || product.height,
+         width: widthNum,
+         thickness: thicknessNum,
+         height: thicknessNum ?? heightNum,
          essence: product.essence_name,
-         is_wood: product.is_wood || product.dof_required || product.unit_of_measure === 'm3',
-         dof_required: product.dof_required
+         is_wood: !!(product.is_wood || product.dof_required || unit === 'm3'),
+         dof_required: !!product.dof_required
      } as WoodItem;
 
      setCurrentItem(stagingItem);
@@ -355,88 +344,81 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                 <p className="text-sm">Nenhum produto encontrado no catálogo</p>
                             </div>
                         )}
-                        {!isLoadingProducts && products.length > 0 && (
-                          (() => { try { console.log('[Catalog Render]', products.length, products[0]); } catch {} return null; })()
-                        )}
-                        {products.map((product: CatalogItem) => {
-                          try {
-                            const widthNum = typeof product.width === 'number' ? product.width : undefined;
-                            const thicknessNum = typeof product.thickness === 'number' ? product.thickness : undefined;
-                            const heightNum = typeof product.height === 'number' ? product.height : undefined;
-                            const priceNum = Number(product.sellPrice ?? product.sale_price ?? 0);
-                            const stockQty = Number(product.stockQuantity ?? 0);
-                            return (
-                              <div key={product.id}
-                                   className="group flex items-stretch border rounded-[4px] cursor-pointer transition-all hover:shadow-sm relative overflow-hidden bg-background border-border/60 hover:border-primary/40 hover:bg-muted/30"
-                                   onClick={() => handleProductClick(product)}
-                              >
-                                <div className="flex-1 min-w-0 p-2 flex flex-col justify-center pl-3">
-                                    <div className="flex items-center justify-between gap-2 mb-1">
-                                        <span className="font-bold text-xs truncate leading-none text-foreground">{product.name}</span>
-                                    </div>
-                                    <div className="mb-1 text-[10px] text-muted-foreground italic flex items-center gap-1">
-                                        {product.essence_name || 'Geral'}
-                                    </div>
+                        {products.map((product: any) => {
+                          const widthNum = product.width != null ? Number(product.width) : undefined;
+                          const thicknessNum = product.thickness != null ? Number(product.thickness) : undefined;
+                          const heightNum = product.height != null ? Number(product.height) : undefined;
+                          const priceNum = Number(product.sale_price ?? product.sellPrice ?? 0);
+                          const stockQty = Number(product.stock_quantity ?? product.effective_stock_quantity ?? 0);
+                          const unit = product.uom ?? product.uom_code ?? '';
+                          return (
+                            <div key={product.id}
+                                 className="group flex items-stretch border rounded-[4px] cursor-pointer transition-all hover:shadow-sm relative overflow-hidden bg-background border-border/60 hover:border-primary/40 hover:bg-muted/30"
+                                 onClick={() => handleProductClick(product)}
+                            >
+                              <div className="flex-1 min-w-0 p-2 flex flex-col justify-center pl-3">
+                                  <div className="flex items-center justify-between gap-2 mb-1">
+                                      <span className="font-bold text-xs truncate leading-none text-foreground">{product.name}</span>
+                                  </div>
+                                  <div className="mb-1 text-[10px] text-muted-foreground italic flex items-center gap-1">
+                                      {product.essence_name || 'Geral'}
+                                  </div>
 
-                                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
-                                        <span className={cn(
-                                            "font-medium font-mono flex items-center justify-between min-w-[80px]",
-                                            stockQty > 0 ? "text-green-600" : "text-red-500"
-                                        )}>
-                                            <BoxIcon className={cn("h-3 w-3 flex-shrink-0", stockQty <= 0 && "opacity-50")} />
-                                            {stockQty > 0 ? (
-                                                <span className="flex items-center">
-                                                    {stockQty}
-                                                    <span className="ml-1 text-[9px] uppercase">{product.uom}</span>
-                                                </span>
-                                            ) : (
-                                                <span className="text-[9px]">Sem Estoque</span>
-                                            )}
-                                        </span>
-                                        <span className="w-px h-3 bg-border" />
+                                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
+                                      <span className={cn(
+                                          "font-medium font-mono flex items-center justify-between min-w-[80px]",
+                                          stockQty > 0 ? "text-green-600" : "text-red-500"
+                                      )}>
+                                          <BoxIcon className={cn("h-3 w-3 flex-shrink-0", stockQty <= 0 && "opacity-50")} />
+                                          {stockQty > 0 ? (
+                                              <span className="flex items-center">
+                                                  {stockQty}
+                                                  <span className="ml-1 text-[9px] uppercase">{unit}</span>
+                                              </span>
+                                          ) : (
+                                              <span className="text-[9px]">Sem Estoque</span>
+                                          )}
+                                      </span>
+                                      <span className="w-px h-3 bg-border" />
 
-                                        {widthNum != null && (
-                                            <>
-                                                <span className="font-medium text-foreground/80 flex items-center gap-1 bg-muted/30 px-1 rounded-sm">
-                                                    <span className="uppercase text-[9px] font-bold text-muted-foreground mr-0.5">Dim:</span>
-                                                    {widthNum.toFixed(2)}
-                                                    <span className="text-[8px] mx-0.5">x</span>
-                                                    {thicknessNum != null ? thicknessNum.toFixed(2) : (heightNum != null ? heightNum.toFixed(2) : '??')}
-                                                    <span className="text-[9px] ml-0.5 text-muted-foreground">cm</span>
-                                                </span>
-                                                <span className="w-px h-3 bg-border" />
-                                            </>
-                                        )}
+                                      {widthNum != null && (
+                                          <>
+                                              <span className="font-medium text-foreground/80 flex items-center gap-1 bg-muted/30 px-1 rounded-sm">
+                                                  <span className="uppercase text-[9px] font-bold text-muted-foreground mr-0.5">Dim:</span>
+                                                  {widthNum.toFixed(2)}
+                                                  <span className="text-[8px] mx-0.5">x</span>
+                                                  {thicknessNum != null ? thicknessNum.toFixed(2) : (heightNum != null ? heightNum.toFixed(2) : '??')}
+                                                  <span className="text-[9px] ml-0.5 text-muted-foreground">cm</span>
+                                              </span>
+                                              <span className="w-px h-3 bg-border" />
+                                          </>
+                                      )}
 
-                                        <span className="font-mono opacity-80">{product.sku}</span>
-                                    </div>
+                                      <span className="font-mono opacity-80">{product.sku}</span>
+                                  </div>
 
-                                    {product.available_dimensions && product.available_dimensions.length > 0 && (
-                                        <div className="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-border/40">
-                                            <span className="text-[9px] text-muted-foreground font-medium mr-1">Comp no Estoque:</span>
-                                            {product.available_dimensions.slice(0, 5).map((len: number, lidx: number) => (
-                                                <div key={lidx} className="inline-flex items-center rounded-full border py-0.5 font-semibold transition-colors text-[9px] h-3.5 px-1 bg-muted/50 font-mono text-muted-foreground border-border/60">
-                                                    {Number(len).toFixed(2)}m
-                                                </div>
-                                            ))}
-                                            {product.available_dimensions.length > 5 && (
-                                                <span className="text-[8px] text-muted-foreground">+{product.available_dimensions.length - 5}</span>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="flex flex-col justify-center items-end px-3 bg-muted/10 border-l border-dashed border-border/60 min-w-[100px]">
-                                    <div className="text-xs font-bold text-primary whitespace-nowrap font-mono text-right w-full">
-                                        R$ {priceNum.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
-                                    </div>
-                                </div>
+                                  {Array.isArray(product.available_dimensions) && product.available_dimensions.length > 0 && (
+                                      <div className="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-border/40">
+                                          <span className="text-[9px] text-muted-foreground font-medium mr-1">Comp no Estoque:</span>
+                                          {product.available_dimensions.slice(0, 5).map((len: number, lidx: number) => (
+                                              <div key={lidx} className="inline-flex items-center rounded-full border py-0.5 font-semibold transition-colors text-[9px] h-3.5 px-1 bg-muted/50 font-mono text-muted-foreground border-border/60">
+                                                  {Number(len).toFixed(2)}m
+                                              </div>
+                                          ))}
+                                          {product.available_dimensions.length > 5 && (
+                                              <span className="text-[8px] text-muted-foreground">+{product.available_dimensions.length - 5}</span>
+                                          )}
+                                      </div>
+                                  )}
                               </div>
-                            );
-                          } catch (err) {
-                            console.warn('[Catalog Render] item failed', product?.id, err);
-                            return null;
-                          }
+
+                              <div className="flex flex-col justify-center items-end px-3 bg-muted/10 border-l border-dashed border-border/60 min-w-[100px]">
+                                  <div className="text-xs font-bold text-primary whitespace-nowrap font-mono text-right w-full">
+                                      R$ {priceNum.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                                  </div>
+                              </div>
+                            </div>
+                          );
                         })}
                     </div>
                  </TabsContent>
