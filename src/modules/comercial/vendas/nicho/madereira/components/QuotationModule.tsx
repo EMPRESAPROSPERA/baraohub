@@ -359,6 +359,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
+  const isMoveis = companyData?.companyCode?.toUpperCase() === COMPANY_CODES.MOVEIS;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { checkStock, executeDeduction, isChecking, isDeducting } = useApproveAndDeductStock(userCompany);
