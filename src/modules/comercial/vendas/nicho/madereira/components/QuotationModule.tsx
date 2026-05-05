@@ -1167,6 +1167,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       <QuotationViewDialog open={viewDialogOpen} onOpenChange={setViewDialogOpen} quotation={selectedQuotation} isLoading={isOpeningQuotation} />
       <SalesQuotationDialog open={formDialogOpen} onOpenChange={setFormDialogOpen} userCompany={userCompany || ''} quotationToEdit={quotationToEdit} onSuccess={() => queryClient.invalidateQueries({ queryKey: ['quotations'] })} />
+      {isMoveis && userCompany && (
+        <ConvertToOrderDialog
+          productionOrderId={productionOrderToConfigure}
+          hubCompanyId={userCompany}
+          onOpenChange={(o) => { if (!o) setProductionOrderToConfigure(null); }}
+        />
+      )}
       <AlertDialog open={showHardDeleteConfirm} onOpenChange={setShowHardDeleteConfirm}>
         <AlertDialogContent className="border-red-600 border-2">
           <AlertDialogHeader>
