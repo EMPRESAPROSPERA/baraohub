@@ -326,7 +326,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar">
+                    <div className="flex-1 min-h-0 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar">
                         {isLoadingProducts && (
                             <div className="p-4 text-center text-muted-foreground">
                                 <p className="text-sm">Carregando catálogo...</p>
