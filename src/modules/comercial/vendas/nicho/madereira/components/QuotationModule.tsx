@@ -355,6 +355,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
   const [showRejectionDialog, setShowRejectionDialog] = useState(false);
   const [pendingRejectionQuoteId, setPendingRejectionQuoteId] = useState<string | null>(null);
+  const [productionOrderToConfigure, setProductionOrderToConfigure] = useState<string | null>(null);
 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
