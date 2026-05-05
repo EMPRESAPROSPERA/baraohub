@@ -276,17 +276,26 @@ export function FinanceiroCashFlow({
                         {getTransactionTypeEmoji(entry.type)}{formatCurrency(entry.amount)}
                       </div>
                     </div>
-                    <div className="mt-2">
-                      <Badge
-                        variant="outline"
-                        className={`text-[9px] h-4 px-1.5 ${
-                          isReconciled
-                            ? 'border-green-500/40 text-green-700 dark:text-green-400 bg-green-500/5'
-                            : 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/5'
-                        }`}
-                      >
-                        {isReconciled ? '● Conciliado' : '● Sem plano'}
-                      </Badge>
+                    <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Badge
+                            variant="outline"
+                            className={`text-[9px] h-4 px-1.5 cursor-help ${
+                              isReconciled
+                                ? 'border-green-500/40 text-green-700 dark:text-green-400 bg-green-500/5'
+                                : 'border-red-500/40 text-red-700 dark:text-red-400 bg-red-500/5'
+                            }`}
+                          >
+                            {isReconciled ? '● Conciliado' : '● Sem plano'}
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">
+                          {isReconciled
+                            ? 'Conciliado: este lançamento já tem plano de contas atribuído.'
+                            : 'Sem plano de contas: edite o lançamento e atribua um plano para conciliar.'}
+                        </TooltipContent>
+                      </Tooltip>
                     </div>
                   </CardContent>
                 </Card>
