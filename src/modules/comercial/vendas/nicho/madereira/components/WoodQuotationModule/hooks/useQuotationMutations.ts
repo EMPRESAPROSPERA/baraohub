@@ -13,12 +13,14 @@ import type { QuoteWithDetails } from '../types/quotation.types';
 
 interface UseQuotationMutationsProps {
   userCompany: string | null;
+  companyCode?: string | null;
   quotes: QuoteWithDetails[];
   onSuccess?: () => void;
 }
 
 export const useQuotationMutations = ({
   userCompany,
+  companyCode,
   quotes,
   onSuccess
 }: UseQuotationMutationsProps) => {
@@ -304,7 +306,7 @@ export const useQuotationMutations = ({
           discount_amount: 0,
           notes: input.notes,
           payment_terms: input.payment_terms,
-          quote_type: 'furniture',
+          quote_type: companyCode?.toUpperCase() === 'MOVEIS' ? 'furniture' : 'wood',
           // @ts-expect-error - SupabaseSalesFallback aceita 'items' no payload
           items,
         },

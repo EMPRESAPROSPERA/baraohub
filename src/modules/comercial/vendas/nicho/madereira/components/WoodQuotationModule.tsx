@@ -54,6 +54,7 @@ export function WoodQuotationModule({
   // Mutations
   const mutations = useQuotationMutations({
     userCompany,
+    companyCode: companyData?.companyCode,
     quotes: quotes || [],
     onSuccess: () => {
       // Refetch quotations after mutation
