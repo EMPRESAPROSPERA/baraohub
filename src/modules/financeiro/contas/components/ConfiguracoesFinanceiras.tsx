@@ -638,7 +638,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
   // Edit mutations
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
-      const { data: result } = await api.put(`/finance/chart-accounts/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/chart-accounts/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_chart_of_accounts')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
