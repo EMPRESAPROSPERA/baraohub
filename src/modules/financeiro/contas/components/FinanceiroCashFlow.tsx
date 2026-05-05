@@ -501,5 +501,6 @@ export function FinanceiroCashFlow({
         </div>
       </div>
     </div>
+    </TooltipProvider>
   );
 }
