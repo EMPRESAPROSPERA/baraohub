@@ -49,6 +49,20 @@ interface ProductionStep {
   completed_at: string | null;
   completed_by: string | null;
   step_order: number;
+  assigned_to?: string | null;
+  order_item_id?: string | null;
+}
+
+interface OrderItemRow {
+  id: string;
+  product_name: string;
+  product_sku: string | null;
+  quantity: number;
+}
+
+interface EmployeeRow {
+  id: string;
+  name: string;
 }
 
 export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogProps) {
@@ -59,6 +73,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   const [showAddStep, setShowAddStep] = useState(false);
   const [stepTemplates, setStepTemplates] = useState<Array<{ id: string; step_name: string; step_description: string; is_default: boolean; usage_count: number }>>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [orderItems, setOrderItems] = useState<OrderItemRow[]>([]);
+  const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: companyScope } = useCompanyScope();

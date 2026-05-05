@@ -49,6 +49,7 @@ import { generatePDFFromTemplate, type PDFTemplate } from '@/core/modules/pdf-de
 import { useDefaultTemplates } from '../hooks/useDefaultTemplates';
 import { usePDFTemplates } from '../hooks/usePDFTemplates';
 import { SalesQuotationDialog } from './SalesQuotationDialog';
+import { ConvertToOrderDialog } from '@/modules/operacional/producao/nicho/madereira/components/ConvertToOrderDialog';
 import { useSales } from '../hooks/useSales';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Separator } from "@/core/ui/library/separator";
@@ -355,6 +356,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
   const [showRejectionDialog, setShowRejectionDialog] = useState(false);
   const [pendingRejectionQuoteId, setPendingRejectionQuoteId] = useState<string | null>(null);
+  const [productionOrderToConfigure, setProductionOrderToConfigure] = useState<string | null>(null);
 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
@@ -573,27 +575,39 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         converted_at: new Date().toISOString()
       }, userCompany);
 
-      // Generate production orders via DB function (RPC).
-      // mod_production schema is not exposed via PostgREST — only the RPC works.
-      const { data: osCount, error: rpcError } = await supabase.rpc(
-        'generate_production_orders_from_quote',
+      // MOVEIS usa RPC v2 (1 OS única + order_items, sem etapas automáticas);
+      // Madeiras mantém RPC original (1 OS por item).
+      const rpcName = isMoveis
+        ? 'generate_production_order_v2_from_quote'
+        : 'generate_production_orders_from_quote';
+      const { data: rpcResult, error: rpcError } = await supabase.rpc(
+        rpcName,
         { p_quote_id: quoteId }
       );
 
       if (rpcError) throw rpcError;
 
-      return { orderNumber, osCount: (osCount as number) || 0 };
+      return {
+        orderNumber,
+        orderId: isMoveis ? (rpcResult as string) : null,
+        osCount: !isMoveis ? ((rpcResult as number) || 0) : 1,
+      };
     },
-    onSuccess: ({ orderNumber, osCount }) => {
+    onSuccess: ({ orderNumber, orderId, osCount }) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       queryClient.invalidateQueries({ queryKey: ['production-orders', userCompany] });
       toast({
         title: `Pedido ${orderNumber} Criado!`,
-        description: `${osCount} ordem(ns) de serviço gerada(s) automaticamente para produção.`,
+        description: isMoveis
+          ? 'OS criada. Configure as etapas e responsáveis.'
+          : `${osCount} ordem(ns) de serviço gerada(s) automaticamente para produção.`,
         duration: 8000
       });
+      if (isMoveis && orderId) {
+        setProductionOrderToConfigure(orderId);
+      }
     },
     onError: (error: unknown) => {
       toast({
@@ -1153,6 +1167,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
       <QuotationViewDialog open={viewDialogOpen} onOpenChange={setViewDialogOpen} quotation={selectedQuotation} isLoading={isOpeningQuotation} />
       <SalesQuotationDialog open={formDialogOpen} onOpenChange={setFormDialogOpen} userCompany={userCompany || ''} quotationToEdit={quotationToEdit} onSuccess={() => queryClient.invalidateQueries({ queryKey: ['quotations'] })} />
+      {isMoveis && userCompany && (
+        <ConvertToOrderDialog
+          productionOrderId={productionOrderToConfigure}
+          hubCompanyId={userCompany}
+          onOpenChange={(o) => { if (!o) setProductionOrderToConfigure(null); }}
+        />
+      )}
       <AlertDialog open={showHardDeleteConfirm} onOpenChange={setShowHardDeleteConfirm}>
         <AlertDialogContent className="border-red-600 border-2">
           <AlertDialogHeader>

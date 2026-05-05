@@ -190,29 +190,31 @@ export const useQuotationMutations = ({
 
       if (updateError) throw updateError;
 
-      // Generate production orders via DB function
-      const { data: osCount, error: rpcError } = await supabase.rpc(
-        'generate_production_orders_from_quote',
+      // Generate single production order via DB function v2 (1 OS por orçamento)
+      const { data: orderId, error: rpcError } = await supabase.rpc(
+        'generate_production_order_v2_from_quote',
         { p_quote_id: quoteId }
       );
 
       if (rpcError) {
-        console.warn('RPC error generating production orders:', rpcError);
-        throw new Error('Pedido criado, mas erro ao gerar ordens de serviço: ' + rpcError.message);
+        console.warn('RPC v2 error:', rpcError);
+        throw new Error('Pedido criado, mas erro ao gerar ordem de serviço: ' + rpcError.message);
       }
 
-      return { orderNumber, osCount: osCount || 0 };
+      return { orderNumber, orderId: orderId as string };
     },
-    onSuccess: ({ orderNumber, osCount }) => {
+    onSuccess: ({ orderNumber, orderId }) => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       queryClient.invalidateQueries({ queryKey: ['production-orders', userCompany] });
       toast({
         title: `Pedido ${orderNumber} Criado!`,
-        description: `${osCount} ordem(ns) de serviço gerada(s) para produção.`,
+        description: `Ordem de serviço gerada. Configure as etapas e responsáveis.`,
         duration: 8000
       });
+      // Sinaliza para o módulo abrir o ConvertToOrderDialog
       onSuccess?.();
+      window.dispatchEvent(new CustomEvent('production-order-created', { detail: { orderId } }));
     },
     onError: (error: unknown) => {
       toast({

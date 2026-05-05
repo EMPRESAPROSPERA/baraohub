@@ -6761,8 +6761,51 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_production_order_items: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          hub_company_id: string | null
+          id: string | null
+          notes: string | null
+          product_name: string | null
+          product_sku: string | null
+          production_order_id: string | null
+          quantity: number | null
+          unit_price: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          notes?: string | null
+          product_name?: string | null
+          product_sku?: string | null
+          production_order_id?: string | null
+          quantity?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          notes?: string | null
+          product_name?: string | null
+          product_sku?: string | null
+          production_order_id?: string | null
+          quantity?: number | null
+          unit_price?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       vw_mod_production_order_steps: {
         Row: {
+          assigned_to: string | null
           completed_at: string | null
           completed_by: string | null
           created_at: string | null
@@ -6770,6 +6813,7 @@ export type Database = {
           hub_company_id: string | null
           id: string | null
           is_completed: boolean | null
+          order_item_id: string | null
           production_order_id: string | null
           step_description: string | null
           step_name: string | null
@@ -6778,6 +6822,7 @@ export type Database = {
           vendor_observation: string | null
         }
         Insert: {
+          assigned_to?: string | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string | null
@@ -6785,6 +6830,7 @@ export type Database = {
           hub_company_id?: string | null
           id?: string | null
           is_completed?: boolean | null
+          order_item_id?: string | null
           production_order_id?: string | null
           step_description?: string | null
           step_name?: string | null
@@ -6793,6 +6839,7 @@ export type Database = {
           vendor_observation?: string | null
         }
         Update: {
+          assigned_to?: string | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string | null
@@ -6800,6 +6847,7 @@ export type Database = {
           hub_company_id?: string | null
           id?: string | null
           is_completed?: boolean | null
+          order_item_id?: string | null
           production_order_id?: string | null
           step_description?: string | null
           step_name?: string | null
@@ -8817,6 +8865,10 @@ export type Database = {
           p_sell_unit: string
           p_snapshot: Json
         }
+        Returns: string
+      }
+      generate_production_order_v2_from_quote: {
+        Args: { p_quote_id: string }
         Returns: string
       }
       generate_production_orders_from_quote: {
