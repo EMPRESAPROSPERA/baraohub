@@ -212,21 +212,6 @@ export const useQuotationMutations = ({
 
       if (updateError) throw updateError;
 
-      // 2. Transação de Aprovação (Simulada via sequência, idealmente RPC única se complexidade aumentar)
-      // No futuro, centralizar aprovação + pedido + financeiro em RPC única.
-      
-      // Update quote status and set order_number
-      const { error: updateError } = await supabase
-        .from(TABLES.PROPOSALS)
-        .update({
-          status: 'won',
-          order_number: orderNumber,
-          converted_at: new Date().toISOString()
-        })
-        .eq('id', quoteId);
-
-      if (updateError) throw updateError;
-
       // 3. Generate single production order via DB function v2 (1 OS por orçamento)
       const { data: orderId, error: rpcError } = await supabase.rpc(
         'generate_production_order_v2_from_quote',
