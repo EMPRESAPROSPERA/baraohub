@@ -108,25 +108,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           console.log("Catalog items result:", result);
           return result;
       },
-      enabled: !!userCompany
+      enabled: !!userCompany,
   });
-  // Normaliza shape: a view vw_mod_stock_catalog_items expõe snake_case e numeric pode chegar como string via PostgREST
-  const products: CatalogItem[] = ((productsData?.items || []) as any[]).map((p) => ({
-    ...p,
-    stockQuantity: Number(p.stockQuantity ?? p.stock_quantity ?? p.effective_stock_quantity ?? 0),
-    sellPrice: Number(p.sellPrice ?? p.sale_price ?? 0),
-    sale_price: Number(p.sale_price ?? p.sellPrice ?? 0),
-    uom: p.uom ?? p.uom_code ?? 'un',
-    unit_of_measure: p.unit_of_measure ?? p.uom ?? p.uom_code,
-    category_name: p.category_name ?? null,
-    essence_name: p.essence_name ?? null,
-    width: p.width != null ? Number(p.width) : undefined,
-    thickness: p.thickness != null ? Number(p.thickness) : undefined,
-    height: p.height != null ? Number(p.height) : undefined,
-    available_dimensions: Array.isArray(p.available_dimensions)
-      ? p.available_dimensions.map((d: any) => Number(d)).filter((n: number) => !isNaN(n))
-      : [],
-  }));
+  // Fonte oficial: vw_mod_stock_catalog_items (snake_case). Sem normalização agressiva.
+  const products = (productsData?.items || []) as any[];
 
   const { data: stockByLengthRaw } = useWoodStockByLength(selectedDimensionalProduct?.id, userCompany);
   const stockByLength = stockByLengthRaw || [];
