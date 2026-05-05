@@ -39,7 +39,7 @@ export async function runFurnitureSmokeTest() {
     // 2 & 3. Validar PDF e Endereço (Simulação do Payload)
     console.log("2/3. Validando Payloads do FurniturePDFService...");
     const payload = await FurniturePDFService.generatePayload(testQuoteId);
-    if (!payload.customer.name.includes("SMOKE")) throw new Error("Payload do PDF incorreto");
+    if (!payload.customer_name.includes("SMOKE")) throw new Error("Payload do PDF incorreto");
     results.push("✅ Payload do PDF validado (FurniturePDFService)");
 
     // 4. Aprovar orçamento
