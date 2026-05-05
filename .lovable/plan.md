@@ -1,41 +1,63 @@
-## Problema
+## Objetivo
 
-Cadastro de funcionário no Barão dos Móveis falha com:
-> Erro ao criar usuário: Edge Function returned a non-2xx status code
+Tornar o formulário de **Gestão Interna** (Reuniões, Atas, Planos de Ação 5W2H) e o **Wizard de Orçamento** confortáveis em telas de notebook 13–14" (1280–1440px) e usáveis em celular (<768px). Apenas **CSS / layout responsivo** — sem mudar lógica, payloads, queries ou fluxos.
 
-Logs da edge function `create-employee-user` mostram repetidamente:
-```
-PGRST106: The schema must be one of the following: public, mod_finance, storage, graphql_public, mod_stock
-```
+## Respeito ao freeze do Móveis
 
-## Causa raiz
+Como o nicho Móveis está congelado, os ajustes serão **somente classes Tailwind responsivas** (grid, gaps, paddings, alturas de Dialog, ScrollArea). Nenhum hook, validação, query, schema ou texto de campo será alterado. As cores de marca (verde Madeiras / azul Móveis) permanecem.
 
-A edge function `create-employee-user/index.ts` usa `supabase.schema("core").from("profiles")` e `.from("core_user_companies")`. O PostgREST remoto **não expõe o schema `core`**, então qualquer chamada falha.
+## Escopo de arquivos
 
-A função irmã `user-management` já foi corrigida e usa as views públicas `vw_core_profiles` e `vw_core_user_companies` (auto-updatable, com RLS). A `create-employee-user` ficou usando o padrão antigo.
+### 1) Gestão Interna (Madeiras — path `gestao-interna/components`)
+- `ReunioesTab.tsx`
+- `AtasTab.tsx`
+- `PlanoAcaoTab.tsx`
+- `RelatoriosGestaoTab.tsx` (apenas grids de cards, se necessário)
 
-Observação: o `auth.admin.createUser` em si funciona (logs mostram `user_signedup` 200 OK). O 500 vem da etapa seguinte de upsert em `core.*`.
+### 2) Orçamento (compartilhado Madeiras + Móveis)
+- `comercial/vendas/_base/components/SalesWizard/GenericSalesWizard.tsx`
+- `comercial/vendas/_base/components/SalesWizard/SalesSplitLayout.tsx`
+- `comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
+- `comercial/vendas/_base/components/steps/GenericPaymentStep.tsx`
+- `comercial/vendas/nicho/madereira/components/SalesQuotationDialog.tsx` (somente sizing do `<Dialog>`)
 
-## Correção
+## Mudanças (padrão aplicado)
 
-Refatorar `supabase/functions/create-employee-user/index.ts` para espelhar o padrão da `user-management`:
+### Diálogos
+- `DialogContent`: `max-w-[95vw] sm:max-w-2xl lg:max-w-4xl xl:max-w-5xl` + `max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col`
+- Conteúdo interno em `<ScrollArea className="flex-1 pr-2">` para evitar corte em notebook.
+- `DialogHeader` `pb-2` (mais denso); footer `sticky bottom-0 bg-background pt-3 border-t`.
 
-1. Remover `const core = supabase.schema("core")`.
-2. Trocar `core.from("profiles")` → `supabase.from("vw_core_profiles")` (select e update por `user_id`/`email`).
-3. Trocar `core.from("core_user_companies")` → `supabase.from("vw_core_user_companies")` (upsert `{ user_id, company_id, is_default }` com `onConflict: "user_id,company_id"`).
-4. Remover o upsert em `core.user_roles_legacy` (essa tabela também não é exposta) — `user-management` não faz isso e funciona; a role oficial já vai em `vw_core_profiles.role`. Se necessário no futuro, criar view/RPC dedicada.
-5. Manter o tratamento de "email já existe" buscando o `user_id` em `vw_core_profiles` por email.
-6. Tratar erro do update de profile como não-fatal (warning) e continuar para o vínculo de empresa, igual ao `user-management`.
+### Grids de campos
+- Substituir `grid-cols-2` fixos por `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` quando houver 4+ campos curtos.
+- Reduzir gaps em telas médias: `gap-3 lg:gap-4`.
+- Inputs com `h-9` em `lg:` para densificar notebook (mantém `h-10` mobile p/ toque).
 
-Sem mudanças no frontend (`EmployeeForm.tsx`), nem em migrações, nem em RLS — as views já existem e o `user-management` já prova que esse padrão funciona.
+### Wizard de Orçamento
+- `SalesSplitLayout`: trocar split fixo por `flex-col lg:flex-row`; sidebar `w-full lg:w-80 xl:w-96`; conteúdo `flex-1 min-w-0`.
+- Stepper: rolagem horizontal em mobile (`overflow-x-auto`), labels ocultos em `<sm` (`hidden sm:inline`).
+- Botões "Voltar/Próximo": `sticky bottom-0` em mobile; full-width em `<sm`.
+- Tabela de itens (Review): wrap em `<div className="overflow-x-auto">` + `min-w-[640px]` na tabela.
 
-## Arquivos afetados
+### Listas/Cards (Reuniões, Atas, Planos)
+- Cards em `grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3`.
+- Badges/ações com `flex flex-wrap gap-2` para não estourar em mobile.
 
-- `supabase/functions/create-employee-user/index.ts` (única alteração)
+### Tipografia/densidade notebook
+- Títulos de seção: `text-base lg:text-sm` (mais informação por tela em 1366px).
+- Padding de `Card`: `p-4 lg:p-3`.
+
+## Fora de escopo
+
+- Nenhuma mudança em: queries Supabase, RLS, edge functions, regras de negócio, validações, persistência, navegação ou textos.
+- Nenhum arquivo dentro de `nicho/moveis/**` será editado (freeze respeitado). Móveis recebe melhorias apenas via componentes compartilhados do Wizard.
 
 ## Validação
 
-Após o deploy automático:
-1. Cadastrar funcionário novo no RH do Barão dos Móveis → deve concluir com sucesso.
-2. Cadastrar com email já existente → deve atualizar perfil/vínculo sem erro.
-3. Conferir logs da edge function: sem `PGRST106`.
+- Conferir visualmente nos breakpoints: 360, 768, 1280, 1366, 1440, 1920.
+- Testar abertura/edição de uma reunião, uma ata, um plano e um orçamento em Madeiras.
+- Smoke test em Móveis abrindo o Wizard de orçamento (sem submeter), confirmando que o branding azul e o fluxo permanecem idênticos.
+
+## Estimativa
+
+~30–45 min de edições puramente de classes Tailwind, em ~8 arquivos.
