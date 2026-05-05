@@ -128,7 +128,7 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
                 </div>
 
                 {/* --- INFO BAR (CUSTOMER & DATES) --- */}
-                <div className="px-6 py-2 bg-muted/30 border-t flex items-center justify-between animate-in slide-in-from-top-2">
+                <div className="px-3 sm:px-6 py-2 bg-muted/30 border-t flex flex-col md:flex-row md:items-center md:justify-between gap-2 animate-in slide-in-from-top-2">
                     <div className="flex-1 min-w-0">
                         {quoteData.customer ? (
                             <div className="flex items-center gap-3">
@@ -154,7 +154,7 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
                             </p>
                         )}
                     </div>
-                    <div className="flex items-center gap-3 flex-shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:flex-shrink-0">
                         <div className="flex items-center gap-2 bg-background/50 px-2 py-1 rounded border border-border/40">
                             <span className="text-[10px] uppercase text-muted-foreground font-bold flex items-center gap-1">
                                 <Calendar className="h-3 w-3" /> Válido:
@@ -187,7 +187,7 @@ export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initi
 
             {/* --- MAIN DYNAMIC CONTENT --- */}
             <div className="flex-1 overflow-hidden relative bg-muted/5">
-                <div className="absolute inset-0 p-6 flex flex-col overflow-hidden">
+                <div className="absolute inset-0 p-3 sm:p-4 lg:p-6 flex flex-col overflow-hidden">
                     {CurrentComponent ? (
                         <CurrentComponent 
                             data={{ ...quoteData, module_niche: (config as any).module_niche }}
