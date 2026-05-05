@@ -17,6 +17,7 @@ import { cn } from "@/core/ui/utils";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
 import { calculateItemM3 } from "@/core/utils/wood-calculations";
 import { Switch } from "@/core/ui/library/switch";
+import { CustomProductDialog } from "./CustomProductDialog";
 
 // Interfaces
 interface WoodItem {
