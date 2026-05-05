@@ -684,7 +684,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updatePaymentMethodMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentMethodForm }) => {
-      const { data: result } = await api.put(`/finance/payment-methods/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/payment-methods/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_payment_methods')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -700,7 +707,14 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updateBankAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: BankAccountForm }) => {
-      const { data: result } = await api.put(`/finance/bank-accounts/${id}`, data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/bank-accounts/${id}`, data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_bank_accounts')
+        .update(data).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -717,13 +731,21 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const updatePaymentRuleMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: PaymentRuleForm }) => {
-      const { data: result } = await api.put(`/finance/payment-rules/${id}`, {
+      const payload = {
         ...data,
         display_name: data.display_name,
         interest_rate: data.interest_rate || 0,
         description: data.description,
         observation: data.observation
-      });
+      };
+      if (HAS_BACKEND) {
+        const { data: result } = await api.put(`/finance/payment-rules/${id}`, payload);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_payment_rules')
+        .update(payload).eq('id', id).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
