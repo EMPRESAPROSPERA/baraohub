@@ -12,7 +12,7 @@ import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/maderei
 interface QualityControlCardProps {
   productionOrder: unknown;
   qualityCheck?: unknown;
-  onApprove: (notes: string) => void;
+  onApprove: (notes: string, prodOrder?: any) => void;
   onReject: (notes: string, issues: string) => void;
   onRevision: (notes: string, issues: string) => void;
   isPending?: boolean;
@@ -27,7 +27,7 @@ export function QualityControlCard({ productionOrder, qualityCheck, onApprove, o
   const [issues, setIssues] = useState("");
 
   const handleApprove = () => {
-    onApprove(notes);
+    onApprove(notes, productionOrder);
     setNotes("");
     setShowApproveDialog(false);
   };

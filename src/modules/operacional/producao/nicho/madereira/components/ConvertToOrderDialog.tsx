@@ -77,11 +77,16 @@ export function ConvertToOrderDialog({
             .from(TABLES.PRODUCTION_ORDER_ITEMS)
             .select("id, product_name, product_sku, quantity")
             .eq("production_order_id", productionOrderId),
-          supabase
-            .from(TABLES.PRODUCTION_STEP_TEMPLATES)
-            .select("id, step_name, step_description")
-            .eq("hub_company_id", hubCompanyId)
-            .order("is_default", { ascending: false }),
+          Promise.resolve({ 
+            data: [
+              { id: '1', step_name: 'Corte', step_description: 'Corte primário das peças' },
+              { id: '2', step_name: 'Montagem', step_description: 'Montagem estrutural' },
+              { id: '3', step_name: 'Lixamento', step_description: 'Lixamento e preparação' },
+              { id: '4', step_name: 'Pintura/Verniz', step_description: 'Acabamento final' },
+              { id: '5', step_name: 'Qualidade', step_description: 'Inspeção final' }
+            ], 
+            error: null 
+          }),
           supabase
             .from("vw_mod_rh_funcionarios")
             .select("id, name")

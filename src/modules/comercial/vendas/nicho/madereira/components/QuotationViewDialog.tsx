@@ -17,8 +17,9 @@ import {
   TableRow,
 } from "@/core/ui/library/table";
 import { 
-  Box, Calendar, ChevronDown, ChevronRight, Download, Edit2, FileText, Hash, Info, Mail, MapPin, Package, Phone, Printer, Send, Trash2, User, Wallet, X
+  Box, Calendar, ChevronDown, ChevronRight, Download, Edit2, FileText, Hash, Info, Mail, MapPin, Package, Phone, Printer, Send, Trash2, User, Wallet, X, FileMinus
 } from "lucide-react";
+import { prepareFurniturePDFPayload } from "../../moveis/services/FurniturePDFService";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -202,28 +203,21 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   // (product_code, product_name) com o que o template espera (code, description, measurement, unit).
   // Aplica o mesmo parse de description JSON do QuotationModule para que o PDF
   // não receba JSON cru e a coluna MEDIDA fique preenchida.
-  const buildPDFPayload = (q: typeof quotation) => {
+  const buildPDFPayload = (q: typeof quotation, hidePrices = false) => {
+    if (isMoveis) {
+      return {
+        ...prepareFurniturePDFPayload(q),
+        hidePrices
+      };
+    }
+
     const rawItems = (q as any).quote_items
       || (q as any).mod_crm_quote_items
       || [];
     return {
       ...q,
+      hidePrices,
       quote_items: (Array.isArray(rawItems) ? rawItems : []).map((it: any) => {
-        if (isMoveis) {
-          const n = normalizeFurnitureQuoteItem(it);
-          return {
-            ...it,
-            code: n.product_code || '',
-            description: n.description || n.product_name || '',
-            measurement: n.measurement || '',
-            unit: n.unit || 'un',
-            quantity: n.quantity,
-            unit_price: n.unit_price,
-            total_price: n.total_price,
-            product_code: n.product_code || '',
-            product_name: n.product_name,
-          };
-        }
         const raw = it as Record<string, unknown>;
         const parsed = parseDescriptionPayload(raw.description);
         const readableDesc = composeReadableDescription(raw, parsed);
@@ -389,6 +383,16 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 self-end">
+                    {isMoveis && (
+                        <Button variant="outline" size="sm" className="h-8 px-3 gap-1.5 font-bold text-[10px] uppercase tracking-wider bg-background border-muted/50 hover:border-primary/40 shadow-sm" 
+                            onClick={async () => {
+                                const generator = generatePDF || generateQuotationPDF;
+                                await generator(buildPDFPayload(quotation, true) as unknown, 'download');
+                            }}>
+                            <FileMinus className="h-3 w-3" />
+                            PDF p/ Produção
+                        </Button>
+                    )}
                     <Button variant="outline" size="sm" className="h-8 px-3 gap-1.5 font-bold text-[10px] uppercase tracking-wider bg-background border-muted/50 hover:border-primary/40 shadow-sm" onClick={handlePrint}>
                         <Printer className="h-3 w-3" />
                         Imprimir

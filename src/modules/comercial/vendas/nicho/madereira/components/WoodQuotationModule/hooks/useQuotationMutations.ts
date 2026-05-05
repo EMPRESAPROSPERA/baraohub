@@ -174,6 +174,28 @@ export const useQuotationMutations = ({
     mutationFn: async (quoteId: string) => {
       if (!userCompany) throw new Error('Empresa não identificada');
 
+      // 1. Idempotency Check
+      const { data: existingQuote } = await supabase
+        .from(TABLES.PROPOSALS)
+        .select('order_number, status')
+        .eq('id', quoteId)
+        .single();
+
+      if (existingQuote?.order_number || existingQuote?.status === 'won') {
+        // Find existing production order
+        const { data: existingProd } = await supabase
+          .from(TABLES.PRODUCTION_ORDERS)
+          .select('id')
+          .eq('origin_id', quoteId)
+          .maybeSingle();
+        
+        return { 
+          orderNumber: existingQuote.order_number || 'EXISTENTE', 
+          orderId: existingProd?.id,
+          alreadyExists: true 
+        };
+      }
+
       const year = new Date().getFullYear();
       const seq = quoteId.slice(0, 4).toUpperCase();
       const orderNumber = `PED-${year}-${seq}`;
@@ -190,7 +212,22 @@ export const useQuotationMutations = ({
 
       if (updateError) throw updateError;
 
-      // Generate single production order via DB function v2 (1 OS por orçamento)
+      // 2. Transação de Aprovação (Simulada via sequência, idealmente RPC única se complexidade aumentar)
+      // No futuro, centralizar aprovação + pedido + financeiro em RPC única.
+      
+      // Update quote status and set order_number
+      const { error: updateError } = await supabase
+        .from(TABLES.PROPOSALS)
+        .update({
+          status: 'won',
+          order_number: orderNumber,
+          converted_at: new Date().toISOString()
+        })
+        .eq('id', quoteId);
+
+      if (updateError) throw updateError;
+
+      // 3. Generate single production order via DB function v2 (1 OS por orçamento)
       const { data: orderId, error: rpcError } = await supabase.rpc(
         'generate_production_order_v2_from_quote',
         { p_quote_id: quoteId }
@@ -201,17 +238,35 @@ export const useQuotationMutations = ({
         throw new Error('Pedido criado, mas erro ao gerar ordem de serviço: ' + rpcError.message);
       }
 
-      return { orderNumber, orderId: orderId as string };
+      // 4. Create Financial Entry (Pendente para conciliação)
+      // Buscamos dados do cliente e total para o financeiro
+      const { data: qData } = await supabase.from(TABLES.PROPOSALS).select('customer_id, amount_net, hub_company_id').eq('id', quoteId).single();
+      
+      if (qData) {
+        await supabase.from('vw_mod_finance_transactions' as any).insert({
+          hub_company_id: qData.hub_company_id,
+          customer_supplier_id: qData.customer_id,
+          amount: qData.amount_net,
+          type: 'receita',
+          status: 'pendente',
+          source_ref: quoteId,
+          description: `Venda Móveis - Pedido ${orderNumber}`,
+          date: new Date().toISOString().split('T')[0]
+        });
+      }
+
+      return { orderNumber, orderId: orderId as string, alreadyExists: false };
     },
-    onSuccess: ({ orderNumber, orderId }) => {
-      queryClient.invalidateQueries({ queryKey: ['quotes'] });
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-      queryClient.invalidateQueries({ queryKey: ['production-orders', userCompany] });
-      toast({
-        title: `Pedido ${orderNumber} Criado!`,
-        description: `Ordem de serviço gerada. Configure as etapas e responsáveis.`,
-        duration: 8000
-      });
+    onSuccess: ({ orderNumber, orderId, alreadyExists }) => {
+      if (alreadyExists) {
+        toast({ title: 'Orçamento já convertido', description: `Este orçamento já possui o pedido ${orderNumber}.` });
+      } else {
+        toast({
+          title: `Pedido ${orderNumber} Criado!`,
+          description: `Ordem de serviço e financeiro pendente gerados.`,
+          duration: 8000
+        });
+      }
       // Sinaliza para o módulo abrir o ConvertToOrderDialog
       onSuccess?.();
       window.dispatchEvent(new CustomEvent('production-order-created', { detail: { orderId } }));
