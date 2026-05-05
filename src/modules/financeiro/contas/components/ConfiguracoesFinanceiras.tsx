@@ -12,7 +12,7 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { api } from "@/services/api";
+import { api, HAS_BACKEND } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -243,8 +243,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
     queryKey: ['monthly-targets', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/monthly-targets');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/monthly-targets');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_monthly_targets')
+          .select('*')
+          .eq('hub_company_id', companyId);
+        if (error) throw error;
+        return data ?? [];
       } catch (error) {
         console.error('Error fetching monthly targets:', error);
         throw error;
@@ -471,7 +479,16 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
 
   const createTargetMutation = useMutation({
     mutationFn: async (data: MonthlyTargetForm) => {
-      const { data: result } = await api.post('/finance/monthly-targets', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/monthly-targets', data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_monthly_targets')
+        .insert({ ...data, id: crypto.randomUUID(), hub_company_id: companyId })
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
