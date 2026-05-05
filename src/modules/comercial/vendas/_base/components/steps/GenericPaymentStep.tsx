@@ -39,7 +39,7 @@ export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps)
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-4 h-full">
         <div className="md:col-span-8 flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-2">
                     <Label className="font-bold text-muted-foreground uppercase text-xs">Meio de Pagamento</Label>
                     <Select 
