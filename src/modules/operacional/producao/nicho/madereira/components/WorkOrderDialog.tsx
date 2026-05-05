@@ -149,6 +149,15 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     };
 
     loadSteps();
+
+    // Carregar itens da OS (Móveis usa order_items granular)
+    (async () => {
+      const { data, error } = await supabase
+        .from('vw_mod_production_order_items' as never)
+        .select('id,product_name,product_sku,quantity,pending_purchase')
+        .eq('production_order_id', order.id);
+      if (!error) setOrderItems((data as OrderItemRow[]) || []);
+    })();
   }, [open, order?.id]);
 
   // Carregar dados do cliente
