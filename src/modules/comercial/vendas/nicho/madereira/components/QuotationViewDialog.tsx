@@ -154,40 +154,18 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
 
   // Itens normalizados para renderização na tabela (manteve para compatibilidade visual do modal)
   const quoteItems: QuoteItem[] = (Array.isArray(rawItemsSource) ? rawItemsSource : []).map((it: any) => {
-    if (isMoveis) {
-      const n = normalizeFurnitureQuoteItem(it);
-      return {
-        id: n.id,
-        product_code: n.product_code || '',
-        product_name: n.product_name,
-        description: n.description || '',
-        measurement: n.measurement || '',
-        unit: n.unit || 'un',
-        quantity: n.quantity,
-        unit_price: n.unit_price,
-        total_price: n.total_price,
-        image_url: n.image_url,
-      };
-    }
-    // ... Madeiras legadas
-    const raw = it as Record<string, unknown>;
-    const parsed = parseDescriptionPayload(raw.description);
-    const readableDesc = composeReadableDescription(raw, parsed);
-    const measure = composeMeasurement(raw, parsed);
-    const quantity = Number(it.quantity) || 0;
-    const unit_price = Number(it.unit_price ?? it.price) || 0;
-    const total_price = Number(it.total_price ?? it.total) || quantity * unit_price;
+    const n = normalizeFurnitureQuoteItem(it);
     return {
-      id: it.id,
-      product_code: it.product_code || it.code || it.product_sku || '',
-      product_name: it.product_name || it.name || 'Item',
-      description: readableDesc || '',
-      measurement: measure || '',
-      unit: it.unit || it.uom || 'un',
-      quantity,
-      unit_price,
-      total_price,
-      image_url: it.image_url,
+      id: n.id,
+      product_code: n.product_code || '',
+      product_name: n.product_name,
+      description: n.description || '',
+      measurement: n.measurement || '',
+      unit: n.unit || 'un',
+      quantity: n.quantity,
+      unit_price: n.unit_price,
+      total_price: n.total_price,
+      image_url: n.image_url,
     };
   });
 
@@ -210,25 +188,18 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
       ...q,
       hidePrices,
       quote_items: (Array.isArray(rawItems) ? rawItems : []).map((it: any) => {
-        const raw = it as Record<string, unknown>;
-        const parsed = parseDescriptionPayload(raw.description);
-        const readableDesc = composeReadableDescription(raw, parsed);
-        const measure = composeMeasurement(raw, parsed);
-        const quantity = Number(it.quantity) || 0;
-        const unit_price = Number(it.unit_price ?? it.price) || 0;
-        const total_price = Number(it.total_price ?? it.total) || quantity * unit_price;
-        const productName = it.product_name || it.name || '';
+        const n = normalizeFurnitureQuoteItem(it);
         return {
           ...it,
-          code: it.product_code || it.code || it.product_sku || '',
-          description: readableDesc || productName || '',
-          measurement: measure || '',
-          unit: it.unit || 'un',
-          quantity,
-          unit_price,
-          total_price,
-          product_code: it.product_code || it.code || it.product_sku || '',
-          product_name: productName,
+          code: n.product_code || '',
+          description: n.description || n.product_name || '',
+          measurement: n.measurement || '',
+          unit: n.unit || 'un',
+          quantity: n.quantity,
+          unit_price: n.unit_price,
+          total_price: n.total_price,
+          product_code: n.product_code || '',
+          product_name: n.product_name,
         };
       }),
     };
