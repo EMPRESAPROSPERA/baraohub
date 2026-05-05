@@ -829,12 +829,12 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
 
         const { data: dbCompany } = await supabase
           .from('vw_core_hub_companies')
-          .select('cnpj, name, trade_name, legal_name, metadata')
+          .select('cnpj, trade_name, legal_name, metadata')
           .eq('id', userCompany)
           .single();
         if (!dbCompany) throw new Error("Não foi possível carregar as informações da empresa.");
 
-        const currentCompanyName = dbCompany.trade_name || dbCompany.name || dbCompany.legal_name || "Barão dos Móveis";
+        const currentCompanyName = dbCompany.trade_name || dbCompany.legal_name || (isMoveis ? "Barão dos Móveis" : "Barão das Madeiras");
 
         const payload = {
           number: fullQuotation.number,
