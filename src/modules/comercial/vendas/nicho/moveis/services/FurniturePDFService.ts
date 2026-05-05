@@ -94,3 +94,33 @@ export function prepareFurniturePDFPayload(data: any) {
     company_cnpj: data.company_cnpj,
   };
 }
+
+/**
+ * Busca dados do orçamento no Supabase e gera o payload completo
+ */
+export async function generateFurniturePayloadFromQuoteId(quoteId: string) {
+  const { supabase } = await import("@/integrations/supabase/client");
+  
+  const { data: quote, error } = await supabase
+    .from('vw_mod_crm_proposals')
+    .select('*, mod_crm_customers(*)')
+    .eq('id', quoteId)
+    .single();
+
+  if (error) throw error;
+  if (!quote) throw new Error("Orçamento não encontrado");
+
+  // Injetar dados do cliente no objeto principal para o formatCustomerAddress
+  const payloadData = {
+    ...quote,
+    customer: quote.mod_crm_customers
+  };
+
+  return prepareFurniturePDFPayload(payloadData);
+}
+
+export const FurniturePDFService = {
+  formatCustomerAddress,
+  prepareFurniturePDFPayload,
+  generatePayload: generateFurniturePayloadFromQuoteId
+};
