@@ -6768,6 +6768,7 @@ export type Database = {
           hub_company_id: string | null
           id: string | null
           notes: string | null
+          pending_purchase: boolean | null
           product_name: string | null
           product_sku: string | null
           production_order_id: string | null
@@ -6781,6 +6782,7 @@ export type Database = {
           hub_company_id?: string | null
           id?: string | null
           notes?: string | null
+          pending_purchase?: boolean | null
           product_name?: string | null
           product_sku?: string | null
           production_order_id?: string | null
@@ -6794,6 +6796,7 @@ export type Database = {
           hub_company_id?: string | null
           id?: string | null
           notes?: string | null
+          pending_purchase?: boolean | null
           product_name?: string | null
           product_sku?: string | null
           production_order_id?: string | null
