@@ -1,34 +1,41 @@
+## Problema
+
+Cadastro de funcionário no Barão dos Móveis falha com:
+> Erro ao criar usuário: Edge Function returned a non-2xx status code
+
+Logs da edge function `create-employee-user` mostram repetidamente:
+```
+PGRST106: The schema must be one of the following: public, mod_finance, storage, graphql_public, mod_stock
+```
+
 ## Causa raiz
 
-Os logs do Auth mostram:
+A edge function `create-employee-user/index.ts` usa `supabase.schema("core").from("profiles")` e `.from("core_user_companies")`. O PostgREST remoto **não expõe o schema `core`**, então qualquer chamada falha.
 
-```
-ERROR: relation "core_profiles" does not exist (SQLSTATE 42P01)
-500: Database error creating new user
-```
+A função irmã `user-management` já foi corrigida e usa as views públicas `vw_core_profiles` e `vw_core_user_companies` (auto-updatable, com RLS). A `create-employee-user` ficou usando o padrão antigo.
 
-Existem 3 triggers `AFTER INSERT` em `auth.users` que rodam toda vez que a edge function `create-employee-user` chama `auth.admin.createUser`:
+Observação: o `auth.admin.createUser` em si funciona (logs mostram `user_signedup` 200 OK). O 500 vem da etapa seguinte de upsert em `core.*`.
 
-1. `core_handle_new_user` → tenta inserir em `public.core_profiles` (não existe; a tabela real é `core.profiles`)
-2. `handle_new_user` → tenta inserir em `public.profiles` (não existe; só `core.profiles`)
-3. `sync_user_company_from_metadata` → tenta ler `public.core_hub_companies` e gravar em `public.core_user_companies` (não existem; reais são `core.core_companies` / `core.core_user_companies`)
+## Correção
 
-Qualquer um desses três triggers falhar aborta a transação inteira do `createUser` → 500. Isso quebra cadastro de funcionário tanto em Móveis quanto em Madeiras.
+Refatorar `supabase/functions/create-employee-user/index.ts` para espelhar o padrão da `user-management`:
 
-## Plano
+1. Remover `const core = supabase.schema("core")`.
+2. Trocar `core.from("profiles")` → `supabase.from("vw_core_profiles")` (select e update por `user_id`/`email`).
+3. Trocar `core.from("core_user_companies")` → `supabase.from("vw_core_user_companies")` (upsert `{ user_id, company_id, is_default }` com `onConflict: "user_id,company_id"`).
+4. Remover o upsert em `core.user_roles_legacy` (essa tabela também não é exposta) — `user-management` não faz isso e funciona; a role oficial já vai em `vw_core_profiles.role`. Se necessário no futuro, criar view/RPC dedicada.
+5. Manter o tratamento de "email já existe" buscando o `user_id` em `vw_core_profiles` por email.
+6. Tratar erro do update de profile como não-fatal (warning) e continuar para o vínculo de empresa, igual ao `user-management`.
 
-Migration única recriando as 3 funções para apontar para os schemas corretos, com `ON CONFLICT DO NOTHING` e `EXCEPTION WHEN OTHERS` (warning, não falha) para nunca mais derrubar o `createUser`:
+Sem mudanças no frontend (`EmployeeForm.tsx`), nem em migrações, nem em RLS — as views já existem e o `user-management` já prova que esse padrão funciona.
 
-- `core_handle_new_user` → `INSERT INTO core.profiles (...)`
-- `handle_new_user` → `INSERT INTO core.profiles (user_id, email, first_name, role, status)`
-- `sync_user_company_from_metadata` → lê `core.core_companies` (status='active'), grava em `core.core_user_companies`
+## Arquivos afetados
 
-Não toco em código do Móveis (UI/edge function), só nos triggers compartilhados. Como triggers viviam quebrados há tempos, restaurá-los apenas DESTRAVA o cadastro — não muda comportamento de Móveis em produção (que já dependia do trigger funcionando para criar perfil).
+- `supabase/functions/create-employee-user/index.ts` (única alteração)
 
-Sem mudanças em RLS, sem mudanças em edge functions, sem mudanças em frontend.
+## Validação
 
-## Validação após aplicar
-
-1. Cadastrar funcionário em Móveis → deve criar sem erro 500.
-2. Conferir que `core.profiles` recebeu a linha do novo user.
-3. Conferir que `core.core_user_companies` vinculou à empresa.
+Após o deploy automático:
+1. Cadastrar funcionário novo no RH do Barão dos Móveis → deve concluir com sucesso.
+2. Cadastrar com email já existente → deve atualizar perfil/vínculo sem erro.
+3. Conferir logs da edge function: sem `PGRST106`.
