@@ -918,7 +918,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         }
 
         // Fallback: template oficial hard-coded (bordô).
-        await generateQuotationPDF(payload, action, { documentLabel });
+        await generateQuotationPDF(payload as any, action, { documentLabel });
     } catch (error: unknown) {
         const msg = error instanceof Error ? error.message : 'Erro desconhecido';
         toast({ title: "Erro na geração do PDF", description: msg, variant: "destructive" });
