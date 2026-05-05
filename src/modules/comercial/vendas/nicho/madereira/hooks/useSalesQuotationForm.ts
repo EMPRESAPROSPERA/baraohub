@@ -271,7 +271,12 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
   };
 
   const addItem = () => {
-    if (!currentItem.is_custom_manual && (!selectedProductId || !currentItem.productName)) {
+    if (currentItem.is_custom_manual) {
+      if (!currentItem.productName?.trim() && !currentItem.description_manual?.trim()) {
+        toast({ title: "Item personalizado requer nome ou descrição", variant: "destructive" });
+        return;
+      }
+    } else if (!selectedProductId || !currentItem.productName) {
       toast({ title: "Selecione um produto", variant: "destructive" });
       return;
     }
