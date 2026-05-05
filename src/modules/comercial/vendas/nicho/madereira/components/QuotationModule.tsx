@@ -38,6 +38,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { COMPANY_CODES } from '@/core/constants/companies';
 import { cn } from "@/core/ui/utils";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useFinancialIntegration } from "@/modules/financeiro/contas/hooks/useFinancialIntegration";
@@ -358,6 +359,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
   const userRole = companyData?.role;
+  const isMoveis = companyData?.companyCode?.toUpperCase() === COMPANY_CODES.MOVEIS;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { checkStock, executeDeduction, isChecking, isDeducting } = useApproveAndDeductStock(userCompany);
@@ -852,6 +854,25 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           company_name: currentCompanyName,
           company_cnpj: dbCompany.cnpj || undefined,
           quote_items: (fullQuotation.quote_items || []).map((item) => {
+            // MOVEIS: usa o mesmo normalizador do QuotationViewDialog para garantir
+            // que o ícone PDF da lista produza o mesmo resultado do botão "Gerar PDF"
+            // de dentro do orçamento.
+            if (isMoveis) {
+              const n = normalizeFurnitureQuoteItem(item);
+              return {
+                id: n.id,
+                product_name: n.product_name,
+                description: n.description || n.product_name || '',
+                measurement: n.measurement || '',
+                quantity: n.quantity,
+                unit_price: n.unit_price,
+                total_price: n.total_price,
+                unit: n.unit || 'un',
+                code: n.product_code || '',
+                product_code: n.product_code || '',
+                image_url: n.image_url,
+              };
+            }
             const it = item as QuoteItem & { product_code?: string; code?: string };
             return {
               id: it.id,
@@ -871,8 +892,10 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           observations: fullQuotation.observations || fullQuotation.notes,
         };
 
-        // Se há um template editável marcado como padrão para Orçamento, usa ele.
-        const defaultQuoteTemplateId = defaultTemplates?.quote;
+        // MOVEIS: pula o template customizado (canvas) — ele foi pensado para
+        // Madeiras e produz PDF errado para Móveis. Vai direto pro template
+        // oficial, mesmo caminho usado pelo botão "Gerar PDF" dentro do orçamento.
+        const defaultQuoteTemplateId = !isMoveis ? defaultTemplates?.quote : undefined;
         const customTemplate = defaultQuoteTemplateId
           ? dbTemplates.find(t => t.id === defaultQuoteTemplateId && (t.type ?? 'canvas') === 'canvas')
           : null;
