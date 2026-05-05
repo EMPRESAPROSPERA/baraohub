@@ -34,7 +34,7 @@ export interface BankAccountForm {
 export interface CashEntry {
   id: string;
   type: 'in' | 'out' | 'receita' | 'despesa';
-  chart_account_id: string;
+  chart_account_id?: string | null;
   cost_center_id: string;
   bank_account_id?: string;
   payment_method_id: string;
