@@ -283,15 +283,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         <MasterDetailLayout
             variant="detached"
             leftPanel={
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full">
-                 <div className="hidden">
-                    <TabsList>
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col h-full min-h-0">
+                    <TabsList className="hidden">
                         <TabsTrigger value="catalog">Catálogo</TabsTrigger>
                         <TabsTrigger value="manual">Manual</TabsTrigger>
                     </TabsList>
-                 </div>
 
-                 <TabsContent value="catalog" className="flex-1 flex flex-col min-h-0 m-0 p-0">
+                 <TabsContent value="catalog" className="flex-1 data-[state=active]:flex flex-col min-h-0 h-full m-0 p-0">
                     <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10 shrink-0">
                         <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
                             <BoxIcon className="h-4 w-4" />Catálogo
