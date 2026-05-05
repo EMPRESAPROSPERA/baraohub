@@ -802,6 +802,15 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+
+        <CustomProductDialog
+          open={customProductOpen}
+          onOpenChange={setCustomProductOpen}
+          hubCompanyId={userCompany}
+          onCreated={(item) => {
+            onItemsChange([...currentItems, item]);
+          }}
+        />
     </>
   );
 }
