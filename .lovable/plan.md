@@ -1,67 +1,83 @@
-## Objetivos
+## Objetivo
 
-1. Corrigir o erro **"Erro ao atualizar conta: Backend não configurado"** ao editar/excluir Plano de Contas em `Configurações Financeiras` (Madeiras).
-2. No menu **Lançamentos** (aba `fluxo-caixa`), pintar visualmente cada cartão da lista:
-   - **Verde** quando o lançamento já tem `chart_account_id` (plano de contas atribuído → conciliado).
-   - **Vermelho** quando NÃO tem `chart_account_id` (precisa conciliar).
+No menu Lançamentos (aba Fluxo de Caixa), em **ambos os nichos** (Madeiras e Móveis):
+1. Adicionar **tooltips** explicando por que cada item fica verde (com plano de contas / conciliado) ou vermelho (sem plano).
+2. Adicionar **filtro de conciliação** para listar apenas verdes, apenas vermelhos ou todos.
 
-Sem alterar nada de Móveis (freeze respeitado). Mudanças isoladas em arquivos do nicho Madeiras / shared do Financeiro.
+A implementação é **aditiva e isolada no shared do Financeiro** — não muda lógica de Móveis nem de Madeiras, apenas estende UI/estado de filtro com defaults inalterados (`reconciliationFilter='all'`), preservando o comportamento atual em qualquer nicho.
 
-## 1) Fix do erro de update/delete (Plano de Contas)
+## Por que não quebra Móveis nem Madeiras
 
-**Arquivo:** `src/modules/financeiro/contas/nicho/madereira/components/ConfiguracoesFinanceiras.tsx`
+- O componente `FinanceiroCashFlow.tsx` e o hook `useFinanceState.ts` já são compartilhados pelos dois nichos (consumidos por `src/modules/financeiro/contas/pages/Financeiro.tsx`, que é a página usada em ambos).
+- A nova prop `reconciliationFilter` terá default `'all'`, e o novo `Select` é aditivo na barra de filtros — nada na renderização atual muda quando o filtro está em "Todas".
+- Os tooltips são puramente visuais; não alteram dados, queries nem mutations.
+- Nenhum arquivo dentro de `nicho/moveis/**` ou `nicho/madereira/**` será editado. Móveis (freeze 26/04/2026) permanece intacto.
 
-Hoje só os GETs e alguns POSTs têm fallback Supabase quando `HAS_BACKEND === false`. Os mutations PUT e DELETE de `chart-accounts`, `cost-centers`, `payment-methods`, `bank-accounts` e `monthly-targets` ainda chamam direto `api.put/api.delete`, disparando o request bloqueado.
+## Arquivos afetados (todos shared)
 
-Aplicar o mesmo padrão `if (HAS_BACKEND) { api... } else { supabase... }` nos seguintes mutations (linhas aproximadas 754–937):
+- `src/modules/financeiro/contas/types/finance.ts` — adicionar `reconciliationFilter?: 'all' | 'reconciled' | 'unreconciled'` em `FinancialFilters`.
+- `src/modules/financeiro/contas/hooks/useFinanceState.ts` — novo estado + setter, default `'all'`, incluir em `resetFilters` e em `filteredEntries`.
+- `src/modules/financeiro/contas/components/FinanceiroCashFlow.tsx` — novas props (opcionais), novo `<Select>` na toolbar, tooltips na legenda e nos badges dos cards.
+- `src/modules/financeiro/contas/pages/Financeiro.tsx` — repassar `reconciliationFilter` e `onReconciliationChange` para o componente.
 
-- `updateChartAccountMutation` (PUT `/finance/chart-accounts/:id`) → `update().eq('id', id).eq('hub_company_id', companyId)` em `vw_mod_finance_chart_of_accounts`.
-- `deleteChartAccountMutation` (DELETE `/finance/chart-accounts/:id`) → `delete().eq('id', id).eq('hub_company_id', companyId)`.
-- `updateCostCenterMutation` / `deleteCostCenterMutation` → `vw_mod_finance_cost_centers`.
-- `updatePaymentMethodMutation` / `deletePaymentMethodMutation` → `vw_mod_finance_payment_methods`.
-- `updateBankAccountMutation` / `deleteBankAccountMutation` → `vw_mod_finance_bank_accounts`.
-- `deletePaymentRuleMutation` → `vw_mod_finance_payment_rules`.
+## Mudanças detalhadas
 
-Após cada operação, manter `queryClient.invalidateQueries` já existentes para refletir na UI.
+### 1) Estado e filtro (hook + types)
 
-Replicar o mesmo padrão no shared `src/modules/financeiro/contas/components/ConfiguracoesFinanceiras.tsx` para as mesmas rotas (PUT/DELETE), garantindo consistência caso o componente shared seja reutilizado.
+```ts
+// types/finance.ts
+export interface FinancialFilters {
+  searchQuery: string;
+  statusFilter: string;
+  typeFilter: string;
+  reconciliationFilter: 'all' | 'reconciled' | 'unreconciled';
+}
+```
 
-## 2) Indicador visual verde/vermelho no menu Lançamentos
+```ts
+// useFinanceState.ts (default mantém comportamento atual)
+filters = { searchQuery:'', statusFilter:'all', typeFilter:'all', reconciliationFilter:'all' };
 
-**Arquivo:** `src/modules/financeiro/contas/components/FinanceiroCashFlow.tsx` (lista da esquerda, linhas 180–217).
-
-Hoje a borda esquerda usa `getTransactionColor(entry.type)` (verde/vermelho por receita/despesa). Substituir essa lógica de cor por uma baseada em conciliação:
-
-```tsx
+// dentro de filteredEntries:
 const isReconciled = Boolean(entry.chart_account_id);
-const reconciliationClass = isReconciled
-  ? 'border-l-green-500 bg-green-50/40 dark:bg-green-950/10'
-  : 'border-l-red-500 bg-red-50/40 dark:bg-red-950/10';
+const matchesReconciliation =
+  filters.reconciliationFilter === 'all' ||
+  (filters.reconciliationFilter === 'reconciled' && isReconciled) ||
+  (filters.reconciliationFilter === 'unreconciled' && !isReconciled);
+return matchesSearch && matchesStatus && matchesType && matchesReconciliation;
 ```
 
-Aplicar `reconciliationClass` no `Card` (mantendo o estado `selectedTransaction` com prioridade visual, ex: `border-primary` quando selecionado).
+`resetFilters` também volta `reconciliationFilter` para `'all'`. Adicionar `setReconciliationFilter` ao retorno.
 
-Adicionar um `Badge` discreto no canto do card:
-- Verde `Conciliado` quando `chart_account_id` existir.
-- Vermelho `Sem plano` quando não existir.
+### 2) UI do `FinanceiroCashFlow.tsx`
 
-Manter o emoji/cor do valor (`getTransactionColor(entry.type, true)`) inalterado — o sinal continua indicando receita/despesa; a borda passa a indicar conciliação.
+- Props novas opcionais (`reconciliationFilter?`, `onReconciliationChange?`) — se não vierem, comportam-se como `'all'` e a UI funciona como hoje.
+- Novo `<Select>` na toolbar, ao lado de Tipo/Status:
+  - "Todas conciliações"
+  - "🟢 Com plano de contas"
+  - "🔴 Sem plano de contas"
+- `hasFilters` passa a considerar `reconciliationFilter !== 'all'`.
 
-Adicionar uma legenda curta acima da lista:
-```
-🟢 Conciliado  🔴 Sem plano de contas
-```
+### 3) Tooltips
 
-Verificar o tipo `CashEntry` em `src/modules/financeiro/contas/types/finance.ts` — se `chart_account_id` ainda não estiver tipado como opcional, ajustar para `chart_account_id?: string | null`.
+- Importar `Tooltip, TooltipTrigger, TooltipContent, TooltipProvider` de `@/core/ui/library/tooltip`.
+- Envolver a área da legenda e cada `Badge` (Conciliado / Sem plano) com tooltip:
+  - Verde: "Lançamento conciliado — possui plano de contas atribuído."
+  - Vermelho: "Sem plano de contas — atribua um plano para conciliar."
+- Usar `<TooltipProvider delayDuration={150}>` local na barra/legenda para não depender de provider global.
+
+### 4) Página `Financeiro.tsx` (shared)
+
+- Ler `reconciliationFilter` e `setReconciliationFilter` do hook e repassar para `FinanceiroCashFlow`. Sem nenhuma mudança de lógica de dados.
 
 ## Fora do escopo
 
-- Não alterar nenhum arquivo do nicho `moveis` (freeze 26/04/2026).
-- Não alterar lógica de filtros/edição da transação — apenas a cor de borda + badge de conciliação na listagem.
-- Não criar nova migration; tudo via views Supabase existentes.
+- Não alterar nada em `nicho/moveis/**` nem `nicho/madereira/**`.
+- Não mexer em queries, mutations, persistência, RLS, edge functions ou migrations.
+- Não alterar a lógica de cores receita/despesa do valor do lançamento.
 
 ## Validação
 
-1. Em `/financeiro?config_tab=plano-contas`, editar e excluir uma conta → deve persistir sem erro de API.
-2. Em `/financeiro` aba Lançamentos, lançamentos com plano de contas aparecem com borda verde + badge "Conciliado"; sem plano aparecem vermelhos com badge "Sem plano".
-3. Móveis (`/financeiro` no contexto Móveis) deve permanecer idêntico ao atual.
+1. Madeiras: `/financeiro` aba Lançamentos — tooltips aparecem, filtro funciona e "Limpar" reseta o filtro de conciliação.
+2. Móveis: `/financeiro` aba Lançamentos — mesma UI/comportamento; com o filtro em "Todas" (default), a lista é idêntica à atual.
+3. Edição/exclusão/baixa de lançamentos seguem funcionando normalmente em ambos os nichos.
