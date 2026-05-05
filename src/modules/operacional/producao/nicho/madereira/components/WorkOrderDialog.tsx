@@ -49,6 +49,20 @@ interface ProductionStep {
   completed_at: string | null;
   completed_by: string | null;
   step_order: number;
+  assigned_to?: string | null;
+  order_item_id?: string | null;
+}
+
+interface OrderItemRow {
+  id: string;
+  product_name: string;
+  product_sku: string | null;
+  quantity: number;
+}
+
+interface EmployeeRow {
+  id: string;
+  name: string;
 }
 
 export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogProps) {
