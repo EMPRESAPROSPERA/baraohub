@@ -1,45 +1,34 @@
-# Correção cirúrgica — WoodItemSelectionStep.tsx (Móveis catálogo)
+# Corrigir altura do painel Catálogo + validar no preview
 
-**Arquivo único:** `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`
+## Escopo
+Arquivo único: `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`.
+Móveis está congelado — sem tocar em código fora deste step nem no `MasterDetailLayout` compartilhado.
 
-## Mudanças
+## Edições cirúrgicas
 
-### 1. Reverter normalização (linhas 111-129)
-Remover o `.map` de normalização camelCase. Voltar a usar `productsData?.items` diretamente em snake_case (formato real da view `vw_mod_stock_catalog_items`). Remover `enabled` duplicado.
+1. **L286** — Tabs root recebe `min-h-0 flex-1`:
+   `className="flex flex-col h-full min-h-0 flex-1"`
 
-```ts
-enabled: !!userCompany,
-});
-const products = (productsData?.items || []) as any[];
-```
+2. **L287-292** — substituir o wrapper `<div className="hidden">` por `<TabsList className="hidden">…</TabsList>` direto, removendo o div extra que ocupa slot no flex column.
 
-### 2. `handleProductClick` (linhas 144-174)
-Trocar leituras camelCase → snake_case:
-- `product.sellPrice` → `product.sale_price`
-- `product.uom || product.unit_of_measure` → `product.uom`
-- `product.stockQuantity` (não usado aqui, mas conferir)
-- Manter `is_wood`, `dof_required`, `planing_surcharge_percent`, `width`, `thickness`, `height`, `essence_name`, `category_name`, `sku` (já snake_case na view).
+3. **L294** — TabsContent "catalog":
+   `className="flex-1 data-[state=active]:flex flex-col min-h-0 h-full m-0 p-0"`
+   (Radix renderiza TabsContent como bloco; `data-[state=active]:flex` força flex layout só quando ativo.)
 
-### 3. Render do catálogo (linhas 358-440)
-- Remover `try/catch` por item (mas manter guardas `?? 0` em `.toFixed`).
-- Trocar `product.sellPrice` → `product.sale_price`, `product.stockQuantity` → `product.stock_quantity`, `product.uom` (já snake).
-- Manter `available_dimensions` opcional com `Array.isArray` guard.
+4. **L426** — TabsContent "manual":
+   `className="m-0 p-0 data-[state=active]:flex flex-col h-full min-h-0 flex-1"`
 
-### 4. Cache busting
-Manter `console.log` apenas para diagnóstico inicial; usuário pode forçar `Ctrl+Shift+R` se chunk antigo persistir (memory `chunk-load-recovery`).
+5. **L331** — lista de cards: adicionar `min-h-0` para permitir shrink dentro do flex.
+   `className="flex-1 min-h-0 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar"`
 
-## Preservação Madeiras
-- `is_wood`, `dof_required`, `available_dimensions`, `planing_surcharge_percent`, cálculo de m³ via `calculateItemM3` — todos mantidos intactos.
-- Fluxo de `useWoodStockByLength`, `useDofBalance`, `dimensionBalances` não alterado.
+## Validação no preview (após aplicar)
+1. **Desktop 1336×853** — Móveis → Comercial → Vendas → Novo Orçamento → Etapa Itens: confirmar que cards do catálogo (293) renderizam com altura correta e scroll funciona.
+2. **Mobile 390×844** — repetir; confirmar que painel não colapsa.
+3. **Item Personalizado** — clicar no botão no header do catálogo, preencher, "Adicionar ao Orçamento", confirmar que entra no painel direito.
+4. **Madeiras** — abrir orçamento existente; confirmar DOF/comprimento/m³ inalterados.
+5. **Console** — zero `TypeError`/`undefined`/`toFixed`.
 
-## Não tocar
-Banco, migrations, view, `StockRepository`, `CustomProductDialog`, `useSalesQuotationForm`.
-
-## Validação manual pós-deploy (usuário)
-1. Móveis: novo orçamento → catálogo aparece com cards.
-2. Adicionar produto do catálogo → vai para staging.
-3. Adicionar item personalizado → coexiste no orçamento.
-4. Salvar misto → persiste no banco.
-5. Aprovar → pedido → OS.
-6. Madeiras: orçamento DOF + comprimento + m³ continua OK.
-7. Console limpo (sem TypeError/toFixed).
+## Restrições
+- Sem alterar lógica, queries, normalização ou DML.
+- Sem editar `MasterDetailLayout.tsx`, wizard, ou componentes Móveis.
+- Apenas classes Tailwind de layout.

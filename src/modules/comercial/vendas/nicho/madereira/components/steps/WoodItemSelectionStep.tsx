@@ -283,15 +283,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         <MasterDetailLayout
             variant="detached"
             leftPanel={
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full">
-                 <div className="hidden">
-                    <TabsList>
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-1 flex-col h-full min-h-0">
+                    <TabsList className="hidden">
                         <TabsTrigger value="catalog">Catálogo</TabsTrigger>
                         <TabsTrigger value="manual">Manual</TabsTrigger>
                     </TabsList>
-                 </div>
 
-                 <TabsContent value="catalog" className="flex-1 flex flex-col min-h-0 m-0 p-0">
+                 <TabsContent value="catalog" className="flex-1 data-[state=active]:flex flex-col min-h-0 h-full m-0 p-0">
                     <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10 shrink-0">
                         <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
                             <BoxIcon className="h-4 w-4" />Catálogo
@@ -328,7 +326,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar">
+                    <div className="flex-1 min-h-0 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar">
                         {isLoadingProducts && (
                             <div className="p-4 text-center text-muted-foreground">
                                 <p className="text-sm">Carregando catálogo...</p>
@@ -423,7 +421,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                     </div>
                  </TabsContent>
 
-                <TabsContent value="manual" className="m-0 p-0 flex flex-col h-full">
+                <TabsContent value="manual" className="m-0 p-0 data-[state=active]:flex flex-col h-full min-h-0 flex-1">
                     <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10 shrink-0">
                         <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
                             <BoxIcon className="h-4 w-4" />Item Personalizado
