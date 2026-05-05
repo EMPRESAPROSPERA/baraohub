@@ -1,4 +1,3 @@
-import { QuotationPDFData } from '../../madereira/hooks/useGenerateQuotationPDF';
 import { normalizeFurnitureQuoteItem } from "../../madereira/utils/quoteItemNormalizer";
 
 /**
@@ -55,7 +54,7 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
  * Prepara o payload para o template ApprovedQuotationPDF.
  * Garante que os itens e o endereço estejam normalizados.
  */
-export function prepareFurniturePDFPayload(data: any): QuotationPDFData {
+export function prepareFurniturePDFPayload(data: any) {
   const customer = data.customer || data;
   
   const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || [];
