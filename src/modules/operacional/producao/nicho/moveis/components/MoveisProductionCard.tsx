@@ -15,7 +15,14 @@ import {
   ShieldCheck,
   Package,
   Trash2,
+  MoreVertical,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/core/ui/library/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
