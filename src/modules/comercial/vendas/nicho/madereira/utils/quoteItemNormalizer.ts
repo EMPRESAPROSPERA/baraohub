@@ -142,8 +142,46 @@ export const normalizeFurnitureQuoteItem = (
 ): NormalizedFurnitureQuoteItem => {
   const raw = (item || {}) as Record<string, unknown>;
   const parsed = parseDescriptionPayload(raw.description);
-  const readableDesc = composeReadableDescription(raw, parsed);
   const measure = composeMeasurement(raw, parsed);
+
+  const product_code =
+    (raw.product_code as string | undefined) ||
+    (raw.product_sku as string | undefined) ||
+    (raw.code as string | undefined) ||
+    undefined;
+
+  const product_sku =
+    (raw.product_sku as string | undefined) ||
+    (raw.product_code as string | undefined) ||
+    undefined;
+
+  const rawProductName =
+    (raw.product_name as string | undefined) ||
+    (raw.name as string | undefined) ||
+    (raw.productName as string | undefined) ||
+    (parsed?.productName as string | undefined) ||
+    (parsed?.name as string | undefined) ||
+    (parsed?.descricao as string | undefined) ||
+    (raw.furniture_type as string | undefined) ||
+    (parsed?.furniture_type as string | undefined);
+
+  // Se o "nome" gravado for igual ao SKU/código (saves legados sem productName),
+  // suprime para o PDF não exibir SKU duplicado na coluna DESCRIÇÃO.
+  const looksLikeSku =
+    !!rawProductName &&
+    !!product_code &&
+    (rawProductName.trim().toUpperCase() === String(product_code).trim().toUpperCase() ||
+     rawProductName.trim().toUpperCase() === String(product_sku).trim().toUpperCase());
+
+  const product_name = looksLikeSku
+    ? ((raw.furniture_type as string | undefined) ||
+       (parsed?.furniture_type as string | undefined) ||
+       (parsed?.category as string | undefined) ||
+       (parsed?.categoryName as string | undefined) ||
+       (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : 'Item Personalizado'))
+    : (rawProductName || 'Item');
+
+  const readableDesc = composeReadableDescription(raw, parsed, product_name);
 
   const quantity = toSafeNumber(raw.quantity);
   const unit_price = toSafeNumber(
