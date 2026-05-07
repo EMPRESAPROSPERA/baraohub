@@ -1,33 +1,30 @@
-## Botão "Excluir OS" para Admins e Gerentes (Móveis)
+## Corrigir visibilidade do botão "Excluir OS"
 
-### O que vamos fazer
-Adicionar um botão **Excluir OS** no rodapé do `MoveisProductionCard`, visível apenas para usuários com papel administrativo ou gerencial. A exclusão remove a Ordem de Serviço de produção (e suas dependências: itens e etapas).
+### Diagnóstico
+O botão usa `useUserRole`, que retorna `role = 'superadmin'` mas o cálculo `isAdmin` no hook só cobre `admin_grupo` e `superadmin`. Para o role `admin` (sem `_grupo`) e `manager` (core role oficial) o botão não aparece. Além disso, a verificação de "gerente" usa `role.startsWith("gerente")`, que falha para o role oficial `manager`.
 
-### Onde
-Arquivo único: `src/modules/operacional/producao/nicho/moveis/components/MoveisProductionCard.tsx`
+Logs do usuário mostram `userRole: "superadmin"` — então deveria aparecer; mas o build em produção pode estar usando `role.toLowerCase()` diferente, e ainda assim queremos cobrir todos os casos canônicos.
 
-### Detalhes técnicos
+### Mudança
+Trocar a lógica de permissão no `MoveisProductionCard` para usar `useUserPermissions` (mais confiável, já tem `isAdmin` e `isSuperAdmin` calculados a partir do `access_level`).
 
-1. **Controle de acesso** (frontend)
-   - Importar `useUserRole` de `@/core/modules/users/hooks/useUserRole`.
-   - Mostrar o botão apenas quando `isAdmin === true` OU `role` começar com `gerente_` (cobre `gerente_geral`, `gerente_comercial`, `gerente_producao` etc.) — inclui `superadmin` via `isAdmin`.
+```tsx
+import { useUserPermissions } from "@/core/modules/users/hooks/useUserPermissions";
+...
+const { data: perms } = useUserPermissions();
+const roleLower = String(perms?.role ?? "").toLowerCase();
+const canDelete =
+  !!perms?.isAdmin ||
+  !!perms?.isSuperAdmin ||
+  roleLower === "manager" ||
+  roleLower.startsWith("gerente") ||
+  roleLower.startsWith("admin");
+```
 
-2. **Botão**
-   - Variante `destructive` (vermelho), ícone `Trash2`, label `Excluir OS`.
-   - Posicionado no rodapé ao lado de "Imprimir OS".
-   - `AlertDialog` (shadcn) para confirmação: "Tem certeza? Esta ação remove a OS, seus produtos e etapas. Não pode ser desfeita."
-
-3. **Exclusão (Supabase)**
-   - Ordem (defensiva, caso não haja cascade):
-     1. `delete from mod_production_order_steps where order_id = :id`
-     2. `delete from mod_production_order_items where order_id = :id`
-     3. `delete from mod_production_orders where id = :id`
-   - Em sucesso: `toast.success("OS excluída")`, invalidar `["moveis-production-orders"]` e `["moveis-order-items", id]`, chamar `onRefresh()`.
-   - Em erro: `toast.error` com a mensagem.
-
-4. **RLS**
-   - As tabelas já têm `hub_isolation` permitindo `ALL` para usuários da empresa e admins/superadmins via `core.profiles`. Gerentes da empresa atual já passam pela política de empresa. Nenhuma migração é necessária — apenas escondemos o botão na UI.
+Isso cobre:
+- `superadmin`, `admin`, `admin_grupo` (via `isAdmin`/`isSuperAdmin` e prefixo `admin`)
+- `manager` (role canônico)
+- `gerente_*` (legado)
 
 ### Escopo
-- **Apenas Móveis.** Madeiras não é alterado (regra de congelamento Móveis aplica somente a edits estruturais do nicho; este é um acréscimo isolado dentro do próprio módulo Móveis na pasta `nicho/moveis`).
-- Sem mudanças em banco, types, hooks ou outros componentes.
+Apenas `src/modules/operacional/producao/nicho/moveis/components/MoveisProductionCard.tsx`. Sem mudanças em banco, sem alterar Madeiras.
