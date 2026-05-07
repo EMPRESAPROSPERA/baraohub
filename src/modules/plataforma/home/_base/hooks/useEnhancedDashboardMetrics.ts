@@ -101,14 +101,14 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       let quotesQuery = supabase
         // .schema('mod_crm') - REMOVED: View moved to public
         .from(TABLES.QUOTES_VIEW) // Was mod_comercial_orcamentos_propostas (likely alias or view)
-        .select('id, amount_total:total, status, created_at, hub_company_id, sale_date');
+        .select('id, amount_total:total, status, created_at, hub_company_id, converted_at');
       
       if (companyId) {
         quotesQuery = quotesQuery.eq('hub_company_id', companyId);
       }
       
       const { data: quotes, error: quotesError } = await quotesQuery;
-
+ 
       if (quotesError) {
         console.error('[Dashboard] ❌ Erro ao buscar quotes:', quotesError);
       }
@@ -167,9 +167,9 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       const allQuotes = quotes || [];
       
       // Mapeamento de status: quotes usa status diferente de "won/lost"
-      // Assumindo: status='approved' ou tem sale_date = venda ganha
+      // Assumindo: status='approved' ou tem converted_at = venda ganha
       const wonQuotes = allQuotes.filter(q => 
-        q.status === 'approved' || q.sale_date != null
+        q.status === 'approved' || q.converted_at != null
       );
       
       const lostQuotes = allQuotes.filter(q => 
