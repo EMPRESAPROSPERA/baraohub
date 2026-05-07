@@ -23,8 +23,8 @@ import {
   Save,
   User
 } from "lucide-react";
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-
+import { generateQuotationPDF } from "@/modules/comercial/vendas/nicho/madereira/components/QuotationPDFGenerator";
+import { FurniturePDFService } from "@/modules/comercial/vendas/nicho/moveis/services/FurniturePDFService";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
