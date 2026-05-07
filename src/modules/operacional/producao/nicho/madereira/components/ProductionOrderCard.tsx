@@ -264,7 +264,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
                     Pedido: {order.order_number || order.quote_number || 'S/N'}
                   </span>
                   <span className="text-base">
-                    {order.customer_name || 'Cliente'} - {order.product_name}
+                    {order.customer_name || 'Cliente'} - {order.customer_id?.length === 36 ? 'OS - ' + order.product_name : (order.customer_name || 'Cliente') + ' - ' + order.product_name}
                   </span>
                 </div>
                 <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>
