@@ -23,8 +23,8 @@ import {
   Save,
   User
 } from "lucide-react";
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-
+import { generateQuotationPDF } from "@/modules/comercial/vendas/nicho/madereira/components/QuotationPDFGenerator";
+import { FurniturePDFService } from "@/modules/comercial/vendas/nicho/moveis/services/FurniturePDFService";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -395,117 +395,61 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
   const generateProfessionalPDF = async () => {
     try {
-        const pdfDoc = await PDFDocument.create();
-        const page = pdfDoc.addPage([595.28, 841.89]); // A4 in points
-        const { width, height } = page.getSize();
-        
-        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        const fontNormal = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      if (isMoveis) {
+        const payload = await FurniturePDFService.generateOSPayload(order.id);
+        await generateQuotationPDF(payload as any, 'print', { documentLabel: 'ORDEM DE SERVIÇO' });
+        return;
+      }
 
-        // Colors — branding por empresa
-        const greenColor = rgb(34/255, 139/255, 34/255);
-        const darkGreenColor = rgb(46/255, 125/255, 50/255);
-        const maroonColor = rgb(0.45, 0.10, 0.13);
-        const darkMaroonColor = rgb(0.35, 0.08, 0.10);
-        const primaryColor = isMoveis ? maroonColor : greenColor;
-        const primaryDarkColor = isMoveis ? darkMaroonColor : darkGreenColor;
-        const whiteColor = rgb(1, 1, 1);
-        const blackColor = rgb(0, 0, 0);
+      // Fallback para Madeiras (mantém o gerador legado)
+      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const pdfDoc = await PDFDocument.create();
+      const page = pdfDoc.addPage([595.28, 841.89]);
+      const { width, height } = page.getSize();
+      const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const fontNormal = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-        const yPos = 841.89 - 20;
+      const greenColor = rgb(34/255, 139/255, 34/255);
+      const whiteColor = rgb(1, 1, 1);
+      const blackColor = rgb(0, 0, 0);
 
-        const drawRect = (x: number, y: number, w: number, h: number, color: unknown) => {
-            page.drawRectangle({ x, y: height - y - h, width: w, height: h, color });
-        };
-        const drawText = (text: string, x: number, y: number, options: unknown = {}) => {
-            page.drawText(text, { x, y: height - y, font: fontNormal, size: 12, color: blackColor, ...options });
-        };
+      // Simple header
+      page.drawRectangle({ x: 0, y: height - 113, width: width, height: 113, color: greenColor });
+      page.drawText('ORDEM DE SERVIÇO', { x: width / 2 - 130, y: height - 56, font: fontBold, size: 28, color: whiteColor });
+      page.drawText('MADEREIRA', { x: width / 2 - 35, y: height - 85, font: fontNormal, size: 12, color: whiteColor });
 
-        // CABEÇALHO
-        drawRect(0, 0, width, 113, primaryColor);
+      page.drawText(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, { x: 56, y: height - 150, font: fontBold, size: 16, color: greenColor });
+      
+      let currentY = 180;
+      page.drawText(`Produto: ${order.product_name}`, { x: 56, y: height - currentY, font: fontNormal, size: 11 });
+      currentY += 20;
+      page.drawText(`Quantidade: ${order.quantity}`, { x: 56, y: height - currentY, font: fontNormal, size: 11 });
+      currentY += 40;
 
-        page.drawText('ORDEM DE SERVIÇO', { x: width / 2 - 130, y: height - 56, font: fontBold, size: 28, color: whiteColor });
-        const subtitleText = isMoveis ? 'BARÃO DOS MÓVEIS RÚSTICOS' : 'MADEREIRA';
-        const subtitleW = fontNormal.widthOfTextAtSize(subtitleText, 12);
-        page.drawText(subtitleText, { x: width / 2 - subtitleW / 2, y: height - 85, font: fontNormal, size: 12, color: whiteColor });
+      page.drawText('PROCESSO DE EXECUÇÃO', { x: 56, y: height - currentY, font: fontBold, size: 12 });
+      currentY += 20;
 
-        // Box com número da OS
-        drawRect(42, 127, 510, 34, whiteColor);
-        page.drawText(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, { x: width/2 - 60, y: height - 150, font: fontBold, size: 16, color: primaryColor });
-
-        let currentY = 184;
-
-        // Helper for sections
-        const drawSectionHeader = (title: string, y: number) => {
-            drawRect(42, y, 510, 22, primaryDarkColor);
-            page.drawText(title, { x: 56, y: height - y - 16, font: fontBold, size: 12, color: whiteColor });
-            return y + 34;
-        };
-
-        // DADOS DO CLIENTE
-        currentY = drawSectionHeader('DADOS DO CLIENTE', currentY);
-        
-        if (customer) {
-            drawText(`Cliente: ${customer.name || 'Não informado'}`, 56, currentY, { size: 10 });
-            currentY += 14;
-            if (customer.document) { drawText(`CPF/CNPJ: ${customer.document}`, 56, currentY, { size: 10 }); currentY += 14; }
-            if (customer.phone) { drawText(`Telefone: ${customer.phone}`, 56, currentY, { size: 10 }); currentY += 14; }
-            if (customer.email) { drawText(`E-mail: ${customer.email}`, 56, currentY, { size: 10 }); currentY += 14; }
-            if (customer.address) { drawText(`Endereço: ${customer.address}`, 56, currentY, { size: 10 }); currentY += 14; } // Simple line for now
-        } else {
-            drawText('Cliente: Não informado', 56, currentY, { size: 10 });
-            currentY += 14;
+      for (const step of steps) {
+        if (currentY > height - 50) break;
+        page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, borderColor: blackColor, borderWidth: 1 });
+        if (step.is_completed) {
+          page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: greenColor });
         }
-        currentY += 14;
+        page.drawText(step.step_name, { x: 76, y: height - currentY, font: fontBold, size: 10 });
+        currentY += 20;
+      }
 
-        // DADOS DO PRODUTO
-        currentY = drawSectionHeader('ESPECIFICAÇÕES DO PRODUTO', currentY);
-        drawText(`Produto: ${order.product_name}`, 56, currentY, { size: 10 }); currentY += 17;
-        drawText(`Quantidade: ${order.quantity} unidade(s)`, 56, currentY, { size: 10 }); currentY += 17;
-        drawText(`Data de Criação: ${new Date(order.created_at).toLocaleDateString('pt-BR')}`, 56, currentY, { size: 10 }); currentY += 17;
-        if (order.expected_finish_date) {
-             drawText(`Prazo de Entrega: ${new Date(order.expected_finish_date).toLocaleDateString('pt-BR')}`, 56, currentY, { size: 10 }); currentY += 17;
-        }
-        page.drawText(`Status: ${statusConfig.label}`, { x: 56, y: height - currentY, font: fontBold, size: 10, color: primaryColor });
-        currentY += 22;
-
-        // PROCESSO DE EXECUÇÃO
-        currentY = drawSectionHeader('PROCESSO DE EXECUÇÃO', currentY);
-        
-        for (const step of steps) {
-            if (currentY > height - 100) {
-                 // Simple page break logic omitted for brevity in this fix, relying on single page for reasonably sized OS or simple cut-off
-            }
-            
-            // Checkbox
-            page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, borderColor: blackColor, borderWidth: 1 });
-            if (step.is_completed) {
-                page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: primaryColor });
-            }
-
-            page.drawText(step.step_name, { x: 76, y: height - currentY, font: fontBold, size: 10, color: blackColor });
-            currentY += 14;
-
-            if (step.step_description) {
-                drawText(step.step_description, 76, currentY, { size: 9 });
-                currentY += 14;
-            }
-            currentY += 8;
-        }
-
-        const pdfBytes = await pdfDoc.save();
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `ordem-servico-${order.id.slice(0, 8)}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+      const pdfBytes = await pdfDoc.save();
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ordem-servico-${order.id.slice(0, 8)}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
     } catch (error) {
-        console.error("Erro ao gerar PDF:", error);
-        toast({ title: "Erro ao gerar PDF", description: "Ocorreu um erro ao criar o arquivo.", variant: "destructive" });
+      console.error("Erro ao gerar PDF:", error);
+      toast({ title: "Erro ao gerar PDF", variant: "destructive" });
     }
   };
 

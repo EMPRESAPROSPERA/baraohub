@@ -113,7 +113,16 @@ const wrapText = (text: string, font: PDFFont, size: number, maxWidth: number): 
 
 // Extrai medida e descrição limpa
 const extractMeasurement = (item: QuoteItem): { measurement: string; cleanDesc: string } => {
+  // Se já vier normalizado (description não é JSON), usamos direto
   const raw = item.description || '';
+  if (raw && !raw.trim().startsWith('{')) {
+    return { 
+      measurement: item.measurement || '', 
+      cleanDesc: raw 
+    };
+  }
+
+  // Fallback para itens legados que ainda podem ter JSON/formato antigo
   const measureMatch = raw.match(/Medida:\s*([^|]+)/i);
   const measurement =
     (item.measurement && item.measurement.trim()) ||
@@ -173,7 +182,7 @@ export interface GenerateQuotationPDFOptions {
    * Use 'ORÇAMENTO' para orçamentos em aberto e 'PEDIDO' para orçamentos
    * já aprovados/ganhos (gera o mesmo layout, apenas trocando o título).
    */
-  documentLabel?: 'ORÇAMENTO' | 'PEDIDO';
+  documentLabel?: 'ORÇAMENTO' | 'PEDIDO' | 'ORDEM DE SERVIÇO';
 }
 
 export const generateQuotationPDF = async (

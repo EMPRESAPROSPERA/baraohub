@@ -3,7 +3,7 @@ import { FileDigit, FileText, Info, Loader2, Download, RefreshCw } from "lucide-
 import { Button } from "@/core/ui/library/button";
 import { generatePreviewQuotePDF, downloadBlob } from "@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService";
 import { generateQuotationPDF } from "@/modules/comercial/vendas/nicho/madereira/components/QuotationPDFGenerator";
-import { prepareFurniturePDFPayload } from "@/modules/comercial/vendas/nicho/moveis/services/FurniturePDFService";
+import { FurniturePDFService } from "@/modules/comercial/vendas/nicho/moveis/services/FurniturePDFService";
 import { useToast } from "@/core/ui/hooks/useToast";
 
 export interface ReviewStepProps {
@@ -60,7 +60,7 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
             const subtotal = items.reduce((acc: number, it: any) => acc + (Number(it.total) || 0), 0);
             const discount = Number((data as any).payment?.discount || 0);
 
-            const furniturePayload = prepareFurniturePDFPayload({
+            const furniturePayload = FurniturePDFService.prepareFurniturePayload({
                 ...(data as any),
                 customer: (data as any).customer,
                 quote_items: items,
