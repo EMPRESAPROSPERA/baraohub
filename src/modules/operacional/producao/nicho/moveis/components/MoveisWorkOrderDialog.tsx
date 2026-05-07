@@ -66,7 +66,7 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     };
     if (obs !== undefined) payload.executor_observation = obs;
     const { error } = await supabase
-      .from("mod_production_order_steps" as any)
+      .from("order_steps")
       .update(payload)
       .eq("id", stepId);
     if (error) { toast.error("Erro ao concluir etapa", { description: error.message }); return; }
