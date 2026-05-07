@@ -103,6 +103,8 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     toast.success("OS excluída");
     refreshAll();
   };
+
+  const handleStartItem = async (itemId: string) => {
     const responsible = (respDraft[itemId] ?? "").trim();
     if (!responsible) {
       toast.error("Defina um responsável antes de iniciar este produto.");
