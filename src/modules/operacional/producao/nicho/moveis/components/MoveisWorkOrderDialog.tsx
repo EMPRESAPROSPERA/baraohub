@@ -85,9 +85,14 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     if (qualityDone) nextStatus = "concluido";
     else if (productiveDone >= 7) nextStatus = "qualidade";
     if (nextStatus) {
-      await supabase.from("order_items")
+      const itemsRes = await supabase.from("order_items")
         .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
         .eq("id", item.id);
+      if (itemsRes.error) {
+        await supabase.schema("mod_production").from("order_items")
+          .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
+          .eq("id", item.id);
+      }
     }
     toast.success("Etapa concluída");
     refresh();
