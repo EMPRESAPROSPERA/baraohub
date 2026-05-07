@@ -21,22 +21,16 @@ export interface CustomerAddressData {
 }
 
 /**
- * Formata o endereço do cliente a partir de campos atômicos.
- * Regra: Logradouro, Nº - Complemento - Bairro - Cidade/UF - CEP (Ref: ...)
+ * Formata o endereço do cliente em uma única linha (para logística/romaneio).
  */
 export function formatCustomerAddress(c: CustomerAddressData | null | undefined): string {
   if (!c) return '';
 
-  const street = [c.street_type, c.street_name].filter(Boolean).join(' ').trim();
+  const streetLine = formatStreetLine(c);
   const parts: string[] = [];
 
-  if (street) {
-    let mainStreet = street;
-    if (c.number) mainStreet += `, ${c.number}`;
-    if (c.complement) mainStreet += ` - ${c.complement}`;
-    parts.push(mainStreet);
-  } else if (c.full_address || c.address) {
-    parts.push(c.full_address || c.address || '');
+  if (streetLine) {
+    parts.push(streetLine);
   }
 
   if (c.neighborhood) parts.push(c.neighborhood);
@@ -48,6 +42,33 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
   if (c.reference) parts.push(`(Ref: ${c.reference})`);
 
   return parts.join(' - ');
+}
+
+/**
+ * Formata apenas a linha de logradouro (Rua + Número + Complemento).
+ * Evita duplicidade como "Rua Rua".
+ */
+export function formatStreetLine(c: CustomerAddressData | null | undefined): string {
+  if (!c) return '';
+
+  let street = (c.street_name || '').trim();
+  const type = (c.street_type || '').trim();
+
+  // Se houver tipo (Rua, Av) e o nome já não começar com ele, concatena
+  if (type && !street.toLowerCase().startsWith(type.toLowerCase())) {
+    street = `${type} ${street}`;
+  }
+
+  // Se não tem nome atômico, tenta o full_address/address
+  if (!street && (c.full_address || c.address)) {
+    return c.full_address || c.address || '';
+  }
+
+  let mainStreet = street;
+  if (c.number) mainStreet += `, ${c.number}`;
+  if (c.complement) mainStreet += ` - ${c.complement}`;
+
+  return mainStreet.trim();
 }
 
 /**
@@ -71,7 +92,8 @@ export function prepareFurniturePayload(data: any) {
     full_address: customer.full_address ?? data.customer_address,
     address: customer.address ?? data.customer_address,
   };
-  const formattedAddress = formatCustomerAddress(addressSource);
+  const streetLine = formatStreetLine(addressSource);
+  const formattedFullAddress = formatCustomerAddress(addressSource);
 
   // Consolida itens de múltiplas fontes possíveis
   const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || data.os_items || [];
@@ -104,7 +126,8 @@ export function prepareFurniturePayload(data: any) {
     customer_name: customer.name || customer.customer_name || customer.razao_social || 'Cliente',
     customer_email: customer.email || customer.customer_email,
     customer_phone: customer.phone || customer.customer_phone,
-    customer_address: formattedAddress,
+    customer_address: streetLine,
+    customer_full_address: formattedFullAddress,
     customer_bairro: addressSource.neighborhood,
     customer_cep: addressSource.zip_code,
     customer_cidade: addressSource.city,
