@@ -113,7 +113,16 @@ const wrapText = (text: string, font: PDFFont, size: number, maxWidth: number): 
 
 // Extrai medida e descrição limpa
 const extractMeasurement = (item: QuoteItem): { measurement: string; cleanDesc: string } => {
+  // Se já vier normalizado (description não é JSON), usamos direto
   const raw = item.description || '';
+  if (raw && !raw.trim().startsWith('{')) {
+    return { 
+      measurement: item.measurement || '', 
+      cleanDesc: raw 
+    };
+  }
+
+  // Fallback para itens legados que ainda podem ter JSON/formato antigo
   const measureMatch = raw.match(/Medida:\s*([^|]+)/i);
   const measurement =
     (item.measurement && item.measurement.trim()) ||
