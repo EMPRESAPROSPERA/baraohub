@@ -117,23 +117,45 @@ export function prepareFurniturePayload(data: any) {
   const customer = data.customer || data.mod_crm_customers || data;
 
   // Reúne campos de endereço de qualquer shape (atômico OU achatado vindo da listagem)
-  // Nota: Garantimos que zip_code não receba um endereço completo por erro de mapeamento
-  const rawZip = customer.zip_code ?? customer.cep ?? data.customer_cep;
-  const sanitizedZip = (typeof rawZip === 'string' && rawZip.length > 20) ? '' : rawZip;
+  let rawZip = customer.zip_code ?? customer.cep ?? data.customer_cep;
+  let neighborhood = customer.neighborhood ?? customer.bairro ?? data.customer_bairro;
+  let city = customer.city ?? customer.cidade ?? data.customer_cidade;
+  let state = customer.state ?? customer.uf ?? data.customer_state;
+
+  // Sanitização: Se campos atômicos vierem com o endereço completo (comum em listagens mal mapeadas)
+  if (typeof rawZip === 'string' && rawZip.length > 15) rawZip = undefined;
+  if (typeof neighborhood === 'string' && neighborhood.length > 50) neighborhood = undefined;
+  if (typeof city === 'string' && city.length > 50) city = undefined;
+
+  // Se campos atômicos estão vazios, tenta extrair do full_address (se seguir o padrão "Logradouro - Bairro - Cidade/UF")
+  const full = (customer.full_address ?? data.customer_address ?? customer.address ?? '').trim();
+  if (full && (!neighborhood || !city || !rawZip)) {
+    const parts = full.split(' - ').map(p => p.trim());
+    if (parts.length >= 2 && !neighborhood) neighborhood = parts[1];
+    if (parts.length >= 3 && !city) {
+      const cityState = parts[2].split('/');
+      city = cityState[0].trim();
+      if (!state && cityState[1]) state = cityState[1].trim();
+    }
+    if (parts.length >= 4 && !rawZip) {
+      rawZip = parts[3].replace('CEP:', '').trim();
+    }
+  }
 
   const addressSource: CustomerAddressData = {
     street_type: customer.street_type ?? data.customer_street_type,
     street_name: customer.street_name ?? data.customer_street_name,
     number: customer.number ?? data.customer_number,
     complement: customer.complement ?? data.customer_complement,
-    neighborhood: customer.neighborhood ?? customer.bairro ?? data.customer_bairro,
-    city: customer.city ?? customer.cidade ?? data.customer_cidade,
-    state: customer.state ?? customer.uf ?? data.customer_state,
-    zip_code: sanitizedZip,
+    neighborhood: neighborhood,
+    city: city,
+    state: state,
+    zip_code: rawZip,
     reference: customer.reference ?? data.customer_reference,
-    full_address: customer.full_address ?? data.customer_address,
-    address: customer.address ?? data.customer_address,
+    full_address: full,
+    address: full,
   };
+
   const streetLine = formatStreetLine(addressSource);
   const formattedFullAddress = formatCustomerAddress(addressSource);
 
@@ -168,6 +190,15 @@ export function prepareFurniturePayload(data: any) {
     customer_name: customer.name || customer.customer_name || customer.razao_social || 'Cliente',
     customer_email: customer.email || customer.customer_email,
     customer_phone: customer.phone || customer.customer_phone,
+    // Novos campos separados conforme exigência da Sprint 1
+    streetLine: streetLine,
+    zipCode: addressSource.zip_code,
+    neighborhood: addressSource.neighborhood,
+    city: addressSource.city,
+    state: addressSource.state,
+    complement: addressSource.complement,
+    reference: addressSource.reference,
+    // Legados (mantidos para compatibilidade, mas agora apontam para os sanitizados)
     customer_address: streetLine,
     customer_full_address: formattedFullAddress,
     customer_bairro: addressSource.neighborhood,
