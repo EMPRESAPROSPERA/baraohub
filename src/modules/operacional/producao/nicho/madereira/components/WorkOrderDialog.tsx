@@ -397,7 +397,9 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
     try {
       if (isMoveis) {
         const payload = await FurniturePDFService.generateOSPayload(order.id);
-        await generateQuotationPDF(payload as any, 'print', { documentLabel: 'ORDEM DE SERVIÇO' });
+        // Garante que o PDF da OS de móveis não mostre preços
+        const payloadNoPrices = { ...payload, hidePrices: true };
+        await generateQuotationPDF(payloadNoPrices as any, 'print', { documentLabel: 'ORDEM DE SERVIÇO' });
         return;
       }
 
