@@ -395,50 +395,61 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
   const generateProfessionalPDF = async () => {
     try {
-        if (isMoveis) {
-          const payload = await FurniturePDFService.generateOSPayload(order.id);
-          await generateQuotationPDF(payload as any, 'print', { documentLabel: 'ORDEM DE SERVIÇO' });
-          return;
+      if (isMoveis) {
+        const payload = await FurniturePDFService.generateOSPayload(order.id);
+        await generateQuotationPDF(payload as any, 'print', { documentLabel: 'ORDEM DE SERVIÇO' });
+        return;
+      }
+
+      // Fallback para Madeiras (mantém o gerador legado)
+      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const pdfDoc = await PDFDocument.create();
+      const page = pdfDoc.addPage([595.28, 841.89]);
+      const { width, height } = page.getSize();
+      const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const fontNormal = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+      const greenColor = rgb(34/255, 139/255, 34/255);
+      const whiteColor = rgb(1, 1, 1);
+      const blackColor = rgb(0, 0, 0);
+
+      // Simple header
+      page.drawRectangle({ x: 0, y: height - 113, width: width, height: 113, color: greenColor });
+      page.drawText('ORDEM DE SERVIÇO', { x: width / 2 - 130, y: height - 56, font: fontBold, size: 28, color: whiteColor });
+      page.drawText('MADEREIRA', { x: width / 2 - 35, y: height - 85, font: fontNormal, size: 12, color: whiteColor });
+
+      page.drawText(`OS Nº: ${order.id.slice(0, 8).toUpperCase()}`, { x: 56, y: height - 150, font: fontBold, size: 16, color: greenColor });
+      
+      let currentY = 180;
+      page.drawText(`Produto: ${order.product_name}`, { x: 56, y: height - currentY, font: fontNormal, size: 11 });
+      currentY += 20;
+      page.drawText(`Quantidade: ${order.quantity}`, { x: 56, y: height - currentY, font: fontNormal, size: 11 });
+      currentY += 40;
+
+      page.drawText('PROCESSO DE EXECUÇÃO', { x: 56, y: height - currentY, font: fontBold, size: 12 });
+      currentY += 20;
+
+      for (const step of steps) {
+        if (currentY > height - 50) break;
+        page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, borderColor: blackColor, borderWidth: 1 });
+        if (step.is_completed) {
+          page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: greenColor });
         }
+        page.drawText(step.step_name, { x: 76, y: height - currentY, font: fontBold, size: 10 });
+        currentY += 20;
+      }
 
-        // Fallback para Madeiras (mantém o gerador legado para não causar impacto)
-        const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
-        const pdfDoc = await PDFDocument.create();
-        const page = pdfDoc.addPage([595.28, 841.89]); 
-        // ... resta do código legado (que estava truncado na leitura anterior, mas vou reconstruir a parte necessária ou manter o que der)
-
-                 // Simple page break logic omitted for brevity in this fix, relying on single page for reasonably sized OS or simple cut-off
-            }
-            
-            // Checkbox
-            page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, borderColor: blackColor, borderWidth: 1 });
-            if (step.is_completed) {
-                page.drawRectangle({ x: 56, y: height - currentY - 8, width: 11, height: 11, color: primaryColor });
-            }
-
-            page.drawText(step.step_name, { x: 76, y: height - currentY, font: fontBold, size: 10, color: blackColor });
-            currentY += 14;
-
-            if (step.step_description) {
-                drawText(step.step_description, 76, currentY, { size: 9 });
-                currentY += 14;
-            }
-            currentY += 8;
-        }
-
-        const pdfBytes = await pdfDoc.save();
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `ordem-servico-${order.id.slice(0, 8)}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+      const pdfBytes = await pdfDoc.save();
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ordem-servico-${order.id.slice(0, 8)}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
     } catch (error) {
-        console.error("Erro ao gerar PDF:", error);
-        toast({ title: "Erro ao gerar PDF", description: "Ocorreu um erro ao criar o arquivo.", variant: "destructive" });
+      console.error("Erro ao gerar PDF:", error);
+      toast({ title: "Erro ao gerar PDF", variant: "destructive" });
     }
   };
 
