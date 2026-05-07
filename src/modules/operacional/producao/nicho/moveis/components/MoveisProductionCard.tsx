@@ -216,7 +216,10 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           {loadingItems ? (
             <div className="text-sm text-slate-500 py-3"><Loader2 className="h-4 w-4 inline animate-spin mr-1" />Carregando produtos…</div>
           ) : items.length === 0 ? (
-            <p className="text-sm text-slate-500 py-3">Nenhum produto vinculado a esta OS.</p>
+            <div className="py-4 px-3 bg-amber-50 border border-amber-100 rounded-lg text-amber-800 text-sm flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+              <p>Nenhum produto vinculado a esta OS. Verifique o vínculo com o orçamento.</p>
+            </div>
           ) : (
             <div className="space-y-3">
               {items.map((it) => {
