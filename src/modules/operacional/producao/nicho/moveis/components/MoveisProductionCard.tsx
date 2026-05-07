@@ -100,18 +100,30 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const handleDeleteOS = async () => {
     const stepsRes = await supabase.from("order_steps").delete().eq("order_id", order.id);
     if (stepsRes.error) {
-      toast.error("Erro ao excluir etapas", { description: stepsRes.error.message });
-      return;
+      // Tentar com schema explícito caso o cliente não tenha mod_production no search_path
+      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").delete().eq("order_id", order.id);
+      if (stepsErr2) {
+        toast.error("Erro ao excluir etapas", { description: stepsErr2.message });
+        return;
+      }
     }
+
     const itemsRes = await supabase.from("order_items").delete().eq("order_id", order.id);
     if (itemsRes.error) {
-      toast.error("Erro ao excluir produtos da OS", { description: itemsRes.error.message });
-      return;
+      const { error: itemsErr2 } = await supabase.schema("mod_production").from("order_items").delete().eq("order_id", order.id);
+      if (itemsErr2) {
+        toast.error("Erro ao excluir produtos da OS", { description: itemsErr2.message });
+        return;
+      }
     }
+
     const orderRes = await supabase.from("orders").delete().eq("id", order.id);
     if (orderRes.error) {
-      toast.error("Erro ao excluir OS", { description: orderRes.error.message });
-      return;
+      const { error: orderErr2 } = await supabase.schema("mod_production").from("orders").delete().eq("id", order.id);
+      if (orderErr2) {
+        toast.error("Erro ao excluir OS", { description: orderErr2.message });
+        return;
+      }
     }
     toast.success("OS excluída");
     refreshAll();
