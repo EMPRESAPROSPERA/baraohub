@@ -72,10 +72,10 @@ export const useFinancialMetrics = (
       let quotesQuery = supabase
         // .schema('mod_crm') - REMOVED
         .from('vw_mod_crm_quotes')
-        .select('id, amount_total, sale_date, status')
+        .select('id, amount_total, converted_at, status')
         .eq('status', 'won') // Or applicable won status
-        .gte('sale_date', format(start, 'yyyy-MM-dd'))
-        .lte('sale_date', format(end, 'yyyy-MM-dd'));
+        .gte('converted_at', format(start, 'yyyy-MM-dd'))
+        .lte('converted_at', format(end, 'yyyy-MM-dd'));
 
       if (companyId) {
         quotesQuery = quotesQuery.eq('hub_company_id', companyId);
