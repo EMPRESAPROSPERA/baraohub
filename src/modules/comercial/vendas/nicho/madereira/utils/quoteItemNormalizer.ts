@@ -186,14 +186,16 @@ export const normalizeFurnitureQuoteItem = (
     (raw.product_name as string | undefined) ||
     (raw.name as string | undefined) ||
     (raw.productName as string | undefined) ||
+    (raw.custom_name as string | undefined) ||
+    (raw.item_name as string | undefined) ||
     (parsed?.productName as string | undefined) ||
     (parsed?.name as string | undefined) ||
+    (parsed?.custom_name as string | undefined) ||
+    (parsed?.item_name as string | undefined) ||
     (parsed?.descricao as string | undefined) ||
     (raw.furniture_type as string | undefined) ||
     (parsed?.furniture_type as string | undefined);
 
-  // Se o "nome" gravado for igual ao SKU/código (saves legados sem productName),
-  // tenta resgatar um nome mais descritivo do JSON parseado em vez de cair em "Item Personalizado".
   const looksLikeSku =
     !!rawProductName &&
     !!product_code &&
@@ -203,6 +205,12 @@ export const normalizeFurnitureQuoteItem = (
   const fallbackName =
     (parsed?.productName as string | undefined) ||
     (parsed?.name as string | undefined) ||
+    (parsed?.custom_name as string | undefined) ||
+    (parsed?.item_name as string | undefined) ||
+    (raw.custom_name as string | undefined) ||
+    (raw.item_name as string | undefined) ||
+    (raw.description_manual as string | undefined) ||
+    (parsed?.description_manual as string | undefined) ||
     (raw.furniture_type as string | undefined) ||
     (parsed?.furniture_type as string | undefined) ||
     (parsed?.category as string | undefined) ||
