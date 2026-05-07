@@ -91,7 +91,7 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     const name = newStepName.trim();
     if (!name) return;
     const maxOrder = Math.max(0, ...steps.map(s => s.step_order));
-    const { error } = await supabase.from("mod_production_order_steps" as any).insert({
+    const { error } = await supabase.from("order_steps").insert({
       production_order_id: order.id,
       order_item_id: item.id,
       hub_company_id: order.hub_company_id,
