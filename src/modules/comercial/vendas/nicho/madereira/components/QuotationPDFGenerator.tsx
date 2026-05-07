@@ -182,7 +182,7 @@ export interface GenerateQuotationPDFOptions {
    * Use 'ORÇAMENTO' para orçamentos em aberto e 'PEDIDO' para orçamentos
    * já aprovados/ganhos (gera o mesmo layout, apenas trocando o título).
    */
-  documentLabel?: 'ORÇAMENTO' | 'PEDIDO';
+  documentLabel?: 'ORÇAMENTO' | 'PEDIDO' | 'ORDEM DE SERVIÇO';
 }
 
 export const generateQuotationPDF = async (
