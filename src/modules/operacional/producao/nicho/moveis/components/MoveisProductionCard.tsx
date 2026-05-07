@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/core/ui/library/alert-dialog";
-import { useUserRole } from "@/core/modules/users/hooks/useUserRole";
+import { useUserPermissions } from "@/core/modules/users/hooks/useUserPermissions";
 import {
   MoveisProductionOrder,
   parseItemDescription,
