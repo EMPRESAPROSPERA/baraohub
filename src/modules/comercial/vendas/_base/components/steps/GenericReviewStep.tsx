@@ -112,6 +112,9 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
             
             blob = await generatePreviewQuotePDF(payload, data.hub_company_id);
         }
+        if (!blob) {
+          throw new Error("Falha ao gerar PDF: blob vazio");
+        }
         setPdfBlob(blob);
 
         // Convert blob to data URL for better iframe compatibility
