@@ -14,7 +14,20 @@ import {
   Printer,
   ShieldCheck,
   Package,
+  Trash2,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/core/ui/library/alert-dialog";
+import { useUserRole } from "@/core/modules/users/hooks/useUserRole";
 import {
   MoveisProductionOrder,
   parseItemDescription,
