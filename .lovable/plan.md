@@ -1,132 +1,67 @@
+# OS única com produção por produto — Barão dos Móveis
 
-# Sprint 3 — Redesenho Produção & OS (Barão dos Móveis Rústicos)
+Hoje a OS gera 8 etapas globais (Conferência → Qualidade) ligadas só à `production_order`. Você precisa que a OS continue sendo **um único documento do pedido**, mas as etapas, responsáveis e ação "Iniciar Produção" sejam **por produto** (item da OS).
 
-## 1. Diagnóstico técnico (auditoria leitura)
+A coluna `order_item_id` já existe em `mod_production.order_steps` — vamos usá-la de fato.
 
-### Origem dos defeitos visuais
-Tela atual: `src/modules/operacional/producao/nicho/madereira/pages/Producao.tsx` consumindo a view `public.vw_mod_production_orders` (alias `TABLES.PRODUCTION_ORDERS`) — usada por **ambos** os nichos.
+## Escopo (apenas Móveis — Madeiras intacto)
 
-Card atual: `components/ProductionOrderCard.tsx` linha 264-267:
-```
-Pedido: {order.order_number || order.quote_number || 'S/N'}
-{order.customer_name || 'Cliente'} - {order.customer_id?.length === 36 ? 'OS - ' + order.product_name : (order.customer_name || 'Cliente') + ' - ' + order.product_name}
-```
+### 1. Banco — `generate_production_order_v2_from_quote`
 
-Problemas raiz confirmados via DB:
+- Continuar criando **1 `orders**` por orçamento (OS única).
+- Para **cada `order_items**` inserido, criar as 8 etapas padrão (Conferência, Corte, Montagem, Lixamento, Acabamento, Pintura/Verniz, Revisão, Qualidade) com `order_item_id` preenchido E botao de criar etapa e cada etapa preciso que tenha observação para ser persistente na OS.
+- Adicionar coluna `mod_production.order_items.status` (`aguardando | produzindo | concluido | qualidade`) + `started_at`, `finished_at`, `assigned_to` (uuid) e `assigned_to_name` (text — nome livre, sem exigir cadastro).
+- Backfill: para OS já existentes sem `order_item_id` nas etapas, recriar etapas por item (clonando as 8) e remover as antigas globais.
 
-| Sintoma | Causa |
-|---|---|
-| `Cliente - Cliente - Pedido ORC...` | A view não expõe `customer_name`/`order_number`/`quote_number`. Fallback dispara duas vezes. |
-| `Pedido: S/N` | RPC `generate_production_order_v2_from_quote` **não preenche** `customer_id`, `mod_customer_id`, `mod_quote_id`, `order_id`, `expected_finish_date`. Não há coluna `quote_number`/`order_number` na ordem. |
-| `[CRM_QUOTE_V2:uuid]` visível | Mesma RPC grava o marker em `issue_notes`; card renderiza `issue_notes` cru numa caixa âmbar (linha 285-290). |
-| `product_name = "Pedido ORC-..."` | RPC linha 46: `'Pedido ' || quote_number` é gravado como `product_name`. O nome real do item fica em `mod_production.order_items.product_name` ("MESA DESIGN - LISA"). |
-| "Nenhuma etapa cadastrada" | RPC não cria `mod_production.order_steps`. Existem 10 templates em `step_templates` mas não são instanciados. |
-| OS sem cliente/endereço/telefone | Ordem não tem FK de cliente populada; precisa lookup via `mod_quote_id → mod_crm_quotes.customer_id → vw_mod_crm_customers`. |
+### 2. Views
 
-Dados reais existem (validei): `vw_mod_crm_customers` traz `name=IPANEMA CLUBE`, `street_type/street_name/number`, `phone`, `zip_code`, etc. `mod_crm_quote_items` traz `product_name`, `quantity` e `description` (JSON com `furniture_finish`, `measurement`).
+- `vw_mod_production_order_steps`: expor `order_item_id`, `product_name`, `product_sku`.
+- Nova `vw_mod_production_order_items_moveis`: por item retorna `status`, `assigned_to_name`, contagem de etapas (`total_steps`, `completed_steps`), nome da próxima etapa.
+- `vw_mod_production_orders_moveis`: trocar agregados de etapa para considerar **todos os itens** (somatório), e `current_step_name` passa a ser informativo do item mais avançado/atrasado.
 
-## 2. Estratégia (escopo apenas Móveis)
+### 3. Frontend (`src/modules/operacional/producao/nicho/moveis/`)
 
-**Não tocar Madeiras**: criar página/componentes paralelos no diretório `nicho/moveis` e rotear por `companyCode === 'MOVEIS'`. A página Madeiras atual continua intocada.
+`**MoveisProductionCard.tsx**`
 
-## 3. Mudanças
+- Remover botão único "Iniciar Produção" da OS.
+- Mostrar lista de produtos do pedido com:
+  - Nome / SKU / Quantidade / Acabamento / Medida.
+  - Badge de status do **item** (Aguardando / Em Produção / Concluído).
+  - Campo "Responsável" inline (texto livre) — obrigatório antes de iniciar.
+  - Botão **"Iniciar Produção"** por produto → muda `order_items.status='produzindo'`, abre o dialog focado nesse item.
+  - Barra de progresso `completed_steps / total_steps` do item.
+- Status da OS (no topo) é derivado: aguardando se nenhum item iniciou, produzindo se algum em produção, qualidade quando todos os itens concluíram etapas produtivas, finalizado quando tudo aprovado.
 
-### 3.1 Banco — migration única
-1. **Recriar `generate_production_order_v2_from_quote`** preenchendo todos os campos de vínculo:
-   - `mod_quote_id := p_quote_id`
-   - `customer_id := v_quote.customer_id`, `mod_customer_id := v_quote.customer_id`
-   - `order_id := v_quote.order_id` (quando existir)
-   - `expected_finish_date := v_quote.delivery_date` (ou `created_at + 15 dias` fallback)
-   - `payment_terms := v_quote.payment_terms`
-   - **Remover** marker `[CRM_QUOTE_V2:...]` de `issue_notes`. Regravar idempotência usando `WHERE mod_quote_id = p_quote_id` (mantém compatibilidade lendo o marker antigo só na lookup de existência).
-   - `product_name`: continuar agregando como "Pedido X" mas a UI passa a usar `order_items` para nome real.
-2. **Criar etapas padrão** após inserir a ordem:
-   ```sql
-   INSERT INTO mod_production.order_steps (production_order_id, hub_company_id, step_name, step_order)
-   VALUES (..., 'Conferência do pedido', 1), ('Corte',2), ('Montagem',3),
-          ('Lixamento',4), ('Acabamento',5), ('Pintura/Verniz',6),
-          ('Revisão',7), ('Qualidade',8);
-   ```
-   Apenas para `hub_company_code = 'MOVEIS'` (ou sempre — etapas são genéricas o suficiente; aplicar **apenas** quando ordem for nova para não duplicar).
-3. **View `vw_mod_production_orders_moveis`** (nova, isolada) expondo: `id, status, quote_number, order_number, customer_name, customer_phone, customer_full_address, item_name, item_finish, item_measurement, item_quantity, expected_finish_date, responsible_name, current_step_name, hub_company_id, dof_lote_id, total_pause_time_minutes, production_started_at, production_paused_at, production_finished_at, mod_quote_id` — fazendo joins com `mod_crm_quotes`, `vw_mod_crm_customers`, `mod_production.order_items`, `mod_production.order_steps`, `core.profiles`. **Não mexer na view existente**.
-4. **Limpeza one-shot**: para ordens MOVEIS já criadas (apenas a ORC-2026-MOVV05TP existe hoje):
-   - Limpar `issue_notes` (remover marker)
-   - Popular `customer_id`, `mod_customer_id`, `mod_quote_id`, `expected_finish_date`
-   - Criar 8 etapas padrão se faltantes
+`**MoveisWorkOrderDialog.tsx**`
 
-### 3.2 Frontend — nova página Móveis
+- Receber `selectedItemId` opcional. Quando vier, mostra apenas as 8 etapas daquele produto + cabeçalho do produto (nome, SKU, qtd, acabamento, medida).
+- Quando aberto via "Ver OS" sem item, mostrar accordion: cada produto expande para suas 8 etapas.
+- Cada etapa: input "Responsável (nome)", textarea "Observações", botões Iniciar/Concluir (já existem; passam a gravar `assigned_to_name` em `executor_observation` ou em coluna nova de step).
 
-Estrutura nova (não tocar arquivos Madeiras):
-```
-src/modules/operacional/producao/nicho/moveis/
-  pages/ProducaoMoveis.tsx
-  components/
-    MoveisProductionCard.tsx
-    MoveisWorkOrderDialog.tsx       # OS completa
-    MoveisWorkOrderPrint.tsx        # Layout A4 sem preço
-    MoveisStepList.tsx              # Etapas com responsável/iniciar/concluir
-    MoveisResponsibleSelect.tsx
-  hooks/useMoveisProductionOrders.ts
-  index.ts
-```
+`**MoveisWorkOrderPrint.tsx**`
 
-**Roteamento condicional** em `src/modules/operacional/producao/nicho/madereira/pages/Producao.tsx` (único toque "shared"):
-```tsx
-const { data: companyData } = useCompanyScope();
-if (companyData?.companyCode?.toUpperCase() === 'MOVEIS') {
-  return <ProducaoMoveis />;
-}
-// resto inalterado (Madeiras)
-```
-Madeiras passa por isto sem mudança de comportamento.
+- Layout: cabeçalho do pedido (cliente, endereço, previsão), depois **uma seção por produto** com tabela das 8 etapas (sem preço). Mantém OS única no papel.
 
-### 3.3 Card operacional Móveis
+`**useMoveisProductionOrders.ts**`
 
-Layout (largura completa, paleta azul Móveis):
+- Novo hook `useMoveisOrderItemsWithProgress(orderId)` consumindo `vw_mod_production_order_items_moveis`.
+- `useMoveisOrderSteps` aceita `itemId` opcional para filtrar.
 
-```text
-┌────────────────────────────────────────────────────────────────┐
-│ [● Aguardando]  OS: OS-90562DC5         Previsão: 12/05/2026   │
-│ Pedido: ORC-2026-MOVV05TP   Cliente: IPANEMA CLUBE             │
-├────────────────────────────────────────────────────────────────┤
-│ Item:        MESA DESIGN - LISA                                │
-│ Acabamento:  ACABAMENTO LISO/APARELHADO                        │
-│ Medida:      1 x 0.78 x 2     Quantidade: 2                    │
-│ Responsável: Não definido     Próxima etapa: Conferência do… │
-├────────────────────────────────────────────────────────────────┤
-│ [Ver OS] [Imprimir OS] [Iniciar Produção] [Histórico]          │
-└────────────────────────────────────────────────────────────────┘
-```
+### 4. Regras
 
-Regras:
-- Nunca renderizar `issue_notes` se começar com `[CRM_QUOTE` (filtro defensivo).
-- Botão principal dinâmico:
-  - `aguardando/pending` → "Iniciar Produção"
-  - `produzindo` → "Continuar Produção"
-  - todas etapas produtivas (1-7) concluídas → "Enviar para Qualidade"
-  - status `quality_check` → badge "Aguardando Qualidade" (sem botão de ação)
-- Se faltar `customer_name` ou `quote_number`: alerta amigável "Dados incompletos do pedido. Revise o vínculo com o orçamento." (sem UUID).
+- Iniciar produção exige responsável definido **no item** (não na etapa).
+- Concluir item: marca `status='concluido'` quando as 7 etapas produtivas (1–7) terminam; etapa 8 (Qualidade) move o item para `qualidade`.
+- OS só vai para `quality_check` quando **todos** os itens estiverem em `qualidade` ou `concluido`.
 
-### 3.4 Modal "Ver OS" (`MoveisWorkOrderDialog`)
-- Cabeçalho: OS nº, Pedido nº, Cliente, Telefone, Endereço completo, Previsão, Status, Responsável geral.
-- Tabela de itens: Código (SKU) · Descrição · Acabamento · Medida · Quantidade · Observações. **Sem coluna de preço**.
-- Lista de etapas (`MoveisStepList`):
-  - Para cada `order_steps`: nome, responsável (select de `core.profiles`), status (pendente/em andamento/concluído), início, conclusão, textarea observação, botões `Iniciar` / `Concluir`.
-  - Ao clicar Iniciar sem responsável: toast "Defina um responsável antes de iniciar esta etapa."
-- Ações no rodapé: Imprimir OS (abre `MoveisWorkOrderPrint` em nova aba) · Definir responsável geral · Salvar progresso · Enviar para qualidade.
+## Fora deste escopo
 
-### 3.5 Impressão OS (`MoveisWorkOrderPrint`)
-HTML A4 em rota dedicada `/producao/os/:id/print`. Mesmo padrão visual do orçamento Móveis (cabeçalho azul com logo), mas **sem preços** e **com etapas/responsáveis**.
+- Logística / romaneio / qualidade avançada permanecem sem alteração.
+- Madeiras não é tocado.
 
-## 4. Critérios de aceite (verificação manual após deploy)
-- Card mostra `IPANEMA CLUBE`, `ORC-2026-MOVV05TP`, `MESA DESIGN - LISA`, `1 x 0.78 x 2`, `Quantidade 2`.
-- Sem `UUID`, sem `[CRM_QUOTE_V2`, sem `Cliente - Cliente`, sem `S/N`.
-- 8 etapas padrão visíveis no modal OS.
-- "Iniciar Produção" sem responsável bloqueia com toast.
-- Imprimir OS → A4 sem preço.
-- Tela `/producao` em conta Madeiras renderiza arquivo antigo inalterado (regressão zero).
+## Arquivos afetados
 
-## 5. Fora de escopo
-Logística, romaneio, qualidade avançada, ajustes em DOF/m³, alterações em Madeiras, alterações no PDF de orçamento.
-
-Aguardando aprovação para implementar.
+- Migração SQL nova (colunas + função + view + backfill).
+- `src/modules/operacional/producao/nicho/moveis/components/MoveisProductionCard.tsx`
+- `src/modules/operacional/producao/nicho/moveis/components/MoveisWorkOrderDialog.tsx`
+- `src/modules/operacional/producao/nicho/moveis/pages/MoveisWorkOrderPrint.tsx`
+- `src/modules/operacional/producao/nicho/moveis/hooks/useMoveisProductionOrders.ts`
