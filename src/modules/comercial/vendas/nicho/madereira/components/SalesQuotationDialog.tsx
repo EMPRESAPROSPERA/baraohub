@@ -117,9 +117,16 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         // DO NOT pre-serialize description here, otherwise the repo's enrichment is bypassed.
         const mappedItems = (quoteData.items || []).map((item: unknown) => {
           const it = item as Record<string, unknown>;
+          // Preserva nome digitado pelo usuário (productName camelCase do form/CustomProductDialog).
+          const preservedName =
+            (it.productName as string | undefined) ||
+            (it.product_name as string | undefined) ||
+            (it.name as string | undefined) ||
+            null;
           return {
             product_id: it.id || it.product_id || null,
-            product_name: it.name || it.product_name || null,
+            product_name: preservedName,
+            productName: preservedName,
             product_code: it.product_code || it.sku || it.code || null,
             quantity: it.quantity || 1,
             unit_price: it.price ?? it.unit_price ?? 0,
@@ -135,7 +142,9 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             caliber: it.caliber ?? null,
             categoryName: it.categoryName ?? it.category_name ?? it.category ?? null,
             description_manual: it.description_manual ?? null,
+            furniture_finish: (it.furniture_finish as string | undefined) ?? (it.description_manual as string | undefined) ?? null,
             furniture_dimensions: it.furniture_dimensions ?? null,
+            is_custom_manual: it.is_custom_manual ?? null,
           };
         });
 

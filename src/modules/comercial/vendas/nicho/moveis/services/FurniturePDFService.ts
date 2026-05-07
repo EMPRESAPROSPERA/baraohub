@@ -56,7 +56,23 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
  */
 export function prepareFurniturePayload(data: any) {
   const customer = data.customer || data.mod_crm_customers || data;
-  
+
+  // Reúne campos de endereço de qualquer shape (atômico OU achatado vindo da listagem)
+  const addressSource: CustomerAddressData = {
+    street_type: customer.street_type ?? data.customer_street_type,
+    street_name: customer.street_name ?? data.customer_street_name,
+    number: customer.number ?? data.customer_number,
+    complement: customer.complement ?? data.customer_complement,
+    neighborhood: customer.neighborhood ?? customer.bairro ?? data.customer_bairro,
+    city: customer.city ?? customer.cidade ?? data.customer_cidade,
+    state: customer.state ?? customer.uf ?? data.customer_state,
+    zip_code: customer.zip_code ?? customer.cep ?? data.customer_cep,
+    reference: customer.reference ?? data.customer_reference,
+    full_address: customer.full_address ?? data.customer_address,
+    address: customer.address ?? data.customer_address,
+  };
+  const formattedAddress = formatCustomerAddress(addressSource);
+
   // Consolida itens de múltiplas fontes possíveis
   const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || data.os_items || [];
   const uniqueItems = Array.isArray(rawItems) ? rawItems : [];
@@ -88,12 +104,13 @@ export function prepareFurniturePayload(data: any) {
     customer_name: customer.name || customer.customer_name || customer.razao_social || 'Cliente',
     customer_email: customer.email || customer.customer_email,
     customer_phone: customer.phone || customer.customer_phone,
-    customer_address: formatCustomerAddress(customer),
-    customer_bairro: customer.neighborhood || customer.bairro,
-    customer_cep: customer.zip_code || customer.cep,
-    customer_cidade: customer.city || customer.cidade,
-    customer_document: customer.document || customer.cpf_cnpj,
-    customer_reference: customer.reference || customer.referencia,
+    customer_address: formattedAddress,
+    customer_bairro: addressSource.neighborhood,
+    customer_cep: addressSource.zip_code,
+    customer_cidade: addressSource.city,
+    customer_state: addressSource.state,
+    customer_document: customer.document || customer.cpf_cnpj || data.customer_document,
+    customer_reference: addressSource.reference,
     created_at: data.created_at || new Date().toISOString(),
     total,
     subtotal,
