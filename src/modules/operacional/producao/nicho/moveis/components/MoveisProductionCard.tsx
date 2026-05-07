@@ -75,8 +75,14 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const Icon = st.icon;
   const dataIncompleta = !order.customer_name || !order.quote_number;
 
-  const { role, isAdmin } = useUserRole();
-  const canDelete = isAdmin || (typeof role === "string" && role.startsWith("gerente"));
+  const { data: perms } = useUserPermissions();
+  const roleLower = String(perms?.role ?? "").toLowerCase();
+  const canDelete =
+    !!perms?.isAdmin ||
+    !!perms?.isSuperAdmin ||
+    roleLower === "manager" ||
+    roleLower.startsWith("gerente") ||
+    roleLower.startsWith("admin");
 
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["moveis-order-items", order.id] });
