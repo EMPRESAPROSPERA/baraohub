@@ -117,22 +117,12 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
 
   const handleDeleteItem = async (itemId: string) => {
     // 1. Excluir etapas do item
-    const stepsRes = await supabase.from("order_steps").delete().eq("order_item_id", itemId);
-    if (stepsRes.error) {
-      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").delete().eq("order_item_id", itemId);
-      if (stepsErr2) {
-        toast.error("Erro ao excluir etapas do produto", { description: stepsErr2.message });
-        return;
-      }
-    }
-
-    const itemsRes = await supabase.from("order_items").delete().eq("id", itemId);
+    await supabase.schema("mod_production").from("order_steps").delete().eq("order_item_id", itemId);
+    const itemsRes = await supabase.schema("mod_production").from("order_items").delete().eq("id", itemId);
+    
     if (itemsRes.error) {
-      const { error: itemsErr2 } = await supabase.schema("mod_production").from("order_items").delete().eq("id", itemId);
-      if (itemsErr2) {
-        toast.error("Erro ao excluir produto", { description: itemsErr2.message });
-        return;
-      }
+      toast.error("Erro ao excluir produto", { description: itemsRes.error.message });
+      return;
     }
 
     toast.success("Produto removido da produção");
