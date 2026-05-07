@@ -14,7 +14,20 @@ import {
   Printer,
   ShieldCheck,
   Package,
+  Trash2,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/core/ui/library/alert-dialog";
+import { useUserRole } from "@/core/modules/users/hooks/useUserRole";
 import {
   MoveisProductionOrder,
   parseItemDescription,
@@ -62,10 +75,33 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const Icon = st.icon;
   const dataIncompleta = !order.customer_name || !order.quote_number;
 
+  const { role, isAdmin } = useUserRole();
+  const canDelete = isAdmin || (typeof role === "string" && role.startsWith("gerente"));
+
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["moveis-order-items", order.id] });
     qc.invalidateQueries({ queryKey: ["moveis-production-orders"] });
     onRefresh();
+  };
+
+  const handleDeleteOS = async () => {
+    const stepsRes = await supabase.from("mod_production_order_steps" as any).delete().eq("order_id", order.id);
+    if (stepsRes.error) {
+      toast.error("Erro ao excluir etapas", { description: stepsRes.error.message });
+      return;
+    }
+    const itemsRes = await supabase.from("mod_production_order_items" as any).delete().eq("order_id", order.id);
+    if (itemsRes.error) {
+      toast.error("Erro ao excluir produtos da OS", { description: itemsRes.error.message });
+      return;
+    }
+    const orderRes = await supabase.from("mod_production_orders" as any).delete().eq("id", order.id);
+    if (orderRes.error) {
+      toast.error("Erro ao excluir OS", { description: orderRes.error.message });
+      return;
+    }
+    toast.success("OS excluída");
+    refreshAll();
   };
 
   const handleStartItem = async (itemId: string) => {
@@ -239,6 +275,33 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           <Button size="sm" variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
+          {canDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="sm" variant="destructive" className="ml-auto">
+                  <Trash2 className="h-4 w-4 mr-1.5" /> Excluir OS
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir esta Ordem de Serviço?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação remove a OS {shortOsNumber(order.id)}, todos os seus produtos e etapas.
+                    Não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteOS}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </Card>
 
