@@ -150,13 +150,13 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
     loadSteps();
 
-    // Carregar itens da OS (Móveis usa order_items granular)
+    // Carregar itens da OS
     (async () => {
       const { data, error } = await supabase
         .from('vw_mod_production_order_items' as never)
-        .select('id,product_name,product_sku,quantity,pending_purchase')
+        .select('id,product_name,product_sku,quantity,pending_purchase,description,measurement')
         .eq('production_order_id', order.id);
-      if (!error) setOrderItems((data as OrderItemRow[]) || []);
+      if (!error) setOrderItems((data as any[]) || []);
     })();
   }, [open, order?.id]);
 
@@ -206,7 +206,7 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
         if (customerId) {
           console.log('[WorkOrderDialog] 🔍 Buscando dados do cliente:', customerId);
           const { data: cust, error } = await supabase
-            .from(TABLES.CLIENTES)
+            .from('vw_mod_crm_customers')
             .select('*')
             .eq('id', customerId)
             .maybeSingle();
@@ -485,8 +485,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
             <TabsContent value="details" className="space-y-6 mt-4">
           {/* DADOS DO CLIENTE */}
           <div>
-            <div className="bg-green-50 border-l-4 border-green-600 px-4 py-2 mb-3">
-              <h3 className="font-bold text-green-800 flex items-center gap-2">
+            <div className={`${brand.accentBg} border-l-4 ${brand.accentBorder} px-4 py-2 mb-3`}>
+              <h3 className={`font-bold ${brand.accentText} flex items-center gap-2`}>
                 <User className="w-5 h-5" />
                 DADOS DO CLIENTE
               </h3>
@@ -520,12 +520,12 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
                     <p className="font-medium text-sm">{customer.email}</p>
                   </div>
                 )}
-                {customer.address && (
+                {customer.full_address && (
                   <div className="col-span-2">
                     <Label className="text-xs text-muted-foreground flex items-center gap-1">
                       <MapPin className="w-3 h-3" /> Endereço
                     </Label>
-                    <p className="font-medium">{customer.address}</p>
+                    <p className="font-medium">{customer.full_address}</p>
                   </div>
                 )}
               </div>
@@ -540,8 +540,8 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
 
           {/* ESPECIFICAÇÕES DO PRODUTO */}
           <div>
-            <div className="bg-green-50 border-l-4 border-green-600 px-4 py-2 mb-3">
-              <h3 className="font-bold text-green-800 flex items-center gap-2">
+            <div className={`${brand.accentBg} border-l-4 ${brand.accentBorder} px-4 py-2 mb-3`}>
+              <h3 className={`font-bold ${brand.accentText} flex items-center gap-2`}>
                 <Package className="w-5 h-5" />
                 ESPECIFICAÇÕES DO PRODUTO
               </h3>
