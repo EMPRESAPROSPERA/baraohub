@@ -60,11 +60,11 @@ export const composeMeasurement = (
 
 export const composeReadableDescription = (
   raw: Record<string, unknown>,
-  parsed: Record<string, unknown> | null
+  parsed: Record<string, unknown> | null,
+  productName?: string
 ): string | undefined => {
   if (!parsed) {
     const desc = raw.description;
-    // Guard: nunca devolver JSON cru caso parse tenha falhado por algum motivo.
     if (typeof desc === 'string' && desc.trim().startsWith('{')) return undefined;
     return (desc as string | undefined) || undefined;
   }
@@ -78,7 +78,12 @@ export const composeReadableDescription = (
   const finish = parsed.furniture_finish as string | undefined;
   if (finish) segments.push(`Acabamento: ${finish}`);
   const category = (parsed.category as string | undefined) || (parsed.categoryName as string | undefined);
-  if (category) segments.push(category);
+  
+  // Só adiciona categoria se for diferente do nome do produto para evitar duplicidade visual no PDF
+  if (category && category.trim().toUpperCase() !== productName?.trim().toUpperCase()) {
+    segments.push(category);
+  }
+
   if (!segments.length) {
     const fallback = raw.description;
     if (typeof fallback === 'string' && fallback.trim().startsWith('{')) return undefined;
@@ -137,18 +142,7 @@ export const normalizeFurnitureQuoteItem = (
 ): NormalizedFurnitureQuoteItem => {
   const raw = (item || {}) as Record<string, unknown>;
   const parsed = parseDescriptionPayload(raw.description);
-  const readableDesc = composeReadableDescription(raw, parsed);
   const measure = composeMeasurement(raw, parsed);
-
-  const quantity = toSafeNumber(raw.quantity);
-  const unit_price = toSafeNumber(
-    (raw.unit_price as unknown) ??
-      (raw.price as unknown) ??
-      (raw.sale_price as unknown)
-  );
-  const total_price =
-    toSafeNumber((raw.total_price as unknown) ?? (raw.total as unknown)) ||
-    quantity * unit_price;
 
   const product_code =
     (raw.product_code as string | undefined) ||
@@ -167,6 +161,7 @@ export const normalizeFurnitureQuoteItem = (
     (raw.productName as string | undefined) ||
     (parsed?.productName as string | undefined) ||
     (parsed?.name as string | undefined) ||
+    (parsed?.descricao as string | undefined) ||
     (raw.furniture_type as string | undefined) ||
     (parsed?.furniture_type as string | undefined);
 
@@ -175,15 +170,28 @@ export const normalizeFurnitureQuoteItem = (
   const looksLikeSku =
     !!rawProductName &&
     !!product_code &&
-    rawProductName.trim().toUpperCase() === String(product_code).trim().toUpperCase();
+    (rawProductName.trim().toUpperCase() === String(product_code).trim().toUpperCase() ||
+     rawProductName.trim().toUpperCase() === String(product_sku).trim().toUpperCase());
 
   const product_name = looksLikeSku
     ? ((raw.furniture_type as string | undefined) ||
        (parsed?.furniture_type as string | undefined) ||
        (parsed?.category as string | undefined) ||
        (parsed?.categoryName as string | undefined) ||
-       (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : 'Item'))
-    : (rawProductName || 'Item sem descrição');
+       (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : 'Item Personalizado'))
+    : (rawProductName || 'Item');
+
+  const readableDesc = composeReadableDescription(raw, parsed, product_name);
+
+  const quantity = toSafeNumber(raw.quantity);
+  const unit_price = toSafeNumber(
+    (raw.unit_price as unknown) ??
+      (raw.price as unknown) ??
+      (raw.sale_price as unknown)
+  );
+  const total_price =
+    toSafeNumber((raw.total_price as unknown) ?? (raw.total as unknown)) ||
+    quantity * unit_price;
 
   const unit =
     (raw.uom_code as string | undefined) ||
