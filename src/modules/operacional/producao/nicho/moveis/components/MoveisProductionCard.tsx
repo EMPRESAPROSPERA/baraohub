@@ -164,21 +164,19 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       assigned_to_name: responsible,
       started_at: new Date().toISOString(),
     };
-    const itemRes = await supabase.from("order_items").update(payload).eq("id", itemId);
+    
+    // Garantir schema mod_production para Móveis
+    const itemRes = await supabase.schema("mod_production").from("order_items").update(payload).eq("id", itemId);
     if (itemRes.error) {
-      const { error: itemErr2 } = await supabase.schema("mod_production").from("order_items").update(payload).eq("id", itemId);
-      if (itemErr2) {
-        toast.error("Erro ao iniciar produto", { description: itemErr2.message });
-        return;
-      }
+      toast.error("Erro ao iniciar produto", { description: itemRes.error.message });
+      return;
     }
-    if (order.status === "aguardando" || order.status === "pending") {
+    
+    if (order.status === "aguardando" || order.status === "pending" || order.status === "pendente") {
       const orderPayload = { status: "produzindo", production_started_at: new Date().toISOString() };
-      const orderRes = await supabase.from("orders").update(orderPayload).eq("id", order.id);
-      if (orderRes.error) {
-        await supabase.schema("mod_production").from("orders").update(orderPayload).eq("id", order.id);
-      }
+      await supabase.schema("mod_production").from("orders").update(orderPayload).eq("id", order.id);
     }
+    
     toast.success("Produção do produto iniciada");
     setSelectedItemId(itemId);
     setOpenOS(true);

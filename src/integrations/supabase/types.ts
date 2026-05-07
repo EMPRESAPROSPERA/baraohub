@@ -7080,51 +7080,22 @@ export type Database = {
       }
       vw_mod_production_orders_moveis: {
         Row: {
-          completed_productive_steps: number | null
-          completed_steps: number | null
           created_at: string | null
           crm_quote_id: string | null
-          current_step_assigned_to: string | null
           current_step_name: string | null
           current_step_order: number | null
-          current_step_responsible_name: string | null
-          customer_address_number: string | null
-          customer_city: string | null
           customer_full_address: string | null
-          customer_id: string | null
           customer_name: string | null
-          customer_neighborhood: string | null
           customer_phone: string | null
-          customer_state: string | null
-          customer_zip_code: string | null
-          dof_color_tag: string | null
-          dof_lote_id: string | null
-          dof_number: string | null
           expected_finish_date: string | null
           hub_company_id: string | null
           id: string | null
-          issue_notes: string | null
           item_count: number | null
-          item_description_raw: string | null
-          item_name: string | null
-          item_quantity: number | null
-          item_sku: string | null
-          mod_customer_id: string | null
-          mod_quote_id: string | null
-          order_number: string | null
+          item_principal: string | null
           payment_terms: string | null
-          production_finished_at: string | null
-          production_paused_at: string | null
-          production_started_at: string | null
+          quantidade_total: number | null
           quote_number: string | null
-          responsible_id: string | null
-          responsible_name: string | null
           status: string | null
-          street_name: string | null
-          street_type: string | null
-          total_pause_time_minutes: number | null
-          total_steps: number | null
-          updated_at: string | null
         }
         Relationships: []
       }
