@@ -49,11 +49,14 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
 
   const handleSaveObs = async (stepId: string) => {
     const obs = obsDraft[stepId] ?? "";
-    const { error } = await supabase
-      .from("order_steps")
-      .update({ executor_observation: obs })
-      .eq("id", stepId);
-    if (error) { toast.error("Erro ao salvar observação", { description: error.message }); return; }
+    const stepsRes = await supabase.from("order_steps").update({ executor_observation: obs }).eq("id", stepId);
+    if (stepsRes.error) {
+      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").update({ executor_observation: obs }).eq("id", stepId);
+      if (stepsErr2) {
+        toast.error("Erro ao salvar observação", { description: stepsErr2.message });
+        return;
+      }
+    }
     toast.success("Observação salva");
     refresh();
   };
@@ -65,11 +68,14 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
       completed_at: new Date().toISOString(),
     };
     if (obs !== undefined) payload.executor_observation = obs;
-    const { error } = await supabase
-      .from("order_steps")
-      .update(payload)
-      .eq("id", stepId);
-    if (error) { toast.error("Erro ao concluir etapa", { description: error.message }); return; }
+    const stepsRes = await supabase.from("order_steps").update(payload).eq("id", stepId);
+    if (stepsRes.error) {
+      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").update(payload).eq("id", stepId);
+      if (stepsErr2) {
+        toast.error("Erro ao concluir etapa", { description: stepsErr2.message });
+        return;
+      }
+    }
 
     // Verifica se todas as 7 produtivas (1..7) terminaram → item para "qualidade" ou "concluido"
     const updatedSteps = steps.map((s) => s.id === stepId ? { ...s, is_completed: true } : s);
@@ -79,9 +85,14 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     if (qualityDone) nextStatus = "concluido";
     else if (productiveDone >= 7) nextStatus = "qualidade";
     if (nextStatus) {
-      await supabase.from("order_items")
+      const itemsRes = await supabase.from("order_items")
         .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
         .eq("id", item.id);
+      if (itemsRes.error) {
+        await supabase.schema("mod_production").from("order_items")
+          .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
+          .eq("id", item.id);
+      }
     }
     toast.success("Etapa concluída");
     refresh();
@@ -91,15 +102,22 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     const name = newStepName.trim();
     if (!name) return;
     const maxOrder = Math.max(0, ...steps.map(s => s.step_order));
-    const { error } = await supabase.from("order_steps").insert({
+    const stepPayload = {
       production_order_id: order.id,
       order_item_id: item.id,
       hub_company_id: order.hub_company_id,
       step_name: name,
       step_order: maxOrder + 1,
       is_completed: false,
-    });
-    if (error) { toast.error("Erro ao adicionar etapa", { description: error.message }); return; }
+    };
+    const addRes = await supabase.from("order_steps").insert(stepPayload);
+    if (addRes.error) {
+      const { error: addErr2 } = await supabase.schema("mod_production").from("order_steps").insert(stepPayload);
+      if (addErr2) {
+        toast.error("Erro ao adicionar etapa", { description: addErr2.message });
+        return;
+      }
+    }
     setNewStepName("");
     toast.success("Etapa adicionada");
     refresh();
@@ -232,11 +250,14 @@ export function MoveisWorkOrderDialog({ open, onOpenChange, order, selectedItemI
             <Button
               className="bg-amber-600 hover:bg-amber-700 text-white"
               onClick={async () => {
-                const { error } = await supabase
-                  .from("orders")
-                  .update({ status: "quality_check" })
-                  .eq("id", order.id);
-                if (error) { toast.error("Erro", { description: error.message }); return; }
+                const orderRes = await supabase.from("orders").update({ status: "quality_check" }).eq("id", order.id);
+                if (orderRes.error) {
+                  const { error: orderErr2 } = await supabase.schema("mod_production").from("orders").update({ status: "quality_check" }).eq("id", order.id);
+                  if (orderErr2) {
+                    toast.error("Erro", { description: orderErr2.message });
+                    return;
+                  }
+                }
                 toast.success("OS enviada para Qualidade");
                 refreshAll();
                 onOpenChange(false);

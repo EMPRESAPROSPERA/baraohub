@@ -100,18 +100,30 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const handleDeleteOS = async () => {
     const stepsRes = await supabase.from("order_steps").delete().eq("order_id", order.id);
     if (stepsRes.error) {
-      toast.error("Erro ao excluir etapas", { description: stepsRes.error.message });
-      return;
+      // Tentar com schema explícito caso o cliente não tenha mod_production no search_path
+      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").delete().eq("order_id", order.id);
+      if (stepsErr2) {
+        toast.error("Erro ao excluir etapas", { description: stepsErr2.message });
+        return;
+      }
     }
+
     const itemsRes = await supabase.from("order_items").delete().eq("order_id", order.id);
     if (itemsRes.error) {
-      toast.error("Erro ao excluir produtos da OS", { description: itemsRes.error.message });
-      return;
+      const { error: itemsErr2 } = await supabase.schema("mod_production").from("order_items").delete().eq("order_id", order.id);
+      if (itemsErr2) {
+        toast.error("Erro ao excluir produtos da OS", { description: itemsErr2.message });
+        return;
+      }
     }
+
     const orderRes = await supabase.from("orders").delete().eq("id", order.id);
     if (orderRes.error) {
-      toast.error("Erro ao excluir OS", { description: orderRes.error.message });
-      return;
+      const { error: orderErr2 } = await supabase.schema("mod_production").from("orders").delete().eq("id", order.id);
+      if (orderErr2) {
+        toast.error("Erro ao excluir OS", { description: orderErr2.message });
+        return;
+      }
     }
     toast.success("OS excluída");
     refreshAll();
@@ -119,23 +131,22 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
 
   const handleDeleteItem = async (itemId: string) => {
     // 1. Excluir etapas do item
-    const { error: stepsErr } = await supabase
-      .from("order_steps")
-      .delete()
-      .eq("order_item_id", itemId);
-    if (stepsErr) {
-      toast.error("Erro ao excluir etapas do produto", { description: stepsErr.message });
-      return;
+    const stepsRes = await supabase.from("order_steps").delete().eq("order_item_id", itemId);
+    if (stepsRes.error) {
+      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").delete().eq("order_item_id", itemId);
+      if (stepsErr2) {
+        toast.error("Erro ao excluir etapas do produto", { description: stepsErr2.message });
+        return;
+      }
     }
 
-    // 2. Excluir o item
-    const { error: itemErr } = await supabase
-      .from("order_items")
-      .delete()
-      .eq("id", itemId);
-    if (itemErr) {
-      toast.error("Erro ao excluir produto", { description: itemErr.message });
-      return;
+    const itemsRes = await supabase.from("order_items").delete().eq("id", itemId);
+    if (itemsRes.error) {
+      const { error: itemsErr2 } = await supabase.schema("mod_production").from("order_items").delete().eq("id", itemId);
+      if (itemsErr2) {
+        toast.error("Erro ao excluir produto", { description: itemsErr2.message });
+        return;
+      }
     }
 
     toast.success("Produto removido da produção");
@@ -148,23 +159,25 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       toast.error("Defina um responsável antes de iniciar este produto.");
       return;
     }
-    const { error } = await supabase
-      .from("order_items")
-      .update({
-        status: "produzindo",
-        assigned_to_name: responsible,
-        started_at: new Date().toISOString(),
-      })
-      .eq("id", itemId);
-    if (error) {
-      toast.error("Erro ao iniciar produto", { description: error.message });
-      return;
+    const payload = {
+      status: "produzindo",
+      assigned_to_name: responsible,
+      started_at: new Date().toISOString(),
+    };
+    const itemRes = await supabase.from("order_items").update(payload).eq("id", itemId);
+    if (itemRes.error) {
+      const { error: itemErr2 } = await supabase.schema("mod_production").from("order_items").update(payload).eq("id", itemId);
+      if (itemErr2) {
+        toast.error("Erro ao iniciar produto", { description: itemErr2.message });
+        return;
+      }
     }
     if (order.status === "aguardando" || order.status === "pending") {
-      await supabase
-        .from("orders")
-        .update({ status: "produzindo", production_started_at: new Date().toISOString() })
-        .eq("id", order.id);
+      const orderPayload = { status: "produzindo", production_started_at: new Date().toISOString() };
+      const orderRes = await supabase.from("orders").update(orderPayload).eq("id", order.id);
+      if (orderRes.error) {
+        await supabase.schema("mod_production").from("orders").update(orderPayload).eq("id", order.id);
+      }
     }
     toast.success("Produção do produto iniciada");
     setSelectedItemId(itemId);
