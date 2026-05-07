@@ -45,6 +45,7 @@ export interface QuotationPDFData {
   customer_cidade?: string;
   customer_document?: string;
   customer_reference?: string;
+  customer_full_address?: string;
   company_cnpj?: string;
   company_name?: string;
   company_address?: string;
