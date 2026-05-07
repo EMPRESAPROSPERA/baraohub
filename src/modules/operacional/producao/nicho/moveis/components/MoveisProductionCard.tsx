@@ -346,28 +346,41 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           <Button size="sm" variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
-          {canDelete && (
+          {canDelete && order.status !== "cancelada" && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button size="sm" variant="destructive" className="ml-auto">
-                  <Trash2 className="h-4 w-4 mr-1.5" /> Excluir OS
+                  <XCircle className="h-4 w-4 mr-1.5" /> Cancelar OS
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Excluir esta Ordem de Serviço?</AlertDialogTitle>
+                  <AlertDialogTitle>Cancelar esta Ordem de Serviço?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Esta ação remove a OS {shortOsNumber(order.id)}, todos os seus produtos e etapas.
-                    Não pode ser desfeita.
+                    A OS {shortOsNumber(order.id)} será marcada como cancelada. Esta ação é registrada para auditoria e não pode ser desfeita.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
+                <div className="py-2">
+                  <Textarea
+                    placeholder="Informe o motivo do cancelamento..."
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    className="min-h-[100px]"
+                  />
+                </div>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogCancel onClick={() => setCancelReason("")}>Voltar</AlertDialogCancel>
                   <AlertDialogAction
-                    onClick={handleDeleteOS}
+                    onClick={handleCancelOS}
+                    disabled={!cancelReason.trim() || isCancelling}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
-                    Excluir
+                    {isCancelling ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <XCircle className="h-4 w-4 mr-2" />
+                    )}
+                    Confirmar Cancelamento
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
