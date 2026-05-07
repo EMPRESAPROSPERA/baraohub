@@ -8790,6 +8790,10 @@ export type Database = {
         Args: { _profile_company_id: string; _profile_user_id: string }
         Returns: boolean
       }
+      cancel_moveis_production_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: Json
+      }
       check_duplicate_atendimento_client: {
         Args: {
           p_document?: string
