@@ -39,6 +39,15 @@ export interface QuotationPDFData {
   contact_name?: string;
   customer_phone?: string;
   customer_email?: string;
+  // Campos de endereço separados (Preferidos)
+  streetLine?: string;
+  neighborhood?: string;
+  zipCode?: string;
+  city?: string;
+  state?: string;
+  complement?: string;
+  reference?: string;
+  // Fallbacks legacy
   customer_address?: string;
   customer_bairro?: string;
   customer_cep?: string;
@@ -367,12 +376,13 @@ export const generateQuotationPDF = async (
   drawFieldUnderlined('FONE:', quotation.customer_phone || '', rightX, y, fieldW);
   y += 18;
 
-  drawFieldUnderlined('ENDEREÇO:', quotation.customer_address || '', leftX, y, fieldW);
-  drawFieldUnderlined('CEP:', quotation.customer_cep || '', rightX, y, fieldW);
+  // Usa preferencialmente os campos atômicos sanitizados
+  drawFieldUnderlined('ENDEREÇO:', quotation.streetLine || quotation.customer_address || '', leftX, y, fieldW);
+  drawFieldUnderlined('CEP:', quotation.zipCode || quotation.customer_cep || '', rightX, y, fieldW);
   y += 18;
 
-  drawFieldUnderlined('BAIRRO:', quotation.customer_bairro || '', leftX, y, fieldW);
-  drawFieldUnderlined('CIDADE:', quotation.customer_cidade || '', rightX, y, fieldW);
+  drawFieldUnderlined('BAIRRO:', quotation.neighborhood || quotation.customer_bairro || '', leftX, y, fieldW);
+  drawFieldUnderlined('CIDADE:', quotation.city || quotation.customer_cidade || '', rightX, y, fieldW);
   y += 18;
 
   drawFieldUnderlined(
