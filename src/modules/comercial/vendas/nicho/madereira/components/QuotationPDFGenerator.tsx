@@ -387,7 +387,7 @@ export const generateQuotationPDF = async (
 
   drawFieldUnderlined(
     'REFERÊNCIA:',
-    quotation.customer_reference || quotation.observations || '',
+    quotation.reference || quotation.customer_reference || '',
     leftX,
     y,
     CONTENT_W
@@ -504,53 +504,52 @@ export const generateQuotationPDF = async (
     const item = items[i];
     const isZebra = i % 2 === 0;
 
+    // Conteúdo e cálculo de altura dinâmica
+    let rowLines: string[] = [];
+    let rowH = ROW_H;
+    
+    if (item) {
+      const fullDesc = (item.description && item.description.trim()) || item.product_name || '';
+      const padding = 6;
+      const descColWidth = cols[1].width - padding * 2;
+      rowLines = wrapText(fullDesc, font, 9, descColWidth);
+      
+      // Ajusta altura da linha se houver múltiplas linhas de descrição
+      if (rowLines.length > 1) {
+        rowH = Math.max(ROW_H, rowLines.length * 13 + 7);
+      }
+    }
+
     // Background zebra creme
     if (isZebra) {
       page.drawRectangle({
         x: MARGIN,
-        y: topY(y + ROW_H),
+        y: topY(y + rowH),
         width: CONTENT_W,
-        height: ROW_H,
+        height: rowH,
         color: CREAM,
       });
     }
 
-    // Bordas internas verticais (entre colunas), sem desenhar laterais externas
+    // Bordas internas verticais
     let cellX = MARGIN;
     cols.forEach((col, idx) => {
       cellX += col.width;
       if (idx < cols.length - 1) {
         page.drawLine({
           start: { x: cellX, y: topY(y) },
-          end: { x: cellX, y: topY(y + ROW_H) },
+          end: { x: cellX, y: topY(y + rowH) },
           thickness: 0.4,
           color: BORDER,
         });
       }
     });
-    // borda inferior da linha (somente entre linhas internas)
-    if (i < minRows - 1) {
-      page.drawLine({
-        start: { x: MARGIN, y: topY(y + ROW_H) },
-        end: { x: PAGE_W - MARGIN, y: topY(y + ROW_H) },
-        thickness: 0.4,
-        color: BORDER,
-      });
-    }
 
-    // Conteúdo
     if (item) {
       const { measurement } = extractMeasurement(item);
-
-      // Para Móveis: a descrição já vem pronta do FurniturePDFService/normalizer
-      // no formato "NOME DO ITEM - ACABAMENTO". Não reconstruir aqui.
-      const fullDesc = (item.description && item.description.trim())
-        || item.product_name
-        || '';
-
       const cellsContent: string[] = [
         item.code || '',
-        fullDesc,
+        '', // Descrição tratada separadamente
         measurement || '',
         String(item.quantity || ''),
         ...(!quotation.hidePrices ? [
@@ -561,44 +560,66 @@ export const generateQuotationPDF = async (
 
       let xCursor = MARGIN;
       cols.forEach((col, idx) => {
-        const value = cellsContent[idx];
         const padding = 6;
-        const maxW = col.width - padding * 2;
-        // truncate to fit
-        let txt = value;
         const baseSize = 9;
-        while (font.widthOfTextAtSize(txt, baseSize) > maxW && txt.length > 1) {
-          txt = txt.slice(0, -1);
-        }
-        const tw = font.widthOfTextAtSize(txt, baseSize);
-        let tx = xCursor + padding;
-        if (col.align === 'center') tx = xCursor + (col.width - tw) / 2;
-        else if (col.align === 'right') tx = xCursor + col.width - tw - padding;
 
-        page.drawText(txt, {
-          x: tx,
-          y: topY(y + 13),
-          size: baseSize,
-          font,
-          color: DARK,
-        });
+        if (idx === 1) {
+          // Renderiza descrição com wrap
+          rowLines.forEach((line, lineIdx) => {
+            page.drawText(line, {
+              x: xCursor + padding,
+              y: topY(y + 13 + (lineIdx * 13)),
+              size: baseSize,
+              font,
+              color: DARK,
+            });
+          });
+        } else {
+          const value = cellsContent[idx];
+          const maxW = col.width - padding * 2;
+          let txt = value;
+          while (font.widthOfTextAtSize(txt, baseSize) > maxW && txt.length > 1) {
+            txt = txt.slice(0, -1);
+          }
+          const tw = font.widthOfTextAtSize(txt, baseSize);
+          let tx = xCursor + padding;
+          if (col.align === 'center') tx = xCursor + (col.width - tw) / 2;
+          else if (col.align === 'right') tx = xCursor + col.width - tw - padding;
+
+          page.drawText(txt, {
+            x: tx,
+            y: topY(y + 13),
+            size: baseSize,
+            font,
+            color: DARK,
+          });
+        }
         xCursor += col.width;
       });
     }
 
-    y += ROW_H;
+    // borda inferior da linha
+    if (i < minRows - 1) {
+      page.drawLine({
+        start: { x: MARGIN, y: topY(y + rowH) },
+        end: { x: PAGE_W - MARGIN, y: topY(y + rowH) },
+        thickness: 0.4,
+        color: BORDER,
+      });
+    }
+
+    y += rowH;
   }
 
   // Borda externa da tabela (laterais + base arredondada) em bordô
-  // O topo já é coberto pelo header bordô.
-  const tableTotalH = HEADER_H + ROW_H * minRows;
+  const tableTotalH = y - tableTopYFromTop;
   const outerPath =
-    `M 0 0 ` +                                       // top-left (relativo)
-    `L 0 ${tableTotalH - RADIUS} ` +                 // desce lateral esquerda
-    `Q 0 ${tableTotalH} ${RADIUS} ${tableTotalH} ` + // arredonda canto inf-esq
+    `M 0 0 ` +                                       // top-left
+    `L 0 ${tableTotalH - RADIUS} ` +                 // lateral esquerda
+    `Q 0 ${tableTotalH} ${RADIUS} ${tableTotalH} ` + // canto inf-esq
     `L ${CONTENT_W - RADIUS} ${tableTotalH} ` +      // base
-    `Q ${CONTENT_W} ${tableTotalH} ${CONTENT_W} ${tableTotalH - RADIUS} ` + // arredonda canto inf-dir
-    `L ${CONTENT_W} 0 Z`;                            // sobe lateral direita e fecha
+    `Q ${CONTENT_W} ${tableTotalH} ${CONTENT_W} ${tableTotalH - RADIUS} ` + // canto inf-dir
+    `L ${CONTENT_W} 0 Z`;                            // lateral direita e fecha
   page.drawSvgPath(outerPath, {
     x: MARGIN,
     y: topY(tableTopYFromTop),
@@ -635,29 +656,40 @@ export const generateQuotationPDF = async (
   }
 
   // ============ FOOTER INFO ============
-  const drawFooterLine = (label: string, value: string) => {
+  const drawFooterMultiLine = (label: string, value: string) => {
+    const labelSize = 10;
+    const valueSize = 10;
+    const valueX = MARGIN + 130;
+    const maxW = CONTENT_W - 130;
+    
     page.drawText(label, {
       x: MARGIN,
       y: topY(y),
-      size: 10,
-      font,
+      size: labelSize,
+      font: fontBold,
       color: DARK,
     });
-    page.drawText(value || '', {
-      x: MARGIN + 130,
-      y: topY(y),
-      size: 10,
-      font,
-      color: DARK,
+    
+    const lines = wrapText(value || '', font, valueSize, maxW);
+    lines.forEach((line, idx) => {
+      page.drawText(line, {
+        x: valueX,
+        y: topY(y + (idx * 14)),
+        size: valueSize,
+        font,
+        color: DARK,
+      });
     });
-    y += 16;
+    
+    y += Math.max(16, lines.length * 14 + 4);
   };
 
   if (!quotation.hidePrices) {
-    drawFooterLine('Forma de Pagamento:', quotation.payment_terms || '');
+    // Agora o campo observations já contém payment_terms, notas e entrega concatenados pelo Service
+    drawFooterMultiLine('Condição/Obs:', quotation.observations || '');
   }
-  drawFooterLine('Valido Até:', fmtDate(quotation.valid_until));
-  drawFooterLine('Condição/Obs:', quotation.observations || '');
+  
+  drawFooterMultiLine('Válido Até:', fmtDate(quotation.valid_until));
 
   // Approved Badge
   const badgeText = quotation.hidePrices ? '✓ ORDEM DE PRODUÇÃO LIBERADA' : '✓ ORÇAMENTO APROVADO';

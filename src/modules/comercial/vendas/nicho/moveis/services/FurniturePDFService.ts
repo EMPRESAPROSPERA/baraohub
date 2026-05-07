@@ -244,7 +244,11 @@ export function prepareFurniturePayload(data: any) {
     company_cnpj: data.company_cnpj,
     company_address: data.company_address,
     company_phone: data.company_phone,
-    observations: data.observations || data.notes || data.payment?.notes,
+    observations: [
+      data.payment_terms || data.payment?.terms,
+      data.observations || data.notes || data.payment?.notes,
+      data.delivery_forecast ? `DATA DE ENTREGA: ${new Date(data.delivery_forecast).toLocaleDateString('pt-BR')}${data.delivery_notes ? ' (' + data.delivery_notes + ')' : ''}` : ''
+    ].filter(Boolean).join('\n'),
   };
 }
 
