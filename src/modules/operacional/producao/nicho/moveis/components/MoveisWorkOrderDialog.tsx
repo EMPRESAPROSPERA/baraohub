@@ -250,11 +250,14 @@ export function MoveisWorkOrderDialog({ open, onOpenChange, order, selectedItemI
             <Button
               className="bg-amber-600 hover:bg-amber-700 text-white"
               onClick={async () => {
-                const { error } = await supabase
-                  .from("orders")
-                  .update({ status: "quality_check" })
-                  .eq("id", order.id);
-                if (error) { toast.error("Erro", { description: error.message }); return; }
+                const orderRes = await supabase.from("orders").update({ status: "quality_check" }).eq("id", order.id);
+                if (orderRes.error) {
+                  const { error: orderErr2 } = await supabase.schema("mod_production").from("orders").update({ status: "quality_check" }).eq("id", order.id);
+                  if (orderErr2) {
+                    toast.error("Erro", { description: orderErr2.message });
+                    return;
+                  }
+                }
                 toast.success("OS enviada para Qualidade");
                 refreshAll();
                 onOpenChange(false);
