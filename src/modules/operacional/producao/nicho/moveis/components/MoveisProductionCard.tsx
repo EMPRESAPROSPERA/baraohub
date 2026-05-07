@@ -75,13 +75,34 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const Icon = st.icon;
   const dataIncompleta = !order.customer_name || !order.quote_number;
 
+  const { role, isAdmin } = useUserRole();
+  const canDelete = isAdmin || (typeof role === "string" && role.startsWith("gerente"));
+
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["moveis-order-items", order.id] });
     qc.invalidateQueries({ queryKey: ["moveis-production-orders"] });
     onRefresh();
   };
 
-  const handleStartItem = async (itemId: string) => {
+  const handleDeleteOS = async () => {
+    const stepsRes = await supabase.from("mod_production_order_steps" as any).delete().eq("order_id", order.id);
+    if (stepsRes.error) {
+      toast.error("Erro ao excluir etapas", { description: stepsRes.error.message });
+      return;
+    }
+    const itemsRes = await supabase.from("mod_production_order_items" as any).delete().eq("order_id", order.id);
+    if (itemsRes.error) {
+      toast.error("Erro ao excluir produtos da OS", { description: itemsRes.error.message });
+      return;
+    }
+    const orderRes = await supabase.from("mod_production_orders" as any).delete().eq("id", order.id);
+    if (orderRes.error) {
+      toast.error("Erro ao excluir OS", { description: orderRes.error.message });
+      return;
+    }
+    toast.success("OS excluída");
+    refreshAll();
+  };
     const responsible = (respDraft[itemId] ?? "").trim();
     if (!responsible) {
       toast.error("Defina um responsável antes de iniciar este produto.");
