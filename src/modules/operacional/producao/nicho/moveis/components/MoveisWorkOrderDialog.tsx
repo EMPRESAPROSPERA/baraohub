@@ -50,7 +50,7 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
   const handleSaveObs = async (stepId: string) => {
     const obs = obsDraft[stepId] ?? "";
     const { error } = await supabase
-      .from("mod_production_order_steps" as any)
+      .from("order_steps")
       .update({ executor_observation: obs })
       .eq("id", stepId);
     if (error) { toast.error("Erro ao salvar observação", { description: error.message }); return; }
@@ -66,7 +66,7 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     };
     if (obs !== undefined) payload.executor_observation = obs;
     const { error } = await supabase
-      .from("mod_production_order_steps" as any)
+      .from("order_steps")
       .update(payload)
       .eq("id", stepId);
     if (error) { toast.error("Erro ao concluir etapa", { description: error.message }); return; }
@@ -79,7 +79,7 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     if (qualityDone) nextStatus = "concluido";
     else if (productiveDone >= 7) nextStatus = "qualidade";
     if (nextStatus) {
-      await supabase.from("mod_production_order_items" as any)
+      await supabase.from("order_items")
         .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
         .eq("id", item.id);
     }
@@ -91,7 +91,7 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     const name = newStepName.trim();
     if (!name) return;
     const maxOrder = Math.max(0, ...steps.map(s => s.step_order));
-    const { error } = await supabase.from("mod_production_order_steps" as any).insert({
+    const { error } = await supabase.from("order_steps").insert({
       production_order_id: order.id,
       order_item_id: item.id,
       hub_company_id: order.hub_company_id,
@@ -233,7 +233,7 @@ export function MoveisWorkOrderDialog({ open, onOpenChange, order, selectedItemI
               className="bg-amber-600 hover:bg-amber-700 text-white"
               onClick={async () => {
                 const { error } = await supabase
-                  .from("mod_production_orders" as any)
+                  .from("orders")
                   .update({ status: "quality_check" })
                   .eq("id", order.id);
                 if (error) { toast.error("Erro", { description: error.message }); return; }

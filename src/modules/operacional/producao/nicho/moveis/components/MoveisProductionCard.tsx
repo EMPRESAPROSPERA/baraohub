@@ -15,7 +15,14 @@ import {
   ShieldCheck,
   Package,
   Trash2,
+  MoreVertical,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/core/ui/library/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,22 +98,47 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   };
 
   const handleDeleteOS = async () => {
-    const stepsRes = await supabase.from("mod_production_order_steps" as any).delete().eq("order_id", order.id);
+    const stepsRes = await supabase.from("order_steps").delete().eq("order_id", order.id);
     if (stepsRes.error) {
       toast.error("Erro ao excluir etapas", { description: stepsRes.error.message });
       return;
     }
-    const itemsRes = await supabase.from("mod_production_order_items" as any).delete().eq("order_id", order.id);
+    const itemsRes = await supabase.from("order_items").delete().eq("order_id", order.id);
     if (itemsRes.error) {
       toast.error("Erro ao excluir produtos da OS", { description: itemsRes.error.message });
       return;
     }
-    const orderRes = await supabase.from("mod_production_orders" as any).delete().eq("id", order.id);
+    const orderRes = await supabase.from("orders").delete().eq("id", order.id);
     if (orderRes.error) {
       toast.error("Erro ao excluir OS", { description: orderRes.error.message });
       return;
     }
     toast.success("OS excluída");
+    refreshAll();
+  };
+
+  const handleDeleteItem = async (itemId: string) => {
+    // 1. Excluir etapas do item
+    const { error: stepsErr } = await supabase
+      .from("order_steps")
+      .delete()
+      .eq("order_item_id", itemId);
+    if (stepsErr) {
+      toast.error("Erro ao excluir etapas do produto", { description: stepsErr.message });
+      return;
+    }
+
+    // 2. Excluir o item
+    const { error: itemErr } = await supabase
+      .from("order_items")
+      .delete()
+      .eq("id", itemId);
+    if (itemErr) {
+      toast.error("Erro ao excluir produto", { description: itemErr.message });
+      return;
+    }
+
+    toast.success("Produto removido da produção");
     refreshAll();
   };
 
@@ -117,7 +149,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       return;
     }
     const { error } = await supabase
-      .from("mod_production_order_items" as any)
+      .from("order_items")
       .update({
         status: "produzindo",
         assigned_to_name: responsible,
@@ -130,7 +162,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     }
     if (order.status === "aguardando" || order.status === "pending") {
       await supabase
-        .from("mod_production_orders" as any)
+        .from("orders")
         .update({ status: "produzindo", production_started_at: new Date().toISOString() })
         .eq("id", order.id);
     }
@@ -213,7 +245,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
 
                 return (
                   <div key={it.id} className="border border-slate-200 rounded-lg p-3 bg-white">
-                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                    <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge variant="outline" className={`${sm.cls} text-xs`}>{sm.label}</Badge>
@@ -227,6 +259,29 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
                           {it.assigned_to_name && <span>Responsável: <b>{it.assigned_to_name}</b></span>}
                         </div>
                       </div>
+
+                      {canDelete && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 -mt-1 -mr-1">
+                              <MoreVertical className="h-4 w-4 text-slate-400" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                              onClick={() => {
+                                if (confirm(`Deseja remover "${it.product_name}" desta OS?`)) {
+                                  handleDeleteItem(it.id);
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Remover produto
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                     </div>
 
                     {/* Progresso */}
