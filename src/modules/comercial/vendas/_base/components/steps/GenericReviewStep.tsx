@@ -29,10 +29,31 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
     setError(null);
     try {
         console.log("Generating Preview for raw data:", data);
-        
-        // Móveis utiliza FurniturePDFService para normalização total
+        let blob: Blob | undefined;
+
+        // Móveis utiliza FurniturePDFService + template oficial para gerar o preview
         if (isMoveis) {
-            // No manual hydration here for Furniture
+            const items = (data as any).items || [];
+            const subtotal = items.reduce((acc: number, it: any) => acc + (Number(it.total) || 0), 0);
+            const discount = Number((data as any).payment?.discount || 0);
+
+            const furniturePayload = prepareFurniturePDFPayload({
+                ...(data as any),
+                customer: (data as any).customer,
+                quote_items: items,
+                number: (data as any).budget_number || 'PREVIEW',
+                quote_number: (data as any).budget_number || 'PREVIEW',
+                total: subtotal - discount,
+                subtotal,
+                discount_amount: discount,
+                payment_terms: (data as any).payment?.terms,
+                payment_method: (data as any).payment?.method,
+                valid_until: (data as any).valid_date,
+                delivery_forecast: (data as any).delivery_date,
+            });
+
+            const result = await generateQuotationPDF(furniturePayload as any, 'silent', { documentLabel: 'ORÇAMENTO' });
+            blob = result as Blob;
         } else {
             const fmtMoney = (val: number) => val ? val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0,00";
 

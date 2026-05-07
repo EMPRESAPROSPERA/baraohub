@@ -1,48 +1,48 @@
-## Problema identificado
+## Problema
 
-O PDF de orçamento do Barão dos Móveis está saindo com a tabela de itens **completamente vazia** (confirmado no PDF enviado). O problema **não é específico de produtos personalizados** — nenhum item aparece, sejam de catálogo ou sob encomenda.
+Erro `ReferenceError: blob is not defined` em `GenericReviewStep.tsx:97` ao gerar preview do orçamento de Móveis.
 
-### Causa raiz
+## Causa raiz
 
-No fluxo `handleGeneratePDF` em `QuotationModule.tsx`:
+Em `src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx` (linhas 30-94):
 
-1. Para Móveis, o payload é montado por `prepareFurniturePDFPayload` (em `FurniturePDFService.ts`).
-2. Esse payload é então repassado a `generateQuotationPDF` (template oficial bordô em `QuotationPDFGenerator.tsx`).
+```ts
+try {
+    if (isMoveis) {
+        // No manual hydration here for Furniture   ← branch VAZIA
+    } else {
+        ...
+        blob = await generatePreviewQuotePDF(payload, data.hub_company_id);
+    }
+    setPdfBlob(blob);
+    ...
+    reader.readAsDataURL(blob);   // ← linha 102: ReferenceError
+}
+```
 
-Os nomes dos campos não batem:
+Dois bugs:
+1. A variável `blob` nunca é declarada (`let blob`), só atribuída no branch Madeiras.
+2. No branch Móveis nada é gerado — `prepareFurniturePDFPayload` foi importado mas nunca chamado, e `generateQuotationPDF` (template oficial bordô, compartilhado) também não.
 
-| Campo esperado pelo template | Campo enviado pelo service |
-|---|---|
-| `quote_items` | `items` |
-| `number` | `quotation_number` |
-| `code` (no item) | `code` ✓ |
+Por isso, em Móveis cai direto no `setPdfBlob(blob)` com `blob` indefinido → `ReferenceError`.
 
-No template (`QuotationPDFGenerator.tsx:479`), `const items = quotation.quote_items || [];` — como o payload entrega `items` em vez de `quote_items`, a lista fica vazia e a tabela renderiza só linhas em branco. Mesma coisa com `number` que vira "PREVIEW".
+## Correção (1 arquivo)
 
-Itens **personalizados** funcionam igual aos de catálogo nesse fluxo — o que falha é o mapeamento, então nenhum item passa, dando a impressão de que só os personalizados sumiram (na prática, todos sumiram).
+`src/modules/comercial/vendas/_base/components/steps/GenericReviewStep.tsx`
 
-## Correção
-
-**Arquivo único:** `src/modules/comercial/vendas/nicho/moveis/services/FurniturePDFService.ts`
-
-Ajustar `prepareFurniturePDFPayload` para devolver o shape consumido por `QuotationPDFGenerator` (template oficial bordô):
-
-- Renomear `items` → `quote_items` (mantendo o conteúdo já normalizado).
-- Adicionar `number` como alias de `quotation_number`.
-- Garantir que cada item tem `product_name`, `code`, `measurement`, `quantity`, `unit`, `unit_price`, `total_price`, `description` (campos lidos pelo gerador).
-- Manter `quotation_number`, `items`, `customer_address` para não quebrar o `ApprovedQuotationPDF` (que usa o shape antigo).
-
-Não mexer em `QuotationPDFGenerator.tsx` (compartilhado com Madeiras) nem no fluxo de Madeiras.
+1. Declarar `let blob: Blob;` antes do `if (isMoveis)`.
+2. Implementar o branch Móveis:
+   - Montar payload via `prepareFurniturePDFPayload({ ...data, customer: data.customer, number: data.budget_number, total: subtotal-discount, discount_amount: data.payment?.discount, payment_terms: data.payment?.terms, valid_until: data.valid_date })`.
+   - Chamar `const result = await generateQuotationPDF(payload as any, 'silent', { documentLabel: 'ORÇAMENTO' });`
+   - `blob = result as Blob;` (modo `silent` retorna `Blob`).
+3. Garantir que `setPdfBlob(blob)` e `reader.readAsDataURL(blob)` só rodem se `blob` existir (guarda defensiva).
 
 ## Validação
 
-1. Listagem de orçamentos Móveis → "PDF" em um orçamento que tenha itens personalizados (sob encomenda) e itens de catálogo.
-2. Conferir que a tabela bordô do PDF mostra: CÓDIGO, DESCRIÇÃO (com nome do produto), MEDIDA, QUANT., UNITÁRIO, TOTAL preenchidos para todos os itens.
-3. Conferir que `PEDIDO Nº` mostra o número real do orçamento (não "PREVIEW").
-4. Verificar que orçamentos aprovados (botão "PDF Aprovado") continuam exibindo o template `ApprovedQuotationPDF` corretamente.
+- Abrir orçamento de Móveis (rota `/comercial/orcamentos/lista`, novo orçamento Móveis com produto custom "TAMPO/PEROBA ROSA") → preview deve renderizar PDF bordô com itens populados, sem toast de erro.
+- Orçamentos de Madeiras devem continuar funcionando (branch `else` intacto).
 
-## Escopo
+## Escopo / restrições
 
-- Ajuste cirúrgico em **1 arquivo** do nicho Móveis.
-- Não toca shared, não toca Madeiras, não toca template oficial bordô.
-- Respeita o congelamento parcial: corrige bug bloqueante reportado, sem refactor.
+- Apenas `GenericReviewStep.tsx`. Não alterar `QuotationPDFGenerator.tsx` (compartilhado), nem fluxo Madeiras, nem `FurniturePDFService.ts` (já corrigido na rodada anterior).
+- Móveis está congelado (26/04/2026), mas isto é correção de bug crítico no fluxo compartilhado `_base` — requerida para que Móveis sequer abra preview. Mudança cirúrgica, sem alterar lógica de negócio.
