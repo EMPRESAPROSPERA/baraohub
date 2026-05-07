@@ -149,7 +149,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       return;
     }
     const { error } = await supabase
-      .from("mod_production_order_items" as any)
+      .from("order_items")
       .update({
         status: "produzindo",
         assigned_to_name: responsible,
