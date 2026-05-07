@@ -60,11 +60,11 @@ export const composeMeasurement = (
 
 export const composeReadableDescription = (
   raw: Record<string, unknown>,
-  parsed: Record<string, unknown> | null
+  parsed: Record<string, unknown> | null,
+  productName?: string
 ): string | undefined => {
   if (!parsed) {
     const desc = raw.description;
-    // Guard: nunca devolver JSON cru caso parse tenha falhado por algum motivo.
     if (typeof desc === 'string' && desc.trim().startsWith('{')) return undefined;
     return (desc as string | undefined) || undefined;
   }
@@ -78,7 +78,12 @@ export const composeReadableDescription = (
   const finish = parsed.furniture_finish as string | undefined;
   if (finish) segments.push(`Acabamento: ${finish}`);
   const category = (parsed.category as string | undefined) || (parsed.categoryName as string | undefined);
-  if (category) segments.push(category);
+  
+  // Só adiciona categoria se for diferente do nome do produto para evitar duplicidade visual no PDF
+  if (category && category.trim().toUpperCase() !== productName?.trim().toUpperCase()) {
+    segments.push(category);
+  }
+
   if (!segments.length) {
     const fallback = raw.description;
     if (typeof fallback === 'string' && fallback.trim().startsWith('{')) return undefined;
