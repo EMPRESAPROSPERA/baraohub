@@ -59,9 +59,10 @@ export function formatStreetLine(c: CustomerAddressData | null | undefined): str
     street = `${type} ${street}`;
   }
 
-  // Se não tem nome atômico, tenta o full_address/address
+  // Se não tem nome atômico, tenta extrair a primeira parte do full_address
   if (!street && (c.full_address || c.address)) {
-    return c.full_address || c.address || '';
+    const full = (c.full_address || c.address || '');
+    return full.split(' - ')[0].trim();
   }
 
   let mainStreet = street;
@@ -79,6 +80,10 @@ export function prepareFurniturePayload(data: any) {
   const customer = data.customer || data.mod_crm_customers || data;
 
   // Reúne campos de endereço de qualquer shape (atômico OU achatado vindo da listagem)
+  // Nota: Garantimos que zip_code não receba um endereço completo por erro de mapeamento
+  const rawZip = customer.zip_code ?? customer.cep ?? data.customer_cep;
+  const sanitizedZip = (typeof rawZip === 'string' && rawZip.length > 20) ? '' : rawZip;
+
   const addressSource: CustomerAddressData = {
     street_type: customer.street_type ?? data.customer_street_type,
     street_name: customer.street_name ?? data.customer_street_name,
@@ -87,7 +92,7 @@ export function prepareFurniturePayload(data: any) {
     neighborhood: customer.neighborhood ?? customer.bairro ?? data.customer_bairro,
     city: customer.city ?? customer.cidade ?? data.customer_cidade,
     state: customer.state ?? customer.uf ?? data.customer_state,
-    zip_code: customer.zip_code ?? customer.cep ?? data.customer_cep,
+    zip_code: sanitizedZip,
     reference: customer.reference ?? data.customer_reference,
     full_address: customer.full_address ?? data.customer_address,
     address: customer.address ?? data.customer_address,
