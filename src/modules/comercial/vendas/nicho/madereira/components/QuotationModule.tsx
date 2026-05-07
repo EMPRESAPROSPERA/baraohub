@@ -78,7 +78,7 @@ import { RejectionData, RejectionReasonDialog } from './RejectionReasonDialog';
 import { useRejectQuotation } from '../hooks/useRejectQuotation';
 import { useGenerateQuotationPDF } from '../hooks/useGenerateQuotationPDF';
 import { ApprovedQuotationPDF } from './ApprovedQuotationPDF';
-import { prepareFurniturePDFPayload } from '../../moveis/services/FurniturePDFService';
+import { FurniturePDFService } from '../../moveis/services/FurniturePDFService';
 
 interface FurnitureItem {
   id: string;
@@ -852,7 +852,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         const currentCompanyName = dbCompany.trade_name || dbCompany.legal_name || (isMoveis ? "Barão dos Móveis" : "Barão das Madeiras");
 
         const payload = isMoveis 
-          ? { ...prepareFurniturePDFPayload(fullQuotation), documentLabel }
+          ? { ...FurniturePDFService.prepareFurniturePayload(fullQuotation), documentLabel }
           : {
               number: fullQuotation.number,
               created_at: fullQuotation.created_at,

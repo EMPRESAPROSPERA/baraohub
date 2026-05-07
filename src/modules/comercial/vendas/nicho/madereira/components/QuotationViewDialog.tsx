@@ -19,7 +19,7 @@ import {
 import { 
   Box, Calendar, ChevronDown, ChevronRight, Download, Edit2, FileText, Hash, Info, Mail, MapPin, Package, Phone, Printer, Send, Trash2, User, Wallet, X, FileMinus
 } from "lucide-react";
-import { prepareFurniturePDFPayload } from "../../moveis/services/FurniturePDFService";
+import { FurniturePDFService } from "../../moveis/services/FurniturePDFService";
 import { Button } from "@/core/ui/library/button";
 import { Label } from "@/core/ui/library/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -177,7 +177,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   const buildPDFPayload = (q: typeof quotation, hidePrices = false) => {
     if (isMoveis) {
       return {
-        ...prepareFurniturePDFPayload(q),
+        ...FurniturePDFService.prepareFurniturePayload(q),
         hidePrices
       };
     }
