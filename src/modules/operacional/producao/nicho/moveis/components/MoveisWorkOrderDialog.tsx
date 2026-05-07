@@ -233,7 +233,7 @@ export function MoveisWorkOrderDialog({ open, onOpenChange, order, selectedItemI
               className="bg-amber-600 hover:bg-amber-700 text-white"
               onClick={async () => {
                 const { error } = await supabase
-                  .from("mod_production_orders" as any)
+                  .from("orders")
                   .update({ status: "quality_check" })
                   .eq("id", order.id);
                 if (error) { toast.error("Erro", { description: error.message }); return; }
