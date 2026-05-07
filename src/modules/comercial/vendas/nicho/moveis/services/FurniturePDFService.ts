@@ -48,6 +48,26 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
  * Formata apenas a linha de logradouro (Rua + Número + Complemento).
  * Evita duplicidade como "Rua Rua" e garante que não contenha bairro/cidade/CEP.
  */
+/**
+ * Remove duplicidades como "Rua Rua", "Avenida Avenida", "Av Av." no início da string.
+ * Roda múltiplas vezes para cobrir casos com mais de uma duplicação ou variantes (Av/Av./Avenida).
+ */
+export function stripDuplicatePrefix(text: string): string {
+  if (!text) return text;
+  const prefixGroup = '(Rua|Avenida|Av\\.?|Estrada|Rodovia|Travessa|Alameda|Pra(?:ç|c)a|Viela)';
+  let out = text.trim();
+  for (let i = 0; i < 3; i++) {
+    // Mesmo prefixo repetido (Rua Rua, Avenida Avenida)
+    const sameRe = new RegExp(`^${prefixGroup}\\s+\\1\\b`, 'i');
+    // Variantes equivalentes (Av Avenida, Avenida Av., etc.) — quando ambos forem da família "Av*"
+    const avRe = /^(Av\.?|Avenida)\s+(Av\.?|Avenida)\b/i;
+    const before = out;
+    out = out.replace(sameRe, (_m, p1) => p1).replace(avRe, (_m, p1) => p1);
+    if (out === before) break;
+  }
+  return out;
+}
+
 export function formatStreetLine(c: CustomerAddressData | null | undefined): string {
   if (!c) return '';
 
