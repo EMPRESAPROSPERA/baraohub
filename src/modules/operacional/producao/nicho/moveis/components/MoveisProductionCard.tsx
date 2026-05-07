@@ -245,7 +245,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
 
                 return (
                   <div key={it.id} className="border border-slate-200 rounded-lg p-3 bg-white">
-                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                    <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge variant="outline" className={`${sm.cls} text-xs`}>{sm.label}</Badge>
@@ -259,6 +259,29 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
                           {it.assigned_to_name && <span>Responsável: <b>{it.assigned_to_name}</b></span>}
                         </div>
                       </div>
+
+                      {canDelete && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 -mt-1 -mr-1">
+                              <MoreVertical className="h-4 w-4 text-slate-400" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                              onClick={() => {
+                                if (confirm(`Deseja remover "${it.product_name}" desta OS?`)) {
+                                  handleDeleteItem(it.id);
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Remover produto
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                     </div>
 
                     {/* Progresso */}
