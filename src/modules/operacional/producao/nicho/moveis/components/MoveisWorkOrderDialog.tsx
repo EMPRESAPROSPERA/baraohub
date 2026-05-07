@@ -246,7 +246,7 @@ export function MoveisWorkOrderDialog({ open, onOpenChange, order, selectedItemI
           <Button variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
-          {allItemsReady && order.status !== "quality_check" && order.status !== "finalizado" && (
+          {allItemsReady && !["quality_check", "finalizado", "cancelada"].includes(order.status) && (
             <Button
               className="bg-amber-600 hover:bg-amber-700 text-white"
               onClick={async () => {
