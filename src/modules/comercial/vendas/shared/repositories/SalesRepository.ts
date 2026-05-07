@@ -85,6 +85,9 @@ function buildItemInsertPayload(item: unknown, quoteId: string): Record<string, 
     caliber: it.caliber ?? baseDescription.caliber,
     category: it.categoryName ?? it.category_name ?? it.category ?? baseDescription.category,
     description_manual: it.description_manual ?? baseDescription.description_manual,
+    furniture_finish: it.furniture_finish ?? baseDescription.furniture_finish ?? it.description_manual ?? baseDescription.description_manual,
+    is_custom_manual: it.is_custom_manual ?? baseDescription.is_custom_manual,
+    productName: it.productName ?? it.product_name ?? baseDescription.productName,
     furniture_dimensions: it.furniture_dimensions ?? baseDescription.furniture_dimensions ?? (
       (w || h || l) ? { width: w, height: h, depth: l } : undefined
     ),
