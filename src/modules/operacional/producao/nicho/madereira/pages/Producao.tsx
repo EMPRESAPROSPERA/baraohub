@@ -14,6 +14,7 @@ import { QualityControlCard } from "@/modules/operacional/producao/nicho/maderei
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
+import ProducaoMoveis from "@/modules/operacional/producao/nicho/moveis/pages/ProducaoMoveis";
 
 const Producao = () => {
   const navigate = useNavigate();
@@ -25,6 +26,11 @@ const Producao = () => {
   // Usar useCompanyScope para garantir consistência com resto da aplicação
   const { data: companyData } = useCompanyScope();
   const companyId = companyData?.companyId;
+
+  // Roteamento por nicho — Móveis usa página própria operacional
+  if (companyData?.companyCode?.toUpperCase() === "MOVEIS") {
+    return <ProducaoMoveis />;
+  }
 
   // Buscar ordens de produção COM DADOS DO CLIENTE
   const { data: productionOrders, isLoading, error } = useQuery({
