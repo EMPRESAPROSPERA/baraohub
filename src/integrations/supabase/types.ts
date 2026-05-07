@@ -6763,8 +6763,11 @@ export type Database = {
       }
       vw_mod_production_order_items: {
         Row: {
+          assigned_to: string | null
+          assigned_to_name: string | null
           created_at: string | null
           description: string | null
+          finished_at: string | null
           hub_company_id: string | null
           id: string | null
           notes: string | null
@@ -6773,12 +6776,17 @@ export type Database = {
           product_sku: string | null
           production_order_id: string | null
           quantity: number | null
+          started_at: string | null
+          status: string | null
           unit_price: number | null
           updated_at: string | null
         }
         Insert: {
+          assigned_to?: string | null
+          assigned_to_name?: string | null
           created_at?: string | null
           description?: string | null
+          finished_at?: string | null
           hub_company_id?: string | null
           id?: string | null
           notes?: string | null
@@ -6787,12 +6795,17 @@ export type Database = {
           product_sku?: string | null
           production_order_id?: string | null
           quantity?: number | null
+          started_at?: string | null
+          status?: string | null
           unit_price?: number | null
           updated_at?: string | null
         }
         Update: {
+          assigned_to?: string | null
+          assigned_to_name?: string | null
           created_at?: string | null
           description?: string | null
+          finished_at?: string | null
           hub_company_id?: string | null
           id?: string | null
           notes?: string | null
@@ -6801,8 +6814,36 @@ export type Database = {
           product_sku?: string | null
           production_order_id?: string | null
           quantity?: number | null
+          started_at?: string | null
+          status?: string | null
           unit_price?: number | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_production_order_items_moveis: {
+        Row: {
+          assigned_to: string | null
+          assigned_to_name: string | null
+          completed_productive_steps: number | null
+          completed_steps: number | null
+          created_at: string | null
+          description: string | null
+          finished_at: string | null
+          hub_company_id: string | null
+          id: string | null
+          next_step_name: string | null
+          next_step_order: number | null
+          notes: string | null
+          pending_purchase: boolean | null
+          product_name: string | null
+          product_sku: string | null
+          production_order_id: string | null
+          quantity: number | null
+          started_at: string | null
+          status: string | null
+          total_steps: number | null
+          updated_at: string | null
         }
         Relationships: []
       }
