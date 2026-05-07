@@ -54,17 +54,20 @@ export function formatStreetLine(c: CustomerAddressData | null | undefined): str
   let street = (c.street_name || '').trim();
   const type = (c.street_type || '').trim();
 
-  // Lista de prefixos para evitar duplicidade "Rua Rua"
+  // Lista de prefixos para evitar duplicidade "Rua Rua" conforme exigência
   const prefixes = ['Rua', 'Avenida', 'Av', 'Av.', 'Estrada', 'Rodovia', 'Travessa', 'Alameda', 'Praça', 'Viela'];
   
-  // Se houver tipo (Rua, Av) e o nome já não começar com um prefixo conhecido, concatena
-  const alreadyHasPrefix = prefixes.some(p => {
-    const pLower = p.toLowerCase();
-    const sLower = street.toLowerCase();
-    return sLower.startsWith(pLower + ' ') || sLower === pLower;
-  });
+  // Regex para verificar se já começa com um prefixo seguido de separador (espaço, ponto, vírgula) ou fim
+  const checkPrefix = (text: string, p: string) => {
+    const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`^${escaped}(\\s|[.,-]|$)`, 'i');
+    return regex.test(text);
+  };
 
-  if (type && !alreadyHasPrefix) {
+  const alreadyHasPrefix = prefixes.some(p => checkPrefix(street, p));
+  const typeMatch = type ? checkPrefix(street, type) : false;
+
+  if (type && !alreadyHasPrefix && !typeMatch) {
     street = `${type} ${street}`;
   }
 
