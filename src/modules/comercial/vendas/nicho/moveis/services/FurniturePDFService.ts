@@ -179,8 +179,8 @@ export function prepareFurniturePayload(data: any) {
     address: full,
   };
 
-  const streetLine = formatStreetLine(addressSource);
-  const formattedFullAddress = formatCustomerAddress(addressSource);
+  const streetLine = stripDuplicatePrefix(formatStreetLine(addressSource));
+  const formattedFullAddress = stripDuplicatePrefix(formatCustomerAddress(addressSource));
 
   // Consolida itens de múltiplas fontes possíveis
   const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || data.os_items || [];
