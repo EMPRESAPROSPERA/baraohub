@@ -101,14 +101,14 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       let quotesQuery = supabase
         // .schema('mod_crm') - REMOVED: View moved to public
         .from(TABLES.QUOTES_VIEW) // Was mod_comercial_orcamentos_propostas (likely alias or view)
-        .select('id, amount_total:total, status, created_at, hub_company_id, sale_date');
+        .select('id, amount_total:total, status, created_at, hub_company_id, converted_at');
       
       if (companyId) {
         quotesQuery = quotesQuery.eq('hub_company_id', companyId);
       }
       
       const { data: quotes, error: quotesError } = await quotesQuery;
-
+ 
       if (quotesError) {
         console.error('[Dashboard] ❌ Erro ao buscar quotes:', quotesError);
       }
