@@ -173,10 +173,11 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       }
     }
     if (order.status === "aguardando" || order.status === "pending") {
-      await supabase
-        .from("orders")
-        .update({ status: "produzindo", production_started_at: new Date().toISOString() })
-        .eq("id", order.id);
+      const orderPayload = { status: "produzindo", production_started_at: new Date().toISOString() };
+      const orderRes = await supabase.from("orders").update(orderPayload).eq("id", order.id);
+      if (orderRes.error) {
+        await supabase.schema("mod_production").from("orders").update(orderPayload).eq("id", order.id);
+      }
     }
     toast.success("Produção do produto iniciada");
     setSelectedItemId(itemId);
