@@ -102,15 +102,22 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     const name = newStepName.trim();
     if (!name) return;
     const maxOrder = Math.max(0, ...steps.map(s => s.step_order));
-    const { error } = await supabase.from("order_steps").insert({
+    const stepPayload = {
       production_order_id: order.id,
       order_item_id: item.id,
       hub_company_id: order.hub_company_id,
       step_name: name,
       step_order: maxOrder + 1,
       is_completed: false,
-    });
-    if (error) { toast.error("Erro ao adicionar etapa", { description: error.message }); return; }
+    };
+    const addRes = await supabase.from("order_steps").insert(stepPayload);
+    if (addRes.error) {
+      const { error: addErr2 } = await supabase.schema("mod_production").from("order_steps").insert(stepPayload);
+      if (addErr2) {
+        toast.error("Erro ao adicionar etapa", { description: addErr2.message });
+        return;
+      }
+    }
     setNewStepName("");
     toast.success("Etapa adicionada");
     refresh();
