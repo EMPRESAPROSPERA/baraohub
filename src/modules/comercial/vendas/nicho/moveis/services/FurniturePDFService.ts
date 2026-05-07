@@ -51,22 +51,15 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
 }
 
 /**
- * Prepara o payload para o template ApprovedQuotationPDF.
+ * Prepara o payload comum para os templates da Barão dos Móveis.
  * Garante que os itens e o endereço estejam normalizados.
  */
-export function prepareFurniturePDFPayload(data: any) {
-  const customer = data.customer || data;
+export function prepareFurniturePayload(data: any) {
+  const customer = data.customer || data.mod_crm_customers || data;
   
-  // Consolida itens de múltiplas fontes possíveis e remove duplicados por ID (se houver)
-  const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || [];
-  const seenIds = new Set<string>();
-  const uniqueItems = Array.isArray(rawItems) ? rawItems.filter((it: any) => {
-    if (!it) return false;
-    const id = it.id || it.product_id || JSON.stringify(it);
-    if (seenIds.has(id)) return false;
-    seenIds.add(id);
-    return true;
-  }) : [];
+  // Consolida itens de múltiplas fontes possíveis
+  const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || data.os_items || [];
+  const uniqueItems = Array.isArray(rawItems) ? rawItems : [];
 
   const normalizedItems = uniqueItems.map((it: any) => {
     const n = normalizeFurnitureQuoteItem(it);
@@ -86,12 +79,12 @@ export function prepareFurniturePDFPayload(data: any) {
   const discount = Number(data.discount_amount || data.amount_discount || data.discount || 0);
   const subtotal = Number(data.subtotal || data.gross_amount || data.amount_total || (total + discount));
 
-  const quotationNumber = data.number || data.quote_number || data.document_number || '---';
+  const documentNumber = data.number || data.quote_number || data.document_number || data.id?.slice(0, 8).toUpperCase() || '---';
 
   return {
-    quotation_id: data.id || '',
-    quotation_number: quotationNumber,
-    number: quotationNumber,
+    id: data.id || '',
+    number: documentNumber,
+    quotation_number: documentNumber,
     customer_name: customer.name || customer.customer_name || customer.razao_social || 'Cliente',
     customer_email: customer.email || customer.customer_email,
     customer_phone: customer.phone || customer.customer_phone,
@@ -107,7 +100,8 @@ export function prepareFurniturePDFPayload(data: any) {
     discount,
     payment_terms: data.payment_terms || data.payment?.terms,
     valid_until: data.valid_until || data.valid_date,
-    delivery_forecast: data.delivery_forecast || data.delivery_date,
+    delivery_forecast: data.delivery_forecast || data.delivery_date || data.expected_finish_date,
+    seller_name: data.seller_name || data.profiles?.full_name || data.created_by_name,
     items: normalizedItems,
     quote_items: normalizedItems,
     company_name: data.company_name || 'Barão dos Móveis Rústicos',
@@ -119,16 +113,15 @@ export function prepareFurniturePDFPayload(data: any) {
 }
 
 /**
- * Busca dados do orçamento no Supabase e gera o payload completo
+ * Busca dados e gera o payload completo para Orçamento/Pedido
  */
-export async function generateFurniturePayloadFromQuoteId(quoteId: string) {
+export async function generatePayloadFromQuoteId(quoteId: string) {
   const { supabase } = await import("@/integrations/supabase/client");
   
-  // Busca proposta + cliente + itens do orçamento
   const [proposalRes, itemsRes] = await Promise.all([
     supabase
       .from('vw_mod_crm_proposals')
-      .select('*, mod_crm_customers(*)')
+      .select('*, mod_crm_customers(*), profiles:created_by(full_name)')
       .eq('id', quoteId)
       .single(),
     supabase
@@ -138,20 +131,46 @@ export async function generateFurniturePayloadFromQuoteId(quoteId: string) {
   ]);
 
   if (proposalRes.error) throw proposalRes.error;
-  if (!proposalRes.data) throw new Error("Orçamento não encontrado");
-
-  // Injetar dados do cliente e itens no objeto principal
+  
   const payloadData = {
     ...proposalRes.data,
     customer: proposalRes.data.mod_crm_customers,
-    quote_items: itemsRes.data || []
+    quote_items: itemsRes.data || [],
+    seller_name: proposalRes.data.profiles?.full_name
   };
 
-  return prepareFurniturePDFPayload(payloadData);
+  return prepareFurniturePayload(payloadData);
+}
+
+/**
+ * Busca dados e gera o payload completo para Ordem de Serviço (OS)
+ */
+export async function generatePayloadFromOSId(osId: string) {
+  const { supabase } = await import("@/integrations/supabase/client");
+  
+  const { data: os, error: osError } = await supabase
+    .from('mod_producao_ordens_servico')
+    .select('*, customer:mod_customer_id(*), items:mod_producao_os_itens(*)')
+    .eq('id', osId)
+    .single();
+
+  if (osError) throw osError;
+
+  const payloadData = {
+    ...os,
+    customer: os.customer,
+    quote_items: os.items || [],
+    number: os.id.slice(0, 8).toUpperCase(),
+    created_at: os.created_at,
+    delivery_forecast: os.expected_finish_date,
+  };
+
+  return prepareFurniturePayload(payloadData);
 }
 
 export const FurniturePDFService = {
   formatCustomerAddress,
-  prepareFurniturePDFPayload,
-  generatePayload: generateFurniturePayloadFromQuoteId
+  prepareFurniturePayload,
+  generatePayload: generatePayloadFromQuoteId,
+  generateOSPayload: generatePayloadFromOSId
 };
