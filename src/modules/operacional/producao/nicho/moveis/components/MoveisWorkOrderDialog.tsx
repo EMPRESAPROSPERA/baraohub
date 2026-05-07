@@ -49,11 +49,14 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
 
   const handleSaveObs = async (stepId: string) => {
     const obs = obsDraft[stepId] ?? "";
-    const { error } = await supabase
-      .from("order_steps")
-      .update({ executor_observation: obs })
-      .eq("id", stepId);
-    if (error) { toast.error("Erro ao salvar observação", { description: error.message }); return; }
+    const stepsRes = await supabase.from("order_steps").update({ executor_observation: obs }).eq("id", stepId);
+    if (stepsRes.error) {
+      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").update({ executor_observation: obs }).eq("id", stepId);
+      if (stepsErr2) {
+        toast.error("Erro ao salvar observação", { description: stepsErr2.message });
+        return;
+      }
+    }
     toast.success("Observação salva");
     refresh();
   };
