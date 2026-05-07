@@ -167,6 +167,7 @@ export const normalizeFurnitureQuoteItem = (
     (raw.productName as string | undefined) ||
     (parsed?.productName as string | undefined) ||
     (parsed?.name as string | undefined) ||
+    (parsed?.descricao as string | undefined) ||
     (raw.furniture_type as string | undefined) ||
     (parsed?.furniture_type as string | undefined);
 
@@ -175,15 +176,16 @@ export const normalizeFurnitureQuoteItem = (
   const looksLikeSku =
     !!rawProductName &&
     !!product_code &&
-    rawProductName.trim().toUpperCase() === String(product_code).trim().toUpperCase();
+    (rawProductName.trim().toUpperCase() === String(product_code).trim().toUpperCase() ||
+     rawProductName.trim().toUpperCase() === String(product_sku).trim().toUpperCase());
 
   const product_name = looksLikeSku
     ? ((raw.furniture_type as string | undefined) ||
        (parsed?.furniture_type as string | undefined) ||
        (parsed?.category as string | undefined) ||
        (parsed?.categoryName as string | undefined) ||
-       (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : 'Item'))
-    : (rawProductName || 'Item sem descrição');
+       (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : 'Item Personalizado'))
+    : (rawProductName || 'Item');
 
   const unit =
     (raw.uom_code as string | undefined) ||
