@@ -98,17 +98,17 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   };
 
   const handleDeleteOS = async () => {
-    const stepsRes = await supabase.from("mod_production_order_steps" as any).delete().eq("order_id", order.id);
+    const stepsRes = await supabase.from("order_steps").delete().eq("order_id", order.id);
     if (stepsRes.error) {
       toast.error("Erro ao excluir etapas", { description: stepsRes.error.message });
       return;
     }
-    const itemsRes = await supabase.from("mod_production_order_items" as any).delete().eq("order_id", order.id);
+    const itemsRes = await supabase.from("order_items").delete().eq("order_id", order.id);
     if (itemsRes.error) {
       toast.error("Erro ao excluir produtos da OS", { description: itemsRes.error.message });
       return;
     }
-    const orderRes = await supabase.from("mod_production_orders" as any).delete().eq("id", order.id);
+    const orderRes = await supabase.from("orders").delete().eq("id", order.id);
     if (orderRes.error) {
       toast.error("Erro ao excluir OS", { description: orderRes.error.message });
       return;
