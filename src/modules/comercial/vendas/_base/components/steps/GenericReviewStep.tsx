@@ -231,6 +231,14 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
                             title="Pré-visualização do orçamento"
                             className="w-full max-w-[800px] h-full shadow-lg rounded-sm bg-white border-0"
                         />
+                    ) : (
+                        <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3 opacity-60">
+                            <FileText className="h-12 w-12 stroke-1" />
+                            <p>O pré-visualização aparecerá aqui.</p>
+                            {!(data as any).items?.length && <p className="text-xs text-red-400">Adicione itens para visualizar.</p>}
+                        </div>
+                    )}
+                </div>
 
                 {/* Disclaimer Footer */}
                 <div className="p-3 border-t bg-background">
