@@ -54,7 +54,9 @@ interface Props {
 const orderStatusMap: Record<string, { label: string; cls: string; icon: any }> = {
   aguardando: { label: "Aguardando", cls: "bg-slate-100 text-slate-700 border-slate-300", icon: Clock },
   pending: { label: "Aguardando", cls: "bg-slate-100 text-slate-700 border-slate-300", icon: Clock },
+  pendente: { label: "Aguardando", cls: "bg-slate-100 text-slate-700 border-slate-300", icon: Clock },
   produzindo: { label: "Em Produção", cls: "bg-blue-100 text-blue-700 border-blue-300", icon: Loader2 },
+  em_andamento: { label: "Em Produção", cls: "bg-blue-100 text-blue-700 border-blue-300", icon: Loader2 },
   quality_check: { label: "Aguardando Qualidade", cls: "bg-amber-100 text-amber-800 border-amber-300", icon: ShieldCheck },
   finalizado: { label: "Finalizado", cls: "bg-emerald-100 text-emerald-700 border-emerald-300", icon: CheckCircle2 },
 };
@@ -98,32 +100,16 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   };
 
   const handleDeleteOS = async () => {
-    const stepsRes = await supabase.from("order_steps").delete().eq("order_id", order.id);
-    if (stepsRes.error) {
-      // Tentar com schema explícito caso o cliente não tenha mod_production no search_path
-      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").delete().eq("order_id", order.id);
-      if (stepsErr2) {
-        toast.error("Erro ao excluir etapas", { description: stepsErr2.message });
-        return;
-      }
-    }
-
-    const itemsRes = await supabase.from("order_items").delete().eq("order_id", order.id);
-    if (itemsRes.error) {
-      const { error: itemsErr2 } = await supabase.schema("mod_production").from("order_items").delete().eq("order_id", order.id);
-      if (itemsErr2) {
-        toast.error("Erro ao excluir produtos da OS", { description: itemsErr2.message });
-        return;
-      }
-    }
-
-    const orderRes = await supabase.from("orders").delete().eq("id", order.id);
-    if (orderRes.error) {
-      const { error: orderErr2 } = await supabase.schema("mod_production").from("orders").delete().eq("id", order.id);
-      if (orderErr2) {
-        toast.error("Erro ao excluir OS", { description: orderErr2.message });
-        return;
-      }
+    // 1. Excluir etapas (Cascata manual por segurança de schema)
+    await supabase.schema("mod_production").from("order_steps").delete().eq("order_id", order.id);
+    // 2. Excluir itens
+    await supabase.schema("mod_production").from("order_items").delete().eq("order_id", order.id);
+    // 3. Excluir a OS
+    const { error } = await supabase.schema("mod_production").from("orders").delete().eq("id", order.id);
+    
+    if (error) {
+      toast.error("Erro ao excluir OS", { description: error.message });
+      return;
     }
     toast.success("OS excluída");
     refreshAll();
@@ -131,22 +117,12 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
 
   const handleDeleteItem = async (itemId: string) => {
     // 1. Excluir etapas do item
-    const stepsRes = await supabase.from("order_steps").delete().eq("order_item_id", itemId);
-    if (stepsRes.error) {
-      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").delete().eq("order_item_id", itemId);
-      if (stepsErr2) {
-        toast.error("Erro ao excluir etapas do produto", { description: stepsErr2.message });
-        return;
-      }
-    }
-
-    const itemsRes = await supabase.from("order_items").delete().eq("id", itemId);
+    await supabase.schema("mod_production").from("order_steps").delete().eq("order_item_id", itemId);
+    const itemsRes = await supabase.schema("mod_production").from("order_items").delete().eq("id", itemId);
+    
     if (itemsRes.error) {
-      const { error: itemsErr2 } = await supabase.schema("mod_production").from("order_items").delete().eq("id", itemId);
-      if (itemsErr2) {
-        toast.error("Erro ao excluir produto", { description: itemsErr2.message });
-        return;
-      }
+      toast.error("Erro ao excluir produto", { description: itemsRes.error.message });
+      return;
     }
 
     toast.success("Produto removido da produção");
@@ -164,21 +140,19 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       assigned_to_name: responsible,
       started_at: new Date().toISOString(),
     };
-    const itemRes = await supabase.from("order_items").update(payload).eq("id", itemId);
+    
+    // Garantir schema mod_production para Móveis
+    const itemRes = await supabase.schema("mod_production").from("order_items").update(payload).eq("id", itemId);
     if (itemRes.error) {
-      const { error: itemErr2 } = await supabase.schema("mod_production").from("order_items").update(payload).eq("id", itemId);
-      if (itemErr2) {
-        toast.error("Erro ao iniciar produto", { description: itemErr2.message });
-        return;
-      }
+      toast.error("Erro ao iniciar produto", { description: itemRes.error.message });
+      return;
     }
-    if (order.status === "aguardando" || order.status === "pending") {
+    
+    if (order.status === "aguardando" || order.status === "pending" || order.status === "pendente") {
       const orderPayload = { status: "produzindo", production_started_at: new Date().toISOString() };
-      const orderRes = await supabase.from("orders").update(orderPayload).eq("id", order.id);
-      if (orderRes.error) {
-        await supabase.schema("mod_production").from("orders").update(orderPayload).eq("id", order.id);
-      }
+      await supabase.schema("mod_production").from("orders").update(orderPayload).eq("id", order.id);
     }
+    
     toast.success("Produção do produto iniciada");
     setSelectedItemId(itemId);
     setOpenOS(true);
@@ -242,7 +216,10 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           {loadingItems ? (
             <div className="text-sm text-slate-500 py-3"><Loader2 className="h-4 w-4 inline animate-spin mr-1" />Carregando produtos…</div>
           ) : items.length === 0 ? (
-            <p className="text-sm text-slate-500 py-3">Nenhum produto vinculado a esta OS.</p>
+            <div className="py-4 px-3 bg-amber-50 border border-amber-100 rounded-lg text-amber-800 text-sm flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+              <p>Nenhum produto vinculado a esta OS. Verifique o vínculo com o orçamento.</p>
+            </div>
           ) : (
             <div className="space-y-3">
               {items.map((it) => {
