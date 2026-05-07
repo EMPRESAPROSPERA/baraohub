@@ -76,9 +76,14 @@ export function prepareFurniturePDFPayload(data: any) {
   const discount = Number(data.discount_amount || data.amount_discount || data.discount || 0);
   const subtotal = Number(data.subtotal || data.gross_amount || data.amount_total || (total + discount));
 
+  const quotationNumber = data.number || data.quote_number || data.document_number || '---';
+
   return {
     quotation_id: data.id || '',
-    quotation_number: data.number || data.quote_number || data.document_number || '---',
+    // Aliases para compatibilidade com QuotationPDFGenerator (template oficial bordô)
+    // que lê `number` e `quote_items`, e ApprovedQuotationPDF que lê `quotation_number` e `items`.
+    quotation_number: quotationNumber,
+    number: quotationNumber,
     customer_name: customer.name || customer.customer_name || customer.razao_social || 'Cliente',
     customer_email: customer.email || customer.customer_email,
     customer_phone: customer.phone || customer.customer_phone,
@@ -90,6 +95,7 @@ export function prepareFurniturePDFPayload(data: any) {
     payment_terms: data.payment_terms || data.payment?.terms,
     valid_until: data.valid_until || data.valid_date,
     items: normalizedItems,
+    quote_items: normalizedItems,
     company_name: data.company_name || 'Barão dos Móveis Rústicos',
     company_cnpj: data.company_cnpj,
   };
