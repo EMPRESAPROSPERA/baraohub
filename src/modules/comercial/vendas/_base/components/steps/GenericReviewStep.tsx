@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FileDigit, FileText, Info, Loader2, Download, RefreshCw } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { generatePreviewQuotePDF, downloadBlob } from "@/modules/comercial/vendas/nicho/madereira/components/WoodQuotationN8NService";
@@ -19,6 +19,29 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const previousUrlRef = useRef<string | null>(null);
+
+  // Revoga blob URL anterior sempre que uma nova for criada ou no unmount,
+  // evitando que o preview persista ao reabrir o wizard "Novo Orçamento".
+  const setPreviewUrl = (url: string | null) => {
+    if (previousUrlRef.current && previousUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(previousUrlRef.current);
+    }
+    previousUrlRef.current = url;
+    setPdfDataUrl(url);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (previousUrlRef.current && previousUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(previousUrlRef.current);
+        previousUrlRef.current = null;
+      }
+      setPdfDataUrl(null);
+      setPdfBlob(null);
+    };
+  }, []);
+
 
   const handleGeneratePreview = async () => {
     if (!data.items?.length || !data.customer) {
@@ -117,13 +140,10 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
         }
         setPdfBlob(blob);
 
-        // Convert blob to data URL for better iframe compatibility
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const dataUrl = reader.result as string;
-          setPdfDataUrl(dataUrl);
-        };
-        reader.readAsDataURL(blob);
+        // Usa blob URL (mais confiável que data URL em <object>/<iframe>).
+        const blobUrl = URL.createObjectURL(blob);
+        setPreviewUrl(blobUrl);
+
     } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Erro desconhecido";
         console.error("Preview Generation Error:", err);
