@@ -120,7 +120,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const handleDeleteItem = async (itemId: string) => {
     // 1. Excluir etapas do item
     const { error: stepsErr } = await supabase
-      .from("mod_production_order_steps" as any)
+      .from("order_steps")
       .delete()
       .eq("order_item_id", itemId);
     if (stepsErr) {
@@ -130,7 +130,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
 
     // 2. Excluir o item
     const { error: itemErr } = await supabase
-      .from("mod_production_order_items" as any)
+      .from("order_items")
       .delete()
       .eq("id", itemId);
     if (itemErr) {
