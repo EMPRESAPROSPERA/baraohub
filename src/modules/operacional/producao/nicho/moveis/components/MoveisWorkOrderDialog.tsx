@@ -68,11 +68,14 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
       completed_at: new Date().toISOString(),
     };
     if (obs !== undefined) payload.executor_observation = obs;
-    const { error } = await supabase
-      .from("order_steps")
-      .update(payload)
-      .eq("id", stepId);
-    if (error) { toast.error("Erro ao concluir etapa", { description: error.message }); return; }
+    const stepsRes = await supabase.from("order_steps").update(payload).eq("id", stepId);
+    if (stepsRes.error) {
+      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").update(payload).eq("id", stepId);
+      if (stepsErr2) {
+        toast.error("Erro ao concluir etapa", { description: stepsErr2.message });
+        return;
+      }
+    }
 
     // Verifica se todas as 7 produtivas (1..7) terminaram → item para "qualidade" ou "concluido"
     const updatedSteps = steps.map((s) => s.id === stepId ? { ...s, is_completed: true } : s);
