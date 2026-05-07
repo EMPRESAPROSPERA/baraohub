@@ -162,7 +162,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     }
     if (order.status === "aguardando" || order.status === "pending") {
       await supabase
-        .from("mod_production_orders" as any)
+        .from("orders")
         .update({ status: "produzindo", production_started_at: new Date().toISOString() })
         .eq("id", order.id);
     }
