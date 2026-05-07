@@ -118,6 +118,15 @@ export interface MoveisOrderItem {
   quantity: number;
   description: string | null;
   notes: string | null;
+  status?: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  assigned_to_name?: string | null;
+  total_steps?: number;
+  completed_steps?: number;
+  completed_productive_steps?: number;
+  next_step_name?: string | null;
+  next_step_order?: number | null;
 }
 
 export function useMoveisOrderItems(orderId: string | undefined) {
@@ -126,12 +135,30 @@ export function useMoveisOrderItems(orderId: string | undefined) {
     queryFn: async () => {
       if (!orderId) return [] as MoveisOrderItem[];
       const { data, error } = await supabase
-        .from("vw_mod_production_order_items" as any)
+        .from("vw_mod_production_order_items_moveis" as any)
         .select("*")
-        .eq("production_order_id", orderId);
+        .eq("production_order_id", orderId)
+        .order("created_at", { ascending: true });
       if (error) throw error;
       return (data ?? []) as unknown as MoveisOrderItem[];
     },
     enabled: !!orderId,
+  });
+}
+
+export function useMoveisOrderStepsByItem(itemId: string | undefined) {
+  return useQuery({
+    queryKey: ["moveis-order-steps-item", itemId],
+    queryFn: async () => {
+      if (!itemId) return [] as MoveisOrderStep[];
+      const { data, error } = await supabase
+        .from("vw_mod_production_order_steps" as any)
+        .select("*")
+        .eq("order_item_id", itemId)
+        .order("step_order", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as unknown as MoveisOrderStep[];
+    },
+    enabled: !!itemId,
   });
 }
