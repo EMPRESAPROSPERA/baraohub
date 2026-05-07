@@ -46,7 +46,7 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
 
 /**
  * Formata apenas a linha de logradouro (Rua + Número + Complemento).
- * Evita duplicidade como "Rua Rua".
+ * Evita duplicidade como "Rua Rua" e garante que não contenha bairro/cidade/CEP.
  */
 export function formatStreetLine(c: CustomerAddressData | null | undefined): string {
   if (!c) return '';
@@ -54,19 +54,56 @@ export function formatStreetLine(c: CustomerAddressData | null | undefined): str
   let street = (c.street_name || '').trim();
   const type = (c.street_type || '').trim();
 
-  // Se houver tipo (Rua, Av) e o nome já não começar com ele, concatena
-  if (type && !street.toLowerCase().startsWith(type.toLowerCase())) {
+  // Lista de prefixos para evitar duplicidade "Rua Rua"
+  const prefixes = ['Rua', 'Avenida', 'Av', 'Av.', 'Estrada', 'Rodovia', 'Travessa', 'Alameda', 'Praça', 'Viela'];
+  
+  // Se houver tipo (Rua, Av) e o nome já não começar com um prefixo conhecido, concatena
+  const alreadyHasPrefix = prefixes.some(p => {
+    const pLower = p.toLowerCase();
+    const sLower = street.toLowerCase();
+    return sLower.startsWith(pLower + ' ') || sLower === pLower;
+  });
+
+  if (type && !alreadyHasPrefix) {
     street = `${type} ${street}`;
   }
 
-  // Se não tem nome atômico, tenta extrair a primeira parte do full_address
+  // Se não tem nome atômico, tenta extrair apenas o logradouro do full_address
   if (!street && (c.full_address || c.address)) {
     const full = (c.full_address || c.address || '');
-    return full.split(' - ')[0].trim();
+    
+    // Tenta quebrar por ' - ' primeiro (nosso padrão interno)
+    let parts = full.split(' - ');
+    let candidate = parts[0].trim();
+
+    // Se a primeira parte ainda parece um endereço completo (contém vírgulas extras ou "CEP:")
+    // Vamos tentar quebrar por vírgulas e pegar apenas Logradouro e Número
+    if (candidate.includes(',') || candidate.toUpperCase().includes('CEP:')) {
+      const commaParts = candidate.split(',');
+      if (commaParts.length >= 2) {
+        // Assume "Logradouro, Número"
+        candidate = `${commaParts[0].trim()}, ${commaParts[1].trim()}`;
+      } else {
+        // Se só tem uma parte mas tem "CEP:", corta antes do CEP
+        const cepIndex = candidate.toUpperCase().indexOf('CEP:');
+        if (cepIndex !== -1) {
+          candidate = candidate.substring(0, cepIndex).trim();
+        }
+        // Remove possíveis traços ou vírgulas no final
+        candidate = candidate.replace(/[,\s-]+$/, '');
+      }
+    }
+    
+    return candidate;
   }
 
   let mainStreet = street;
-  if (c.number) mainStreet += `, ${c.number}`;
+  if (c.number) {
+    // Evita duplicar número se ele já estiver no nome da rua (comum em preenchimentos manuais)
+    if (!mainStreet.includes(`, ${c.number}`) && !mainStreet.endsWith(` ${c.number}`)) {
+      mainStreet += `, ${c.number}`;
+    }
+  }
   if (c.complement) mainStreet += ` - ${c.complement}`;
 
   return mainStreet.trim();
