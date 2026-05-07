@@ -159,17 +159,18 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       toast.error("Defina um responsável antes de iniciar este produto.");
       return;
     }
-    const { error } = await supabase
-      .from("order_items")
-      .update({
-        status: "produzindo",
-        assigned_to_name: responsible,
-        started_at: new Date().toISOString(),
-      })
-      .eq("id", itemId);
-    if (error) {
-      toast.error("Erro ao iniciar produto", { description: error.message });
-      return;
+    const payload = {
+      status: "produzindo",
+      assigned_to_name: responsible,
+      started_at: new Date().toISOString(),
+    };
+    const itemRes = await supabase.from("order_items").update(payload).eq("id", itemId);
+    if (itemRes.error) {
+      const { error: itemErr2 } = await supabase.schema("mod_production").from("order_items").update(payload).eq("id", itemId);
+      if (itemErr2) {
+        toast.error("Erro ao iniciar produto", { description: itemErr2.message });
+        return;
+      }
     }
     if (order.status === "aguardando" || order.status === "pending") {
       await supabase
