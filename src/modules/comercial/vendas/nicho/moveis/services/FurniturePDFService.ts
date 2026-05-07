@@ -117,7 +117,7 @@ export function formatStreetLine(c: CustomerAddressData | null | undefined): str
       }
     }
     
-    return candidate;
+    return stripDuplicatePrefix(candidate);
   }
 
   let mainStreet = street;
@@ -129,7 +129,7 @@ export function formatStreetLine(c: CustomerAddressData | null | undefined): str
   }
   if (c.complement) mainStreet += ` - ${c.complement}`;
 
-  return mainStreet.trim();
+  return stripDuplicatePrefix(mainStreet.trim());
 }
 
 /**
