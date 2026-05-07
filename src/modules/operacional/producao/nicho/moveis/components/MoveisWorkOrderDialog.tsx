@@ -79,7 +79,7 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
     if (qualityDone) nextStatus = "concluido";
     else if (productiveDone >= 7) nextStatus = "qualidade";
     if (nextStatus) {
-      await supabase.from("mod_production_order_items" as any)
+      await supabase.from("order_items")
         .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
         .eq("id", item.id);
     }
