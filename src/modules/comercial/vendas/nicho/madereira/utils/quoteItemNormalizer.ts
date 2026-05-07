@@ -165,7 +165,10 @@ export const normalizeFurnitureQuoteItem = (
     (raw.product_name as string | undefined) ||
     (raw.name as string | undefined) ||
     (raw.productName as string | undefined) ||
-    (raw.furniture_type as string | undefined);
+    (parsed?.productName as string | undefined) ||
+    (parsed?.name as string | undefined) ||
+    (raw.furniture_type as string | undefined) ||
+    (parsed?.furniture_type as string | undefined);
 
   // Se o "nome" gravado for igual ao SKU/código (saves legados sem productName),
   // suprime para o PDF não exibir SKU duplicado na coluna DESCRIÇÃO.
@@ -176,9 +179,10 @@ export const normalizeFurnitureQuoteItem = (
 
   const product_name = looksLikeSku
     ? ((raw.furniture_type as string | undefined) ||
+       (parsed?.furniture_type as string | undefined) ||
        (parsed?.category as string | undefined) ||
        (parsed?.categoryName as string | undefined) ||
-       'Item')
+       (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : 'Item'))
     : (rawProductName || 'Item sem descrição');
 
   const unit =
