@@ -57,8 +57,18 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
 export function prepareFurniturePDFPayload(data: any) {
   const customer = data.customer || data;
   
+  // Consolida itens de múltiplas fontes possíveis e remove duplicados por ID (se houver)
   const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || [];
-  const normalizedItems = rawItems.map((it: any) => {
+  const seenIds = new Set<string>();
+  const uniqueItems = Array.isArray(rawItems) ? rawItems.filter((it: any) => {
+    if (!it) return false;
+    const id = it.id || it.product_id || JSON.stringify(it);
+    if (seenIds.has(id)) return false;
+    seenIds.add(id);
+    return true;
+  }) : [];
+
+  const normalizedItems = uniqueItems.map((it: any) => {
     const n = normalizeFurnitureQuoteItem(it);
     return {
       product_name: n.product_name,
@@ -80,24 +90,31 @@ export function prepareFurniturePDFPayload(data: any) {
 
   return {
     quotation_id: data.id || '',
-    // Aliases para compatibilidade com QuotationPDFGenerator (template oficial bordô)
-    // que lê `number` e `quote_items`, e ApprovedQuotationPDF que lê `quotation_number` e `items`.
     quotation_number: quotationNumber,
     number: quotationNumber,
     customer_name: customer.name || customer.customer_name || customer.razao_social || 'Cliente',
     customer_email: customer.email || customer.customer_email,
     customer_phone: customer.phone || customer.customer_phone,
     customer_address: formatCustomerAddress(customer),
+    customer_bairro: customer.neighborhood || customer.bairro,
+    customer_cep: customer.zip_code || customer.cep,
+    customer_cidade: customer.city || customer.cidade,
+    customer_document: customer.document || customer.cpf_cnpj,
+    customer_reference: customer.reference || customer.referencia,
     created_at: data.created_at || new Date().toISOString(),
     total,
     subtotal,
     discount,
     payment_terms: data.payment_terms || data.payment?.terms,
     valid_until: data.valid_until || data.valid_date,
+    delivery_forecast: data.delivery_forecast || data.delivery_date,
     items: normalizedItems,
     quote_items: normalizedItems,
     company_name: data.company_name || 'Barão dos Móveis Rústicos',
     company_cnpj: data.company_cnpj,
+    company_address: data.company_address,
+    company_phone: data.company_phone,
+    observations: data.observations || data.notes || data.payment?.notes,
   };
 }
 
@@ -107,19 +124,27 @@ export function prepareFurniturePDFPayload(data: any) {
 export async function generateFurniturePayloadFromQuoteId(quoteId: string) {
   const { supabase } = await import("@/integrations/supabase/client");
   
-  const { data: quote, error } = await supabase
-    .from('vw_mod_crm_proposals')
-    .select('*, mod_crm_customers(*)')
-    .eq('id', quoteId)
-    .single();
+  // Busca proposta + cliente + itens do orçamento
+  const [proposalRes, itemsRes] = await Promise.all([
+    supabase
+      .from('vw_mod_crm_proposals')
+      .select('*, mod_crm_customers(*)')
+      .eq('id', quoteId)
+      .single(),
+    supabase
+      .from('mod_crm_quote_items')
+      .select('*')
+      .eq('quote_id', quoteId)
+  ]);
 
-  if (error) throw error;
-  if (!quote) throw new Error("Orçamento não encontrado");
+  if (proposalRes.error) throw proposalRes.error;
+  if (!proposalRes.data) throw new Error("Orçamento não encontrado");
 
-  // Injetar dados do cliente no objeto principal para o formatCustomerAddress
+  // Injetar dados do cliente e itens no objeto principal
   const payloadData = {
-    ...quote,
-    customer: quote.mod_crm_customers
+    ...proposalRes.data,
+    customer: proposalRes.data.mod_crm_customers,
+    quote_items: itemsRes.data || []
   };
 
   return prepareFurniturePDFPayload(payloadData);
