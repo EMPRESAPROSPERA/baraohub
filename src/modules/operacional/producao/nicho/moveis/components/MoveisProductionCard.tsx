@@ -275,6 +275,33 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           <Button size="sm" variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
+          {canDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="sm" variant="destructive" className="ml-auto">
+                  <Trash2 className="h-4 w-4 mr-1.5" /> Excluir OS
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir esta Ordem de Serviço?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação remove a OS {shortOsNumber(order.id)}, todos os seus produtos e etapas.
+                    Não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteOS}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </Card>
 
