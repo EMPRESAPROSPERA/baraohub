@@ -34,7 +34,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   }, []);
 
   // Detect if quotation is in non-draft status (readonly)
-  const isReadOnly = !!(props.quotationToEdit?.status && props.quotationToEdit.status !== 'draft');
+  const isReadOnly = !!(props.quotationToEdit?.status && !['draft', 'sent'].includes(props.quotationToEdit.status));
 
   // Branding por nicho — Móveis (azul, "Orçamento Móveis") vs Madeiras (verde, "Orçamento Madeireira").
   const config: ModuleConfig = useMemo(() => ({
@@ -209,7 +209,9 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   const handleFinish = useCallback((data: unknown) => {
       // Always Update (Edit Mode OR Reserved Mode)
       if (props.quotationToEdit || reservedQuote) {
-          updateQuoteMutation.mutate({ ...data, status: 'sent' }); // Assume finish -> sent status based on rules? Or maybe leave default. Wait, the user clicks "Concluir Orçamento"! If finishing, should it be "sent"? Or just save?
+          const currentStatus = (props.quotationToEdit as any)?.status || 'draft';
+          const newStatus = currentStatus === 'draft' ? 'sent' : currentStatus;
+          updateQuoteMutation.mutate({ ...data, status: newStatus });
       } else {
           toast({ title: "Erro", description: "Orçamento não iniciado corretamente.", variant: "destructive" });
       }

@@ -1000,7 +1000,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           <ModuleRowActions
             actions={[
               { id: 'view', onClick: () => void openQuotationDetails(quotation) },
-              { id: 'edit', onClick: () => { setQuotationToEdit(quotation); setFormDialogOpen(true); }, showInBar: quotation.status === 'draft' },
+              { id: 'edit', onClick: () => { setQuotationToEdit(quotation); setFormDialogOpen(true); }, showInBar: ['draft', 'sent'].includes(quotation.status) },
               {
                 id: 'pdf-approved',
                 label: 'PDF Aprovado',
