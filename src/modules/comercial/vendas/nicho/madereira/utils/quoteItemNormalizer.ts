@@ -166,20 +166,38 @@ export const normalizeFurnitureQuoteItem = (
     (parsed?.furniture_type as string | undefined);
 
   // Se o "nome" gravado for igual ao SKU/código (saves legados sem productName),
-  // suprime para o PDF não exibir SKU duplicado na coluna DESCRIÇÃO.
+  // tenta resgatar um nome mais descritivo do JSON parseado em vez de cair em "Item Personalizado".
   const looksLikeSku =
     !!rawProductName &&
     !!product_code &&
     (rawProductName.trim().toUpperCase() === String(product_code).trim().toUpperCase() ||
      rawProductName.trim().toUpperCase() === String(product_sku).trim().toUpperCase());
 
-  const product_name = looksLikeSku
-    ? ((raw.furniture_type as string | undefined) ||
-       (parsed?.furniture_type as string | undefined) ||
-       (parsed?.category as string | undefined) ||
-       (parsed?.categoryName as string | undefined) ||
-       (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : 'Item Personalizado'))
-    : (rawProductName || 'Item');
+  const fallbackName =
+    (parsed?.productName as string | undefined) ||
+    (parsed?.name as string | undefined) ||
+    (raw.furniture_type as string | undefined) ||
+    (parsed?.furniture_type as string | undefined) ||
+    (parsed?.category as string | undefined) ||
+    (parsed?.categoryName as string | undefined) ||
+    (parsed?.descricao as string | undefined);
+
+  const isGenericName = (n?: string) => {
+    if (!n) return true;
+    const u = n.trim().toUpperCase();
+    return u === 'ITEM' || u === 'ITEM PERSONALIZADO' || u === 'PERSONALIZADO';
+  };
+
+  let product_name: string;
+  if (looksLikeSku) {
+    product_name = fallbackName && !isGenericName(fallbackName)
+      ? fallbackName
+      : (rawProductName && !String(rawProductName).startsWith('SOB-') ? rawProductName : (fallbackName || 'Produto'));
+  } else if (!rawProductName || isGenericName(rawProductName)) {
+    product_name = fallbackName && !isGenericName(fallbackName) ? fallbackName : (rawProductName || 'Produto');
+  } else {
+    product_name = rawProductName;
+  }
 
   const readableDesc = composeReadableDescription(raw, parsed, product_name);
 
