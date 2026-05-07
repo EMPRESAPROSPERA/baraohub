@@ -259,7 +259,14 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
             <div className="flex-1">
               <CardTitle className="flex items-center gap-2 mb-2">
                 <StatusIcon className={`h-5 w-5 ${statusConfig.color} ${order.status === 'produzindo' ? 'animate-spin' : ''}`} />
-                {order.product_name}
+                <div className="flex flex-col">
+                  <span className="text-xs font-normal text-muted-foreground">
+                    Pedido: {order.order_number || order.quote_number || 'S/N'}
+                  </span>
+                  <span className="text-base">
+                    {order.customer_name || 'Cliente'} - {order.customer_id?.length === 36 ? 'OS - ' + order.product_name : (order.customer_name || 'Cliente') + ' - ' + order.product_name}
+                  </span>
+                </div>
                 <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>
                 {order.dof_lote_id && (
                   <DofIntegrationBadge 
