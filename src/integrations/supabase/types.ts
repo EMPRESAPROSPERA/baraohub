@@ -4914,6 +4914,7 @@ export type Database = {
           payment_terms: string | null
           quote_number: string | null
           quote_type: string | null
+          sale_date: string | null
           salesperson_end_user_id: string | null
           status: string | null
           updated_at: string | null
@@ -4937,6 +4938,7 @@ export type Database = {
           payment_terms?: string | null
           quote_number?: string | null
           quote_type?: string | null
+          sale_date?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           updated_at?: string | null
@@ -4960,6 +4962,7 @@ export type Database = {
           payment_terms?: string | null
           quote_number?: string | null
           quote_type?: string | null
+          sale_date?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           updated_at?: string | null
@@ -5658,6 +5661,7 @@ export type Database = {
           payment_terms: string | null
           quote_number: string | null
           quote_type: string | null
+          sale_date: string | null
           salesperson_end_user_id: string | null
           status: string | null
           total: number | null
@@ -5682,6 +5686,7 @@ export type Database = {
           payment_terms?: string | null
           quote_number?: string | null
           quote_type?: string | null
+          sale_date?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           total?: number | null
@@ -5706,6 +5711,7 @@ export type Database = {
           payment_terms?: string | null
           quote_number?: string | null
           quote_type?: string | null
+          sale_date?: string | null
           salesperson_end_user_id?: string | null
           status?: string | null
           total?: number | null
@@ -5729,6 +5735,84 @@ export type Database = {
           total_price: number | null
           unit: string | null
           unit_price: number | null
+        }
+        Relationships: []
+      }
+      vw_mod_crm_quotes: {
+        Row: {
+          amount_discount: number | null
+          amount_net: number | null
+          amount_total: number | null
+          converted_at: string | null
+          created_at: string | null
+          customer_id: string | null
+          deal_id: string | null
+          delivery_forecast: string | null
+          hub_company_id: string | null
+          id: string | null
+          lead_id: string | null
+          notes: string | null
+          order_number: string | null
+          payment_method_id: string | null
+          payment_terms: string | null
+          quote_number: string | null
+          quote_type: string | null
+          sale_date: string | null
+          salesperson_end_user_id: string | null
+          status: string | null
+          total: number | null
+          updated_at: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          amount_discount?: number | null
+          amount_net?: number | null
+          amount_total?: number | null
+          converted_at?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          deal_id?: string | null
+          delivery_forecast?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          lead_id?: string | null
+          notes?: string | null
+          order_number?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          quote_number?: string | null
+          quote_type?: string | null
+          sale_date?: string | null
+          salesperson_end_user_id?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          amount_discount?: number | null
+          amount_net?: number | null
+          amount_total?: number | null
+          converted_at?: string | null
+          created_at?: string | null
+          customer_id?: string | null
+          deal_id?: string | null
+          delivery_forecast?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          lead_id?: string | null
+          notes?: string | null
+          order_number?: string | null
+          payment_method_id?: string | null
+          payment_terms?: string | null
+          quote_number?: string | null
+          quote_type?: string | null
+          sale_date?: string | null
+          salesperson_end_user_id?: string | null
+          status?: string | null
+          total?: number | null
+          updated_at?: string | null
+          valid_until?: string | null
         }
         Relationships: []
       }
