@@ -117,6 +117,31 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     refreshAll();
   };
 
+  const handleDeleteItem = async (itemId: string) => {
+    // 1. Excluir etapas do item
+    const { error: stepsErr } = await supabase
+      .from("mod_production_order_steps" as any)
+      .delete()
+      .eq("order_item_id", itemId);
+    if (stepsErr) {
+      toast.error("Erro ao excluir etapas do produto", { description: stepsErr.message });
+      return;
+    }
+
+    // 2. Excluir o item
+    const { error: itemErr } = await supabase
+      .from("mod_production_order_items" as any)
+      .delete()
+      .eq("id", itemId);
+    if (itemErr) {
+      toast.error("Erro ao excluir produto", { description: itemErr.message });
+      return;
+    }
+
+    toast.success("Produto removido da produção");
+    refreshAll();
+  };
+
   const handleStartItem = async (itemId: string) => {
     const responsible = (respDraft[itemId] ?? "").trim();
     if (!responsible) {
