@@ -167,9 +167,9 @@ export const useEnhancedDashboardMetrics = (companyId?: string | null) => {
       const allQuotes = quotes || [];
       
       // Mapeamento de status: quotes usa status diferente de "won/lost"
-      // Assumindo: status='approved' ou tem sale_date = venda ganha
+      // Assumindo: status='approved' ou tem converted_at = venda ganha
       const wonQuotes = allQuotes.filter(q => 
-        q.status === 'approved' || q.sale_date != null
+        q.status === 'approved' || q.converted_at != null
       );
       
       const lostQuotes = allQuotes.filter(q => 
