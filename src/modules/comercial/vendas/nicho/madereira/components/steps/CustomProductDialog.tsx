@@ -26,6 +26,8 @@ interface CustomProductDialogProps {
     height?: number;
     length?: number;
     description_manual?: string;
+    furniture_finish?: string;
+    is_custom_manual?: boolean;
   }) => void;
 }
 
@@ -145,6 +147,8 @@ export function CustomProductDialog({ open, onOpenChange, hubCompanyId, onCreate
         height: height ? Number(height) : undefined,
         length: length ? Number(length) : undefined,
         description_manual: finish.trim() || undefined,
+        furniture_finish: finish.trim() || undefined,
+        is_custom_manual: true,
       });
 
       toast.success("Produto sob encomenda cadastrado", {
