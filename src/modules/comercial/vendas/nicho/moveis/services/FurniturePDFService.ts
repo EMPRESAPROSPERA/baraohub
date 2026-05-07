@@ -56,7 +56,23 @@ export function formatCustomerAddress(c: CustomerAddressData | null | undefined)
  */
 export function prepareFurniturePayload(data: any) {
   const customer = data.customer || data.mod_crm_customers || data;
-  
+
+  // Reúne campos de endereço de qualquer shape (atômico OU achatado vindo da listagem)
+  const addressSource: CustomerAddressData = {
+    street_type: customer.street_type ?? data.customer_street_type,
+    street_name: customer.street_name ?? data.customer_street_name,
+    number: customer.number ?? data.customer_number,
+    complement: customer.complement ?? data.customer_complement,
+    neighborhood: customer.neighborhood ?? customer.bairro ?? data.customer_bairro,
+    city: customer.city ?? customer.cidade ?? data.customer_cidade,
+    state: customer.state ?? customer.uf ?? data.customer_state,
+    zip_code: customer.zip_code ?? customer.cep ?? data.customer_cep,
+    reference: customer.reference ?? data.customer_reference,
+    full_address: customer.full_address ?? data.customer_address,
+    address: customer.address ?? data.customer_address,
+  };
+  const formattedAddress = formatCustomerAddress(addressSource);
+
   // Consolida itens de múltiplas fontes possíveis
   const rawItems = data.quote_items || data.mod_crm_quote_items || data.items || data.os_items || [];
   const uniqueItems = Array.isArray(rawItems) ? rawItems : [];
