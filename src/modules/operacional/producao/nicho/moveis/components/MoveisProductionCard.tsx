@@ -54,7 +54,9 @@ interface Props {
 const orderStatusMap: Record<string, { label: string; cls: string; icon: any }> = {
   aguardando: { label: "Aguardando", cls: "bg-slate-100 text-slate-700 border-slate-300", icon: Clock },
   pending: { label: "Aguardando", cls: "bg-slate-100 text-slate-700 border-slate-300", icon: Clock },
+  pendente: { label: "Aguardando", cls: "bg-slate-100 text-slate-700 border-slate-300", icon: Clock },
   produzindo: { label: "Em Produção", cls: "bg-blue-100 text-blue-700 border-blue-300", icon: Loader2 },
+  em_andamento: { label: "Em Produção", cls: "bg-blue-100 text-blue-700 border-blue-300", icon: Loader2 },
   quality_check: { label: "Aguardando Qualidade", cls: "bg-amber-100 text-amber-800 border-amber-300", icon: ShieldCheck },
   finalizado: { label: "Finalizado", cls: "bg-emerald-100 text-emerald-700 border-emerald-300", icon: CheckCircle2 },
 };
