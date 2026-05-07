@@ -225,28 +225,12 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
                             </Button>
                         </div>
                     ) : pdfDataUrl ? (
-                         <object 
-                            data={pdfDataUrl} 
-                            type="application/pdf"
-                            className="w-full max-w-[800px] h-full shadow-lg rounded-sm bg-white"
-                        >
-                            <div className="flex flex-col items-center justify-center h-full gap-3 p-8">
-                                <FileText className="h-12 w-12 text-muted-foreground stroke-1" />
-                                <p className="text-sm text-muted-foreground">Seu navegador não suporta visualização de PDF embutida.</p>
-                                <Button variant="default" size="sm" onClick={handleDownload}>
-                                    <Download className="h-4 w-4 mr-2" />
-                                    Baixar PDF para visualizar
-                                </Button>
-                            </div>
-                        </object>
-                    ) : (
-                        <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3 opacity-60">
-                            <FileText className="h-12 w-12 stroke-1" />
-                            <p>O pré-visualização aparecerá aqui.</p>
-                            {!data.items?.length && <p className="text-xs text-red-400">Adicione itens para visualizar.</p>}
-                        </div>
-                    )}
-                </div>
+                         <iframe
+                            key={pdfDataUrl}
+                            src={pdfDataUrl}
+                            title="Pré-visualização do orçamento"
+                            className="w-full max-w-[800px] h-full shadow-lg rounded-sm bg-white border-0"
+                        />
 
                 {/* Disclaimer Footer */}
                 <div className="p-3 border-t bg-background">
