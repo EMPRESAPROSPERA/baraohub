@@ -520,27 +520,13 @@ export const generateQuotationPDF = async (
 
     // Conteúdo
     if (item) {
-      const { measurement, cleanDesc } = extractMeasurement(item);
+      const { measurement } = extractMeasurement(item);
 
-      // Extrai acabamento da descrição e remove para evitar duplicação
-      const finishMatch = cleanDesc.match(/Acabamento:\s*([^•|]+)/i);
-      const finish = finishMatch ? finishMatch[1].trim() : '';
-      const descNoFinish = cleanDesc
-        .replace(/Acabamento:\s*[^•|]+/i, '')
-        .replace(/•\s*•/g, '•')
-        .replace(/^\s*•\s*/, '')
-        .replace(/\s*•\s*$/, '')
-        .trim();
-
-      // Filtra nomes genéricos para nunca aparecerem no PDF
-      const productName = item.product_name || '';
-      const isGeneric = /^(item|item personalizado|personalizado|produto)$/i.test(productName.trim());
-      const displayName = isGeneric ? '' : productName;
-
-      // Monta: NOME DO PRODUTO — Acabamento: X • restante
-      const headParts = [displayName, finish ? `Acabamento: ${finish}` : ''].filter(Boolean);
-      const head = headParts.join(' — ');
-      const fullDesc = [head, descNoFinish].filter(Boolean).join(' • ');
+      // Para Móveis: a descrição já vem pronta do FurniturePDFService/normalizer
+      // no formato "NOME DO ITEM - ACABAMENTO". Não reconstruir aqui.
+      const fullDesc = (item.description && item.description.trim())
+        || item.product_name
+        || '';
 
       const cellsContent: string[] = [
         item.code || '',

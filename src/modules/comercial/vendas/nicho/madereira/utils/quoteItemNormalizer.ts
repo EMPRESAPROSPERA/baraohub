@@ -58,11 +58,40 @@ export const composeMeasurement = (
   return undefined;
 };
 
+export const extractFurnitureFinish = (
+  raw: Record<string, unknown>,
+  parsed: Record<string, unknown> | null
+): string | undefined => {
+  const candidates = [
+    parsed?.furniture_finish,
+    parsed?.acabamento,
+    parsed?.finish,
+    parsed?.species_name,
+    raw.furniture_finish,
+    raw.acabamento,
+    raw.finish,
+    raw.species_name,
+  ];
+  for (const c of candidates) {
+    if (typeof c === 'string' && c.trim()) return c.trim();
+  }
+  return undefined;
+};
+
 export const composeReadableDescription = (
   raw: Record<string, unknown>,
   parsed: Record<string, unknown> | null,
   productName?: string
 ): string | undefined => {
+  // Regra Móveis: NOME DO ITEM - ACABAMENTO
+  const finish = extractFurnitureFinish(raw, parsed);
+  if (productName && finish) {
+    return `${productName} - ${finish}`;
+  }
+  if (finish && !productName) {
+    return finish;
+  }
+
   if (!parsed) {
     const desc = raw.description;
     if (typeof desc === 'string' && desc.trim().startsWith('{')) return undefined;
@@ -75,10 +104,8 @@ export const composeReadableDescription = (
   if (manual) segments.push(manual);
   const essence = parsed.essence as string | undefined;
   if (essence) segments.push(`Essência: ${essence}`);
-  const finish = parsed.furniture_finish as string | undefined;
-  if (finish) segments.push(`Acabamento: ${finish}`);
   const category = (parsed.category as string | undefined) || (parsed.categoryName as string | undefined);
-  
+
   // Só adiciona categoria se for diferente do nome do produto para evitar duplicidade visual no PDF
   if (category && category.trim().toUpperCase() !== productName?.trim().toUpperCase()) {
     segments.push(category);
@@ -159,14 +186,16 @@ export const normalizeFurnitureQuoteItem = (
     (raw.product_name as string | undefined) ||
     (raw.name as string | undefined) ||
     (raw.productName as string | undefined) ||
+    (raw.custom_name as string | undefined) ||
+    (raw.item_name as string | undefined) ||
     (parsed?.productName as string | undefined) ||
     (parsed?.name as string | undefined) ||
+    (parsed?.custom_name as string | undefined) ||
+    (parsed?.item_name as string | undefined) ||
     (parsed?.descricao as string | undefined) ||
     (raw.furniture_type as string | undefined) ||
     (parsed?.furniture_type as string | undefined);
 
-  // Se o "nome" gravado for igual ao SKU/código (saves legados sem productName),
-  // tenta resgatar um nome mais descritivo do JSON parseado em vez de cair em "Item Personalizado".
   const looksLikeSku =
     !!rawProductName &&
     !!product_code &&
@@ -176,6 +205,12 @@ export const normalizeFurnitureQuoteItem = (
   const fallbackName =
     (parsed?.productName as string | undefined) ||
     (parsed?.name as string | undefined) ||
+    (parsed?.custom_name as string | undefined) ||
+    (parsed?.item_name as string | undefined) ||
+    (raw.custom_name as string | undefined) ||
+    (raw.item_name as string | undefined) ||
+    (raw.description_manual as string | undefined) ||
+    (parsed?.description_manual as string | undefined) ||
     (raw.furniture_type as string | undefined) ||
     (parsed?.furniture_type as string | undefined) ||
     (parsed?.category as string | undefined) ||
