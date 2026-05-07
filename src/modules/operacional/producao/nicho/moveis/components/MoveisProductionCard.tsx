@@ -4,6 +4,7 @@ import { Button } from "@/core/ui/library/button";
 import { Badge } from "@/core/ui/library/badge";
 import { Input } from "@/core/ui/library/input";
 import { Progress } from "@/core/ui/library/progress";
+import { Textarea } from "@/core/ui/library/textarea";
 import {
   AlertCircle,
   CheckCircle2,
@@ -16,6 +17,7 @@ import {
   Package,
   Trash2,
   MoreVertical,
+  XCircle,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -59,6 +61,7 @@ const orderStatusMap: Record<string, { label: string; cls: string; icon: any }> 
   em_andamento: { label: "Em Produção", cls: "bg-blue-100 text-blue-700 border-blue-300", icon: Loader2 },
   quality_check: { label: "Aguardando Qualidade", cls: "bg-amber-100 text-amber-800 border-amber-300", icon: ShieldCheck },
   finalizado: { label: "Finalizado", cls: "bg-emerald-100 text-emerald-700 border-emerald-300", icon: CheckCircle2 },
+  cancelada: { label: "Cancelada", cls: "bg-rose-100 text-rose-700 border-rose-300", icon: XCircle },
 };
 
 const itemStatusMap: Record<string, { label: string; cls: string }> = {
@@ -66,6 +69,7 @@ const itemStatusMap: Record<string, { label: string; cls: string }> = {
   produzindo: { label: "Em Produção", cls: "bg-blue-100 text-blue-700 border-blue-300" },
   qualidade: { label: "Qualidade", cls: "bg-amber-100 text-amber-800 border-amber-300" },
   concluido: { label: "Concluído", cls: "bg-emerald-100 text-emerald-700 border-emerald-300" },
+  cancelado: { label: "Cancelado", cls: "bg-rose-100 text-rose-700 border-rose-300" },
 };
 
 function formatDate(d: string | null) {
@@ -78,6 +82,8 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const [openOS, setOpenOS] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | undefined>(undefined);
   const [respDraft, setRespDraft] = useState<Record<string, string>>({});
+  const [cancelReason, setCancelReason] = useState("");
+  const [isCancelling, setIsCancelling] = useState(false);
   const { data: items = [], isLoading: loadingItems } = useMoveisOrderItems(order.id);
 
   const st = orderStatusMap[order.status] ?? orderStatusMap.aguardando;
@@ -99,20 +105,34 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     onRefresh();
   };
 
-  const handleDeleteOS = async () => {
-    // 1. Excluir etapas (Cascata manual por segurança de schema)
-    await supabase.schema("mod_production").from("order_steps").delete().eq("order_id", order.id);
-    // 2. Excluir itens
-    await supabase.schema("mod_production").from("order_items").delete().eq("order_id", order.id);
-    // 3. Excluir a OS
-    const { error } = await supabase.schema("mod_production").from("orders").delete().eq("id", order.id);
-    
-    if (error) {
-      toast.error("Erro ao excluir OS", { description: error.message });
+  const handleCancelOS = async () => {
+    if (!cancelReason.trim()) {
+      toast.error("Motivo do cancelamento é obrigatório");
       return;
     }
-    toast.success("OS excluída");
-    refreshAll();
+
+    setIsCancelling(true);
+    try {
+      const { data, error } = await supabase.rpc("cancel_moveis_production_order", {
+        p_order_id: order.id,
+        p_reason: cancelReason,
+      });
+
+      if (error) throw error;
+      
+      const res = data as any;
+      if (res?.success === false) {
+        toast.error("Erro ao cancelar OS", { description: res.error });
+      } else {
+        toast.success("OS cancelada com sucesso");
+        refreshAll();
+      }
+    } catch (err: any) {
+      toast.error("Erro técnico ao cancelar", { description: err.message });
+    } finally {
+      setIsCancelling(false);
+      setCancelReason("");
+    }
   };
 
   const handleDeleteItem = async (itemId: string) => {
