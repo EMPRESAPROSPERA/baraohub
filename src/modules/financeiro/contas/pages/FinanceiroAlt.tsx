@@ -1543,6 +1543,8 @@ const Financeiro = () => {
           <ConfiguracoesFinanceiras 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
+            onClearFinancialData={handleClearFinancialData}
+            isClearingData={clearFinancialDataMutation.isPending}
           />
         </TabsContent>
       </Tabs>
