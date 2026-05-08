@@ -39,57 +39,43 @@ export function QualityChecklistDialog({ open, onOpenChange, order, onRefresh }:
   const handleAction = async (action: 'approve' | 'reject' | 'revision') => {
     setIsSubmitting(true);
     try {
-      const status = action === 'approve' ? 'finalizado' : action === 'revision' ? 'produzindo' : 'cancelada';
+      let result;
       
-      // 1. Record in quality_control
-      const { error: qcError } = await supabase.schema("mod_production").from("quality_control").insert({
-        production_order_id: order.id,
-        hub_company_id: order.hub_company_id,
-        status: action,
-        inspection_notes: notes,
-        issues_found: issues,
-        checklist_data: checklist,
-        inspected_at: new Date().toISOString(),
-      });
-
-      if (qcError) throw qcError;
-
-      // 2. Update order status
-      const { error: orderError } = await supabase.schema("mod_production").from("orders").update({
-        status: status,
-        updated_at: new Date().toISOString(),
-      }).eq("id", order.id);
-
-      if (orderError) throw orderError;
-
-      // 3. If revision or reject, update items and steps
-      if (action !== 'approve') {
-        const itemStatus = action === 'revision' ? 'produzindo' : 'cancelado';
-        await supabase.schema("mod_production").from("order_items").update({
-            status: itemStatus
-        }).eq("production_order_id", order.id);
-
-        if (action === 'revision') {
-          // Reset the quality step (order 8) so it can be completed again
-          await supabase.schema("mod_production").from("order_steps")
-            .update({ is_completed: false, completed_at: null })
-            .eq("production_order_id", order.id)
-            .eq("step_order", 8);
-        }
+      if (action === 'approve') {
+        result = await supabase.rpc("approve_moveis_quality", {
+          p_order_id: order.id,
+          p_responsible_name: "Operador", // Idealmente pegar nome do usuário logado
+          p_checklist: checklist,
+          p_note: notes
+        });
+      } else if (action === 'revision') {
+        result = await supabase.rpc("reject_moveis_quality", {
+          p_order_id: order.id,
+          p_responsible_name: "Operador",
+          p_reason: issues || notes
+        });
       } else {
-        // If approved, set items to concluído
-        await supabase.schema("mod_production").from("order_items").update({
-            status: 'concluido',
-            finished_at: new Date().toISOString()
-        }).eq("production_order_id", order.id);
+        // Para 'reject' (cancelamento total), chamamos a função de cancelamento da OS
+        result = await supabase.rpc("cancel_moveis_production_order", {
+          p_order_id: order.id,
+          p_reason: issues || notes || "Reprovado na qualidade"
+        });
+      }
+
+      if (result.error) throw result.error;
+
+      const res = result.data as any;
+      if (res?.success === false) {
+        toast.error("Erro no processamento", { description: res.error });
+        return;
       }
 
       toast.success(
         action === 'approve' 
-          ? "Qualidade aprovada! OS finalizada e enviada para Logística." 
+          ? "Qualidade aprovada! OS liberada para logística." 
           : action === 'revision' 
           ? "Solicitada revisão. OS retornou para produção." 
-          : "OS reprovada."
+          : "OS cancelada."
       );
       
       onRefresh();
