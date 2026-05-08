@@ -291,6 +291,8 @@ export function Financeiro() {
                 companyId={effectiveCompanyId || ''}
                 companyName={currentCompany?.name}
                 sisterCompanyIds={sisterCompanyIds}
+                onClearFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
+                isClearingData={mutations.resetFinancialDataMutation.isPending}
               />
             </TabsContent>
           </div>
