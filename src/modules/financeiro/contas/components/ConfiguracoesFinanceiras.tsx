@@ -2403,6 +2403,36 @@ export const ConfiguracoesFinanceiras = ({
           )}
         </DialogContent>
       </Dialog>
+      <TabsContent value="perigo" className="space-y-4">
+        <Card className="border-destructive/50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+              Zona de Perigo
+            </CardTitle>
+            <CardDescription>
+              Ações irreversíveis que afetam permanentemente os dados financeiros desta empresa.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 border rounded-lg bg-destructive/5">
+              <div>
+                <h4 className="font-semibold text-destructive">Limpar Dados Financeiros</h4>
+                <p className="text-sm text-muted-foreground">
+                  Exclui permanentemente todos os lançamentos de caixa desta empresa.
+                </p>
+              </div>
+              <Button 
+                variant="destructive" 
+                onClick={onClearFinancialData}
+                disabled={isClearingData || !companyId}
+              >
+                {isClearingData ? "Limpando..." : "Limpar Financeiro"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </TabsContent>
     </div>
   );
 };
