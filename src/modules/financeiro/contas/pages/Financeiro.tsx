@@ -134,7 +134,7 @@ export function Financeiro() {
         {/* Header */}
         <ModuleHeader
           title="Gestão Financeira"
-          subtitle="Madeireira"
+          subtitle={currentCompany?.name || "Madeireira"}
           icon={DollarSign}
         />
 
@@ -291,6 +291,8 @@ export function Financeiro() {
                 companyId={effectiveCompanyId || ''}
                 companyName={currentCompany?.name}
                 sisterCompanyIds={sisterCompanyIds}
+                onClearFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
+                isClearingData={mutations.resetFinancialDataMutation.isPending}
               />
             </TabsContent>
           </div>

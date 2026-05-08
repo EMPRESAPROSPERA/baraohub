@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -150,6 +150,7 @@ export const ConfiguracoesFinanceiras = ({
 
   const [editingItem, setEditingItem] = useState<unknown>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [resetConfirmation, setResetConfirmation] = useState("");
   
   // Matrix Local State
   // Stores "methodId|ruleId|brandId" -> Config
@@ -2419,20 +2420,44 @@ export const ConfiguracoesFinanceiras = ({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between p-4 border rounded-lg bg-destructive/5">
-              <div>
-                <h4 className="font-semibold text-destructive">Limpar Dados Financeiros</h4>
-                <p className="text-sm text-muted-foreground">
-                  Exclui permanentemente todos os lançamentos de caixa desta empresa.
-                </p>
+            <div className="flex flex-col gap-4 p-4 border rounded-lg bg-destructive/5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-semibold text-destructive">Limpar Dados Financeiros</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Exclui permanentemente todos os lançamentos de caixa desta empresa.
+                  </p>
+                </div>
               </div>
-              <Button 
-                variant="destructive" 
-                onClick={onClearFinancialData}
-                disabled={isClearingData || !companyId}
-              >
-                {isClearingData ? "Limpando..." : "Limpar Financeiro"}
-              </Button>
+              
+              <div className="space-y-2 mt-2">
+                <Label className="text-destructive font-medium">
+                  Para confirmar, digite o nome da empresa: <span className="font-bold underline">{companyName}</span>
+                </Label>
+                <div className="flex gap-2">
+                  <Input 
+                    value={resetConfirmation}
+                    onChange={(e) => setResetConfirmation(e.target.value)}
+                    placeholder="Digite o nome da empresa exatamente"
+                    className="border-destructive/30 focus-visible:ring-destructive"
+                  />
+                  <Button 
+                    variant="destructive" 
+                    onClick={() => {
+                      if (resetConfirmation === companyName) {
+                        onClearFinancialData?.();
+                        setResetConfirmation("");
+                      }
+                    }}
+                    disabled={isClearingData || !companyId || resetConfirmation !== companyName}
+                  >
+                    {isClearingData ? "Limpando..." : "Limpar Financeiro"}
+                  </Button>
+                </div>
+                {resetConfirmation !== "" && resetConfirmation !== companyName && (
+                  <p className="text-[10px] text-destructive">O nome digitado não coincide.</p>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>

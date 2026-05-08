@@ -1,3 +1,7 @@
+/**
+ * @legacy This component is deprecated. Use Financeiro.tsx instead.
+ * All changes should be made to src/modules/financeiro/contas/pages/Financeiro.tsx
+ */
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";

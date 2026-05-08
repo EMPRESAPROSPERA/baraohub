@@ -486,16 +486,6 @@ export function FinanceiroDialogs({
       {/* ========== RESET FINANCIAL DATA DIALOG ========== */}
       {isSuperAdmin && (
         <AlertDialog open={resetDialogOpen} onOpenChange={onResetDialogOpenChange}>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="destructive"
-              className="h-12 px-6 py-3 rounded-2xl shadow-md hover:shadow-lg transition-all duration-300"
-              disabled={isResettingData}
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              {isResettingData ? 'Limpando...' : 'Zerar Financeiro'}
-            </Button>
-          </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle className="text-destructive flex items-center gap-2">
