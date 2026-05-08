@@ -206,12 +206,10 @@ export function Financeiro() {
                 <FileText className="h-4 w-4 mr-2" />
                 Contas
               </TabsTrigger>
-              {isSuperAdmin && (
-                <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
-                  <Building2 className="h-4 w-4 mr-2" />
-                  Configurações
-                </TabsTrigger>
-              )}
+              <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <Building2 className="h-4 w-4 mr-2" />
+                Configurações
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -295,6 +293,7 @@ export function Financeiro() {
                 sisterCompanyIds={sisterCompanyIds}
                 onClearFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
                 isClearingData={mutations.resetFinancialDataMutation.isPending}
+                isSuperAdmin={isSuperAdmin}
               />
             </TabsContent>
           </div>
