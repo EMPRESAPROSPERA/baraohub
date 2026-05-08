@@ -129,7 +129,13 @@ interface MatrixCellConfig {
   card_brand_id?: string;
 }
 
-export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompanyIds }: ConfiguracoesFinanceirasProps) => {
+export const ConfiguracoesFinanceiras = ({ 
+  companyId, 
+  companyName, 
+  sisterCompanyIds,
+  onClearFinancialData,
+  isClearingData
+}: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
