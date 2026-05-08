@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Package,
   Trash2,
+  Archive,
   MoreVertical,
   XCircle,
 } from "lucide-react";
