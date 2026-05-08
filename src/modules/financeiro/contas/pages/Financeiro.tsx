@@ -134,7 +134,7 @@ export function Financeiro() {
         {/* Header */}
         <ModuleHeader
           title="Gestão Financeira"
-          subtitle="Madeireira"
+          subtitle={currentCompany?.name || "Madeireira"}
           icon={DollarSign}
         />
 
