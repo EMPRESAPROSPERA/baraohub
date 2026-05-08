@@ -138,12 +138,18 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   };
 
   const handleDeleteItem = async (itemId: string) => {
-    // 1. Excluir etapas do item
-    await supabase.schema("mod_production").from("order_steps").delete().eq("order_item_id", itemId);
-    const itemsRes = await supabase.schema("mod_production").from("order_items").delete().eq("id", itemId);
+    const { data, error } = await supabase.rpc("cancel_moveis_order_item", {
+      p_item_id: itemId
+    });
     
-    if (itemsRes.error) {
-      toast.error("Erro ao excluir produto", { description: itemsRes.error.message });
+    if (error) {
+      toast.error("Erro ao remover produto", { description: error.message });
+      return;
+    }
+
+    const res = data as any;
+    if (res?.success === false) {
+      toast.error("Erro ao remover produto", { description: res.error });
       return;
     }
 
@@ -174,13 +180,6 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       toast.error("Erro ao iniciar produção", { description: res.error });
       return;
     }
-    
-    // Also update item status if it's the first time
-    await supabase.schema("mod_production").from("order_items").update({
-      status: "produzindo",
-      assigned_to_name: responsible,
-      started_at: new Date().toISOString(),
-    }).eq("id", itemId);
     
     toast.success("Produção iniciada");
     setSelectedItemId(itemId);

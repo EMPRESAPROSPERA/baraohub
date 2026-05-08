@@ -8775,6 +8775,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_moveis_order_step: {
+        Args: { p_item_id: string; p_step_name: string }
+        Returns: Json
+      }
       admin_get_user_accessible_companies: {
         Args: { target_user_id: string }
         Returns: {
@@ -8803,6 +8807,7 @@ export type Database = {
         Args: { _profile_company_id: string; _profile_user_id: string }
         Returns: boolean
       }
+      cancel_moveis_order_item: { Args: { p_item_id: string }; Returns: Json }
       cancel_moveis_production_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: Json
