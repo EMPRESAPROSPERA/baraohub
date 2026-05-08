@@ -384,6 +384,18 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           <Button size="sm" variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
+          {order.status === "cancelada" && (
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="ml-auto text-amber-700 border-amber-200 hover:bg-amber-50"
+              onClick={handleArchiveOS}
+              disabled={isArchiving}
+            >
+              {isArchiving ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <Archive className="h-4 w-4 mr-1.5" />}
+              Arquivar OS
+            </Button>
+          )}
           {canDelete && order.status !== "cancelada" && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
