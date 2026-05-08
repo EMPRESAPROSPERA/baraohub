@@ -85,6 +85,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const [respDraft, setRespDraft] = useState<Record<string, string>>({});
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelling, setIsCancelling] = useState(false);
+  const [openQuality, setOpenQuality] = useState(false);
   const { data: items = [], isLoading: loadingItems } = useMoveisOrderItems(order.id);
 
   const st = orderStatusMap[order.status] ?? orderStatusMap.aguardando;
@@ -341,6 +342,11 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
 
         {/* Rodapé */}
         <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-2">
+          {order.status === "quality_check" && (
+            <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white" onClick={() => setOpenQuality(true)}>
+              <ShieldCheck className="h-4 w-4 mr-1.5" /> Realizar Qualidade
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={openFullOS}>
             <Eye className="h-4 w-4 mr-1.5" /> Ver OS completa
           </Button>
