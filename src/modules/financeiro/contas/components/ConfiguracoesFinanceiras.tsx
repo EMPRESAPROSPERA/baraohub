@@ -980,6 +980,10 @@ export const ConfiguracoesFinanceiras = ({
                     <List className="h-4 w-4 mr-2" />
                     Categorias Padronizadas
                   </TabsTrigger>
+                  <TabsTrigger value="perigo" className="w-full justify-start px-3 py-2 data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive border border-transparent data-[state=active]:border-destructive/20 mt-4">
+                    <AlertTriangle className="h-4 w-4 mr-2" />
+                    Zona de Perigo
+                  </TabsTrigger>
                 </TabsList>
               </CardContent>
             </Card>
