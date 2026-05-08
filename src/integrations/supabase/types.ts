@@ -8784,6 +8784,19 @@ export type Database = {
           trade_name: string
         }[]
       }
+      approve_moveis_quality: {
+        Args: {
+          p_checklist: Json
+          p_note?: string
+          p_order_id: string
+          p_responsible_name: string
+        }
+        Returns: Json
+      }
+      archive_moveis_production_order: {
+        Args: { p_order_id: string }
+        Returns: Json
+      }
       can_manage_categories: { Args: never; Returns: boolean }
       can_manage_user_roles: { Args: never; Returns: boolean }
       can_view_profile: {
@@ -8821,6 +8834,14 @@ export type Database = {
             Args: { p_is_global: boolean; p_scope_set_id: string }
             Returns: boolean
           }
+      complete_moveis_order_step: {
+        Args: {
+          p_note?: string
+          p_responsible_name?: string
+          p_step_id: string
+        }
+        Returns: Json
+      }
       convert_atendimento_client_to_registered: {
         Args: {
           p_atendimento_client_id: string
@@ -8908,6 +8929,10 @@ export type Database = {
           p_new_value: string
         }
         Returns: string
+      }
+      create_moveis_finance_from_quote: {
+        Args: { p_quote_id: string }
+        Returns: Json
       }
       create_quote_with_items: {
         Args: {
@@ -9249,10 +9274,26 @@ export type Database = {
         Args: { p_company_id: string; p_opened_by?: string }
         Returns: string
       }
+      reject_moveis_quality: {
+        Args: {
+          p_order_id: string
+          p_reason: string
+          p_responsible_name: string
+        }
+        Returns: Json
+      }
       rpc_clear_catalog: { Args: { p_company_id: string }; Returns: undefined }
       rpc_clear_stock_history: {
         Args: { p_company_id: string }
         Returns: undefined
+      }
+      send_moveis_order_to_quality: {
+        Args: { p_order_id: string }
+        Returns: Json
+      }
+      start_moveis_production_order: {
+        Args: { p_order_id: string; p_responsible_name?: string }
+        Returns: Json
       }
       sync_whatsapp_contact_to_client:
         | {
@@ -9268,6 +9309,10 @@ export type Database = {
             Returns: string
           }
       unaccent: { Args: { "": string }; Returns: string }
+      update_moveis_order_step_note: {
+        Args: { p_note: string; p_step_id: string }
+        Returns: Json
+      }
       update_sequence_settings: {
         Args: {
           p_company_id: string

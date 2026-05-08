@@ -157,25 +157,32 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       toast.error("Defina um responsável antes de iniciar este produto.");
       return;
     }
-    const payload = {
-      status: "produzindo",
-      assigned_to_name: responsible,
-      started_at: new Date().toISOString(),
-    };
     
-    // Garantir schema mod_production para Móveis
-    const itemRes = await supabase.schema("mod_production").from("order_items").update(payload).eq("id", itemId);
-    if (itemRes.error) {
-      toast.error("Erro ao iniciar produto", { description: itemRes.error.message });
+    // Using RPC to start production securely
+    const { data, error } = await supabase.rpc("start_moveis_production_order", {
+      p_order_id: order.id,
+      p_responsible_name: responsible
+    });
+
+    if (error) {
+      toast.error("Erro ao iniciar produção", { description: error.message });
+      return;
+    }
+
+    const res = data as any;
+    if (res?.success === false) {
+      toast.error("Erro ao iniciar produção", { description: res.error });
       return;
     }
     
-    if (order.status === "aguardando" || order.status === "pending" || order.status === "pendente") {
-      const orderPayload = { status: "produzindo", production_started_at: new Date().toISOString() };
-      await supabase.schema("mod_production").from("orders").update(orderPayload).eq("id", order.id);
-    }
+    // Also update item status if it's the first time
+    await supabase.schema("mod_production").from("order_items").update({
+      status: "produzindo",
+      assigned_to_name: responsible,
+      started_at: new Date().toISOString(),
+    }).eq("id", itemId);
     
-    toast.success("Produção do produto iniciada");
+    toast.success("Produção iniciada");
     setSelectedItemId(itemId);
     setOpenOS(true);
     refreshAll();
