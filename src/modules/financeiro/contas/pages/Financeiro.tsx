@@ -293,6 +293,7 @@ export function Financeiro() {
                 sisterCompanyIds={sisterCompanyIds}
                 onClearFinancialData={() => mutations.resetFinancialDataMutation.mutate()}
                 isClearingData={mutations.resetFinancialDataMutation.isPending}
+                isSuperAdmin={isSuperAdmin}
               />
             </TabsContent>
           </div>

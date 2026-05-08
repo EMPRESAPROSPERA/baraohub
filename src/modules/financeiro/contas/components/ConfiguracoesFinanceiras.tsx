@@ -38,6 +38,7 @@ interface ConfiguracoesFinanceirasProps {
   sisterCompanyIds?: string[];
   onClearFinancialData?: () => void;
   isClearingData?: boolean;
+  isSuperAdmin?: boolean;
 }
 // Interfaces ... (ChartAccountForm, CostCenterForm, etc. - Keep unchanged or use ...rest if possible, but replace needs full block usually)
 
@@ -134,7 +135,8 @@ export const ConfiguracoesFinanceiras = ({
   companyName, 
   sisterCompanyIds,
   onClearFinancialData,
-  isClearingData
+  isClearingData,
+  isSuperAdmin = false
 }: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -981,10 +983,12 @@ export const ConfiguracoesFinanceiras = ({
                     <List className="h-4 w-4 mr-2" />
                     Categorias Padronizadas
                   </TabsTrigger>
-                  <TabsTrigger value="perigo" className="w-full justify-start px-3 py-2 data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive border border-transparent data-[state=active]:border-destructive/20 mt-4">
-                    <AlertTriangle className="h-4 w-4 mr-2" />
-                    Zona de Perigo
-                  </TabsTrigger>
+                  {isSuperAdmin && (
+                    <TabsTrigger value="perigo" className="w-full justify-start px-3 py-2 data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive border border-transparent data-[state=active]:border-destructive/20 mt-4">
+                      <AlertTriangle className="h-4 w-4 mr-2" />
+                      Zona de Perigo
+                    </TabsTrigger>
+                  )}
                 </TabsList>
               </CardContent>
             </Card>
