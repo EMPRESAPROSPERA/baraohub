@@ -62,12 +62,20 @@ export function QualityChecklistDialog({ open, onOpenChange, order, onRefresh }:
 
       if (orderError) throw orderError;
 
-      // 3. If revision or reject, update items to restart or stay in quality
+      // 3. If revision or reject, update items and steps
       if (action !== 'approve') {
         const itemStatus = action === 'revision' ? 'produzindo' : 'cancelado';
         await supabase.schema("mod_production").from("order_items").update({
             status: itemStatus
         }).eq("production_order_id", order.id);
+
+        if (action === 'revision') {
+          // Reset the quality step (order 8) so it can be completed again
+          await supabase.schema("mod_production").from("order_steps")
+            .update({ is_completed: false, completed_at: null })
+            .eq("production_order_id", order.id)
+            .eq("step_order", 8);
+        }
       } else {
         // If approved, set items to concluído
         await supabase.schema("mod_production").from("order_items").update({
