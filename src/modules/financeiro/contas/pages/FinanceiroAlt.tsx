@@ -667,15 +667,20 @@ const Financeiro = () => {
   const currentCompany = companies.find(c => c.id === effectiveCompanyId);
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => navigate('/home')}>
+    <div className="container mx-auto p-4 space-y-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 rounded-full hover:bg-muted" 
+            onClick={() => navigate('/home')}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold leading-tight">Sistema Financeiro</h1>
-            <p className="text-xs text-muted-foreground">
+            <h1 className="text-lg font-bold tracking-tight">Sistema Financeiro</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
               {currentCompany ? currentCompany.name : 'Gestão integrada'}
             </p>
           </div>
@@ -683,13 +688,13 @@ const Financeiro = () => {
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {isAdmin && (
             <Select value={effectiveCompanyId || ''} onValueChange={setCompanyId}>
-              <SelectTrigger className="h-9 w-full md:w-[180px] bg-white">
-                <Building2 className="h-3.5 w-3.5 mr-2" />
+              <SelectTrigger className="h-8 w-full md:w-[160px] bg-white text-xs">
+                <Building2 className="h-3 w-3 mr-2" />
                 <SelectValue placeholder="Empresa" />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((company) => (
-                  <SelectItem key={company.id} value={company.id}>
+                  <SelectItem key={company.id} value={company.id} className="text-xs">
                     {company.name}
                   </SelectItem>
                 ))}
@@ -698,8 +703,8 @@ const Financeiro = () => {
           )}
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="h-9 gap-1.5" onClick={() => setEditingEntry(null)}>
-                <Plus className="h-4 w-4" />
+              <Button size="sm" className="h-8 gap-1.5 text-xs px-3" onClick={() => setEditingEntry(null)}>
+                <Plus className="h-3.5 w-3.5" />
                 Novo Lançamento
               </Button>
             </DialogTrigger>
@@ -1051,42 +1056,42 @@ const Financeiro = () => {
       </div>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-9">
-          <TabsTrigger value="dashboard">
-            <BarChart3 className="h-4 w-4 mr-2" />
+        <TabsList className="flex h-9 items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground w-full overflow-x-auto overflow-y-hidden no-scrollbar">
+          <TabsTrigger value="dashboard" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <BarChart3 className="h-3.5 w-3.5 mr-1.5" />
             Dashboard
           </TabsTrigger>
-          <TabsTrigger value="dre-gerencial">
-            <FileText className="h-4 w-4 mr-2" />
+          <TabsTrigger value="dre-gerencial" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <FileText className="h-3.5 w-3.5 mr-1.5" />
             DRE Gerencial
           </TabsTrigger>
-          <TabsTrigger value="dre-projetada">
-            <Target className="h-4 w-4 mr-2" />
+          <TabsTrigger value="dre-projetada" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <Target className="h-3.5 w-3.5 mr-1.5" />
             DRE Projetada
           </TabsTrigger>
-          <TabsTrigger value="fluxo-visualizado">
-            <DollarSign className="h-4 w-4 mr-2" />
+          <TabsTrigger value="fluxo-visualizado" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <DollarSign className="h-3.5 w-3.5 mr-1.5" />
             Fluxo de Caixa
           </TabsTrigger>
-          <TabsTrigger value="planejamento">
-            <Target className="h-4 w-4 mr-2" />
+          <TabsTrigger value="planejamento" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <Target className="h-3.5 w-3.5 mr-1.5" />
             Planejamento
           </TabsTrigger>
-          <TabsTrigger value="importar-completo">
-            <FileText className="h-4 w-4 mr-2" />
-            Importar Completo
+          <TabsTrigger value="importar-completo" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <FileText className="h-3.5 w-3.5 mr-1.5" />
+            Importar
           </TabsTrigger>
-          <TabsTrigger value="fluxo-caixa">
-            <DollarSign className="h-4 w-4 mr-2" />
-            Lan�amentos
+          <TabsTrigger value="fluxo-caixa" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <DollarSign className="h-3.5 w-3.5 mr-1.5" />
+            Lançamentos
           </TabsTrigger>
-          <TabsTrigger value="contas">
-            <FileText className="h-4 w-4 mr-2" />
+          <TabsTrigger value="contas" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <FileText className="h-3.5 w-3.5 mr-1.5" />
             Contas
           </TabsTrigger>
-          <TabsTrigger value="configuracoes">
-            <Building2 className="h-4 w-4 mr-2" />
-            Configura��es
+          <TabsTrigger value="configuracoes" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <Building2 className="h-3.5 w-3.5 mr-1.5" />
+            Configurações
           </TabsTrigger>
         </TabsList>
 
