@@ -698,9 +698,9 @@ const Financeiro = () => {
           )}
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={() => setEditingEntry(null)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Novo Lan�amento
+              <Button size="sm" className="h-9 gap-1.5" onClick={() => setEditingEntry(null)}>
+                <Plus className="h-4 w-4" />
+                Novo Lançamento
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-4xl">
