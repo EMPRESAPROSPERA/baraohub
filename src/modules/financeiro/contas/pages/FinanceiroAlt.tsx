@@ -667,15 +667,20 @@ const Financeiro = () => {
   const currentCompany = companies.find(c => c.id === effectiveCompanyId);
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => navigate('/home')}>
+    <div className="container mx-auto p-4 space-y-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 rounded-full hover:bg-muted" 
+            onClick={() => navigate('/home')}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold leading-tight">Sistema Financeiro</h1>
-            <p className="text-xs text-muted-foreground">
+            <h1 className="text-lg font-bold tracking-tight">Sistema Financeiro</h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
               {currentCompany ? currentCompany.name : 'Gestão integrada'}
             </p>
           </div>
@@ -683,13 +688,13 @@ const Financeiro = () => {
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {isAdmin && (
             <Select value={effectiveCompanyId || ''} onValueChange={setCompanyId}>
-              <SelectTrigger className="h-9 w-full md:w-[180px] bg-white">
-                <Building2 className="h-3.5 w-3.5 mr-2" />
+              <SelectTrigger className="h-8 w-full md:w-[160px] bg-white text-xs">
+                <Building2 className="h-3 w-3 mr-2" />
                 <SelectValue placeholder="Empresa" />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((company) => (
-                  <SelectItem key={company.id} value={company.id}>
+                  <SelectItem key={company.id} value={company.id} className="text-xs">
                     {company.name}
                   </SelectItem>
                 ))}
@@ -698,8 +703,8 @@ const Financeiro = () => {
           )}
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" className="h-9 gap-1.5" onClick={() => setEditingEntry(null)}>
-                <Plus className="h-4 w-4" />
+              <Button size="sm" className="h-8 gap-1.5 text-xs px-3" onClick={() => setEditingEntry(null)}>
+                <Plus className="h-3.5 w-3.5" />
                 Novo Lançamento
               </Button>
             </DialogTrigger>
