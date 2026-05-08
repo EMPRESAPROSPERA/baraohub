@@ -668,25 +668,24 @@ const Financeiro = () => {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/home')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Voltar
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => navigate('/home')}>
+            <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">Sistema Financeiro</h1>
-            <p className="text-muted-foreground">
-              {currentCompany ? `${currentCompany.name} - Gest�o financeira integrada` : 'Controle financeiro robusto'}
+            <h1 className="text-xl font-bold leading-tight">Sistema Financeiro</h1>
+            <p className="text-xs text-muted-foreground">
+              {currentCompany ? currentCompany.name : 'Gestão integrada'}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {isAdmin && (
             <Select value={effectiveCompanyId || ''} onValueChange={setCompanyId}>
-              <SelectTrigger className="w-[200px]">
-                <Building2 className="h-4 w-4 mr-2" />
-                <SelectValue placeholder="Selecionar empresa" />
+              <SelectTrigger className="h-9 w-full md:w-[180px] bg-white">
+                <Building2 className="h-3.5 w-3.5 mr-2" />
+                <SelectValue placeholder="Empresa" />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((company) => (
@@ -697,19 +696,11 @@ const Financeiro = () => {
               </SelectContent>
             </Select>
           )}
-          <Button 
-            variant="destructive" 
-            onClick={handleClearFinancialData}
-            disabled={clearFinancialDataMutation.isPending || !effectiveCompanyId}
-          >
-            <Trash2 className="h-4 w-4 mr-2" />
-            {clearFinancialDataMutation.isPending ? "Limpando..." : "Limpar Financeiro"}
-          </Button>
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={() => setEditingEntry(null)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Novo Lan�amento
+              <Button size="sm" className="h-9 gap-1.5" onClick={() => setEditingEntry(null)}>
+                <Plus className="h-4 w-4" />
+                Novo Lançamento
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-4xl">
@@ -1552,6 +1543,8 @@ const Financeiro = () => {
           <ConfiguracoesFinanceiras 
             companyId={effectiveCompanyId || ''} 
             companyName={currentCompany?.name}
+            onClearFinancialData={handleClearFinancialData}
+            isClearingData={clearFinancialDataMutation.isPending}
           />
         </TabsContent>
       </Tabs>

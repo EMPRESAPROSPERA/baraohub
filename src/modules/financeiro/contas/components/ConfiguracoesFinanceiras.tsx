@@ -36,6 +36,8 @@ interface ConfiguracoesFinanceirasProps {
   companyId: string;
   companyName?: string;
   sisterCompanyIds?: string[];
+  onClearFinancialData?: () => void;
+  isClearingData?: boolean;
 }
 // Interfaces ... (ChartAccountForm, CostCenterForm, etc. - Keep unchanged or use ...rest if possible, but replace needs full block usually)
 
@@ -127,7 +129,13 @@ interface MatrixCellConfig {
   card_brand_id?: string;
 }
 
-export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompanyIds }: ConfiguracoesFinanceirasProps) => {
+export const ConfiguracoesFinanceiras = ({ 
+  companyId, 
+  companyName, 
+  sisterCompanyIds,
+  onClearFinancialData,
+  isClearingData
+}: ConfiguracoesFinanceirasProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -971,6 +979,10 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
                   <TabsTrigger value="categorias-padrao" className="w-full justify-start px-3 py-2 data-[state=active]:bg-primary/10 data-[state=active]:text-primary border border-transparent data-[state=active]:border-primary/20">
                     <List className="h-4 w-4 mr-2" />
                     Categorias Padronizadas
+                  </TabsTrigger>
+                  <TabsTrigger value="perigo" className="w-full justify-start px-3 py-2 data-[state=active]:bg-destructive/10 data-[state=active]:text-destructive border border-transparent data-[state=active]:border-destructive/20 mt-4">
+                    <AlertTriangle className="h-4 w-4 mr-2" />
+                    Zona de Perigo
                   </TabsTrigger>
                 </TabsList>
               </CardContent>
@@ -2395,6 +2407,36 @@ export const ConfiguracoesFinanceiras = ({ companyId, companyName, sisterCompany
           )}
         </DialogContent>
       </Dialog>
+      <TabsContent value="perigo" className="space-y-4">
+        <Card className="border-destructive/50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+              Zona de Perigo
+            </CardTitle>
+            <CardDescription>
+              Ações irreversíveis que afetam permanentemente os dados financeiros desta empresa.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 border rounded-lg bg-destructive/5">
+              <div>
+                <h4 className="font-semibold text-destructive">Limpar Dados Financeiros</h4>
+                <p className="text-sm text-muted-foreground">
+                  Exclui permanentemente todos os lançamentos de caixa desta empresa.
+                </p>
+              </div>
+              <Button 
+                variant="destructive" 
+                onClick={onClearFinancialData}
+                disabled={isClearingData || !companyId}
+              >
+                {isClearingData ? "Limpando..." : "Limpar Financeiro"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </TabsContent>
     </div>
   );
 };
