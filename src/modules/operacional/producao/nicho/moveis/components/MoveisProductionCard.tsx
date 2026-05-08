@@ -87,6 +87,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelling, setIsCancelling] = useState(false);
   const [openQuality, setOpenQuality] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const { data: items = [], isLoading: loadingItems } = useMoveisOrderItems(order.id);
 
   const st = orderStatusMap[order.status] ?? orderStatusMap.aguardando;
