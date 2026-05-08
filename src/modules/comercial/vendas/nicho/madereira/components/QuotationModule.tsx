@@ -522,6 +522,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
             quoteItems: quote.quote_items
           });
         }
+          // Integrate automatic financial transaction for Furniture
+          if (isMoveis) {
+            await supabase.rpc('create_moveis_finance_from_quote', { p_quote_id: quoteId });
+          }
+        }
       }
       return quoteId;
     },
