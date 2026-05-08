@@ -1,3 +1,6 @@
+/**
+ * @legacy This component is deprecated. Use src/modules/financeiro/contas/pages/Financeiro.tsx instead.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { DollarSign, BarChart3, TrendingUp, Settings, Plus, Filter, X } from 'lucide-react';
 import { startOfMonth, endOfMonth, format, subMonths } from 'date-fns';
