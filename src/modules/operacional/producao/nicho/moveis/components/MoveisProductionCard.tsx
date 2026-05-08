@@ -139,6 +139,29 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     }
   };
 
+  const handleArchiveOS = async () => {
+    setIsArchiving(true);
+    try {
+      const { data, error } = await supabase.rpc("archive_moveis_production_order", {
+        p_order_id: order.id,
+      });
+
+      if (error) throw error;
+
+      const res = data as any;
+      if (res?.success === false) {
+        toast.error("Erro ao arquivar OS", { description: res.error });
+      } else {
+        toast.success("OS arquivada com sucesso");
+        refreshAll();
+      }
+    } catch (err: any) {
+      toast.error("Erro técnico ao arquivar", { description: err.message });
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
   const handleDeleteItem = async (itemId: string) => {
     const { data, error } = await supabase.rpc("cancel_moveis_order_item", {
       p_item_id: itemId
