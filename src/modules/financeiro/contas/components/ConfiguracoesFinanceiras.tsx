@@ -36,6 +36,8 @@ interface ConfiguracoesFinanceirasProps {
   companyId: string;
   companyName?: string;
   sisterCompanyIds?: string[];
+  onClearFinancialData?: () => void;
+  isClearingData?: boolean;
 }
 // Interfaces ... (ChartAccountForm, CostCenterForm, etc. - Keep unchanged or use ...rest if possible, but replace needs full block usually)
 
