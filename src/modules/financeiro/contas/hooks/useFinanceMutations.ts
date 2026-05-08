@@ -98,7 +98,8 @@ export const useFinanceMutations = ({
       }));
 
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_transactions')
+        .schema('mod_finance')
+        .from('cash_entries')
         .insert(inserts)
         .select();
 
@@ -142,7 +143,8 @@ export const useFinanceMutations = ({
         }
 
         const { data: result, error } = await supabase
-          .from('vw_mod_finance_transactions')
+          .schema('mod_finance')
+          .from('cash_entries')
           .update(validData)
           .eq('id', id)
           .select()
@@ -174,7 +176,8 @@ export const useFinanceMutations = ({
         }
 
         const { error } = await supabase
-          .from('vw_mod_finance_transactions')
+          .schema('mod_finance')
+          .from('cash_entries')
           .delete()
           .eq('id', id);
 
@@ -209,7 +212,8 @@ export const useFinanceMutations = ({
         }
 
         const { data, error } = await supabase
-          .from('vw_mod_finance_transactions')
+          .schema('mod_finance')
+          .from('cash_entries')
           .update({ status: 'pago', payment_date: todayDate })
           .eq('id', id)
           .select()
@@ -242,7 +246,8 @@ export const useFinanceMutations = ({
         }
 
         const { data: result, error } = await supabase
-          .from('vw_mod_finance_bank_accounts')
+          .schema('mod_finance')
+          .from('bank_accounts')
           .insert({ ...data, hub_company_id: companyId })
           .select()
           .single();
@@ -276,7 +281,8 @@ export const useFinanceMutations = ({
         }
 
         const { error } = await supabase
-          .from('vw_mod_finance_transactions')
+          .schema('mod_finance')
+          .from('cash_entries')
           .delete()
           .eq('hub_company_id', companyId);
 
