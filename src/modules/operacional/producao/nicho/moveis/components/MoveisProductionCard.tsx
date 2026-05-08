@@ -47,6 +47,7 @@ import { MoveisWorkOrderDialog } from "./MoveisWorkOrderDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { QualityChecklistDialog } from "./QualityChecklistDialog";
 
 interface Props {
   order: MoveisProductionOrder;
@@ -394,6 +395,13 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
         onOpenChange={setOpenOS}
         order={order}
         selectedItemId={selectedItemId}
+        onRefresh={refreshAll}
+      />
+
+      <QualityChecklistDialog
+        open={openQuality}
+        onOpenChange={setOpenQuality}
+        order={order}
         onRefresh={refreshAll}
       />
     </>
