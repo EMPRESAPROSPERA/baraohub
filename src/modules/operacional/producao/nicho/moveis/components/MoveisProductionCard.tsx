@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Package,
   Trash2,
+  Archive,
   MoreVertical,
   XCircle,
 } from "lucide-react";
@@ -86,6 +87,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelling, setIsCancelling] = useState(false);
   const [openQuality, setOpenQuality] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const { data: items = [], isLoading: loadingItems } = useMoveisOrderItems(order.id);
 
   const st = orderStatusMap[order.status] ?? orderStatusMap.aguardando;
@@ -134,6 +136,29 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     } finally {
       setIsCancelling(false);
       setCancelReason("");
+    }
+  };
+
+  const handleArchiveOS = async () => {
+    setIsArchiving(true);
+    try {
+      const { data, error } = await supabase.rpc("archive_moveis_production_order", {
+        p_order_id: order.id,
+      });
+
+      if (error) throw error;
+
+      const res = data as any;
+      if (res?.success === false) {
+        toast.error("Erro ao arquivar OS", { description: res.error });
+      } else {
+        toast.success("OS arquivada com sucesso");
+        refreshAll();
+      }
+    } catch (err: any) {
+      toast.error("Erro técnico ao arquivar", { description: err.message });
+    } finally {
+      setIsArchiving(false);
     }
   };
 
@@ -359,6 +384,18 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           <Button size="sm" variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
+          {order.status === "cancelada" && (
+            <Button 
+              size="sm" 
+              variant="outline" 
+              className="ml-auto text-amber-700 border-amber-200 hover:bg-amber-50"
+              onClick={handleArchiveOS}
+              disabled={isArchiving}
+            >
+              {isArchiving ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <Archive className="h-4 w-4 mr-1.5" />}
+              Arquivar OS
+            </Button>
+          )}
           {canDelete && order.status !== "cancelada" && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
