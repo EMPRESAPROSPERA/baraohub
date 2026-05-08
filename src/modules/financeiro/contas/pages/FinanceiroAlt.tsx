@@ -683,9 +683,9 @@ const Financeiro = () => {
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           {isAdmin && (
             <Select value={effectiveCompanyId || ''} onValueChange={setCompanyId}>
-              <SelectTrigger className="w-[200px]">
-                <Building2 className="h-4 w-4 mr-2" />
-                <SelectValue placeholder="Selecionar empresa" />
+              <SelectTrigger className="h-9 w-full md:w-[180px] bg-white">
+                <Building2 className="h-3.5 w-3.5 mr-2" />
+                <SelectValue placeholder="Empresa" />
               </SelectTrigger>
               <SelectContent>
                 {companies.map((company) => (
