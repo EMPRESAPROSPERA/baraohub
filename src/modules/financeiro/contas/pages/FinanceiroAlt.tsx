@@ -1056,42 +1056,42 @@ const Financeiro = () => {
       </div>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-9">
-          <TabsTrigger value="dashboard">
-            <BarChart3 className="h-4 w-4 mr-2" />
+        <TabsList className="flex h-9 items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground w-full overflow-x-auto overflow-y-hidden no-scrollbar">
+          <TabsTrigger value="dashboard" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <BarChart3 className="h-3.5 w-3.5 mr-1.5" />
             Dashboard
           </TabsTrigger>
-          <TabsTrigger value="dre-gerencial">
-            <FileText className="h-4 w-4 mr-2" />
+          <TabsTrigger value="dre-gerencial" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <FileText className="h-3.5 w-3.5 mr-1.5" />
             DRE Gerencial
           </TabsTrigger>
-          <TabsTrigger value="dre-projetada">
-            <Target className="h-4 w-4 mr-2" />
+          <TabsTrigger value="dre-projetada" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <Target className="h-3.5 w-3.5 mr-1.5" />
             DRE Projetada
           </TabsTrigger>
-          <TabsTrigger value="fluxo-visualizado">
-            <DollarSign className="h-4 w-4 mr-2" />
+          <TabsTrigger value="fluxo-visualizado" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <DollarSign className="h-3.5 w-3.5 mr-1.5" />
             Fluxo de Caixa
           </TabsTrigger>
-          <TabsTrigger value="planejamento">
-            <Target className="h-4 w-4 mr-2" />
+          <TabsTrigger value="planejamento" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <Target className="h-3.5 w-3.5 mr-1.5" />
             Planejamento
           </TabsTrigger>
-          <TabsTrigger value="importar-completo">
-            <FileText className="h-4 w-4 mr-2" />
-            Importar Completo
+          <TabsTrigger value="importar-completo" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <FileText className="h-3.5 w-3.5 mr-1.5" />
+            Importar
           </TabsTrigger>
-          <TabsTrigger value="fluxo-caixa">
-            <DollarSign className="h-4 w-4 mr-2" />
-            Lan�amentos
+          <TabsTrigger value="fluxo-caixa" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <DollarSign className="h-3.5 w-3.5 mr-1.5" />
+            Lançamentos
           </TabsTrigger>
-          <TabsTrigger value="contas">
-            <FileText className="h-4 w-4 mr-2" />
+          <TabsTrigger value="contas" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <FileText className="h-3.5 w-3.5 mr-1.5" />
             Contas
           </TabsTrigger>
-          <TabsTrigger value="configuracoes">
-            <Building2 className="h-4 w-4 mr-2" />
-            Configura��es
+          <TabsTrigger value="configuracoes" className="inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <Building2 className="h-3.5 w-3.5 mr-1.5" />
+            Configurações
           </TabsTrigger>
         </TabsList>
 
