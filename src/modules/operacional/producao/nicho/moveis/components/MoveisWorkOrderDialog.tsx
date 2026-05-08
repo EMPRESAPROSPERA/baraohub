@@ -49,51 +49,44 @@ function ItemStepsBlock({ item, order, onAnyChange }: { item: MoveisOrderItem; o
 
   const handleSaveObs = async (stepId: string) => {
     const obs = obsDraft[stepId] ?? "";
-    const stepsRes = await supabase.from("order_steps").update({ executor_observation: obs }).eq("id", stepId);
-    if (stepsRes.error) {
-      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").update({ executor_observation: obs }).eq("id", stepId);
-      if (stepsErr2) {
-        toast.error("Erro ao salvar observação", { description: stepsErr2.message });
-        return;
-      }
+    const { data, error } = await supabase.rpc("update_moveis_order_step_note", {
+      p_step_id: stepId,
+      p_note: obs
+    });
+
+    if (error) {
+      toast.error("Erro ao salvar observação", { description: error.message });
+      return;
     }
+
+    const res = data as any;
+    if (res?.success === false) {
+      toast.error("Erro ao salvar observação", { description: res.error });
+      return;
+    }
+
     toast.success("Observação salva");
     refresh();
   };
 
   const handleComplete = async (stepId: string) => {
     const obs = obsDraft[stepId];
-    const payload: any = {
-      is_completed: true,
-      completed_at: new Date().toISOString(),
-    };
-    if (obs !== undefined) payload.executor_observation = obs;
-    const stepsRes = await supabase.from("order_steps").update(payload).eq("id", stepId);
-    if (stepsRes.error) {
-      const { error: stepsErr2 } = await supabase.schema("mod_production").from("order_steps").update(payload).eq("id", stepId);
-      if (stepsErr2) {
-        toast.error("Erro ao concluir etapa", { description: stepsErr2.message });
-        return;
-      }
+    const { data, error } = await supabase.rpc("complete_moveis_order_step", {
+      p_step_id: stepId,
+      p_note: obs || null
+    });
+
+    if (error) {
+      toast.error("Erro ao concluir etapa", { description: error.message });
+      return;
     }
 
-    // Verifica se todas as 7 produtivas (1..7) terminaram → item para "qualidade" ou "concluido"
-    const updatedSteps = steps.map((s) => s.id === stepId ? { ...s, is_completed: true } : s);
-    const productiveDone = updatedSteps.filter(s => s.step_order < 8 && s.is_completed).length;
-    const qualityDone = updatedSteps.find(s => s.step_order === 8)?.is_completed;
-    let nextStatus: string | null = null;
-    if (qualityDone) nextStatus = "concluido";
-    else if (productiveDone >= 7) nextStatus = "qualidade";
-    if (nextStatus) {
-      const itemsRes = await supabase.from("order_items")
-        .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
-        .eq("id", item.id);
-      if (itemsRes.error) {
-        await supabase.schema("mod_production").from("order_items")
-          .update({ status: nextStatus, finished_at: nextStatus === "concluido" ? new Date().toISOString() : null })
-          .eq("id", item.id);
-      }
+    const res = data as any;
+    if (res?.success === false) {
+      toast.error("Erro ao concluir etapa", { description: res.error });
+      return;
     }
+
     toast.success("Etapa concluída");
     refresh();
   };
