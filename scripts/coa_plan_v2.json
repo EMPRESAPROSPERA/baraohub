@@ -1,70 +1,47 @@
-
-import json
-
-# Company IDs
-MOVEIS_ID = "f7e8d9c0-1234-5678-9abc-def012345678"
-MADEIRAS_ID = "ca5a72d0-55af-4367-bb99-255b2c43c580"
-
-# Target Plan (Full Approved version)
-target_plan = [
-    # RECEITAS
-    {"code": "1", "name": "RECEITAS OPERACIONAIS", "type": "receita", "parent_code": None, "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.1", "name": "Venda de Mercadorias/Produtos", "type": "receita", "parent_code": "1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.1.01", "name": "Venda de Móveis", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MOVEIS_ID},
-    {"code": "1.1.02", "name": "Venda de Decoração/Acessórios", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MOVEIS_ID},
-    {"code": "1.1.03", "name": "Venda de Colchões", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MOVEIS_ID},
-    {"code": "1.1.04", "name": "Venda de Estofados", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MOVEIS_ID},
-    {"code": "1.1.05", "name": "Venda de Madeira Bruta", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MADEIRAS_ID},
-    {"code": "1.1.06", "name": "Venda de Madeira Beneficiada", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MADEIRAS_ID},
-    {"code": "1.2", "name": "Prestação de Serviços", "type": "receita", "parent_code": "1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.2.01", "name": "Serviço de Montagem", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MOVEIS_ID},
-    {"code": "1.2.10", "name": "Serviço de Corte", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MADEIRAS_ID},
-    {"code": "1.2.11", "name": "Serviço de Beneficiamento", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MADEIRAS_ID},
-    {"code": "1.2.12", "name": "Serviço de Secagem/Tratamento", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MADEIRAS_ID},
-    {"code": "1.3", "name": "Outras Receitas Operacionais", "type": "receita", "parent_code": "1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.3.01", "name": "Receita de Frete", "type": "receita", "parent_code": "1.3", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.4", "name": "Deduções da Receita", "type": "receita", "parent_code": "1", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.4.01", "name": "Impostos sobre Vendas", "type": "receita", "parent_code": "1.4", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.4.02", "name": "Devoluções de Vendas", "type": "receita", "parent_code": "1.4", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "1.4.03", "name": "Descontos Concedidos", "type": "receita", "parent_code": "1.4", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-
-    # CUSTOS
-    {"code": "2", "name": "CUSTOS OPERACIONAIS (CPV/CSV)", "type": "despesa", "parent_code": None, "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "2.1", "name": "Custo de Mercadorias p/ Revenda", "type": "despesa", "parent_code": "2", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "2.1.01", "name": "Compra de Móveis p/ Revenda", "type": "despesa", "parent_code": "2.1", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MOVEIS_ID},
-    {"code": "2.1.05", "name": "Compra de Madeira Bruta p/ Revenda", "type": "despesa", "parent_code": "2.1", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": False, "hub_company_id": MADEIRAS_ID},
-    {"code": "2.2", "name": "Insumos e Matéria-Prima", "type": "despesa", "parent_code": "2", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "2.3", "name": "Mão de Obra Direta (Produção)", "type": "despesa", "parent_code": "2", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-
-    # DESPESAS
-    {"code": "3", "name": "DESPESAS OPERACIONAIS", "type": "despesa", "parent_code": None, "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.1", "name": "Despesas com Pessoal", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.1.01", "name": "Salários e Ordenados", "type": "despesa", "parent_code": "3.1", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.1.02", "name": "Encargos Sociais (INSS/FGTS)", "type": "despesa", "parent_code": "3.1", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.2", "name": "Despesas Administrativas", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.2.01", "name": "Aluguel e Condomínio", "type": "despesa", "parent_code": "3.2", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.2.02", "name": "Energia / Água / Internet", "type": "despesa", "parent_code": "3.2", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.3", "name": "Despesas Comerciais e Marketing", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.3.01", "name": "Comissões de Vendas", "type": "despesa", "parent_code": "3.3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "3.4", "name": "Logística e Fretes", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-
-    # FINANCEIRO
-    {"code": "4", "name": "RESULTADO FINANCEIRO", "type": "outros", "parent_code": None, "dre_group": "Financeiro", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "4.1", "name": "Receitas Financeiras", "type": "receita", "parent_code": "4", "dre_group": "Financeiro", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-    {"code": "4.2", "name": "Despesas Financeiras", "type": "despesa", "parent_code": "4", "dre_group": "Financeiro", "cashflow_group": "Operacional", "is_shared": True, "hub_company_id": None},
-
-    # INVESTIMENTOS
-    {"code": "5", "name": "INVESTIMENTOS", "type": "investimento", "parent_code": None, "dre_group": "Não Operacional", "cashflow_group": "Investimento", "is_shared": True, "hub_company_id": None},
-    {"code": "6", "name": "EMPRÉSTIMOS E FINANCIAMENTOS", "type": "outros", "parent_code": None, "dre_group": "Não Operacional", "cashflow_group": "Financiamento", "is_shared": True, "hub_company_id": None},
-
-    # TRANSFERENCIAS
-    {"code": "10", "name": "TRANSFERÊNCIAS", "type": "transferencia", "parent_code": None, "dre_group": "Outros", "cashflow_group": "Transferência", "is_shared": True, "hub_company_id": None},
-    {"code": "10.1", "name": "Transferência entre Contas Próprias", "type": "transferencia", "parent_code": "10", "dre_group": "Outros", "cashflow_group": "Transferência", "is_shared": True, "hub_company_id": None},
-
-    # AJUSTES
-    {"code": "13", "name": "AJUSTES E OUTROS", "type": "outros", "parent_code": None, "dre_group": "Outros", "cashflow_group": "Outros", "is_shared": True, "hub_company_id": None},
-    {"code": "13.5", "name": "Receita não class.", "type": "receita", "parent_code": "13", "dre_group": "Outros", "cashflow_group": "Outros", "is_shared": True, "hub_company_id": None},
-    {"code": "13.6", "name": "Despesa não class.", "type": "despesa", "parent_code": "13", "dre_group": "Outros", "cashflow_group": "Outros", "is_shared": True, "hub_company_id": None}
+[
+    {"code": "1", "name": "RECEITAS OPERACIONAIS", "type": "receita", "parent_code": null, "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.1", "name": "Venda de Mercadorias/Produtos", "type": "receita", "parent_code": "1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.1.01", "name": "Venda de Móveis", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "f7e8d9c0-1234-5678-9abc-def012345678"},
+    {"code": "1.1.02", "name": "Venda de Decoração/Acessórios", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "f7e8d9c0-1234-5678-9abc-def012345678"},
+    {"code": "1.1.03", "name": "Venda de Colchões", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "f7e8d9c0-1234-5678-9abc-def012345678"},
+    {"code": "1.1.04", "name": "Venda de Estofados", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "f7e8d9c0-1234-5678-9abc-def012345678"},
+    {"code": "1.1.05", "name": "Venda de Madeira Bruta", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580"},
+    {"code": "1.1.06", "name": "Venda de Madeira Beneficiada", "type": "receita", "parent_code": "1.1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580"},
+    {"code": "1.2", "name": "Prestação de Serviços", "type": "receita", "parent_code": "1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.2.01", "name": "Serviço de Montagem", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "f7e8d9c0-1234-5678-9abc-def012345678"},
+    {"code": "1.2.10", "name": "Serviço de Corte", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580"},
+    {"code": "1.2.11", "name": "Serviço de Beneficiamento", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580"},
+    {"code": "1.2.12", "name": "Serviço de Secagem/Tratamento", "type": "receita", "parent_code": "1.2", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580"},
+    {"code": "1.3", "name": "Outras Receitas Operacionais", "type": "receita", "parent_code": "1", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.3.01", "name": "Receita de Frete", "type": "receita", "parent_code": "1.3", "dre_group": "Receita Bruta", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.4", "name": "Deduções da Receita", "type": "receita", "parent_code": "1", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.4.01", "name": "Impostos sobre Vendas", "type": "receita", "parent_code": "1.4", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.4.02", "name": "Devoluções de Vendas", "type": "receita", "parent_code": "1.4", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "1.4.03", "name": "Descontos Concedidos", "type": "receita", "parent_code": "1.4", "dre_group": "Deduções", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "2", "name": "CUSTOS OPERACIONAIS (CPV/CSV)", "type": "despesa", "parent_code": null, "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "2.1", "name": "Custo de Mercadorias p/ Revenda", "type": "despesa", "parent_code": "2", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "2.1.01", "name": "Compra de Móveis p/ Revenda", "type": "despesa", "parent_code": "2.1", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "f7e8d9c0-1234-5678-9abc-def012345678"},
+    {"code": "2.1.05", "name": "Compra de Madeira Bruta p/ Revenda", "type": "despesa", "parent_code": "2.1", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": false, "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580"},
+    {"code": "2.2", "name": "Insumos e Matéria-Prima", "type": "despesa", "parent_code": "2", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "2.3", "name": "Mão de Obra Direta (Produção)", "type": "despesa", "parent_code": "2", "dre_group": "Custos", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3", "name": "DESPESAS OPERACIONAIS", "type": "despesa", "parent_code": null, "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.1", "name": "Despesas com Pessoal", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.1.01", "name": "Salários e Ordenados", "type": "despesa", "parent_code": "3.1", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.1.02", "name": "Encargos Sociais (INSS/FGTS)", "type": "despesa", "parent_code": "3.1", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.2", "name": "Despesas Administrativas", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.2.01", "name": "Aluguel e Condomínio", "type": "despesa", "parent_code": "3.2", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.2.02", "name": "Energia / Água / Internet", "type": "despesa", "parent_code": "3.2", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.3", "name": "Despesas Comerciais e Marketing", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.3.01", "name": "Comissões de Vendas", "type": "despesa", "parent_code": "3.3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "3.4", "name": "Logística e Fretes", "type": "despesa", "parent_code": "3", "dre_group": "Despesas", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "4", "name": "RESULTADO FINANCEIRO", "type": "outros", "parent_code": null, "dre_group": "Financeiro", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "4.1", "name": "Receitas Financeiras", "type": "receita", "parent_code": "4", "dre_group": "Financeiro", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "4.2", "name": "Despesas Financeiras", "type": "despesa", "parent_code": "4", "dre_group": "Financeiro", "cashflow_group": "Operacional", "is_shared": true, "hub_company_id": null},
+    {"code": "5", "name": "INVESTIMENTOS", "type": "investimento", "parent_code": null, "dre_group": "Não Operacional", "cashflow_group": "Investimento", "is_shared": true, "hub_company_id": null},
+    {"code": "6", "name": "EMPRÉSTIMOS E FINANCIAMENTOS", "type": "outros", "parent_code": null, "dre_group": "Não Operacional", "cashflow_group": "Financiamento", "is_shared": true, "hub_company_id": null},
+    {"code": "10", "name": "TRANSFERÊNCIAS", "type": "transferencia", "parent_code": null, "dre_group": "Outros", "cashflow_group": "Transferência", "is_shared": true, "hub_company_id": null},
+    {"code": "10.1", "name": "Transferência entre Contas Próprias", "type": "transferencia", "parent_code": "10", "dre_group": "Outros", "cashflow_group": "Transferência", "is_shared": true, "hub_company_id": null},
+    {"code": "13", "name": "AJUSTES E OUTROS", "type": "outros", "parent_code": null, "dre_group": "Outros", "cashflow_group": "Outros", "is_shared": true, "hub_company_id": null},
+    {"code": "13.5", "name": "Receita não class.", "type": "receita", "parent_code": "13", "dre_group": "Outros", "cashflow_group": "Outros", "is_shared": true, "hub_company_id": null},
+    {"code": "13.6", "name": "Despesa não class.", "type": "despesa", "parent_code": "13", "dre_group": "Outros", "cashflow_group": "Outros", "is_shared": true, "hub_company_id": null}
 ]
-
-# (Actual report generation logic will follow in the next step after I verify the target_plan content)
