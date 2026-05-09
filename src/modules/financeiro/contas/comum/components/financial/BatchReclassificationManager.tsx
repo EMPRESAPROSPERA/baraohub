@@ -86,13 +86,14 @@ export const BatchReclassificationManager = () => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   };
 
-  const totalQtd = simulationData?.counts.reduce((acc, curr) => acc + curr.qtd, 0) || 0;
-  const isValidationOk = totalQtd === 45 && 
-    simulationData?.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd === 26 &&
-    simulationData?.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd === 10 &&
-    simulationData?.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd === 9 &&
-    simulationData?.integrity.length === 0 &&
-    simulationData?.leakedRecords === 0;
+  const isValidationOk = simulationData?.is_valid === true;
+  const rules = simulationData
+    ? [
+        { label: 'Receita de Vendas', qtd: simulationData.vendas_count, expected: 26 },
+        { label: 'Juros e Multas', qtd: simulationData.juros_count, expected: 10 },
+        { label: 'Tarifas Bancárias', qtd: simulationData.tarifas_count, expected: 9 },
+      ]
+    : [];
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-4">
@@ -103,23 +104,17 @@ export const BatchReclassificationManager = () => {
             Reclassificação em Lote - Barão dos Móveis
           </CardTitle>
           <CardDescription>
-            Ferramenta de segurança para aplicação de categorias sugeridas via backup.
+            Ferramenta de segurança via RPC <code className="text-xs">simulate_moveis_batch_reclassification</code>.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-3">
-            <Button 
-              onClick={runSimulation} 
-              disabled={isLoading}
-              variant="outline"
-              className="flex-1"
-            >
+            <Button onClick={runSimulation} disabled={isLoading} variant="outline" className="flex-1">
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
               Executar Simulação de Dados
             </Button>
-            
-            <Button 
-              onClick={executeUpdate} 
+            <Button
+              onClick={executeUpdate}
               disabled={isLoading || !isValidationOk}
               className="flex-1 bg-green-600 hover:bg-green-700"
             >
@@ -128,18 +123,13 @@ export const BatchReclassificationManager = () => {
             </Button>
           </div>
 
-          {!isValidationOk && simulationData && (
+          {simulationData && !isValidationOk && (
             <Alert variant="destructive" className="bg-red-50 border-red-200">
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 A simulação não atingiu os critérios de segurança:
                 <ul className="list-disc pl-5 mt-2 space-y-1 text-xs">
-                  {totalQtd !== 45 && <li>Total de registros ({totalQtd}) deve ser exatamente 45.</li>}
-                  {simulationData.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd !== 26 && <li>Receita de Vendas ({simulationData.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd || 0}) deve ser 26.</li>}
-                  {simulationData.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd !== 10 && <li>Juros e Multas ({simulationData.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd || 0}) deve ser 10.</li>}
-                  {simulationData.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd !== 9 && <li>Tarifas Bancárias ({simulationData.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd || 0}) deve ser 9.</li>}
-                  {simulationData.integrity.length > 0 && <li>Existem {simulationData.integrity.length} problemas de integridade (categorias inativas ou empresa incorreta).</li>}
-                  {simulationData.leakedRecords > 0 && <li>Lote contaminado: {simulationData.leakedRecords} registros de outra empresa encontrados no backup.</li>}
+                  {simulationData.error_messages?.map((msg, i) => <li key={i}>{msg}</li>)}
                 </ul>
               </AlertDescription>
             </Alert>
@@ -159,36 +149,27 @@ export const BatchReclassificationManager = () => {
                   <TableRow>
                     <TableHead>Regra</TableHead>
                     <TableHead className="text-right">Qtd</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right">Esperado</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {simulationData.counts.map((item) => (
-                    <TableRow key={item.rule_used}>
-                      <TableCell className="font-medium">{item.rule_used}</TableCell>
+                  {rules.map((r) => (
+                    <TableRow key={r.label}>
+                      <TableCell className="font-medium">{r.label}</TableCell>
                       <TableCell className="text-right">
-                        <Badge variant={
-                          (item.rule_used === 'Receita de Vendas' && item.qtd === 26) ||
-                          (item.rule_used === 'Juros e Multas' && item.qtd === 10) ||
-                          (item.rule_used === 'Tarifas Bancárias' && item.qtd === 9)
-                          ? "outline" : "destructive"
-                        }>
-                          {item.qtd}
-                        </Badge>
+                        <Badge variant={r.qtd === r.expected ? "outline" : "destructive"}>{r.qtd}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">{formatCurrency(item.total_financeiro)}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{r.expected}</TableCell>
                     </TableRow>
                   ))}
                   <TableRow className="bg-muted/50 font-bold">
                     <TableCell>Total Geral</TableCell>
                     <TableCell className="text-right">
-                      <Badge variant={totalQtd === 45 ? "default" : "destructive"}>
-                        {totalQtd} / 45
+                      <Badge variant={simulationData.total_registros === 45 ? "default" : "destructive"}>
+                        {simulationData.total_registros} / 45
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(simulationData.counts.reduce((acc, curr) => acc + curr.total_financeiro, 0))}
-                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency(Number(simulationData.total_valor) || 0)}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -200,7 +181,7 @@ export const BatchReclassificationManager = () => {
               <CardTitle className="text-sm font-medium">Integridade e Segurança</CardTitle>
             </CardHeader>
             <CardContent>
-              {simulationData.integrity.length === 0 && simulationData.leakedRecords === 0 ? (
+              {isValidationOk ? (
                 <div className="flex flex-col items-center justify-center py-8 text-green-600">
                   <CheckCircle2 className="h-12 w-12 mb-2" />
                   <p className="font-medium">Tudo limpo!</p>
@@ -209,24 +190,13 @@ export const BatchReclassificationManager = () => {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {simulationData.leakedRecords > 0 && (
-                    <div className="p-2 border rounded bg-red-50 text-xs border-red-200">
-                      <p className="text-red-600 font-bold flex items-center gap-1">
-                        <AlertTriangle className="h-3 w-3" /> 
-                        CONTAMINAÇÃO DETECTADA
-                      </p>
-                      <p>Existem {simulationData.leakedRecords} registros no backup que não pertencem à Barão dos Móveis.</p>
-                    </div>
-                  )}
-                  <p className="text-sm text-red-600 font-medium">Problemas encontrados:</p>
-                  {simulationData.integrity.map((err, idx) => (
-                    <div key={idx} className="p-2 border rounded bg-red-50 text-xs">
-                      <p><strong>Categoria:</strong> {err.categoria}</p>
-                      <p><strong>Erro:</strong> {!err.is_active ? 'Inativa' : 'Empresa divergente'}</p>
-                      <p><strong>Ocorrências:</strong> {err.ocorrencias}</p>
-                    </div>
-                  ))}
+                <div className="space-y-2 text-xs">
+                  <div className="p-2 border rounded bg-muted/30">
+                    <strong>Categorias inativas/inválidas:</strong> {simulationData.categorias_inativas}
+                  </div>
+                  <div className="p-2 border rounded bg-muted/30">
+                    <strong>Registros de outra empresa no backup:</strong> {simulationData.registros_outra_empresa}
+                  </div>
                 </div>
               )}
             </CardContent>
