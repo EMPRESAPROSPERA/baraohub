@@ -5,6 +5,7 @@ import { Button } from "@/core/ui/library/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { Badge } from "@/core/ui/library/badge";
 import { Loader2, Play, Search, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 
@@ -92,11 +93,52 @@ export const BatchReclassificationManager = () => {
   };
 
   const executeUpdate = async () => {
-    // Esta função será implementada após a aprovação da simulação
-    toast({
-      title: "Aguardando confirmação",
-      description: "Por favor, revise a simulação antes de executar.",
-    });
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.rpc('execute_sql', {
+        sql_query: `
+          BEGIN;
+          DO $$
+          DECLARE
+              v_vendas INTEGER;
+              v_juros INTEGER;
+              v_tarifas INTEGER;
+              v_inativas INTEGER;
+              v_empresa_errada INTEGER;
+          BEGIN
+              SELECT COUNT(*) INTO v_vendas FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Receita de Vendas';
+              SELECT COUNT(*) INTO v_juros FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Juros e Multas';
+              SELECT COUNT(*) INTO v_tarifas FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Tarifas Bancárias';
+              IF v_vendas != 26 OR v_juros != 10 OR v_tarifas != 9 THEN
+                  RAISE EXCEPTION 'Simulação divergiu! Esperado (26,10,9), Encontrado (%,%,%)', v_vendas, v_juros, v_tarifas;
+              END IF;
+              SELECT COUNT(*) INTO v_inativas FROM mod_finance.cash_entries_backup_classificacao_20260509 b JOIN mod_finance.chart_of_accounts ca ON b.suggested_chart_account_id = ca.id WHERE ca.is_active IS NOT TRUE;
+              IF v_inativas > 0 THEN RAISE EXCEPTION 'Abortado: Encontradas % categorias inativas.', v_inativas; END IF;
+              SELECT COUNT(*) INTO v_empresa_errada FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE hub_company_id != 'f7e8d9c0-1234-5678-9abc-def012345678';
+              IF v_empresa_errada > 0 THEN RAISE EXCEPTION 'Abortado: Lote contém registros de outra empresa.'; END IF;
+          END $$;
+          UPDATE mod_finance.cash_entries ce SET chart_account_id = b.suggested_chart_account_id, updated_at = NOW() FROM mod_finance.cash_entries_backup_classificacao_20260509 b WHERE ce.id = b.id AND ce.hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678';
+          COMMIT;
+        `
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Sucesso!",
+        description: "Os 45 registros foram reclassificados com sucesso.",
+      });
+      setSimulationData(null);
+    } catch (error: any) {
+      console.error('Erro na execução:', error);
+      toast({
+        title: "Erro na execução",
+        description: error.message || "Ocorreu um erro ao atualizar os registros.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const formatCurrency = (value: number) => {
