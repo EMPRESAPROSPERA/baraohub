@@ -9,88 +9,40 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 
-interface SimulationResult {
-  rule_used: string;
-  qtd: number;
-  total_financeiro: number;
-}
-
-interface IntegrityResult {
-  categoria: string;
-  is_active: boolean;
-  cat_owner: string;
-  entry_owner: string;
-  ocorrencias: number;
+interface SimulationPayload {
+  total_registros: number;
+  vendas_count: number;
+  juros_count: number;
+  tarifas_count: number;
+  total_valor: number;
+  categorias_inativas: number;
+  registros_outra_empresa: number;
+  is_valid: boolean;
+  error_messages: string[];
 }
 
 export const BatchReclassificationManager = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [simulationData, setSimulationData] = useState<{
-    counts: SimulationResult[];
-    integrity: IntegrityResult[];
-    leakedRecords: number;
-  } | null>(null);
+  const [simulationData, setSimulationData] = useState<SimulationPayload | null>(null);
   const { toast } = useToast();
 
   const runSimulation = async () => {
     setIsLoading(true);
     try {
-      // 1. Validar quantidades por regra (Strito por Company ID)
-      const { data: counts, error: countError } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          SELECT 
-              rule_used, 
-              COUNT(*) as qtd,
-              SUM(amount) as total_financeiro
-          FROM mod_finance.cash_entries_backup_classificacao_20260509
-          WHERE hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678'
-          GROUP BY rule_used
-          ORDER BY rule_used;
-        `
-      });
+      const { data, error } = await supabase.rpc('simulate_moveis_batch_reclassification' as any);
+      if (error) throw error;
 
-      if (countError) throw countError;
+      const payload = data as unknown as SimulationPayload;
+      setSimulationData(payload);
 
-      // 2. Validar integridade (categorias ativas/empresa)
-      const { data: integrity, error: integrityError } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          SELECT 
-              ca.name as categoria,
-              ca.is_active,
-              ca.hub_company_id::text as cat_owner,
-              b.hub_company_id::text as entry_owner,
-              COUNT(*) as ocorrencias
-          FROM mod_finance.cash_entries_backup_classificacao_20260509 b
-          JOIN mod_finance.chart_of_accounts ca ON b.suggested_chart_account_id = ca.id
-          WHERE 
-              (ca.is_active IS NOT TRUE)
-              OR (ca.hub_company_id != b.hub_company_id AND ca.is_shared IS NOT TRUE)
-          GROUP BY 1, 2, 3, 4;
-        `
-      });
-
-      if (integrityError) throw integrityError;
-
-      // 3. Leak check (outras empresas no backup)
-      const { data: leak, error: leakError } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          SELECT COUNT(*) as qtd
-          FROM mod_finance.cash_entries_backup_classificacao_20260509
-          WHERE hub_company_id != 'f7e8d9c0-1234-5678-9abc-def012345678';
-        `
-      });
-
-      if (leakError) throw leakError;
-
-      setSimulationData({
-        counts: counts || [],
-        integrity: integrity || [],
-        leakedRecords: leak?.[0]?.qtd || 0
-      });
+      console.log('[BatchReclassification] Simulação RPC payload:', payload);
 
       toast({
-        title: "Simulação concluída",
-        description: "Os dados foram validados com sucesso.",
+        title: payload.is_valid ? "Simulação OK" : "Simulação com divergências",
+        description: payload.is_valid
+          ? `45 registros validados com sucesso.`
+          : `Encontradas ${payload.error_messages?.length || 0} divergência(s).`,
+        variant: payload.is_valid ? "default" : "destructive",
       });
     } catch (error: any) {
       console.error('Erro na simulação:', error);
@@ -107,38 +59,15 @@ export const BatchReclassificationManager = () => {
   const executeUpdate = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          BEGIN;
-          DO $$
-          DECLARE
-              v_vendas INTEGER;
-              v_juros INTEGER;
-              v_tarifas INTEGER;
-              v_inativas INTEGER;
-              v_empresa_errada INTEGER;
-          BEGIN
-              SELECT COUNT(*) INTO v_vendas FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Receita de Vendas';
-              SELECT COUNT(*) INTO v_juros FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Juros e Multas';
-              SELECT COUNT(*) INTO v_tarifas FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Tarifas Bancárias';
-              IF v_vendas != 26 OR v_juros != 10 OR v_tarifas != 9 THEN
-                  RAISE EXCEPTION 'Simulação divergiu! Esperado (26,10,9), Encontrado (%,%,%)', v_vendas, v_juros, v_tarifas;
-              END IF;
-              SELECT COUNT(*) INTO v_inativas FROM mod_finance.cash_entries_backup_classificacao_20260509 b JOIN mod_finance.chart_of_accounts ca ON b.suggested_chart_account_id = ca.id WHERE ca.is_active IS NOT TRUE;
-              IF v_inativas > 0 THEN RAISE EXCEPTION 'Abortado: Encontradas % categorias inativas.', v_inativas; END IF;
-              SELECT COUNT(*) INTO v_empresa_errada FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE hub_company_id != 'f7e8d9c0-1234-5678-9abc-def012345678';
-              IF v_empresa_errada > 0 THEN RAISE EXCEPTION 'Abortado: Lote contém registros de outra empresa.'; END IF;
-          END $$;
-          UPDATE mod_finance.cash_entries ce SET chart_account_id = b.suggested_chart_account_id, updated_at = NOW() FROM mod_finance.cash_entries_backup_classificacao_20260509 b WHERE ce.id = b.id AND ce.hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678';
-          COMMIT;
-        `
-      });
-
+      const { data, error } = await supabase.rpc('apply_moveis_batch_reclassification' as any);
       if (error) throw error;
+
+      const result = data as unknown as { success: boolean; updated_count?: number; message: string };
+      if (!result.success) throw new Error(result.message);
 
       toast({
         title: "Sucesso!",
-        description: "Os 45 registros foram reclassificados com sucesso.",
+        description: result.message,
       });
       setSimulationData(null);
     } catch (error: any) {
@@ -157,13 +86,14 @@ export const BatchReclassificationManager = () => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   };
 
-  const totalQtd = simulationData?.counts.reduce((acc, curr) => acc + curr.qtd, 0) || 0;
-  const isValidationOk = totalQtd === 45 && 
-    simulationData?.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd === 26 &&
-    simulationData?.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd === 10 &&
-    simulationData?.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd === 9 &&
-    simulationData?.integrity.length === 0 &&
-    simulationData?.leakedRecords === 0;
+  const isValidationOk = simulationData?.is_valid === true;
+  const rules = simulationData
+    ? [
+        { label: 'Receita de Vendas', qtd: simulationData.vendas_count, expected: 26 },
+        { label: 'Juros e Multas', qtd: simulationData.juros_count, expected: 10 },
+        { label: 'Tarifas Bancárias', qtd: simulationData.tarifas_count, expected: 9 },
+      ]
+    : [];
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-4">
@@ -174,23 +104,17 @@ export const BatchReclassificationManager = () => {
             Reclassificação em Lote - Barão dos Móveis
           </CardTitle>
           <CardDescription>
-            Ferramenta de segurança para aplicação de categorias sugeridas via backup.
+            Ferramenta de segurança via RPC <code className="text-xs">simulate_moveis_batch_reclassification</code>.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-3">
-            <Button 
-              onClick={runSimulation} 
-              disabled={isLoading}
-              variant="outline"
-              className="flex-1"
-            >
+            <Button onClick={runSimulation} disabled={isLoading} variant="outline" className="flex-1">
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
               Executar Simulação de Dados
             </Button>
-            
-            <Button 
-              onClick={executeUpdate} 
+            <Button
+              onClick={executeUpdate}
               disabled={isLoading || !isValidationOk}
               className="flex-1 bg-green-600 hover:bg-green-700"
             >
@@ -199,18 +123,13 @@ export const BatchReclassificationManager = () => {
             </Button>
           </div>
 
-          {!isValidationOk && simulationData && (
+          {simulationData && !isValidationOk && (
             <Alert variant="destructive" className="bg-red-50 border-red-200">
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 A simulação não atingiu os critérios de segurança:
                 <ul className="list-disc pl-5 mt-2 space-y-1 text-xs">
-                  {totalQtd !== 45 && <li>Total de registros ({totalQtd}) deve ser exatamente 45.</li>}
-                  {simulationData.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd !== 26 && <li>Receita de Vendas ({simulationData.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd || 0}) deve ser 26.</li>}
-                  {simulationData.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd !== 10 && <li>Juros e Multas ({simulationData.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd || 0}) deve ser 10.</li>}
-                  {simulationData.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd !== 9 && <li>Tarifas Bancárias ({simulationData.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd || 0}) deve ser 9.</li>}
-                  {simulationData.integrity.length > 0 && <li>Existem {simulationData.integrity.length} problemas de integridade (categorias inativas ou empresa incorreta).</li>}
-                  {simulationData.leakedRecords > 0 && <li>Lote contaminado: {simulationData.leakedRecords} registros de outra empresa encontrados no backup.</li>}
+                  {simulationData.error_messages?.map((msg, i) => <li key={i}>{msg}</li>)}
                 </ul>
               </AlertDescription>
             </Alert>
@@ -230,36 +149,27 @@ export const BatchReclassificationManager = () => {
                   <TableRow>
                     <TableHead>Regra</TableHead>
                     <TableHead className="text-right">Qtd</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right">Esperado</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {simulationData.counts.map((item) => (
-                    <TableRow key={item.rule_used}>
-                      <TableCell className="font-medium">{item.rule_used}</TableCell>
+                  {rules.map((r) => (
+                    <TableRow key={r.label}>
+                      <TableCell className="font-medium">{r.label}</TableCell>
                       <TableCell className="text-right">
-                        <Badge variant={
-                          (item.rule_used === 'Receita de Vendas' && item.qtd === 26) ||
-                          (item.rule_used === 'Juros e Multas' && item.qtd === 10) ||
-                          (item.rule_used === 'Tarifas Bancárias' && item.qtd === 9)
-                          ? "outline" : "destructive"
-                        }>
-                          {item.qtd}
-                        </Badge>
+                        <Badge variant={r.qtd === r.expected ? "outline" : "destructive"}>{r.qtd}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">{formatCurrency(item.total_financeiro)}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{r.expected}</TableCell>
                     </TableRow>
                   ))}
                   <TableRow className="bg-muted/50 font-bold">
                     <TableCell>Total Geral</TableCell>
                     <TableCell className="text-right">
-                      <Badge variant={totalQtd === 45 ? "default" : "destructive"}>
-                        {totalQtd} / 45
+                      <Badge variant={simulationData.total_registros === 45 ? "default" : "destructive"}>
+                        {simulationData.total_registros} / 45
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(simulationData.counts.reduce((acc, curr) => acc + curr.total_financeiro, 0))}
-                    </TableCell>
+                    <TableCell className="text-right">{formatCurrency(Number(simulationData.total_valor) || 0)}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -271,7 +181,7 @@ export const BatchReclassificationManager = () => {
               <CardTitle className="text-sm font-medium">Integridade e Segurança</CardTitle>
             </CardHeader>
             <CardContent>
-              {simulationData.integrity.length === 0 && simulationData.leakedRecords === 0 ? (
+              {isValidationOk ? (
                 <div className="flex flex-col items-center justify-center py-8 text-green-600">
                   <CheckCircle2 className="h-12 w-12 mb-2" />
                   <p className="font-medium">Tudo limpo!</p>
@@ -280,24 +190,13 @@ export const BatchReclassificationManager = () => {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {simulationData.leakedRecords > 0 && (
-                    <div className="p-2 border rounded bg-red-50 text-xs border-red-200">
-                      <p className="text-red-600 font-bold flex items-center gap-1">
-                        <AlertTriangle className="h-3 w-3" /> 
-                        CONTAMINAÇÃO DETECTADA
-                      </p>
-                      <p>Existem {simulationData.leakedRecords} registros no backup que não pertencem à Barão dos Móveis.</p>
-                    </div>
-                  )}
-                  <p className="text-sm text-red-600 font-medium">Problemas encontrados:</p>
-                  {simulationData.integrity.map((err, idx) => (
-                    <div key={idx} className="p-2 border rounded bg-red-50 text-xs">
-                      <p><strong>Categoria:</strong> {err.categoria}</p>
-                      <p><strong>Erro:</strong> {!err.is_active ? 'Inativa' : 'Empresa divergente'}</p>
-                      <p><strong>Ocorrências:</strong> {err.ocorrencias}</p>
-                    </div>
-                  ))}
+                <div className="space-y-2 text-xs">
+                  <div className="p-2 border rounded bg-muted/30">
+                    <strong>Categorias inativas/inválidas:</strong> {simulationData.categorias_inativas}
+                  </div>
+                  <div className="p-2 border rounded bg-muted/30">
+                    <strong>Registros de outra empresa no backup:</strong> {simulationData.registros_outra_empresa}
+                  </div>
                 </div>
               )}
             </CardContent>
