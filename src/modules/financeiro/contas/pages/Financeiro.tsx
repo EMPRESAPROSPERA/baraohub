@@ -33,6 +33,7 @@ import { FluxoCaixaVisualizado } from '@/modules/financeiro/contas/components/Fl
 import { PlanejamentoFinanceiro } from '@/modules/financeiro/contas/components/PlanejamentoFinanceiro';
 import { ImportadorFinanceiroCompleto } from '@/modules/financeiro/contas/components/ImportadorFinanceiroCompleto';
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components/ConfiguracoesFinanceiras';
+import { BatchReclassificationManager } from '@/modules/financeiro/contas/comum/components/financial/BatchReclassificationManager';
 
 export function Financeiro() {
   // ========== INITIALIZATION ==========
