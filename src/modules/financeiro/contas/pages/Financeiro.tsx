@@ -207,6 +207,10 @@ export function Financeiro() {
                 <FileText className="h-4 w-4 mr-2" />
                 Contas
               </TabsTrigger>
+              <TabsTrigger value="manutencao" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <ShieldCheck className="h-4 w-4 mr-2" />
+                Manutenção
+              </TabsTrigger>
               <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Building2 className="h-4 w-4 mr-2" />
                 Configurações
