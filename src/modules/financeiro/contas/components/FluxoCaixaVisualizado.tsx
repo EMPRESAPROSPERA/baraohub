@@ -61,45 +61,53 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
         const dayStr = format(day, 'yyyy-MM-dd');
         const dayEntries = entries?.filter(e => e.date.startsWith(dayStr)) || [];
 
-        const entradas = dayEntries
-          .filter(e => ['in', 'receita'].includes(e.type) && e.status === 'pago')
+        // Realizados (status: pago ou conciliado)
+        const statusRealizado = ['pago', 'conciliado'];
+        
+        const entradasRealizadas = dayEntries
+          .filter(e => ['in', 'receita'].includes(e.type) && statusRealizado.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
-        const saidas = dayEntries
-          .filter(e => ['out', 'despesa'].includes(e.type) && e.status === 'pago')
+        const saidasRealizadas = dayEntries
+          .filter(e => ['out', 'despesa'].includes(e.type) && statusRealizado.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
-        const entradasPendentes = dayEntries
-          .filter(e => ['in', 'receita'].includes(e.type) && e.status === 'pendente')
+        // Previstos (status: pendente ou outro não finalizado)
+        const statusPrevisto = ['pendente', 'aguardando', 'processando'];
+        
+        const entradasPrevistas = dayEntries
+          .filter(e => ['in', 'receita'].includes(e.type) && statusPrevisto.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
-        const saidasPendentes = dayEntries
-          .filter(e => ['out', 'despesa'].includes(e.type) && e.status === 'pendente')
+        const saidasPrevistas = dayEntries
+          .filter(e => ['out', 'despesa'].includes(e.type) && statusPrevisto.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
         return {
           dia: day,
-          entradas,
-          saidas,
-          saldo: entradas - saidas,
-          entradasPendentes,
-          saidasPendentes,
+          entradasRealizadas,
+          saidasRealizadas,
+          entradasPrevistas,
+          saidasPrevistas,
+          saldoDia: entradasRealizadas - saidasRealizadas,
           hasMovimento: dayEntries.length > 0
         };
       });
 
-      // Calcular saldo acumulado
+      // Calcular saldo acumulado considerando apenas realizados
       let saldoAcumulado = saldoInicial;
       const fluxoComAcumulado = fluxoDiario.map(f => {
-        saldoAcumulado += f.saldo;
+        saldoAcumulado += f.saldoDia;
         return { ...f, saldoAcumulado };
       });
 
       return {
         saldoInicial,
         fluxoDiario: fluxoComAcumulado,
-        totalEntradas: fluxoDiario.reduce((sum, f) => sum + f.entradas, 0),
-        totalSaidas: fluxoDiario.reduce((sum, f) => sum + f.saidas, 0),
+        totalEntradas: fluxoDiario.reduce((sum, f) => sum + f.entradasRealizadas, 0),
+        totalSaidas: fluxoDiario.reduce((sum, f) => sum + f.saidasRealizadas, 0),
+        totalEntradasPrevistas: fluxoDiario.reduce((sum, f) => sum + f.entradasPrevistas, 0),
+        totalSaidasPrevistas: fluxoDiario.reduce((sum, f) => sum + f.saidasPrevistas, 0),
         saldoFinal: saldoAcumulado
       };
     },
