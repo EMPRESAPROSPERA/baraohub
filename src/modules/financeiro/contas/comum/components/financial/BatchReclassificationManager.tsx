@@ -9,88 +9,40 @@ import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from "@/core/ui/hooks/useToast";
 
-interface SimulationResult {
-  rule_used: string;
-  qtd: number;
-  total_financeiro: number;
-}
-
-interface IntegrityResult {
-  categoria: string;
-  is_active: boolean;
-  cat_owner: string;
-  entry_owner: string;
-  ocorrencias: number;
+interface SimulationPayload {
+  total_registros: number;
+  vendas_count: number;
+  juros_count: number;
+  tarifas_count: number;
+  total_valor: number;
+  categorias_inativas: number;
+  registros_outra_empresa: number;
+  is_valid: boolean;
+  error_messages: string[];
 }
 
 export const BatchReclassificationManager = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [simulationData, setSimulationData] = useState<{
-    counts: SimulationResult[];
-    integrity: IntegrityResult[];
-    leakedRecords: number;
-  } | null>(null);
+  const [simulationData, setSimulationData] = useState<SimulationPayload | null>(null);
   const { toast } = useToast();
 
   const runSimulation = async () => {
     setIsLoading(true);
     try {
-      // 1. Validar quantidades por regra (Strito por Company ID)
-      const { data: counts, error: countError } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          SELECT 
-              rule_used, 
-              COUNT(*) as qtd,
-              SUM(amount) as total_financeiro
-          FROM mod_finance.cash_entries_backup_classificacao_20260509
-          WHERE hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678'
-          GROUP BY rule_used
-          ORDER BY rule_used;
-        `
-      });
+      const { data, error } = await supabase.rpc('simulate_moveis_batch_reclassification' as any);
+      if (error) throw error;
 
-      if (countError) throw countError;
+      const payload = data as unknown as SimulationPayload;
+      setSimulationData(payload);
 
-      // 2. Validar integridade (categorias ativas/empresa)
-      const { data: integrity, error: integrityError } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          SELECT 
-              ca.name as categoria,
-              ca.is_active,
-              ca.hub_company_id::text as cat_owner,
-              b.hub_company_id::text as entry_owner,
-              COUNT(*) as ocorrencias
-          FROM mod_finance.cash_entries_backup_classificacao_20260509 b
-          JOIN mod_finance.chart_of_accounts ca ON b.suggested_chart_account_id = ca.id
-          WHERE 
-              (ca.is_active IS NOT TRUE)
-              OR (ca.hub_company_id != b.hub_company_id AND ca.is_shared IS NOT TRUE)
-          GROUP BY 1, 2, 3, 4;
-        `
-      });
-
-      if (integrityError) throw integrityError;
-
-      // 3. Leak check (outras empresas no backup)
-      const { data: leak, error: leakError } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          SELECT COUNT(*) as qtd
-          FROM mod_finance.cash_entries_backup_classificacao_20260509
-          WHERE hub_company_id != 'f7e8d9c0-1234-5678-9abc-def012345678';
-        `
-      });
-
-      if (leakError) throw leakError;
-
-      setSimulationData({
-        counts: counts || [],
-        integrity: integrity || [],
-        leakedRecords: leak?.[0]?.qtd || 0
-      });
+      console.log('[BatchReclassification] Simulação RPC payload:', payload);
 
       toast({
-        title: "Simulação concluída",
-        description: "Os dados foram validados com sucesso.",
+        title: payload.is_valid ? "Simulação OK" : "Simulação com divergências",
+        description: payload.is_valid
+          ? `45 registros validados com sucesso.`
+          : `Encontradas ${payload.error_messages?.length || 0} divergência(s).`,
+        variant: payload.is_valid ? "default" : "destructive",
       });
     } catch (error: any) {
       console.error('Erro na simulação:', error);
@@ -107,38 +59,15 @@ export const BatchReclassificationManager = () => {
   const executeUpdate = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.rpc('execute_sql', {
-        sql_query: `
-          BEGIN;
-          DO $$
-          DECLARE
-              v_vendas INTEGER;
-              v_juros INTEGER;
-              v_tarifas INTEGER;
-              v_inativas INTEGER;
-              v_empresa_errada INTEGER;
-          BEGIN
-              SELECT COUNT(*) INTO v_vendas FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Receita de Vendas';
-              SELECT COUNT(*) INTO v_juros FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Juros e Multas';
-              SELECT COUNT(*) INTO v_tarifas FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE rule_used = 'Tarifas Bancárias';
-              IF v_vendas != 26 OR v_juros != 10 OR v_tarifas != 9 THEN
-                  RAISE EXCEPTION 'Simulação divergiu! Esperado (26,10,9), Encontrado (%,%,%)', v_vendas, v_juros, v_tarifas;
-              END IF;
-              SELECT COUNT(*) INTO v_inativas FROM mod_finance.cash_entries_backup_classificacao_20260509 b JOIN mod_finance.chart_of_accounts ca ON b.suggested_chart_account_id = ca.id WHERE ca.is_active IS NOT TRUE;
-              IF v_inativas > 0 THEN RAISE EXCEPTION 'Abortado: Encontradas % categorias inativas.', v_inativas; END IF;
-              SELECT COUNT(*) INTO v_empresa_errada FROM mod_finance.cash_entries_backup_classificacao_20260509 WHERE hub_company_id != 'f7e8d9c0-1234-5678-9abc-def012345678';
-              IF v_empresa_errada > 0 THEN RAISE EXCEPTION 'Abortado: Lote contém registros de outra empresa.'; END IF;
-          END $$;
-          UPDATE mod_finance.cash_entries ce SET chart_account_id = b.suggested_chart_account_id, updated_at = NOW() FROM mod_finance.cash_entries_backup_classificacao_20260509 b WHERE ce.id = b.id AND ce.hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678';
-          COMMIT;
-        `
-      });
-
+      const { data, error } = await supabase.rpc('apply_moveis_batch_reclassification' as any);
       if (error) throw error;
+
+      const result = data as unknown as { success: boolean; updated_count?: number; message: string };
+      if (!result.success) throw new Error(result.message);
 
       toast({
         title: "Sucesso!",
-        description: "Os 45 registros foram reclassificados com sucesso.",
+        description: result.message,
       });
       setSimulationData(null);
     } catch (error: any) {

@@ -8752,6 +8752,7 @@ export type Database = {
           trade_name: string
         }[]
       }
+      apply_moveis_batch_reclassification: { Args: never; Returns: Json }
       approve_moveis_quality: {
         Args: {
           p_checklist: Json
