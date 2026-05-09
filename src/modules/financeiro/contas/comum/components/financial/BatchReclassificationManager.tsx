@@ -35,7 +35,7 @@ export const BatchReclassificationManager = () => {
   const runSimulation = async () => {
     setIsLoading(true);
     try {
-      // 1. Validar quantidades por regra
+      // 1. Validar quantidades por regra (Strito por Company ID)
       const { data: counts, error: countError } = await supabase.rpc('execute_sql', {
         sql_query: `
           SELECT 
@@ -43,6 +43,7 @@ export const BatchReclassificationManager = () => {
               COUNT(*) as qtd,
               SUM(amount) as total_financeiro
           FROM mod_finance.cash_entries_backup_classificacao_20260509
+          WHERE hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678'
           GROUP BY rule_used
           ORDER BY rule_used;
         `
@@ -62,7 +63,7 @@ export const BatchReclassificationManager = () => {
           FROM mod_finance.cash_entries_backup_classificacao_20260509 b
           JOIN mod_finance.chart_of_accounts ca ON b.suggested_chart_account_id = ca.id
           WHERE 
-              ca.is_active IS NOT TRUE
+              (ca.is_active IS NOT TRUE)
               OR (ca.hub_company_id != b.hub_company_id AND ca.is_shared IS NOT TRUE)
           GROUP BY 1, 2, 3, 4;
         `
@@ -70,10 +71,21 @@ export const BatchReclassificationManager = () => {
 
       if (integrityError) throw integrityError;
 
+      // 3. Leak check (outras empresas no backup)
+      const { data: leak, error: leakError } = await supabase.rpc('execute_sql', {
+        sql_query: `
+          SELECT COUNT(*) as qtd
+          FROM mod_finance.cash_entries_backup_classificacao_20260509
+          WHERE hub_company_id != 'f7e8d9c0-1234-5678-9abc-def012345678';
+        `
+      });
+
+      if (leakError) throw leakError;
+
       setSimulationData({
         counts: counts || [],
         integrity: integrity || [],
-        leakCheck: []
+        leakedRecords: leak?.[0]?.qtd || 0
       });
 
       toast({
