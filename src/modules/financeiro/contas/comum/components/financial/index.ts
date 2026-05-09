@@ -8,4 +8,5 @@ export { FinancialFilters } from './FinancialFilters';
 export { FinancialMetricCard } from './FinancialMetricCard';
 export { TransactionForm } from './TransactionForm';
 export { TransactionsList } from './TransactionsList';
+export { BatchReclassificationManager } from './BatchReclassificationManager';
 export * from './ExportUtils';
