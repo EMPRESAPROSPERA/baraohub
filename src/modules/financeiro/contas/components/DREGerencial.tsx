@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { DollarSign, Download, FileText, Percent, TrendingDown, TrendingUp } from "lucide-react";
+import { DollarSign, Download, FileText, Percent, TrendingDown, TrendingUp, AlertTriangle } from "lucide-react";
 import { endOfMonth, format, startOfMonth, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -16,7 +16,7 @@ interface DREGerencialProps {
 
 export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
   const { data: companyData } = useCompanyScope();
-  const effectiveCompanyId = companyData.companyId;
+  const effectiveCompanyId = companyData?.companyId;
   const [selectedMonth, setSelectedMonth] = useState(new Date());
 
   const { data: dreData, isLoading } = useQuery({
@@ -30,7 +30,6 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
       const monthStart = startOfMonth(selectedMonth);
       const monthEnd = endOfMonth(selectedMonth);
 
-      // Fetch transactions with embedded relations (public view has JSON relations)
       const { data: transactions, error } = await supabase
         .from('vw_mod_finance_transactions')
         .select('*')
@@ -46,84 +45,96 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
       
       console.log('[DREGerencial] 📊 Transações encontradas:', transactions?.length || 0);
 
-      // Initialize DRE buckets
+      // Initialize DRE buckets based on requested structure
       let receitaBruta = 0;
-      const deducoesReceita = 0;
-      let custosMercadoria = 0; // CMV
-      let custosMOD = 0;
-      let despesasAdministrativas = 0;
-      let despesasPessoalAdm = 0;
-      let despesasVendas = 0;
-      let receitasFinanceiras = 0;
-      let despesasFinanceiras = 0;
-      let impostos = 0;
-      const outrasDespesas = 0;
+      let deducoes = 0;
+      let custos = 0;
+      let despesas = 0;
+      let resultadoFinanceiro = 0;
+      let investimentos = 0;
+      let outrosAjustes = 0;
+      let semClassificacao = 0;
+      
       const porCentroCusto: Record<string, number> = {};
 
-      transactions?.forEach((t: unknown) => {
+      transactions?.forEach((t: any) => {
         const amount = parseFloat(t.amount || 0);
-        // Access nested JSON relation. Note: PostgREST View embedding might return array or object depending on relation type.
-        // In our view, we used lateral join returning a single JSON object per relation column.
-        const category = t.chart_of_accounts?.category || 'Sem Categoria';
-        const accountType = t.chart_of_accounts?.account_type || t.type; // Fallback to transaction type
-        const costCenter = t.cost_centers?.name || 'Geral';
+        const dreGroup = t.dre_group;
+        const type = t.chart_account_type || t.type;
+        const costCenter = t.cost_center_name || 'Geral';
 
-        // Update Center of Cost Map
-        if (t.type === 'out' || t.type === 'despesa') {
+        // Update Center of Cost Map for expenses
+        if (type === 'out' || type === 'despesa') {
              porCentroCusto[costCenter] = (porCentroCusto[costCenter] || 0) + amount;
         }
 
-        // Logic to categorize into DRE lines based on Category or Type
-        const catUpper = category.toUpperCase();
+        // 1. Check for unclassified
+        if (!t.chart_account_id || !dreGroup) {
+          semClassificacao += amount;
+          return;
+        }
 
-        if (accountType === 'receita' || t.type === 'in' || t.type === 'receita') {
-            if (catUpper.includes('FINANCEIRA')) receitasFinanceiras += amount;
-            else receitaBruta += amount;
-        } else if (accountType === 'despesa' || t.type === 'out' || t.type === 'despesa') {
-            if (catUpper.includes('IMPOSTO') || catUpper.includes('TRIBUTO')) impostos += amount;
-            else if (catUpper.includes('CUSTO') || catUpper.includes('MERCADORIA') || catUpper.includes('CMV')) custosMercadoria += amount;
-            else if (catUpper.includes('MOD') || catUpper.includes('MAO DE OBRA')) custosMOD += amount;
-            else if (catUpper.includes('VENDA') || catUpper.includes('COMISS')) despesasVendas += amount;
-            else if (catUpper.includes('PESSOAL') || catUpper.includes('FOLHA') || catUpper.includes('SALARIO')) despesasPessoalAdm += amount;
-            else if (catUpper.includes('FINANCEIRA') || catUpper.includes('JUROS') || catUpper.includes('MULTA')) despesasFinanceiras += amount;
-            else if (catUpper.includes('ADMINISTRATIVA')) despesasAdministrativas += amount;
-            else despesasAdministrativas += amount; // Default bucket for expenses
+        // 2. Logic to categorize into DRE lines based on dre_group
+        switch (dreGroup) {
+          case 'Receita Bruta':
+            receitaBruta += amount;
+            break;
+          case 'Deduções':
+            deducoes += amount;
+            break;
+          case 'Custos':
+            custos += amount;
+            break;
+          case 'Despesas':
+            despesas += amount;
+            break;
+          case 'Financeiro':
+            // Can be positive (receita) or negative (despesa)
+            if (type === 'receita' || t.type === 'in') {
+              resultadoFinanceiro += amount;
+            } else {
+              resultadoFinanceiro -= amount;
+            }
+            break;
+          case 'Investimentos':
+            investimentos += amount;
+            break;
+          case 'Outros':
+          case 'Ajustes':
+            if (type === 'receita' || t.type === 'in') {
+              outrosAjustes += amount;
+            } else {
+              outrosAjustes -= amount;
+            }
+            break;
+          default:
+            semClassificacao += amount;
         }
       });
 
-      const receitaLiquida = receitaBruta - deducoesReceita;
-      const custosTotais = custosMercadoria + custosMOD;
-      const lucroBruto = receitaLiquida - custosTotais;
-      const despesasOperacionais = despesasAdministrativas + despesasPessoalAdm + despesasVendas;
-      const lucroOperacional = lucroBruto - despesasOperacionais;
-      const resultadoFinanceiro = receitasFinanceiras - despesasFinanceiras;
-      const lucroAntesImpostos = lucroOperacional + resultadoFinanceiro;
-      const lucroLiquido = lucroAntesImpostos - impostos - outrasDespesas;
+      const receitaLiquida = receitaBruta - deducoes;
+      const lucroBruto = receitaLiquida - custos;
+      const resultadoOperacional = lucroBruto - despesas;
+      const resultadoAntesInvestimentos = resultadoOperacional + resultadoFinanceiro;
+      const resultadoGerencial = resultadoAntesInvestimentos - investimentos + outrosAjustes;
 
       return {
         receitaBruta,
-        deducoesReceita,
+        deducoes,
         receitaLiquida,
-        custosMercadoria,
-        custosMOD,
-        custosTotais,
+        custos,
         lucroBruto,
-        despesasAdministrativas,
-        despesasPessoalAdm,
-        despesasVendas,
-        despesasOperacionais,
-        lucroOperacional,
-        receitasFinanceiras,
-        despesasFinanceiras,
+        despesas,
+        resultadoOperacional,
         resultadoFinanceiro,
-        lucroAntesImpostos,
-        impostos,
-        outrasDespesas,
-        despesasNaoCategorizadas: outrasDespesas,
-        lucroLiquido,
+        resultadoAntesInvestimentos,
+        investimentos,
+        outrosAjustes,
+        resultadoGerencial,
+        semClassificacao,
         margemBruta: receitaLiquida > 0 ? (lucroBruto / receitaLiquida) * 100 : 0,
-        margemOperacional: receitaLiquida > 0 ? (lucroOperacional / receitaLiquida) * 100 : 0,
-        margemLiquida: receitaLiquida > 0 ? (lucroLiquido / receitaLiquida) * 100 : 0,
+        margemOperacional: receitaLiquida > 0 ? (resultadoOperacional / receitaLiquida) * 100 : 0,
+        margemLiquida: receitaLiquida > 0 ? (resultadoGerencial / receitaLiquida) * 100 : 0,
         porCentroCusto
       };
     },
