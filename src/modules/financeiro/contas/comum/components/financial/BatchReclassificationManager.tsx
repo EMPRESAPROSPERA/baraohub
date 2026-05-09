@@ -271,16 +271,25 @@ export const BatchReclassificationManager = () => {
               <CardTitle className="text-sm font-medium">Integridade e Segurança</CardTitle>
             </CardHeader>
             <CardContent>
-              {simulationData.integrity.length === 0 ? (
+              {simulationData.integrity.length === 0 && simulationData.leakedRecords === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-green-600">
                   <CheckCircle2 className="h-12 w-12 mb-2" />
                   <p className="font-medium">Tudo limpo!</p>
                   <p className="text-xs text-muted-foreground text-center">
-                    Todas as categorias estão ativas e pertencem à empresa correta.
+                    Categorias ativas, empresa correta e lote isolado com sucesso.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-4">
+                  {simulationData.leakedRecords > 0 && (
+                    <div className="p-2 border rounded bg-red-50 text-xs border-red-200">
+                      <p className="text-red-600 font-bold flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" /> 
+                        CONTAMINAÇÃO DETECTADA
+                      </p>
+                      <p>Existem {simulationData.leakedRecords} registros no backup que não pertencem à Barão dos Móveis.</p>
+                    </div>
+                  )}
                   <p className="text-sm text-red-600 font-medium">Problemas encontrados:</p>
                   {simulationData.integrity.map((err, idx) => (
                     <div key={idx} className="p-2 border rounded bg-red-50 text-xs">
