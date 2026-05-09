@@ -28,7 +28,7 @@ export const BatchReclassificationManager = () => {
   const [simulationData, setSimulationData] = useState<{
     counts: SimulationResult[];
     integrity: IntegrityResult[];
-    leakCheck: any[];
+    leakedRecords: number;
   } | null>(null);
   const { toast } = useToast();
 
