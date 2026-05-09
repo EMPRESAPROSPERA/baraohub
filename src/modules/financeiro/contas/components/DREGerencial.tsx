@@ -235,76 +235,124 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
           <CardTitle>Demonstrativo Detalhado</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Alerta Sem Classificação */}
+          {(dreData?.semClassificacao || 0) > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-center gap-3 text-amber-800 mb-4">
+              <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
+              <div>
+                <span className="font-bold">Lançamentos sem classificação: </span>
+                <span>{formatCurrency(dreData?.semClassificacao || 0)}</span>
+                <p className="text-xs">Existem lançamentos sem categoria ou sem grupo de DRE definido.</p>
+              </div>
+            </div>
+          )}
+
           {/* Receita Bruta */}
-          <div className="border-b pb-3">
-            <div className="flex justify-between items-center font-semibold text-lg">
+          <div className="border-b pb-2">
+            <div className="flex justify-between items-center font-semibold">
               <span className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-green-600" />
+                <TrendingUp className="h-4 w-4 text-green-600" />
                 Receita Bruta
               </span>
               <span className="text-green-600">{formatCurrency(dreData?.receitaBruta || 0)}</span>
             </div>
           </div>
 
+          {/* Deduções */}
+          <div className="pl-6 space-y-1">
+            <div className="flex justify-between items-center text-sm text-red-600">
+              <span>(-) Deduções</span>
+              <span>{formatCurrency(dreData?.deducoes || 0)}</span>
+            </div>
+          </div>
+
+          {/* Receita Líquida */}
+          <div className="border-b pb-2">
+            <div className="flex justify-between items-center font-bold">
+              <span>= Receita Líquida</span>
+              <span>{formatCurrency(dreData?.receitaLiquida || 0)}</span>
+            </div>
+          </div>
+
           {/* Custos */}
-          <div className="pl-6 space-y-2">
-            <div className="flex justify-between items-center text-red-600">
-              <span>(-) Custos de Mercadorias/Serviços</span>
-              <span>{formatCurrency(dreData?.custosMercadoria || 0)}</span>
+          <div className="pl-6 space-y-1">
+            <div className="flex justify-between items-center text-sm text-red-600">
+              <span>(-) Custos</span>
+              <span>{formatCurrency(dreData?.custos || 0)}</span>
             </div>
           </div>
 
           {/* Lucro Bruto */}
-          <div className="border-b pb-3">
-            <div className="flex justify-between items-center font-semibold bg-blue-50 p-2 rounded">
+          <div className="border-b pb-2">
+            <div className="flex justify-between items-center font-bold bg-muted/30 p-1 rounded">
               <span>= Lucro Bruto</span>
               <span className="text-blue-600">{formatCurrency(dreData?.lucroBruto || 0)}</span>
             </div>
           </div>
 
-          {/* Despesas Operacionais */}
-          <div className="pl-6 space-y-2">
-            <div className="flex justify-between items-center text-red-600">
-              <span>(-) Despesas Operacionais</span>
-              <span>{formatCurrency(dreData?.despesasOperacionais || 0)}</span>
-            </div>
-            <div className="flex justify-between items-center text-red-600">
-              <span>(-) Despesas com Vendas</span>
-              <span>{formatCurrency(dreData?.despesasVendas || 0)}</span>
+          {/* Despesas */}
+          <div className="pl-6 space-y-1">
+            <div className="flex justify-between items-center text-sm text-red-600">
+              <span>(-) Despesas</span>
+              <span>{formatCurrency(dreData?.despesas || 0)}</span>
             </div>
           </div>
 
-          {/* Lucro Operacional */}
-          <div className="border-b pb-3">
-            <div className="flex justify-between items-center font-semibold bg-orange-50 p-2 rounded">
-              <span>= Lucro Operacional</span>
-              <span className="text-orange-600">{formatCurrency(dreData?.lucroOperacional || 0)}</span>
-            </div>
-          </div>
-
-          {/* Despesas Financeiras */}
-          <div className="pl-6 space-y-2">
-            <div className="flex justify-between items-center text-red-600">
-              <span>(-) Despesas Financeiras</span>
-              <span>{formatCurrency(dreData?.despesasFinanceiras || 0)}</span>
-            </div>
-            {(dreData?.despesasNaoCategorizadas || 0) > 0 && (
-              <div className="flex justify-between items-center text-red-600">
-                <span>(-) Outras Despesas</span>
-                <span>{formatCurrency(dreData?.despesasNaoCategorizadas || 0)}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Lucro Líquido */}
-          <div className="border-t-2 pt-3">
-            <div className="flex justify-between items-center font-bold text-xl bg-green-50 p-3 rounded">
-              <span className="flex items-center gap-2">
-                <DollarSign className="h-6 w-6 text-green-600" />
-                = Lucro Líquido
+          {/* Resultado Operacional */}
+          <div className="border-b pb-2">
+            <div className="flex justify-between items-center font-bold">
+              <span>= Resultado Operacional</span>
+              <span className={dreData?.resultadoOperacional && dreData.resultadoOperacional >= 0 ? "text-green-600" : "text-red-600"}>
+                {formatCurrency(dreData?.resultadoOperacional || 0)}
               </span>
-              <span className={dreData?.lucroLiquido && dreData.lucroLiquido >= 0 ? "text-green-600" : "text-red-600"}>
-                {formatCurrency(dreData?.lucroLiquido || 0)}
+            </div>
+          </div>
+
+          {/* Financeiro */}
+          <div className="pl-6 space-y-1">
+            <div className="flex justify-between items-center text-sm">
+              <span>(+/-) Financeiro</span>
+              <span className={dreData?.resultadoFinanceiro && dreData.resultadoFinanceiro >= 0 ? "text-green-600" : "text-red-600"}>
+                {formatCurrency(dreData?.resultadoFinanceiro || 0)}
+              </span>
+            </div>
+          </div>
+
+          {/* Resultado antes de Investimentos */}
+          <div className="border-b pb-2">
+            <div className="flex justify-between items-center font-bold bg-muted/50 p-1 rounded">
+              <span>= Resultado antes de Investimentos</span>
+              <span>{formatCurrency(dreData?.resultadoAntesInvestimentos || 0)}</span>
+            </div>
+          </div>
+
+          {/* Investimentos */}
+          <div className="pl-6 space-y-1">
+            <div className="flex justify-between items-center text-sm text-blue-600">
+              <span>(-) Investimentos</span>
+              <span>{formatCurrency(dreData?.investimentos || 0)}</span>
+            </div>
+          </div>
+
+          {/* Outros / Ajustes */}
+          <div className="pl-6 space-y-1">
+            <div className="flex justify-between items-center text-sm">
+              <span>(+/-) Outros / Ajustes</span>
+              <span className={dreData?.outrosAjustes && dreData.outrosAjustes >= 0 ? "text-green-600" : "text-red-600"}>
+                {formatCurrency(dreData?.outrosAjustes || 0)}
+              </span>
+            </div>
+          </div>
+
+          {/* Resultado Gerencial */}
+          <div className="border-t-2 pt-2">
+            <div className="flex justify-between items-center font-bold text-lg bg-primary/10 p-2 rounded">
+              <span className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-primary" />
+                = Resultado Gerencial
+              </span>
+              <span className={dreData?.resultadoGerencial && dreData.resultadoGerencial >= 0 ? "text-green-600" : "text-red-600"}>
+                {formatCurrency(dreData?.resultadoGerencial || 0)}
               </span>
             </div>
           </div>
