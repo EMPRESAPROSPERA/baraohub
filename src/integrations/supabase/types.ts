@@ -9260,6 +9260,7 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: Json
       }
+      simulate_moveis_batch_reclassification: { Args: never; Returns: Json }
       start_moveis_production_order: {
         Args: { p_order_id: string; p_responsible_name?: string }
         Returns: Json
