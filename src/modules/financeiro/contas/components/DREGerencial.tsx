@@ -97,6 +97,7 @@ export const DREGerencial = ({ sisterCompanyIds }: DREGerencialProps) => {
             }
             break;
           case 'Investimentos':
+          case 'Não Operacional':
             investimentos += amount;
             break;
           case 'Outros':
