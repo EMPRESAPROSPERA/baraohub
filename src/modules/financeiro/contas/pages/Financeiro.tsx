@@ -11,7 +11,7 @@ import { ModuleHeader } from '@/core/ui/Layout/module-ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
-import { Filter, Plus, X, BarChart3, DollarSign, FileText, Target, Building2 } from 'lucide-react';
+import { Filter, Plus, X, BarChart3, DollarSign, FileText, Target, Building2, ShieldCheck } from 'lucide-react';
 import { useHasRole } from '@/modules/financeiro/contas/lib/users/useUserRole';
 import { useFinanceAccountTypes, useFinanceTransactionStatuses } from '@/modules/financeiro/contas/hooks/useFinanceDomain';
 import { useFinanceRealtime } from '@/modules/financeiro/contas/hooks/useFinanceRealtime';
