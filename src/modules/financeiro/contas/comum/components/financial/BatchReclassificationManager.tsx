@@ -162,7 +162,8 @@ export const BatchReclassificationManager = () => {
     simulationData?.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd === 26 &&
     simulationData?.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd === 10 &&
     simulationData?.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd === 9 &&
-    simulationData?.integrity.length === 0;
+    simulationData?.integrity.length === 0 &&
+    simulationData?.leakedRecords === 0;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-4">
