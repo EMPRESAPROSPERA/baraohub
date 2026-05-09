@@ -28,14 +28,14 @@ export const BatchReclassificationManager = () => {
   const [simulationData, setSimulationData] = useState<{
     counts: SimulationResult[];
     integrity: IntegrityResult[];
-    leakCheck: any[];
+    leakedRecords: number;
   } | null>(null);
   const { toast } = useToast();
 
   const runSimulation = async () => {
     setIsLoading(true);
     try {
-      // 1. Validar quantidades por regra
+      // 1. Validar quantidades por regra (Strito por Company ID)
       const { data: counts, error: countError } = await supabase.rpc('execute_sql', {
         sql_query: `
           SELECT 
@@ -43,6 +43,7 @@ export const BatchReclassificationManager = () => {
               COUNT(*) as qtd,
               SUM(amount) as total_financeiro
           FROM mod_finance.cash_entries_backup_classificacao_20260509
+          WHERE hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678'
           GROUP BY rule_used
           ORDER BY rule_used;
         `
@@ -62,7 +63,7 @@ export const BatchReclassificationManager = () => {
           FROM mod_finance.cash_entries_backup_classificacao_20260509 b
           JOIN mod_finance.chart_of_accounts ca ON b.suggested_chart_account_id = ca.id
           WHERE 
-              ca.is_active IS NOT TRUE
+              (ca.is_active IS NOT TRUE)
               OR (ca.hub_company_id != b.hub_company_id AND ca.is_shared IS NOT TRUE)
           GROUP BY 1, 2, 3, 4;
         `
@@ -70,10 +71,21 @@ export const BatchReclassificationManager = () => {
 
       if (integrityError) throw integrityError;
 
+      // 3. Leak check (outras empresas no backup)
+      const { data: leak, error: leakError } = await supabase.rpc('execute_sql', {
+        sql_query: `
+          SELECT COUNT(*) as qtd
+          FROM mod_finance.cash_entries_backup_classificacao_20260509
+          WHERE hub_company_id != 'f7e8d9c0-1234-5678-9abc-def012345678';
+        `
+      });
+
+      if (leakError) throw leakError;
+
       setSimulationData({
         counts: counts || [],
         integrity: integrity || [],
-        leakCheck: []
+        leakedRecords: leak?.[0]?.qtd || 0
       });
 
       toast({
@@ -150,7 +162,8 @@ export const BatchReclassificationManager = () => {
     simulationData?.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd === 26 &&
     simulationData?.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd === 10 &&
     simulationData?.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd === 9 &&
-    simulationData?.integrity.length === 0;
+    simulationData?.integrity.length === 0 &&
+    simulationData?.leakedRecords === 0;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-4">
@@ -190,7 +203,15 @@ export const BatchReclassificationManager = () => {
             <Alert variant="destructive" className="bg-red-50 border-red-200">
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                A simulação não atingiu os critérios de segurança (45 registros exatos ou categorias inativas).
+                A simulação não atingiu os critérios de segurança:
+                <ul className="list-disc pl-5 mt-2 space-y-1 text-xs">
+                  {totalQtd !== 45 && <li>Total de registros ({totalQtd}) deve ser exatamente 45.</li>}
+                  {simulationData.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd !== 26 && <li>Receita de Vendas ({simulationData.counts.find(c => c.rule_used === 'Receita de Vendas')?.qtd || 0}) deve ser 26.</li>}
+                  {simulationData.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd !== 10 && <li>Juros e Multas ({simulationData.counts.find(c => c.rule_used === 'Juros e Multas')?.qtd || 0}) deve ser 10.</li>}
+                  {simulationData.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd !== 9 && <li>Tarifas Bancárias ({simulationData.counts.find(c => c.rule_used === 'Tarifas Bancárias')?.qtd || 0}) deve ser 9.</li>}
+                  {simulationData.integrity.length > 0 && <li>Existem {simulationData.integrity.length} problemas de integridade (categorias inativas ou empresa incorreta).</li>}
+                  {simulationData.leakedRecords > 0 && <li>Lote contaminado: {simulationData.leakedRecords} registros de outra empresa encontrados no backup.</li>}
+                </ul>
               </AlertDescription>
             </Alert>
           )}
@@ -250,16 +271,25 @@ export const BatchReclassificationManager = () => {
               <CardTitle className="text-sm font-medium">Integridade e Segurança</CardTitle>
             </CardHeader>
             <CardContent>
-              {simulationData.integrity.length === 0 ? (
+              {simulationData.integrity.length === 0 && simulationData.leakedRecords === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-green-600">
                   <CheckCircle2 className="h-12 w-12 mb-2" />
                   <p className="font-medium">Tudo limpo!</p>
                   <p className="text-xs text-muted-foreground text-center">
-                    Todas as categorias estão ativas e pertencem à empresa correta.
+                    Categorias ativas, empresa correta e lote isolado com sucesso.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-4">
+                  {simulationData.leakedRecords > 0 && (
+                    <div className="p-2 border rounded bg-red-50 text-xs border-red-200">
+                      <p className="text-red-600 font-bold flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" /> 
+                        CONTAMINAÇÃO DETECTADA
+                      </p>
+                      <p>Existem {simulationData.leakedRecords} registros no backup que não pertencem à Barão dos Móveis.</p>
+                    </div>
+                  )}
                   <p className="text-sm text-red-600 font-medium">Problemas encontrados:</p>
                   {simulationData.integrity.map((err, idx) => (
                     <div key={idx} className="p-2 border rounded bg-red-50 text-xs">

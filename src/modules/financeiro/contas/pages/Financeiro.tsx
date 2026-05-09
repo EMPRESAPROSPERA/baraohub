@@ -11,7 +11,7 @@ import { ModuleHeader } from '@/core/ui/Layout/module-ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
-import { Filter, Plus, X, BarChart3, DollarSign, FileText, Target, Building2 } from 'lucide-react';
+import { Filter, Plus, X, BarChart3, DollarSign, FileText, Target, Building2, ShieldCheck } from 'lucide-react';
 import { useHasRole } from '@/modules/financeiro/contas/lib/users/useUserRole';
 import { useFinanceAccountTypes, useFinanceTransactionStatuses } from '@/modules/financeiro/contas/hooks/useFinanceDomain';
 import { useFinanceRealtime } from '@/modules/financeiro/contas/hooks/useFinanceRealtime';
@@ -33,6 +33,7 @@ import { FluxoCaixaVisualizado } from '@/modules/financeiro/contas/components/Fl
 import { PlanejamentoFinanceiro } from '@/modules/financeiro/contas/components/PlanejamentoFinanceiro';
 import { ImportadorFinanceiroCompleto } from '@/modules/financeiro/contas/components/ImportadorFinanceiroCompleto';
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components/ConfiguracoesFinanceiras';
+import { BatchReclassificationManager } from '@/modules/financeiro/contas/comum/components/financial/BatchReclassificationManager';
 
 export function Financeiro() {
   // ========== INITIALIZATION ==========
@@ -206,6 +207,10 @@ export function Financeiro() {
                 <FileText className="h-4 w-4 mr-2" />
                 Contas
               </TabsTrigger>
+              <TabsTrigger value="manutencao" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <ShieldCheck className="h-4 w-4 mr-2" />
+                Manutenção
+              </TabsTrigger>
               <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Building2 className="h-4 w-4 mr-2" />
                 Configurações
@@ -284,6 +289,10 @@ export function Financeiro() {
                 onSettle={handleSettleClick}
                 isSettling={mutations.settleCashEntryMutation.isPending}
               />
+            </TabsContent>
+
+            <TabsContent value="manutencao" className="mt-0 space-y-4">
+              <BatchReclassificationManager />
             </TabsContent>
 
             <TabsContent value="configuracoes" className="mt-0 space-y-4">

@@ -37,7 +37,7 @@ const FinancialSettings = () => (
   </Card>
 );
 
-export const FinancialModule: React.FC = () => {
+export const ContasModule: React.FC = () => {
   return (
     <div className="space-y-6">
       <Card className="border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-900/20">
