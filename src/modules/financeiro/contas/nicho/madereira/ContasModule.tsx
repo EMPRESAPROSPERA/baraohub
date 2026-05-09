@@ -1,7 +1,8 @@
 import React from 'react';
 import { Card, CardContent } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
-import { BarChart3, DollarSign, Settings, TrendingUp } from 'lucide-react';
+import { BarChart3, DollarSign, Settings, TrendingUp, ShieldCheck } from 'lucide-react';
+import { BatchReclassificationManager } from '../../comum/components/financial/BatchReclassificationManager';
 
 // Placeholder components - in real implementation, these would be the actual financial components
 const FinancialDashboard = () => (
@@ -58,7 +59,7 @@ export const FinancialModule: React.FC = () => {
       </Card>
 
       <Tabs defaultValue="dashboard" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="dashboard" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
             Dashboard
@@ -71,11 +72,19 @@ export const FinancialModule: React.FC = () => {
             <BarChart3 className="h-4 w-4" />
             Relatórios
           </TabsTrigger>
+          <TabsTrigger value="maintenance" className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4" />
+            Manutenção
+          </TabsTrigger>
           <TabsTrigger value="settings" className="flex items-center gap-2">
             <Settings className="h-4 w-4" />
             Configurações
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="maintenance">
+          <BatchReclassificationManager />
+        </TabsContent>
 
         <TabsContent value="dashboard">
           <FinancialDashboard />
