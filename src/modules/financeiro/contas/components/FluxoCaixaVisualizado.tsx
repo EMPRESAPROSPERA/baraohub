@@ -61,45 +61,53 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
         const dayStr = format(day, 'yyyy-MM-dd');
         const dayEntries = entries?.filter(e => e.date.startsWith(dayStr)) || [];
 
-        const entradas = dayEntries
-          .filter(e => ['in', 'receita'].includes(e.type) && e.status === 'pago')
+        // Realizados (status: pago ou conciliado)
+        const statusRealizado = ['pago', 'conciliado'];
+        
+        const entradasRealizadas = dayEntries
+          .filter(e => ['in', 'receita'].includes(e.type) && statusRealizado.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
-        const saidas = dayEntries
-          .filter(e => ['out', 'despesa'].includes(e.type) && e.status === 'pago')
+        const saidasRealizadas = dayEntries
+          .filter(e => ['out', 'despesa'].includes(e.type) && statusRealizado.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
-        const entradasPendentes = dayEntries
-          .filter(e => ['in', 'receita'].includes(e.type) && e.status === 'pendente')
+        // Previstos (status: pendente ou outro não finalizado)
+        const statusPrevisto = ['pendente', 'aguardando', 'processando'];
+        
+        const entradasPrevistas = dayEntries
+          .filter(e => ['in', 'receita'].includes(e.type) && statusPrevisto.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
-        const saidasPendentes = dayEntries
-          .filter(e => ['out', 'despesa'].includes(e.type) && e.status === 'pendente')
+        const saidasPrevistas = dayEntries
+          .filter(e => ['out', 'despesa'].includes(e.type) && statusPrevisto.includes(e.status))
           .reduce((sum, e) => sum + parseFloat(e.amount.toString()), 0);
 
         return {
           dia: day,
-          entradas,
-          saidas,
-          saldo: entradas - saidas,
-          entradasPendentes,
-          saidasPendentes,
+          entradasRealizadas,
+          saidasRealizadas,
+          entradasPrevistas,
+          saidasPrevistas,
+          saldoDia: entradasRealizadas - saidasRealizadas,
           hasMovimento: dayEntries.length > 0
         };
       });
 
-      // Calcular saldo acumulado
+      // Calcular saldo acumulado considerando apenas realizados
       let saldoAcumulado = saldoInicial;
       const fluxoComAcumulado = fluxoDiario.map(f => {
-        saldoAcumulado += f.saldo;
+        saldoAcumulado += f.saldoDia;
         return { ...f, saldoAcumulado };
       });
 
       return {
         saldoInicial,
         fluxoDiario: fluxoComAcumulado,
-        totalEntradas: fluxoDiario.reduce((sum, f) => sum + f.entradas, 0),
-        totalSaidas: fluxoDiario.reduce((sum, f) => sum + f.saidas, 0),
+        totalEntradas: fluxoDiario.reduce((sum, f) => sum + f.entradasRealizadas, 0),
+        totalSaidas: fluxoDiario.reduce((sum, f) => sum + f.saidasRealizadas, 0),
+        totalEntradasPrevistas: fluxoDiario.reduce((sum, f) => sum + f.entradasPrevistas, 0),
+        totalSaidasPrevistas: fluxoDiario.reduce((sum, f) => sum + f.saidasPrevistas, 0),
         saldoFinal: saldoAcumulado
       };
     },
@@ -166,35 +174,37 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
         </Card>
 
         <Card className="border-green-200">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-green-600" />
-              Total Entradas
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs flex items-center gap-2">
+              <TrendingUp className="h-3 w-3 text-green-600" />
+              Entradas
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-green-600">{formatCurrency(fluxoData?.totalEntradas || 0)}</p>
+            <p className="text-lg font-bold text-green-600">{formatCurrency(fluxoData?.totalEntradas || 0)}</p>
+            <p className="text-[10px] text-muted-foreground">Previsto: {formatCurrency(fluxoData?.totalEntradasPrevistas || 0)}</p>
           </CardContent>
         </Card>
 
         <Card className="border-red-200">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <TrendingDown className="h-4 w-4 text-red-600" />
-              Total Saídas
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs flex items-center gap-2">
+              <TrendingDown className="h-3 w-3 text-red-600" />
+              Saídas
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-red-600">{formatCurrency(fluxoData?.totalSaidas || 0)}</p>
+            <p className="text-lg font-bold text-red-600">{formatCurrency(fluxoData?.totalSaidas || 0)}</p>
+            <p className="text-[10px] text-muted-foreground">Previsto: {formatCurrency(fluxoData?.totalSaidasPrevistas || 0)}</p>
           </CardContent>
         </Card>
 
         <Card className={`border-2 ${fluxoData?.saldoFinal && fluxoData.saldoFinal >= 0 ? 'border-green-500' : 'border-red-500'}`}>
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2">
             <CardTitle className="text-sm">Saldo Final</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className={`text-2xl font-bold ${fluxoData?.saldoFinal && fluxoData.saldoFinal >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            <p className={`text-xl font-bold ${fluxoData?.saldoFinal && fluxoData.saldoFinal >= 0 ? 'text-green-600' : 'text-red-600'}`}>
               {formatCurrency(fluxoData?.saldoFinal || 0)}
             </p>
           </CardContent>
@@ -205,49 +215,49 @@ export const FluxoCaixaVisualizado = ({ sisterCompanyIds }: FluxoCaixaVisualizad
       <Card>
         <CardHeader>
           <CardTitle>Movimento Diário</CardTitle>
-          <CardDescription>Entradas, saídas e saldo acumulado por dia</CardDescription>
+          <CardDescription>Realizado (pago/conciliado) e Previsto (pendente)</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-2 max-h-[600px] overflow-y-auto">
             {fluxoData?.fluxoDiario.map((dia, index) => {
-              if (!dia.hasMovimento && dia.saldo === 0) return null;
+              if (!dia.hasMovimento && dia.saldoDia === 0) return null;
 
               return (
-                <div key={index} className="grid grid-cols-6 gap-4 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                <div key={index} className="grid grid-cols-6 gap-2 p-2 border rounded-lg hover:bg-muted/50 transition-colors text-sm">
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                     <div>
                       <p className="font-semibold">{format(dia.dia, "dd/MM")}</p>
-                      <p className="text-xs text-muted-foreground">{format(dia.dia, "EEE", { locale: ptBR })}</p>
+                      <p className="text-[10px] text-muted-foreground">{format(dia.dia, "EEE", { locale: ptBR })}</p>
                     </div>
                   </div>
 
                   <div className="text-center">
-                    <p className="text-xs text-muted-foreground">Entradas</p>
-                    <p className="font-bold text-green-600">{formatCurrency(dia.entradas)}</p>
-                    {dia.entradasPendentes > 0 && (
-                      <p className="text-xs text-muted-foreground">+{formatCurrency(dia.entradasPendentes)} pend.</p>
+                    <p className="text-[10px] text-muted-foreground uppercase">Entradas</p>
+                    <p className="font-bold text-green-600">{formatCurrency(dia.entradasRealizadas)}</p>
+                    {dia.entradasPrevistas > 0 && (
+                      <p className="text-[10px] text-blue-500">+{formatCurrency(dia.entradasPrevistas)} prev.</p>
                     )}
                   </div>
 
                   <div className="text-center">
-                    <p className="text-xs text-muted-foreground">Saídas</p>
-                    <p className="font-bold text-red-600">{formatCurrency(dia.saidas)}</p>
-                    {dia.saidasPendentes > 0 && (
-                      <p className="text-xs text-muted-foreground">+{formatCurrency(dia.saidasPendentes)} pend.</p>
+                    <p className="text-[10px] text-muted-foreground uppercase">Saídas</p>
+                    <p className="font-bold text-red-600">{formatCurrency(dia.saidasRealizadas)}</p>
+                    {dia.saidasPrevistas > 0 && (
+                      <p className="text-[10px] text-orange-500">+{formatCurrency(dia.saidasPrevistas)} prev.</p>
                     )}
                   </div>
 
                   <div className="text-center">
-                    <p className="text-xs text-muted-foreground">Saldo Dia</p>
-                    <p className={`font-bold ${dia.saldo >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {formatCurrency(dia.saldo)}
+                    <p className="text-[10px] text-muted-foreground uppercase">Saldo Dia</p>
+                    <p className={`font-bold ${dia.saldoDia >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {formatCurrency(dia.saldoDia)}
                     </p>
                   </div>
 
                   <div className="col-span-2 text-right">
-                    <p className="text-xs text-muted-foreground">Saldo Acumulado</p>
-                    <p className={`text-xl font-bold p-2 rounded ${getSaldoColor(dia.saldoAcumulado)}`}>
+                    <p className="text-[10px] text-muted-foreground uppercase">Acumulado</p>
+                    <p className={`text-lg font-bold px-2 py-1 rounded ${getSaldoColor(dia.saldoAcumulado)}`}>
                       {formatCurrency(dia.saldoAcumulado)}
                     </p>
                   </div>

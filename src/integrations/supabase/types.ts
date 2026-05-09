@@ -6496,70 +6496,34 @@ export type Database = {
           account: string | null
           amount: number | null
           bank_account_id: string | null
+          bank_account_name: string | null
+          cashflow_group: string | null
+          category_hub_company_id: string | null
+          chart_account_code: string | null
           chart_account_id: string | null
+          chart_account_name: string | null
+          chart_account_type: string | null
           cost_center_id: string | null
+          cost_center_name: string | null
           created_at: string | null
           customer_supplier_id: string | null
           date: string | null
           description: string | null
           document_number: string | null
+          dre_group: string | null
           hub_company_id: string | null
           hub_unit_id: string | null
           id: string | null
+          is_shared: boolean | null
           payment_date: string | null
           payment_method_id: string | null
+          payment_method_name: string | null
           recurrence_end_date: string | null
           recurrence_type: string | null
           source_ref: string | null
           status: string | null
           type: string | null
           updated_at: string | null
-        }
-        Insert: {
-          account?: string | null
-          amount?: number | null
-          bank_account_id?: string | null
-          chart_account_id?: string | null
-          cost_center_id?: string | null
-          created_at?: string | null
-          customer_supplier_id?: string | null
-          date?: string | null
-          description?: string | null
-          document_number?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string | null
-          payment_date?: string | null
-          payment_method_id?: string | null
-          recurrence_end_date?: string | null
-          recurrence_type?: string | null
-          source_ref?: string | null
-          status?: string | null
-          type?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          account?: string | null
-          amount?: number | null
-          bank_account_id?: string | null
-          chart_account_id?: string | null
-          cost_center_id?: string | null
-          created_at?: string | null
-          customer_supplier_id?: string | null
-          date?: string | null
-          description?: string | null
-          document_number?: string | null
-          hub_company_id?: string | null
-          hub_unit_id?: string | null
-          id?: string | null
-          payment_date?: string | null
-          payment_method_id?: string | null
-          recurrence_end_date?: string | null
-          recurrence_type?: string | null
-          source_ref?: string | null
-          status?: string | null
-          type?: string | null
-          updated_at?: string | null
         }
         Relationships: []
       }
