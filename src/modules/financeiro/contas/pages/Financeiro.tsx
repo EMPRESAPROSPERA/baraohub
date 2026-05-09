@@ -291,6 +291,10 @@ export function Financeiro() {
               />
             </TabsContent>
 
+            <TabsContent value="manutencao" className="mt-0 space-y-4">
+              <BatchReclassificationManager />
+            </TabsContent>
+
             <TabsContent value="configuracoes" className="mt-0 space-y-4">
               <ConfiguracoesFinanceiras
                 companyId={effectiveCompanyId || ''}
