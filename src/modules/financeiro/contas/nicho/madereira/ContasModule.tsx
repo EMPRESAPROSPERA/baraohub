@@ -83,7 +83,8 @@ export const ContasModule: React.FC = () => {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="maintenance">
+        <TabsContent value="maintenance" className="space-y-6">
+          <ClassificationReviewQueue />
           <BatchReclassificationManager />
         </TabsContent>
 
