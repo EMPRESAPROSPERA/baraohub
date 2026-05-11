@@ -6,6 +6,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Checkbox } from "@/core/ui/library/checkbox";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { 
   Loader2, 
   Search, 
@@ -47,27 +48,27 @@ export const ClassificationReviewQueue = () => {
   const [targetEntry, setTargetEntry] = useState<ClassificationReviewEntry | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
 
-  // 1. Lógica de Status Visual
+  // 1. Lógica de Status Visual - Conforme Requisito
   const getEntryStatus = (entry: ClassificationReviewEntry): { status: ClassificationStatus, reason: string } => {
     // CORRIGIR (Vermelho)
-    if (!entry.chart_account_id) return { status: 'corrigir', reason: 'Sem categoria definida' };
+    if (!entry.chart_account_id) return { status: 'corrigir', reason: 'Sem categoria' };
     if (entry.is_active === false) return { status: 'corrigir', reason: 'Categoria inativa' };
     if (entry.category_name?.toUpperCase().includes('LEGADO')) return { status: 'corrigir', reason: 'Categoria LEGADO' };
-    if (entry.category_code?.toUpperCase().includes('-LEG')) return { status: 'corrigir', reason: 'Categoria LEGADO (código)' };
+    if (entry.category_code?.toUpperCase().includes('-LEG')) return { status: 'corrigir', reason: 'Categoria LEGADO' };
     if (!entry.dre_group) return { status: 'corrigir', reason: 'Sem grupo DRE' };
-    if (!entry.cashflow_group) return { status: 'corrigir', reason: 'Sem grupo Fluxo de Caixa' };
+    if (!entry.cashflow_group) return { status: 'corrigir', reason: 'Sem grupo Fluxo' };
 
     // REVISAR (Amarelo)
-    const genericNames = ['OUTROS', 'AJUSTES', 'DIVERSAS', 'GENÉRICA', 'NÃO CLASSIFICADA'];
+    const genericNames = ['OUTROS', 'AJUSTES', 'DIVERSAS', 'GENÉRICA', 'NÃO CLASSIFICADA', 'REVISAR'];
     if (genericNames.some(name => entry.category_name?.toUpperCase().includes(name))) {
-      return { status: 'revisar', reason: 'Categoria genérica' };
+      return { status: 'revisar', reason: 'Revisar categoria' };
     }
 
     // COMPLETO (Verde)
     return { status: 'completo', reason: 'Completo' };
   };
 
-  // 2. Filtros e Categorias Disponíveis
+  // 2. Filtros e Categorias Disponíveis - Conforme Requisito 6
   const filteredCategories = useMemo(() => {
     if (!allCategories) return [];
     return allCategories.filter(cat => 
@@ -89,7 +90,7 @@ export const ClassificationReviewQueue = () => {
     return processedEntries.filter(entry => {
       const matchesSearch = entry.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === 'all' || entry.status === statusFilter;
-      const matchesType = typeFilter === 'all' || entry.type === typeFilter;
+      const matchesType = typeFilter === 'all' || (entry.type === 'receita' && typeFilter === 'entrada') || (entry.type === 'despesa' && typeFilter === 'saida');
       return matchesSearch && matchesStatus && matchesType;
     });
   }, [processedEntries, searchTerm, statusFilter, typeFilter]);
@@ -293,7 +294,7 @@ export const ClassificationReviewQueue = () => {
                   <TableCell className="max-w-[200px] truncate font-medium">
                     {entry.description}
                   </TableCell>
-                  <TableCell className={entry.type === 'entrada' ? 'text-green-600' : 'text-red-600'}>
+                  <TableCell className={entry.type === 'receita' ? 'text-green-600' : 'text-red-600'}>
                     {formatCurrency(Number(entry.amount))}
                   </TableCell>
                   <TableCell>
@@ -407,7 +408,8 @@ export const ClassificationReviewQueue = () => {
             <Alert className="bg-blue-50 border-blue-100">
               <Info className="h-4 w-4 text-blue-600" />
               <AlertDescription className="text-blue-700">
-                A soma total dos lançamentos selecionados é <strong>{formatCurrency(
+                Lançamentos selecionados: <strong>{selectedIds.length}</strong><br />
+                Soma total: <strong>{formatCurrency(
                   filteredEntries
                     .filter(e => selectedIds.includes(e.id))
                     .reduce((sum, e) => sum + Number(e.amount), 0)
@@ -429,11 +431,16 @@ export const ClassificationReviewQueue = () => {
                   ))}
                 </SelectContent>
               </Select>
+              {selectedCategoryId && (
+                <p className="text-xs text-blue-600 font-medium">
+                  Categoria escolhida: {filteredCategories.find(c => c.id === selectedCategoryId)?.name}
+                </p>
+              )}
             </div>
             
             <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded border border-dashed">
+              Aviso: <strong>Somente a classificação será alterada.</strong><br />
               Apenas os campos <strong>chart_account_id</strong> e <strong>updated_at</strong> serão modificados.
-              O histórico será gravado em auditoria.
             </p>
           </div>
           <DialogFooter>
