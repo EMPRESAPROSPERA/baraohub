@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, FileText, Sparkles } from "lucide-react";
+import { Download, FileText, Sparkles, HelpCircle } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import {
   Dialog,
@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from "@/core/ui/library/dialog";
 import { MoveisAIFunctionsModal } from "./MoveisAIFunctionsModal";
+import { ManualMarkdownViewer } from "./ManualMarkdownViewer";
+import { MANUAL_MOVEIS_CONTENT } from "../data/manualContent";
 
 const PDF_HREF = "/manual-operacional-barao-dos-moveis.pdf";
 
