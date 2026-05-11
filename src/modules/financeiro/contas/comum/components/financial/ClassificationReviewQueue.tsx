@@ -48,8 +48,10 @@ export const ClassificationReviewQueue = () => {
   
   const [isIndividualModalOpen, setIsIndividualModalOpen] = useState(false);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [targetEntry, setTargetEntry] = useState<ClassificationReviewEntry | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
+  const { data: history, isLoading: isLoadingHistory } = useClassificationHistory(targetEntry?.id || null);
 
   // 1. Lógica de Status Visual - Conforme Requisito
   const getEntryStatus = (entry: ClassificationReviewEntry): { status: ClassificationStatus, reason: string } => {
