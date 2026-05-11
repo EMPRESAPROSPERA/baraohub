@@ -101,6 +101,7 @@ export const useClassificationReview = () => {
       queryClient.invalidateQueries({ queryKey: ['financial-transactions'] });
       queryClient.invalidateQueries({ queryKey: ['dre-reports'] });
       queryClient.invalidateQueries({ queryKey: ['cash-flow-reports'] });
+      queryClient.invalidateQueries({ queryKey: ['financial-categories'] }); // Invalida cache de categorias também
       
       toast({
         title: "Sucesso",

@@ -68,7 +68,7 @@ export const ClassificationReviewQueue = () => {
     return { status: 'completo', reason: 'Completo' };
   };
 
-  // 2. Filtros e Categorias Disponíveis
+  // 2. Filtros e Categorias Disponíveis - Conforme Requisito 6
   const filteredCategories = useMemo(() => {
     if (!allCategories) return [];
     return allCategories.filter(cat => 
