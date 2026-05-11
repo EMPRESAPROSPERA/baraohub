@@ -408,7 +408,8 @@ export const ClassificationReviewQueue = () => {
             <Alert className="bg-blue-50 border-blue-100">
               <Info className="h-4 w-4 text-blue-600" />
               <AlertDescription className="text-blue-700">
-                A soma total dos lançamentos selecionados é <strong>{formatCurrency(
+                Lançamentos selecionados: <strong>{selectedIds.length}</strong><br />
+                Soma total: <strong>{formatCurrency(
                   filteredEntries
                     .filter(e => selectedIds.includes(e.id))
                     .reduce((sum, e) => sum + Number(e.amount), 0)
@@ -430,11 +431,16 @@ export const ClassificationReviewQueue = () => {
                   ))}
                 </SelectContent>
               </Select>
+              {selectedCategoryId && (
+                <p className="text-xs text-blue-600 font-medium">
+                  Categoria escolhida: {filteredCategories.find(c => c.id === selectedCategoryId)?.name}
+                </p>
+              )}
             </div>
             
             <p className="text-xs text-muted-foreground bg-muted/30 p-2 rounded border border-dashed">
+              Aviso: <strong>Somente a classificação será alterada.</strong><br />
               Apenas os campos <strong>chart_account_id</strong> e <strong>updated_at</strong> serão modificados.
-              O histórico será gravado em auditoria.
             </p>
           </div>
           <DialogFooter>
