@@ -28,7 +28,7 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/core/ui/library/dialog";
-import { useClassificationReview, ClassificationReviewEntry } from '../../hooks/useClassificationReview';
+import { useClassificationReview, ClassificationReviewEntry } from '@/modules/financeiro/contas/hooks/useClassificationReview';
 import { useFinancialCategories } from '../../hooks/useFinancialCategories';
 import { useClassificationHistory } from '@/modules/financeiro/contas/hooks/useClassificationHistory';
 import { formatCurrency } from '../../utils/formatters';
