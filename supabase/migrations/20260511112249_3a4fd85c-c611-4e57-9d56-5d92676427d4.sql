@@ -1,0 +1,1 @@
+SELECT public.apply_moveis_batch_reclassification();
