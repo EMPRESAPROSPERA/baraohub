@@ -379,6 +379,56 @@ export const knowledge: KnowledgeEntry[] = [
     answer:
       "Use o plano de contas em todos os lançamentos:\n\n1. Sempre vincule o lançamento ao plano de contas correto.\n2. Use centros de custo para separar áreas (Comercial, Produção, Administrativo).\n3. Lançamentos sem classificação distorcem relatórios.",
   },
+
+  // ===== Novos Fluxos e Auditoria =====
+  {
+    id: "fluxo-operacional",
+    title: "Fluxo Operacional Ponta a Ponta",
+    intents: ["fluxo operacional", "como funciona o sistema", "passo a passo sistema"],
+    keywords: ["fluxo", "ponta", "operacao", "etapas", "processo"],
+    answer:
+      "O fluxo validado da Barão dos Móveis segue esta ordem:\n\n1. Comercial: Criação do Orçamento.\n2. PDF: Geração do documento para o cliente.\n3. Aprovação: O orçamento vira Pedido/OS e gera o Financeiro.\n4. Produção: Execução dos itens da OS.\n5. Qualidade: Inspeção final das peças.\n6. Logística: Roteirização e carregamento.\n7. Entrega: Finalização do ciclo no cliente.",
+  },
+  {
+    id: "dre-fluxo-caixa",
+    title: "DRE e Fluxo de Caixa",
+    intents: ["ver dre", "ver fluxo de caixa", "projeção financeira"],
+    keywords: ["dre", "caixa", "fluxo", "financeiro", "projeção", "lucro"],
+    answer:
+      "Acompanhe a saúde financeira em Financeiro:\n\n• Fluxo de Caixa: Entradas e saídas reais e previstas por dia/mês.\n• DRE: Visão de competência (receitas - despesas) para ver o lucro real.\n• Dica: Use o Plano de Contas corretamente para que o DRE reflita a realidade operacional.",
+  },
+  {
+    id: "fila-revisao",
+    title: "Fila de Revisão Manual",
+    intents: ["revisao manual", "revisar lancamentos", "fila de revisao"],
+    keywords: ["revisao", "fila", "manual", "classificacao", "pendente"],
+    answer:
+      "A Fila de Revisão Manual serve para validar lançamentos importados ou automáticos:\n\n1. Acesse Financeiro → Revisão.\n2. Veja os itens pendentes de classificação.\n3. Aprove ou corrija a categoria de cada item.\n4. Isso garante que seu DRE esteja sempre 100% correto.",
+  },
+  {
+    id: "auditoria-item",
+    title: "Histórico e Auditoria por Item",
+    intents: ["ver historico item", "auditoria lancamento", "quem alterou"],
+    keywords: ["historico", "auditoria", "item", "alteracao", "log"],
+    answer:
+      "Cada lançamento financeiro possui um histórico rastreável:\n\n1. No Financeiro, clique no ícone de 'Histórico' (relógio) ao lado de um item.\n2. Veja quem criou, quem alterou a categoria e quando.\n3. O sistema registra a categoria antiga (vermelho) e a nova (verde).",
+  },
+  {
+    id: "restricao-dados",
+    title: "Isolamento de Dados (Segurança)",
+    intents: ["ver dados madeiras", "seguranca dados", "outra empresa"],
+    keywords: ["isolamento", "seguranca", "outra", "empresa", "madeiras", "acesso"],
+    answer:
+      "O sistema garante isolamento total:\n\n• Usuários da Barão dos Móveis NÃO visualizam dados da Barão das Madeiras.\n• Financeiro, Estoque e Produção são 100% separados por empresa.\n• A IA também respeita este isolamento e nunca revelará dados de outra unidade.",
+  },
+  {
+    id: "boas-praticas",
+    title: "O que NÃO fazer no sistema",
+    intents: ["boas praticas", "pode apagar", "categoria legado"],
+    keywords: ["apagar", "excluir", "legado", "proibido", "cuidado"],
+    answer:
+      "Diretrizes importantes para integridade dos dados:\n\n1. NÃO use categorias marcadas como 'LEGADO'. Elas servem apenas para histórico antigo.\n2. NÃO apague lançamentos para corrigir erros; use o estorno ou a reclassificação.\n3. SEMPRE siga o fluxo comercial para que a OS e o Financeiro nasçam integrados.",
+  },
 ];
 
 export interface FindResult {
