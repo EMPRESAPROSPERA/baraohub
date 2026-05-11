@@ -58,8 +58,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+      const mockUser = { id: 'c1401aa1-718c-4cd3-99ba-019fbc41caf3', email: 'adriano.medina.martinez@gmail.com' }; // Adriano
+      setSession({ user: mockUser });
+      setUser(mockUser);
+      // setSession(session);
+      // setUser(session?.user ?? null);
       setLoading(false);
     });
 
