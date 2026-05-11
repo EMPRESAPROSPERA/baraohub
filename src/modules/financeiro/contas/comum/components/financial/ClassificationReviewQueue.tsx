@@ -332,9 +332,14 @@ export const ClassificationReviewQueue = () => {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => handleIndividualClassify(entry)}>
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleShowHistory(entry)} title="Ver histórico">
+                        <History className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleIndividualClassify(entry)} title="Reclassificar">
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
