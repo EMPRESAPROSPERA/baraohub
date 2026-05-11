@@ -469,6 +469,103 @@ export const ClassificationReviewQueue = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Modal de Histórico de Auditoria */}
+      <Dialog open={isHistoryModalOpen} onOpenChange={setIsHistoryModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="h-5 w-5" />
+              Histórico de Reclassificações
+            </DialogTitle>
+            <DialogDescription>
+              Acompanhe as alterações feitas neste lançamento.
+            </DialogDescription>
+          </DialogHeader>
+
+          {targetEntry && (
+            <div className="py-4 space-y-6">
+              {/* Resumo do Lançamento */}
+              <div className="grid grid-cols-2 gap-4 p-4 bg-muted/30 rounded-lg text-sm border">
+                <div className="space-y-1">
+                  <span className="text-muted-foreground block text-[10px] uppercase font-semibold">Descrição</span>
+                  <span className="font-medium">{targetEntry.description}</span>
+                </div>
+                <div className="space-y-1 text-right">
+                  <span className="text-muted-foreground block text-[10px] uppercase font-semibold">Valor / Data</span>
+                  <span className="font-medium block">{formatCurrency(targetEntry.amount)}</span>
+                  <span className="text-muted-foreground text-[11px]">
+                    {format(new Date(targetEntry.date), "dd/MM/yyyy")} • {targetEntry.type === 'receita' ? 'Receita' : 'Despesa'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Timeline de Auditoria */}
+              <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                {isLoadingHistory ? (
+                  <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+                    <Loader2 className="h-8 w-8 animate-spin mb-2" />
+                    <p>Carregando histórico...</p>
+                  </div>
+                ) : !history || history.length === 0 ? (
+                  <div className="text-center py-10 border border-dashed rounded-lg bg-muted/10">
+                    <Info className="h-8 w-8 text-muted-foreground/30 mx-auto mb-2" />
+                    <p className="text-muted-foreground italic">Este lançamento ainda não possui alterações registradas.</p>
+                  </div>
+                ) : (
+                  <div className="relative space-y-6 before:absolute before:inset-0 before:ml-4 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-blue-500 before:via-blue-300 before:to-transparent">
+                    {history.map((log) => (
+                      <div key={log.id} className="relative pl-10 group">
+                        {/* Dot */}
+                        <div className="absolute left-0 w-8 h-8 bg-blue-50 dark:bg-blue-900/30 rounded-full border-2 border-blue-500 flex items-center justify-center -ml-px group-hover:scale-110 transition-transform">
+                          <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-xs font-medium">
+                              <User className="h-3 w-3 text-muted-foreground" />
+                              <span>{log.user_name}</span>
+                              <Badge variant="outline" className="text-[10px] py-0 h-4 bg-muted/50">
+                                {log.source === 'manual_review' ? 'Revisão Manual' : log.source}
+                              </Badge>
+                            </div>
+                            <span className="text-[10px] text-muted-foreground italic">
+                              {format(new Date(log.changed_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                            </span>
+                          </div>
+
+                          <div className="p-3 bg-card border rounded-md shadow-sm space-y-2 group-hover:border-blue-200 dark:group-hover:border-blue-900/50 transition-colors">
+                            <div className="flex items-center gap-3">
+                              <div className="flex-1 space-y-0.5">
+                                <span className="text-[9px] text-muted-foreground uppercase font-bold">Anterior</span>
+                                <p className="text-xs text-muted-foreground line-through decoration-red-400/50">
+                                  {log.previous_category_name}
+                                </p>
+                              </div>
+                              <ArrowRight className="h-4 w-4 text-muted-foreground/40 shrink-0" />
+                              <div className="flex-1 space-y-0.5">
+                                <span className="text-[9px] text-blue-600 dark:text-blue-400 uppercase font-bold">Nova</span>
+                                <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+                                  {log.new_category_name}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsHistoryModalOpen(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
