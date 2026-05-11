@@ -70,8 +70,8 @@ export interface QuotationPDFData {
 // ============ CONSTANTS ============
 
 const COMPANY_DEFAULTS = {
-  name: 'BARÃO DOS MOVEIS',
-  subtitle: 'RUSTICOS',
+  name: 'BARÃO DOS MÓVEIS RÚSTICOS',
+  subtitle: '',
   address: 'Av. Comendador Pereira Inácio, 1650, Jd. Vergueiro , Sorocaba - SP',
   cnpj: '18.960.884/0001-91',
   phone: '(15) 99779-0816 / (15) 3232-9014',
@@ -285,16 +285,19 @@ export const generateQuotationPDF = async (
     color: MAROON,
   });
 
-  // "RUSTICOS" sobrescrito em vermelho/bordô ao lado direito do nome
-  const subSize = 10;
-  const subW = fontBold.widthOfTextAtSize(subtitle, subSize);
-  page.drawText(subtitle, {
-    x: centerX + nameW / 2 + 4,
-    y: topY(y + 10),
-    size: subSize,
-    font: fontBold,
-    color: MAROON,
-  });
+  // Apenas desenha o subtítulo se ele existir e não estiver contido no nome
+  const shouldDrawSubtitle = subtitle && !companyName.includes(subtitle);
+  
+  if (shouldDrawSubtitle) {
+    const subSize = 10;
+    page.drawText(subtitle, {
+      x: centerX + nameW / 2 + 4,
+      y: topY(y + 10),
+      size: subSize,
+      font: fontBold,
+      color: MAROON,
+    });
+  }
 
   // Linhas de endereço/cnpj/fone
   const drawCentered = (text: string, yOff: number, size: number, f: PDFFont, color = DARK) => {
