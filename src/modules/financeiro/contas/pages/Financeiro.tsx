@@ -35,6 +35,8 @@ import { ImportadorFinanceiroCompleto } from '@/modules/financeiro/contas/compon
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components/ConfiguracoesFinanceiras';
 import { BatchReclassificationManager } from '@/modules/financeiro/contas/comum/components/financial/BatchReclassificationManager';
 
+import { ClassificationReviewQueue } from '@/modules/financeiro/contas/comum/components/financial/ClassificationReviewQueue';
+
 export function Financeiro() {
   // ========== INITIALIZATION ==========
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
@@ -291,7 +293,8 @@ export function Financeiro() {
               />
             </TabsContent>
 
-            <TabsContent value="manutencao" className="mt-0 space-y-4">
+            <TabsContent value="manutencao" className="mt-0 space-y-6">
+              <ClassificationReviewQueue />
               <BatchReclassificationManager />
             </TabsContent>
 
