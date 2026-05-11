@@ -294,7 +294,7 @@ export const ClassificationReviewQueue = () => {
                   <TableCell className="max-w-[200px] truncate font-medium">
                     {entry.description}
                   </TableCell>
-                  <TableCell className={entry.type === 'entrada' ? 'text-green-600' : 'text-red-600'}>
+                  <TableCell className={entry.type === 'receita' ? 'text-green-600' : 'text-red-600'}>
                     {formatCurrency(Number(entry.amount))}
                   </TableCell>
                   <TableCell>
