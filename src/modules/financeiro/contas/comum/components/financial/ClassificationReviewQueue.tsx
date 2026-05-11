@@ -90,7 +90,7 @@ export const ClassificationReviewQueue = () => {
     return processedEntries.filter(entry => {
       const matchesSearch = entry.description.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === 'all' || entry.status === statusFilter;
-      const matchesType = typeFilter === 'all' || entry.type === typeFilter;
+      const matchesType = typeFilter === 'all' || (entry.type === 'receita' && typeFilter === 'entrada') || (entry.type === 'despesa' && typeFilter === 'saida');
       return matchesSearch && matchesStatus && matchesType;
     });
   }, [processedEntries, searchTerm, statusFilter, typeFilter]);
