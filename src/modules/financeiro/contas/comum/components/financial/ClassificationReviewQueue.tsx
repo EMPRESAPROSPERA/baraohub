@@ -6,6 +6,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Checkbox } from "@/core/ui/library/checkbox";
+import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { 
   Loader2, 
   Search, 
@@ -47,20 +48,20 @@ export const ClassificationReviewQueue = () => {
   const [targetEntry, setTargetEntry] = useState<ClassificationReviewEntry | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
 
-  // 1. Lógica de Status Visual
+  // 1. Lógica de Status Visual - Conforme Requisito
   const getEntryStatus = (entry: ClassificationReviewEntry): { status: ClassificationStatus, reason: string } => {
     // CORRIGIR (Vermelho)
-    if (!entry.chart_account_id) return { status: 'corrigir', reason: 'Sem categoria definida' };
+    if (!entry.chart_account_id) return { status: 'corrigir', reason: 'Sem categoria' };
     if (entry.is_active === false) return { status: 'corrigir', reason: 'Categoria inativa' };
     if (entry.category_name?.toUpperCase().includes('LEGADO')) return { status: 'corrigir', reason: 'Categoria LEGADO' };
-    if (entry.category_code?.toUpperCase().includes('-LEG')) return { status: 'corrigir', reason: 'Categoria LEGADO (código)' };
+    if (entry.category_code?.toUpperCase().includes('-LEG')) return { status: 'corrigir', reason: 'Categoria LEGADO' };
     if (!entry.dre_group) return { status: 'corrigir', reason: 'Sem grupo DRE' };
-    if (!entry.cashflow_group) return { status: 'corrigir', reason: 'Sem grupo Fluxo de Caixa' };
+    if (!entry.cashflow_group) return { status: 'corrigir', reason: 'Sem grupo Fluxo' };
 
     // REVISAR (Amarelo)
-    const genericNames = ['OUTROS', 'AJUSTES', 'DIVERSAS', 'GENÉRICA', 'NÃO CLASSIFICADA'];
+    const genericNames = ['OUTROS', 'AJUSTES', 'DIVERSAS', 'GENÉRICA', 'NÃO CLASSIFICADA', 'REVISAR'];
     if (genericNames.some(name => entry.category_name?.toUpperCase().includes(name))) {
-      return { status: 'revisar', reason: 'Categoria genérica' };
+      return { status: 'revisar', reason: 'Revisar categoria' };
     }
 
     // COMPLETO (Verde)
