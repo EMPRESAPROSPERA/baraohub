@@ -495,7 +495,10 @@ export const QUICK_SUGGESTIONS = [
   "Como cadastrar colaborador?",
   "Como lançar estoque?",
   "Como ver financeiro?",
-  "Como criar campanha?",
+  "O que é Fila de Revisão?",
+  "Como ver a auditoria de um item?",
+  "Qual o fluxo do sistema?",
+  "Posso usar categoria LEGADO?",
 ];
 
 export const FALLBACK_ANSWER =
