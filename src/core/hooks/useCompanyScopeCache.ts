@@ -167,27 +167,11 @@ export const useCompanyScopeCache = ({
       // Buscar empresas normais via RPC (padrão original - sem problemas de RLS)
       const { data: myCompanies, error: rpcError } = await supabase.rpc('get_user_accessible_companies');
 
-      // P0 fix 27/04/2026: NÃO derrubar a árvore React quando RPC falha ou
-      // o usuário não tem empresa vinculada. Retorna lista vazia para que as
-      // telas exibam um card amigável (NoCompanyAccess) em vez de ErrorBoundary.
       if (rpcError) {
         console.warn('[useCompanyScopeCache] ⚠️ RPC get_user_accessible_companies falhou — seguindo com lista vazia:', rpcError);
       }
 
       const rpcCompanies = (myCompanies || []) as unknown as CompanyRow[];
-
-      // Debug: Log detailed structure of each company
-      if (rpcCompanies.length > 0) {
-        rpcCompanies.forEach((c, idx: number) => {
-          console.log(`[useCompanyScopeCache] Company ${idx}:`, {
-            id: c.id,
-            code: c.code,
-            trade_name: c.trade_name,
-            is_default: c.is_default,
-            keys: Object.keys(c)
-          });
-        });
-      }
 
       // Tentar buscar empresa padrão via RPC is_default field
       let defaultCompany = rpcCompanies.find((c) => c.is_default);
