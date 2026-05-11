@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, FileText, Sparkles } from "lucide-react";
+import { Download, FileText, Sparkles, HelpCircle } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import {
   Dialog,
@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from "@/core/ui/library/dialog";
 import { MoveisAIFunctionsModal } from "./MoveisAIFunctionsModal";
+import { ManualMarkdownViewer } from "./ManualMarkdownViewer";
+import { MANUAL_MOVEIS_CONTENT } from "../data/manualContent";
 
 const PDF_HREF = "/manual-operacional-barao-dos-moveis.pdf";
 
@@ -41,7 +43,7 @@ export function MoveisHelpActions() {
 
       {/* Popup PDF */}
       <Dialog open={pdfOpen} onOpenChange={setPdfOpen}>
-        <DialogContent className="max-w-5xl p-0 overflow-hidden gap-0">
+        <DialogContent className="max-w-5xl p-0 overflow-hidden gap-0 h-[90vh]">
           <DialogHeader className="px-6 pt-5 pb-4 border-b bg-gradient-to-br from-blue-600/10 via-blue-500/5 to-transparent">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1">
@@ -50,32 +52,30 @@ export function MoveisHelpActions() {
                   Manual de Instruções — Barão dos Móveis
                 </DialogTitle>
                 <DialogDescription className="text-xs mt-1">
-                  Consulte o manual operacional completo. Use o botão à direita
-                  para baixar uma cópia.
+                  Consulte o manual operacional atualizado. Esta versão digital reflete os fluxos validados mais recentes.
                 </DialogDescription>
               </div>
-              <Button
-                asChild
-                size="sm"
-                className="gap-2 shrink-0 bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <a
-                  href={PDF_HREF}
-                  download="manual-operacional-barao-dos-moveis.pdf"
+              <div className="flex gap-2">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 shrink-0 border-blue-200"
                 >
-                  <Download className="h-4 w-4" />
-                  Baixar PDF
-                </a>
-              </Button>
+                  <a
+                    href={PDF_HREF}
+                    download="manual-operacional-barao-dos-moveis-antigo.pdf"
+                  >
+                    <Download className="h-4 w-4" />
+                    Baixar PDF (Legado)
+                  </a>
+                </Button>
+              </div>
             </div>
           </DialogHeader>
 
-          <div className="bg-muted/30">
-            <iframe
-              src={`${PDF_HREF}#view=FitH`}
-              title="Manual Operacional Barão dos Móveis"
-              className="w-full h-[80vh] border-0"
-            />
+          <div className="flex-1 overflow-hidden">
+            <ManualMarkdownViewer content={MANUAL_MOVEIS_CONTENT} />
           </div>
         </DialogContent>
       </Dialog>
