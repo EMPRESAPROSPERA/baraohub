@@ -112,7 +112,10 @@ export const ClassificationReviewQueue = () => {
   }, [processedEntries]);
 
   // 4. Handlers
-  const handleIndividualClassify = (entry: ClassificationReviewEntry) => {
+  const handleShowHistory = (entry: ClassificationReviewEntry) => {
+    setTargetEntry(entry);
+    setIsHistoryModalOpen(true);
+  };
     setTargetEntry(entry);
     setSelectedCategoryId(entry.chart_account_id || '');
     setIsIndividualModalOpen(true);
