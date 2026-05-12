@@ -1,0 +1,128 @@
+<h1
+id="relatório-de-auditoria-técnica-e-funcional-barão-das-madeiras">Relatório
+de Auditoria Técnica e Funcional: Barão das Madeiras</h1>
+<p><strong>Data:</strong> 12 de Maio de 2026
+<strong>Responsável:</strong> Lovable AI <strong>Status Geral:</strong>
+Pré-Produção (85% concluído)</p>
+<hr />
+<h2 id="resumo-executivo">1. Resumo Executivo</h2>
+<p>A auditoria técnica da <strong>Barão das Madeiras</strong> revela um
+sistema em estágio avançado, com arquitetura “Gold Standard” (Views
+updatable, Schemas isolados) devidamente implementada. Todos os módulos
+centrais possuem interfaces funcionais e tabelas de banco de dados
+correspondentes. O foco agora deve ser a integração final entre Vendas,
+Estoque e Produção para garantir o fluxo contínuo em produção.</p>
+<h2 id="diagnóstico-por-módulo">2. Diagnóstico por Módulo</h2>
+<h3 id="crm-marketing-sprint-1">🟢 CRM &amp; Marketing (Sprint 1)</h3>
+<ul>
+<li><strong>Estado:</strong> 95% concluído.</li>
+<li><strong>Funcionalidades Identificadas:</strong> Planner de
+campanhas, Garimpo de conteúdos com IA, Copywriter de anúncios,
+Calendário de postagens.</li>
+<li><strong>Infraestrutura:</strong> Tabelas em
+<code>mod_marketing</code> totalmente operacionais.</li>
+</ul>
+<h3 id="vendas-orçamentos-e-pedidos-sprint-2">🟡 Vendas: Orçamentos e
+Pedidos (Sprint 2)</h3>
+<ul>
+<li><strong>Estado:</strong> 85% concluído.</li>
+<li><strong>Funcionalidades Identificadas:</strong> Módulo de orçamentos
+adaptado para madeiras (com metragens e essências), geração de PDF de
+orçamentos.</li>
+<li><strong>Pendência:</strong> Finalização da conversão automática de
+orçamentos aprovados em ordens de produção.</li>
+</ul>
+<h3 id="catálogo-e-estoque-sprint-3">🟡 Catálogo e Estoque (Sprint
+3)</h3>
+<ul>
+<li><strong>Estado:</strong> 80% concluído.</li>
+<li><strong>Funcionalidades Identificadas:</strong> Cadastro de
+materiais, espécies e lotes DOF. Controle de saldos por dimensão.</li>
+<li><strong>Bloqueador:</strong> Sincronização automática com arquivos
+DOF (.xls) para entrada de estoque em massa.</li>
+</ul>
+<h3 id="financeiro-contas-e-caixa-sprint-4">🟢 Financeiro: Contas e
+Caixa (Sprint 4)</h3>
+<ul>
+<li><strong>Estado:</strong> 95% concluído.</li>
+<li><strong>Funcionalidades Identificadas:</strong> Importador de
+extrato bancário específico para Sicredi (Madeiras), Plano de Contas
+estruturado em <code>mod_finance</code>.</li>
+<li><strong>Destaque:</strong> Preparado para importar dados retroativos
+de Março/Abril 2026.</li>
+</ul>
+<h3 id="produção-e-logística-sprint-5">🟡 Produção e Logística (Sprint
+5)</h3>
+<ul>
+<li><strong>Estado:</strong> 75% concluído.</li>
+<li><strong>Funcionalidades Identificadas:</strong> Gestão de ordens de
+produção, controle de qualidade, histórico de status e gestão de
+entregas.</li>
+<li><strong>Pendência:</strong> Validação dos gatilhos (triggers) de
+baixa de estoque após finalização de produção.</li>
+</ul>
+<h2 id="bloqueadores-reais-vs.-melhorias-futuras">3. Bloqueadores Reais
+vs. Melhorias Futuras</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Tipo</th>
+<th style="text-align: left;">Descrição</th>
+<th style="text-align: left;">Impacto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Bloqueador</strong></td>
+<td style="text-align: left;">Fluxo de conversão Orçamento -&gt;
+Produção</td>
+<td style="text-align: left;">Impede o início da operação comercial
+integrada.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Bloqueador</strong></td>
+<td style="text-align: left;">Importação de Lotes DOF</td>
+<td style="text-align: left;">Impede a carga inicial de estoque
+oficial.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Melhoria</strong></td>
+<td style="text-align: left;">IA de Funções (Chatbot de suporte)</td>
+<td style="text-align: left;">Auxiliar, não impede a operação manual
+inicial.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Melhoria</strong></td>
+<td style="text-align: left;">Dashboard de DRE Consolidado</td>
+<td style="text-align: left;">Gerencial, não impede a operação
+diária.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="plano-de-execução-sprints">4. Plano de Execução (Sprints)</h2>
+<ul>
+<li><strong>Sprint 1 (Atual):</strong> Finalização da integração CRM
+-&gt; Vendas.</li>
+<li><strong>Sprint 2:</strong> Correção dos importadores de Lote DOF e
+ajuste de estoque por dimensão.</li>
+<li><strong>Sprint 3:</strong> Automação do fluxo Vendas -&gt; Produção
+(Workflow de pedidos).</li>
+<li><strong>Sprint 4:</strong> DRE, Fluxo de Caixa e fechamento
+financeiro.</li>
+<li><strong>Sprint 5:</strong> Logística, Dashboard de operação e
+manuais.</li>
+</ul>
+<h2 id="recomendação-técnica">5. Recomendação Técnica</h2>
+<p>Recomenda-se manter o <strong>congelamento técnico da Barão dos
+Móveis</strong> para evitar regressões. O foco da próxima semana deve
+ser exclusivamente na <strong>importação de estoque DOF</strong> e no
+<strong>fluxo de produção</strong>, que são o coração da operação
+madeireira.</p>
+<hr />
+<p><em>Relatório gerado automaticamente para auditoria de encerramento
+de fase.</em></p>
