@@ -31,7 +31,7 @@ export const WoodQuotationTable: React.FC<WoodQuotationTableProps> = ({
   onRowClick,
   onAddNew
 }) => {
-  const { columns, renderCell } = useQuotationTableColumns({
+  const { columns, renderCell, checkInsufficientStock } = useQuotationTableColumns({
     allWoodProducts
   });
 
@@ -119,7 +119,7 @@ export const WoodQuotationTable: React.FC<WoodQuotationTableProps> = ({
           columns={tableColumns}
           data={quotes}
           renderCell={renderCellWithSelection}
-          onRowClick={onRowClick ? (item) => onRowClick(item as QuoteWithDetails) : undefined}
+          onRowClick={(item) => onRowClick?.(item as QuoteWithDetails)}
           selection={{
             selectedIds: Array.from(selectedIds),
             onSelectionChange: (ids) => onSelectionChange(ids as string[])
