@@ -156,13 +156,20 @@ export function WoodQuotationModule({
         onOpenChange={modalStates.setShowApprovalConfirm}
         quotation={modalStates.quoteToApprove}
         hasInsufficientStock={false}
-        isLoading={mutations.updateStatusMutation.isPending}
-        onConfirm={async () => {
+        isLoading={mutations.convertToOrderMutation.isPending}
+        onConfirm={async (createProdOrder) => {
           if (modalStates.quoteToApprove) {
-            await mutations.updateStatusMutation.mutateAsync({
-              quoteId: modalStates.quoteToApprove.id,
-              status: 'approved'
-            });
+            if (createProdOrder) {
+              await mutations.convertToOrderMutation.mutateAsync(
+                modalStates.quoteToApprove.id
+              );
+            } else {
+              await mutations.updateStatusMutation.mutateAsync({
+                quoteId: modalStates.quoteToApprove.id,
+                status: 'approved'
+              });
+            }
+            modalStates.setShowApprovalConfirm(false);
           }
         }}
       />
