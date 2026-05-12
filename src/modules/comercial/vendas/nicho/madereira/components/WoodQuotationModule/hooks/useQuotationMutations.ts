@@ -179,7 +179,7 @@ export const useQuotationMutations = ({
       // 1. Idempotency Check
       const { data: existingQuote } = await supabase
         .from(TABLES.PROPOSALS)
-        .select('order_number, status')
+        .select('order_number, status, hub_company_id, customer_id, total, quote_number')
         .eq('id', quoteId)
         .single();
 
@@ -188,7 +188,7 @@ export const useQuotationMutations = ({
         const { data: existingProd } = await supabase
           .from(TABLES.PRODUCTION_ORDERS)
           .select('id')
-          .eq('origin_id', quoteId)
+          .eq('mod_quote_id', quoteId)
           .maybeSingle();
         
         return { 
@@ -214,7 +214,10 @@ export const useQuotationMutations = ({
 
       if (updateError) throw updateError;
 
-      // 3. Generate single production order via DB function v2 (1 OS por orçamento)
+      // 3. Generate production order
+      // Para Madeiras, usamos generate_production_orders_from_quote que gera 1 OS por item
+      // ou generate_production_order_v2_from_quote que gera 1 OS por orçamento.
+      
       const { data: orderId, error: rpcError } = await supabase.rpc(
         'generate_production_order_v2_from_quote',
         { p_quote_id: quoteId }
@@ -222,22 +225,27 @@ export const useQuotationMutations = ({
 
       if (rpcError) {
         console.warn('RPC v2 error:', rpcError);
-        throw new Error('Pedido criado, mas erro ao gerar ordem de serviço: ' + rpcError.message);
+        // Tentar fallback para a v1 se a v2 falhar
+        const { data: orderIdV1, error: rpcErrorV1 } = await supabase.rpc(
+          'generate_production_orders_from_quote',
+          { p_quote_id: quoteId }
+        );
+        
+        if (rpcErrorV1) {
+          throw new Error('Pedido criado, mas erro ao gerar ordem de serviço: ' + rpcErrorV1.message);
+        }
       }
 
       // 4. Create Financial Entry (Pendente para conciliação)
-      // Buscamos dados do cliente e total para o financeiro
-      const { data: qData } = await supabase.from(TABLES.PROPOSALS).select('customer_id, amount_net, hub_company_id').eq('id', quoteId).single();
-      
-      if (qData) {
+      if (existingQuote) {
         await supabase.from('vw_mod_finance_transactions' as any).insert({
-          hub_company_id: qData.hub_company_id,
-          customer_supplier_id: qData.customer_id,
-          amount: qData.amount_net,
+          hub_company_id: existingQuote.hub_company_id,
+          customer_supplier_id: existingQuote.customer_id,
+          amount: existingQuote.total,
           type: 'receita',
           status: 'pendente',
           source_ref: quoteId,
-          description: `Venda Móveis - Pedido ${orderNumber}`,
+          description: `Venda Madeiras - Pedido ${orderNumber}`,
           date: new Date().toISOString().split('T')[0]
         });
       }
@@ -254,7 +262,6 @@ export const useQuotationMutations = ({
           duration: 8000
         });
       }
-      // Sinaliza para o módulo abrir o ConvertToOrderDialog
       onSuccess?.();
       window.dispatchEvent(new CustomEvent('production-order-created', { detail: { orderId } }));
     },
