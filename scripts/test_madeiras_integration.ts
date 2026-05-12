@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!; // or ANON if preferred
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 const MADEIRAS_COMPANY_ID = 'ca5a72d0-55af-4367-bb99-255b2c43c580';
@@ -21,8 +21,10 @@ async function runTest() {
     // 1. Criar Orçamento de Teste
     console.log('Passo 1: Criando orçamento de teste...');
     const quoteNumber = `TEST-MADEIRA-${Date.now().toString(36).toUpperCase()}`;
+    
+    // Usando a view updatable vw_mod_crm_proposals
     const { data: quote, error: quoteError } = await supabase
-      .from('mod_crm_quotes' as any)
+      .from('vw_mod_crm_proposals')
       .insert({
         hub_company_id: MADEIRAS_COMPANY_ID,
         customer_id: CUSTOMER_ID,
@@ -38,9 +40,9 @@ async function runTest() {
     if (quoteError) throw quoteError;
     console.log(`Orçamento criado: ${quote.id} (${quote.quote_number})`);
     
-    // Criar item
+    // Criar item usando vw_mod_crm_quote_items
     const { error: itemError } = await supabase
-      .from('mod_crm_quote_items' as any)
+      .from('vw_mod_crm_quote_items')
       .insert({
         quote_id: quote.id,
         product_name: 'TABUA DE TESTE 3M',
@@ -58,16 +60,16 @@ async function runTest() {
     report.quote = {
       id: quote.id,
       number: quote.quote_number,
-      status_before: 'draft'
+      status_before: 'draft',
+      items_count: 1
     };
 
     // 2. Aprovar Orçamento (Simulando convertToOrderMutation)
     console.log('Passo 2: Aprovando orçamento...');
-    const startTime = new Date();
     
-    // Update status
+    // Update status to 'won'
     const { error: updateError } = await supabase
-      .from('mod_crm_quotes' as any)
+      .from('vw_mod_crm_proposals')
       .update({
         status: 'won',
         converted_at: new Date().toISOString()
@@ -76,7 +78,7 @@ async function runTest() {
 
     if (updateError) throw updateError;
     
-    // Call RPC
+    // Call RPC generate_production_order_v2_from_quote
     console.log('Chamando RPC generate_production_order_v2_from_quote...');
     const { data: orderId, error: rpcError } = await supabase.rpc(
       'generate_production_order_v2_from_quote',
@@ -92,10 +94,10 @@ async function runTest() {
       if (rpcErrorV1) throw rpcErrorV1;
     }
 
-    // Create Financial Entry
+    // Create Financial Entry (usando vw_mod_finance_transactions)
     console.log('Criando lançamento financeiro...');
     const { data: finance, error: financeError } = await supabase
-      .from('transactions' as any)
+      .from('vw_mod_finance_transactions')
       .insert({
         hub_company_id: MADEIRAS_COMPANY_ID,
         customer_supplier_id: CUSTOMER_ID,
@@ -119,82 +121,99 @@ async function runTest() {
     // 3. Validar OS
     console.log('Passo 3: Validando OS criada...');
     const { data: os, error: osError } = await supabase
-      .from('orders' as any)
+      .from('vw_mod_production_orders')
       .select('*')
       .eq('mod_quote_id', quote.id)
       .single();
 
-    if (osError) {
-       // Talvez a tabela seja production_orders
-       const { data: os2, error: osError2 } = await supabase
-        .from('production_orders' as any)
-        .select('*')
-        .eq('mod_quote_id', quote.id)
-        .single();
-       if (osError2) throw osError2;
-       report.os = os2;
-    } else {
-       report.os = os;
-    }
+    if (osError) throw osError;
+    
+    report.os = {
+      id: os.id,
+      hub_company_id: os.hub_company_id,
+      mod_quote_id: os.mod_quote_id,
+      status: os.status,
+      customer_id: os.customer_id
+    };
 
     // 4. Validar Financeiro
     console.log('Passo 4: Validando financeiro...');
-    report.finance = finance;
+    report.finance = {
+      id: finance.id,
+      description: finance.description,
+      amount: finance.amount,
+      status: finance.status,
+      source_ref: finance.source_ref
+    };
 
     // 5. Testar Idempotência
-    console.log('Passo 5: Testando idempotência (tentando aprovar novamente)...');
-    const { data: secondOsCount } = await supabase
-      .from('production_orders' as any)
-      .select('id', { count: 'exact' })
+    console.log('Passo 5: Testando idempotência...');
+    // Tentando chamar a RPC novamente para o mesmo ID
+    await supabase.rpc('generate_production_order_v2_from_quote', { p_quote_id: quote.id });
+    
+    const { data: finalOsList } = await supabase
+      .from('vw_mod_production_orders')
+      .select('id')
       .eq('mod_quote_id', quote.id);
     
     report.idempotency = {
-      os_count_before_retry: secondOsCount?.length || 0
+      os_count: finalOsList?.length || 0,
+      is_idempotent: (finalOsList?.length || 0) === 1
     };
-    
-    // Em teoria, a RPC deveria ser idempotente ou a UI deveria bloquear.
-    // Vamos testar se a RPC cria duplicatas se chamada novamente.
-    await supabase.rpc('generate_production_order_v2_from_quote', { p_quote_id: quote.id });
-    
-    const { data: finalOsCount } = await supabase
-      .from('production_orders' as any)
-      .select('id', { count: 'exact' })
+
+    // 6. Validar Isolamento Multiempresa
+    console.log('Passo 6: Validando isolamento (Móveis)...');
+    const { data: moveisOs } = await supabase
+      .from('vw_mod_production_orders')
+      .select('id')
+      .eq('hub_company_id', MOVEIS_COMPANY_ID)
       .eq('mod_quote_id', quote.id);
     
-    report.idempotency.os_count_after_retry = finalOsCount?.length || 0;
-
-    // 6. Validar Isolamento
-    console.log('Passo 6: Validando isolamento (Barão dos Móveis)...');
-    const { count: moveisOsCount } = await supabase
-      .from('production_orders' as any)
-      .select('*', { count: 'exact', head: true })
-      .eq('hub_company_id', MOVEIS_COMPANY_ID);
-    
     report.isolation = {
-      moveis_os_count: moveisOsCount
+      moveis_os_created: (moveisOs?.length || 0) > 0 ? 'FAIL' : 'OK'
     };
 
-    // 7. Validar Estoque (Apenas consulta)
-    console.log('Passo 7: Validando estoque...');
-    // No fluxo atual, o estoque é reservado/baixado pela UI no hook useApproveAndDeductStock.
-    // Como estamos no backend, vamos ver se há algum trigger ou se as tabelas mudaram.
+    // 7. Validar Estoque
+    console.log('Passo 7: Validando impacto no estoque...');
     const { data: stockMov } = await supabase
-      .from('stock_movements' as any)
+      .from('vw_mod_stock_movements')
       .select('*')
       .eq('order_reference', quote.id);
     
     report.stock = {
-      impacted: stockMov && stockMov.length > 0,
-      movements: stockMov
+      impacted: stockMov && stockMov.length > 0 ? 'SIM' : 'NÃO (Via UI hook)',
+      movements_count: stockMov?.length || 0,
+      table: 'vw_mod_stock_movements'
     };
 
-    console.log('--- TESTE CONCLUÍDO COM SUCESSO ---');
+    // 8. Unidade de Medida
+    console.log('Passo 8: Validando Unidade de Medida...');
+    const { data: osItems } = await supabase
+      .from('vw_mod_production_order_items')
+      .select('*')
+      .eq('order_id', os.id);
+    
+    report.units = {
+      quote_unit: 'M3',
+      os_units: osItems?.map((i: any) => i.unit) || [],
+      match: osItems?.every((i: any) => i.unit === 'M3') ? 'OK' : 'DIVERTENTE'
+    };
+
+    console.log('--- TESTE CONCLUÍDO ---');
+    console.log('Relatório gerado.');
+
+    // Final Report Summary
+    report.summary = {
+      status: report.os && report.finance && report.idempotency.is_idempotent && report.isolation.moveis_os_created === 'OK' ? 'OK' : 'ATENÇÃO'
+    };
+
     console.log(JSON.stringify(report, null, 2));
 
   } catch (err: any) {
     console.error('--- ERRO NO TESTE ---');
     console.error(err.message);
-    report.error = err.message;
+    if (err.details) console.error(err.details);
+    if (err.hint) console.error(err.hint);
   }
 }
 
