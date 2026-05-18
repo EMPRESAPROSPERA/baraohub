@@ -1,1 +1,49 @@
-- \n# Auditoria da FK `cash_entries.chart_account_id` (Barão dos Móveis)\n\nSem alterar lançamentos, valores ou datas. Sem desativar FK. Sem executar reclassificação ainda.\n\n## 1. Constraint atual\n\n- **Nome:** `cash_entries_chart_account_id_fkey_53853d`\n- **Origem:** `mod_finance.cash_entries (chart_account_id)`\n- **Tipo:** FOREIGN KEY\n- **ON DELETE / ON UPDATE:** NO ACTION (`a` / `a`)\n\n## 2. Tabela referenciada atual\n\n- **Referência atual:** `mod_finance.chart_of_accounts_legacy_archive (id)` ❌ (tabela legada)\n- **Referência desejada:** `mod_finance.chart_of_accounts (id)` (plano de contas oficial Fase 3)\n\n## 3. `cash_entries` com `chart_account_id` preenchido\n\n- Total de linhas: **561**\n- Com `chart_account_id` NOT NULL: **549**\n- Linhas NULL: 12\n- Distribuição por empresa: **549 / 549 pertencem ao `hub_company_id` `f7e8d9c0-...-345678` (Barão dos Móveis)**. Madeiras = 0 linhas afetadas.\n\n## 4. Quantos IDs existem na nova `chart_of_accounts`\n\n- **149** registros em `mod_finance.chart_of_accounts`\n- IDs presentes só na nova (não existem no legacy): 128\n\n## 5. Quantos existem somente na legacy\n\n- **92** registros em `mod_finance.chart_of_accounts_legacy_archive`\n- IDs presentes só no legacy (não existem na nova): **71**\n- IDs distintos do legacy efetivamente usados por `cash_entries` e ausentes na nova: **8**\n- Linhas de `cash_entries` que dependem desses 8 IDs órfãos: **549** (100% dos lançamentos preenchidos)\n\n### Mapa dos 8 IDs órfãos (legacy → nova)\n\n| Legacy code | Nome legacy | Linhas | Existe na nova com mesmo `code`? |\n|---|---|---:|---|\n| 4.1.1 | Aluguel | 203 | ❌ não existe |\n| 4.2.1 | Salários - MOI | 151 | ❌ não existe |\n| 4.3.1 | Comissões sobre Vendas | 38 | ❌ não existe |\n| 5.2 | Juros sobre Empréstimos | 38 | ⚠️ code 5.2 existe mas é \
+Para remover as 8 etapas obrigatórias na criação da Ordem de Serviço (OS) e permitir apenas etapas personalizadas, realizaremos as seguintes alterações no banco de dados:
+
+### 1. Alteração na Função do Banco de Dados
+Modificaremos a função `public.generate_production_order_v2_from_quote` para:
+- Remover o bloco de código que insere as 8 etapas pré-definidas (`INSERT INTO mod_production.order_steps ...`).
+- Ajustar as validações de integridade que exigem que o número de etapas seja exatamente `itens * 8`. Agora a OS poderá ser criada com 0 etapas iniciais.
+
+### 2. Fluxo de Trabalho
+- Ao gerar uma OS, ela virá apenas com os produtos.
+- O usuário utilizará a funcionalidade "Adicionar etapa" já existente na interface para incluir as etapas específicas de cada item.
+
+### Detalhes Técnicos (SQL)
+```sql
+CREATE OR REPLACE FUNCTION public.generate_production_order_v2_from_quote(p_quote_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'mod_production', 'mod_crm'
+AS $function$
+-- ... (preservando lógica inicial)
+BEGIN
+  -- ...
+  IF v_order_id IS NOT NULL THEN
+    -- Validação alterada: removemos a exigência de (steps = items * 8)
+    IF v_order_items <> v_quote_items THEN
+      RAISE EXCEPTION 'OS % incompleta...';
+    END IF;
+    -- ...
+  END IF;
+
+  -- ... (criação da OS)
+
+  FOR v_item IN SELECT ... LOOP
+    -- ... (insere item)
+    
+    -- BLOCO REMOVIDO: Inserção automática de 8 etapas
+  END LOOP;
+
+  -- Validação final: removemos a checagem de v_order_steps
+  -- ...
+END;
+$function$;
+```
+
+**Impacto:** 
+- Apenas na Barão dos Móveis (devido ao tenant guard da função).
+- Flexibilidade total para o gestor de produção definir o roteiro de cada peça.
+
+Deseja que eu execute esta migration agora?
