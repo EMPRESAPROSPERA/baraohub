@@ -257,29 +257,42 @@ export function prepareFurniturePayload(data: any) {
  * Busca dados e gera o payload completo para Orçamento/Pedido
  */
 export async function generatePayloadFromQuoteId(quoteId: string) {
-  const { supabase } = await import("@/integrations/supabase/client");
-  
-  const [proposalRes, itemsRes] = await Promise.all([
-    supabase
+  const { data: proposalRes, error: proposalError } = await supabase
       .from('vw_mod_crm_proposals')
       .select('*, mod_crm_customers(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name)')
       .eq('id', quoteId)
-      .single(),
-    supabase
+      .single();
+
+  if (proposalError) throw proposalError;
+
+  const { data: itemsRes, error: itemsError } = await supabase
       .from('mod_crm_quote_items')
       .select('*')
-      .eq('quote_id', quoteId)
-  ]);
+      .eq('quote_id', quoteId);
 
-  if (proposalRes.error) throw proposalRes.error;
+  if (itemsError) throw itemsError;
   
-  const profiles = proposalRes.data.profiles as any;
+  const profiles = proposalRes.profiles as any;
   const sellerName = profiles ? `${profiles.first_name || ''} ${profiles.last_name || ''}`.trim() : null;
 
+  // Resolve payment terms if it's a UUID (legacy or fallback)
+  let resolvedPaymentTerms = proposalRes.payment_terms;
+  if (resolvedPaymentTerms && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedPaymentTerms)) {
+    const { data: rule } = await supabase
+      .from('vw_mod_finance_payment_rules')
+      .select('name, display_name')
+      .eq('id', resolvedPaymentTerms)
+      .maybeSingle();
+    if (rule) {
+      resolvedPaymentTerms = rule.display_name || rule.name;
+    }
+  }
+
   const payloadData = {
-    ...proposalRes.data,
-    customer: proposalRes.data.mod_crm_customers,
-    quote_items: itemsRes.data || [],
+    ...proposalRes,
+    payment_terms: resolvedPaymentTerms,
+    customer: proposalRes.mod_crm_customers,
+    quote_items: itemsRes || [],
     seller_name: sellerName
   };
 
@@ -290,8 +303,6 @@ export async function generatePayloadFromQuoteId(quoteId: string) {
  * Busca dados e gera o payload completo para Ordem de Serviço (OS)
  */
 export async function generatePayloadFromOSId(osId: string) {
-  const { supabase } = await import("@/integrations/supabase/client");
-  
   const { data: os, error: osError } = await supabase
     .from('mod_producao_ordens_servico')
     .select('*, customer:mod_customer_id(*), items:mod_producao_os_itens(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name)')
@@ -300,11 +311,28 @@ export async function generatePayloadFromOSId(osId: string) {
 
   if (osError) throw osError;
 
+  const profiles = (os as any).profiles as any;
+  const sellerName = profiles ? `${profiles.first_name || ''} ${profiles.last_name || ''}`.trim() : null;
+
+  // Resolve payment terms for OS too
+  let resolvedPaymentTerms = os.payment_terms;
+  if (resolvedPaymentTerms && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resolvedPaymentTerms)) {
+    const { data: rule } = await supabase
+      .from('vw_mod_finance_payment_rules')
+      .select('name, display_name')
+      .eq('id', resolvedPaymentTerms)
+      .maybeSingle();
+    if (rule) {
+      resolvedPaymentTerms = rule.display_name || rule.name;
+    }
+  }
+
   const payloadData = {
     ...os,
+    payment_terms: resolvedPaymentTerms,
     customer: os.customer,
     quote_items: os.items || [],
-    seller_name: (os as any).profiles ? `${(os as any).profiles.first_name || ''} ${(os as any).profiles.last_name || ''}`.trim() : null,
+    seller_name: sellerName,
     number: os.id.slice(0, 8).toUpperCase(),
     created_at: os.created_at,
     delivery_forecast: os.expected_finish_date,
