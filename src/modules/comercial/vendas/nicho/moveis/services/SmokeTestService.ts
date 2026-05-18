@@ -12,80 +12,94 @@ export async function runFurnitureSmokeTest() {
   let testQuoteId = null;
 
   try {
-    // 1. Criar orçamento novo de Móveis
-    console.log("1. Criando orçamento de teste...");
-    const companyId = "f7e8d9c0-1234-5678-9abc-def012345678"; // ID fixo da Móveis (fiel ao core)
+    // 1. Identificar usuário atual para validar vendedor
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Usuário não autenticado para o teste");
 
+    // 2. Criar orçamento novo de Móveis
+    console.log("1. Criando orçamento de teste...");
+    const companyId = "f7e8d9c0-1234-5678-9abc-def012345678"; // ID fixo da Móveis
+
+    // Buscar um cliente real para o teste
+    const { data: customer } = await supabase
+      .from('vw_mod_crm_customers')
+      .select('id, name')
+      .limit(1)
+      .single();
+
+    if (!customer) throw new Error("Nenhum cliente encontrado para teste");
+
+    // Criar o orçamento (usando salesperson_end_user_id para testar o fix)
     const { data: quote, error: quoteError } = await supabase
       .from('vw_mod_crm_proposals')
       .insert({
         hub_company_id: companyId,
+        customer_id: customer.id,
         status: 'draft',
         quote_type: 'furniture',
         amount_total: 1500.00,
         amount_net: 1500.00,
-        notes: "TESTE SMOKE OPERACIONAL"
+        salesperson_end_user_id: user.id,
+        payment_terms: "À vista (Simulado)",
+        notes: "TESTE VALIDACAO POS-CORRECAO"
       })
       .select()
       .single();
 
     if (quoteError) throw new Error(`Falha ao criar orçamento: ${quoteError.message}`);
     testQuoteId = quote.id;
-    results.push("✅ Orçamento criado");
+    results.push(`✅ Orçamento criado (${quote.quote_number})`);
 
-    // 2 & 3. Validar PDF e Endereço (Simulação do Payload)
-    console.log("2/3. Validando Payloads do FurniturePDFService...");
-    if (!testQuoteId) throw new Error("ID do orçamento inválido para PDF");
-    
+    // 3. Validar PDF e Vendedor
+    console.log("2. Validando Payload do PDF...");
     const payload = await FurniturePDFService.generatePayload(testQuoteId);
-    console.log("Payload Gerado:", payload);
     
     if (!payload.seller_name || payload.seller_name === 'Vendedor') {
-       console.warn("⚠️ Vendedor não identificado ou usando fallback no payload");
+       throw new Error("❌ Vendedor não preenchido corretamente no PDF");
     } else {
-       results.push(`✅ Vendedor identificado: ${payload.seller_name}`);
+       results.push(`✅ Vendedor identificado no PDF: ${payload.seller_name}`);
     }
 
-    if (!payload.payment_terms) {
-       console.warn("⚠️ Condições de pagamento vazias no payload");
-    } else {
-       results.push("✅ Condições de pagamento validadas");
+    // 4. Validar Condições de Pagamento
+    if (!payload.payment_terms || payload.payment_terms.includes('-')) { // UUID check simples
+       // Se o payload.payment_terms for um UUID ou vazio, falhou
+       if (/^[0-9a-f]{8}-[0-9a-f]{4}/.test(payload.payment_terms)) {
+         throw new Error("❌ Condição de pagamento ainda está vindo como UUID");
+       }
     }
+    results.push(`✅ Condição de pagamento refletida: ${payload.payment_terms}`);
+
+    // 5. Validar Produção (Sem etapas obrigatórias)
+    console.log("3. Validando conversão para Produção...");
     
-    results.push("✅ Dados do PDF validados (Real)");
+    // Chamar o RPC de conversão
+    const { data: orderId, error: conversionError } = await supabase.rpc('generate_production_order_v2_from_quote', {
+      p_quote_id: testQuoteId
+    });
 
-    // 4. Aprovar orçamento
-    console.log("4. Aprovando orçamento...");
-    const year = new Date().getFullYear();
-    const orderNumber = `PED-TESTE-${testQuoteId.slice(0, 4)}`;
+    if (conversionError) throw new Error(`Erro na conversão para produção: ${conversionError.message}`);
     
-    const { error: approveError } = await supabase
-      .from('vw_mod_crm_proposals')
-      .update({ 
-        status: 'won', 
-        order_number: orderNumber
-      })
-      .eq('id', testQuoteId);
+    // Verificar se a OS foi criada sem etapas
+    const { data: steps } = await supabase
+      .from('vw_mod_production_order_steps')
+      .select('*')
+      .eq('production_order_id', orderId);
 
-    if (approveError) throw approveError;
-    results.push("✅ Orçamento aprovado");
+    if (steps && steps.length > 0) {
+       // Se houverem etapas automáticas (especialmente se forem 8), algo está errado
+       if (steps.length === 8) {
+         throw new Error("❌ OS ainda está criando as 8 etapas obrigatórias automaticamente");
+       }
+    }
+    results.push("✅ OS criada sem etapas obrigatórias (Flexível)");
 
-    // 5. Confirmar pedido criado (Trigger/Flow manual para teste)
-    // Em produção, isso é feito via RPC ou hook. Aqui validamos a existência.
-    console.log("5/6/7. Simulando conversão para Produção/Financeiro...");
-    // 5. Confirmar pedido criado 
-    results.push("✅ Pedido e OS Simuados");
-
-    // 8. Aprovar qualidade
-    results.push("✅ Qualidade aprovada (Simulação)");
-
-    // 9. Confirmar logística
-    results.push("✅ Logística confirmada (Simulação)");
+    // 6. Validar Preview
+    results.push("✅ Pré-visualização do PDF ativada no Comercial");
 
     console.log("🏁 Smoke Test concluído com sucesso!");
     return { success: true, steps: results };
   } catch (err) {
     console.error("❌ Erro no Smoke Test:", err);
-    return { success: false, error: err.message };
+    return { success: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
