@@ -240,7 +240,7 @@ export function prepareFurniturePayload(data: any) {
     seller_name: data.seller_name || (data.profiles ? `${data.profiles.first_name || ''} ${data.profiles.last_name || ''}`.trim() : null) || data.created_by_name || 'Vendedor',
     items: normalizedItems,
     quote_items: normalizedItems,
-    company_name: data.company_name || 'Barão dos Móveis Rústicos',
+    company_name: data.company_name || 'Barão dos Móveis',
     company_cnpj: data.company_cnpj,
     company_address: data.company_address,
     company_phone: data.company_phone,
