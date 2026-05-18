@@ -297,6 +297,7 @@ class SupabaseSalesFallback {
       notes: payload.notes || null,
       payment_terms: payload.payment_terms || null,
       payment_method_id: payload.payment_method_id || null,
+      salesperson_end_user_id: payload.salesperson_id || null,
       valid_until: payload.valid_until || null,
       delivery_forecast: payload.delivery_forecast || null,
       quote_type: payload.quote_type || 'furniture',
@@ -359,6 +360,7 @@ class SupabaseSalesFallback {
     if (payload.notes !== undefined) updateData.notes = payload.notes;
     if (payload.payment_terms !== undefined) updateData.payment_terms = payload.payment_terms;
     if (payload.payment_method_id !== undefined) updateData.payment_method_id = payload.payment_method_id;
+    if (payload.salesperson_id !== undefined) updateData.salesperson_end_user_id = payload.salesperson_id;
     if (payload.valid_until !== undefined) updateData.valid_until = payload.valid_until;
     if (payload.delivery_forecast !== undefined) updateData.delivery_forecast = payload.delivery_forecast;
     if ((payload as Record<string, unknown>).amount_net !== undefined) updateData.amount_net = (payload as Record<string, unknown>).amount_net;

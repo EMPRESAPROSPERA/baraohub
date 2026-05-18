@@ -53,11 +53,14 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
       try {
         console.log("Reserving Quote for customer via API:", customerName);
 
+        const { data: { user } } = await supabase.auth.getUser();
+
         const quote = await SalesRepository.create({
             customer_id: customerId,
             customer_name: customerName,
             status: 'draft',
             quote_type: isMoveis ? 'furniture' : 'wood',
+            salesperson_id: user?.id || null,
             total: 0.01, // ✅ Backend requires positive number (0 rejected)
             items: [] // ✅ CREATE endpoint expects 'items' (not 'quote_items')
         }, props.userCompany);
@@ -153,12 +156,17 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         const discount = quoteData.payment?.discount || 0;
         const total = (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - discount;
 
-        const payload: unknown = {
+        // Resolve current user for salesperson tracking
+        const { data: { user } } = await supabase.auth.getUser();
+
+        const payload: any = {
              customer_id: quoteData.customer?.id || reservedQuote?.customer_id || null,
              customer_name: quoteData.customer?.name || null,
              customer_phone: quoteData.customer?.phone || null,
              total: Math.max(total, 0.01), // Ensure minimum positive value
-             payment_terms: quoteData.payment?.terms || null,
+             // Prioritize the human-readable label for the PDF, fallback to terms ID if legacy
+             payment_terms: quoteData.payment?.terms_label || quoteData.payment?.terms || null,
+             salesperson_id: user?.id || null,
              // Status transitions are: draft → sent, draft → cancelled
              notes: quoteData.payment?.notes || null,
         };
