@@ -35,9 +35,24 @@ export async function runFurnitureSmokeTest() {
 
     // 2 & 3. Validar PDF e Endereço (Simulação do Payload)
     console.log("2/3. Validando Payloads do FurniturePDFService...");
-    // Simulamos a validação de dados para o PDF
     if (!testQuoteId) throw new Error("ID do orçamento inválido para PDF");
-    results.push("✅ Dados do PDF validados (Simulação)");
+    
+    const payload = await FurniturePDFService.generatePayload(testQuoteId);
+    console.log("Payload Gerado:", payload);
+    
+    if (!payload.seller_name || payload.seller_name === 'Vendedor') {
+       console.warn("⚠️ Vendedor não identificado ou usando fallback no payload");
+    } else {
+       results.push(`✅ Vendedor identificado: ${payload.seller_name}`);
+    }
+
+    if (!payload.payment_terms) {
+       console.warn("⚠️ Condições de pagamento vazias no payload");
+    } else {
+       results.push("✅ Condições de pagamento validadas");
+    }
+    
+    results.push("✅ Dados do PDF validados (Real)");
 
     // 4. Aprovar orçamento
     console.log("4. Aprovando orçamento...");
