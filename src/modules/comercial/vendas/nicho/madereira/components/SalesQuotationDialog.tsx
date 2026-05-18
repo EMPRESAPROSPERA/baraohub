@@ -53,11 +53,14 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
       try {
         console.log("Reserving Quote for customer via API:", customerName);
 
+        const { data: { user } } = await supabase.auth.getUser();
+
         const quote = await SalesRepository.create({
             customer_id: customerId,
             customer_name: customerName,
             status: 'draft',
             quote_type: isMoveis ? 'furniture' : 'wood',
+            salesperson_id: user?.id || null,
             total: 0.01, // ✅ Backend requires positive number (0 rejected)
             items: [] // ✅ CREATE endpoint expects 'items' (not 'quote_items')
         }, props.userCompany);
