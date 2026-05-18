@@ -113,8 +113,16 @@ export async function runFurnitureSmokeTest() {
 
     console.log("🏁 Smoke Test concluído com sucesso!");
     return { success: true, steps: results };
-  } catch (err) {
+  } catch (err: any) {
     console.error("❌ Erro no Smoke Test:", err);
-    return { success: false, error: err instanceof Error ? err.message : String(err) };
+    let errorMessage = "Erro desconhecido";
+    if (err instanceof Error) {
+      errorMessage = err.message;
+    } else if (typeof err === 'object' && err !== null) {
+      errorMessage = err.message || err.details || JSON.stringify(err);
+    } else {
+      errorMessage = String(err);
+    }
+    return { success: false, error: errorMessage };
   }
 }
