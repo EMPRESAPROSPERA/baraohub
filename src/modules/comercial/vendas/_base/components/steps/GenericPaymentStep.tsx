@@ -1,11 +1,11 @@
-
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Input } from "@/core/ui/library/input";
-import { DatePicker } from "@/core/ui/library/calendar";
 import { Textarea } from "@/core/ui/library/textarea";
-import { FileText } from "lucide-react";
+import { FileText, User } from "lucide-react";
+import { PaymentTermsSelect } from "@/modules/financeiro/_base/components/PaymentTermsSelect";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface PaymentStepProps {
   data: unknown;
@@ -16,6 +16,36 @@ export interface PaymentStepProps {
 export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps) {
   const { payment: rawPayment } = data || {};
   const payment = rawPayment || {};
+  const [sellerName, setSellerName] = useState<string>(data.seller_name || 'Carregando...');
+
+  useEffect(() => {
+    async function fetchSeller() {
+        if (data.seller_name) {
+            setSellerName(data.seller_name);
+            return;
+        }
+
+        // Se não tem seller_name (ex: novo orçamento), busca o nome do usuário atual
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+            const { data: profile } = await supabase
+                .from('vw_core_profiles')
+                .select('first_name, last_name')
+                .eq('user_id', user.id)
+                .single();
+            
+            if (profile) {
+                const name = `${profile.first_name || ''} ${profile.last_name || ''}`.trim();
+                setSellerName(name || 'Vendedor');
+                // Opcional: atualizar o estado pai se necessário
+                // onUpdate({ ...data, seller_name: name });
+            } else {
+                setSellerName('Vendedor');
+            }
+        }
+    }
+    fetchSeller();
+  }, [data.seller_name]);
 
   const updatePayment = (field: string, value: unknown) => {
       onUpdate({ ...payment, [field]: value });
@@ -39,44 +69,14 @@ export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps)
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-4 h-full">
         <div className="md:col-span-8 flex flex-col gap-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div className="space-y-2">
-                    <Label className="font-bold text-muted-foreground uppercase text-xs">Meio de Pagamento</Label>
-                    <Select 
-                        value={payment.method} 
-                        onValueChange={(v) => updatePayment('method', v)}
-                    >
-                        <SelectTrigger className="border-2 border-primary/20 dark:border-primary/30 bg-background text-primary font-medium focus:ring-primary/40 focus:border-primary">
-                            <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Dinheiro">Dinheiro</SelectItem>
-                            <SelectItem value="PIX">PIX</SelectItem>
-                            <SelectItem value="Cartão de Crédito">Cartão de Crédito</SelectItem>
-                            <SelectItem value="Cartão de Débito">Cartão de Débito</SelectItem>
-                            <SelectItem value="Boleto">Boleto</SelectItem>
-                            <SelectItem value="Transferência">Transferência</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="space-y-2">
-                    <Label className="font-bold text-muted-foreground uppercase text-xs">Condição de Pagamento</Label>
-                    <Select 
-                        value={payment.terms} 
-                        onValueChange={(v) => updatePayment('terms', v)}
-                    >
-                        <SelectTrigger className="border-2 border-primary/20 dark:border-primary/30 bg-background text-primary font-medium focus:ring-primary/40 focus:border-primary">
-                            <SelectValue placeholder="Selecione..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="A vista">À Vista</SelectItem>
-                            <SelectItem value="30 Dias">30 Dias</SelectItem>
-                            <SelectItem value="30/60 Dias">30/60 Dias</SelectItem>
-                            <SelectItem value="30/60/90 Dias">30/60/90 Dias</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
+            <div className="w-full">
+                <PaymentTermsSelect 
+                    companyId={(data as any).hub_company_id}
+                    value={payment.terms || ""}
+                    onValueChange={(v) => updatePayment('terms', v)}
+                    methodId={payment.method || ""}
+                    onMethodChange={(v) => updatePayment('method', v)}
+                />
             </div>
 
             <div className="space-y-2">
@@ -128,7 +128,7 @@ export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps)
                     
                     <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">Vendedor:</span>
-                        <span className="font-medium text-foreground truncate max-w-[120px]">Sua Empresa</span>
+                        <span className="font-medium text-foreground truncate max-w-[120px]">{sellerName}</span>
                     </div>
                     
                     <div className="border-t border-dashed my-2 opacity-50" />

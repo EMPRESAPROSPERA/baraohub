@@ -237,10 +237,10 @@ export function prepareFurniturePayload(data: any) {
     payment_terms: data.payment_terms || data.payment?.terms,
     valid_until: data.valid_until || data.valid_date,
     delivery_forecast: data.delivery_forecast || data.delivery_date || data.expected_finish_date,
-    seller_name: data.seller_name || data.profiles?.full_name || data.created_by_name,
+    seller_name: data.seller_name || (data.profiles ? `${data.profiles.first_name || ''} ${data.profiles.last_name || ''}`.trim() : null) || data.created_by_name || 'Vendedor',
     items: normalizedItems,
     quote_items: normalizedItems,
-    company_name: data.company_name || 'Barão dos Móveis Rústicos',
+    company_name: data.company_name || 'Barão dos Móveis',
     company_cnpj: data.company_cnpj,
     company_address: data.company_address,
     company_phone: data.company_phone,
@@ -261,7 +261,7 @@ export async function generatePayloadFromQuoteId(quoteId: string) {
   const [proposalRes, itemsRes] = await Promise.all([
     supabase
       .from('vw_mod_crm_proposals')
-      .select('*, mod_crm_customers(*), profiles:created_by(full_name)')
+      .select('*, mod_crm_customers(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name)')
       .eq('id', quoteId)
       .single(),
     supabase
@@ -272,11 +272,14 @@ export async function generatePayloadFromQuoteId(quoteId: string) {
 
   if (proposalRes.error) throw proposalRes.error;
   
+  const profiles = proposalRes.data.profiles as any;
+  const sellerName = profiles ? `${profiles.first_name || ''} ${profiles.last_name || ''}`.trim() : null;
+
   const payloadData = {
     ...proposalRes.data,
     customer: proposalRes.data.mod_crm_customers,
     quote_items: itemsRes.data || [],
-    seller_name: proposalRes.data.profiles?.full_name
+    seller_name: sellerName
   };
 
   return prepareFurniturePayload(payloadData);
@@ -290,7 +293,7 @@ export async function generatePayloadFromOSId(osId: string) {
   
   const { data: os, error: osError } = await supabase
     .from('mod_producao_ordens_servico')
-    .select('*, customer:mod_customer_id(*), items:mod_producao_os_itens(*)')
+    .select('*, customer:mod_customer_id(*), items:mod_producao_os_itens(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name)')
     .eq('id', osId)
     .single();
 
@@ -300,6 +303,7 @@ export async function generatePayloadFromOSId(osId: string) {
     ...os,
     customer: os.customer,
     quote_items: os.items || [],
+    seller_name: (os as any).profiles ? `${(os as any).profiles.first_name || ''} ${(os as any).profiles.last_name || ''}`.trim() : null,
     number: os.id.slice(0, 8).toUpperCase(),
     created_at: os.created_at,
     delivery_forecast: os.expected_finish_date,

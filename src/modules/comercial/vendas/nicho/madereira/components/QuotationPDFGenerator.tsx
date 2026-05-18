@@ -70,7 +70,7 @@ export interface QuotationPDFData {
 // ============ CONSTANTS ============
 
 const COMPANY_DEFAULTS = {
-  name: 'BARÃO DOS MÓVEIS RÚSTICOS',
+  name: 'BARÃO DOS MÓVEIS',
   subtitle: '',
   address: 'Av. Comendador Pereira Inácio, 1650, Jd. Vergueiro , Sorocaba - SP',
   cnpj: '18.960.884/0001-91',

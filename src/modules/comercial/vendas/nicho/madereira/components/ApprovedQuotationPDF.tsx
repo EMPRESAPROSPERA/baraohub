@@ -158,7 +158,7 @@ export function ApprovedQuotationPDF({ data, logoUrl }: ApprovedQuotationPDFProp
           </View>
           <View style={styles.companyInfo}>
             <Text style={{ ...styles.bold, fontSize: 14 }}>
-              {data.company_name || 'Barão dos Móveis Rústicos'}
+              {data.company_name || 'Barão dos Móveis'}
             </Text>
             {data.company_cnpj && <Text>CNPJ: {data.company_cnpj}</Text>}
           </View>
@@ -187,6 +187,12 @@ export function ApprovedQuotationPDF({ data, logoUrl }: ApprovedQuotationPDFProp
               <Text style={styles.value}>
                 {format(new Date(data.valid_until), 'dd/MM/yyyy')}
               </Text>
+            </View>
+          )}
+          {data.seller_name && (
+            <View style={styles.row}>
+              <Text style={styles.label}>Vendedor:</Text>
+              <Text style={styles.value}>{data.seller_name}</Text>
             </View>
           )}
         </View>
