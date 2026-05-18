@@ -10,6 +10,7 @@ interface PaymentTermsSelectProps {
   onValueChange: (value: string) => void;
   methodId?: string;
   onMethodChange?: (methodId: string) => void;
+  onRuleChange?: (rule: any) => void; // Added to return the whole rule object
   companyId: string | undefined;
 }
 
@@ -165,7 +166,11 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
         <Label className="text-sm font-medium">Condição de Pagamento</Label>
         <Select 
           value={value} 
-          onValueChange={onValueChange}
+          onValueChange={(v) => {
+            onValueChange(v);
+            const rule = availableRules.find(r => r.id === v);
+            if (rule && onRuleChange) onRuleChange(rule);
+          }}
           disabled={!selectedMethodId}
         >
           <SelectTrigger>
