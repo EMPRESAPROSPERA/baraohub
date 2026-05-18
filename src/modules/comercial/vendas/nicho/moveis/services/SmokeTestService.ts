@@ -46,9 +46,24 @@ export async function runFurnitureSmokeTest() {
       .select()
       .single();
 
-    if (quoteError) throw new Error(`Falha ao criar orçamento: ${quoteError.message}`);
+    if (quoteError) throw new Error(`Falha ao criar orçamento: ${JSON.stringify(quoteError)}`);
     testQuoteId = quote.id;
-    results.push(`✅ Orçamento criado (${quote.quote_number})`);
+    
+    // 2.1 Adicionar item ao orçamento (obrigatório para conversão em OS)
+    console.log("1.1 Adicionando item ao orçamento...");
+    const { error: itemError } = await supabase
+      .from('mod_crm_quote_items')
+      .insert({
+        quote_id: testQuoteId,
+        product_name: "Cadeira Rústica Teste",
+        quantity: 1,
+        unit_price: 1500.00,
+        total_price: 1500.00
+      });
+    
+    if (itemError) throw new Error(`Falha ao adicionar item: ${JSON.stringify(itemError)}`);
+
+    results.push(`✅ Orçamento criado (${quote.quote_number}) com 1 item`);
 
     // 3. Validar PDF e Vendedor
     console.log("2. Validando Payload do PDF...");
