@@ -76,6 +76,10 @@ export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps)
                     onValueChange={(v) => updatePayment('terms', v)}
                     methodId={payment.method || ""}
                     onMethodChange={(v) => updatePayment('method', v)}
+                    onRuleChange={(rule) => {
+                        // Persist the label so the PDF can show it without resolving UUID
+                        updatePayment('terms_label', rule.display_name || rule.name);
+                    }}
                 />
             </div>
 
