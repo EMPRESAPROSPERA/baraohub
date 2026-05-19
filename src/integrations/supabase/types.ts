@@ -8756,7 +8756,7 @@ export type Database = {
       approve_moveis_quality: {
         Args: {
           p_checklist: Json
-          p_note?: string
+          p_note: string
           p_order_id: string
           p_responsible_name: string
         }
