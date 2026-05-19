@@ -7059,6 +7059,7 @@ export type Database = {
           payment_terms: string | null
           quantidade_total: number | null
           quote_number: string | null
+          salesperson_name: string | null
           status: string | null
         }
         Relationships: []
