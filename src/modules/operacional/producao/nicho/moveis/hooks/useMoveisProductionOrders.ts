@@ -41,6 +41,9 @@ export interface MoveisProductionOrder {
   total_steps: number;
   completed_steps: number;
   completed_productive_steps: number;
+  salesperson_name: string | null;
+  item_principal: string | null;
+  quantidade_total: number | null;
 }
 
 export function shortOsNumber(id: string): string {
