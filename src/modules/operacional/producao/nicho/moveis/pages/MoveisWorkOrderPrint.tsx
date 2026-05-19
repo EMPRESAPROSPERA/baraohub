@@ -84,6 +84,9 @@ export default function MoveisWorkOrderPrint() {
         <div className="col-span-2"><span className="text-slate-500">Endereço: </span><b>{order.customer_full_address ?? "—"}</b></div>
         <div><span className="text-slate-500">Previsão de entrega: </span><b>{formatDate(order.expected_finish_date)}</b></div>
         <div><span className="text-slate-500">Status: </span><b>{order.status}</b></div>
+        <div><span className="text-slate-500">Vendedor: </span><b>{order.salesperson_name ?? "—"}</b></div>
+        <div><span className="text-slate-500">Cond. Pagamento: </span><b>{order.payment_terms ?? "—"}</b></div>
+        <div className="col-span-2"><span className="text-slate-500">Item Principal: </span><b>{order.item_principal ?? "—"} (Qtd: {order.quantidade_total ?? 1})</b></div>
       </section>
 
       {/* Uma seção por produto com suas etapas */}
