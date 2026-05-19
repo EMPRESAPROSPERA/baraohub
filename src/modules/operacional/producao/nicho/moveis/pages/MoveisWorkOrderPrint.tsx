@@ -11,6 +11,7 @@ import {
 export default function MoveisWorkOrderPrint() {
   console.log('[DEBUG] Rendering MoveisWorkOrderPrint');
 
+
   const { id } = useParams<{ id: string }>();
 
   const { data: order } = useQuery({
