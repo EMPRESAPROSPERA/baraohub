@@ -9,7 +9,7 @@ import {
 } from "../hooks/useMoveisProductionOrders";
 
 export default function MoveisWorkOrderPrint() {
-  console.log('[DEBUG] Rendering MoveisWorkOrderPrint');
+  
 
 
   const { id } = useParams<{ id: string }>();
