@@ -429,6 +429,104 @@ export const knowledge: KnowledgeEntry[] = [
     answer:
       "Diretrizes importantes para integridade dos dados:\n\n1. NÃO use categorias marcadas como 'LEGADO'. Elas servem apenas para histórico antigo.\n2. NÃO apague lançamentos para corrigir erros; use o estorno ou a reclassificação.\n3. SEMPRE siga o fluxo comercial para que a OS e o Financeiro nasçam integrados.",
   },
+
+  // ===== Ampliação v3 — Fluxo congelado e cobertura completa de módulos =====
+  {
+    id: "producao-qualidade",
+    title: "Como aprovar a qualidade da OS",
+    intents: ["realizar qualidade", "aprovar qualidade", "checklist qualidade"],
+    keywords: ["qualidade", "checklist", "aprovar", "finalizar", "realizar", "aguardando"],
+    answer:
+      "Quando a OS estiver no status Aguardando Qualidade:\n\n1. Acesse Produção e localize a OS.\n2. Clique no botão Realizar Qualidade (ele só aparece neste status).\n3. Preencha todos os itens do checklist de qualidade.\n4. Clique em Aprovar e Finalizar.\n\nA OS é finalizada, o controle de qualidade é registrado e a entrega é criada automaticamente na Logística.",
+  },
+  {
+    id: "producao-entrega-auto",
+    title: "A entrega é criada sozinha após aprovar a qualidade",
+    intents: ["criar entrega manual", "entrega automatica", "logistica automatica"],
+    keywords: ["entrega", "automatica", "manual", "logistica", "criada", "pending"],
+    answer:
+      "Não crie entrega manualmente no Móveis. Ao clicar em Aprovar e Finalizar dentro do checklist de qualidade:\n\n• A OS muda para finalizado.\n• Os itens passam para concluído.\n• A entrega nasce automaticamente na Logística com status pending.\n• A entrega mantém o vínculo com o pedido comercial.\n• A observação carrega o ID da OS.\n\nSe a entrega já existir para o pedido, o sistema NÃO duplica. Se a OS não tiver pedido comercial vinculado, a liberação é bloqueada.",
+  },
+  {
+    id: "posvenda-acompanhar",
+    title: "Como acompanhar o Pós-venda",
+    intents: ["pos venda", "acompanhar cliente", "satisfacao"],
+    keywords: ["posvenda", "pos-venda", "cliente", "acompanhamento", "satisfacao"],
+    answer:
+      "No módulo Comercial → Pós-venda você acompanha clientes após a entrega:\n\n1. Filtre por período ou cliente.\n2. Registre contatos, pesquisas de satisfação e ocorrências.\n3. Acione o time responsável para tratativas.\n\nO Pós-venda alimenta indicadores de relacionamento e ajuda na retenção.",
+  },
+  {
+    id: "indicacoes-registrar",
+    title: "Como registrar uma indicação",
+    intents: ["indicacao cliente", "registrar indicacao", "indicar"],
+    keywords: ["indicacao", "indicar", "parceiro", "recomendacao"],
+    answer:
+      "No módulo Comercial → Indicações:\n\n1. Clique em Nova Indicação.\n2. Informe quem indicou e o cliente indicado.\n3. Vincule (se houver) ao orçamento ou pedido gerado.\n4. Acompanhe a conversão.\n\nAs indicações alimentam relatórios de origem de vendas.",
+  },
+  {
+    id: "gestao-indicadores",
+    title: "Onde vejo os indicadores da operação",
+    intents: ["indicadores", "kpi", "metas", "gestao"],
+    keywords: ["indicadores", "kpi", "metas", "graficos", "dashboard"],
+    answer:
+      "Em Gestão → Indicadores você acompanha KPIs gerais (vendas, produção, financeiro, logística). Use os filtros de período e responsável. Os dados respeitam o isolamento por empresa (somente Barão dos Móveis).",
+  },
+  {
+    id: "gestao-direcionamento",
+    title: "Como usar o Direcionamento estratégico",
+    intents: ["direcionamento", "planejamento", "estrategia"],
+    keywords: ["direcionamento", "estrategia", "planejamento", "objetivo"],
+    answer:
+      "Em Gestão → Direcionamento, registre objetivos estratégicos, metas e direcionadores. Vincule planos de ação (5W2H) e acompanhe a execução pelos indicadores.",
+  },
+  {
+    id: "gestao-parceiros",
+    title: "Como cadastrar e consultar parceiros",
+    intents: ["parceiros", "cadastrar parceiro", "consultar parceiro"],
+    keywords: ["parceiro", "cadastro", "rede", "fornecedor parceiro"],
+    answer:
+      "Em Gestão → Parceiros, cadastre parceiros estratégicos (não confundir com Fornecedores). Informe contato, segmento e observações. Útil para indicações, convênios e ações conjuntas.",
+  },
+  {
+    id: "plataforma-integracoes",
+    title: "Como configurar Integrações (WhatsApp, n8n, Evo)",
+    intents: ["integracoes", "whatsapp", "n8n", "evolution"],
+    keywords: ["integracao", "whatsapp", "n8n", "evo", "webhook", "api"],
+    answer:
+      "Em Plataforma → Integrações:\n\n1. Escolha a integração (WhatsApp/Evo, n8n, etc.).\n2. Informe URL, token e parâmetros solicitados.\n3. Salve e teste a conexão.\n\nAs credenciais ficam armazenadas com segurança. Em caso de falha, verifique o token e a URL do provedor.",
+  },
+  {
+    id: "plataforma-configuracoes",
+    title: "Configurações de empresa, usuários e papéis",
+    intents: ["configuracoes", "usuarios", "papeis", "permissoes"],
+    keywords: ["configuracoes", "usuarios", "papel", "permissao", "empresa", "perfil"],
+    answer:
+      "Em Plataforma → Configurações você ajusta dados da empresa, gerencia usuários e atribui papéis (superadmin, admin, manager, user). Cada papel define o nível de acesso aos módulos. Alterações de papel só por admin/superadmin.",
+  },
+  {
+    id: "catalogo-consultar",
+    title: "Como consultar o Catálogo",
+    intents: ["catalogo", "consultar produtos", "vitrine"],
+    keywords: ["catalogo", "vitrine", "produto", "consulta"],
+    answer:
+      "Em Operacional → Catálogo você consulta produtos disponíveis para venda no Barão dos Móveis. Use a busca por nome, SKU ou categoria. O Catálogo reflete o cadastro de Produtos/Estoque.",
+  },
+  {
+    id: "modulos-ocultos-moveis",
+    title: "Por que não vejo CRM, Precificação Móveis, DOF ou Atendimento?",
+    intents: ["crm sumiu", "precificacao moveis", "dof", "atendimento", "modulo nao aparece"],
+    keywords: ["crm", "precificacao", "dof", "atendimento", "oculto", "nao aparece"],
+    answer:
+      "No Barão dos Móveis, alguns módulos foram intencionalmente ocultados ou congelados:\n\n• CRM interno: oculto — usamos CRM externo.\n• Precificação Móveis: oculto no go-live.\n• DOF (Documento de Origem Florestal): não se aplica ao Móveis.\n• Atendimento: módulo CONGELADO; nenhuma alteração é permitida nele.\n\nSe precisar de qualquer um desses recursos, fale com a administração.",
+  },
+  {
+    id: "freeze-status",
+    title: "O sistema do Móveis está congelado?",
+    intents: ["congelado", "freeze", "alteracao moveis"],
+    keywords: ["congelado", "freeze", "bloqueado", "alteracao"],
+    answer:
+      "Sim. O Barão dos Móveis foi congelado em 26/04/2026 após a validação assistida em produção. O sistema está liberado para uso operacional, mas nenhuma alteração de código, banco ou fluxo é feita sem avaliação técnica prévia. Bugs ou pedidos de melhoria devem ser registrados pelo canal oficial.",
+  },
 ];
 
 export interface FindResult {
