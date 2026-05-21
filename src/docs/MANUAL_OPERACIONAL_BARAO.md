@@ -1,91 +1,145 @@
-# Manual de Instruções Operacional - Barão dos Móveis Rústicos
+# Manual Operacional — Barão dos Móveis Rústicos
 
-Este manual descreve o funcionamento do sistema Baron Uni Nexus configurado para a operação da Barão dos Móveis Rústicos.
-
-## 1. Apresentação
-O sistema Baron Uni Nexus centraliza toda a operação da empresa, integrando os departamentos comercial, produção, qualidade, logística e financeiro em um fluxo contínuo e rastreável. O objetivo da operação assistida é garantir que todos os lançamentos e processos sejam realizados conforme o fluxo validado, assegurando a integridade dos dados e a precisão dos relatórios financeiros (DRE e Fluxo de Caixa).
-
-## 2. Acesso ao Sistema
-*   **Entrada:** Utilize seu e-mail e senha cadastrados.
-*   **Empresa:** Ao entrar, certifique-se de que a empresa selecionada é "Barão dos Móveis Rústicos".
-*   **Segurança:** Suas permissões são restritas ao seu cargo. Nunca compartilhe sua senha.
-
-## 3. Comercial / Orçamentos
-O ciclo operacional começa aqui.
-1.  Acesse o módulo **Comercial**.
-2.  Clique em **Novo Orçamento**.
-3.  **Cliente:** Selecione um cliente existente ou cadastre um novo preenchendo os dados obrigatórios (Nome, CPF/CNPJ, Endereço completo).
-4.  **Produtos:**
-    *   **Catálogo:** Selecione itens já cadastrados no estoque.
-    *   **Personalizado:** Para móveis sob medida, adicione um item e descreva detalhadamente no campo de observações o acabamento, medidas (Alt x Larg x Prof) e detalhes técnicos.
-5.  **Revisão:** Verifique preços, descontos e condições de pagamento.
-6.  **PDF:** Gere o PDF para enviar ao cliente. Ele contém todos os valores.
-7.  **Aprovação:** Clique em "Aprovar" somente quando a venda for confirmada.
-
-## 4. PDF (Orçamento vs. OS)
-*   **Orçamento:** Destinado ao cliente. Mostra descrição completa e PREÇOS.
-*   **Ordem de Serviço (OS):** Destinada à fábrica. Mostra descrição e acabamento, mas NÃO mostra preços.
-*   **Romaneio:** Destinado à entrega. Mostra o que deve ser entregue e o endereço, mas NÃO mostra preços.
-
-## 5. Aprovação do Orçamento (O que acontece?)
-Ao clicar em aprovar, o sistema realiza 3 ações automáticas:
-1.  Transforma o orçamento em um **Pedido**.
-2.  Gera a **Ordem de Serviço (OS)** no módulo de Produção.
-3.  Cria um **Lançamento Financeiro Pendente** com o valor total.
-*Nota: Evite aprovar o mesmo orçamento múltiplas vezes para não duplicar OS ou financeiro.*
-
-## 6. Produção / OS
-1.  Acesse o módulo **Produção**.
-2.  Veja a lista de pedidos aprovados.
-3.  Abra a OS para ver os itens (sem preço).
-4.  Acompanhe as etapas da produção e defina o responsável por cada fase.
-5.  Registre observações relevantes durante a fabricação.
-6.  Ao concluir a fabricação, envie a OS para o módulo de **Qualidade**.
-
-## 7. Qualidade
-1.  A Qualidade revisa o móvel finalizado.
-2.  **Aprovar:** Se estiver conforme, o sistema libera automaticamente para a Logística.
-3.  **Reprovar:** Se houver defeito, a OS volta para o status de "Retrabalho" na produção.
-
-## 8. Logística / Entrega
-1.  Acesse o módulo **Logística**.
-2.  As entregas liberadas pela qualidade aparecerão aqui.
-3.  **Agendar:** Defina a data e o horário da entrega.
-4.  **Responsável:** Defina o motorista ou transportadora.
-5.  **Romaneio:** Imprima o documento de entrega (sem preços).
-6.  **Concluir:** Após a entrega feita, marque como "Entregue" no sistema.
-
-## 9. Financeiro
-1.  **Lançamentos:** Visualize os valores a receber (vindos do comercial) e a pagar.
-2.  **Status:**
-    *   **Pendente:** Valor aguardando pagamento/recebimento.
-    *   **Conciliado:** Valor confirmado no banco.
-3.  **Fila de Revisão:** Acesse para classificar lançamentos que estão "Amarelos" ou "Vermelhos". Utilize o plano de contas correto.
-4.  **Auditoria:** Clique no ícone de histórico para ver quem reclassificou o item e quando.
-5.  **Relatórios:** O DRE e o Fluxo de Caixa são atualizados instantaneamente após a classificação.
-
-## 10. Regras de Ouro
-*   **NÃO use categorias "LEGADO"**: Elas servem apenas para histórico antigo.
-*   **Não apague dados**: Caso erre, use as funções de "Cancelar" ou "Estornar".
-*   **Não misture empresas**: O que é da Móveis fica na Móveis.
-*   **Valide tudo antes de Aprovar**: A aprovação dispara vários processos automáticos difíceis de reverter.
+**Versão 2 — Pós-validação e congelamento do fluxo (26/04/2026)**
 
 ---
 
-### Checklist Diário do Usuário
-- [ ] Conferir se há novos orçamentos para enviar aos clientes.
-- [ ] Verificar quais orçamentos foram aprovados hoje.
-- [ ] Acompanhar o status das OS em produção.
-- [ ] Validar peças que estão na Qualidade.
-- [ ] Agendar entregas para as peças aprovadas.
-- [ ] Classificar lançamentos na Fila de Revisão Financeira.
+## A. Apresentação
 
-### Glossário Simples
-*   **Quote ID**: Identificador único que liga o Orçamento ao Pedido, OS e Financeiro.
-*   **DRE**: Relatório que mostra se a empresa deu lucro ou prejuízo.
-*   **Fluxo de Caixa**: Mostra a movimentação de dinheiro (o que entra e sai).
-*   **Reclassificação**: Ato de corrigir a categoria de um lançamento financeiro.
-*   **Operação Assistida**: Período de acompanhamento técnico para tirar dúvidas em tempo real.
+O sistema do **Barão dos Móveis** está liberado para operação assistida. O fluxo da Ordem de Serviço (OS) foi validado em produção real e congelado: da aprovação do orçamento até a criação automática da entrega na Logística, todas as etapas funcionam de ponta a ponta sem necessidade de intervenção manual fora do checklist de qualidade.
+
+Este manual é o guia oficial para o operador. Siga os passos exatamente como descritos para garantir que nenhuma peça saia da fábrica sem conferência e que nenhuma entrega seja cadastrada com dados divergentes.
 
 ---
-**Em caso de dúvidas ou erros, procure a supervisão antes de prosseguir.**
+
+## B. Fluxo completo da OS
+
+```
+Orçamento aprovado
+        ↓
+   OS criada
+        ↓
+    Produção
+        ↓
+Aguardando Qualidade
+        ↓
+ Realizar Qualidade
+        ↓
+Aprovar e Finalizar
+        ↓
+     Logística (entrega criada automaticamente)
+```
+
+Cada etapa é obrigatória. Não pule, não antecipe, não finalize fora do fluxo.
+
+---
+
+## C. Passo a passo do operador
+
+1. **Acessar Produção** — entre no módulo Produção do Barão dos Móveis.
+2. **Localizar a OS** — encontre a Ordem de Serviço que deseja acompanhar.
+3. **Acompanhar o status** — observe o status atual da OS na listagem.
+4. **Quando estiver em "Aguardando Qualidade"** — clique no botão **Realizar Qualidade**.
+5. **Preencher o checklist** — responda todos os itens do checklist de qualidade.
+6. **Aprovar e Finalizar** — clique no botão **Aprovar e Finalizar** dentro do checklist.
+7. **Conferir a entrega na Logística** — abra o módulo Logística e confirme que a entrega apareceu com status `pending`.
+
+---
+
+## D. Como imprimir a OS / PDF
+
+Ao imprimir a OS, o PDF exibe os seguintes campos (validados):
+
+- Cliente
+- Telefone
+- Endereço
+- Vendedor
+- Condição de pagamento
+- Item principal
+- Previsão de entrega
+- Status
+
+Se algum desses campos estiver vazio na impressão, verifique o orçamento de origem antes de prosseguir com a produção.
+
+---
+
+## E. Como consultar a entrega na Logística
+
+Após o **Aprovar e Finalizar**, a entrega é criada automaticamente e aparece no módulo Logística com:
+
+- **Status:** `pending`
+- **Cliente**
+- **Endereço**
+- **Vínculo com o pedido comercial**
+- **Observação contendo o ID da OS** (ex.: `OP-2026-0001`)
+
+A logística trabalha a entrega a partir daí. O operador de produção não precisa cadastrar nada manualmente.
+
+---
+
+## F. Status da OS
+
+Os status que a OS pode assumir durante o ciclo de vida:
+
+| Status | Significado |
+|---|---|
+| `aguardando` | OS recém-criada, aguardando início |
+| `pending` | Em fila de produção |
+| `produzindo` | Em fabricação |
+| `quality_check` / **Aguardando Qualidade** | Pronta para o checklist de qualidade |
+| `finalizado` | Qualidade aprovada, OS encerrada, entrega gerada |
+| `cancelada` | OS cancelada |
+
+---
+
+## G. Regras importantes
+
+1. **Não criar entrega manualmente** antes de aprovar a qualidade.
+2. **Não finalizar a OS fora do fluxo de qualidade.**
+3. Sempre usar **Realizar Qualidade** quando a OS estiver em **Aguardando Qualidade**.
+4. A entrega **nasce automaticamente** após Aprovar e Finalizar.
+5. Se a entrega já existir, o sistema **não duplica**.
+6. Se a OS não tiver pedido comercial vinculado, o sistema **bloqueia** a liberação para logística.
+7. O fluxo da **Barão das Madeiras é separado** e não deve ser confundido com o da Barão dos Móveis.
+
+---
+
+## H. Checklist diário de operação
+
+- [ ] Orçamento aprovado
+- [ ] OS criada
+- [ ] Produção acompanhada
+- [ ] OS em Aguardando Qualidade
+- [ ] Cliquei em Realizar Qualidade
+- [ ] Checklist preenchido
+- [ ] Cliquei em Aprovar e Finalizar
+- [ ] Entrega apareceu na Logística
+- [ ] OS/PDF conferida
+
+---
+
+## I. Perguntas frequentes (FAQ)
+
+**1. Preciso criar entrega manualmente?**
+Não. A entrega é criada automaticamente após **Aprovar e Finalizar**.
+
+**2. Onde aprovo a qualidade?**
+No botão **Realizar Qualidade**, que aparece quando a OS está em **Aguardando Qualidade**.
+
+**3. Por que não vejo o botão Realizar Qualidade?**
+Porque ele só aparece quando a OS está no status **Aguardando Qualidade**. Em qualquer outro status, o botão fica oculto.
+
+**4. O que acontece depois de Aprovar e Finalizar?**
+A OS é finalizada, os itens passam a "concluído", o controle de qualidade é registrado e a entrega é criada automaticamente na Logística (status `pending`).
+
+**5. A entrega pode duplicar?**
+Não. O sistema verifica se já existe entrega vinculada ao pedido comercial antes de criar.
+
+**6. Onde vejo vendedor e condição de pagamento?**
+Na impressão da **OS/PDF**, junto com cliente, telefone, endereço, item principal, previsão de entrega e status.
+
+---
+
+## J. Status de congelamento
+
+Fluxo **validado em produção assistida** e **congelado em 26/04/2026**. O sistema está liberado para uso operacional imediato. Quaisquer ajustes futuros devem passar por avaliação técnica antes de qualquer alteração no banco, código ou interface.
