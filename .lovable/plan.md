@@ -1,50 +1,96 @@
-# Atualização da IA de funcionamento e do Manual Operacional — Barão dos Móveis
+# Manual completo + auditoria/ampliação da IA — Barão dos Móveis
 
-## Escopo
+## Escopo confirmado
 
-Apenas materiais de orientação. Nada de código, banco, schema, view, RPC, logística, Madeiras, migration ou patch.
+- **Nicho:** apenas Barão dos Móveis (paleta azul).
+- **Profundidade:** visão geral por módulo (1–2 páginas cada).
+- **IA:** auditar `moveisHelpKnowledge.ts` atual e ampliar onde houver lacuna; entregar também texto-resumo consolidado.
+- **Restrições:** zero alteração de código de sistema, banco, schema, view, RPC, fluxo, logística, Madeiras, Móveis (freeze 26/04/2026). Tudo que muda é **só documentação + base de conhecimento da IA de Funções** (arquivo de dados, não fluxo).
+
+## Auditoria da IA atual (já levantada)
+
+`src/modules/plataforma/home/_base/data/moveisHelpKnowledge.ts` — 47 tópicos cobrindo:
+- Acesso (login, empresa, dashboard)
+- Gestão Interna (reunião, plano 5W2H, tarefas)
+- Marketing (campanha, métricas, demanda)
+- Comercial (orçamento, PDF, aprovar, converter)
+- Produção (OS, acompanhar, status, finalizar)
+- Logística (acompanhar, status, rota, confirmar)
+- RH (cadastro, presença, horas, indicadores)
+- Estoque/Produtos/Fornecedores
+- Financeiro (receita, despesa, fluxo, parcelas, plano de contas)
+- Governança (fila revisão, auditoria, restrições, boas práticas)
+
+**Lacunas identificadas a preencher (sem alterar nada do que já existe):**
+- Fluxo de **Qualidade** explícito (botão **Realizar Qualidade** + **Aprovar e Finalizar**) e criação automática da entrega.
+- **Pós-venda** (módulo `comercial/pos-venda`).
+- **Indicações** (módulo `comercial/indicacoes`).
+- **Indicadores / Direcionamento / Parceiros** (módulo `gestao`).
+- **Integrações** e **Configurações** (módulo `plataforma`).
+- **Catálogo** (operacional).
+- Esclarecer o que está **oculto no Móveis**: CRM interno, Precificação Móveis, DOF, Atendimento (freeze) — para a IA orientar corretamente.
 
 ## Entregáveis
 
-1. **Markdown atualizado** em `src/docs/MANUAL_OPERACIONAL_BARAO.md` (arquivo já existe — será sobrescrito com a nova versão "v2").
-2. **PDF gerado** em `/mnt/documents/Manual_Operacional_Barao_Moveis_v2.pdf` via ReportLab.
-3. **Resumo da IA de funcionamento** entregue no chat (texto que orienta a IA do sistema a explicar o fluxo OS → Produção → Qualidade → Logística do Móveis).
+### 1. Ampliação da IA de Funções — `moveisHelpKnowledge.ts`
 
-## Estrutura do Manual (PDF + Markdown)
+Acrescentar (sem remover nada) ~10 novos `KnowledgeEntry`:
+- `producao-qualidade` — Realizar Qualidade + Aprovar e Finalizar (consolida o fluxo congelado).
+- `producao-entrega-auto` — entrega nasce automaticamente em Logística após Aprovar e Finalizar.
+- `posvenda-acompanhar` — como acompanhar pós-venda do cliente.
+- `indicacoes-registrar` — registrar indicação.
+- `gestao-indicadores` — onde ver KPIs gerais.
+- `gestao-direcionamento` — direcionamento estratégico.
+- `gestao-parceiros` — cadastro/visualização de parceiros.
+- `plataforma-integracoes` — WhatsApp/n8n/Evo, configuração via Integrações.
+- `plataforma-configuracoes` — empresa, usuários, papéis.
+- `modulos-ocultos-moveis` — esclarece que CRM interno, Precificação Móveis, DOF e Atendimento não fazem parte do fluxo de Móveis.
 
-- **Capa / Título**: "Manual Operacional — Barão dos Móveis Rústicos" (cor azul, padrão Móveis).
-- **A. Apresentação** — sistema liberado para operação assistida.
-- **B. Fluxo completo da OS** — diagrama textual: Orçamento aprovado → OS criada → Produção → Aguardando Qualidade → Realizar Qualidade → Aprovar e Finalizar → Logística.
-- **C. Passo a passo do operador** (7 passos).
-- **D. OS/PDF impressa** — campos: cliente, telefone, endereço, vendedor, condição de pagamento, item principal, previsão de entrega, status.
-- **E. Consulta da entrega na Logística** — status pending, cliente, endereço, vínculo pedido comercial, observação com ID OP.
-- **F. Checklist diário** (9 itens).
-- **G. FAQ** (6 perguntas conforme briefing).
-- **H. Regras importantes** (7 regras — não criar entrega manual, não finalizar fora do fluxo, etc.).
-- **I. Status de congelamento** — fluxo validado e congelado em 26/04/2026.
+> Esse arquivo é base de dados textual da IA de Funções (não é fluxo, não é banco, não é UI funcional). Não toca em nenhum hook, view, RPC ou componente operacional.
 
-## Resumo da IA de funcionamento (entregue no chat)
+### 2. Manual em Markdown — `src/docs/MANUAL_OPERACIONAL_BARAO.md` (v3)
 
-Texto pronto para alimentar a IA do sistema cobrindo:
-1. Como funciona a OS do Móveis.
-2. Etapa de Produção e status (aguardando, pending, produzindo, quality_check/Aguardando Qualidade, finalizado, cancelada).
-3. Etapa de Qualidade (botões "Realizar Qualidade" e "Aprovar e Finalizar").
-4. Liberação automática para Logística.
-5. Regras operacionais.
+Sobrescreve o atual com estrutura completa de visão geral por módulo:
 
-## Detalhes técnicos
+1. **Apresentação** + status de congelamento (26/04/2026).
+2. **Como navegar** — login, seletor de empresa, dashboard.
+3. **Comercial** — CRM externo, Orçamentos, Vendas/Pedidos, Pós-venda, Indicações.
+4. **Produção** — OS, status, Qualidade, Aprovar e Finalizar.
+5. **Logística** — entrega automática, status, rotas, confirmação.
+6. **Estoque** — produtos, categorias, entradas, saídas, ajustes, conferência.
+7. **Fornecedores** — cadastro e gestão.
+8. **Financeiro** — receitas, despesas, fluxo de caixa, parcelas, plano de contas, DRE.
+9. **RH** — cadastro de colaborador, presença, horas, indicadores.
+10. **Marketing** — campanhas, métricas, demanda.
+11. **Gestão** — reuniões, planos de ação 5W2H, indicadores, direcionamento, parceiros.
+12. **Plataforma** — configurações, integrações, sistema.
+13. **Módulos ocultos no Móveis** — CRM interno, Precificação Móveis, DOF, Atendimento (freeze).
+14. **Checklist diário do operador**.
+15. **FAQ consolidado**.
+16. **Status de congelamento**.
 
-- **Geração do PDF**: script Python com ReportLab Platypus (SimpleDocTemplate + Paragraph + ListFlowable + PageBreak). Sem subscripts/superscripts Unicode. Paleta azul `#1e40af` para títulos (padrão Móveis).
-- **QA obrigatório do PDF**: após gerar, converter páginas com `pdftoppm -jpeg -r 150` e inspecionar cada página via `code--view` procurando overflow, sobreposição, cortes e contraste. Iterar até passar sem problemas.
-- **Versionamento**: arquivo PDF nomeado `_v2` para não sobrescrever o anterior; Markdown atualizado in-place (mesmo path já registrado).
-- **Sem alterações de sistema**: nenhuma edição em `src/components/**`, `src/hooks/**`, `supabase/**`, `backend/**`.
+### 3. PDF — `/mnt/documents/Manual_Operacional_Barao_Moveis_v3.pdf`
 
-## Confirmações finais (entregues no chat)
+- Gerado com ReportLab Platypus, paleta azul `#1e40af`, A4, sumário no início.
+- QA visual obrigatório: `pdftoppm -jpeg -r 110` + inspeção de **todas** as páginas via `code--view`. Iterar até passar limpo (sem overflow, sem corte, sem sobreposição).
+- Versionamento `_v3` (mantém `_v2` intacto).
 
-1. IA de funcionamento atualizada: sim
-2. Manual operacional atualizado: sim
-3. PDF gerado: sim
-4. Nenhuma alteração no sistema: sim
-5. Barão das Madeiras não afetada: sim
+### 4. Resumo da IA (texto pronto para colar)
 
-Acompanhado de `<presentation-artifact>` apontando para o PDF.
+Bloco consolidado cobrindo todos os módulos visíveis para o operador, com regras e fluxos resumidos. Entregue no chat.
+
+## O que NÃO será tocado
+
+- Nenhum arquivo em `src/components/**`, `src/hooks/**`, `src/modules/**/components/**`, `src/modules/**/hooks/**`, `supabase/functions/**`, `supabase/migrations/**`, `backend/**`.
+- Nenhuma view, RPC, trigger, RLS, schema.
+- Nada do Madeiras. Nada do Atendimento. Nada de DOF. Nada de Precificação Móveis. Nada de CRM interno.
+- Fluxo Produção → Qualidade → Logística permanece intocado (apenas documentado).
+
+## Confirmações finais que entregarei
+
+1. IA de funcionamento auditada + ampliada: sim/não
+2. Manual operacional completo gerado (Markdown + PDF): sim/não
+3. Cobertura de todos os módulos visíveis do Móveis: sim/não
+4. Nenhuma alteração no sistema (código operacional/banco/fluxo): sim/não
+5. Barão das Madeiras não afetada: sim/não
+6. Móveis freeze respeitado: sim/não
