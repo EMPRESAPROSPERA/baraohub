@@ -1,96 +1,138 @@
-# Manual completo + auditoria/ampliação da IA — Barão dos Móveis
+## Sprint 1 — SQL final corrigido v3 (sem executar)
 
-## Escopo confirmado
+Ajustes aplicados nesta revisão (somente os dois pontos solicitados):
+1. Promoção do item passa a usar `COALESCE(v_item_status, '')` na verificação.
+2. Contagem de itens pendentes passa a usar `COALESCE(status, '')` na verificação.
 
-- **Nicho:** apenas Barão dos Móveis (paleta azul).
-- **Profundidade:** visão geral por módulo (1–2 páginas cada).
-- **IA:** auditar `moveisHelpKnowledge.ts` atual e ampliar onde houver lacuna; entregar também texto-resumo consolidado.
-- **Restrições:** zero alteração de código de sistema, banco, schema, view, RPC, fluxo, logística, Madeiras, Móveis (freeze 26/04/2026). Tudo que muda é **só documentação + base de conhecimento da IA de Funções** (arquivo de dados, não fluxo).
+Tudo o mais permanece **idêntico** à versão anterior (sem `finished_at`, bloqueando `finalizado`, idempotente, tenant guard, sem tocar em `approve_moveis_quality`, views, triggers, logística, Madeiras, financeiro, PDF, frontend).
 
-## Auditoria da IA atual (já levantada)
+### SQL final proposto
 
-`src/modules/plataforma/home/_base/data/moveisHelpKnowledge.ts` — 47 tópicos cobrindo:
-- Acesso (login, empresa, dashboard)
-- Gestão Interna (reunião, plano 5W2H, tarefas)
-- Marketing (campanha, métricas, demanda)
-- Comercial (orçamento, PDF, aprovar, converter)
-- Produção (OS, acompanhar, status, finalizar)
-- Logística (acompanhar, status, rota, confirmar)
-- RH (cadastro, presença, horas, indicadores)
-- Estoque/Produtos/Fornecedores
-- Financeiro (receita, despesa, fluxo, parcelas, plano de contas)
-- Governança (fila revisão, auditoria, restrições, boas práticas)
+```sql
+CREATE OR REPLACE FUNCTION public.complete_moveis_order_step(
+    p_step_id uuid,
+    p_responsible_name text DEFAULT NULL,
+    p_note text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'mod_production', 'mod_crm', 'mod_finance', 'mod_logistics'
+AS $function$
+DECLARE
+    v_order_id        UUID;
+    v_item_id         UUID;
+    v_hub_id          UUID;
+    v_order_status    TEXT;
+    v_item_status     TEXT;
+    v_archived        BOOLEAN;
+    v_already_done    BOOLEAN;
+    v_pending_steps   INT;
+    v_pending_items   INT;
+    v_promoted_item   BOOLEAN := false;
+    v_promoted_order  BOOLEAN := false;
+BEGIN
+    -- 1. Localizar OS, item e tenant a partir da etapa
+    SELECT os.production_order_id,
+           os.order_item_id,
+           os.hub_company_id,
+           os.is_completed
+      INTO v_order_id, v_item_id, v_hub_id, v_already_done
+    FROM mod_production.order_steps os
+    WHERE os.id = p_step_id;
 
-**Lacunas identificadas a preencher (sem alterar nada do que já existe):**
-- Fluxo de **Qualidade** explícito (botão **Realizar Qualidade** + **Aprovar e Finalizar**) e criação automática da entrega.
-- **Pós-venda** (módulo `comercial/pos-venda`).
-- **Indicações** (módulo `comercial/indicacoes`).
-- **Indicadores / Direcionamento / Parceiros** (módulo `gestao`).
-- **Integrações** e **Configurações** (módulo `plataforma`).
-- **Catálogo** (operacional).
-- Esclarecer o que está **oculto no Móveis**: CRM interno, Precificação Móveis, DOF, Atendimento (freeze) — para a IA orientar corretamente.
+    IF v_order_id IS NULL THEN
+        RETURN jsonb_build_object('success', false, 'error', 'Etapa não encontrada');
+    END IF;
 
-## Entregáveis
+    -- 2. Tenant guard (somente Móveis)
+    IF v_hub_id IS DISTINCT FROM 'f7e8d9c0-1234-5678-9abc-def012345678'::uuid THEN
+        RETURN jsonb_build_object('success', false, 'error', 'Acesso negado');
+    END IF;
 
-### 1. Ampliação da IA de Funções — `moveisHelpKnowledge.ts`
+    -- 3. Bloquear OS arquivada / cancelada / concluída / finalizado
+    SELECT status, is_archived
+      INTO v_order_status, v_archived
+    FROM mod_production.orders
+    WHERE id = v_order_id;
 
-Acrescentar (sem remover nada) ~10 novos `KnowledgeEntry`:
-- `producao-qualidade` — Realizar Qualidade + Aprovar e Finalizar (consolida o fluxo congelado).
-- `producao-entrega-auto` — entrega nasce automaticamente em Logística após Aprovar e Finalizar.
-- `posvenda-acompanhar` — como acompanhar pós-venda do cliente.
-- `indicacoes-registrar` — registrar indicação.
-- `gestao-indicadores` — onde ver KPIs gerais.
-- `gestao-direcionamento` — direcionamento estratégico.
-- `gestao-parceiros` — cadastro/visualização de parceiros.
-- `plataforma-integracoes` — WhatsApp/n8n/Evo, configuração via Integrações.
-- `plataforma-configuracoes` — empresa, usuários, papéis.
-- `modulos-ocultos-moveis` — esclarece que CRM interno, Precificação Móveis, DOF e Atendimento não fazem parte do fluxo de Móveis.
+    IF v_archived OR v_order_status IN ('cancelada', 'concluida', 'finalizado') THEN
+        RETURN jsonb_build_object(
+            'success', false,
+            'error', 'OS arquivada, cancelada, concluída ou finalizada'
+        );
+    END IF;
 
-> Esse arquivo é base de dados textual da IA de Funções (não é fluxo, não é banco, não é UI funcional). Não toca em nenhum hook, view, RPC ou componente operacional.
+    -- 4. Concluir etapa (idempotente)
+    IF NOT COALESCE(v_already_done, false) THEN
+        UPDATE mod_production.order_steps
+           SET is_completed         = true,
+               completed_at         = NOW(),
+               completed_by         = auth.uid(),
+               executor_observation = COALESCE(p_note, executor_observation),
+               updated_at           = NOW()
+         WHERE id = p_step_id;
+    END IF;
 
-### 2. Manual em Markdown — `src/docs/MANUAL_OPERACIONAL_BARAO.md` (v3)
+    -- 5. Promover item para 'qualidade' quando todas as etapas dele estão concluídas
+    IF v_item_id IS NOT NULL THEN
+        SELECT COUNT(*) INTO v_pending_steps
+        FROM mod_production.order_steps
+        WHERE order_item_id = v_item_id
+          AND COALESCE(is_completed, false) = false;
 
-Sobrescreve o atual com estrutura completa de visão geral por módulo:
+        SELECT status INTO v_item_status
+        FROM mod_production.order_items
+        WHERE id = v_item_id;
 
-1. **Apresentação** + status de congelamento (26/04/2026).
-2. **Como navegar** — login, seletor de empresa, dashboard.
-3. **Comercial** — CRM externo, Orçamentos, Vendas/Pedidos, Pós-venda, Indicações.
-4. **Produção** — OS, status, Qualidade, Aprovar e Finalizar.
-5. **Logística** — entrega automática, status, rotas, confirmação.
-6. **Estoque** — produtos, categorias, entradas, saídas, ajustes, conferência.
-7. **Fornecedores** — cadastro e gestão.
-8. **Financeiro** — receitas, despesas, fluxo de caixa, parcelas, plano de contas, DRE.
-9. **RH** — cadastro de colaborador, presença, horas, indicadores.
-10. **Marketing** — campanhas, métricas, demanda.
-11. **Gestão** — reuniões, planos de ação 5W2H, indicadores, direcionamento, parceiros.
-12. **Plataforma** — configurações, integrações, sistema.
-13. **Módulos ocultos no Móveis** — CRM interno, Precificação Móveis, DOF, Atendimento (freeze).
-14. **Checklist diário do operador**.
-15. **FAQ consolidado**.
-16. **Status de congelamento**.
+        IF v_pending_steps = 0
+           AND COALESCE(v_item_status, '') NOT IN ('qualidade', 'concluido', 'cancelado') THEN
+            UPDATE mod_production.order_items
+               SET status     = 'qualidade',
+                   updated_at = NOW()
+             WHERE id = v_item_id;
+            v_promoted_item := true;
+        END IF;
+    END IF;
 
-### 3. PDF — `/mnt/documents/Manual_Operacional_Barao_Moveis_v3.pdf`
+    -- 6. Promover OS para 'quality_check' quando todos os itens estão prontos
+    SELECT COUNT(*) INTO v_pending_items
+    FROM mod_production.order_items
+    WHERE production_order_id = v_order_id
+      AND COALESCE(status, '') NOT IN ('qualidade', 'concluido', 'cancelado');
 
-- Gerado com ReportLab Platypus, paleta azul `#1e40af`, A4, sumário no início.
-- QA visual obrigatório: `pdftoppm -jpeg -r 110` + inspeção de **todas** as páginas via `code--view`. Iterar até passar limpo (sem overflow, sem corte, sem sobreposição).
-- Versionamento `_v3` (mantém `_v2` intacto).
+    IF v_pending_items = 0
+       AND v_order_status NOT IN (
+           'quality_check', 'finalizado', 'concluida', 'cancelada'
+       ) THEN
+        UPDATE mod_production.orders
+           SET status     = 'quality_check',
+               updated_at = NOW()
+         WHERE id = v_order_id;
+        v_promoted_order := true;
+        v_order_status   := 'quality_check';
+    END IF;
 
-### 4. Resumo da IA (texto pronto para colar)
+    RETURN jsonb_build_object(
+        'success',             true,
+        'production_order_id', v_order_id,
+        'order_item_id',       v_item_id,
+        'status_atual',        v_order_status,
+        'item_promoted',       v_promoted_item,
+        'order_promoted',      v_promoted_order
+    );
+END;
+$function$;
+```
 
-Bloco consolidado cobrindo todos os módulos visíveis para o operador, com regras e fluxos resumidos. Entregue no chat.
+### Garantias mantidas
+- Sem `finished_at`.
+- Bloqueio inclui `finalizado`.
+- `COALESCE(..., '')` aplicado nas duas verificações de status de item.
+- Idempotente; não chama `approve_moveis_quality`; não cria entrega/pedido.
+- Não toca em views, triggers, logística, Madeiras, financeiro, PDF, frontend.
 
-## O que NÃO será tocado
+### Rollback
+Reaplicar a definição original (capturada na auditoria) via `CREATE OR REPLACE FUNCTION`. Itens promovidos a `qualidade` e OS promovidas a `quality_check` durante a janela precisariam ser revertidos manualmente.
 
-- Nenhum arquivo em `src/components/**`, `src/hooks/**`, `src/modules/**/components/**`, `src/modules/**/hooks/**`, `supabase/functions/**`, `supabase/migrations/**`, `backend/**`.
-- Nenhuma view, RPC, trigger, RLS, schema.
-- Nada do Madeiras. Nada do Atendimento. Nada de DOF. Nada de Precificação Móveis. Nada de CRM interno.
-- Fluxo Produção → Qualidade → Logística permanece intocado (apenas documentado).
-
-## Confirmações finais que entregarei
-
-1. IA de funcionamento auditada + ampliada: sim/não
-2. Manual operacional completo gerado (Markdown + PDF): sim/não
-3. Cobertura de todos os módulos visíveis do Móveis: sim/não
-4. Nenhuma alteração no sistema (código operacional/banco/fluxo): sim/não
-5. Barão das Madeiras não afetada: sim/não
-6. Móveis freeze respeitado: sim/não
+Aguardando autorização explícita para gerar a migration.
