@@ -29,6 +29,12 @@ type CallerProfile = {
   hub_company_id: string | null;
 };
 
+type AuthorizedCaller = {
+  userId: string;
+  profile: CallerProfile;
+  companyIds: Set<string>;
+};
+
 const ADMIN_ROLES = new Set(["superadmin", "admin", "admin_grupo"]);
 
 const getBearerToken = (req: Request) => {
@@ -40,13 +46,22 @@ const getBearerToken = (req: Request) => {
 const isApprovedCaller = (profile: CallerProfile) =>
   profile.role === "superadmin" || profile.status === "approved";
 
-const canAccessCompany = (
-  callerProfile: CallerProfile,
+const canAccessCompanyId = (
+  caller: AuthorizedCaller,
   targetCompanyId: string | null | undefined,
 ) => {
-  if (callerProfile.role === "superadmin") return true;
+  if (caller.profile.role === "superadmin") return true;
   if (!targetCompanyId) return false;
-  return callerProfile.hub_company_id === targetCompanyId;
+  return caller.companyIds.has(targetCompanyId);
+};
+
+const canAccessAllTargetCompanies = (
+  caller: AuthorizedCaller,
+  targetCompanyIds: string[],
+) => {
+  if (caller.profile.role === "superadmin") return true;
+  if (targetCompanyIds.length === 0) return false;
+  return targetCompanyIds.every((companyId) => caller.companyIds.has(companyId));
 };
 
 const loadProfileByUserId = async (
@@ -61,6 +76,26 @@ const loadProfileByUserId = async (
 
   if (error) throw error;
   return data as CallerProfile | null;
+};
+
+const loadCompanyIdsByUserId = async (
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+) => {
+  const { data, error } = await supabase
+    .from("vw_core_user_companies")
+    .select("company_id")
+    .eq("user_id", userId);
+
+  if (error) throw error;
+
+  return [
+    ...new Set(
+      (data ?? [])
+        .map((row: { company_id?: string | null }) => row.company_id)
+        .filter((companyId): companyId is string => Boolean(companyId)),
+    ),
+  ];
 };
 
 const authorizeRequest = async (
@@ -102,7 +137,16 @@ const authorizeRequest = async (
     };
   }
 
-  return { error: null, userId: user.id, profile };
+  const companyIds = await loadCompanyIdsByUserId(supabase, user.id);
+
+  return {
+    error: null,
+    caller: {
+      userId: user.id,
+      profile,
+      companyIds: new Set(companyIds),
+    },
+  };
 };
 
 serve(async (req) => {
@@ -123,8 +167,8 @@ serve(async (req) => {
     if (auth.error) return auth.error;
 
     const { action, userId, profileData, userData } = await req.json();
-    const callerId = auth.userId as string;
-    const callerProfile = auth.profile as CallerProfile;
+    const caller = auth.caller as AuthorizedCaller;
+    const callerId = caller.userId;
 
     switch (action) {
       case "approve_user": {
@@ -132,8 +176,8 @@ serve(async (req) => {
           return json(400, { success: false, error: "userId é obrigatório" });
         }
 
-        const targetProfile = await loadProfileByUserId(supabase, userId);
-        if (!canAccessCompany(callerProfile, targetProfile?.hub_company_id)) {
+        const targetCompanyIds = await loadCompanyIdsByUserId(supabase, userId);
+        if (!canAccessAllTargetCompanies(caller, targetCompanyIds)) {
           return json(403, { success: false, error: "Forbidden" });
         }
 
@@ -154,8 +198,8 @@ serve(async (req) => {
           return json(400, { success: false, error: "userId é obrigatório" });
         }
 
-        const targetProfile = await loadProfileByUserId(supabase, userId);
-        if (!canAccessCompany(callerProfile, targetProfile?.hub_company_id)) {
+        const targetCompanyIds = await loadCompanyIdsByUserId(supabase, userId);
+        if (!canAccessAllTargetCompanies(caller, targetCompanyIds)) {
           return json(403, { success: false, error: "Forbidden" });
         }
 
@@ -185,7 +229,7 @@ serve(async (req) => {
           });
         }
 
-        if (!canAccessCompany(callerProfile, company_id)) {
+        if (!canAccessCompanyId(caller, company_id)) {
           return json(403, { success: false, error: "Forbidden" });
         }
 
@@ -278,8 +322,8 @@ serve(async (req) => {
         }
 
         // Limpeza atômica via RPC security definer
-        const targetProfile = await loadProfileByUserId(supabase, userId);
-        if (!canAccessCompany(callerProfile, targetProfile?.hub_company_id)) {
+        const targetCompanyIds = await loadCompanyIdsByUserId(supabase, userId);
+        if (!canAccessAllTargetCompanies(caller, targetCompanyIds)) {
           return json(403, { success: false, error: "Forbidden" });
         }
 
