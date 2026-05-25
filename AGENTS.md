@@ -63,3 +63,18 @@ Interprete os atalhos abaixo carregando o arquivo correspondente em `.aios-core/
 - `@squad-creator`, `/squad-creator`, `/squad-creator.md` -> `.aios-core/development/agents/squad-creator.md`
 - `@aios-master`, `/aios-master`, `/aios-master.md` -> `.aios-core/development/agents/aios-master.md`
 <!-- AIOS-MANAGED-END: shortcuts -->
+
+## Agentes extras instalados
+
+Interprete os atalhos abaixo carregando o arquivo correspondente em `.codex/agents/`, renderize o greeting via `generate-greeting.js` e assuma a persona ate `*exit`:
+
+- `@sop-chief`, `/sop-chief`, `/sop-chief.md` -> `.codex/agents/sop-chief.md`
+- `@sop-creator`, `/sop-creator`, `/sop-creator.md` -> `.codex/agents/sop-creator.md`
+- `@sop-auditor`, `/sop-auditor`, `/sop-auditor.md` -> `.codex/agents/sop-auditor.md`
+- `@sop-analyst`, `/sop-analyst`, `/sop-analyst.md` -> `.codex/agents/sop-analyst.md`
+- `@sop-extractor`, `/sop-extractor`, `/sop-extractor.md` -> `.codex/agents/sop-extractor.md`
+- `@sop-ml-architect`, `/sop-ml-architect`, `/sop-ml-architect.md` -> `.codex/agents/sop-ml-architect.md`
+- `@spy`, `/spy`, `/spy.md` -> `.codex/agents/spy.md`
+- `@spy-operator`, `/spy-operator`, `/spy-operator.md` -> `.codex/agents/spy-operator.md`
+- `@research-head`, `/research-head`, `/research-head.md` -> `.codex/agents/research-head.md`
+- `@bench-analyst`, `/bench-analyst`, `/bench-analyst.md` -> `.codex/agents/bench-analyst.md`

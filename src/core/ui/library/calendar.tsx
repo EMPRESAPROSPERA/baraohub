@@ -2,7 +2,7 @@
 import * as React from 'react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Calendar as CalendarIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight } from 'lucide-react';
-import { CaptionProps, DateFormatter, DayPicker, Locale, Matcher, useNavigation } from 'react-day-picker';
+import { DateFormatter, DayPicker, Locale, Matcher, MonthCaptionProps, useDayPicker } from 'react-day-picker';
 import { ptBR } from 'date-fns/locale';
 import { format, isValid, parse, setMonth, setYear } from 'date-fns';
 
@@ -18,7 +18,7 @@ import { MaskedInput } from '@/core/ui/library/masked-input';
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-// Context for sharing state between Calendar and CustomCaption
+// Context for sharing state between Calendar and CustomMonthCaption
 interface CalendarContextValue {
   isYearHovered: boolean;
   setIsYearHovered: (v: boolean) => void;
@@ -38,9 +38,10 @@ interface CalendarContextValue {
 
 const CalendarContext = createContext<CalendarContextValue | null>(null);
 
-const CustomCaption = ({ displayMonth }: CaptionProps) => {
+const CustomMonthCaption = ({ calendarMonth }: MonthCaptionProps) => {
+  const displayMonth = calendarMonth.date;
   const context = useContext(CalendarContext);
-  if (!context) throw new Error("CustomCaption must be used within CalendarContext");
+  if (!context) throw new Error("CustomMonthCaption must be used within CalendarContext");
 
   const { 
       isYearOpen, setIsYearOpen, 
@@ -57,7 +58,7 @@ const CustomCaption = ({ displayMonth }: CaptionProps) => {
       isArrowActive
   } = context;
 
-  const { goToMonth, nextMonth, previousMonth } = useNavigation();
+  const { goToMonth, nextMonth, previousMonth } = useDayPicker();
   
   // Year Selector Logic
   const [tempYear, setTempYear] = useState<string | null>(null);
@@ -421,36 +422,36 @@ export function Calendar({
         <DayPicker
         showOutsideDays={showOutsideDays}
         className={cn('p-2 w-fit', className)}
-        fromYear={1900}
-        toYear={2100}
+        startMonth={new Date(1900, 0)}
+        endMonth={new Date(2100, 11)}
         classNames={{
             months: 'flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0',
             month: 'space-y-4',
-            table: 'w-full border-collapse space-y-1',
-            head_row: 'flex gap-1',
-            head_cell:
+            month_grid: 'w-full border-collapse space-y-1',
+            weekdays: 'flex gap-1',
+            weekday:
             'text-muted-foreground rounded-md w-9 font-normal text-[0.8rem] first:text-primary first:bg-primary/5 last:text-primary last:bg-primary/5', // Weekend Header
-            row: 'flex w-full mt-2 gap-1',
-            cell: 'h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20 first:text-primary first:bg-primary/5 last:text-primary last:bg-primary/5', // Weekend Cells
-            day: cn(
+            week: 'flex w-full mt-2 gap-1',
+            day: 'h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20 first:text-primary first:bg-primary/5 last:text-primary last:bg-primary/5', // Weekend Cells
+            day_button: cn(
             buttonVariants({ variant: 'ghost' }),
             'h-9 w-9 p-0 font-normal aria-selected:opacity-100 transition-colors hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground'
             ),
-            day_range_end: 'day-range-end',
-            day_today:
+            range_end: 'day-range-end',
+            today:
             'bg-transparent text-primary border-2 border-primary !font-extrabold opacity-100 hover:bg-primary hover:text-primary-foreground',
-            day_selected:
+            selected:
             'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground first:text-primary-foreground last:text-primary-foreground',
-            day_outside:
+            outside:
             'day-outside text-muted-foreground opacity-50 aria-selected:opacity-100 aria-selected:bg-transparent aria-selected:text-primary-foreground aria-selected:hover:!bg-transparent aria-selected:hover:!text-primary-foreground',
-            day_disabled: 'text-muted-foreground opacity-50',
-            day_range_middle:
+            disabled: 'text-muted-foreground opacity-50',
+            range_middle:
             'aria-selected:bg-accent aria-selected:text-accent-foreground',
-            day_hidden: 'invisible',
+            hidden: 'invisible',
             ...classNames,
         }}
         components={{
-            Caption: CustomCaption,
+            MonthCaption: CustomMonthCaption,
         }}
         {...props}
         />
