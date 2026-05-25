@@ -22,26 +22,126 @@ const json = (status: number, body: Record<string, unknown>) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+type CallerProfile = {
+  user_id: string;
+  role: string | null;
+  status: string | null;
+  hub_company_id: string | null;
+};
+
+const ADMIN_ROLES = new Set(["superadmin", "admin", "admin_grupo"]);
+
+const getBearerToken = (req: Request) => {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  return match?.[1] ?? null;
+};
+
+const isApprovedCaller = (profile: CallerProfile) =>
+  profile.role === "superadmin" || profile.status === "approved";
+
+const canAccessCompany = (
+  callerProfile: CallerProfile,
+  targetCompanyId: string | null | undefined,
+) => {
+  if (callerProfile.role === "superadmin") return true;
+  if (!targetCompanyId) return false;
+  return callerProfile.hub_company_id === targetCompanyId;
+};
+
+const loadProfileByUserId = async (
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+) => {
+  const { data, error } = await supabase
+    .from("vw_core_profiles")
+    .select("user_id, role, status, hub_company_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as CallerProfile | null;
+};
+
+const authorizeRequest = async (
+  req: Request,
+  supabase: ReturnType<typeof createClient>,
+) => {
+  const token = getBearerToken(req);
+  if (!token) {
+    return {
+      error: json(401, { success: false, error: "Unauthorized" }),
+      userId: null,
+      profile: null,
+    };
+  }
+
+  const { data: userData, error: userError } = await supabase.auth.getUser(token);
+  const user = userData?.user;
+
+  if (userError || !user) {
+    return {
+      error: json(401, { success: false, error: "Unauthorized" }),
+      userId: null,
+      profile: null,
+    };
+  }
+
+  const profile = await loadProfileByUserId(supabase, user.id);
+
+  if (
+    !profile ||
+    !profile.role ||
+    !ADMIN_ROLES.has(profile.role) ||
+    !isApprovedCaller(profile)
+  ) {
+    return {
+      error: json(403, { success: false, error: "Forbidden" }),
+      userId: null,
+      profile: null,
+    };
+  }
+
+  return { error: null, userId: user.id, profile };
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      supabaseUrl,
+      serviceRoleKey,
     );
 
+    const auth = await authorizeRequest(req, supabase);
+    if (auth.error) return auth.error;
+
     const { action, userId, profileData, userData } = await req.json();
+    const callerId = auth.userId as string;
+    const callerProfile = auth.profile as CallerProfile;
 
     switch (action) {
       case "approve_user": {
+        if (!userId) {
+          return json(400, { success: false, error: "userId é obrigatório" });
+        }
+
+        const targetProfile = await loadProfileByUserId(supabase, userId);
+        if (!canAccessCompany(callerProfile, targetProfile?.hub_company_id)) {
+          return json(403, { success: false, error: "Forbidden" });
+        }
+
         const { error } = await supabase
           .from("vw_core_profiles")
           .update({
             status: "approved",
-            approved_by: profileData?.approved_by ?? null,
+            approved_by: callerId,
             approved_at: new Date().toISOString(),
           })
           .eq("user_id", userId);
@@ -50,11 +150,20 @@ serve(async (req) => {
       }
 
       case "reject_user": {
+        if (!userId) {
+          return json(400, { success: false, error: "userId é obrigatório" });
+        }
+
+        const targetProfile = await loadProfileByUserId(supabase, userId);
+        if (!canAccessCompany(callerProfile, targetProfile?.hub_company_id)) {
+          return json(403, { success: false, error: "Forbidden" });
+        }
+
         const { error } = await supabase
           .from("vw_core_profiles")
           .update({
             status: "rejected",
-            approved_by: profileData?.approved_by ?? null,
+            approved_by: callerId,
             approved_at: new Date().toISOString(),
             rejection_reason: profileData?.rejection_reason ?? null,
           })
@@ -74,6 +183,10 @@ serve(async (req) => {
             success: false,
             error: "Campos obrigatórios: email, company_id",
           });
+        }
+
+        if (!canAccessCompany(callerProfile, company_id)) {
+          return json(403, { success: false, error: "Forbidden" });
         }
 
         const tempPassword = password ?? `Temp${crypto.randomUUID().slice(0, 12)}!`;
@@ -165,6 +278,11 @@ serve(async (req) => {
         }
 
         // Limpeza atômica via RPC security definer
+        const targetProfile = await loadProfileByUserId(supabase, userId);
+        if (!canAccessCompany(callerProfile, targetProfile?.hub_company_id)) {
+          return json(403, { success: false, error: "Forbidden" });
+        }
+
         const { data: rpcRes, error: rpcErr } = await supabase.rpc(
           "delete_user_full",
           { p_user_id: userId },
