@@ -818,8 +818,20 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           open={customProductOpen}
           onOpenChange={setCustomProductOpen}
           hubCompanyId={userCompany}
-          onCreated={(item) => {
-            onItemsChange([...currentItems, item]);
+          onCreated={(item: any) => {
+            // Item personalizado cai em staging/currentItem para permitir
+            // edição de preço/quantidade antes do botão "+" adicionar à lista.
+            const qty = Number(item?.quantity ?? 1) || 1;
+            const price = Number(item?.price ?? 0) || 0;
+            setCurrentItem({
+              ...item,
+              quantity: qty,
+              price,
+              total: qty * price,
+              unit: item?.unit ?? 'un',
+              is_custom_manual: true,
+            } as WoodItem);
+            setActiveTab('manual');
           }}
         />
     </>
