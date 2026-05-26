@@ -163,10 +163,20 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   };
 
   const addItemManual = () => {
-      const total = currentItem.quantity * currentItem.price;
+      const qty = Number(currentItem.quantity) || 0;
+      const price = Number(currentItem.price) || 0;
+      const name = (currentItem.productName || '').trim();
+      // Guard: nome obrigatório, preço e quantidade > 0
+      if (!name || qty <= 0 || price <= 0) {
+          return;
+      }
+      const total = qty * price;
       const enriched: WoodItem = {
         ...currentItem,
-        is_custom_manual: !currentItem.productId,
+        productName: name,
+        quantity: qty,
+        price,
+        is_custom_manual: currentItem.is_custom_manual ?? !currentItem.productId,
         total,
         volume_m3: calculateItemM3({
           is_wood: currentItem.is_wood,
@@ -175,7 +185,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           width: currentItem.width,
           thickness: currentItem.thickness,
           height: currentItem.height,
-          quantity: currentItem.quantity,
+          quantity: qty,
           selectedLength: currentItem.selectedLength,
         }),
       };
@@ -818,8 +828,20 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           open={customProductOpen}
           onOpenChange={setCustomProductOpen}
           hubCompanyId={userCompany}
-          onCreated={(item) => {
-            onItemsChange([...currentItems, item]);
+          onCreated={(item: any) => {
+            // Item personalizado cai em staging/currentItem para permitir
+            // edição de preço/quantidade antes do botão "+" adicionar à lista.
+            const qty = Number(item?.quantity ?? 1) || 1;
+            const price = Number(item?.price ?? 0) || 0;
+            setCurrentItem({
+              ...item,
+              quantity: qty,
+              price,
+              total: qty * price,
+              unit: item?.unit ?? 'un',
+              is_custom_manual: true,
+            } as WoodItem);
+            setActiveTab('manual');
           }}
         />
     </>
