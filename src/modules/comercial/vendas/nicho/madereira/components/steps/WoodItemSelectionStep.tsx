@@ -163,10 +163,20 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   };
 
   const addItemManual = () => {
-      const total = currentItem.quantity * currentItem.price;
+      const qty = Number(currentItem.quantity) || 0;
+      const price = Number(currentItem.price) || 0;
+      const name = (currentItem.productName || '').trim();
+      // Guard: nome obrigatório, preço e quantidade > 0
+      if (!name || qty <= 0 || price <= 0) {
+          return;
+      }
+      const total = qty * price;
       const enriched: WoodItem = {
         ...currentItem,
-        is_custom_manual: !currentItem.productId,
+        productName: name,
+        quantity: qty,
+        price,
+        is_custom_manual: currentItem.is_custom_manual ?? !currentItem.productId,
         total,
         volume_m3: calculateItemM3({
           is_wood: currentItem.is_wood,
@@ -175,7 +185,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           width: currentItem.width,
           thickness: currentItem.thickness,
           height: currentItem.height,
-          quantity: currentItem.quantity,
+          quantity: qty,
           selectedLength: currentItem.selectedLength,
         }),
       };
