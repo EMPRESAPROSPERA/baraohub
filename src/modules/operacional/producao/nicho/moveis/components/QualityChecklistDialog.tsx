@@ -66,7 +66,9 @@ export function QualityChecklistDialog({ open, onOpenChange, order, onRefresh }:
 
       const res = result.data as any;
       if (res?.success === false) {
-        toast.error("Erro no processamento", { description: res.error });
+        toast.error("Erro no processamento", {
+          description: res.error ?? res.message ?? "Falha ao aprovar qualidade."
+        });
         return;
       }
 
