@@ -143,6 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           document.documentElement.setAttribute('data-company', resolved.core_companies.code);
         }
         notifyCompanyChange(resolved.company_id, resolved.core_companies?.code);
+        setCompanyReady(true);
       }
 
       setLoading(false);
