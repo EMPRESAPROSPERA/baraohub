@@ -343,6 +343,9 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
           </div>
         </CardContent>
       </Card>
+      )}
+
+
 
       {/* Modal de Detalhes Completo */}
       <Dialog open={showDetails} onOpenChange={setShowDetails}>
