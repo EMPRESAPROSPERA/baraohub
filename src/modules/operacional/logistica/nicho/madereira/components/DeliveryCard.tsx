@@ -276,17 +276,15 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
     delivered: { label: "Entregue", color: "bg-green-500" },
   };
 
-  if (triggerOnly) {
-    return (
-      <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
-        Detalhes
-      </Button>
-    );
-  }
-
   return (
     <>
+      {triggerOnly ? (
+        <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
+          Detalhes
+        </Button>
+      ) : (
       <Card className={`overflow-hidden transition-all duration-300 hover:shadow-lg border-l-4 ${statusMap[delivery.status]?.color || 'border-gray-500'}`}>
+
         <CardContent className="p-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex-1 space-y-3">
