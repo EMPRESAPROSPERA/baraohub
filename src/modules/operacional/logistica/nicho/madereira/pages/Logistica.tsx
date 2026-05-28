@@ -72,34 +72,52 @@ const Logistica = () => {
           if (customerId) {
             console.log('[Logística] 🔍 Buscando cliente:', customerId);
             
-            // Buscar de mod_comercial_clientes
+            // Buscar de mod_comercial_clientes (vw_mod_crm_customers não tem coluna `address`;
+            // o endereço vive em colunas separadas + `full_address`).
             let { data: customer, error } = await supabase
               .from(TABLES.CLIENTES)
-              .select('*')
+              .select('id, name, phone, email, street_type, street_name, number, complement, neighborhood, city, state, zip_code, full_address')
               .eq('id', customerId)
               .maybeSingle();
             
-            // Buscar também de mod_comercial_contacts para mesclar dados (especialmente endereço)
+            // Buscar também de mod_comercial_contacts para mesclar dados (phone/email)
             const { data: contact, error: contactError } = await supabase
               .from(TABLES.ATTENDANCE_CONTACTS)
               .select('*')
               .eq('id', customerId)
               .maybeSingle();
             
+            // Compor endereço a partir das colunas reais da view
+            const composeAddress = (c: any) => {
+              if (!c) return null;
+              if (c.full_address) return c.full_address;
+              const parts = [
+                [c.street_type, c.street_name].filter(Boolean).join(' '),
+                c.number,
+                c.complement,
+                c.neighborhood,
+                c.city,
+                c.state,
+                c.zip_code,
+              ].filter(Boolean);
+              return parts.length ? parts.join(', ') : null;
+            };
+            const customerAddress = composeAddress(customer);
+            
             // Mesclar dados: usar customer como base, mas preencher campos vazios com contact
             if (customer && contact) {
               customer = {
                 ...customer,
-                // Preencher campos vazios com dados do contact
-                address: customer.address || contact.address || null,
-                phone: customer.phone || contact.phone || null,
-                email: customer.email || contact.email || null,
+                address: customerAddress || (contact as any).address || null,
+                phone: customer.phone || (contact as any).phone || null,
+                email: customer.email || (contact as any).email || null,
               };
               console.log('[Logística] ✅ Cliente mesclado de ambas as tabelas:', customer?.name);
             } else if (contact && !customer) {
               customer = contact;
               console.log('[Logística] ✅ Cliente encontrado apenas em mod_comercial_contacts:', customer?.name);
             } else if (customer) {
+              (customer as any).address = customerAddress;
               console.log('[Logística] ✅ Cliente encontrado em mod_comercial_clientes:', customer?.name);
             }
             
@@ -107,19 +125,21 @@ const Logistica = () => {
               console.error('[Logística] ❌ Erro ao buscar cliente:', error || contactError);
             } else if (customer) {
               enrichedDelivery.customer = customer;
-              console.log('[Logística] ✅ Cliente carregado:', customer?.name, 'Endereço:', customer?.address);
+              console.log('[Logística] ✅ Cliente carregado:', customer?.name, 'Endereço:', (customer as any)?.address);
               
               // ✅ Usar endereço do cliente se delivery_address estiver vazio ou com "Endereço a definir"
-              if (customer.address && 
+              const addr = (customer as any).address;
+              if (addr && 
                   (!delivery.delivery_address || 
                    delivery.delivery_address === "Endereço a definir" ||
                    delivery.delivery_address === "Endereço a ser definido" ||
                    delivery.delivery_address === customer.name)) {
-                enrichedDelivery.delivery_address = customer.address;
-                console.log('[Logística] 📍 Usando endereço do cliente:', customer.address);
+                enrichedDelivery.delivery_address = addr;
+                console.log('[Logística] 📍 Usando endereço do cliente:', addr);
               }
             }
           }
+
 
           // Extrair production_order_id das notes e buscar ordem de produção
           const match = delivery.notes?.match(/ID OP: ([a-f0-9-]+)/);
