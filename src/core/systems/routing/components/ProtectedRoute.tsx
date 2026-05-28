@@ -12,7 +12,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { user, isAuthorized, loading } = useAuth();
   const location = useLocation();
 
+  // Log discreto para debug de boot
   if (loading) {
+    console.log('[ProtectedRoute] ⏳ Verificando autenticação...');
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center space-y-4">

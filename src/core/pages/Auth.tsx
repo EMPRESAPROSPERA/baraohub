@@ -92,6 +92,16 @@ const Auth = () => {
         console.log('👤 [Auth] Sessão encontrada, validando perfil...');
         
         // Antes de redirecionar para /home, validar se o perfil está aprovado
+        // Usamos cache aqui também para evitar redirecionamento lento se o contexto
+        // já tiver validado.
+        const isAuthorizedCache = localStorage.getItem('auth_is_authorized_cache') === 'true';
+        
+        if (isAuthorizedCache) {
+          console.log('✅ [Auth] Autorização detectada no cache, redirecionando...');
+          navigate('/home');
+          return;
+        }
+
         const { data: profile } = await supabase
           .from('vw_core_profiles')
           .select('status, role')
@@ -99,14 +109,13 @@ const Auth = () => {
           .maybeSingle();
 
         if (profile && (profile.role === 'superadmin' || profile.status === 'approved')) {
-          console.log('✅ [Auth] Perfil aprovado, sincronizando empresa e redirecionando...');
+          console.log('✅ [Auth] Perfil aprovado no banco, redirecionando...');
           // Sincronizar para processar qualquer selected_company nova
           await syncUserCompany();
           navigate('/home');
           return;
         } else {
           console.warn('⚠️ [Auth] Perfil não aprovado ou não encontrado. Mantendo na tela de login.');
-          // Se não tem perfil mas tem sessão, algo está errado, mas mantemos aqui para o usuário ver
         }
       } else {
         console.log('🎫 [Auth] Nenhuma sessão ativa encontrada.');

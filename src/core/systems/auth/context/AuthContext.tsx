@@ -70,63 +70,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    // 1. Initial Quick Check (Restore from storage)
-    const initAuth = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
+    let mounted = true;
+    const lastCheckedUser = { current: '' };
+
+    // 🛡️ Safety Timeout: Garante que o loading saia em no máximo 5s, 
+    // mesmo que alguma requisição trave.
+    const safetyTimeout = setTimeout(() => {
+      if (mounted) {
+        console.warn('[AUTH] Safety timeout atingido, liberando loading');
+        setLoading(false);
+      }
+    }, 5000);
+
+    // 🔄 Listener Único para Mudanças de Auth
+    // O onAuthStateChange do Supabase dispara IMEDIATAMENTE com o estado atual.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, currentSession) => {
+        if (!mounted) return;
+
+        debug.authState('Auth event:', { event, email: currentSession?.user?.email });
         
-        if (session) {
-          setSession(session);
-          setUser(session.user);
-          
-          // Se já temos profile cacheado, podemos liberar o loading mais rápido
-          const cachedProfile = localStorage.getItem('auth_profile_cache');
-          if (cachedProfile) {
-            setLoading(false);
-            // Re-valida em background
-            checkProfile(session.user.id, true);
+        const currentUser = currentSession?.user ?? null;
+        setSession(currentSession);
+        setUser(currentUser);
+        
+        if (currentUser) {
+          // Só faz o check do banco se o usuário mudou ou se não temos profile
+          if (lastCheckedUser.current !== currentUser.id) {
+            lastCheckedUser.current = currentUser.id;
+            
+            // Check Profile (respeita cache interno se disponível)
+            const cachedProfile = localStorage.getItem('auth_profile_cache');
+            if (cachedProfile && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
+              // Se tem cache e não é um evento de login explícito, libera loading e valida em bg
+              setLoading(false);
+              await checkProfile(currentUser.id, true);
+            } else {
+              // Se não tem cache ou é login novo, espera a validação
+              await checkProfile(currentUser.id);
+              setLoading(false);
+            }
           } else {
-            // Se não tem cache, precisa esperar o primeiro check
-            await checkProfile(session.user.id);
+            // Mesmo usuário, apenas garante que loading esteja off
             setLoading(false);
           }
         } else {
-          setLoading(false);
-        }
-      } catch (error) {
-        console.error('Error in initAuth:', error);
-        setLoading(false);
-      }
-    };
-
-    initAuth();
-
-    // 2. Listen to Auth Changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        debug.authState('Auth state changed:', { event, email: session?.user?.email });
-        
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          // No background check aqui para garantir consistência em eventos explícitos
-          await checkProfile(session.user.id);
-        } else {
+          // Sem usuário
+          lastCheckedUser.current = '';
           setProfile(null);
           setIsAuthorized(false);
           localStorage.removeItem('auth_profile_cache');
           localStorage.removeItem('auth_is_authorized_cache');
+          setLoading(false);
         }
-        
-        setLoading(false);
 
+        // Toasts reativos a eventos explícitos
         if (event === 'SIGNED_IN') {
           const justSignedIn = sessionStorage.getItem('justSignedIn') === '1';
           if (justSignedIn) {
             toast({
               title: "Login realizado com sucesso!",
-              description: `Bem-vindo, ${session?.user?.email}`,
+              description: `Bem-vindo, ${currentUser?.email}`,
             });
             sessionStorage.removeItem('justSignedIn');
           }
@@ -139,8 +143,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     );
 
-    return () => subscription.unsubscribe();
-  }, [toast]);
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+      clearTimeout(safetyTimeout);
+    };
+  }, []);
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
