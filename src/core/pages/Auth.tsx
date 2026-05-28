@@ -7,11 +7,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Eye, EyeOff, Shield, Sparkles, UserPlus } from "lucide-react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
 import baraoHubLogo from "@/assets/logo-barao-hub.png";
 import { notifyCompanyChange, syncUserCompany } from "@/core/utils/companySync";
+
+const LOGIN_TIMEOUT_MS = 15_000;
+const PROFILE_TIMEOUT_MS = 10_000;
+const COMPANIES_TIMEOUT_MS = 10_000;
+
+const withTimeout = async <T,>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> => {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      reject(new Error(`${label} demorou mais que o esperado. Verifique a conexão e tente novamente.`));
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+};
 
 const Auth = () => {
   console.log('[BOOT 40] Auth.tsx component start');
@@ -135,21 +155,29 @@ const Auth = () => {
 
     try {
       console.log('[LOGIN][1/5] signInWithPassword start', { email, selected: localStorage.getItem('selected_company') });
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const { data, error } = await withTimeout(
+        supabase.auth.signInWithPassword({
+          email,
+          password,
+        }),
+        LOGIN_TIMEOUT_MS,
+        "Login"
+      );
       console.log('[LOGIN][1/5] signInWithPassword result', { userId: data?.user?.id, error });
 
       if (error) throw error;
 
       // Verificação de aprovação - usa .maybeSingle() para evitar erro quando perfil não existe
       console.log('[LOGIN][2/5] fetching vw_core_profiles for', data.user?.id);
-      const { data: profile, error: profileError } = await supabase
-        .from('vw_core_profiles')
-        .select('status, role')
-        .eq('user_id', data.user?.id)
-        .maybeSingle();
+      const { data: profile, error: profileError } = await withTimeout(
+        supabase
+          .from('vw_core_profiles')
+          .select('status, role')
+          .eq('user_id', data.user?.id)
+          .maybeSingle(),
+        PROFILE_TIMEOUT_MS,
+        "Validação do perfil"
+      );
       console.log('[LOGIN][2/5] profile result', { profile, profileError });
 
       if (profileError) {
@@ -183,31 +211,19 @@ const Auth = () => {
         return;
       }
 
-      // ✅ SINCRONIZAÇÃO CENTRALIZADA
-      console.log('[LOGIN][3/5] syncUserCompany start');
-      const syncResult = await syncUserCompany();
-      console.log('[LOGIN][3/5] syncUserCompany result', syncResult);
-      
-      if (!syncResult.isValid) {
-        toast({
-          title: "Etapa 3: Falha na sincronização",
-          description: "syncUserCompany retornou inválido. Verifique vínculo do usuário em core_user_companies.",
-          variant: "destructive",
-        });
-        await supabase.auth.signOut();
-        return;
-      }
-
-      // Buscar empresas via RPC
-      console.log('[LOGIN][4/5] get_user_accessible_companies start');
-      const { data: accessibleCompanies, error: companiesError } = await supabase
-        .rpc('get_user_accessible_companies');
-      console.log('[LOGIN][4/5] accessibleCompanies', { accessibleCompanies, companiesError });
+      // Buscar empresas via RPC uma unica vez no submit do login.
+      console.log('[LOGIN][3/5] get_user_accessible_companies start');
+      const { data: accessibleCompanies, error: companiesError } = await withTimeout(
+        supabase.rpc('get_user_accessible_companies'),
+        COMPANIES_TIMEOUT_MS,
+        "Carregamento das empresas"
+      );
+      console.log('[LOGIN][3/5] accessibleCompanies', { accessibleCompanies, companiesError });
 
       if (companiesError) {
-        console.error('[LOGIN][4/5] Erro RPC:', companiesError);
+        console.error('[LOGIN][3/5] Erro RPC:', companiesError);
         toast({
-          title: "Etapa 4: Erro RPC",
+          title: "Etapa 3: Erro ao carregar empresas",
           description: `get_user_accessible_companies falhou: ${companiesError.message}`,
           variant: "destructive",
         });
@@ -239,6 +255,7 @@ const Auth = () => {
       const selectedCompanyCode = localStorage.getItem('selected_company');
       const availableCodes = userCompanies.map(uc => (uc as unknown).core_companies?.code);
       console.log('[LOGIN][5/5] selectedCompanyCode', selectedCompanyCode, 'availableCodes', availableCodes);
+      let resolvedCompany: unknown = null;
       let welcomeMessage = "Bem-vindo ao Barão Hub";
       
       if (selectedCompanyCode) {
@@ -263,26 +280,46 @@ const Auth = () => {
         const companyName = (targetCompany as unknown).core_companies?.trade_name || 'Barão Hub';
         const companyCode = (targetCompany as unknown).core_companies?.code;
         welcomeMessage = `Bem-vindo ao ${companyName}`;
+        resolvedCompany = targetCompany;
         
         // Notificar mudança usando sistema centralizado
+        localStorage.setItem('currentCompanyId', targetCompany.company_id);
+        if (companyCode) localStorage.setItem('currentCompanyCode', companyCode);
+        localStorage.setItem('company_last_sync_v2', Date.now().toString());
         notifyCompanyChange(targetCompany.company_id, companyCode);
         console.log('✅ Empresa selecionada validada (sync):', companyName, targetCompany.company_id);
         
       } else {
         // Usar empresa sincronizada automaticamente pelo sistema
-        const defaultCompanyId = syncResult.companyId;
+        const defaultUserCompany = userCompanies.find(uc => uc.is_default) || userCompanies[0];
         
-        if (defaultCompanyId) {
-          const userCompany = userCompanies.find(uc => uc.company_id === defaultCompanyId);
+        if (defaultUserCompany) {
+          const userCompany = defaultUserCompany;
           if (userCompany) {
             const companyName = (userCompany as unknown).core_companies?.trade_name || 'Barão Hub';
+            const companyCode = (userCompany as unknown).core_companies?.code;
             welcomeMessage = `Bem-vindo ao ${companyName}`;
+            resolvedCompany = userCompany;
+            localStorage.setItem('currentCompanyId', userCompany.company_id);
+            if (companyCode) localStorage.setItem('currentCompanyCode', companyCode);
+            localStorage.setItem('company_last_sync_v2', Date.now().toString());
+            notifyCompanyChange(userCompany.company_id, companyCode);
           }
         }
       }
       
       // Limpar selected_company após validação
       localStorage.removeItem('selected_company');
+
+      if (!resolvedCompany) {
+        toast({
+          title: "Etapa 4: Empresa nao resolvida",
+          description: "Nao foi possivel determinar a empresa de acesso. Tente novamente ou contate o suporte.",
+          variant: "destructive",
+        });
+        await supabase.auth.signOut();
+        return;
+      }
 
       toast({
         title: "Login realizado!",
