@@ -343,7 +343,7 @@ const SecurityAuditDashboard = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {loadingLogs ? (
+          {loadingLogs && !auditLogs ? (
             <div className="text-center py-8">Carregando logs de auditoria...</div>
           ) : auditLogs?.length === 0 ? (
             <div className="text-center py-8">

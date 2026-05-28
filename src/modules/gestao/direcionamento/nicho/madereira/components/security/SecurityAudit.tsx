@@ -9,7 +9,9 @@ export const SecurityAudit = () => {
   const { data: metrics, isLoading: metricsLoading } = useSecurityMetrics();
   const { data: auditSummary, isLoading: summaryLoading } = useSecurityAuditSummary();
 
-  if (metricsLoading || summaryLoading) {
+  const hasNoData = (!metrics && metricsLoading) || (!auditSummary && summaryLoading);
+
+  if (hasNoData) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-8 w-64" />

@@ -12,6 +12,7 @@ interface SecurityMetric {
 export const useSecurityMetrics = () => {
   return useQuery({
     queryKey: ['security-metrics'],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
@@ -88,6 +89,7 @@ export const useSecurityMetrics = () => {
 export const useSecurityAuditSummary = () => {
   return useQuery({
     queryKey: ['security-audit-summary'],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
