@@ -17,6 +17,7 @@ export const useAuth = () => {
       user: null,
       session: null,
       loading: true,
+      companyReady: false,
       isAuthorized: false,
       profile: null,
       accessibleCompanies: [],

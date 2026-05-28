@@ -11,6 +11,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  companyReady: boolean;
   isAuthorized: boolean;
   profile: any | null;
   accessibleCompanies: any[];
@@ -42,6 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('auth_is_authorized_cache') === 'true';
   });
   const [loading, setLoading] = useState(true);
+  const [companyReady, setCompanyReady] = useState(false);
   const [accessibleCompanies, setAccessibleCompanies] = useState<any[]>([]);
   const [currentCompany, setCurrentCompany] = useState<any | null>(null);
   const { toast } = useToast();
@@ -141,6 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           document.documentElement.setAttribute('data-company', resolved.core_companies.code);
         }
         notifyCompanyChange(resolved.company_id, resolved.core_companies?.code);
+        setCompanyReady(true);
       }
 
       setLoading(false);
@@ -176,12 +179,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (currentUser) {
           if (lastCheckedUser.current !== currentUser.id) {
             lastCheckedUser.current = currentUser.id;
-            
+
             const cachedProfile = localStorage.getItem('auth_profile_cache');
-            if (cachedProfile && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
-              console.log('[AUTH] Using cached profile for immediate load');
-              setLoading(false);
-              validateAccess(currentUser.id, true);
+            const selectedCompanyCode = localStorage.getItem('selected_company');
+            const currentCompanyCode = localStorage.getItem('currentCompanyCode');
+
+            // Se a empresa intencionada (selected_company) diverge da última resolvida,
+            // invalidar cache de autorização e forçar revalidação foreground.
+            const companyDiverges = !!selectedCompanyCode && !!currentCompanyCode && selectedCompanyCode !== currentCompanyCode;
+            if (companyDiverges) {
+              console.warn('[AUTH] selected_company diverge de currentCompanyCode, invalidando cache');
+              localStorage.removeItem('auth_is_authorized_cache');
+            }
+
+            if (cachedProfile && !companyDiverges && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
+              console.log('[AUTH] Using cached profile (loading stays true until companyReady)');
+              // NÃO chamar setLoading(false) aqui — esperar validateAccess resolver empresa.
+              await validateAccess(currentUser.id, false);
             } else {
               console.log('[AUTH] Fresh login or no cache, full validation start');
               await validateAccess(currentUser.id);
@@ -195,6 +209,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIsAuthorized(false);
           setAccessibleCompanies([]);
           setCurrentCompany(null);
+          setCompanyReady(false);
           localStorage.removeItem('auth_profile_cache');
           localStorage.removeItem('auth_is_authorized_cache');
           setLoading(false);
@@ -263,6 +278,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     setLoading(true);
+    try {
+      // Limpar contexto de empresa e caches de autorização ANTES de derrubar a sessão
+      localStorage.removeItem('selected_company');
+      localStorage.removeItem('currentCompanyId');
+      localStorage.removeItem('currentCompanyCode');
+      localStorage.removeItem('auth_profile_cache');
+      localStorage.removeItem('auth_is_authorized_cache');
+      document.documentElement.removeAttribute('data-company');
+    } catch (e) {
+      console.warn('[AUTH] signOut cleanup error:', e);
+    }
+    setCurrentCompany(null);
+    setAccessibleCompanies([]);
+    setCompanyReady(false);
     await supabase.auth.signOut();
     setLoading(false);
   };
@@ -273,6 +302,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     profile,
     isAuthorized,
     loading,
+    companyReady,
     accessibleCompanies,
     currentCompany,
     signIn,
