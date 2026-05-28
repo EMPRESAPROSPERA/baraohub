@@ -1,65 +1,62 @@
-## Schema confirmado e plano final
+# Logística (Móveis) — Corrigir "Detalhes" na lista e endereço do cliente
 
-### Colunas confirmadas
+Autorização explícita recebida para sobrepor o freeze de Móveis **apenas** para estes 2 ajustes visuais. Escopo restrito a 2 arquivos frontend. **Sem mudanças** em banco, RLS, triggers, views, edge functions, layout, cores ou outros módulos.
 
-**`mod_crm.mod_crm_orders`** — NOT NULL: `id` (default), `user_id` (uuid, sem default), `customer_name` (text), `total_amount` (numeric), `status` (text, default `'pending'`), `created_at`/`updated_at` (defaults).
-Nullable: `customer_email`, `customer_phone`, `customer_address`, `delivery_date`, `notes`, `hub_company_id`, `hub_unit_id`.
-**Não existe** coluna `customer_id` em `mod_crm.mod_crm_orders` → não passar.
+## Arquivos afetados (somente estes 2)
 
-**`mod_production.orders`** (OS alvo): existem `assigned_operator`, `customer_id`, `hub_company_id`, `hub_unit_id`, `crm_quote_id`, `order_id`, `status`. **Não existem** `total_amount`, `total_value`, `salesperson_end_user_id`, `created_by`. → não há valor monetário na OS para reaproveitar.
+1. `src/modules/operacional/logistica/nicho/madereira/pages/Logistica.tsx`
+2. `src/modules/operacional/logistica/nicho/madereira/components/DeliveryCard.tsx`
 
-**Dados da OS `56a0e88f…`**:
-- `assigned_operator = NULL`
-- `customer_id = f80182c3-1e67-4f0e-b7fb-ea1be101e8db`
-- `hub_company_id = f7e8d9c0-1234-5678-9abc-def012345678`
-- `crm_quote_id = 521ab92b-c53c-4f93-84be-bd267142e6e3` (órfão)
-- `order_id = NULL`, `status = quality_check`
+Observação: a rota `/logistica` (`src/app/routes.ts:41`) usa esse mesmo `Logistica.tsx` para os dois nichos — não existe `Logistica` separada dentro de `nicho/moveis`. As correções beneficiam ambos, mas a motivação e autorização são do Móveis.
 
-**Usuário disponível no hub** (para satisfazer `user_id NOT NULL`): `9b805071-1a73-4f3e-82de-4cd1f2537e3f` (primeiro usuário vinculado em `core.core_user_companies` para o hub Móveis).
+## Causa raiz
 
-### Frente A — `WoodItemSelectionStep.tsx`
+### Bug 1 — "Detalhes" só funciona em cards, não na lista
+`DeliveryCard.tsx`, linhas 279–285:
 
-Edição cirúrgica única no arquivo, conforme já aprovado:
-1. Callback do `CustomProductDialog` → trocar `onItemsChange([...currentItems, item])` por `setCurrentItem({ ...item })`.
-2. `addItemManual`: guarda `!productName.trim() || Number(price) <= 0 || Number(quantity) <= 0` → return; preservar `is_custom_manual`; total = `quantity * price`.
-3. Nada mais alterado. Madeiras (verde) continua usando o mesmo `setCurrentItem`.
-
-### Frente B — SQL final (apenas colunas confirmadas)
-
-Executado via `supabase--insert` (DML), em duas etapas:
-
-```sql
--- 1) Criar pedido comercial mínimo
-INSERT INTO mod_crm.mod_crm_orders (
-  user_id,
-  customer_name,
-  total_amount,
-  status,
-  hub_company_id,
-  notes
-) VALUES (
-  '9b805071-1a73-4f3e-82de-4cd1f2537e3f',
-  '200',
-  0,
-  'pending',
-  'f7e8d9c0-1234-5678-9abc-def012345678',
-  'PEDIDO CRIADO POR CORREÇÃO OPERACIONAL. OS: 56a0e88f-1fb8-48d0-92c6-b13d61511ab9. CRM_QUOTE_ORFAO: 521ab92b-c53c-4f93-84be-bd267142e6e3. total_amount=0 pois OS não possui coluna de valor. Criado para desbloquear fluxo Qualidade → Logística.'
-)
-RETURNING id;
+```tsx
+if (triggerOnly) {
+  return (
+    <Button ... onClick={() => setShowDetails(true)}>Detalhes</Button>
+  );
+}
 ```
 
-```sql
--- 2) Vincular order_id na OS (somente esta coluna)
-UPDATE mod_production.orders
-   SET order_id = '<id retornado acima>'
- WHERE id = '56a0e88f-1fb8-48d0-92c6-b13d61511ab9'
-   AND order_id IS NULL;
-```
+Quando a tabela (Logistica.tsx linha 328) renderiza `<DeliveryCard ... triggerOnly />`, o componente retorna **apenas o botão**. Todos os `<Dialog>` (Detalhes, Editar, Agendar, Rastreio, Finalizar) estão depois desse `return` antecipado — clicar muda `showDetails=true` mas nenhum Dialog está montado no DOM. Em cards, o fluxo segue completo e os Dialogs existem, por isso só lá funciona.
 
-Restrições mantidas: sem alterar status/itens/etapas/quality_control da OS; sem criar entrega; sem chamar `approve_moveis_quality`/`complete_moveis_order_step`/`generate_production_order_v2_from_quote`; sem tocar views/triggers/funções/logística/financeiro/Barão das Madeiras.
+### Bug 2 — Endereço do cliente não aparece
+`Logistica.tsx`, linhas 76–120: o código lê `customer.address`, mas `TABLES.CLIENTES` → `vw_mod_crm_customers` não tem coluna `address`. O endereço vive em colunas separadas (`street_type`, `street_name`, `number`, `complement`, `neighborhood`, `city`, `state`, `zip_code`) e a view também expõe `full_address` (ver `useCustomers.ts`). Logo:
+- `enrichedDelivery.customer.address` fica sempre `null` → card mostra "Endereço a definir";
+- o fallback que sobrescreve `delivery_address` quando vazio nunca dispara.
 
-### Relatório de saída
+A consulta auxiliar em `TABLES.ATTENDANCE_CONTACTS` também não traz endereço útil (ids/domínios distintos, view de contatos do WhatsApp).
 
-**A. Produto Personalizado**: arquivo, staging sim/não, edição preço sim/não, + adiciona sim/não, total recalcula sim/não, Madeiras sem quebra sim/não.
+## Correções
 
-**B. OS Qualidade**: OS encontrada, `order_id` antes/depois, novo `commercial_order_id`, linhas afetadas, entrega/approve/Madeiras intocados, erro sim/não.
+### A) `DeliveryCard.tsx`
+- Extrair o conjunto dos `<Dialog>` existentes em uma variável JSX local (sem alterar conteúdo, props, mutations, estados, classes ou cores), por exemplo `const dialogs = (<>{...todos os Dialogs atuais...}</>)`.
+- No ramo `triggerOnly`: retornar `<>{botão Detalhes}{dialogs}</>` para que o modal montado funcione na lista.
+- No ramo padrão (cards): retornar `<>{cardBlock}{dialogs}</>` — mesmo comportamento atual.
+- Nenhuma outra alteração: sem mudar layout, hover, ícones, textos, cores, badges, ou os fluxos de Agendar/Rastreio/Finalizar/Excluir.
+
+### B) `Logistica.tsx`
+Dentro do `useQuery` que enriquece as entregas:
+1. Trocar `.select('*')` em `TABLES.CLIENTES` por seleção explícita das colunas existentes na view: `id, name, phone, email, street_type, street_name, number, complement, neighborhood, city, state, zip_code, full_address`.
+2. Computar `customerAddress = customer.full_address || [street_type, street_name, number, complement, neighborhood, city, state, zip_code].filter(Boolean).join(', ')`.
+3. Definir `enrichedDelivery.customer.address = customerAddress || null` (para o `<MapPin>` do card exibir sem alterar a UI atual).
+4. Manter exatamente o mesmo fallback já existente sobre `delivery_address` (vazio / "Endereço a definir" / "Endereço a ser definido" / igual ao nome do cliente), apenas trocando a fonte de `customer.address` para `customerAddress`.
+5. Não alterar a consulta a `TABLES.ATTENDANCE_CONTACTS`, ordenação, dedupe, mutations, status map, filtros, paginação, toggle Tabela/Cards, headers, navegação, ou estilos.
+
+## Fora de escopo (não será feito)
+
+- Não tocar em banco, RLS, triggers, views, edge functions, NestJS, ou qualquer SQL.
+- Não alterar Madeiras além desse arquivo compartilhado (a correção é estritamente de leitura/exibição e desbloqueio do botão).
+- Não alterar layout/cores (azul Móveis preservado; verde Madeiras preservado).
+- Não tocar em outros arquivos do módulo Logística nem em produção/CRM/Comercial.
+
+## Validação manual após implementar
+
+- `/logistica` em modo **Tabela**: clicar "Detalhes" abre o modal completo (mesmo do modo Cards).
+- Coluna "Endereço" e `<MapPin>` do card mostram o endereço completo do cliente quando `delivery_address` está vazio/placeholder.
+- Modo **Cards** continua idêntico.
+- Sem erros novos no console; nenhuma consulta nova a outras tabelas/views.
