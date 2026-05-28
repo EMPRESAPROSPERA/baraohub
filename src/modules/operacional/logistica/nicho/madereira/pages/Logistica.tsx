@@ -35,11 +35,11 @@ const Logistica = () => {
   });
 
   // Usar useCompanyScope para garantir consistência com resto da aplicação
-  const { data: companyData } = useCompanyScope();
+  const { data: companyData, isLoading: isScopeLoading } = useCompanyScope();
   const companyId = companyData?.companyId;
 
   // Buscar entregas e enriquecer com dados completos
-  const { data: deliveries, isLoading } = useQuery({
+  const { data: deliveries, isLoading: isDeliveriesLoading, refetch } = useQuery({
     queryKey: ['deliveries', companyId],
     queryFn: async () => {
       console.log('🚚 Buscando entregas para company:', companyId, companyData?.companyCode);
@@ -65,92 +65,86 @@ const Logistica = () => {
       // Enriquecer com dados completos
       const enrichedDeliveries = await Promise.all(
         uniqueDeliveries.map(async (delivery) => {
-          const enrichedDelivery: unknown = { ...delivery };
+          const enrichedDelivery: any = { ...delivery };
 
-          // Buscar dados do cliente (priorizar mod_customer_id, depois customer_id legado)
-          const customerId = delivery.mod_customer_id || delivery.customer_id;
-          if (customerId) {
-            console.log('[Logística] 🔍 Buscando cliente:', customerId);
-            
-            // Buscar de mod_comercial_clientes (vw_mod_crm_customers não tem coluna `address`;
-            // o endereço vive em colunas separadas + `full_address`).
-            let { data: customer, error } = await supabase
-              .from(TABLES.CLIENTES)
-              .select('id, name, phone, email, street_type, street_name, number, complement, neighborhood, city, state, zip_code, full_address')
-              .eq('id', customerId)
-              .maybeSingle();
-            
-            // Buscar também de mod_comercial_contacts para mesclar dados (phone/email)
-            const { data: contact, error: contactError } = await supabase
-              .from(TABLES.ATTENDANCE_CONTACTS)
-              .select('*')
-              .eq('id', customerId)
-              .maybeSingle();
-            
-            // Compor endereço a partir das colunas reais da view
-            const composeAddress = (c: any) => {
-              if (!c) return null;
-              if (c.full_address) return c.full_address;
-              const parts = [
-                [c.street_type, c.street_name].filter(Boolean).join(' '),
-                c.number,
-                c.complement,
-                c.neighborhood,
-                c.city,
-                c.state,
-                c.zip_code,
-              ].filter(Boolean);
-              return parts.length ? parts.join(', ') : null;
-            };
-            const customerAddress = composeAddress(customer);
-            
-            // Mesclar dados: usar customer como base, mas preencher campos vazios com contact
-            if (customer && contact) {
-              customer = {
-                ...customer,
-                address: customerAddress || (contact as any).address || null,
-                phone: customer.phone || (contact as any).phone || null,
-                email: customer.email || (contact as any).email || null,
-              };
-              console.log('[Logística] ✅ Cliente mesclado de ambas as tabelas:', customer?.name);
-            } else if (contact && !customer) {
-              customer = contact;
-              console.log('[Logística] ✅ Cliente encontrado apenas em mod_comercial_contacts:', customer?.name);
-            } else if (customer) {
-              (customer as any).address = customerAddress;
-              console.log('[Logística] ✅ Cliente encontrado em mod_comercial_clientes:', customer?.name);
-            }
-            
-            if (error && contactError) {
-              console.error('[Logística] ❌ Erro ao buscar cliente:', error || contactError);
-            } else if (customer) {
-              enrichedDelivery.customer = customer;
-              console.log('[Logística] ✅ Cliente carregado:', customer?.name, 'Endereço:', (customer as any)?.address);
+          try {
+            // Buscar dados do cliente (priorizar mod_customer_id, depois customer_id legado)
+            const customerId = delivery.mod_customer_id || delivery.customer_id;
+            if (customerId) {
+              // Buscar de mod_comercial_clientes
+              let { data: customer, error } = await supabase
+                .from(TABLES.CLIENTES)
+                .select('id, name, phone, email, street_type, street_name, number, complement, neighborhood, city, state, zip_code, full_address')
+                .eq('id', customerId)
+                .maybeSingle();
               
-              // ✅ Usar endereço do cliente se delivery_address estiver vazio ou com "Endereço a definir"
-              const addr = (customer as any).address;
-              if (addr && 
-                  (!delivery.delivery_address || 
-                   delivery.delivery_address === "Endereço a definir" ||
-                   delivery.delivery_address === "Endereço a ser definido" ||
-                   delivery.delivery_address === customer.name)) {
-                enrichedDelivery.delivery_address = addr;
-                console.log('[Logística] 📍 Usando endereço do cliente:', addr);
+              // Buscar também de mod_comercial_contacts para mesclar dados (phone/email)
+              const { data: contact } = await supabase
+                .from(TABLES.ATTENDANCE_CONTACTS)
+                .select('*')
+                .eq('id', customerId)
+                .maybeSingle();
+              
+              // Compor endereço a partir das colunas reais da view
+              const composeAddress = (c: any) => {
+                if (!c) return null;
+                if (c.full_address) return c.full_address;
+                const parts = [
+                  [c.street_type, c.street_name].filter(Boolean).join(' '),
+                  c.number,
+                  c.complement,
+                  c.neighborhood,
+                  c.city,
+                  c.state,
+                  c.zip_code,
+                ].filter(Boolean);
+                return parts.length ? parts.join(', ') : null;
+              };
+              const customerAddress = composeAddress(customer);
+              
+              // Mesclar dados
+              if (customer && contact) {
+                customer = {
+                  ...customer,
+                  address: customerAddress || (contact as any).address || null,
+                  phone: customer.phone || (contact as any).phone || null,
+                  email: customer.email || (contact as any).email || null,
+                };
+              } else if (contact && !customer) {
+                customer = contact;
+              } else if (customer) {
+                (customer as any).address = customerAddress;
+              }
+              
+              if (customer) {
+                enrichedDelivery.customer = customer;
+                
+                // ✅ Usar endereço do cliente se delivery_address estiver vazio ou genérico
+                const addr = (customer as any).address;
+                if (addr && 
+                    (!delivery.delivery_address || 
+                     delivery.delivery_address === "Endereço a definir" ||
+                     delivery.delivery_address === "Endereço a ser definido" ||
+                     delivery.delivery_address === customer.name)) {
+                  enrichedDelivery.delivery_address = addr;
+                }
               }
             }
-          }
 
-
-          // Extrair production_order_id das notes e buscar ordem de produção
-          const match = delivery.notes?.match(/ID OP: ([a-f0-9-]+)/);
-          if (match) {
-            const { data: productionOrder } = await supabase
-              .from(TABLES.PRODUCTION_ORDERS)
-              .select('*')
-              .eq('id', match[1])
-              .single();
-            
-            enrichedDelivery.production_order = productionOrder;
+            // Extrair production_order_id das notes e buscar ordem de produção
+            // Regex melhorado para capturar "ID OP: XXX" ou "da OS XXX"
+            const osMatch = delivery.notes?.match(/(?:ID OP:|da OS)\s*([a-f0-9-]{36})/i);
+            if (osMatch) {
+              const { data: productionOrder } = await supabase
+                .from(TABLES.PRODUCTION_ORDERS)
+                .select('*')
+                .eq('id', osMatch[1])
+                .maybeSingle();
+              
+              enrichedDelivery.production_order = productionOrder;
+            }
+          } catch (err) {
+            console.error('[Logística] ❌ Erro ao enriquecer entrega:', delivery.id, err);
           }
 
           return enrichedDelivery;
@@ -292,10 +286,22 @@ const Logistica = () => {
 
       {/* Lista de Entregas */}
       <div className="space-y-4">
-        {isLoading ? (
+        {isScopeLoading || isDeliveriesLoading ? (
           <div className="text-center py-12">
             <Truck className="w-12 h-12 mx-auto text-muted-foreground mb-4 animate-pulse" />
-            <p className="text-muted-foreground">Carregando entregas...</p>
+            <p className="text-muted-foreground">
+              {isScopeLoading ? "Verificando permissões..." : "Carregando entregas..."}
+            </p>
+            {!isScopeLoading && isDeliveriesLoading && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="mt-4" 
+                onClick={() => refetch()}
+              >
+                Demorando muito? Tentar novamente
+              </Button>
+            )}
           </div>
         ) : filteredDeliveries?.length === 0 ? (
           <Card>
