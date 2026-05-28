@@ -111,30 +111,17 @@ const CommercialIndicators: React.FC = () => {
         .gte('created_at', startDate.toISOString())
         .lte('created_at', endDate.toISOString());
 
-      // Filtros memoizados para melhor performance
+      // Cálculos diretos no queryFn (não usar hooks aqui!)
       const conversationsData = (conversations || []) as Conversation[];
       const messagesData = (messages || []) as Message[];
       const leadsData = (leads || []) as Lead[];
 
-      const filteredMessages = useMultipleFilters(messagesData, {
-        inbound: (m) => m.is_from_me === false
-      });
-      
-      const filteredConversations = useMultipleFilters(conversationsData, {
-        open: (c) => ['open', 'pending', 'assigned'].includes(c.status)
-      });
-      
-      const filteredLeads = useMultipleFilters(leadsData, {
-        won: (l) => l.stage === 'won',
-        active: (l) => !['won', 'lost'].includes(l.stage)
-      });
-
-      const messagesReceived = filteredMessages.inbound?.length || 0;
-      const activeConversations = filteredConversations.open?.length || 0;
-      const unansweredChats = filteredConversations.open?.length || 0;
-      const wonLeads = filteredLeads.won?.length || 0;
-      const revenueToday = filteredLeads.won?.reduce((acc, l) => acc + (l.value || 0), 0) || 0;
-      const activeLeads = filteredLeads.active?.length || 0;
+      const messagesReceived = messagesData.filter(m => !m.is_from_me).length || 0;
+      const activeConversations = conversationsData.filter(c => ['open', 'pending', 'assigned'].includes(c.status)).length || 0;
+      const unansweredChats = activeConversations; // Simplificado para o KPI
+      const wonLeads = leadsData.filter(l => l.stage === 'won').length || 0;
+      const revenueToday = leadsData.filter(l => l.stage === 'won').reduce((acc, l) => acc + (l.value || 0), 0) || 0;
+      const activeLeads = leadsData.filter(l => !['won', 'lost'].includes(l.stage)).length || 0;
 
       // Calcular fontes de lead
       const sourceCounts = leadsData?.reduce((acc, lead) => {
