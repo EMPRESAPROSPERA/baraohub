@@ -11,27 +11,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
 import baraoHubLogo from "@/assets/logo-barao-hub.png";
-import { notifyCompanyChange, syncUserCompany } from "@/core/utils/companySync";
+import { notifyCompanyChange } from "@/core/utils/companySync";
+import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 
-const LOGIN_TIMEOUT_MS = 15_000;
-const PROFILE_TIMEOUT_MS = 10_000;
-const COMPANIES_TIMEOUT_MS = 10_000;
-
-const withTimeout = async <T,>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> => {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-  const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      reject(new Error(`${label} demorou mais que o esperado. Verifique a conexão e tente novamente.`));
-    }, timeoutMs);
-  });
-
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-};
 
 const Auth = () => {
   console.log('[BOOT 40] Auth.tsx component start');
