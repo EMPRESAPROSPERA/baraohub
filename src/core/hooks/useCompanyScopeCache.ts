@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/core/lib/supabase';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { AccessLevel, ROLE_TO_LEVEL } from '@/core/modules/users/types/accessLevels';
+import { useAuth } from '@/core/systems/auth/hooks/useAuth';
 
 export interface CompanyOption {
   id: string;
@@ -67,24 +68,23 @@ interface UseCompanyScopeCacheReturn {
 export const useCompanyScopeCache = ({
   impersonatedUserId
 }: UseCompanyScopeCacheProps): UseCompanyScopeCacheReturn => {
+  const { user, profile: authProfile, loading: authLoading } = useAuth();
+
   // 1. QUERY REAL USER (Security Source of Truth)
+  // Agora usa os dados já validados e cacheados pelo AuthContext
   const realUserQuery = useQuery({
-    queryKey: ['real-user-profile'],
+    queryKey: ['real-user-profile', user?.id],
     queryFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error('No authenticated user');
-
-      const { data: profile } = await supabase
-        .from(TABLES.PROFILES)
-        .select('role')
-        .eq('user_id', user.user.id)
-        .maybeSingle();
-
+      if (!user) throw new Error('No authenticated user');
+      
+      // Se o AuthContext ainda está carregando o profile real, esperamos um pouco
+      // ou usamos o que ele já tem se disponível
       return {
-        id: user.user.id,
-        role: profile?.role
+        id: user.id,
+        role: authProfile?.role
       };
     },
+    enabled: !authLoading && !!user,
     staleTime: 5 * 60 * 1000,
   });
 
