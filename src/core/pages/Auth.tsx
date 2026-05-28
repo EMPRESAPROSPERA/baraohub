@@ -111,10 +111,7 @@ const Auth = () => {
       return;
     }
 
-    setIsLoading(true);
-
     try {
-      // Buscar empresa no NOVO modelo (core_companies)
       const { data: companyData, error: companyError } = await supabase
         .from('vw_core_companies')
         .select('id')
@@ -123,7 +120,6 @@ const Auth = () => {
         .single();
 
       if (companyError) {
-        console.error('[SignUp] Erro ao buscar empresa:', companyError);
         throw new Error('Empresa não encontrada ou inativa');
       }
 
@@ -142,20 +138,11 @@ const Auth = () => {
 
       if (error) throw error;
 
-      // Limpar seleção de empresa do localStorage (não mais necessário pós-login)
-      localStorage.removeItem('selected_company');
-      
       if (data.user && !data.session) {
         toast({
           title: "Cadastro realizado!",
-          description: "Verifique seu email para confirmar a conta. Aguarde aprovação do administrador para acessar o sistema.",
+          description: "Verifique seu email para confirmar a conta.",
         });
-      } else {
-        toast({
-          title: "Cadastro realizado!",
-          description: "Sua conta foi criada e está aguardando aprovação do administrador.",
-        });
-        await supabase.auth.signOut();
       }
     } catch (error: unknown) {
       toast({
@@ -163,14 +150,11 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -181,7 +165,7 @@ const Auth = () => {
 
       toast({
         title: "Email enviado!",
-        description: "Verifique sua caixa de entrada para redefinir sua senha.",
+        description: "Verifique sua caixa de entrada.",
       });
       setShowForgotPassword(false);
     } catch (error: unknown) {
@@ -190,8 +174,6 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
