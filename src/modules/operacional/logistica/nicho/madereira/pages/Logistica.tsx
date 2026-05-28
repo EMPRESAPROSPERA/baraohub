@@ -35,11 +35,11 @@ const Logistica = () => {
   });
 
   // Usar useCompanyScope para garantir consistência com resto da aplicação
-  const { data: companyData } = useCompanyScope();
+  const { data: companyData, isLoading: isScopeLoading } = useCompanyScope();
   const companyId = companyData?.companyId;
 
   // Buscar entregas e enriquecer com dados completos
-  const { data: deliveries, isLoading } = useQuery({
+  const { data: deliveries, isLoading: isDeliveriesLoading, refetch } = useQuery({
     queryKey: ['deliveries', companyId],
     queryFn: async () => {
       console.log('🚚 Buscando entregas para company:', companyId, companyData?.companyCode);
@@ -286,10 +286,22 @@ const Logistica = () => {
 
       {/* Lista de Entregas */}
       <div className="space-y-4">
-        {isLoading ? (
+        {isScopeLoading || isDeliveriesLoading ? (
           <div className="text-center py-12">
             <Truck className="w-12 h-12 mx-auto text-muted-foreground mb-4 animate-pulse" />
-            <p className="text-muted-foreground">Carregando entregas...</p>
+            <p className="text-muted-foreground">
+              {isScopeLoading ? "Verificando permissões..." : "Carregando entregas..."}
+            </p>
+            {!isScopeLoading && isDeliveriesLoading && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="mt-4" 
+                onClick={() => refetch()}
+              >
+                Demorando muito? Tentar novamente
+              </Button>
+            )}
           </div>
         ) : filteredDeliveries?.length === 0 ? (
           <Card>
