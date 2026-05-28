@@ -11,6 +11,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  companyReady: boolean;
   isAuthorized: boolean;
   profile: any | null;
   accessibleCompanies: any[];
