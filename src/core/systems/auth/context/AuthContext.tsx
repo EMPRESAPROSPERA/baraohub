@@ -179,12 +179,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (currentUser) {
           if (lastCheckedUser.current !== currentUser.id) {
             lastCheckedUser.current = currentUser.id;
-            
+
             const cachedProfile = localStorage.getItem('auth_profile_cache');
-            if (cachedProfile && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
-              console.log('[AUTH] Using cached profile for immediate load');
-              setLoading(false);
-              validateAccess(currentUser.id, true);
+            const selectedCompanyCode = localStorage.getItem('selected_company');
+            const currentCompanyCode = localStorage.getItem('currentCompanyCode');
+
+            // Se a empresa intencionada (selected_company) diverge da última resolvida,
+            // invalidar cache de autorização e forçar revalidação foreground.
+            const companyDiverges = !!selectedCompanyCode && !!currentCompanyCode && selectedCompanyCode !== currentCompanyCode;
+            if (companyDiverges) {
+              console.warn('[AUTH] selected_company diverge de currentCompanyCode, invalidando cache');
+              localStorage.removeItem('auth_is_authorized_cache');
+            }
+
+            if (cachedProfile && !companyDiverges && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
+              console.log('[AUTH] Using cached profile (loading stays true until companyReady)');
+              // NÃO chamar setLoading(false) aqui — esperar validateAccess resolver empresa.
+              await validateAccess(currentUser.id, false);
             } else {
               console.log('[AUTH] Fresh login or no cache, full validation start');
               await validateAccess(currentUser.id);
@@ -198,6 +209,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIsAuthorized(false);
           setAccessibleCompanies([]);
           setCurrentCompany(null);
+          setCompanyReady(false);
           localStorage.removeItem('auth_profile_cache');
           localStorage.removeItem('auth_is_authorized_cache');
           setLoading(false);
