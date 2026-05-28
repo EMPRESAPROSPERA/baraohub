@@ -278,6 +278,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     setLoading(true);
+    try {
+      // Limpar contexto de empresa e caches de autorização ANTES de derrubar a sessão
+      localStorage.removeItem('selected_company');
+      localStorage.removeItem('currentCompanyId');
+      localStorage.removeItem('currentCompanyCode');
+      localStorage.removeItem('auth_profile_cache');
+      localStorage.removeItem('auth_is_authorized_cache');
+      document.documentElement.removeAttribute('data-company');
+    } catch (e) {
+      console.warn('[AUTH] signOut cleanup error:', e);
+    }
+    setCurrentCompany(null);
+    setAccessibleCompanies([]);
+    setCompanyReady(false);
     await supabase.auth.signOut();
     setLoading(false);
   };
@@ -288,6 +302,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     profile,
     isAuthorized,
     loading,
+    companyReady,
     accessibleCompanies,
     currentCompany,
     signIn,
