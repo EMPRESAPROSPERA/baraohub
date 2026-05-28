@@ -44,7 +44,7 @@ const Auth = () => {
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   
-  const { signIn, loading: isAuthLoading, user, isAuthorized } = useAuth();
+  const { signIn, loading: isLoading, user, isAuthorized } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -76,13 +76,35 @@ const Auth = () => {
     }
   }, [location.pathname]);
 
+  // Definir título e subtítulo baseado na empresa selecionada
+  const getCompanyInfo = () => {
+    if (selectedCompany === 'MOVEIS') {
+      return {
+        title: 'Barão dos Móveis',
+        subtitle: 'Sistema de Gestão - Móveis Planejados'
+      };
+    } else if (selectedCompany === 'MADEIRAS') {
+      return {
+        title: 'Barão das Madeiras',
+        subtitle: 'Sistema de Gestão - Comércio de Madeiras'
+      };
+    } else {
+      return {
+        title: 'Grupo Barão',
+        subtitle: 'Sistema de Gestão Empresarial'
+      };
+    }
+  };
+
+  const companyInfo = getCompanyInfo();
+
   // Redirecionar se já logado e autorizado
   useEffect(() => {
-    if (user && isAuthorized && !isAuthLoading) {
+    if (user && isAuthorized && !isLoading) {
       console.log('✅ [Auth] Usuário autorizado, redirecionando para /home');
       navigate('/home');
     }
-  }, [user, isAuthorized, isAuthLoading, navigate]);
+  }, [user, isAuthorized, isLoading, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +119,12 @@ const Auth = () => {
     
     console.log('[LOGIN] Disparando signIn centralizado');
     await signIn(email, password);
+  };
+
+  const handleCompanyChange = (companyCode: string) => {
+    setSelectedCompany(companyCode);
+    localStorage.setItem('selected_company', companyCode);
+    applyCompanyTheme(companyCode);
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
