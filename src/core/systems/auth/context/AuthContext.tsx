@@ -10,6 +10,8 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  isAuthorized: boolean;
+  profile: any | null;
   signIn: (email: string, password: string) => Promise<{ error: unknown }>;
   signUp: (email: string, password: string, userData?: { first_name?: string; last_name?: string }) => Promise<{ error: unknown }>;
   signOut: () => Promise<void>;
@@ -24,20 +26,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   console.log('[BOOT 28] AuthProvider start');
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<any | null>(null);
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
+  const checkProfile = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('vw_core_profiles')
+        .select('status, role')
+        .eq('user_id', userId)
+        .single();
+
+      if (error || !data) {
+        setProfile(null);
+        setIsAuthorized(false);
+        return;
+      }
+
+      setProfile(data);
+      const authorized = data.role === 'superadmin' || data.status === 'approved';
+      setIsAuthorized(authorized);
+    } catch (err) {
+      console.error('Error checking profile:', err);
+      setIsAuthorized(false);
+    }
+  };
+
   useEffect(() => {
-    // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         debug.authState('Auth state changed:', { event, email: session?.user?.email });
         
         setSession(session);
         setUser(session?.user ?? null);
+        
+        if (session?.user) {
+          await checkProfile(session.user.id);
+        } else {
+          setProfile(null);
+          setIsAuthorized(false);
+        }
+        
         setLoading(false);
 
-        // Handle specific auth events (evitar toast em refresh/initial)
         if (event === 'SIGNED_IN') {
           const justSignedIn = sessionStorage.getItem('justSignedIn') === '1';
           if (justSignedIn) {
@@ -56,10 +89,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     );
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
+      if (session?.user) {
+        await checkProfile(session.user.id);
+      }
       setLoading(false);
     });
 
@@ -126,6 +161,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const value = {
     user,
     session,
+    profile,
+    isAuthorized,
     loading,
     signIn,
     signUp,
