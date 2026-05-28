@@ -40,23 +40,31 @@ const Auth = () => {
   useEffect(() => {
     const path = location.pathname.toLowerCase();
     let companyCode = '';
-    
+
     if (path.includes('/moveis')) {
       companyCode = 'MOVEIS';
     } else if (path.includes('/madeiras')) {
       companyCode = 'MADEIRAS';
     }
-    
+
     if (companyCode) {
       setSelectedCompany(companyCode);
       applyCompanyTheme(companyCode);
       localStorage.setItem('selected_company', companyCode);
     } else {
+      // Rota neutra /auth: apenas resetar tema visual.
+      // NÃO apagar selected_company automaticamente se houver sessão ativa —
+      // isso destruía a intenção (ex.: MOVEIS) durante refresh/race de boot.
       document.documentElement.removeAttribute('data-company');
-      localStorage.removeItem('selected_company');
-      setSelectedCompany('');
+      if (!user) {
+        localStorage.removeItem('selected_company');
+        setSelectedCompany('');
+      } else {
+        const stored = localStorage.getItem('selected_company') || '';
+        setSelectedCompany(stored);
+      }
     }
-  }, [location.pathname]);
+  }, [location.pathname, user]);
 
   // Definir título e subtítulo baseado na empresa selecionada
   const getCompanyInfo = () => {
@@ -80,13 +88,14 @@ const Auth = () => {
 
   const companyInfo = getCompanyInfo();
 
-  // Redirecionar se já logado e autorizado
+  // Redirecionar somente quando usuário autorizado E empresa resolvida.
+  // Evita race condition: cache antigo liberava /home antes de currentCompany existir.
   useEffect(() => {
-    if (user && isAuthorized && !isLoading) {
-      console.log('✅ [Auth] Usuário autorizado, redirecionando para /home');
+    if (user && isAuthorized && !isLoading && (companyReady || currentCompany)) {
+      console.log('✅ [Auth] Usuário autorizado + empresa pronta, redirecionando para /home');
       navigate('/home');
     }
-  }, [user, isAuthorized, isLoading, navigate]);
+  }, [user, isAuthorized, isLoading, companyReady, currentCompany, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
