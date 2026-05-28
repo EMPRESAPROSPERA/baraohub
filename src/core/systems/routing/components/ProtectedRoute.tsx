@@ -9,12 +9,17 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { user, isAuthorized, loading } = useAuth();
+  const { user, isAuthorized, loading, companyReady, currentCompany } = useAuth();
   const location = useLocation();
 
-  // Log discreto para debug de boot
-  if (loading) {
-    console.log('[ProtectedRoute] ⏳ Verificando autenticação...');
+  // Aguardar contexto de empresa resolvido antes de qualquer decisão.
+  // Sem isso, cache antigo liberava /home com empresa errada (race condition Cintia/MOVEIS).
+  const companyResolved = companyReady || !!currentCompany;
+
+  if (loading || (user && isAuthorized && !companyResolved)) {
+    console.log('[ProtectedRoute] ⏳ Verificando autenticação/empresa...', {
+      loading, companyResolved
+    });
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center space-y-4">
@@ -28,7 +33,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   if (!user || !isAuthorized) {
     const path = location.pathname.toLowerCase();
     let redirectPath = '/auth';
-    
+
     if (path.includes('moveis')) redirectPath = '/auth/moveis';
     else if (path.includes('madeiras')) redirectPath = '/auth/madeiras';
 
