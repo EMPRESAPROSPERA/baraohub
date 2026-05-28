@@ -5,6 +5,7 @@ import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/core/lib/supabase';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { debug } from '@/core/modules/debug-control';
+import { notifyCompanyChange } from '@/core/utils/companySync';
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +13,8 @@ interface AuthContextType {
   loading: boolean;
   isAuthorized: boolean;
   profile: any | null;
+  accessibleCompanies: any[];
+  currentCompany: any | null;
   signIn: (email: string, password: string) => Promise<{ error: unknown }>;
   signUp: (email: string, password: string, userData?: { first_name?: string; last_name?: string }) => Promise<{ error: unknown }>;
   signOut: () => Promise<void>;
@@ -19,11 +22,12 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Exportar o contexto para uso em hooks customizados
 export { AuthContext };
 
+const AUTH_TIMEOUT = 15000;
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  console.log('[BOOT 28] AuthProvider start');
+  console.log('[AUTH] AuthProvider initializing');
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any | null>(() => {
@@ -38,34 +42,113 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('auth_is_authorized_cache') === 'true';
   });
   const [loading, setLoading] = useState(true);
+  const [accessibleCompanies, setAccessibleCompanies] = useState<any[]>([]);
+  const [currentCompany, setCurrentCompany] = useState<any | null>(null);
   const { toast } = useToast();
 
-  const checkProfile = async (userId: string, isBackground = false) => {
+  const validateAccess = async (userId: string, isBackground = false) => {
+    console.log(`[AUTH] [1/3] Validating profile for ${userId} (${isBackground ? 'background' : 'foreground'})`);
     try {
-      const { data, error } = await supabase
+      // 1. Fetch Profile
+      const { data: profileData, error: profileError } = await supabase
         .from('vw_core_profiles')
         .select('status, role')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
-      if (error || !data) {
-        setProfile(null);
-        setIsAuthorized(false);
-        localStorage.removeItem('auth_profile_cache');
-        localStorage.removeItem('auth_is_authorized_cache');
-        return;
+      if (profileError || !profileData) {
+        console.error('[AUTH] Profile fetch failed:', profileError);
+        if (!isBackground) {
+          setProfile(null);
+          setIsAuthorized(false);
+          setLoading(false);
+        }
+        return false;
       }
 
-      setProfile(data);
-      const authorized = data.role === 'superadmin' || data.status === 'approved';
+      setProfile(profileData);
+      const authorized = profileData.role === 'superadmin' || profileData.status === 'approved';
       setIsAuthorized(authorized);
-      
-      // Cache values for faster next load
-      localStorage.setItem('auth_profile_cache', JSON.stringify(data));
+      localStorage.setItem('auth_profile_cache', JSON.stringify(profileData));
       localStorage.setItem('auth_is_authorized_cache', String(authorized));
+
+      if (!authorized) {
+        console.warn('[AUTH] User not approved or not superadmin');
+        setLoading(false);
+        return false;
+      }
+
+      // 2. Fetch Companies
+      console.log('[AUTH] [2/3] Fetching accessible companies');
+      const { data: companies, error: companiesError } = await supabase.rpc('get_user_accessible_companies');
+
+      if (companiesError) {
+        console.error('[AUTH] RPC get_user_accessible_companies failed:', companiesError);
+        if (!isBackground) setLoading(false);
+        return false;
+      }
+
+      const formattedCompanies = (companies || []).map((c: any) => ({
+        company_id: c.id,
+        is_default: c.is_default,
+        core_companies: {
+          id: c.id,
+          trade_name: c.trade_name,
+          code: c.code
+        }
+      }));
+
+      setAccessibleCompanies(formattedCompanies);
+
+      // 3. Resolve Company
+      console.log('[AUTH] [3/3] Resolving company context');
+      const selectedCompanyCode = localStorage.getItem('selected_company');
+      const currentCompanyId = localStorage.getItem('currentCompanyId');
+      
+      let resolved = null;
+
+      if (selectedCompanyCode) {
+        // Prefer context set by Auth.tsx (URL based)
+        resolved = formattedCompanies.find(c => c.core_companies?.code === selectedCompanyCode);
+        if (!resolved && selectedCompanyCode === 'MOVEIS') {
+          toast({
+            title: "Acesso negado",
+            description: "Seu usuário não tem permissão para acessar o Barão dos Móveis.",
+            variant: "destructive",
+          });
+          // Do not sign out automatically, just stop loading and stay on auth
+          setLoading(false);
+          return false;
+        }
+      }
+
+      if (!resolved && currentCompanyId) {
+        // Fallback to last used company
+        resolved = formattedCompanies.find(c => c.company_id === currentCompanyId);
+      }
+
+      if (!resolved) {
+        // Final fallback to default or first
+        resolved = formattedCompanies.find(c => c.is_default) || formattedCompanies[0];
+      }
+
+      if (resolved) {
+        console.log('[AUTH] Context resolved to:', resolved.core_companies?.trade_name);
+        setCurrentCompany(resolved);
+        localStorage.setItem('currentCompanyId', resolved.company_id);
+        if (resolved.core_companies?.code) {
+          localStorage.setItem('currentCompanyCode', resolved.core_companies.code);
+          document.documentElement.setAttribute('data-company', resolved.core_companies.code);
+        }
+        notifyCompanyChange(resolved.company_id, resolved.core_companies?.code);
+      }
+
+      setLoading(false);
+      return true;
     } catch (err) {
-      console.error('Error checking profile:', err);
-      if (!isBackground) setIsAuthorized(false);
+      console.error('[AUTH] Validation logic error:', err);
+      if (!isBackground) setLoading(false);
+      return false;
     }
   };
 
@@ -73,72 +156,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let mounted = true;
     const lastCheckedUser = { current: '' };
 
-    // 🛡️ Safety Timeout: Garante que o loading saia em no máximo 5s, 
-    // mesmo que alguma requisição trave.
     const safetyTimeout = setTimeout(() => {
-      if (mounted) {
-        console.warn('[AUTH] Safety timeout atingido, liberando loading');
+      if (mounted && loading) {
+        console.warn('[AUTH] Safety timeout reached (15s), forcing loading=false');
         setLoading(false);
       }
-    }, 5000);
+    }, AUTH_TIMEOUT);
 
-    // 🔄 Listener Único para Mudanças de Auth
-    // O onAuthStateChange do Supabase dispara IMEDIATAMENTE com o estado atual.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
         if (!mounted) return;
 
-        debug.authState('Auth event:', { event, email: currentSession?.user?.email });
+        console.log(`[AUTH] Auth Event: ${event}`, { email: currentSession?.user?.email });
         
         const currentUser = currentSession?.user ?? null;
         setSession(currentSession);
         setUser(currentUser);
         
         if (currentUser) {
-          // Só faz o check do banco se o usuário mudou ou se não temos profile
           if (lastCheckedUser.current !== currentUser.id) {
             lastCheckedUser.current = currentUser.id;
             
-            // Check Profile (respeita cache interno se disponível)
             const cachedProfile = localStorage.getItem('auth_profile_cache');
             if (cachedProfile && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
-              // Se tem cache e não é um evento de login explícito, libera loading e valida em bg
+              console.log('[AUTH] Using cached profile for immediate load');
               setLoading(false);
-              await checkProfile(currentUser.id, true);
+              validateAccess(currentUser.id, true);
             } else {
-              // Se não tem cache ou é login novo, espera a validação
-              await checkProfile(currentUser.id);
-              setLoading(false);
+              console.log('[AUTH] Fresh login or no cache, full validation start');
+              await validateAccess(currentUser.id);
             }
           } else {
-            // Mesmo usuário, apenas garante que loading esteja off
             setLoading(false);
           }
         } else {
-          // Sem usuário
           lastCheckedUser.current = '';
           setProfile(null);
           setIsAuthorized(false);
+          setAccessibleCompanies([]);
+          setCurrentCompany(null);
           localStorage.removeItem('auth_profile_cache');
           localStorage.removeItem('auth_is_authorized_cache');
           setLoading(false);
         }
 
-        // Toasts reativos a eventos explícitos
         if (event === 'SIGNED_IN') {
           const justSignedIn = sessionStorage.getItem('justSignedIn') === '1';
           if (justSignedIn) {
-            toast({
-              title: "Login realizado com sucesso!",
-              description: `Bem-vindo, ${currentUser?.email}`,
-            });
             sessionStorage.removeItem('justSignedIn');
           }
-        } else if (event === 'SIGNED_OUT') {
-          toast({
-            title: "Logout realizado",
-            description: "Você foi desconectado do sistema.",
-          });
         }
       }
     );
@@ -152,42 +218,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, password: string) => {
     setLoading(true);
-    // Marcar que o sign-in foi iniciado pelo usuário para liberar o toast
     sessionStorage.setItem('justSignedIn', '1');
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const result = await supabase.auth.signInWithPassword({ email, password });
 
-    if (error) {
+    if (result.error) {
       toast({
         title: "Erro no login",
-        description: error.message,
+        description: result.error.message,
         variant: "destructive",
       });
+      setLoading(false);
     }
-
-    setLoading(false);
-    return { error };
+    // No setLoading(false) here on success, because onAuthStateChange will handle it after validation
+    return result;
   };
 
   const signUp = async (email: string, password: string, userData?: { first_name?: string; last_name?: string }) => {
     setLoading(true);
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { error } = await supabase.auth.signUp({
+    const result = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: redirectUrl,
+        emailRedirectTo: `${window.location.origin}/`,
         data: userData || {}
       }
     });
 
-    if (error) {
+    if (result.error) {
       toast({
         title: "Erro no registro",
-        description: error.message,
+        description: result.error.message,
         variant: "destructive",
       });
     } else {
@@ -198,7 +258,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     setLoading(false);
-    return { error };
+    return result;
   };
 
   const signOut = async () => {
@@ -213,6 +273,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     profile,
     isAuthorized,
     loading,
+    accessibleCompanies,
+    currentCompany,
     signIn,
     signUp,
     signOut,

@@ -11,27 +11,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
 import baraoHubLogo from "@/assets/logo-barao-hub.png";
-import { notifyCompanyChange, syncUserCompany } from "@/core/utils/companySync";
+import { notifyCompanyChange } from "@/core/utils/companySync";
+import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 
-const LOGIN_TIMEOUT_MS = 15_000;
-const PROFILE_TIMEOUT_MS = 10_000;
-const COMPANIES_TIMEOUT_MS = 10_000;
-
-const withTimeout = async <T,>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> => {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-  const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      reject(new Error(`${label} demorou mais que o esperado. Verifique a conexão e tente novamente.`));
-    }, timeoutMs);
-  });
-
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-};
 
 const Auth = () => {
   console.log('[BOOT 40] Auth.tsx component start');
@@ -41,9 +23,10 @@ const Auth = () => {
   const [name, setName] = useState("");
   const [selectedCompany, setSelectedCompany] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  
+  const { signIn, loading: isLoading, user, isAuthorized } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -53,32 +36,25 @@ const Auth = () => {
     root.setAttribute('data-company', companyCode);
   };
 
-  // Detectar empresa pela URL ou localStorage
+  // Detectar empresa pela URL
   useEffect(() => {
-    // Verificar se é uma rota específica de empresa de forma robusta
     const path = location.pathname.toLowerCase();
     let companyCode = '';
     
     if (path.includes('/moveis')) {
       companyCode = 'MOVEIS';
-      console.log('🏢 [Auth] Rota /moveis detectada');
     } else if (path.includes('/madeiras')) {
       companyCode = 'MADEIRAS';
-      console.log('🏢 [Auth] Rota /madeiras detectada');
-    } else {
-      // Rota genérica /auth - remover qualquer tema de empresa
-      console.log('⚪ [Auth] Rota genérica - modo neutro');
-      document.documentElement.removeAttribute('data-company');
-      localStorage.removeItem('selected_company');
-      setSelectedCompany('');
-      return;
     }
     
     if (companyCode) {
       setSelectedCompany(companyCode);
       applyCompanyTheme(companyCode);
-      // Salvar em localStorage para validação posterior
       localStorage.setItem('selected_company', companyCode);
+    } else {
+      document.documentElement.removeAttribute('data-company');
+      localStorage.removeItem('selected_company');
+      setSelectedCompany('');
     }
   }, [location.pathname]);
 
@@ -104,249 +80,33 @@ const Auth = () => {
 
   const companyInfo = getCompanyInfo();
 
+  // Redirecionar se já logado e autorizado
   useEffect(() => {
-    // Verificar se usuário já está autenticado de forma inteligente
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        console.log('👤 [Auth] Sessão encontrada, validando perfil...');
-        
-        // Antes de redirecionar para /home, validar se o perfil está aprovado
-        // Usamos cache aqui também para evitar redirecionamento lento se o contexto
-        // já tiver validado.
-        const isAuthorizedCache = localStorage.getItem('auth_is_authorized_cache') === 'true';
-        
-        if (isAuthorizedCache) {
-          console.log('✅ [Auth] Autorização detectada no cache, redirecionando...');
-          navigate('/home');
-          return;
-        }
-
-        const { data: profile } = await supabase
-          .from('vw_core_profiles')
-          .select('status, role')
-          .eq('user_id', session.user.id)
-          .maybeSingle();
-
-        if (profile && (profile.role === 'superadmin' || profile.status === 'approved')) {
-          console.log('✅ [Auth] Perfil aprovado no banco, redirecionando...');
-          // Sincronizar para processar qualquer selected_company nova
-          await syncUserCompany();
-          navigate('/home');
-          return;
-        } else {
-          console.warn('⚠️ [Auth] Perfil não aprovado ou não encontrado. Mantendo na tela de login.');
-        }
-      } else {
-        console.log('🎫 [Auth] Nenhuma sessão ativa encontrada.');
-      }
-    };
-    
-    checkAuth();
-
-    // Aplicar tema baseado na empresa selecionada
-    const preSelectedCompany = localStorage.getItem('selected_company');
-    if (preSelectedCompany) {
-      setSelectedCompany(preSelectedCompany);
-      applyCompanyTheme(preSelectedCompany);
+    if (user && isAuthorized && !isLoading) {
+      console.log('✅ [Auth] Usuário autorizado, redirecionando para /home');
+      navigate('/home');
     }
-  }, [navigate]);
+  }, [user, isAuthorized, isLoading, navigate]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) {
+      toast({
+        title: "Campos obrigatórios",
+        description: "Preencha email e senha",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    console.log('[LOGIN] Disparando signIn centralizado');
+    await signIn(email, password);
+  };
 
   const handleCompanyChange = (companyCode: string) => {
     setSelectedCompany(companyCode);
     localStorage.setItem('selected_company', companyCode);
     applyCompanyTheme(companyCode);
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    try {
-      console.log('[LOGIN][1/5] signInWithPassword start', { email, selected: localStorage.getItem('selected_company') });
-      const { data, error } = await withTimeout(
-        supabase.auth.signInWithPassword({
-          email,
-          password,
-        }),
-        LOGIN_TIMEOUT_MS,
-        "Login"
-      );
-      console.log('[LOGIN][1/5] signInWithPassword result', { userId: data?.user?.id, error });
-
-      if (error) throw error;
-
-      // Verificação de aprovação - usa .maybeSingle() para evitar erro quando perfil não existe
-      console.log('[LOGIN][2/5] fetching vw_core_profiles for', data.user?.id);
-      const { data: profile, error: profileError } = await withTimeout(
-        supabase
-          .from('vw_core_profiles')
-          .select('status, role')
-          .eq('user_id', data.user?.id)
-          .maybeSingle(),
-        PROFILE_TIMEOUT_MS,
-        "Validação do perfil"
-      );
-      console.log('[LOGIN][2/5] profile result', { profile, profileError });
-
-      if (profileError) {
-        console.error('[LOGIN][2/5] Profile error:', profileError);
-        toast({
-          title: "Etapa 2: Erro ao buscar perfil",
-          description: `vw_core_profiles falhou: ${profileError.message}`,
-          variant: "destructive",
-        });
-        await supabase.auth.signOut();
-        return;
-      }
-
-      if (!profile) {
-        toast({
-          title: "Etapa 2: Perfil não encontrado",
-          description: "Nenhum registro em vw_core_profiles para este usuário. Contate o administrador.",
-          variant: "destructive",
-        });
-        await supabase.auth.signOut();
-        return;
-      }
-
-      if (profile.role !== 'superadmin' && profile.status !== 'approved') {
-        toast({
-          title: "Etapa 2: Aguardando aprovação",
-          description: `Status atual: "${profile.status}", role: "${profile.role}". Sua conta precisa ser aprovada.`,
-          variant: "destructive",
-        });
-        await supabase.auth.signOut();
-        return;
-      }
-
-      // Buscar empresas via RPC uma unica vez no submit do login.
-      console.log('[LOGIN][3/5] get_user_accessible_companies start');
-      const { data: accessibleCompanies, error: companiesError } = await withTimeout(
-        supabase.rpc('get_user_accessible_companies'),
-        COMPANIES_TIMEOUT_MS,
-        "Carregamento das empresas"
-      );
-      console.log('[LOGIN][3/5] accessibleCompanies', { accessibleCompanies, companiesError });
-
-      if (companiesError) {
-        console.error('[LOGIN][3/5] Erro RPC:', companiesError);
-        toast({
-          title: "Etapa 3: Erro ao carregar empresas",
-          description: `get_user_accessible_companies falhou: ${companiesError.message}`,
-          variant: "destructive",
-        });
-        await supabase.auth.signOut();
-        return;
-      }
-
-      const userCompanies = (accessibleCompanies || []).map((c: unknown) => ({
-        company_id: c.id,
-        is_default: c.is_default,
-        core_companies: {
-          id: c.id,
-          trade_name: c.trade_name,
-          code: c.code
-        }
-      }));
-
-      if (!userCompanies || userCompanies.length === 0) {
-        toast({
-          title: "Etapa 4: Sem empresas vinculadas",
-          description: "Usuário não tem empresas vinculadas. Contate o administrador.",
-          variant: "destructive",
-        });
-        await supabase.auth.signOut();
-        return;
-      }
-
-      // Verificar qual empresa foi selecionada na tela inicial
-      const selectedCompanyCode = localStorage.getItem('selected_company');
-      const availableCodes = userCompanies.map(uc => (uc as unknown).core_companies?.code);
-      console.log('[LOGIN][5/5] selectedCompanyCode', selectedCompanyCode, 'availableCodes', availableCodes);
-      let resolvedCompany: unknown = null;
-      let welcomeMessage = "Bem-vindo ao Barão Hub";
-      
-      if (selectedCompanyCode) {
-        const targetCompany = userCompanies.find(
-          uc => (uc as unknown).core_companies?.code === selectedCompanyCode
-        );
-        
-        if (!targetCompany) {
-          const companyName = selectedCompanyCode === 'MOVEIS' ? 'Barão dos Móveis' : 'Barão das Madeiras';
-          
-          toast({
-            title: `Acesso não autorizado a ${companyName}`,
-            description: `Seu usuário tem acesso a: [${availableCodes.join(', ') || 'nenhuma'}]. Não está vinculado a "${selectedCompanyCode}".`,
-            variant: "destructive",
-          });
-          await supabase.auth.signOut();
-          localStorage.removeItem('selected_company');
-          return;
-        }
-        
-        // ✅ Usuário tem acesso - usar sincronização centralizada
-        const companyName = (targetCompany as unknown).core_companies?.trade_name || 'Barão Hub';
-        const companyCode = (targetCompany as unknown).core_companies?.code;
-        welcomeMessage = `Bem-vindo ao ${companyName}`;
-        resolvedCompany = targetCompany;
-        
-        // Notificar mudança usando sistema centralizado
-        localStorage.setItem('currentCompanyId', targetCompany.company_id);
-        if (companyCode) localStorage.setItem('currentCompanyCode', companyCode);
-        localStorage.setItem('company_last_sync_v2', Date.now().toString());
-        notifyCompanyChange(targetCompany.company_id, companyCode);
-        console.log('✅ Empresa selecionada validada (sync):', companyName, targetCompany.company_id);
-        
-      } else {
-        // Usar empresa sincronizada automaticamente pelo sistema
-        const defaultUserCompany = userCompanies.find(uc => uc.is_default) || userCompanies[0];
-        
-        if (defaultUserCompany) {
-          const userCompany = defaultUserCompany;
-          if (userCompany) {
-            const companyName = (userCompany as unknown).core_companies?.trade_name || 'Barão Hub';
-            const companyCode = (userCompany as unknown).core_companies?.code;
-            welcomeMessage = `Bem-vindo ao ${companyName}`;
-            resolvedCompany = userCompany;
-            localStorage.setItem('currentCompanyId', userCompany.company_id);
-            if (companyCode) localStorage.setItem('currentCompanyCode', companyCode);
-            localStorage.setItem('company_last_sync_v2', Date.now().toString());
-            notifyCompanyChange(userCompany.company_id, companyCode);
-          }
-        }
-      }
-      
-      // Limpar selected_company após validação
-      localStorage.removeItem('selected_company');
-
-      if (!resolvedCompany) {
-        toast({
-          title: "Etapa 4: Empresa nao resolvida",
-          description: "Nao foi possivel determinar a empresa de acesso. Tente novamente ou contate o suporte.",
-          variant: "destructive",
-        });
-        await supabase.auth.signOut();
-        return;
-      }
-
-      toast({
-        title: "Login realizado!",
-        description: welcomeMessage,
-      });
-      
-      // Navegar imediatamente sem aguardar
-      navigate("/dashboard");
-    } catch (error: unknown) {
-      console.error('Login error full details:', error);
-      toast({
-        title: "Erro no login",
-        description: error.error_description || error.message || "Verifique suas credenciais",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -361,10 +121,7 @@ const Auth = () => {
       return;
     }
 
-    setIsLoading(true);
-
     try {
-      // Buscar empresa no NOVO modelo (core_companies)
       const { data: companyData, error: companyError } = await supabase
         .from('vw_core_companies')
         .select('id')
@@ -373,7 +130,6 @@ const Auth = () => {
         .single();
 
       if (companyError) {
-        console.error('[SignUp] Erro ao buscar empresa:', companyError);
         throw new Error('Empresa não encontrada ou inativa');
       }
 
@@ -392,20 +148,11 @@ const Auth = () => {
 
       if (error) throw error;
 
-      // Limpar seleção de empresa do localStorage (não mais necessário pós-login)
-      localStorage.removeItem('selected_company');
-      
       if (data.user && !data.session) {
         toast({
           title: "Cadastro realizado!",
-          description: "Verifique seu email para confirmar a conta. Aguarde aprovação do administrador para acessar o sistema.",
+          description: "Verifique seu email para confirmar a conta.",
         });
-      } else {
-        toast({
-          title: "Cadastro realizado!",
-          description: "Sua conta foi criada e está aguardando aprovação do administrador.",
-        });
-        await supabase.auth.signOut();
       }
     } catch (error: unknown) {
       toast({
@@ -413,14 +160,11 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -431,7 +175,7 @@ const Auth = () => {
 
       toast({
         title: "Email enviado!",
-        description: "Verifique sua caixa de entrada para redefinir sua senha.",
+        description: "Verifique sua caixa de entrada.",
       });
       setShowForgotPassword(false);
     } catch (error: unknown) {
@@ -440,8 +184,6 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
