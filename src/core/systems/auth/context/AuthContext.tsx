@@ -43,6 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('auth_is_authorized_cache') === 'true';
   });
   const [loading, setLoading] = useState(true);
+  const [companyReady, setCompanyReady] = useState(false);
   const [accessibleCompanies, setAccessibleCompanies] = useState<any[]>([]);
   const [currentCompany, setCurrentCompany] = useState<any | null>(null);
   const { toast } = useToast();
