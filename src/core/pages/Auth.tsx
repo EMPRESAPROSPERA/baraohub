@@ -26,7 +26,7 @@ const Auth = () => {
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   
-  const { signIn, loading: isLoading, user, isAuthorized } = useAuth();
+  const { signIn, loading: isLoading, user, isAuthorized, currentCompany, companyReady } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
