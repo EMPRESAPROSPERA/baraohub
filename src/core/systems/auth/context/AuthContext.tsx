@@ -26,12 +26,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   console.log('[BOOT 28] AuthProvider start');
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<any | null>(null);
-  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [profile, setProfile] = useState<any | null>(() => {
+    try {
+      const cached = localStorage.getItem('auth_profile_cache');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isAuthorized, setIsAuthorized] = useState(() => {
+    return localStorage.getItem('auth_is_authorized_cache') === 'true';
+  });
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const checkProfile = async (userId: string) => {
+  const checkProfile = async (userId: string, isBackground = false) => {
     try {
       const { data, error } = await supabase
         .from('vw_core_profiles')
@@ -42,19 +51,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error || !data) {
         setProfile(null);
         setIsAuthorized(false);
+        localStorage.removeItem('auth_profile_cache');
+        localStorage.removeItem('auth_is_authorized_cache');
         return;
       }
 
       setProfile(data);
       const authorized = data.role === 'superadmin' || data.status === 'approved';
       setIsAuthorized(authorized);
+      
+      // Cache values for faster next load
+      localStorage.setItem('auth_profile_cache', JSON.stringify(data));
+      localStorage.setItem('auth_is_authorized_cache', String(authorized));
     } catch (err) {
       console.error('Error checking profile:', err);
-      setIsAuthorized(false);
+      if (!isBackground) setIsAuthorized(false);
     }
   };
 
   useEffect(() => {
+    // 1. Initial Quick Check (Restore from storage)
+    const initAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (session) {
+          setSession(session);
+          setUser(session.user);
+          
+          // Se já temos profile cacheado, podemos liberar o loading mais rápido
+          const cachedProfile = localStorage.getItem('auth_profile_cache');
+          if (cachedProfile) {
+            setLoading(false);
+            // Re-valida em background
+            checkProfile(session.user.id, true);
+          } else {
+            // Se não tem cache, precisa esperar o primeiro check
+            await checkProfile(session.user.id);
+            setLoading(false);
+          }
+        } else {
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error('Error in initAuth:', error);
+        setLoading(false);
+      }
+    };
+
+    initAuth();
+
+    // 2. Listen to Auth Changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         debug.authState('Auth state changed:', { event, email: session?.user?.email });
@@ -63,10 +110,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(session?.user ?? null);
         
         if (session?.user) {
+          // No background check aqui para garantir consistência em eventos explícitos
           await checkProfile(session.user.id);
         } else {
           setProfile(null);
           setIsAuthorized(false);
+          localStorage.removeItem('auth_profile_cache');
+          localStorage.removeItem('auth_is_authorized_cache');
         }
         
         setLoading(false);
@@ -88,15 +138,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
     );
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        await checkProfile(session.user.id);
-      }
-      setLoading(false);
-    });
 
     return () => subscription.unsubscribe();
   }, [toast]);
