@@ -21,6 +21,71 @@ export interface CustomerAddressData {
   address?: string; // Fallback legacy
 }
 
+const parseObjectPayload = (raw: unknown): Record<string, unknown> | null => {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw as Record<string, unknown>;
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    return JSON.parse(trimmed) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+};
+
+const pickDimension = (
+  raw: Record<string, unknown>,
+  parsed: Record<string, unknown> | null,
+  keys: string[]
+): unknown => {
+  const dim = parsed?.furniture_dimensions;
+  const dimObject = dim && typeof dim === 'object' ? dim as Record<string, unknown> : null;
+
+  for (const key of keys) {
+    const value = raw[key] ?? parsed?.[key] ?? dimObject?.[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      return value;
+    }
+  }
+
+  return undefined;
+};
+
+const composeFurniturePDFMeasurement = (item: unknown, fallback?: string): string => {
+  const raw = (item || {}) as Record<string, unknown>;
+  const parsed = parseObjectPayload(raw.description);
+
+  const length = pickDimension(raw, parsed, ['length', 'comprimento', 'depth', 'profundidade', 'selectedLength']);
+  const width = pickDimension(raw, parsed, ['width', 'largura']);
+  const thickness = pickDimension(raw, parsed, ['thickness', 'espessura', 'height', 'altura']);
+  const orderedParts = [length, width, thickness]
+    .filter((p) => p !== undefined && p !== null && String(p).trim() !== '')
+    .map(String);
+
+  return orderedParts.length ? orderedParts.join(' x ') : (fallback || '');
+};
+
+export async function resolveCurrentUserSellerName(): Promise<string | null> {
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth?.user;
+    if (!user?.id) return null;
+
+    const { data: profile } = await supabase
+      .from('vw_core_profiles')
+      .select('first_name, last_name, email')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    const fullName = `${profile?.first_name || ''} ${profile?.last_name || ''}`.trim();
+    return fullName || profile?.email || user.user_metadata?.full_name || user.email || null;
+  } catch (error) {
+    console.warn('[FurniturePDFService] Falha ao resolver vendedor logado', error);
+    return null;
+  }
+}
+
 /**
  * Formata o endereço do cliente em uma única linha (para logística/romaneio).
  */
@@ -196,7 +261,7 @@ export function prepareFurniturePayload(data: any) {
       total_price: n.total_price,
       unit: n.unit || 'un',
       description: n.description || '',
-      measurement: n.measurement || '',
+      measurement: composeFurniturePDFMeasurement(it, n.measurement),
       code: n.product_code || '',
     };
   });
@@ -253,6 +318,14 @@ export function prepareFurniturePayload(data: any) {
   };
 }
 
+export async function prepareFurniturePayloadForCurrentUser(data: any) {
+  const currentSellerName = await resolveCurrentUserSellerName();
+  return prepareFurniturePayload({
+    ...data,
+    seller_name: currentSellerName || data?.seller_name,
+  });
+}
+
 /**
  * Busca dados e gera o payload completo para Orçamento/Pedido
  */
@@ -293,7 +366,7 @@ export async function generatePayloadFromQuoteId(quoteId: string) {
     payment_terms: resolvedPaymentTerms,
     customer: proposalRes.mod_crm_customers,
     quote_items: itemsRes || [],
-    seller_name: sellerName
+    seller_name: await resolveCurrentUserSellerName() || sellerName
   };
 
   return prepareFurniturePayload(payloadData);
@@ -332,7 +405,7 @@ export async function generatePayloadFromOSId(osId: string) {
     payment_terms: resolvedPaymentTerms,
     customer: os.customer,
     quote_items: os.items || [],
-    seller_name: sellerName,
+    seller_name: await resolveCurrentUserSellerName() || sellerName,
     number: os.id.slice(0, 8).toUpperCase(),
     created_at: os.created_at,
     delivery_forecast: os.expected_finish_date,
@@ -344,6 +417,8 @@ export async function generatePayloadFromOSId(osId: string) {
 export const FurniturePDFService = {
   formatCustomerAddress,
   prepareFurniturePayload,
+  prepareFurniturePayloadForCurrentUser,
+  resolveCurrentUserSellerName,
   generatePayload: generatePayloadFromQuoteId,
   generateOSPayload: generatePayloadFromOSId
 };

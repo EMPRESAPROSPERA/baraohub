@@ -60,7 +60,7 @@ export function GenericReviewStep({ data, config }: ReviewStepProps) {
             const subtotal = items.reduce((acc: number, it: any) => acc + (Number(it.total) || 0), 0);
             const discount = Number((data as any).payment?.discount || 0);
 
-            const furniturePayload = FurniturePDFService.prepareFurniturePayload({
+            const furniturePayload = await FurniturePDFService.prepareFurniturePayloadForCurrentUser({
                 ...(data as any),
                 customer: (data as any).customer,
                 quote_items: items,

@@ -174,10 +174,10 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   // (product_code, product_name) com o que o template espera (code, description, measurement, unit).
   // Aplica o mesmo parse de description JSON do QuotationModule para que o PDF
   // não receba JSON cru e a coluna MEDIDA fique preenchida.
-  const buildPDFPayload = (q: typeof quotation, hidePrices = false) => {
+  const buildPDFPayload = async (q: typeof quotation, hidePrices = false) => {
     if (isMoveis) {
       return {
-        ...FurniturePDFService.prepareFurniturePayload(q),
+        ...(await FurniturePDFService.prepareFurniturePayloadForCurrentUser(q)),
         hidePrices
       };
     }
@@ -209,7 +209,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
   const handleGeneratePreview = async () => {
     try {
       const generator = generatePDF || generateQuotationPDF;
-      const pdfBlob = await generator(buildPDFPayload(quotation) as unknown, 'open') as Blob;
+      const pdfBlob = await generator((await buildPDFPayload(quotation)) as unknown, 'open') as Blob;
       if (pdfBlob) {
         const url = URL.createObjectURL(pdfBlob);
         setPdfUrl(url);
@@ -221,12 +221,12 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
 
   const handleDownload = async () => {
     const generator = generatePDF || generateQuotationPDF;
-    await generator(buildPDFPayload(quotation) as unknown, 'download');
+    await generator((await buildPDFPayload(quotation)) as unknown, 'download');
   };
 
   const handlePrint = async () => {
     const generator = generatePDF || generateQuotationPDF;
-    await generator(buildPDFPayload(quotation) as unknown, 'print');
+    await generator((await buildPDFPayload(quotation)) as unknown, 'print');
   };
 
   const handleWhatsApp = () => {
@@ -351,7 +351,7 @@ export const QuotationViewDialog: React.FC<QuotationViewDialogProps> = ({
                         <Button variant="outline" size="sm" className="h-8 px-3 gap-1.5 font-bold text-[10px] uppercase tracking-wider bg-background border-muted/50 hover:border-primary/40 shadow-sm" 
                             onClick={async () => {
                                 const generator = generatePDF || generateQuotationPDF;
-                                await generator(buildPDFPayload(quotation, true) as unknown, 'download');
+                                await generator((await buildPDFPayload(quotation, true)) as unknown, 'download');
                             }}>
                             <FileMinus className="h-3 w-3" />
                             PDF p/ Produção
