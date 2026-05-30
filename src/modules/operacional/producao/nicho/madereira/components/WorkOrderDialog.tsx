@@ -23,8 +23,6 @@ import {
   Save,
   User
 } from "lucide-react";
-import { generateQuotationPDF } from "@/modules/comercial/vendas/nicho/madereira/components/QuotationPDFGenerator";
-import { FurniturePDFService } from "@/modules/comercial/vendas/nicho/moveis/services/FurniturePDFService";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -396,10 +394,10 @@ export function WorkOrderDialog({ order, open, onOpenChange }: WorkOrderDialogPr
   const generateProfessionalPDF = async () => {
     try {
       if (isMoveis) {
-        const payload = await FurniturePDFService.generateOSPayload(order.id);
-        // Garante que o PDF da OS de móveis não mostre preços
-        const payloadNoPrices = { ...payload, hidePrices: true };
-        await generateQuotationPDF(payloadNoPrices as any, 'print', { documentLabel: 'ORDEM DE SERVIÇO' });
+        // Móveis já possui rota dedicada de impressão baseada nas views corretas
+        // (`vw_mod_production_orders_moveis`, itens e etapas). Mantém Madeiras
+        // no gerador legado abaixo e evita buscar tabelas/relações antigas de OS.
+        window.open(`/producao/os/${order.id}/print`, "_blank");
         return;
       }
 

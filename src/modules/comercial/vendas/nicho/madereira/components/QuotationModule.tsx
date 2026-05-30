@@ -860,7 +860,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         const currentCompanyName = dbCompany.trade_name || dbCompany.legal_name || (isMoveis ? "Barão dos Móveis" : "Barão das Madeiras");
 
         const payload = isMoveis 
-          ? { ...FurniturePDFService.prepareFurniturePayload(fullQuotation), documentLabel }
+          ? { ...(await FurniturePDFService.prepareFurniturePayloadForCurrentUser(fullQuotation)), documentLabel }
           : {
               number: fullQuotation.number,
               created_at: fullQuotation.created_at,
