@@ -181,3 +181,7 @@ backend/debug*.ts
 backend/verify*.ts
 backend/tmp*.ts
 supabase_backup*.sql
+
+# AIOX Local (AIOX)
+.aiox-core/local/
+.aiox/install-log.txt
