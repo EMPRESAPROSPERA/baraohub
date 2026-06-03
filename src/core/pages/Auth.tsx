@@ -477,9 +477,9 @@ const Auth = () => {
                   <Button
                     type="submit"
                     className="w-full h-12 gradient-primary hover:scale-105 transition-all duration-300 font-semibold"
-                    disabled={isLoading}
+                    disabled={submitting}
                   >
-                    {isLoading ? (
+                    {submitting ? (
                       <div className="flex items-center space-x-2">
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                         <span>Criando conta...</span>
