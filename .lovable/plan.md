@@ -1,59 +1,47 @@
-## Diagnóstico (causa raiz comprovada)
+## Problema identificado
 
-**1) Botão "Entrar" em loading antes do clique → JÁ ESTÁ RESOLVIDO**
-- `src/core/pages/Auth.tsx` já usa `submitting` local (linhas 28, 113-118, 380).
-- Confirmado pelo session replay: o botão só vira "Entrando…" após o clique e volta para "Entrar" rapidamente. Isso vale para `/auth/moveis` e `/auth/madeiras` (mesmo arquivo). **Nada a fazer aqui.**
+Do I know what the issue is? Sim.
 
-**2) "Não consigo entrar" — causa real (logs)**
-Console logs do login da Thalia (14:48:17 → 14:48:23):
-```
-[LOGIN] Disparando signIn centralizado
-[AUTH] Auth Event: SIGNED_IN  (thaliaberna@gmail.com)
-[AUTH] [1/3] Validating profile ... (foreground)
-[AUTH] [1/3] done in 5010ms  →  step timeout (5000ms): get_my_profile_status
-[AUTH] Profile fetch failed
-```
-- Auth Supabase retorna 200 OK em 95–576 ms (verificado em `auth_logs`).
-- A RPC `public.get_my_profile_status` existe no banco, é `SECURITY DEFINER`, executa em **0.1 ms** (`EXPLAIN ANALYZE` confirmado) e a profile da Thalia está `status=approved, role=user`.
-- Mesmo assim a chamada HTTP da RPC trava 5 s no cliente (a request **nem aparece** no painel de network do preview). Causa: o `supabase.rpc()` é disparado dentro de `setTimeout(...,0)` do callback `onAuthStateChange`, e nesse instante o JWT ainda não está propagado ao cliente PostgREST — a request fica enfileirada / abortada pelo re-render do AuthProvider em StrictMode (vários `AuthProvider initializing` no log).
+O pisca-pisca não vem do botão “Entrar”. O botão continua controlado por `submitting` local e só entra em loading após clique.
 
-**3) Segundo clique não faz nada**
-Após o timeout, `lastCheckedUser.current` já está setado com o uid da Thalia. No próximo `SIGNED_IN`, o branch
-```
-if (lastCheckedUser.current !== currentUser.id) { … validateAccess … }
-else { setLoading(false); }
-```
-cai no `else`, **não revalida**, `isAuthorized` segue `false`, e o `useEffect` de redirect nunca dispara. Por isso o segundo clique parece "não fazer nada".
+A causa mais provável, confirmada pelos logs atuais, é uma corrida no boot público de `/auth/madeiras`:
 
-## Correção mínima (1 arquivo: `src/core/systems/auth/context/AuthContext.tsx`)
+- `ThemeEngine` chama `useCompanyScope` mesmo na tela pública de login.
+- `useCompanyScope` chama `ensureCompanySync()` antes de existir sessão Supabase restaurada.
+- `ensureCompanySync()` chama `supabase.auth.getUser()` sem sessão e gera `AuthSessionMissingError`.
+- Esse erro limpa storage de empresa e força re-renderizações/alternância de estado, causando a tela “piscar”.
+- Em paralelo, o `AuthProvider` começa com `loading=true` e só solta pelo safety timeout de 8s quando não há sessão, o que reforça comportamento visual instável.
 
-Escopo cirúrgico, sem mexer em Móveis/Madeiras, RPCs, RLS, rotas, layout, ProtectedRoute, useAuth, Auth.tsx ou qualquer módulo de nicho.
+## Plano de correção cirúrgica
 
-1. **`signIn`** — após `supabase.auth.signInWithPassword({email, password})`, se não houver erro **e** `result.data.session?.user` existir, chamar `await validateAccess(result.data.session.user.id)` **diretamente** (foreground). Isso garante:
-   - Validação acontece com JWT já anexado ao cliente (session vem dentro do próprio `result`).
-   - Independe do timing do callback `onAuthStateChange` e de re-mounts do StrictMode.
-   - Vale para 100% dos usuários (Thalia, Cintia, Guto, Haphaelle, etc.) — nenhum tratamento por e-mail/role.
+1. Ajustar somente o boot de autenticação/empresa, sem tocar módulos de Móveis/Madeiras:
+   - Antes de `useCompanyScope` rodar `ensureCompanySync()`, verificar se existe sessão com `supabase.auth.getSession()`.
+   - Se não houver sessão, não chamar `ensureCompanySync()` e não limpar storage nesse momento público de login.
+   - Isso evita `AuthSessionMissingError` e elimina o ciclo de re-render no login.
 
-2. **`onAuthStateChange`** — ajustar a guarda de "mesmo usuário":
-   - Trocar `if (lastCheckedUser.current !== currentUser.id)` por:
-     `if (lastCheckedUser.current !== currentUser.id || !isAuthorized)`.
-   - Efeito: se a validação anterior falhou (timeout, rede, etc.), um novo `SIGNED_IN` (segundo clique, refresh token) **revalida** em vez de ficar mudo.
-   - Continua usando `setTimeout(...,0)` para deferir (padrão Supabase v2) — só muda a condição de entrada.
+2. Ajustar o estado inicial do `AuthProvider` para rota pública sem sessão:
+   - No `INITIAL_SESSION` sem usuário, finalizar `loading` imediatamente.
+   - Manter a validação completa quando houver usuário/sessão.
+   - Preservar a validação direta no `signIn` que já foi adicionada.
 
-3. **Nenhuma outra mudança.** O `validateAccess` em si (1/3 RPC, 2/3 empresas, 3/3 resolve empresa pela URL) permanece igual; o `withTimeout` continua como rede de segurança.
+3. Manter intocado:
+   - `Auth.tsx` e o botão “Entrar”, salvo se os logs mostrarem necessidade direta.
+   - RPCs, RLS, banco, rotas, layouts e módulos de nicho.
+   - Fluxos específicos de Loja/Móveis e Madeiras.
 
-## Validação
+## Validação depois da implementação
 
-- `/auth/moveis` e `/auth/madeiras` em aba anônima → botão aparece "Entrar".
-- Login Thalia (`thaliaberna@gmail.com`) → console deve mostrar `[1/3] done in <500 ms>`, `[2/3] done`, `[3/3] resolved`, redirect para `/home`.
-- Mesmo teste com Cintia (multi-empresa) e Guto (mono-empresa Madeiras): comportamento idêntico.
-- Caso a 1ª validação ainda falhe por motivo de rede, clicar "Entrar" de novo agora **revalida** (não fica mudo).
-- Refresh logado → cache + revalidação background mantêm o usuário em `/home`.
+- Abrir `/auth/madeiras` sem sessão: tela deve ficar estável, sem piscar e sem `AuthSessionMissingError`.
+- Abrir `/auth/moveis` sem sessão: mesmo comportamento.
+- Digitar usuário/senha: botão continua “Entrar” até clicar.
+- Clicar em “Entrar”: botão mostra “Entrando…” somente após clique.
+- Login aprovado: valida perfil/empresa e redireciona para `/home`.
+- Refresh logado: mantém `/home` sem voltar/piscar para `/auth`.
 
-## Riscos
+## Escopo afetado
 
-Baixíssimos. Não toca banco, RLS, rotas, módulos de nicho nem o componente Auth.tsx. A chamada extra de `validateAccess` no `signIn` pode coexistir com a do callback; como `lastCheckedUser.current` é setado pela primeira que terminar, a segunda apenas cai no `else` (setLoading(false)), sem duplicar trabalho relevante. O ajuste da guarda só **adiciona** revalidação no cenário hoje quebrado (falha anterior).
+Somente autenticação/escopo de empresa global no boot. Nenhuma regra de negócio, módulo congelado, layout de Móveis/Madeiras, banco ou RLS será alterado.
 
-## Rollback
-
-Reverter unicamente `src/core/systems/auth/context/AuthContext.tsx`.
+<presentation-actions>
+<presentation-link url="https://docs.lovable.dev/tips-tricks/troubleshooting">Troubleshooting docs</presentation-link>
+</presentation-actions>

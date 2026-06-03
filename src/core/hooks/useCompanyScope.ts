@@ -19,6 +19,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ensureCompanySync, notifyCompanyChange } from '@/core/utils/companySync';
+import { supabase } from '@/core/lib/supabase';
 import { AccessLevel, ROLE_TO_LEVEL } from '@/core/modules/users/types/accessLevels';
 import { useCompanyScopeCache } from './useCompanyScopeCache';
 import { useCompanyScopeSync } from './useCompanyScopeSync';
@@ -62,13 +63,23 @@ export const useCompanyScope = () => {
 
   // Sincronizar empresa ao montar
   useEffect(() => {
+    let cancelled = false;
+
     const initSync = async () => {
       // Se estiver impersonando, NÃO sincronizar (respeitar simulação)
       if (localStorage.getItem('impersonatedUserId') || localStorage.getItem('impersonatedRole')) {
         return;
       }
 
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        console.log('[CompanyScope] Sessão ausente; sincronização de empresa adiada');
+        return;
+      }
+
       await ensureCompanySync();
+
+      if (cancelled) return;
 
       const syncedId = localStorage.getItem('currentCompanyId');
       if (syncedId !== overrideCompanyId) {
@@ -77,6 +88,10 @@ export const useCompanyScope = () => {
     };
 
     initSync();
+
+    return () => {
+      cancelled = true;
+    };
   }, [overrideCompanyId]);
 
   // Compute effective role
