@@ -25,7 +25,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export { AuthContext };
 
-const AUTH_TIMEOUT = 15000;
+const AUTH_TIMEOUT = 8000;
+const STEP_TIMEOUT = 5000;
+
+// Wrapper de timeout por etapa para evitar await infinito (causa raiz do loop Cintia/[1/3])
+function withTimeout<T>(promise: PromiseLike<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`[AUTH] step timeout (${ms}ms): ${label}`)), ms);
+    Promise.resolve(promise).then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); }
+    );
+  });
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   console.log('[AUTH] AuthProvider initializing');

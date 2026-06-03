@@ -9124,6 +9124,13 @@ export type Database = {
           width: number
         }[]
       }
+      get_my_profile_status: {
+        Args: never
+        Returns: {
+          role: string
+          status: string
+        }[]
+      }
       get_next_sequence_value: {
         Args: { p_company_id: string; p_entity_type: string }
         Returns: string
