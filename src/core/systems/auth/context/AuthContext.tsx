@@ -290,8 +290,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         variant: "destructive",
       });
       setLoading(false);
+      return result;
     }
-    // No setLoading(false) here on success, because onAuthStateChange will handle it after validation
+
+    // Validação foreground direta: JWT já está anexado ao cliente via result.data.session.
+    // Independe do timing do callback onAuthStateChange e de re-mounts do StrictMode.
+    const signedInUser = result.data?.session?.user ?? result.data?.user ?? null;
+    if (signedInUser) {
+      lastCheckedUserRef.current = signedInUser.id;
+      try {
+        await validateAccess(signedInUser.id);
+      } catch (e) {
+        console.error('[AUTH] signIn validateAccess error:', e);
+        setLoading(false);
+      }
+    }
     return result;
   };
 
