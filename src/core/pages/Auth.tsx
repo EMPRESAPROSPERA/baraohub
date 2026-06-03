@@ -25,7 +25,8 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  
+  const [submitting, setSubmitting] = useState(false);
+
   const { signIn, loading: isLoading, user, isAuthorized, currentCompany, companyReady } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
