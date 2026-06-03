@@ -192,9 +192,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const isAuthorizedRef = React.useRef(isAuthorized);
+  React.useEffect(() => { isAuthorizedRef.current = isAuthorized; }, [isAuthorized]);
+
+  const lastCheckedUserRef = React.useRef('');
+
   useEffect(() => {
     let mounted = true;
-    const lastCheckedUser = { current: '' };
+    const lastCheckedUser = lastCheckedUserRef;
 
     const safetyTimeout = setTimeout(() => {
       if (mounted && loading) {
