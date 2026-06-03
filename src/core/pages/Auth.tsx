@@ -136,6 +136,7 @@ const Auth = () => {
       return;
     }
 
+    setSubmitting(true);
     try {
       const { data: companyData, error: companyError } = await supabase
         .from('vw_core_companies')
@@ -175,12 +176,15 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    setSubmitting(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`
@@ -199,6 +203,8 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
