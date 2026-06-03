@@ -105,7 +105,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // 2. Fetch Companies
       console.log('[AUTH] [2/3] Fetching accessible companies');
-      const { data: companies, error: companiesError } = await supabase.rpc('get_user_accessible_companies');
+      const t2 = performance.now();
+      let companies: any[] | null = null;
+      let companiesError: any = null;
+      try {
+        const res = await withTimeout(
+          supabase.rpc('get_user_accessible_companies'),
+          STEP_TIMEOUT,
+          '[2/3] get_user_accessible_companies'
+        );
+        companies = res.data as any[] | null;
+        companiesError = res.error;
+      } catch (timeoutErr) {
+        companiesError = timeoutErr;
+      }
+      console.log(`[AUTH] [2/3] done in ${Math.round(performance.now() - t2)}ms`, { count: companies?.length ?? 0, error: companiesError?.message });
 
       if (companiesError) {
         console.error('[AUTH] RPC get_user_accessible_companies failed:', companiesError);
