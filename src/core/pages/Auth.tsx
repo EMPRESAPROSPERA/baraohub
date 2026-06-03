@@ -108,9 +108,14 @@ const Auth = () => {
       });
       return;
     }
-    
+
     console.log('[LOGIN] Disparando signIn centralizado');
-    await signIn(email, password);
+    setSubmitting(true);
+    try {
+      await signIn(email, password);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCompanyChange = (companyCode: string) => {
