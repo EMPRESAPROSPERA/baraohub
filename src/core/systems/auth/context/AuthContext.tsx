@@ -198,7 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const safetyTimeout = setTimeout(() => {
       if (mounted && loading) {
-        console.warn('[AUTH] Safety timeout reached (15s), forcing loading=false');
+        console.warn(`[AUTH] Safety timeout reached (${AUTH_TIMEOUT}ms), forcing loading=false`);
         setLoading(false);
       }
     }, AUTH_TIMEOUT);
