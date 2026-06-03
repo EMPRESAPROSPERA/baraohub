@@ -1,47 +1,59 @@
+## Diagnóstico (causa raiz comprovada)
 
-## Problema
+**1) Botão "Entrar" em loading antes do clique → JÁ ESTÁ RESOLVIDO**
+- `src/core/pages/Auth.tsx` já usa `submitting` local (linhas 28, 113-118, 380).
+- Confirmado pelo session replay: o botão só vira "Entrando…" após o clique e volta para "Entrar" rapidamente. Isso vale para `/auth/moveis` e `/auth/madeiras` (mesmo arquivo). **Nada a fazer aqui.**
 
-Na tela `/auth/moveis` (e qualquer rota `/auth/*`), o botão de entrar já aparece como "Entrando…" antes do usuário clicar. Causa exata:
+**2) "Não consigo entrar" — causa real (logs)**
+Console logs do login da Thalia (14:48:17 → 14:48:23):
+```
+[LOGIN] Disparando signIn centralizado
+[AUTH] Auth Event: SIGNED_IN  (thaliaberna@gmail.com)
+[AUTH] [1/3] Validating profile ... (foreground)
+[AUTH] [1/3] done in 5010ms  →  step timeout (5000ms): get_my_profile_status
+[AUTH] Profile fetch failed
+```
+- Auth Supabase retorna 200 OK em 95–576 ms (verificado em `auth_logs`).
+- A RPC `public.get_my_profile_status` existe no banco, é `SECURITY DEFINER`, executa em **0.1 ms** (`EXPLAIN ANALYZE` confirmado) e a profile da Thalia está `status=approved, role=user`.
+- Mesmo assim a chamada HTTP da RPC trava 5 s no cliente (a request **nem aparece** no painel de network do preview). Causa: o `supabase.rpc()` é disparado dentro de `setTimeout(...,0)` do callback `onAuthStateChange`, e nesse instante o JWT ainda não está propagado ao cliente PostgREST — a request fica enfileirada / abortada pelo re-render do AuthProvider em StrictMode (vários `AuthProvider initializing` no log).
 
-- `src/core/pages/Auth.tsx` linha 29: `const { signIn, loading: isLoading, ... } = useAuth();`
-- Linhas 368-381: botão usa `disabled={isLoading}` e renderiza "Entrando…" quando `isLoading` é true.
-- `AuthContext` mantém `loading = true` durante todo bootstrap/`validateAccess`. Enquanto o provider valida (ou trava em [1/3]), o botão da tela de login fica permanentemente em estado de spinner — sem nenhuma ação do usuário.
+**3) Segundo clique não faz nada**
+Após o timeout, `lastCheckedUser.current` já está setado com o uid da Thalia. No próximo `SIGNED_IN`, o branch
+```
+if (lastCheckedUser.current !== currentUser.id) { … validateAccess … }
+else { setLoading(false); }
+```
+cai no `else`, **não revalida**, `isAuthorized` segue `false`, e o `useEffect` de redirect nunca dispara. Por isso o segundo clique parece "não fazer nada".
 
-Isso é independente do usuário (Thalia, Cintia, Guto, qualquer um): qualquer visitante anônimo que abrir `/auth/moveis` enquanto o AuthProvider está em bootstrap vê o botão travado.
+## Correção mínima (1 arquivo: `src/core/systems/auth/context/AuthContext.tsx`)
 
-## Correção mínima (1 arquivo)
+Escopo cirúrgico, sem mexer em Móveis/Madeiras, RPCs, RLS, rotas, layout, ProtectedRoute, useAuth, Auth.tsx ou qualquer módulo de nicho.
 
-**Arquivo:** `src/core/pages/Auth.tsx`
+1. **`signIn`** — após `supabase.auth.signInWithPassword({email, password})`, se não houver erro **e** `result.data.session?.user` existir, chamar `await validateAccess(result.data.session.user.id)` **diretamente** (foreground). Isso garante:
+   - Validação acontece com JWT já anexado ao cliente (session vem dentro do próprio `result`).
+   - Independe do timing do callback `onAuthStateChange` e de re-mounts do StrictMode.
+   - Vale para 100% dos usuários (Thalia, Cintia, Guto, Haphaelle, etc.) — nenhum tratamento por e-mail/role.
 
-1. Adicionar estado local `const [submitting, setSubmitting] = useState(false)`.
-2. Em `handleLogin`: `setSubmitting(true)` antes de `await signIn(...)` e `setSubmitting(false)` no `finally`.
-3. Trocar o `disabled={isLoading}` e o texto "Entrando…" do botão de **login** (linhas 365-381) para usar `submitting` em vez de `isLoading`.
-4. Mesma troca para os botões de **forgot password** (linhas 282, 289-298) — usar `submitting` local (mesma flag ou outra dedicada).
-5. Mesma troca para o **signup** (handleSignUp) — usar `submitting` local.
-6. **Não alterar** o `useEffect` de redirect (linhas 93-98): esse continua dependendo de `isLoading + companyReady` (correto, é o estado real do contexto pós-login).
+2. **`onAuthStateChange`** — ajustar a guarda de "mesmo usuário":
+   - Trocar `if (lastCheckedUser.current !== currentUser.id)` por:
+     `if (lastCheckedUser.current !== currentUser.id || !isAuthorized)`.
+   - Efeito: se a validação anterior falhou (timeout, rede, etc.), um novo `SIGNED_IN` (segundo clique, refresh token) **revalida** em vez de ficar mudo.
+   - Continua usando `setTimeout(...,0)` para deferir (padrão Supabase v2) — só muda a condição de entrada.
 
-## Não tocar
-
-- `AuthContext.tsx` (Sprint 1 já estabilizou)
-- `ProtectedRoute.tsx`
-- `useAuth.ts`
-- RPC `get_my_profile_status` / migração
-- Banco, RLS, policies, rotas, layout
-- Módulos de Móveis / Madeiras
-- Lógica de redirect pós-login
+3. **Nenhuma outra mudança.** O `validateAccess` em si (1/3 RPC, 2/3 empresas, 3/3 resolve empresa pela URL) permanece igual; o `withTimeout` continua como rede de segurança.
 
 ## Validação
 
-1. Abrir `/auth/moveis` em aba anônima → botão deve aparecer "Entrar" (não "Entrando…").
-2. Abrir `/auth/madeiras` → idem.
-3. Digitar email/senha e clicar → botão vira "Entrando…" só após o clique e volta ao normal em caso de erro.
-4. Login bem-sucedido → redirect para `/home` mantém o comportamento da Sprint 1 (espera `companyReady`).
-5. Refresh logado → sem regressão.
+- `/auth/moveis` e `/auth/madeiras` em aba anônima → botão aparece "Entrar".
+- Login Thalia (`thaliaberna@gmail.com`) → console deve mostrar `[1/3] done in <500 ms>`, `[2/3] done`, `[3/3] resolved`, redirect para `/home`.
+- Mesmo teste com Cintia (multi-empresa) e Guto (mono-empresa Madeiras): comportamento idêntico.
+- Caso a 1ª validação ainda falhe por motivo de rede, clicar "Entrar" de novo agora **revalida** (não fica mudo).
+- Refresh logado → cache + revalidação background mantêm o usuário em `/home`.
 
 ## Riscos
 
-Praticamente nulos: mudança isolada de UI, sem impacto em auth/banco/rotas. Se o `signIn` lançar exceção, o `finally` garante que o botão volta ao estado normal.
+Baixíssimos. Não toca banco, RLS, rotas, módulos de nicho nem o componente Auth.tsx. A chamada extra de `validateAccess` no `signIn` pode coexistir com a do callback; como `lastCheckedUser.current` é setado pela primeira que terminar, a segunda apenas cai no `else` (setLoading(false)), sem duplicar trabalho relevante. O ajuste da guarda só **adiciona** revalidação no cenário hoje quebrado (falha anterior).
 
 ## Rollback
 
-Reverter o único arquivo `src/core/pages/Auth.tsx`.
+Reverter unicamente `src/core/systems/auth/context/AuthContext.tsx`.

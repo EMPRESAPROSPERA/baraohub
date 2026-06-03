@@ -192,9 +192,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const isAuthorizedRef = React.useRef(isAuthorized);
+  React.useEffect(() => { isAuthorizedRef.current = isAuthorized; }, [isAuthorized]);
+
+  const lastCheckedUserRef = React.useRef('');
+
   useEffect(() => {
     let mounted = true;
-    const lastCheckedUser = { current: '' };
+    const lastCheckedUser = lastCheckedUserRef;
 
     const safetyTimeout = setTimeout(() => {
       if (mounted && loading) {
@@ -219,7 +224,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (!mounted) return;
 
           if (currentUser) {
-            if (lastCheckedUser.current !== currentUser.id) {
+            if (lastCheckedUser.current !== currentUser.id || !isAuthorizedRef.current) {
               lastCheckedUser.current = currentUser.id;
 
               const cachedProfile = localStorage.getItem('auth_profile_cache');
@@ -285,8 +290,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         variant: "destructive",
       });
       setLoading(false);
+      return result;
     }
-    // No setLoading(false) here on success, because onAuthStateChange will handle it after validation
+
+    // Validação foreground direta: JWT já está anexado ao cliente via result.data.session.
+    // Independe do timing do callback onAuthStateChange e de re-mounts do StrictMode.
+    const signedInUser = result.data?.session?.user ?? result.data?.user ?? null;
+    if (signedInUser) {
+      lastCheckedUserRef.current = signedInUser.id;
+      try {
+        await validateAccess(signedInUser.id);
+      } catch (e) {
+        console.error('[AUTH] signIn validateAccess error:', e);
+        setLoading(false);
+      }
+    }
     return result;
   };
 
