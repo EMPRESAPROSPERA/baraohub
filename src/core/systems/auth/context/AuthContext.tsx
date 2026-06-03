@@ -224,7 +224,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (!mounted) return;
 
           if (currentUser) {
-            if (lastCheckedUser.current !== currentUser.id) {
+            if (lastCheckedUser.current !== currentUser.id || !isAuthorizedRef.current) {
               lastCheckedUser.current = currentUser.id;
 
               const cachedProfile = localStorage.getItem('auth_profile_cache');
