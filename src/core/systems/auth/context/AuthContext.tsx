@@ -55,10 +55,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('auth_is_authorized_cache') === 'true';
   });
   const [loading, setLoading] = useState(true);
+  const loadingRef = React.useRef(loading);
   const [companyReady, setCompanyReady] = useState(false);
   const [accessibleCompanies, setAccessibleCompanies] = useState<any[]>([]);
   const [currentCompany, setCurrentCompany] = useState<any | null>(null);
   const { toast } = useToast();
+
+  React.useEffect(() => { loadingRef.current = loading; }, [loading]);
 
   const validateAccess = async (userId: string, isBackground = false) => {
     console.log(`[AUTH] [1/3] Validating profile for ${userId} (${isBackground ? 'background' : 'foreground'})`);
@@ -202,7 +205,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const lastCheckedUser = lastCheckedUserRef;
 
     const safetyTimeout = setTimeout(() => {
-      if (mounted && loading) {
+      if (mounted && loadingRef.current) {
         console.warn(`[AUTH] Safety timeout reached (${AUTH_TIMEOUT}ms), forcing loading=false`);
         setLoading(false);
       }
