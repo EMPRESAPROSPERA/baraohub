@@ -63,12 +63,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const validateAccess = async (userId: string, isBackground = false) => {
     console.log(`[AUTH] [1/3] Validating profile for ${userId} (${isBackground ? 'background' : 'foreground'})`);
     try {
-      // 1. Fetch Profile
-      const { data: profileData, error: profileError } = await supabase
-        .from('vw_core_profiles')
-        .select('status, role')
-        .eq('user_id', userId)
-        .maybeSingle();
+      // 1. Fetch Profile via RPC security-definer (substitui vw_core_profiles que estava travando)
+      const t1 = performance.now();
+      let profileData: { status: string; role: string } | null = null;
+      let profileError: any = null;
+      try {
+        const res = await withTimeout(
+          supabase.rpc('get_my_profile_status'),
+          STEP_TIMEOUT,
+          '[1/3] get_my_profile_status'
+        );
+        profileError = res.error;
+        const rows = res.data as any[] | null;
+        profileData = rows && rows.length > 0 ? rows[0] : null;
+      } catch (timeoutErr) {
+        profileError = timeoutErr;
+      }
+      console.log(`[AUTH] [1/3] done in ${Math.round(performance.now() - t1)}ms`, { hasData: !!profileData, error: profileError?.message });
 
       if (profileError || !profileData) {
         console.error('[AUTH] Profile fetch failed:', profileError);
