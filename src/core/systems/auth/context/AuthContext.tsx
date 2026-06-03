@@ -25,7 +25,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export { AuthContext };
 
-const AUTH_TIMEOUT = 15000;
+const AUTH_TIMEOUT = 8000;
+const STEP_TIMEOUT = 5000;
+
+// Wrapper de timeout por etapa para evitar await infinito (causa raiz do loop Cintia/[1/3])
+function withTimeout<T>(promise: PromiseLike<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`[AUTH] step timeout (${ms}ms): ${label}`)), ms);
+    Promise.resolve(promise).then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); }
+    );
+  });
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   console.log('[AUTH] AuthProvider initializing');
@@ -51,12 +63,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const validateAccess = async (userId: string, isBackground = false) => {
     console.log(`[AUTH] [1/3] Validating profile for ${userId} (${isBackground ? 'background' : 'foreground'})`);
     try {
-      // 1. Fetch Profile
-      const { data: profileData, error: profileError } = await supabase
-        .from('vw_core_profiles')
-        .select('status, role')
-        .eq('user_id', userId)
-        .maybeSingle();
+      // 1. Fetch Profile via RPC security-definer (substitui vw_core_profiles que estava travando)
+      const t1 = performance.now();
+      let profileData: { status: string; role: string } | null = null;
+      let profileError: any = null;
+      try {
+        const res = await withTimeout(
+          supabase.rpc('get_my_profile_status'),
+          STEP_TIMEOUT,
+          '[1/3] get_my_profile_status'
+        );
+        profileError = res.error;
+        const rows = res.data as any[] | null;
+        profileData = rows && rows.length > 0 ? rows[0] : null;
+      } catch (timeoutErr) {
+        profileError = timeoutErr;
+      }
+      console.log(`[AUTH] [1/3] done in ${Math.round(performance.now() - t1)}ms`, { hasData: !!profileData, error: profileError?.message });
 
       if (profileError || !profileData) {
         console.error('[AUTH] Profile fetch failed:', profileError);
@@ -82,7 +105,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // 2. Fetch Companies
       console.log('[AUTH] [2/3] Fetching accessible companies');
-      const { data: companies, error: companiesError } = await supabase.rpc('get_user_accessible_companies');
+      const t2 = performance.now();
+      let companies: any[] | null = null;
+      let companiesError: any = null;
+      try {
+        const res = await withTimeout(
+          supabase.rpc('get_user_accessible_companies'),
+          STEP_TIMEOUT,
+          '[2/3] get_user_accessible_companies'
+        );
+        companies = res.data as any[] | null;
+        companiesError = res.error;
+      } catch (timeoutErr) {
+        companiesError = timeoutErr;
+      }
+      console.log(`[AUTH] [2/3] done in ${Math.round(performance.now() - t2)}ms`, { count: companies?.length ?? 0, error: companiesError?.message });
 
       if (companiesError) {
         console.error('[AUTH] RPC get_user_accessible_companies failed:', companiesError);
@@ -161,66 +198,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const safetyTimeout = setTimeout(() => {
       if (mounted && loading) {
-        console.warn('[AUTH] Safety timeout reached (15s), forcing loading=false');
+        console.warn(`[AUTH] Safety timeout reached (${AUTH_TIMEOUT}ms), forcing loading=false`);
         setLoading(false);
       }
     }, AUTH_TIMEOUT);
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, currentSession) => {
+      (event, currentSession) => {
         if (!mounted) return;
 
         console.log(`[AUTH] Auth Event: ${event}`, { email: currentSession?.user?.email });
-        
+
         const currentUser = currentSession?.user ?? null;
         setSession(currentSession);
         setUser(currentUser);
-        
-        if (currentUser) {
-          if (lastCheckedUser.current !== currentUser.id) {
-            lastCheckedUser.current = currentUser.id;
 
-            const cachedProfile = localStorage.getItem('auth_profile_cache');
-            const selectedCompanyCode = localStorage.getItem('selected_company');
-            const currentCompanyCode = localStorage.getItem('currentCompanyCode');
+        // Defer toda chamada Supabase para o próximo tick (padrão oficial v2).
+        // Evita race do JWT não anexado ainda quando o callback dispara.
+        setTimeout(() => {
+          if (!mounted) return;
 
-            // Se a empresa intencionada (selected_company) diverge da última resolvida,
-            // invalidar cache de autorização e forçar revalidação foreground.
-            const companyDiverges = !!selectedCompanyCode && !!currentCompanyCode && selectedCompanyCode !== currentCompanyCode;
-            if (companyDiverges) {
-              console.warn('[AUTH] selected_company diverge de currentCompanyCode, invalidando cache');
-              localStorage.removeItem('auth_is_authorized_cache');
-            }
+          if (currentUser) {
+            if (lastCheckedUser.current !== currentUser.id) {
+              lastCheckedUser.current = currentUser.id;
 
-            if (cachedProfile && !companyDiverges && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
-              console.log('[AUTH] Using cached profile (loading stays true until companyReady)');
-              // NÃO chamar setLoading(false) aqui — esperar validateAccess resolver empresa.
-              await validateAccess(currentUser.id, false);
+              const cachedProfile = localStorage.getItem('auth_profile_cache');
+              const selectedCompanyCode = localStorage.getItem('selected_company');
+              const currentCompanyCode = localStorage.getItem('currentCompanyCode');
+
+              // Se a empresa intencionada (selected_company) diverge da última resolvida,
+              // invalidar cache de autorização e forçar revalidação foreground.
+              const companyDiverges = !!selectedCompanyCode && !!currentCompanyCode && selectedCompanyCode !== currentCompanyCode;
+              if (companyDiverges) {
+                console.warn('[AUTH] selected_company diverge de currentCompanyCode, invalidando cache');
+                localStorage.removeItem('auth_is_authorized_cache');
+              }
+
+              if (cachedProfile && !companyDiverges && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
+                console.log('[AUTH] Using cached profile (loading stays true until companyReady)');
+                validateAccess(currentUser.id, false);
+              } else {
+                console.log('[AUTH] Fresh login or no cache, full validation start');
+                validateAccess(currentUser.id);
+              }
             } else {
-              console.log('[AUTH] Fresh login or no cache, full validation start');
-              await validateAccess(currentUser.id);
+              setLoading(false);
             }
           } else {
+            lastCheckedUser.current = '';
+            setProfile(null);
+            setIsAuthorized(false);
+            setAccessibleCompanies([]);
+            setCurrentCompany(null);
+            setCompanyReady(false);
+            localStorage.removeItem('auth_profile_cache');
+            localStorage.removeItem('auth_is_authorized_cache');
             setLoading(false);
           }
-        } else {
-          lastCheckedUser.current = '';
-          setProfile(null);
-          setIsAuthorized(false);
-          setAccessibleCompanies([]);
-          setCurrentCompany(null);
-          setCompanyReady(false);
-          localStorage.removeItem('auth_profile_cache');
-          localStorage.removeItem('auth_is_authorized_cache');
-          setLoading(false);
-        }
 
-        if (event === 'SIGNED_IN') {
-          const justSignedIn = sessionStorage.getItem('justSignedIn') === '1';
-          if (justSignedIn) {
-            sessionStorage.removeItem('justSignedIn');
+          if (event === 'SIGNED_IN') {
+            const justSignedIn = sessionStorage.getItem('justSignedIn') === '1';
+            if (justSignedIn) {
+              sessionStorage.removeItem('justSignedIn');
+            }
           }
-        }
+        }, 0);
       }
     );
 
