@@ -25,7 +25,8 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  
+  const [submitting, setSubmitting] = useState(false);
+
   const { signIn, loading: isLoading, user, isAuthorized, currentCompany, companyReady } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -107,9 +108,14 @@ const Auth = () => {
       });
       return;
     }
-    
+
     console.log('[LOGIN] Disparando signIn centralizado');
-    await signIn(email, password);
+    setSubmitting(true);
+    try {
+      await signIn(email, password);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCompanyChange = (companyCode: string) => {
@@ -130,6 +136,7 @@ const Auth = () => {
       return;
     }
 
+    setSubmitting(true);
     try {
       const { data: companyData, error: companyError } = await supabase
         .from('vw_core_companies')
@@ -169,12 +176,15 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    setSubmitting(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`
@@ -193,6 +203,8 @@ const Auth = () => {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -279,16 +291,16 @@ const Auth = () => {
                     variant="outline"
                     className="flex-1 h-12"
                     onClick={() => setShowForgotPassword(false)}
-                    disabled={isLoading}
+                    disabled={submitting}
                   >
                     Voltar
                   </Button>
                   <Button
                     type="submit"
                     className="flex-1 h-12 gradient-primary hover:scale-105 transition-all duration-300 font-semibold"
-                    disabled={isLoading}
+                    disabled={submitting}
                   >
-                    {isLoading ? (
+                    {submitting ? (
                       <div className="flex items-center space-x-2">
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                         <span>Enviando...</span>
@@ -365,9 +377,9 @@ const Auth = () => {
                   <Button
                     type="submit"
                     className="w-full h-12 gradient-primary hover:scale-105 transition-all duration-300 font-semibold"
-                    disabled={isLoading}
+                    disabled={submitting}
                   >
-                    {isLoading ? (
+                    {submitting ? (
                       <div className="flex items-center space-x-2">
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                         <span>Entrando...</span>
@@ -465,9 +477,9 @@ const Auth = () => {
                   <Button
                     type="submit"
                     className="w-full h-12 gradient-primary hover:scale-105 transition-all duration-300 font-semibold"
-                    disabled={isLoading}
+                    disabled={submitting}
                   >
-                    {isLoading ? (
+                    {submitting ? (
                       <div className="flex items-center space-x-2">
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                         <span>Criando conta...</span>
