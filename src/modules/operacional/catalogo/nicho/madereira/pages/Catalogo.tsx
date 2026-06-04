@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
   BookOpen, Box, Database, Download, FileSpreadsheet, Filter, FolderTree, Layers, LayoutGrid, LayoutTemplate, List, Lock, MoreVertical, Package, PackageCheck, 
   PanelLeftClose, PanelLeftOpen, Plus, Ruler, Search, Settings2, ShieldCheck, Sprout, Table, Tag,
-  Trash2, TreePine, Upload, Webhook, Wrench
+  TreePine, Upload, Webhook, Wrench
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -384,49 +384,6 @@ const Catalogo = () => {
     }
   };
 
-  const handleClearCatalog = async () => {
-    if (!effectiveCompanyId) return;
-
-    const userInput = window.prompt("⚠️ CUIDADO: Esta ação vai APAGAR PERMANENTEMENTE todos os produtos do catálogo da sua empresa (e todo histórico de estoque se houver).\\n\\nPara confirmar, digite a palavra 'LIMPAR' no campo abaixo:");
-    
-    if (userInput !== 'LIMPAR') {
-      if (userInput !== null) {
-        toast({
-          title: "Ação cancelada",
-          description: "A palavra digitada não corresponde a 'LIMPAR'."
-        });
-      }
-      return;
-    }
-
-    try {
-      toast({
-        title: "Limpando o Catálogo...",
-        description: "Essa operação pode levar alguns instantes. Removendo estoque..."
-      });
-
-      // Chama a RPC que lida com a cascata internamente (apagando histórico e o catálogo)
-      const { error } = await supabase.rpc('rpc_clear_catalog', { p_company_id: effectiveCompanyId });
-
-      if (error) throw error;
-
-      queryClient.invalidateQueries({ queryKey: ['catalog-items'] });
-      
-      toast({
-        title: "Sucesso",
-        description: "Catálogo limpo com sucesso!",
-      });
-
-    } catch (err: unknown) {
-      console.error("Clear catalog error:", err);
-      toast({
-        title: "Erro ao limpar catálogo",
-        description: err.message || "Pode haver vínculos com movimentações de estoque impedindo a exclusão.",
-        variant: "destructive"
-      });
-    }
-  };
-
   interface SidebarItem {
     id: string;
     label: string;
@@ -588,8 +545,7 @@ const Catalogo = () => {
                                     { label: "Template: Material Geral", icon: Wrench, onClick: () => downloadGeneralMaterialTemplate(effectiveCompanyId) },
                                   ] : [
                                     { label: "Baixar Template", icon: Download, onClick: () => downloadGeneralMaterialTemplate(effectiveCompanyId) },
-                                  ]),
-                                  { label: "Limpar Base de Catálogo", icon: Trash2, onClick: handleClearCatalog }
+                                  ])
                                 ]
                             }}
                         />
