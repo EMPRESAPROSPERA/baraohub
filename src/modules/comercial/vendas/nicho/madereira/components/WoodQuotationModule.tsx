@@ -6,20 +6,15 @@
  */
 
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
-import { supabase } from '@/integrations/supabase/client';
 import { ModuleListContent } from '@/core/ui/Layout/ModuleListContent';
 import { ModuleListEmptyState } from '@/core/ui/Layout/ModuleListEmptyState';
 import { useQuotationState } from './WoodQuotationModule/hooks/useQuotationState';
 import { useQuotationQueries } from './WoodQuotationModule/hooks/useQuotationQueries';
-import { useQuotationMutations } from './WoodQuotationModule/hooks/useQuotationMutations';
 import { WoodQuotationTable } from './WoodQuotationModule/components/WoodQuotationTable';
-import { QuotationCreateDialog } from './WoodQuotationModule/components/QuotationCreateDialog';
 import { QuotationPreviewDialog } from './WoodQuotationModule/components/QuotationPreviewDialog';
-import { QuotationApprovalDialog } from './WoodQuotationModule/components/QuotationApprovalDialog';
-import { QuotationDeleteConfirm } from './WoodQuotationModule/components/QuotationDeleteConfirm';
 import { SearchFiltersBar } from './WoodQuotationModule/components/SearchFiltersBar';
+import { SalesQuotationDialog } from './SalesQuotationDialog';
 import type { QuoteWithDetails } from './WoodQuotationModule/types/quotation.types';
 
 export interface WoodQuotationModuleProps {
@@ -49,33 +44,6 @@ export function WoodQuotationModule({
     isAdmin: isAdmin || false,
     companyData,
     externalQuotes
-  });
-
-  // Mutations
-  const mutations = useQuotationMutations({
-    userCompany,
-    companyCode: companyData?.companyCode,
-    quotes: quotes || [],
-    onSuccess: () => {
-      // Refetch quotations after mutation
-    }
-  });
-
-  // Carregar clientes do tenant ativo para popular o seletor do dialog
-  const { data: customers = [] } = useQuery({
-    queryKey: ['quote-customers', userCompany],
-    enabled: !!userCompany,
-    staleTime: 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('vw_mod_crm_customers')
-        .select('id, name')
-        .eq('hub_company_id', userCompany!)
-        .order('name', { ascending: true })
-        .limit(500);
-      if (error) throw error;
-      return (data || []) as Array<{ id: string; name: string }>;
-    },
   });
 
   // Filtered quotes
@@ -120,8 +88,9 @@ export function WoodQuotationModule({
             selectedIds={modalStates.selectedIds}
             onSelectionChange={(ids) => modalStates.setSelectedIds(new Set(ids))}
             onRowClick={(quote) => {
-              modalStates.setSelectedQuotation(quote);
-              modalStates.setViewDialogOpen(true);
+              modalStates.setQuotationToEdit(quote);
+              modalStates.open();
+              onEdit?.(quote);
             }}
             onAddNew={onAdd}
           />
@@ -129,17 +98,6 @@ export function WoodQuotationModule({
       </ModuleListContent>
 
       {/* Dialogs & Modals */}
-      <QuotationCreateDialog
-        open={modalStates.createDialogOpen}
-        onOpenChange={modalStates.setCreateDialogOpen}
-        quotation={modalStates.quotationToEdit}
-        isLoading={mutations.createQuoteMutation.isPending}
-        onSubmit={async (data) => {
-          await mutations.createQuoteMutation.mutateAsync(data);
-        }}
-        customers={customers}
-      />
-
       <QuotationPreviewDialog
         open={modalStates.showPreview}
         onOpenChange={modalStates.setShowPreview}
@@ -151,42 +109,22 @@ export function WoodQuotationModule({
         onDownload={() => {}}
       />
 
-      <QuotationApprovalDialog
-        open={modalStates.showApprovalConfirm}
-        onOpenChange={modalStates.setShowApprovalConfirm}
-        quotation={modalStates.quoteToApprove}
-        hasInsufficientStock={false}
-        isLoading={mutations.convertToOrderMutation.isPending}
-        onConfirm={async (createProdOrder) => {
-          if (modalStates.quoteToApprove) {
-            if (createProdOrder) {
-              await mutations.convertToOrderMutation.mutateAsync(
-                modalStates.quoteToApprove.id
-              );
-            } else {
-              await mutations.updateStatusMutation.mutateAsync({
-                quoteId: modalStates.quoteToApprove.id,
-                status: 'approved'
-              });
-            }
-            modalStates.setShowApprovalConfirm(false);
+      <SalesQuotationDialog
+        open={modalStates.isOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            modalStates.close();
+            modalStates.setQuotationToEdit(null);
           }
+        }}
+        userCompany={userCompany || ''}
+        quotationToEdit={modalStates.quotationToEdit || undefined}
+        onSuccess={() => {
+          modalStates.close();
+          modalStates.setQuotationToEdit(null);
         }}
       />
 
-      <QuotationDeleteConfirm
-        open={modalStates.showHardDeleteConfirm}
-        onOpenChange={modalStates.setShowHardDeleteConfirm}
-        quotation={modalStates.quoteToHardDelete}
-        isLoading={mutations.hardDeleteMutation.isPending}
-        onConfirm={async () => {
-          if (modalStates.quoteToHardDelete) {
-            await mutations.hardDeleteMutation.mutateAsync(
-              modalStates.quoteToHardDelete.id
-            );
-          }
-        }}
-      />
     </div>
   );
 }
