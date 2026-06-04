@@ -6,12 +6,22 @@ import { ModuleConfig } from "@/core/registry/ModuleConfig";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Loader2 } from "lucide-react";
 
-import { SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
+import {
+  type Quotation,
+  SalesRepository,
+} from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
+import {
+  rehydrateWoodQuoteItem,
+  serializeWoodQuoteItem,
+} from "../utils/woodQuoteSnapshot";
+
+const WOOD_ALLOWED_STATUSES = new Set(['draft', 'sent', 'cancelled', 'rejected']);
+const UNSAFE_LEGACY_QUOTE_MESSAGE =
+  'Este orçamento foi criado em uma versão anterior e não possui dados operacionais suficientes para edição segura. Revise ou recrie o orçamento antes de continuar.';
+type QuoteUpdatePayload = Partial<Quotation> & { items?: unknown[] };
 
 interface SalesQuotationDialogProps {
   open: boolean;
@@ -99,17 +109,14 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
       }
   }, [props.userCompany]);
 
-  const createQuoteMutation = useMutation({
-    mutationFn: async (quoteData: unknown) => {
-        throw new Error("Should not reach here with reservation strategy");
-    }
-  });
-
   const updateQuoteMutation = useMutation({
     mutationFn: async (quoteData: unknown) => {
         // Check if quotation is readonly
         if (isReadOnly) {
             throw new Error("Este orçamento não pode ser editado. Apenas orçamentos em rascunho podem ser modificados.");
+        }
+        if (!isMoveis && quoteData.status && !WOOD_ALLOWED_STATUSES.has(quoteData.status)) {
+            throw new Error(`Status não permitido para orçamento Madeiras nesta etapa: ${quoteData.status}`);
         }
 
         const quoteId = props.quotationToEdit?.id || reservedQuote?.id;
@@ -126,7 +133,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             (it.product_name as string | undefined) ||
             (it.name as string | undefined) ||
             null;
-          return {
+          const mappedItem = {
             product_id: it.id || it.product_id || null,
             product_name: preservedName,
             productName: preservedName,
@@ -149,6 +156,20 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             furniture_dimensions: it.furniture_dimensions ?? null,
             is_custom_manual: it.is_custom_manual ?? null,
           };
+          return isMoveis
+            ? mappedItem
+            : {
+                ...mappedItem,
+                calc_snapshot: serializeWoodQuoteItem({
+                  ...it,
+                  product_id: mappedItem.product_id,
+                  product_name: mappedItem.product_name,
+                  product_code: mappedItem.product_code,
+                  unit_price: mappedItem.unit_price,
+                  total_price: mappedItem.total_price,
+                  unit: mappedItem.unit,
+                }),
+              };
         });
 
         // 2. Prepare Payload (Sanitize)
@@ -159,7 +180,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
         // Resolve current user for salesperson tracking
         const { data: { user } } = await supabase.auth.getUser();
 
-        const payload: any = {
+        const payload: QuoteUpdatePayload = {
              customer_id: quoteData.customer?.id || reservedQuote?.customer_id || null,
              customer_name: quoteData.customer?.name || null,
              customer_phone: quoteData.customer?.phone || null,
@@ -196,13 +217,13 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
 
         // Handle Dates safely
         if (quoteData.valid_date) {
-            try { payload.valid_until = new Date(quoteData.valid_date.split('/').reverse().join('-')).toISOString(); } catch(e){ payload.valid_until = null; }
+            try { payload.valid_until = new Date(quoteData.valid_date.split('/').reverse().join('-')).toISOString(); } catch { payload.valid_until = null; }
         } else {
             payload.valid_until = null;
         }
 
         if (quoteData.delivery_date) {
-            try { payload.delivery_forecast = new Date(quoteData.delivery_date.split('/').reverse().join('-')).toISOString(); } catch(e){ payload.delivery_forecast = null; }
+            try { payload.delivery_forecast = new Date(quoteData.delivery_date.split('/').reverse().join('-')).toISOString(); } catch { payload.delivery_forecast = null; }
         } else {
             payload.delivery_forecast = null;
         }
@@ -226,7 +247,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
   const handleFinish = useCallback((data: unknown) => {
       // Always Update (Edit Mode OR Reserved Mode)
       if (props.quotationToEdit || reservedQuote) {
-          const currentStatus = (props.quotationToEdit as any)?.status || 'draft';
+          const currentStatus = (props.quotationToEdit as { status?: string } | undefined)?.status || 'draft';
           const newStatus = currentStatus === 'draft' ? 'sent' : currentStatus;
           updateQuoteMutation.mutate({ ...data, status: newStatus });
       } else {
@@ -250,6 +271,99 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
       }
   }, [props.quotationToEdit, reservedQuote, updateQuoteMutation, toast]);
 
+  const initialDataResult = useMemo(() => {
+    if (!props.quotationToEdit) {
+      return {
+        data: {
+          hub_company_id: props.userCompany,
+          items: [],
+          customer: null,
+          payment: null,
+          budget_number: 'NOVO',
+          valid_date: new Date(Date.now() + 7 * 86400000).toLocaleDateString('pt-BR'),
+          delivery_date: new Date(Date.now() + 15 * 86400000).toLocaleDateString('pt-BR'),
+        },
+        error: null,
+      };
+    }
+
+    try {
+      const items = props.quotationToEdit.quote_items?.map((i: unknown) => {
+        const it = i as Record<string, unknown>;
+        // Parse description JSON to recover persisted metadata
+        let parsed: Record<string, unknown> = {};
+        if (typeof it.description === 'string') {
+          const trimmed = (it.description as string).trim();
+          if (trimmed.startsWith('{')) {
+            try { parsed = JSON.parse(trimmed); } catch { /* ignore */ }
+          }
+        } else if (it.description && typeof it.description === 'object') {
+          parsed = it.description as Record<string, unknown>;
+        }
+        const dim = (parsed.furniture_dimensions || {}) as Record<string, unknown>;
+        const legacyItem = {
+          ...it,
+          id: it.product_id || it.id,
+          name: it.product_name,
+          price: it.unit_price,
+          total: it.total_price,
+          product_code: it.product_code || parsed.product_code,
+          unit: it.unit,
+          width: it.width ?? parsed.width ?? dim.width,
+          height: it.height ?? parsed.height ?? dim.height,
+          length: it.length ?? parsed.length ?? dim.depth ?? dim.length,
+          essence: it.essence ?? parsed.essence,
+          caliber: it.caliber ?? parsed.caliber,
+          categoryName: parsed.category,
+          description_manual: parsed.description_manual,
+          measurement: parsed.measurement,
+        };
+        return isMoveis ? legacyItem : rehydrateWoodQuoteItem(legacyItem);
+      }) || [];
+
+      return {
+        data: {
+          customer: { ...props.quotationToEdit.clientes, id: props.quotationToEdit.customer_id },
+          items,
+          payment: {
+            terms: props.quotationToEdit.payment_terms,
+            method: props.quotationToEdit.payment_method_id,
+            notes: props.quotationToEdit.notes,
+            discount: props.quotationToEdit.discount_amount || 0,
+          },
+          hub_company_id: props.userCompany,
+          budget_number: props.quotationToEdit.quote_number || '---',
+          valid_date: props.quotationToEdit.valid_until ? new Date(props.quotationToEdit.valid_until).toLocaleDateString('pt-BR') : '',
+          delivery_date: props.quotationToEdit.delivery_forecast ? new Date(props.quotationToEdit.delivery_forecast).toLocaleDateString('pt-BR') : '',
+        },
+        error: null,
+      };
+    } catch (error) {
+      if (isMoveis) throw error;
+
+      console.error('Reabertura segura do orçamento Madeiras bloqueada:', error);
+      return {
+        data: null,
+        error: UNSAFE_LEGACY_QUOTE_MESSAGE,
+      };
+    }
+  }, [isMoveis, props.quotationToEdit, props.userCompany]);
+
+  useEffect(() => {
+    if (!props.open || !initialDataResult.error) return;
+
+    toast({
+      title: 'Edição bloqueada',
+      description: initialDataResult.error,
+      variant: 'destructive',
+    });
+    props.onOpenChange(false);
+  }, [initialDataResult.error, props.open, props.onOpenChange, toast]);
+
+  if (initialDataResult.error || !initialDataResult.data) {
+    return null;
+  }
+
   return (
     <GenericSalesWizard
         open={props.open}
@@ -266,58 +380,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
                 reserveQuote(data.customer.id, customerName);
             }
         }}
-        initialData={props.quotationToEdit ? {
-            customer: { ...props.quotationToEdit.clientes, id: props.quotationToEdit.customer_id }, 
-            items: props.quotationToEdit.quote_items?.map((i: unknown) => {
-              const it = i as Record<string, unknown>;
-              // Parse description JSON to recover persisted metadata
-              let parsed: Record<string, unknown> = {};
-              if (typeof it.description === 'string') {
-                const trimmed = (it.description as string).trim();
-                if (trimmed.startsWith('{')) {
-                  try { parsed = JSON.parse(trimmed); } catch { /* ignore */ }
-                }
-              } else if (it.description && typeof it.description === 'object') {
-                parsed = it.description as Record<string, unknown>;
-              }
-              const dim = (parsed.furniture_dimensions || {}) as Record<string, unknown>;
-              return {
-                ...it,
-                id: it.product_id || it.id,
-                name: it.product_name,
-                price: it.unit_price,
-                total: it.total_price,
-                product_code: it.product_code || parsed.product_code,
-                unit: it.unit,
-                width: it.width ?? parsed.width ?? dim.width,
-                height: it.height ?? parsed.height ?? dim.height,
-                length: it.length ?? parsed.length ?? dim.depth ?? dim.length,
-                essence: it.essence ?? parsed.essence,
-                caliber: it.caliber ?? parsed.caliber,
-                categoryName: parsed.category,
-                description_manual: parsed.description_manual,
-                measurement: parsed.measurement,
-              };
-            }) || [],
-            payment: {
-                terms: props.quotationToEdit.payment_terms,
-                method: props.quotationToEdit.payment_method_id,
-                notes: props.quotationToEdit.notes,
-                discount: props.quotationToEdit.discount_amount || 0
-            },
-            hub_company_id: props.userCompany,
-            budget_number: props.quotationToEdit.quote_number || '---',
-            valid_date: props.quotationToEdit.valid_until ? new Date(props.quotationToEdit.valid_until).toLocaleDateString('pt-BR') : '',
-            delivery_date: props.quotationToEdit.delivery_forecast ? new Date(props.quotationToEdit.delivery_forecast).toLocaleDateString('pt-BR') : ''
-        } : {
-            hub_company_id: props.userCompany,
-            items: [], 
-            customer: null, 
-            payment: null,
-            budget_number: 'NOVO', 
-            valid_date: new Date(Date.now() + 7 * 86400000).toLocaleDateString('pt-BR'),
-            delivery_date: new Date(Date.now() + 15 * 86400000).toLocaleDateString('pt-BR')
-        }}
+        initialData={initialDataResult.data}
     />
   );
 }

@@ -46,7 +46,7 @@ export interface Quotation {
  * The actual table only exposes columns: product_id, product_code, product_name,
  * quantity, unit_price, total_price, unit, description, dof_lote_id, calc_snapshot.
  */
-function buildItemInsertPayload(item: unknown, quoteId: string): Record<string, unknown> {
+export function buildItemInsertPayload(item: unknown, quoteId: string): Record<string, unknown> {
   const it = item as Record<string, unknown>;
 
   // Derive measurement string from explicit field or width/height/length composition.
@@ -126,7 +126,7 @@ function buildItemInsertPayload(item: unknown, quoteId: string): Record<string, 
  * Fallback Supabase para quando o backend NestJS não está configurado.
  * Usa as views públicas vw_mod_crm_proposals + vw_mod_crm_quote_items + vw_mod_crm_customers.
  */
-class SupabaseSalesFallback {
+export class SupabaseSalesFallback {
   static async list(params: PaginationParams & { type?: string; search?: string; companyId?: string }): Promise<PaginatedResponse<Quotation>> {
     const { page = 1, pageSize = 100, companyId, type, search } = params;
 
@@ -338,6 +338,10 @@ class SupabaseSalesFallback {
       }
     }
 
+    if (data.quote_type === 'wood') {
+      return SupabaseSalesFallback.getById(data.id, companyId);
+    }
+
     return {
       id: data.id,
       number: data.quote_number || quoteNumber,
@@ -394,6 +398,10 @@ class SupabaseSalesFallback {
         console.error('[SalesRepository Fallback] Error updating items:', itemsError);
         throw itemsError;
       }
+    }
+
+    if (data.quote_type === 'wood') {
+      return SupabaseSalesFallback.getById(data.id, companyId);
     }
 
     return {

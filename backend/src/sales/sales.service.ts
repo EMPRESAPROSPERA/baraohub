@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import {
   CreateProposalDto,
-  CreateProposalItemDto,
 } from './dto/create-proposal.dto';
 import { UpdateProposalDto } from './dto/update-proposal.dto';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -63,6 +62,13 @@ interface CountRow {
   count: number;
 }
 
+const WOOD_ALLOWED_STATUSES = new Set([
+  'draft',
+  'sent',
+  'cancelled',
+  'rejected',
+]);
+
 @Injectable()
 export class SalesService {
   private readonly logger = new Logger(SalesService.name);
@@ -77,6 +83,14 @@ export class SalesService {
 
     if (!targetCompanyId && authUser?.role !== 'service_role') {
       throw new Error('Company ID is required');
+    }
+    if (
+      dto.quote_type === 'wood'
+      && !WOOD_ALLOWED_STATUSES.has(dto.status || 'draft')
+    ) {
+      throw new ConflictException(
+        `Status não permitido para orçamento Madeiras nesta etapa: ${dto.status}`,
+      );
     }
 
     this.logger.log('Criando novo orçamento via Transação...', {
@@ -158,7 +172,7 @@ export class SalesService {
               ${item.unit || 'UN'},
               ${item.description || null},
               ${item.dof_lote_id || null}::uuid,
-              ${JSON.stringify({
+              ${JSON.stringify(item.calc_snapshot ?? {
                 width: item.width || null,
                 height: item.height || null,
                 length: item.length || null,
@@ -335,13 +349,22 @@ export class SalesService {
       if (dto.status !== undefined) {
         const current = await this.findOne(id, user, targetCompanyId);
         const currentStatus = current?.status;
-        const validTransitions: Record<string, string[]> = {
+        const furnitureTransitions: Record<string, string[]> = {
           draft: ['sent', 'cancelled', 'draft'], // Allow self-transition for drafts since DTO defaults to draft
           sent: ['accepted', 'cancelled'],
           accepted: ['completed', 'cancelled'],
           completed: [],
           cancelled: [],
         };
+        const woodTransitions: Record<string, string[]> = {
+          draft: ['sent', 'cancelled', 'draft'],
+          sent: ['sent', 'cancelled', 'rejected'],
+          cancelled: [],
+          rejected: [],
+        };
+        const validTransitions = current?.quote_type === 'wood'
+          ? woodTransitions
+          : furnitureTransitions;
         const allowed = validTransitions[currentStatus] || [];
         if (!allowed.includes(dto.status)) {
           throw new ConflictException(
@@ -411,7 +434,7 @@ export class SalesService {
                 ${item.unit || 'UN'},
                 ${item.description || null},
                 ${item.dof_lote_id || null}::uuid,
-                ${JSON.stringify({
+                ${JSON.stringify(item.calc_snapshot ?? {
                   width: item.width || null,
                   height: item.height || null,
                   length: item.length || null,

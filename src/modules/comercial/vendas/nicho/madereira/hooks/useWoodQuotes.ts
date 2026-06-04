@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { Quotation, SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
+import { SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
 
 export function useWoodQuotes(enabled = true) {
   const { data: companyData, isAdmin } = useCompanyScope();
@@ -8,7 +8,7 @@ export function useWoodQuotes(enabled = true) {
   const userRole = companyData?.role;
 
   return useQuery({
-    queryKey: ["quotes", userCompany, userRole, "sale_wood"],
+    queryKey: ["quotes", userCompany, userRole, "wood"],
     queryFn: async () => {
       if (!userCompany) return [];
       
@@ -16,7 +16,7 @@ export function useWoodQuotes(enabled = true) {
         page: 1,
         pageSize: 100,
         companyId: userCompany,
-        type: 'sale_wood'
+        type: 'wood'
       });
       
       return response.items || [];

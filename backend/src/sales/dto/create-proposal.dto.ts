@@ -3,6 +3,7 @@ import {
   IsDateString,
   IsEnum,
   IsNumber,
+  IsObject,
   IsOptional,
   IsPositive,
   IsString,
@@ -28,6 +29,7 @@ export enum ProposalStatus {
   SENT = 'sent',
   ACCEPTED = 'accepted',
   REJECTED = 'rejected',
+  CANCELLED = 'cancelled',
 }
 
 /**
@@ -182,6 +184,15 @@ export class CreateProposalItemDto {
     required: false,
   })
   product_id?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ApiProperty({
+    description: 'Immutable calculation snapshot for the proposal item',
+    required: false,
+    type: Object,
+  })
+  calc_snapshot?: Record<string, unknown>;
 }
 
 /**
