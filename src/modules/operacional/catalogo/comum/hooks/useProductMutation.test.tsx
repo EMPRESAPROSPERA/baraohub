@@ -1,0 +1,111 @@
+import React, { PropsWithChildren } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BARAO_MADEIRAS_HUB_COMPANY_ID } from '@/modules/operacional/catalogo/nicho/madereira/utils/productRegistrationValidation';
+import { useProductMutation } from './useProductMutation';
+
+const mocks = vi.hoisted(() => ({
+  upsertProductMock: vi.fn(),
+  toastMock: vi.fn(),
+}));
+
+vi.mock('@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository', () => ({
+  stockRepository: {
+    upsertProduct: mocks.upsertProductMock,
+  },
+}));
+
+vi.mock('@/core/ui/hooks/useToast', () => ({
+  useToast: () => ({ toast: mocks.toastMock }),
+}));
+
+const MOVEIS_COMPANY_ID = 'f7e8d9c0-1234-5678-9abc-def012345678';
+
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+  return function Wrapper({ children }: PropsWithChildren) {
+    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  };
+}
+
+describe('useProductMutation guardrails', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.upsertProductMock.mockResolvedValue({ id: 'product-1' });
+  });
+
+  it('bloqueia madeira dimensional publicada com stock_quantity antes da sanitizacao', async () => {
+    const { result } = renderHook(
+      () => useProductMutation(BARAO_MADEIRAS_HUB_COMPANY_ID, { showToast: false }),
+      { wrapper: createWrapper() }
+    );
+
+    await expect(result.current.mutateAsync({
+      status: 'published',
+      product_kind: 'madeira_com_dof',
+      name: 'Madeira teste',
+      is_wood: true,
+      dof_required: true,
+      species_id: 'species-1',
+      length: 3,
+      width: 0.15,
+      thickness: 0.05,
+      uom_code: 'm3',
+      stock_quantity: 10,
+    })).rejects.toThrow('Madeira dimensional não pode usar stock_quantity');
+
+    expect(mocks.upsertProductMock).not.toHaveBeenCalled();
+  });
+
+  it('remove product_kind antes de enviar o payload final para DML', async () => {
+    const { result } = renderHook(
+      () => useProductMutation(BARAO_MADEIRAS_HUB_COMPANY_ID, { showToast: false }),
+      { wrapper: createWrapper() }
+    );
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        status: 'published',
+        product_kind: 'chapa_inteira',
+        name: 'Chapa inteira teste',
+        is_wood: false,
+        length: 2.75,
+        width: 1.85,
+        thickness: 0.018,
+        uom_code: 'chapa',
+      });
+    });
+
+    expect(mocks.upsertProductMock).toHaveBeenCalledTimes(1);
+    const payload = mocks.upsertProductMock.mock.calls[0][1] as Record<string, unknown>;
+    expect(payload.product_kind).toBeUndefined();
+    expect(payload.name).toBe('Chapa inteira teste');
+  });
+
+  it('nao bloqueia produto comum em empresa Moveis pelo hook', async () => {
+    const { result } = renderHook(
+      () => useProductMutation(MOVEIS_COMPANY_ID, { showToast: false }),
+      { wrapper: createWrapper() }
+    );
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        status: 'published',
+        product_kind: 'produto_comum',
+        name: 'Produto moveis',
+        is_wood: false,
+        dof_required: true,
+        uom_code: 'm3',
+      });
+    });
+
+    expect(mocks.upsertProductMock).toHaveBeenCalledTimes(1);
+  });
+});

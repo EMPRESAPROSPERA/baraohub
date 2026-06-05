@@ -1,0 +1,212 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BARAO_MADEIRAS_HUB_COMPANY_ID,
+  validateMadeirasProductRegistration,
+} from './productRegistrationValidation';
+
+const madeirasContext = { hubCompanyId: BARAO_MADEIRAS_HUB_COMPANY_ID };
+const moveisContext = { hubCompanyId: 'f7e8d9c0-1234-5678-9abc-def012345678', companyCode: 'MOVEIS' };
+
+describe('productRegistrationValidation', () => {
+  it('permite produto comum sem DOF', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'produto_comum',
+      name: 'Prego 18x27',
+      is_wood: false,
+      dof_required: false,
+      uom_code: 'un',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(true);
+  });
+
+  it('bloqueia produto comum com DOF', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'produto_comum',
+      is_wood: false,
+      dof_required: true,
+      uom_code: 'un',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('COMMON_WITH_DOF');
+  });
+
+  it('bloqueia produto comum com m3', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'produto_comum',
+      is_wood: false,
+      dof_required: false,
+      uom_code: 'm3',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('COMMON_WITH_M3');
+  });
+
+  it('bloqueia madeira com DOF sem especie', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'madeira_com_dof',
+      is_wood: true,
+      dof_required: true,
+      length: 3,
+      width: 0.15,
+      thickness: 0.05,
+      uom_code: 'm3',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('WOOD_DOF_MISSING_SPECIES');
+  });
+
+  it('bloqueia madeira com DOF sem dimensoes', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'madeira_com_dof',
+      is_wood: true,
+      dof_required: true,
+      species_id: 'species-1',
+      uom_code: 'm3',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('WOOD_DOF_MISSING_DIMENSIONS');
+  });
+
+  it('permite madeira com DOF valida como produto base sem estoque inicial', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'madeira_com_dof',
+      is_wood: true,
+      dof_required: true,
+      species_id: 'species-1',
+      length: 3,
+      width: 0.15,
+      thickness: 0.05,
+      uom_code: 'm3',
+      stock_quantity: 0,
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(true);
+  });
+
+  it('bloqueia madeira sem DOF', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'madeira_sem_dof',
+      is_wood: true,
+      dof_required: false,
+      species_id: 'species-1',
+      length: 3,
+      width: 0.15,
+      thickness: 0.05,
+      uom_code: 'm3',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('WOOD_WITHOUT_DOF_BLOCKED');
+  });
+
+  it('bloqueia deck', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'deck',
+      is_wood: true,
+      species_id: 'species-1',
+      length: 3,
+      width: 0.1,
+      thickness: 0.02,
+      uom_code: 'm2',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('DECK_CONVERSION_BLOCKED');
+  });
+
+  it('bloqueia chapa fracionada', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'chapa_fracionada',
+      is_wood: false,
+      length: 2.75,
+      width: 1.85,
+      thickness: 0.018,
+      uom_code: 'm2',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('SHEET_FRACTIONAL_BLOCKED');
+  });
+
+  it('permite chapa inteira simples com sinal explicito e dimensoes', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'chapa_inteira',
+      is_wood: false,
+      length: 2.75,
+      width: 1.85,
+      thickness: 0.018,
+      uom_code: 'chapa',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(true);
+  });
+
+  it('bloqueia beneficiamento como estoque fisico', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'beneficiamento',
+      is_wood: false,
+      uom_code: 'un',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('BENEFIT_AS_STOCK_BLOCKED');
+  });
+
+  it('bloqueia madeira dimensional com stock_quantity no publish', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'madeira_com_dof',
+      is_wood: true,
+      dof_required: true,
+      species_id: 'species-1',
+      length: 3,
+      width: 0.15,
+      thickness: 0.05,
+      uom_code: 'm3',
+      stock_quantity: 10,
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('DIMENSIONAL_WOOD_STOCK_QUANTITY_BLOCKED');
+  });
+
+  it('nao bloqueia Barao dos Moveis com regras da madeireira', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'produto_comum',
+      is_wood: false,
+      dof_required: true,
+      uom_code: 'm3',
+    }, moveisContext);
+
+    expect(result.canPublish).toBe(true);
+  });
+
+  it('nao trata draft invalido como publish invalido', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'draft',
+      product_kind: 'deck',
+      is_wood: true,
+      dof_required: false,
+      uom_code: 'm3',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(true);
+  });
+});

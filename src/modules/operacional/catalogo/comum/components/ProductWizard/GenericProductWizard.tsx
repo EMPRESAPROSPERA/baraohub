@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { useProductSKU } from "../../hooks/useProductSKU";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/core/ui/library/dialog";
-import { Button } from "@/core/ui/library/button";
 import { DesignTokenProfile, FeatureBundle, ModuleRegistry } from "@/core/registry/ModuleRegistry";
 import { VisuallyHidden } from "@/core/ui/library/visually-hidden";
 import { WizardLayout, WizardStep } from "@/core/ui/layouts/WizardLayout";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { Package } from "lucide-react";
 import { cn } from "@/core/ui/utils";
+import {
+  formatProductRegistrationErrors,
+  validateMadeirasProductRegistration,
+} from "@/modules/operacional/catalogo/nicho/madereira/utils/productRegistrationValidation";
 
 interface GenericProductWizardProps {
   isOpen: boolean;
@@ -230,6 +233,18 @@ export const GenericProductWizard = ({
                                     schemaId: isValidUUID ? m.schemaId : undefined,
                                 };
                             });
+                    }
+                    const madeirasValidation = validateMadeirasProductRegistration(submitData, {
+                        hubCompanyId: submitData.hub_company_id,
+                        companyCode: submitData.company_code,
+                    });
+                    if (!madeirasValidation.canPublish) {
+                        toast({
+                            title: "Cadastro bloqueado",
+                            description: formatProductRegistrationErrors(madeirasValidation.errors),
+                            variant: "destructive",
+                        });
+                        return;
                     }
                     onSubmit(submitData);
                 }}
