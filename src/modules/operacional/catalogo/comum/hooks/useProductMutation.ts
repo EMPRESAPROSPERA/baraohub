@@ -2,6 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
 import { CATALOG_VIRTUAL_FIELDS } from "@/modules/operacional/catalogo/comum/constants/virtualFields";
+import {
+    formatProductRegistrationErrors,
+    validateMadeirasProductRegistration,
+} from "@/modules/operacional/catalogo/nicho/madereira/utils/productRegistrationValidation";
 
 export interface ProductMutationOptions {
     onClose?: () => void;
@@ -10,6 +14,16 @@ export interface ProductMutationOptions {
 
 // Fonte única de verdade para campos virtuais (ver constants/virtualFields.ts)
 const VIRTUAL_FIELDS = CATALOG_VIRTUAL_FIELDS;
+
+const VALIDATION_ONLY_FIELDS = [
+    'product_kind',
+    'productKind',
+    'registration_kind',
+    'registrationKind',
+    'operational_type',
+    'operationalType',
+    'madeiras_product_type',
+];
 
 // Mapeamento de aliases camelCase do wizard → colunas físicas snake_case
 // Regra: snake_case existente tem prioridade; camelCase é apenas fallback
@@ -61,15 +75,35 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             }
 
             // 2) Extrair categorias (N:N), measurements (N:N) e id de edição ANTES da sanitização
-            const { id, categoryIds, categories: categoriesIn, measurements: measurementsIn, ...rest } = src as Record<string, unknown> & {
+            const { id: _id, categoryIds, categories: categoriesIn, measurements: measurementsIn, ...rest } = src as Record<string, unknown> & {
                 id?: unknown; categoryIds?: unknown; categories?: unknown; measurements?: unknown;
             };
             const categories = (categoryIds ?? categoriesIn ?? []) as unknown[];
             const measurements = Array.isArray(measurementsIn) ? measurementsIn : [];
 
+            const validationPayload: Record<string, unknown> = {
+                ...rest,
+                categories: Array.isArray(categories) ? categories : [],
+                measurements,
+                uom_code: (rest as Record<string, unknown>).uom_code || 'un',
+            };
+            const madeirasValidation = validateMadeirasProductRegistration(validationPayload, {
+                hubCompanyId: currentCompanyId,
+                companyCode: (data as Record<string, unknown>).company_code as string | undefined,
+            });
+            if (!madeirasValidation.canPublish) {
+                throw new Error(formatProductRegistrationErrors(madeirasValidation.errors));
+            }
+
             // 3) Remover campos virtuais/derivados que não existem na tabela física
             const droppedFields: string[] = [];
             for (const k of VIRTUAL_FIELDS) {
+                if ((rest as Record<string, unknown>)[k] !== undefined) {
+                    droppedFields.push(k);
+                }
+                delete (rest as Record<string, unknown>)[k];
+            }
+            for (const k of VALIDATION_ONLY_FIELDS) {
                 if ((rest as Record<string, unknown>)[k] !== undefined) {
                     droppedFields.push(k);
                 }
@@ -91,7 +125,6 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
                     ? Number((rest as Record<string, unknown>).planing_surcharge_percent)
                     : 0,
             };
-
 
             console.log('Sending Product Payload:', JSON.stringify(payload, null, 2));
 
