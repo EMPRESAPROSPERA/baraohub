@@ -7,6 +7,7 @@ import { useCustomers } from "@/modules/comercial/crm/nicho/madereira/hooks/useC
 export function WoodCustomerStepAdapter({ data, onUpdate }: unknown) {
   const { data: companyData } = useCompanyScope();
   const effectiveCompanyId = data?.hub_company_id || companyData?.companyId || '';
+  const isMoveis = companyData?.companyCode?.toUpperCase() === 'MOVEIS';
   const { data: customers = [] } = useCustomers(effectiveCompanyId);
 
   const handleSelect = (customerId: string) => {
@@ -17,6 +18,19 @@ export function WoodCustomerStepAdapter({ data, onUpdate }: unknown) {
           onUpdate({ id: customerId });
       }
   };
+
+  useEffect(() => {
+      if (!isMoveis) return;
+
+      const handleCustomerCreated = (event: Event) => {
+          const customer = (event as CustomEvent).detail;
+          if (!customer?.id || customer.hub_company_id !== effectiveCompanyId) return;
+          onUpdate(customer);
+      };
+
+      window.addEventListener('baraohub:customer-created', handleCustomerCreated);
+      return () => window.removeEventListener('baraohub:customer-created', handleCustomerCreated);
+  }, [effectiveCompanyId, isMoveis, onUpdate]);
 
   return (
     <WoodQuotationCustomerStep

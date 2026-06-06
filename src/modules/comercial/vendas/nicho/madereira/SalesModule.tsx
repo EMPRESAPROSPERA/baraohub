@@ -15,6 +15,7 @@ import { SalesSettingsTab } from './components/SalesSettingsTab';
 import { PDFTemplatesManager } from './components/PDFTemplatesManager';
 import { BarChart3, FileText, List, Loader2, Settings, Settings2, Target } from "lucide-react";
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ModuleTabbedLayout } from '@/core/ui/Layout/ModuleTabbedLayout';
 import { ModuleListToolbar } from '@/core/ui/Layout/ModuleListToolbar'; 
 import { SalesImportExport } from './components/SalesImportExport';
@@ -22,14 +23,18 @@ import { toast } from "sonner";
 import { Collapsible, CollapsibleContent } from "@/core/ui/library/collapsible";
 import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
+import { NewCustomerModal } from './components/NewCustomerModal';
+import type { Customer } from '@/modules/comercial/crm/nicho/madereira/hooks/useCustomers';
 
 export const SalesModule = () => {
   const { data: companyScopeData, isLoading } = useCompanyScope();
   const [searchTerm, setSearchTerm] = React.useState("");
   const { isOpen, open, close } = useModalState();
+  const [isNewCustomerOpen, setIsNewCustomerOpen] = React.useState(false);
   const [listViewMode, setListViewMode] = React.useState<'list' | 'grid'>('list');
   const [isFiltersOpen, setIsFiltersOpen] = React.useState(false);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const queryClient = useQueryClient();
   
   // URL Routing Logic
   const navigate = useNavigate();
@@ -125,7 +130,22 @@ export const SalesModule = () => {
 
   // Header Action Button (Desktop Only)
   const headerAction = (
-     <div className="hidden md:flex">
+     <div className="hidden md:flex items-center gap-2">
+          {isFurniture && (
+            <NewCustomerModal
+              open={isNewCustomerOpen}
+              onOpenChange={setIsNewCustomerOpen}
+              onCustomerCreated={() => {
+                queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
+                queryClient.invalidateQueries({ queryKey: ['customers'] });
+              }}
+              onCustomerCreatedFull={(customer: Customer) => {
+                queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
+                queryClient.invalidateQueries({ queryKey: ['customers'] });
+                toast.success(`Cliente ${customer.name} cadastrado`);
+              }}
+            />
+          )}
           <Button 
             onClick={() => open()}
             className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide"

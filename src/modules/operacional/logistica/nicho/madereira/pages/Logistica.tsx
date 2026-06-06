@@ -37,10 +37,11 @@ const Logistica = () => {
   // Usar useCompanyScope para garantir consistência com resto da aplicação
   const { data: companyData, isLoading: isScopeLoading } = useCompanyScope();
   const companyId = companyData?.companyId;
+  const isMoveis = companyData?.companyCode?.toUpperCase() === "MOVEIS";
 
   // Buscar entregas e enriquecer com dados completos
   const { data: deliveries, isLoading: isDeliveriesLoading, refetch } = useQuery({
-    queryKey: ['deliveries', companyId],
+    queryKey: ['deliveries', companyId, companyData?.companyCode],
     queryFn: async () => {
       console.log('🚚 Buscando entregas para company:', companyId, companyData?.companyCode);
       
@@ -135,13 +136,54 @@ const Logistica = () => {
             // Regex melhorado para capturar "ID OP: XXX" ou "da OS XXX"
             const osMatch = delivery.notes?.match(/(?:ID OP:|da OS)\s*([a-f0-9-]{36})/i);
             if (osMatch) {
-              const { data: productionOrder } = await supabase
-                .from(TABLES.PRODUCTION_ORDERS)
-                .select('*')
-                .eq('id', osMatch[1])
-                .maybeSingle();
-              
-              enrichedDelivery.production_order = productionOrder;
+              if (isMoveis) {
+                const { data: moveisOrder } = await supabase
+                  .from('vw_mod_production_orders_moveis' as any)
+                  .select('*')
+                  .eq('id', osMatch[1])
+                  .maybeSingle();
+
+                const { data: moveisItems } = await supabase
+                  .from('vw_mod_production_order_items_moveis' as any)
+                  .select('product_name, quantity')
+                  .eq('production_order_id', osMatch[1])
+                  .order('created_at', { ascending: true });
+
+                const moveisOrderData = moveisOrder as any;
+                const cleanProductName = (value: unknown) => {
+                  const name = typeof value === 'string' ? value.trim() : '';
+                  return name && !name.toUpperCase().startsWith('ORC-') ? name : null;
+                };
+                const firstItem = Array.isArray(moveisItems) ? moveisItems[0] : null;
+                const firstValidItemName = Array.isArray(moveisItems)
+                  ? moveisItems
+                      .map((item: any) => cleanProductName(item?.product_name))
+                      .find(Boolean)
+                  : null;
+                const productName =
+                  cleanProductName(moveisOrderData?.item_principal) ||
+                  firstValidItemName ||
+                  'Produto não identificado';
+
+                enrichedDelivery.is_moveis_delivery = true;
+                enrichedDelivery.moveis_product_name = productName;
+                enrichedDelivery.moveis_order_items = moveisItems || [];
+                enrichedDelivery.production_order = moveisOrder
+                  ? {
+                      ...moveisOrderData,
+                      product_name: productName,
+                      quantity: moveisOrderData.quantidade_total || firstItem?.quantity || null,
+                    }
+                  : null;
+              } else {
+                const { data: productionOrder } = await supabase
+                  .from(TABLES.PRODUCTION_ORDERS)
+                  .select('*')
+                  .eq('id', osMatch[1])
+                  .maybeSingle();
+
+                enrichedDelivery.production_order = productionOrder;
+              }
             }
           } catch (err) {
             console.error('[Logística] ❌ Erro ao enriquecer entrega:', delivery.id, err);
@@ -323,6 +365,7 @@ const Logistica = () => {
                       Criado em <ArrowUpDown className="h-3 w-3 inline ml-1" />
                     </TableHead>
                     <TableHead>Cliente</TableHead>
+                    {isMoveis && <TableHead>Produto</TableHead>}
                     <TableHead>Endereço</TableHead>
                     <TableHead className="cursor-pointer" onClick={() => toggleSort('scheduled_date')}>
                       Agendado <ArrowUpDown className="h-3 w-3 inline ml-1" />
@@ -340,6 +383,11 @@ const Logistica = () => {
                         {format(new Date(delivery.created_at), 'dd/MM/yy HH:mm')}
                       </TableCell>
                       <TableCell>{delivery.customer?.name || 'Cliente não identificado'}</TableCell>
+                      {isMoveis && (
+                        <TableCell className="max-w-[180px] truncate">
+                          {delivery.moveis_product_name || delivery.production_order?.item_principal || 'Produto não identificado'}
+                        </TableCell>
+                      )}
                       <TableCell className="max-w-[200px] truncate">{delivery.delivery_address || 'Não informado'}</TableCell>
                       <TableCell>
                         {delivery.scheduled_date ? format(new Date(delivery.scheduled_date), 'dd/MM/yyyy') : 'Não agendado'}
@@ -381,4 +429,3 @@ const Logistica = () => {
 };
 
 export default Logistica;
-
