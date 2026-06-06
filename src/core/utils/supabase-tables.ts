@@ -33,6 +33,7 @@ export const TABLES = {
   CORE_COMPANIES: 'vw_core_companies',
   CORE_N8N_INTEGRATIONS: 'vw_core_company_n8n_integrations',
   CORE_MODULE_TENANT_CONFIGS: 'vw_core_module_tenant_configs',
+  MARKETING_ADS_INTEGRATIONS: 'marketing_ads_integrations',
   NOTIFICATIONS: 'vw_core_notifications',
 
   // ============================================================================
@@ -280,6 +281,5 @@ export const REALTIME_TABLES = {
 } as const;
 
 export type TableName = typeof TABLES[keyof typeof TABLES];
-
 
 
