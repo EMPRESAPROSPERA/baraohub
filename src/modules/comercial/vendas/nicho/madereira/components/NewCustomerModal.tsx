@@ -32,6 +32,7 @@ interface NewCustomerModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCustomerCreated: (customerId: string) => void;
+  onCustomerCreatedFull?: (customer: Customer) => void;
 }
 
 interface CustomerFormState {
@@ -98,7 +99,7 @@ function formReducer(
 }
 
 export const NewCustomerModal = React.memo(
-  ({ open, onOpenChange, onCustomerCreated }: NewCustomerModalProps) => {
+  ({ open, onOpenChange, onCustomerCreated, onCustomerCreatedFull }: NewCustomerModalProps) => {
     const [formState, dispatch] = useReducer(formReducer, initialState);
     const { useCreateCustomer } = useCustomers();
     const createCustomerMutation = useCreateCustomer();
@@ -172,8 +173,13 @@ export const NewCustomerModal = React.memo(
           reference: formState.reference,
         });
 
+        const createdCustomer = result as Customer;
         toast({ title: 'Cliente criado com sucesso!' });
-        onCustomerCreated(result.id);
+        onCustomerCreated(createdCustomer.id);
+        onCustomerCreatedFull?.(createdCustomer);
+        window.dispatchEvent(new CustomEvent('baraohub:customer-created', {
+          detail: createdCustomer,
+        }));
         dispatch({ type: 'RESET' });
         onOpenChange(false);
       } catch (error: unknown) {
@@ -183,7 +189,7 @@ export const NewCustomerModal = React.memo(
           variant: 'destructive',
         });
       }
-    }, [formState, createCustomerMutation, onCustomerCreated, onOpenChange]);
+    }, [formState, createCustomerMutation, onCustomerCreated, onCustomerCreatedFull, onOpenChange]);
 
     const documentLabel = useMemo(() => {
       return formState.customer_type === 'PJ' ? 'CNPJ' : 'CPF';

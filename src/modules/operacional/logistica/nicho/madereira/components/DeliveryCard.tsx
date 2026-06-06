@@ -32,7 +32,7 @@ import { formatDateLocal } from "@/core/utils/formatters";
 import { Card, CardContent } from "@/core/ui/library/card";
 
 interface DeliveryCardProps {
-  delivery: unknown;
+  delivery: any;
   onDelete?: () => void;
   triggerOnly?: boolean;
 }
@@ -276,6 +276,14 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
     delivered: { label: "Entregue", color: "bg-green-500" },
   };
 
+  const isMoveisDelivery = delivery.is_moveis_delivery === true;
+  const productionProductName = isMoveisDelivery
+    ? delivery.moveis_product_name || delivery.production_order?.item_principal || delivery.production_order?.product_name
+    : delivery.production_order?.product_name;
+  const safeProductName = isMoveisDelivery && typeof productionProductName === 'string' && productionProductName.startsWith('ORC-')
+    ? delivery.moveis_order_items?.find((item: any) => item?.product_name && !String(item.product_name).startsWith('ORC-'))?.product_name
+    : productionProductName;
+
   return (
     <>
       {triggerOnly ? (
@@ -324,6 +332,12 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
                   <Package className="h-4 w-4" />
                   <span>Ordem: {delivery.production_order?.order_number || 'Sem OP vinculada'}</span>
                 </div>
+                {isMoveisDelivery && (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Package className="h-4 w-4" />
+                    <span>Produto: {safeProductName || 'Produto não identificado'}</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -384,6 +398,12 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
                       <Label className="text-xs text-muted-foreground">Endereço de Entrega</Label>
                       <p className="text-sm">{delivery.delivery_address}</p>
                     </div>
+                    {isMoveisDelivery && (
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Produto</Label>
+                        <p className="text-sm font-medium">{safeProductName || 'Produto não identificado'}</p>
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label className="text-xs text-muted-foreground">Telefone</Label>
@@ -508,7 +528,11 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
                   >
                     <div className="flex items-center gap-2">
                       <Package className="h-4 w-4 text-primary" />
-                      <span>Ordem de Produção #{delivery.production_order.order_number}</span>
+                      <span>
+                        {isMoveisDelivery
+                          ? `OS ${delivery.production_order.quote_number || delivery.production_order.id?.substring(0, 8) || ''}`
+                          : `Ordem de Produção #${delivery.production_order.order_number}`}
+                      </span>
                     </div>
                     <ArrowUpDown className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </Button>
