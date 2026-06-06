@@ -7,8 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
-import { type Contact, useContacts, useCreateContact, useUpdateContact } from '@/modules/comercial/_base/hooks';
-import { Building2, Edit, Loader2, Mail, MapPin, Phone, Plus, Save, Search, Share2, User, X } from 'lucide-react';
+import { type Contact, useContacts, useCreateContact, useDeleteContact, useUpdateContact } from '@/modules/comercial/_base/hooks';
+import { Archive, Building2, Edit, Loader2, Mail, MapPin, Phone, Plus, Save, Search, Share2, User, X } from 'lucide-react';
 import { DynamicAttributeManager } from '@/modules/comercial/_base/components/DynamicAttributeManager';
 import { EntityRelationSelector } from '@/modules/comercial/_base/components/EntityRelationSelector';
 import type { ContactAttribute } from '@/modules/comercial/_base/types/Contact';
@@ -74,6 +74,8 @@ export const CustomerManager = () => {
   const { toast } = useToast();
   const updateContact = useUpdateContact();
   const createContact = useCreateContact();
+  const deleteContact = useDeleteContact();
+  const isMoveisCompany = companyData?.companyCode?.toUpperCase() === 'MOVEIS';
   
   // Mapear contacts para customers (compatibilidade)
   const customers = contacts || [];
@@ -228,6 +230,16 @@ export const CustomerManager = () => {
       related_pj_id: null,
       attributes: [],
     });
+  };
+
+  const handleInactivateCustomer = async () => {
+    if (!selectedCustomer) return;
+
+    const confirmed = window.confirm("O cliente será arquivado/inativado e deixará de aparecer na listagem.");
+    if (!confirmed) return;
+
+    await deleteContact.mutateAsync(selectedCustomer.id);
+    handleCloseDialog();
   };
 
   if (isLoading) {
@@ -536,7 +548,7 @@ export const CustomerManager = () => {
             </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter className={!isEditing && isMoveisCompany ? "sm:justify-between" : undefined}>
             {isEditing ? (
               <>
                 <Button
@@ -568,7 +580,23 @@ export const CustomerManager = () => {
                 </Button>
               </>
             ) : (
-              <Button onClick={handleCloseDialog}>Fechar</Button>
+              <>
+                {isMoveisCompany && (
+                  <Button
+                    variant="destructive"
+                    onClick={handleInactivateCustomer}
+                    disabled={deleteContact.isPending}
+                  >
+                    {deleteContact.isPending ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Archive className="h-4 w-4 mr-2" />
+                    )}
+                    Inativar cliente
+                  </Button>
+                )}
+                <Button onClick={handleCloseDialog} disabled={deleteContact.isPending}>Fechar</Button>
+              </>
             )}
           </DialogFooter>
         </DialogContent>
