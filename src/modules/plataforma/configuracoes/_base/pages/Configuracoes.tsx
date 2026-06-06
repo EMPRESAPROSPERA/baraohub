@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import { useSidebarPreference } from "@/core/hooks/useSidebarPreference";
 import { useBackendHealthPreference } from "@/core/hooks/useBackendHealthPreference";
 import { useImpersonationPreference } from "@/core/hooks/useImpersonationPreference";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
@@ -87,6 +88,11 @@ interface SystemSettings {
   showImpersonation: boolean;
 }
 
+const getProfileDisplayName = (profile: any) => {
+  const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ').trim();
+  return profile?.name || fullName || profile?.email || '';
+};
+
 const Configuracoes = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -105,6 +111,7 @@ const Configuracoes = () => {
   const { isSidebarVisible, setSidebarVisible } = useSidebarPreference();
   const { isBackendHealthVisible, setBackendHealthVisible } = useBackendHealthPreference();
   const { isImpersonationEnabled, setImpersonationEnabled } = useImpersonationPreference();
+  const { data: companyScopeData, companies: scopedCompanies } = useCompanyScope();
   const isSuperAdmin = useIsSuperAdmin();
   
   console.log('[Configuracoes] Render. isSuperAdmin:', isSuperAdmin);
@@ -145,7 +152,7 @@ const Configuracoes = () => {
       // If no profile found, we don't throw, just return null. 
       // The UI can handle empty values or we could trigger a create flow if needed.
       if (profile) {
-        setUserValue('name', profile.name);
+        setUserValue('name', getProfileDisplayName(profile));
         setUserValue('email', profile.email);
         setUserValue('role', profile.role);
       }
@@ -159,18 +166,19 @@ const Configuracoes = () => {
   // Check if user is admin - moved before other queries to avoid conditional hooks
   const isGroupAdmin = userProfile?.role === 'admin_grupo';
   const isAdmin = isSuperAdmin || isGroupAdmin;
+  const activeCompanyId = companyScopeData?.companyId || userProfile?.hub_company_id || null;
 
   // Fetch all users (admin only) - sempre executado, mas enabled baseado em isAdmin
   const { data: allUsers, refetch: refetchUsers } = useQuery({
-    queryKey: ['all-users', userProfile?.company_id, userProfile?.role],
+    queryKey: ['all-users', activeCompanyId, userProfile?.role],
     queryFn: async () => {
       let query = supabase
         .from(TABLES.PROFILES)
         .select('*');
 
-      // Se for admin do grupo (não superadmin), filtrar apenas usuários da mesma empresa
-      if (isGroupAdmin && !isSuperAdmin && userProfile?.hub_company_id) {
-        query = query.eq('hub_company_id', userProfile.hub_company_id);
+      // Se for admin do grupo (não superadmin), filtrar apenas usuários da empresa ativa
+      if (isGroupAdmin && !isSuperAdmin && activeCompanyId) {
+        query = query.eq('hub_company_id', activeCompanyId);
       }
 
       const { data: users, error } = await query.order('created_at', { ascending: false });
@@ -208,7 +216,7 @@ const Configuracoes = () => {
 
   // Fetch companies - sempre executado, mas enabled baseado em isAdmin
   const { data: companies } = useQuery({
-    queryKey: ['companies', userProfile?.company_id, userProfile?.role],
+    queryKey: ['companies', activeCompanyId, userProfile?.role],
     queryFn: async () => {
       // ✅ PADRÃO OURO: Utilizar RPC para garantir consistência com o resto do sistema
       const { data, error } = await supabase.rpc('get_user_accessible_companies');
@@ -230,6 +238,7 @@ const Configuracoes = () => {
     enabled: isAdmin && !!userProfile,
     staleTime: 5 * 60 * 1000 // Cache por 5m para evitar flicker
   });
+  const availableCompanies = companies?.length ? companies : scopedCompanies;
 
   // Removed aggressive redirect to prevent loops on refresh
   // useEffect(() => {
@@ -381,7 +390,6 @@ const Configuracoes = () => {
   const toggleUserStatusMutation = useMutation({
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
       const { error } = await supabase
-        .schema('core')
         .from(TABLES.PROFILES)
         .update({ status })
         .eq('user_id', userId);
@@ -444,7 +452,6 @@ const Configuracoes = () => {
     mutationFn: async ({ userId, companyId }: { userId: string; companyId: string }) => {
       const { data: user } = await supabase.auth.getUser();
       const { error: profileError } = await supabase
-        .schema('core')
         .from(TABLES.PROFILES)
         .update({
           status: 'approved',
@@ -490,7 +497,6 @@ const Configuracoes = () => {
     mutationFn: async (userId: string) => {
       const { data: user } = await supabase.auth.getUser();
       const { error } = await supabase
-        .schema('core')
         .from(TABLES.PROFILES)
         .update({
           status: 'approved',
@@ -539,18 +545,12 @@ const Configuracoes = () => {
 
   const handleMetaAdsConnect = async (accessToken: string) => {
     try {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .schema('core')
-        .from(TABLES.PROFILES)
-        .select('hub_company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!activeCompanyId) throw new Error('Empresa ativa não encontrada');
 
       const { error } = await supabase
         .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .upsert([{
-          company_id: profile?.hub_company_id,
+          company_id: activeCompanyId,
           platform: 'meta',
           access_token: accessToken,
           is_active: true,
@@ -575,18 +575,12 @@ const Configuracoes = () => {
 
   const handleMetaAdsDisconnect = async () => {
     try {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .schema('core')
-        .from(TABLES.PROFILES)
-        .select('hub_company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!activeCompanyId) throw new Error('Empresa ativa não encontrada');
 
       const { error } = await supabase
         .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .update({ is_active: false })
-        .eq('hub_company_id', profile?.hub_company_id)
+        .eq('company_id', activeCompanyId)
         .eq('platform', 'meta');
 
       if (error) throw error;
@@ -607,18 +601,12 @@ const Configuracoes = () => {
 
   const handleGoogleAdsConnect = async (clientId: string, clientSecret: string) => {
     try {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .schema('core')
-        .from(TABLES.PROFILES)
-        .select('hub_company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!activeCompanyId) throw new Error('Empresa ativa não encontrada');
 
       const { error } = await supabase
         .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .upsert([{
-          company_id: profile?.hub_company_id,
+          company_id: activeCompanyId,
           platform: 'google',
           client_id: clientId,
           client_secret: clientSecret,
@@ -644,18 +632,12 @@ const Configuracoes = () => {
 
   const handleGoogleAdsDisconnect = async () => {
     try {
-      const { data: user } = await supabase.auth.getUser();
-      const { data: profile } = await supabase
-        .schema('core')
-        .from(TABLES.PROFILES)
-        .select('hub_company_id')
-        .eq('user_id', user.user?.id)
-        .single();
+      if (!activeCompanyId) throw new Error('Empresa ativa não encontrada');
 
       const { error } = await supabase
         .from(TABLES.MARKETING_ADS_INTEGRATIONS)
         .update({ is_active: false })
-        .eq('hub_company_id', profile?.hub_company_id)
+        .eq('company_id', activeCompanyId)
         .eq('platform', 'google');
 
       if (error) throw error;
@@ -719,7 +701,7 @@ const Configuracoes = () => {
   };
 
   const handleApproveUser = (userId: string) => {
-    const defaultCompanyId = companies?.[0]?.id; // Use first company as default
+    const defaultCompanyId = availableCompanies?.[0]?.id; // Use first company as default
     if (defaultCompanyId && confirm("Tem certeza que deseja aprovar este usuário?")) {
       approveSpecificUserMutation.mutate(userId);
     } else {
@@ -1056,7 +1038,7 @@ const Configuracoes = () => {
                             <div className="space-y-1">
                               <p className="text-sm font-medium">Sistema Atual</p>
                               <p className="text-lg font-semibold text-primary">
-                                {companies?.find(c => c.id === userProfile?.company_id)?.name || 'Nenhum sistema selecionado'}
+                                {availableCompanies?.find(c => c.id === activeCompanyId)?.name || 'Nenhum sistema selecionado'}
                               </p>
                             </div>
                             <Button 
@@ -1267,9 +1249,9 @@ const Configuracoes = () => {
                         )}
                         
                         {(() => {
-                          const currentCompanyId = userProfile?.company_id;
+                          const currentCompanyId = activeCompanyId;
                           const currentCompanyUsers = allUsers?.filter(u => u.companyIds?.includes(currentCompanyId)) || [];
-                          const currentCompany = companies?.find(c => c.id === currentCompanyId);
+                          const currentCompany = availableCompanies?.find(c => c.id === currentCompanyId);
                           
                           if (!currentCompanyId || currentCompanyUsers.length === 0) {
                              return <div className="p-6 text-center text-muted-foreground">Nenhum usuário encontrado para a empresa atual.</div>;
@@ -1418,7 +1400,7 @@ const Configuracoes = () => {
                           <div className="space-y-2">
                             <Label htmlFor="company-select">Empresas Vinculadas</Label>
                             <div className="space-y-3 max-h-[200px] overflow-y-auto border p-4 rounded-md bg-muted/30">
-                              {companies?.map((company) => (
+                              {availableCompanies?.map((company) => (
                                 <div key={company.id} className="flex items-center space-x-2">
                                   <Checkbox 
                                     id={`company-${company.id}`} 
@@ -1436,7 +1418,7 @@ const Configuracoes = () => {
                                   </Label>
                                 </div>
                               ))}
-                              {companies?.length === 0 && (
+                              {availableCompanies?.length === 0 && (
                                 <p className="text-sm text-muted-foreground text-center py-2">Nenhuma empresa encontrada.</p>
                               )}
                             </div>
@@ -1546,8 +1528,8 @@ const Configuracoes = () => {
                                               <SelectValue placeholder="Selecione a empresa" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                              {companies && companies.length > 0 ? (
-                                                companies.map((company) => (
+                                              {availableCompanies && availableCompanies.length > 0 ? (
+                                                availableCompanies.map((company) => (
                                                   <SelectItem key={company.id} value={company.id}>
                                                     {company.name}
                                                   </SelectItem>
@@ -1570,7 +1552,7 @@ const Configuracoes = () => {
                                        </Button>
                                         <Button 
                                           onClick={() => handleApprovalForUser(user.user_id)}
-                                          disabled={approveUserMutation.isPending || !selectedCompany || !companies || companies.length === 0}
+                                          disabled={approveUserMutation.isPending || !selectedCompany || !availableCompanies || availableCompanies.length === 0}
                                           className="flex items-center gap-2"
                                         >
                                          <CheckCircle className="w-4 h-4" />
