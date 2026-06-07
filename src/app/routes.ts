@@ -36,6 +36,7 @@ export const Pages = {
   Estoque: lazy(() => import("@/modules/operacional/estoque/nicho/madereira/pages/Estoque.tsx")),
   Producao: lazy(() => import("@/modules/operacional/producao/nicho/madereira/pages/Producao.tsx")),
   MoveisWorkOrderPrint: lazy(() => import("@/modules/operacional/producao/nicho/moveis/pages/MoveisWorkOrderPrint.tsx")),
+  MoveisDeliveryOrderPrint: lazy(() => import("@/modules/operacional/logistica/nicho/moveis/pages/MoveisDeliveryOrderPrint.tsx")),
   Fornecedores: lazy(() => import("@/modules/operacional/fornecedores/nicho/madereira/pages/Fornecedores.tsx")),
   RH: lazy(() => import("@/modules/gestao/rh/nicho/madereira/pages/RH.tsx")),
   Logistica: lazy(() => import("@/modules/operacional/logistica/nicho/madereira/pages/Logistica.tsx")),

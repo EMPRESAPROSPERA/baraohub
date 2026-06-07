@@ -7,7 +7,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowUpDown, LayoutGrid, List, Package, Trash2, Truck } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, LayoutGrid, List, Package, Printer, Trash2, Truck } from "lucide-react";
 import { DeliveryCard } from "@/modules/operacional/logistica/nicho/madereira/components/DeliveryCard";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -399,6 +399,19 @@ const Logistica = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
+                          {delivery.is_moveis_delivery === true && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                window.open(`/logistica/entrega/${delivery.id}/print`, "_blank");
+                              }}
+                            >
+                              <Printer className="h-4 w-4 mr-2" />
+                              Imprimir OE
+                            </Button>
+                          )}
                           <DeliveryCard delivery={delivery} triggerOnly={true} />
                           <Button 
                             variant="destructive" 
