@@ -156,6 +156,11 @@ export const AppShell = () => {
               <Pages.MoveisWorkOrderPrint />
             </ProtectedRoute>
           } />
+          <Route path="/logistica/entrega/:id/print" element={
+            <ProtectedRoute>
+              <Pages.MoveisDeliveryOrderPrint />
+            </ProtectedRoute>
+          } />
           <Route path={ROUTES.FORNECEDORES} element={
             <ProtectedRoute>
               <ModularLayout>

@@ -17,10 +17,12 @@ import {
   Camera,
   CheckCircle,
   Clock,
+  ClipboardCheck,
   Edit,
   MapPin,
   Package,
   Phone,
+  Printer,
   Trash2,
   Truck,
   User
@@ -37,6 +39,11 @@ interface DeliveryCardProps {
   triggerOnly?: boolean;
 }
 
+const toDateTimeLocalValue = (date = new Date()) => {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+};
+
 export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -46,6 +53,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
   const [showSchedule, setShowSchedule] = useState(false);
   const [showTracking, setShowTracking] = useState(false);
   const [showFinalize, setShowFinalize] = useState(false);
+  const [showPaperConfirmation, setShowPaperConfirmation] = useState(false);
   
   // Estados de edição
   const [editStatus, setEditStatus] = useState(delivery.status);
@@ -63,6 +71,10 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [signedByName, setSignedByName] = useState("");
   const [signature, setSignature] = useState("");
+  const [paperSignedByName, setPaperSignedByName] = useState("");
+  const [paperSignedAt, setPaperSignedAt] = useState(() => toDateTimeLocalValue());
+  const [paperDriverNotes, setPaperDriverNotes] = useState("");
+  const isMoveisDelivery = delivery.is_moveis_delivery === true;
 
   // Capturar foto da câmera
   const handleTakePhoto = async () => {
@@ -268,6 +280,57 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
     }
   });
 
+  // Baixa simples para entregas de Moveis feitas em ordem impressa.
+  const confirmPaperDeliveryMutation = useMutation({
+    mutationFn: async () => {
+      if (!isMoveisDelivery) {
+        throw new Error("Baixa em papel disponivel apenas para entregas de Moveis.");
+      }
+
+      const signedAtIso = new Date(paperSignedAt).toISOString();
+      const deliveryDate = signedAtIso.split("T")[0];
+      const paperNote = [
+        "",
+        "--- Baixa de entrega em papel ---",
+        `Recebido por: ${paperSignedByName}`,
+        `Data/hora: ${new Date(signedAtIso).toLocaleString("pt-BR")}`,
+        paperDriverNotes ? `Observacoes do entregador: ${paperDriverNotes}` : null,
+      ].filter(Boolean).join("\n");
+
+      const { error } = await supabase
+        .from(TABLES.LOGISTICS_DELIVERIES)
+        .update({
+          status: 'delivered',
+          delivery_date: deliveryDate,
+          signed_by_name: paperSignedByName,
+          signed_at: signedAtIso,
+          notes: `${delivery.notes || ""}${paperNote}`,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', delivery.id);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "✅ Entrega baixada!",
+        description: "A baixa em papel foi registrada com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
+      setShowPaperConfirmation(false);
+      setPaperSignedByName("");
+      setPaperSignedAt(toDateTimeLocalValue());
+      setPaperDriverNotes("");
+    },
+    onError: (error: unknown) => {
+      toast({
+        title: "Erro ao baixar entrega",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const statusMap: Record<string, { label: string; color: string }> = {
     pending: { label: "Agendando", color: "bg-yellow-500" },
     separacao: { label: "Em Separação", color: "bg-blue-500" },
@@ -276,7 +339,10 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
     delivered: { label: "Entregue", color: "bg-green-500" },
   };
 
-  const isMoveisDelivery = delivery.is_moveis_delivery === true;
+  const handlePrintMoveisDeliveryOrder = () => {
+    if (!isMoveisDelivery) return;
+    window.open(`/logistica/entrega/${delivery.id}/print`, "_blank");
+  };
   const productionProductName = isMoveisDelivery
     ? delivery.moveis_product_name || delivery.production_order?.item_principal || delivery.production_order?.product_name
     : delivery.production_order?.product_name;
@@ -342,6 +408,12 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
             </div>
 
             <div className="flex flex-wrap md:flex-nowrap items-center gap-2 justify-end">
+              {isMoveisDelivery && (
+                <Button variant="outline" size="sm" onClick={handlePrintMoveisDeliveryOrder}>
+                  <Printer className="h-4 w-4 mr-2" />
+                  Imprimir OE
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
                 Detalhes
               </Button>
@@ -481,6 +553,31 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
                       <div className="text-left">
                         <p className="text-xs opacity-70">Finalização</p>
                         <p className="font-semibold">Confirmar Entrega</p>
+                      </div>
+                    </Button>
+                  )}
+
+                  {isMoveisDelivery && delivery.status !== 'delivered' && (
+                    <Button
+                      className="w-full justify-start h-auto py-3 px-4 bg-green-700 hover:bg-green-800"
+                      onClick={() => setShowPaperConfirmation(true)}
+                    >
+                      <div className="text-left">
+                        <p className="text-xs opacity-70">Papel</p>
+                        <p className="font-semibold">Baixar Entrega</p>
+                      </div>
+                    </Button>
+                  )}
+
+                  {isMoveisDelivery && (
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start h-auto py-3 px-4"
+                      onClick={handlePrintMoveisDeliveryOrder}
+                    >
+                      <div className="text-left">
+                        <p className="text-xs opacity-70">Documento</p>
+                        <p className="font-semibold">Imprimir OE</p>
                       </div>
                     </Button>
                   )}
@@ -983,6 +1080,60 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog Baixa em Papel - Somente Moveis */}
+      {isMoveisDelivery && (
+        <Dialog open={showPaperConfirmation} onOpenChange={setShowPaperConfirmation}>
+          <DialogContent className="max-w-xl">
+            <DialogHeader>
+              <DialogTitle>Baixar entrega em papel</DialogTitle>
+              <DialogDescription>
+                Registre a entrega realizada a partir da Ordem de Entrega impressa.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Recebido por *</Label>
+                <Input
+                  value={paperSignedByName}
+                  onChange={(e) => setPaperSignedByName(e.target.value)}
+                  placeholder="Nome de quem recebeu"
+                />
+              </div>
+              <div>
+                <Label>Data/hora da entrega *</Label>
+                <Input
+                  type="datetime-local"
+                  value={paperSignedAt}
+                  onChange={(e) => setPaperSignedAt(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Observacoes do entregador</Label>
+                <Textarea
+                  value={paperDriverNotes}
+                  onChange={(e) => setPaperDriverNotes(e.target.value)}
+                  placeholder="Anotacoes feitas na ordem impressa"
+                  rows={4}
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button variant="outline" onClick={() => setShowPaperConfirmation(false)}>
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={() => confirmPaperDeliveryMutation.mutate()}
+                  disabled={!paperSignedByName || !paperSignedAt || confirmPaperDeliveryMutation.isPending}
+                  className="bg-green-700 hover:bg-green-800"
+                >
+                  <ClipboardCheck className="w-4 h-4 mr-2" />
+                  {confirmPaperDeliveryMutation.isPending ? "Baixando..." : "Confirmar baixa"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }
