@@ -1,47 +1,39 @@
-## Problema identificado
+# Diagnóstico: tela “Ocorreu um erro inesperado na aplicação”
 
-Do I know what the issue is? Sim.
+A tela do print é o **fallback do `ErrorBoundary` global** (`src/core/ui/components/ErrorBoundary.tsx`, montado em `src/app/providers.tsx` / `src/main.tsx`). Ele significa que **algum componente lançou uma exceção durante o render** e o React abortou a árvore inteira — não é especificamente `/configuracoes`: qualquer rota cai aí.
 
-O pisca-pisca não vem do botão “Entrar”. O botão continua controlado por `submitting` local e só entra em loading após clique.
+## Por que não dá pra apontar a causa exata agora
 
-A causa mais provável, confirmada pelos logs atuais, é uma corrida no boot público de `/auth/madeiras`:
+O `ErrorBoundary` só mostra a stack quando `process.env.NODE_ENV === 'development'`. Como o preview do Lovable roda build de produção, a mensagem real está escondida. O `console.error('Error Boundary caught an error:', error, errorInfo)` que ele dispara não apareceu no snapshot de console que recebi (foi feito antes do crash). Sem o texto do erro qualquer “correção” é chute.
 
-- `ThemeEngine` chama `useCompanyScope` mesmo na tela pública de login.
-- `useCompanyScope` chama `ensureCompanySync()` antes de existir sessão Supabase restaurada.
-- `ensureCompanySync()` chama `supabase.auth.getUser()` sem sessão e gera `AuthSessionMissingError`.
-- Esse erro limpa storage de empresa e força re-renderizações/alternância de estado, causando a tela “piscar”.
-- Em paralelo, o `AuthProvider` começa com `loading=true` e só solta pelo safety timeout de 8s quando não há sessão, o que reforça comportamento visual instável.
+## Plano (mínimo, em 2 passos, escopo cirúrgico)
 
-## Plano de correção cirúrgica
+### Passo 1 — Tornar o erro visível (1 arquivo, ~3 linhas)
+Editar **somente** `src/core/ui/components/ErrorBoundary.tsx`:
 
-1. Ajustar somente o boot de autenticação/empresa, sem tocar módulos de Móveis/Madeiras:
-   - Antes de `useCompanyScope` rodar `ensureCompanySync()`, verificar se existe sessão com `supabase.auth.getSession()`.
-   - Se não houver sessão, não chamar `ensureCompanySync()` e não limpar storage nesse momento público de login.
-   - Isso evita `AuthSessionMissingError` e elimina o ciclo de re-render no login.
+- Remover o guard `process.env.NODE_ENV === 'development'` do bloco de detalhes, mantendo o bloco recolhido por padrão dentro de um `<details>` para não poluir UX.
+- Incluir `error.name`, `error.message` e as primeiras linhas de `error.stack` no `<pre>`.
+- Continuar logando no `console.error` (já existe).
 
-2. Ajustar o estado inicial do `AuthProvider` para rota pública sem sessão:
-   - No `INITIAL_SESSION` sem usuário, finalizar `loading` imediatamente.
-   - Manter a validação completa quando houver usuário/sessão.
-   - Preservar a validação direta no `signIn` que já foi adicionada.
+Nada além disso muda no projeto — sem mexer em Móveis, banco, RLS, rotas, layouts ou `/configuracoes`.
 
-3. Manter intocado:
-   - `Auth.tsx` e o botão “Entrar”, salvo se os logs mostrarem necessidade direta.
-   - RPCs, RLS, banco, rotas, layouts e módulos de nicho.
-   - Fluxos específicos de Loja/Móveis e Madeiras.
+Com isso, no próximo refresh você verá o erro real (ex.: `TypeError: Cannot read properties of undefined (reading 'xyz')` em `arquivo:linha`) e me manda o print. Aí eu identifico o ponto exato.
 
-## Validação depois da implementação
+### Passo 2 — Corrigir a causa raiz
+Definido só após ver a mensagem real. Hipóteses já mapeadas, em ordem de probabilidade, **sem alterar nada até confirmar**:
 
-- Abrir `/auth/madeiras` sem sessão: tela deve ficar estável, sem piscar e sem `AuthSessionMissingError`.
-- Abrir `/auth/moveis` sem sessão: mesmo comportamento.
-- Digitar usuário/senha: botão continua “Entrar” até clicar.
-- Clicar em “Entrar”: botão mostra “Entrando…” somente após clique.
-- Login aprovado: valida perfil/empresa e redireciona para `/home`.
-- Refresh logado: mantém `/home` sem voltar/piscar para `/auth`.
+1. **Schema drift em `Configuracoes.tsx`** — a página lê/grava em `vw_core_profiles` assumindo coluna `name`, mas a view só tem `first_name` + `last_name`. Confirmado por consulta ao banco.
+2. **`useCompanyScope` / `ensureCompanySync`** disparando antes de a sessão estabilizar e jogando `undefined` em algum consumer.
+3. **`isGroupAdmin`** comparando string crua `'admin_grupo'` em vez de usar `mapAnyRoleToCoreRole`, mascarando admin de Móveis e podendo invalidar queries dependentes.
+4. **`activeCompanyId = null`** quebrando handlers de integração quando `hub_company_id` é nulo (caso da Thalia).
 
-## Escopo afetado
+## O que NÃO entra neste plano
 
-Somente autenticação/escopo de empresa global no boot. Nenhuma regra de negócio, módulo congelado, layout de Móveis/Madeiras, banco ou RLS será alterado.
+- Nenhuma migração de banco.
+- Nada em Móveis (módulo congelado em 26/04).
+- Nenhum refactor do AuthContext, layout, sidebar, rotas ou módulos.
+- Nada de “limpar localStorage” às cegas — esse padrão derruba sessão.
 
-<presentation-actions>
-<presentation-link url="https://docs.lovable.dev/tips-tricks/troubleshooting">Troubleshooting docs</presentation-link>
-</presentation-actions>
+## Confirmação que preciso de você
+
+Posso aplicar **apenas o Passo 1** (expor a mensagem do erro no fallback) para a gente ver o erro real e atacar a causa certa? É uma mudança isolada e reversível.
