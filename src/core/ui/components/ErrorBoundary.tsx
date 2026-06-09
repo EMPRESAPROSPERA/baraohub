@@ -78,13 +78,16 @@ export class ErrorBoundary extends Component<Props, State> {
               </AlertDescription>
             </Alert>
             
-            {process.env.NODE_ENV === 'development' && this.state.error && (
-              <div className="bg-muted p-4 rounded-md">
-                <h3 className="font-semibold text-sm mb-2">Detalhes do erro (desenvolvimento):</h3>
-                <pre className="text-xs overflow-auto">
-                  {this.state.error.message}
+            {this.state.error && (
+              <details className="bg-muted p-4 rounded-md" open>
+                <summary className="font-semibold text-sm cursor-pointer">
+                  Detalhes do erro (clique para expandir/recolher)
+                </summary>
+                <pre className="text-xs overflow-auto mt-2 whitespace-pre-wrap">
+                  {this.state.error.name}: {this.state.error.message}
+                  {this.state.error.stack ? `\n\n${this.state.error.stack.split('\n').slice(0, 8).join('\n')}` : ''}
                 </pre>
-              </div>
+              </details>
             )}
             
             <div className="flex gap-2">
