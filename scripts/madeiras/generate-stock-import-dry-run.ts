@@ -17,6 +17,7 @@ const IMPORT_BATCH_ID = 'BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1';
 const LOT_CODE = 'LOTE-INICIAL-TESTE-MADEIRAS-2026-06';
 const SOURCE_FILE = 'docs/imports/preview_estoque_madereira.csv';
 const SOURCE_PATH = path.resolve(SOURCE_FILE);
+const APPROVED_PREVIEW_HASH = 'e48266cb4c906f1f773b70a1a567476906d3876903ff99a341e7ee652bfd6779';
 
 const OUTPUTS = {
   manifest: path.resolve('docs/imports/madeiras_import_batch_manifest.json'),
@@ -638,6 +639,12 @@ ${formatCountTable(countBy(rows, 'classification'))}
 function main(): void {
   const source = fs.readFileSync(SOURCE_PATH, 'utf8');
   const previewHash = crypto.createHash('sha256').update(source).digest('hex');
+  if (previewHash !== APPROVED_PREVIEW_HASH) {
+    throw new Error(
+      `O preview mudou e precisa nova aprovação. Hash atual: ${previewHash}. Hash aprovado: ${APPROVED_PREVIEW_HASH}.`,
+    );
+  }
+
   const headerLine = source.split(/\r?\n/, 1)[0] ?? '';
   const headers = headerLine.split(',');
   const rows = parseCsv(source);
