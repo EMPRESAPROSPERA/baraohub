@@ -185,3 +185,7 @@ supabase_backup*.sql
 # AIOX Local (AIOX)
 .aiox-core/local/
 .aiox/install-log.txt
+
+# Barão das Madeiras - arquivos brutos sensíveis de importação
+docs/imports/*.xlsx
+docs/imports/*.xlsx:Zone.Identifier
