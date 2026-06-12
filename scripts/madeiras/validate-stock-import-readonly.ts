@@ -17,10 +17,18 @@ type Issue = {
   detail: string;
 };
 
-type Gate = 'NON_DOF' | 'DOF' | 'OVERALL';
+type Gate = 'NON_DOF' | 'DOF' | 'COMPOSITION_MATERIALS' | 'OVERALL';
 
 type GateDecision = {
-  name: 'GO_TECNICO_NON_DOF_LOAD' | 'NO_GO_NON_DOF_LOAD' | 'GO_DOF_READINESS' | 'NO_GO_DOF_READINESS' | 'GO_TECNICO_TOTAL' | 'NO_GO_TECNICO_TOTAL';
+  name:
+    | 'GO_TECNICO_NON_DOF_LOAD'
+    | 'NO_GO_NON_DOF_LOAD'
+    | 'GO_DOF_READINESS'
+    | 'NO_GO_DOF_READINESS'
+    | 'GO_COMPOSITION_MATERIALS_READINESS'
+    | 'NO_GO_COMPOSITION_MATERIALS_READINESS'
+    | 'GO_TECNICO_TOTAL'
+    | 'NO_GO_TECNICO_TOTAL';
   blockers: Issue[];
 };
 
@@ -96,6 +104,12 @@ const DOF_ONLY_OBJECT_NAMES = new Set([
   'mod_stock.dof_items',
   'mod_stock.dof_files',
 ]);
+const COMPOSITION_MATERIALS_OBJECT_NAMES = new Set(['mod_stock.catalog_item_materials']);
+const REQUIRED_UNIT_ALIASES = ['PC', 'UN'] as const;
+const UNIT_CODE_ALIASES: Record<(typeof REQUIRED_UNIT_ALIASES)[number], string> = {
+  PC: 'pc',
+  UN: 'un',
+};
 const NON_DOF_LOAD_EXCLUDED_SPECIES = new Set(['cumaru', 'angelim']);
 const NON_DOF_LOAD_CRITICAL_REFERENCE_CODES = new Set([
   'BATCH_MISMATCH',
@@ -348,20 +362,23 @@ async function resolveCategory(client: ReadClient): Promise<NameResolution> {
 async function resolveUnits(client: ReadClient): Promise<NameResolution[]> {
   const { data, error } = await client
     .from('vw_core_units')
-    .select('*')
-    .in('code', ['PC', 'UN']);
+    .select('*');
 
   if (error) {
-    return ['PC', 'UN'].map((name) => ({ name, status: 'PENDING', ids: [], detail: error.message }));
+    return REQUIRED_UNIT_ALIASES.map((name) => ({ name, status: 'PENDING', ids: [], detail: error.message }));
   }
 
-  return ['PC', 'UN'].map((name) => {
-    const matches = ((data ?? []) as Row[]).filter((row) => clean(row.code) === name);
+  return REQUIRED_UNIT_ALIASES.map((name) => {
+    const canonicalCode = UNIT_CODE_ALIASES[name];
+    const matches = ((data ?? []) as Row[]).filter((row) => normalize(clean(row.code)) === canonicalCode);
     return {
       name,
       status: matches.length === 1 ? 'RESOLVED' : matches.length > 1 ? 'AMBIGUOUS' : 'PENDING',
       ids: matches.map((row) => clean(row.code)),
-      detail: `${matches.length} resultado(s).`,
+      detail:
+        matches.length === 1
+          ? `alias ${name} normalizado para ${canonicalCode}; ${clean(matches[0].name || matches[0].label)}`
+          : `${matches.length} resultado(s) para alias ${name} -> ${canonicalCode}.`,
     };
   });
 }
@@ -397,16 +414,18 @@ function checkIssueTarget(issue: Issue): string {
 }
 
 function blocksGate(issue: Issue, gate: Gate, params: { catalog: Row[]; stock: Row[] }): boolean {
-  if (issue.severity !== 'P0') return false;
   if (gate === 'OVERALL') return true;
   if (issue.code === 'SUPABASE_ENV_MISSING') return true;
 
   if (issue.code === 'SCHEMA_OBJECT_NOT_READABLE') {
     const target = checkIssueTarget(issue);
+    if (COMPOSITION_MATERIALS_OBJECT_NAMES.has(target)) return gate === 'COMPOSITION_MATERIALS';
+    if (issue.severity !== 'P0') return false;
     if (DOF_ONLY_OBJECT_NAMES.has(target)) return gate === 'DOF';
-    if (target === 'mod_stock.catalog_item_materials') return gate === 'NON_DOF';
     return true;
   }
+
+  if (issue.severity !== 'P0') return false;
 
   if (issue.code === 'DOF_NOT_BLOCKED') return gate === 'DOF';
   if (issue.code === 'DOF_IN_STOCK') return gate === 'NON_DOF' || gate === 'DOF';
@@ -436,6 +455,12 @@ function buildGateDecision(gate: Gate, params: { connected: boolean; catalog: Ro
       blockers,
     };
   }
+  if (gate === 'COMPOSITION_MATERIALS') {
+    return {
+      name: blockers.length === 0 && params.connected ? 'GO_COMPOSITION_MATERIALS_READINESS' : 'NO_GO_COMPOSITION_MATERIALS_READINESS',
+      blockers,
+    };
+  }
   return {
     name: blockers.length === 0 && params.connected ? 'GO_TECNICO_TOTAL' : 'NO_GO_TECNICO_TOTAL',
     blockers,
@@ -456,6 +481,7 @@ function buildReport(params: {
 }): string {
   const nonDofLoadReadiness = buildGateDecision('NON_DOF', params);
   const dofReadiness = buildGateDecision('DOF', params);
+  const compositionMaterialsReadiness = buildGateDecision('COMPOSITION_MATERIALS', params);
   const overallReadiness = buildGateDecision('OVERALL', params);
   const stockRows = catalogRowsForStock(params.catalog, params.stock);
 
@@ -471,6 +497,7 @@ function buildReport(params: {
 - Conectou ao Supabase: ${params.connected ? 'sim' : 'nao'}
 - non_dof_load_readiness: \`${nonDofLoadReadiness.name}\`
 - dof_readiness: \`${dofReadiness.name}\`
+- composition_materials_readiness: \`${compositionMaterialsReadiness.name}\`
 - overall_readiness: \`${overallReadiness.name}\`
 - Confirmação: zero escrita em banco, zero importacao, zero cadastro, zero estoque, zero DOF.
 
@@ -490,10 +517,11 @@ function buildReport(params: {
 
 ## Decisões Técnicas
 
-| Gate | Decisão | Bloqueadores P0 |
+| Gate | Decisão | Bloqueadores |
 | --- | --- | --- |
 | non_dof_load_readiness | \`${nonDofLoadReadiness.name}\` | ${nonDofLoadReadiness.blockers.length} |
 | dof_readiness | \`${dofReadiness.name}\` | ${dofReadiness.blockers.length} |
+| composition_materials_readiness | \`${compositionMaterialsReadiness.name}\` | ${compositionMaterialsReadiness.blockers.length} |
 | overall_readiness | \`${overallReadiness.name}\` | ${overallReadiness.blockers.length} |
 
 ### Bloqueadores NON_DOF
@@ -507,6 +535,12 @@ ${renderIssues(nonDofLoadReadiness.blockers)}
 | Severidade | Código | Detalhe |
 | --- | --- | --- |
 ${renderIssues(dofReadiness.blockers)}
+
+### Bloqueadores Composition Materials
+
+| Severidade | Código | Detalhe |
+| --- | --- | --- |
+${renderIssues(compositionMaterialsReadiness.blockers)}
 
 ## Conflitos De SKU
 
@@ -553,7 +587,8 @@ ${renderIssues(params.issues)}
 - \`Tratado\` deve ser tratado operacionalmente como Eucalipto Tratado, conforme decisão do PO.
 - \`Cumaru\` e \`Angelim\` ficam fora da primeira carga e devem ser tratados em fase DOF futura.
 - Views DOF sem leitura bloqueiam \`dof_readiness\`, mas nao bloqueiam \`non_dof_load_readiness\` enquanto nenhum item DOF entrar no estoque.
-- \`catalog_item_materials\` com dependencia de \`app.current_company_id\` bloqueia \`non_dof_load_readiness\` ate diagnostico provar que nao participa da primeira carga ou ate correcao tecnica.
+- Unidades do plano sao resolvidas por alias canonico: \`PC -> pc\` e \`UN -> un\`.
+- \`catalog_item_materials\` com dependencia de \`app.current_company_id\` compoe \`composition_materials_readiness\`; nao bloqueia \`non_dof_load_readiness\` porque nao participa da primeira carga sem DOF.
 `;
 }
 
@@ -579,7 +614,7 @@ async function main(): Promise<void> {
   let skuConflicts: Row[] = [];
   let species: NameResolution[] = REQUIRED_SPECIES.map((name) => ({ name, status: 'PENDING', ids: [], detail: 'Supabase nao configurado.' }));
   let category: NameResolution = { name: 'Bruto', status: 'PENDING', ids: [], detail: 'Supabase nao configurado.' };
-  let units: NameResolution[] = ['PC', 'UN'].map((name) => ({ name, status: 'PENDING', ids: [], detail: 'Supabase nao configurado.' }));
+  let units: NameResolution[] = REQUIRED_UNIT_ALIASES.map((name) => ({ name, status: 'PENDING', ids: [], detail: 'Supabase nao configurado.' }));
 
   if (!url || !key) {
     addIssue(issues, 'P0', 'SUPABASE_ENV_MISSING', 'SUPABASE_URL e SUPABASE_ANON_KEY, ou equivalentes VITE_, nao configurados.');
@@ -602,7 +637,11 @@ async function main(): Promise<void> {
     checks.push(await probe(client, 'mod_stock', 'product_variation_lengths', 'id,variation_id,length'));
 
     for (const check of checks.filter((item) => item.status === 'FAIL')) {
-      addIssue(issues, 'P0', 'SCHEMA_OBJECT_NOT_READABLE', `${check.name}: ${check.detail}`);
+      if (COMPOSITION_MATERIALS_OBJECT_NAMES.has(check.name)) {
+        addIssue(issues, 'P1', 'SCHEMA_OBJECT_NOT_READABLE', `${check.name}: ${check.detail}`);
+      } else {
+        addIssue(issues, 'P0', 'SCHEMA_OBJECT_NOT_READABLE', `${check.name}: ${check.detail}`);
+      }
     }
 
     try {
@@ -666,6 +705,7 @@ main().catch((error: unknown) => {
 
 non_dof_load_readiness: \`NO_GO_NON_DOF_LOAD\`
 dof_readiness: \`NO_GO_DOF_READINESS\`
+composition_materials_readiness: \`NO_GO_COMPOSITION_MATERIALS_READINESS\`
 overall_readiness: \`NO_GO_TECNICO_TOTAL\`
 
 Falha segura: ${message}
