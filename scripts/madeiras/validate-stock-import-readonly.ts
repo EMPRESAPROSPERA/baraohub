@@ -17,6 +17,13 @@ type Issue = {
   detail: string;
 };
 
+type Gate = 'NON_DOF' | 'DOF' | 'OVERALL';
+
+type GateDecision = {
+  name: 'GO_TECNICO_NON_DOF_LOAD' | 'NO_GO_NON_DOF_LOAD' | 'GO_DOF_READINESS' | 'NO_GO_DOF_READINESS' | 'GO_TECNICO_TOTAL' | 'NO_GO_TECNICO_TOTAL';
+  blockers: Issue[];
+};
+
 type NameResolution = {
   name: string;
   status: 'RESOLVED' | 'PENDING' | 'AMBIGUOUS';
@@ -80,6 +87,35 @@ const EXPECTED_MOD_STOCK_TABLES = [
   'dof_items',
   'dof_files',
 ] as const;
+
+const DOF_ONLY_OBJECT_NAMES = new Set([
+  'vw_mod_stock_dof_lotes',
+  'vw_mod_stock_dof_items',
+  'vw_mod_stock_dof_files',
+  'mod_stock.dof_lotes',
+  'mod_stock.dof_items',
+  'mod_stock.dof_files',
+]);
+const NON_DOF_LOAD_EXCLUDED_SPECIES = new Set(['cumaru', 'angelim']);
+const NON_DOF_LOAD_CRITICAL_REFERENCE_CODES = new Set([
+  'BATCH_MISMATCH',
+  'HUB_MISMATCH',
+  'MANIFEST_NOT_SAFE',
+  'PLAN_HUB_MISMATCH',
+  'PLAN_BATCH_MISSING',
+  'PLAN_LOT_MISSING',
+  'PLAN_EXECUTABLE',
+  'PREVIEW_HASH_CHANGED',
+  'SUPABASE_ENV_MISSING',
+  'STOCK_WITHOUT_CATALOG_PLAN',
+  'REVIEW_IN_STOCK',
+  'DIMENSION_PENDING_IN_STOCK',
+  'DOF_IN_STOCK',
+  'SKU_ALREADY_EXISTS',
+  'SKU_CHECK_FAILED',
+  'CATEGORY_NOT_RESOLVED',
+  'UNIT_NOT_RESOLVED',
+]);
 
 function clean(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -343,6 +379,69 @@ function renderIssues(issues: Issue[]): string {
   return issues.map((issue) => `| ${issue.severity} | ${issue.code} | ${issue.detail.replace(/\n/g, ' ')} |`).join('\n');
 }
 
+function catalogRowsForStock(catalog: Row[], stock: Row[]): Row[] {
+  const stockSourceRows = new Set(stock.map((row) => row.source_row));
+  return catalog.filter((row) => stockSourceRows.has(row.source_row));
+}
+
+function stockIncludesSpecies(catalog: Row[], stock: Row[], speciesName: string): boolean {
+  const target = normalize(speciesName);
+  return catalogRowsForStock(catalog, stock).some((row) => {
+    const speciesFields = [row.species_name, row.name].map((value) => normalize(clean(value)));
+    return speciesFields.some((value) => value === target || value.includes(target));
+  });
+}
+
+function checkIssueTarget(issue: Issue): string {
+  return issue.detail.split(':')[0]?.trim() ?? '';
+}
+
+function blocksGate(issue: Issue, gate: Gate, params: { catalog: Row[]; stock: Row[] }): boolean {
+  if (issue.severity !== 'P0') return false;
+  if (gate === 'OVERALL') return true;
+  if (issue.code === 'SUPABASE_ENV_MISSING') return true;
+
+  if (issue.code === 'SCHEMA_OBJECT_NOT_READABLE') {
+    const target = checkIssueTarget(issue);
+    if (DOF_ONLY_OBJECT_NAMES.has(target)) return gate === 'DOF';
+    if (target === 'mod_stock.catalog_item_materials') return gate === 'NON_DOF';
+    return true;
+  }
+
+  if (issue.code === 'DOF_NOT_BLOCKED') return gate === 'DOF';
+  if (issue.code === 'DOF_IN_STOCK') return gate === 'NON_DOF' || gate === 'DOF';
+
+  if (issue.code === 'SPECIES_NOT_RESOLVED') {
+    const speciesName = checkIssueTarget(issue);
+    const excludedFromNonDofLoad = NON_DOF_LOAD_EXCLUDED_SPECIES.has(normalize(speciesName));
+    if (gate === 'DOF') return true;
+    return !excludedFromNonDofLoad || stockIncludesSpecies(params.catalog, params.stock, speciesName);
+  }
+
+  if (gate === 'NON_DOF') return NON_DOF_LOAD_CRITICAL_REFERENCE_CODES.has(issue.code);
+  return false;
+}
+
+function buildGateDecision(gate: Gate, params: { connected: boolean; catalog: Row[]; stock: Row[]; issues: Issue[] }): GateDecision {
+  const blockers = params.issues.filter((issue) => blocksGate(issue, gate, params));
+  if (gate === 'NON_DOF') {
+    return {
+      name: blockers.length === 0 && params.connected ? 'GO_TECNICO_NON_DOF_LOAD' : 'NO_GO_NON_DOF_LOAD',
+      blockers,
+    };
+  }
+  if (gate === 'DOF') {
+    return {
+      name: blockers.length === 0 && params.connected ? 'GO_DOF_READINESS' : 'NO_GO_DOF_READINESS',
+      blockers,
+    };
+  }
+  return {
+    name: blockers.length === 0 && params.connected ? 'GO_TECNICO_TOTAL' : 'NO_GO_TECNICO_TOTAL',
+    blockers,
+  };
+}
+
 function buildReport(params: {
   connected: boolean;
   catalog: Row[];
@@ -355,8 +454,10 @@ function buildReport(params: {
   category: NameResolution;
   units: NameResolution[];
 }): string {
-  const p0Count = params.issues.filter((issue) => issue.severity === 'P0').length;
-  const decision = p0Count === 0 && params.connected ? 'GO_TECNICO_READONLY' : 'NO_GO_TECNICO';
+  const nonDofLoadReadiness = buildGateDecision('NON_DOF', params);
+  const dofReadiness = buildGateDecision('DOF', params);
+  const overallReadiness = buildGateDecision('OVERALL', params);
+  const stockRows = catalogRowsForStock(params.catalog, params.stock);
 
   return `# Validacao Read-only Supabase - Barão das Madeiras
 
@@ -368,7 +469,9 @@ function buildReport(params: {
 - Import batch id: \`${IMPORT_BATCH_ID}\`
 - Modo: read-only
 - Conectou ao Supabase: ${params.connected ? 'sim' : 'nao'}
-- Decisao tecnica: \`${decision}\`
+- non_dof_load_readiness: \`${nonDofLoadReadiness.name}\`
+- dof_readiness: \`${dofReadiness.name}\`
+- overall_readiness: \`${overallReadiness.name}\`
 - Confirmação: zero escrita em banco, zero importacao, zero cadastro, zero estoque, zero DOF.
 
 ## Totais
@@ -377,12 +480,33 @@ function buildReport(params: {
 | --- | ---: |
 | Itens no plano de catálogo | ${params.catalog.length} |
 | Itens no plano de estoque futuro | ${params.stock.length} |
+| Itens de catálogo referenciados pelo estoque futuro | ${stockRows.length} |
 | Itens DOF bloqueados | ${params.dofBlocked.length} |
 | SKUs checados | ${unique(params.catalog.map((row) => row.sku)).length} |
 | Conflitos de SKU | ${params.skuConflicts.length} |
 | Issues P0 | ${params.issues.filter((issue) => issue.severity === 'P0').length} |
 | Issues P1 | ${params.issues.filter((issue) => issue.severity === 'P1').length} |
 | Issues P2 | ${params.issues.filter((issue) => issue.severity === 'P2').length} |
+
+## Decisões Técnicas
+
+| Gate | Decisão | Bloqueadores P0 |
+| --- | --- | --- |
+| non_dof_load_readiness | \`${nonDofLoadReadiness.name}\` | ${nonDofLoadReadiness.blockers.length} |
+| dof_readiness | \`${dofReadiness.name}\` | ${dofReadiness.blockers.length} |
+| overall_readiness | \`${overallReadiness.name}\` | ${overallReadiness.blockers.length} |
+
+### Bloqueadores NON_DOF
+
+| Severidade | Código | Detalhe |
+| --- | --- | --- |
+${renderIssues(nonDofLoadReadiness.blockers)}
+
+### Bloqueadores DOF
+
+| Severidade | Código | Detalhe |
+| --- | --- | --- |
+${renderIssues(dofReadiness.blockers)}
 
 ## Conflitos De SKU
 
@@ -427,7 +551,9 @@ ${renderIssues(params.issues)}
 - REVIEW_REQUIRED permanece fora da carga automática.
 - Plano dimensional continua 0 por regra conservadora.
 - \`Tratado\` deve ser tratado operacionalmente como Eucalipto Tratado, conforme decisão do PO.
-- \`Angelim\` fica fora da primeira carga até resolução de espécie/DOF.
+- \`Cumaru\` e \`Angelim\` ficam fora da primeira carga e devem ser tratados em fase DOF futura.
+- Views DOF sem leitura bloqueiam \`dof_readiness\`, mas nao bloqueiam \`non_dof_load_readiness\` enquanto nenhum item DOF entrar no estoque.
+- \`catalog_item_materials\` com dependencia de \`app.current_company_id\` bloqueia \`non_dof_load_readiness\` ate diagnostico provar que nao participa da primeira carga ou ate correcao tecnica.
 `;
 }
 
@@ -538,7 +664,9 @@ main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
   const report = `# Validacao Read-only Supabase - Barão das Madeiras
 
-Decisao tecnica: \`NO_GO_TECNICO\`
+non_dof_load_readiness: \`NO_GO_NON_DOF_LOAD\`
+dof_readiness: \`NO_GO_DOF_READINESS\`
+overall_readiness: \`NO_GO_TECNICO_TOTAL\`
 
 Falha segura: ${message}
 
