@@ -30,6 +30,11 @@ const OUTPUTS = {
   summary: path.resolve('docs/imports/madeiras_import_plan_resumo.md'),
 } as const;
 
+const UNIT_CODE_ALIASES: Record<string, string> = {
+  PC: 'pc',
+  UN: 'un',
+};
+
 const REQUIRED_HEADERS = [
   'source_row',
   'hub_company_id',
@@ -243,6 +248,11 @@ function toMoney(value: string): number {
   return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
 
+function canonicalUnitCode(value: string): string {
+  const cleanValue = String(value || '').trim();
+  return UNIT_CODE_ALIASES[cleanValue.toUpperCase()] ?? cleanValue.toLowerCase();
+}
+
 function sameMoney(left: string, right: string): boolean {
   const leftValue = toMoney(left);
   const rightValue = toMoney(right);
@@ -380,7 +390,7 @@ function buildPlans(rows: Row[]): PlanOutputs {
       dof_required: row.dof_required,
       species_name: row.species_name,
       species_id_resolve_status: row.species_id_resolve_status,
-      uom_code: row.uom_code,
+      uom_code: canonicalUnitCode(row.uom_code),
       commercial_unit: row.commercial_unit,
       width_cm: row.width_cm,
       thickness_cm: row.thickness_cm,
@@ -434,7 +444,7 @@ function buildPlans(rows: Row[]): PlanOutputs {
       sku: row.sku_sugerido,
       movement_type: 'entrada',
       quantity: row.quantity_initial_pieces,
-      uom_code: row.uom_code,
+      uom_code: canonicalUnitCode(row.uom_code),
       unit_price: row.cost_price,
       total_amount: (toMoney(row.cost_price) * Number(row.quantity_initial_pieces)).toFixed(2),
       lot_code: LOT_CODE,
