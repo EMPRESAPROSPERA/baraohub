@@ -3,11 +3,7 @@ import { LogicBuilderCanvas } from '../../../../../core/modules/logic-builder/Lo
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { toast } from 'sonner';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { supabase } from '@/core/lib/supabase';
 
 export const LogicBuilderPage: React.FC = () => {
     const [workflowId, setWorkflowId] = useState<string | null>(null);

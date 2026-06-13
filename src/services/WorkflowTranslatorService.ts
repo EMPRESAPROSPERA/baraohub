@@ -1,9 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
-
-// Setup Supabase Client (Ensure you have env vars or use a singleton)
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { supabase } from '@/core/lib/supabase';
 
 interface LogicNode {
   id: string;
