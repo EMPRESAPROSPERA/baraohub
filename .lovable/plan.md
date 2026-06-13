@@ -1,39 +1,61 @@
-# Diagnóstico: tela “Ocorreu um erro inesperado na aplicação”
+## Diagnóstico
 
-A tela do print é o **fallback do `ErrorBoundary` global** (`src/core/ui/components/ErrorBoundary.tsx`, montado em `src/app/providers.tsx` / `src/main.tsx`). Ele significa que **algum componente lançou uma exceção durante o render** e o React abortou a árvore inteira — não é especificamente `/configuracoes`: qualquer rota cai aí.
+O print confirma que a tela de Configurações quebra durante o carregamento do chunk `Configuracoes-...js` com:
 
-## Por que não dá pra apontar a causa exata agora
+```text
+Error: supabaseUrl is required
+```
 
-O `ErrorBoundary` só mostra a stack quando `process.env.NODE_ENV === 'development'`. Como o preview do Lovable roda build de produção, a mensagem real está escondida. O `console.error('Error Boundary caught an error:', error, errorInfo)` que ele dispara não apareceu no snapshot de console que recebi (foi feito antes do crash). Sem o texto do erro qualquer “correção” é chute.
+Isso acontece quando algum arquivo cria um cliente Supabase diretamente com:
 
-## Plano (mínimo, em 2 passos, escopo cirúrgico)
+```ts
+createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+```
 
-### Passo 1 — Tornar o erro visível (1 arquivo, ~3 linhas)
-Editar **somente** `src/core/ui/components/ErrorBoundary.tsx`:
+Se essas variáveis vierem vazias no build/preview/produção, o `createClient` lança erro imediatamente no import do arquivo e a página inteira cai no `ErrorBoundary`.
 
-- Remover o guard `process.env.NODE_ENV === 'development'` do bloco de detalhes, mantendo o bloco recolhido por padrão dentro de um `<details>` para não poluir UX.
-- Incluir `error.name`, `error.message` e as primeiras linhas de `error.stack` no `<pre>`.
-- Continuar logando no `console.error` (já existe).
+## O que encontrei
 
-Nada além disso muda no projeto — sem mexer em Móveis, banco, RLS, rotas, layouts ou `/configuracoes`.
+A correção anterior em `SelectWorkflowDropdown.tsx` está correta, mas ainda existem outros pontos com o mesmo padrão inseguro:
 
-Com isso, no próximo refresh você verá o erro real (ex.: `TypeError: Cannot read properties of undefined (reading 'xyz')` em `arquivo:linha`) e me manda o print. Aí eu identifico o ponto exato.
+1. `src/modules/plataforma/configuracoes/_base/pages/LogicBuilderPage.tsx`
+   - É importado diretamente por `Configuracoes.tsx`.
+   - Executa `createClient(...)` no topo do arquivo.
+   - Mesmo que a aba “fluxos” só apareça para superadmin, o import já acontece ao abrir Configurações.
+   - Esse é o candidato principal para o erro atual.
 
-### Passo 2 — Corrigir a causa raiz
-Definido só após ver a mensagem real. Hipóteses já mapeadas, em ordem de probabilidade, **sem alterar nada até confirmar**:
+2. `src/services/WorkflowTranslatorService.ts`
+   - Também cria Supabase no topo do arquivo.
+   - É usado por `ActionButton` do visual builder.
+   - Pode causar o mesmo erro quando algum componente do visual builder for carregado.
 
-1. **Schema drift em `Configuracoes.tsx`** — a página lê/grava em `vw_core_profiles` assumindo coluna `name`, mas a view só tem `first_name` + `last_name`. Confirmado por consulta ao banco.
-2. **`useCompanyScope` / `ensureCompanySync`** disparando antes de a sessão estabilizar e jogando `undefined` em algum consumer.
-3. **`isGroupAdmin`** comparando string crua `'admin_grupo'` em vez de usar `mapAnyRoleToCoreRole`, mascarando admin de Móveis e podendo invalidar queries dependentes.
-4. **`activeCompanyId = null`** quebrando handlers de integração quando `hub_company_id` é nulo (caso da Thalia).
+## Correção proposta
 
-## O que NÃO entra neste plano
+Aplicar uma correção cirúrgica apenas nesses pontos:
 
-- Nenhuma migração de banco.
-- Nada em Móveis (módulo congelado em 26/04).
-- Nenhum refactor do AuthContext, layout, sidebar, rotas ou módulos.
-- Nada de “limpar localStorage” às cegas — esse padrão derruba sessão.
+1. Em `LogicBuilderPage.tsx`:
+   - Remover `createClient` e as variáveis `VITE_SUPABASE_*` locais.
+   - Importar o singleton com fallback:
 
-## Confirmação que preciso de você
+```ts
+import { supabase } from '@/core/lib/supabase';
+```
 
-Posso aplicar **apenas o Passo 1** (expor a mensagem do erro no fallback) para a gente ver o erro real e atacar a causa certa? É uma mudança isolada e reversível.
+2. Em `WorkflowTranslatorService.ts`:
+   - Fazer a mesma troca para usar `@/core/lib/supabase`.
+
+## Escopo preservado
+
+Não vou alterar:
+
+- Móveis ou Madeiras como fluxo de negócio.
+- Banco, RLS, migrations ou permissões.
+- AuthContext, rotas, layout, menus ou tela de Configurações.
+- Regras de empresa, `effectiveCompanyId`, cache ou DML.
+- Atendimento, Marketing, CRM ou módulos congelados.
+
+A mudança é somente substituir clientes Supabase locais sem fallback pelo singleton já existente e compatível.
+
+## Validação esperada
+
+Depois da implementação, o erro `supabaseUrl is required` não deve mais ocorrer ao clicar em Configurações, porque o chunk não terá mais `createClient` direto com env vazia nesses arquivos carregados pela página.
