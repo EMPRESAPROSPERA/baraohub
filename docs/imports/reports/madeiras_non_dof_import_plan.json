@@ -1,0 +1,5305 @@
+{
+  "mode": "dry-run",
+  "execution_enabled": false,
+  "execution_blocker": "EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH",
+  "import_batch_id": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+  "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+  "lot_code": "LOTE-INICIAL-TESTE-MADEIRAS-2026-06",
+  "pilot": null,
+  "category_id": "53916276-2d68-48c3-b058-2936b92184a9",
+  "writes_planned": {
+    "catalog_items": 151,
+    "catalog_item_categories": 151,
+    "catalog_item_units": 151,
+    "stock_movements": 151,
+    "product_dimension_balances": 0,
+    "dof": 0
+  },
+  "rows": [
+    {
+      "source_row": "145",
+      "sku": "BM-MANTA-TERMICA-1-FACE-SEM-BITOLA-L145",
+      "name": "Manta Termica - 1 Face",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-MANTA-TERMICA-1-FACE-SEM-BITOLA-L145",
+        "name": "Manta Termica - 1 Face",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 3.78,
+        "cost_price": 3.78,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 3.78,
+        "total_amount": 37.8,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=145; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "146",
+      "sku": "BM-MANTA-TERMICA-2-FACE-SEM-BITOLA-L146",
+      "name": "Manta Termica - 2 Face",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-MANTA-TERMICA-2-FACE-SEM-BITOLA-L146",
+        "name": "Manta Termica - 2 Face",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 2.7,
+        "cost_price": 2.7,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 2.7,
+        "total_amount": 27,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=146; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "149",
+      "sku": "BM-PREGO-SEM-ESSENCIA-12-X12-L149",
+      "name": "Prego - 12 x12",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-12-X12-L149",
+        "name": "Prego - 12 x12",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 13.82,
+        "cost_price": 13.82,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 13.82,
+        "total_amount": 138.2,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=149; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "150",
+      "sku": "BM-PREGO-SEM-ESSENCIA-15-X-15-L150",
+      "name": "Prego - 15 x 15",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-15-X-15-L150",
+        "name": "Prego - 15 x 15",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 11.6,
+        "cost_price": 11.6,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 11.6,
+        "total_amount": 116,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=150; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "151",
+      "sku": "BM-PREGO-SEM-ESSENCIA-17-X-21-L151",
+      "name": "Prego - 17 x 21",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-17-X-21-L151",
+        "name": "Prego - 17 x 21",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 9.41,
+        "cost_price": 9.41,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 9.41,
+        "total_amount": 94.1,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=151; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "152",
+      "sku": "BM-PREGO-SEM-ESSENCIA-18-X-27-L152",
+      "name": "Prego - 18 x 27",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-18-X-27-L152",
+        "name": "Prego - 18 x 27",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 9.41,
+        "cost_price": 9.41,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 9.41,
+        "total_amount": 94.1,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=152; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "153",
+      "sku": "BM-PREGO-SEM-ESSENCIA-19-X-36-L153",
+      "name": "Prego - 19 x 36",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-19-X-36-L153",
+        "name": "Prego - 19 x 36",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 9.6,
+        "cost_price": 9.6,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 9.6,
+        "total_amount": 96,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=153; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "154",
+      "sku": "BM-PREGO-SEM-ESSENCIA-20-X-42-L154",
+      "name": "Prego - 20 x 42",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-20-X-42-L154",
+        "name": "Prego - 20 x 42",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 9.6,
+        "cost_price": 9.6,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 9.6,
+        "total_amount": 96,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=154; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "155",
+      "sku": "BM-PREGO-SEM-ESSENCIA-20-X-48-L155",
+      "name": "Prego - 20 x 48",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-20-X-48-L155",
+        "name": "Prego - 20 x 48",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 9.11,
+        "cost_price": 9.11,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 9.11,
+        "total_amount": 91.1,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=155; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "156",
+      "sku": "BM-PREGO-SEM-ESSENCIA-23-X-54-L156",
+      "name": "Prego - 23 x 54",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-23-X-54-L156",
+        "name": "Prego - 23 x 54",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 12.5,
+        "cost_price": 12.5,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 12.5,
+        "total_amount": 125,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=156; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "157",
+      "sku": "BM-PREGO-SEM-ESSENCIA-24-X-60-L157",
+      "name": "Prego - 24 x 60",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-24-X-60-L157",
+        "name": "Prego - 24 x 60",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 12.5,
+        "cost_price": 12.5,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 12.5,
+        "total_amount": 125,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=157; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "158",
+      "sku": "BM-PREGO-SEM-ESSENCIA-25-X-72-L158",
+      "name": "Prego - 25 x 72",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-25-X-72-L158",
+        "name": "Prego - 25 x 72",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 12.5,
+        "cost_price": 12.5,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 12.5,
+        "total_amount": 125,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=158; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "159",
+      "sku": "BM-PREGO-SEM-ESSENCIA-26-X-84-L159",
+      "name": "Prego - 26 x 84",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-26-X-84-L159",
+        "name": "Prego - 26 x 84",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 15.2,
+        "cost_price": 15.2,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 15.2,
+        "total_amount": 152,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=159; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "160",
+      "sku": "BM-PREGO-SEM-ESSENCIA-18-X-27-DUAS-CABECAS-L160",
+      "name": "Prego - 18 x 27 Duas Cabeças",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-18-X-27-DUAS-CABECAS-L160",
+        "name": "Prego - 18 x 27 Duas Cabeças",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 12.3,
+        "cost_price": 12.3,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 12.3,
+        "total_amount": 123,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=160; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "161",
+      "sku": "BM-PREGO-SEM-ESSENCIA-17-X-21-GALVANIZADO-L161",
+      "name": "Prego - 17 x 21 Galvanizado",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-17-X-21-GALVANIZADO-L161",
+        "name": "Prego - 17 x 21 Galvanizado",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 16.8,
+        "cost_price": 16.8,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 16.8,
+        "total_amount": 168,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=161; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "162",
+      "sku": "BM-PREGO-SEM-ESSENCIA-17-X-21-ARDOX-L162",
+      "name": "Prego - 17 x 21 Ardox",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PREGO-SEM-ESSENCIA-17-X-21-ARDOX-L162",
+        "name": "Prego - 17 x 21 Ardox",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 18.5,
+        "cost_price": 18.5,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 18.5,
+        "total_amount": 185,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=162; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "215",
+      "sku": "BM-PENTOX-CUPINICIDA-5-LITROS-L215",
+      "name": "Pentox - Cupinicida - 5 litros",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PENTOX-CUPINICIDA-5-LITROS-L215",
+        "name": "Pentox - Cupinicida - 5 litros",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 114.97,
+        "cost_price": 114.97,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 114.97,
+        "total_amount": 1149.7,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=215; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "216",
+      "sku": "BM-PENTOX-CUPINICIDA-18-LITROS-L216",
+      "name": "Pentox - Cupinicida - 18 litros",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PENTOX-CUPINICIDA-18-LITROS-L216",
+        "name": "Pentox - Cupinicida - 18 litros",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 349.68,
+        "cost_price": 349.68,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 349.68,
+        "total_amount": 3496.8,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=216; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "218",
+      "sku": "BM-PRESILHA-DECK-UNIDADE-L218",
+      "name": "Presilha - Deck - Unidade",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PRESILHA-DECK-UNIDADE-L218",
+        "name": "Presilha - Deck - Unidade",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1.3,
+        "cost_price": 1.3,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1.3,
+        "total_amount": 13,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=218; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "220",
+      "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-1-60-M-L220",
+      "name": "Eucalipto - Tratado - 04 a 06 cm x 1,60 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-1-60-M-L220",
+        "name": "Eucalipto - Tratado - 04 a 06 cm x 1,60 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 4.3,
+        "cost_price": 4.3,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 4.3,
+        "total_amount": 43,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=220; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "221",
+      "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-2-20-M-L221",
+      "name": "Eucalipto - Tratado - 04 a 06 cm x 2,20 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-2-20-M-L221",
+        "name": "Eucalipto - Tratado - 04 a 06 cm x 2,20 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 5.9,
+        "cost_price": 5.9,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 5.9,
+        "total_amount": 59,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=221; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "222",
+      "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-2-50-M-L222",
+      "name": "Eucalipto - Tratado - 04 a 06 cm x 2,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-2-50-M-L222",
+        "name": "Eucalipto - Tratado - 04 a 06 cm x 2,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 6.9,
+        "cost_price": 6.9,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 6.9,
+        "total_amount": 69,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=222; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "223",
+      "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-3-00-M-L223",
+      "name": "Eucalipto - Tratado - 04 a 06 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-3-00-M-L223",
+        "name": "Eucalipto - Tratado - 04 a 06 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 12.1,
+        "cost_price": 12.1,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 12.1,
+        "total_amount": 121,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=223; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "224",
+      "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-3-50-M-L224",
+      "name": "Eucalipto - Tratado - 04 a 06 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-3-50-M-L224",
+        "name": "Eucalipto - Tratado - 04 a 06 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 15.2,
+        "cost_price": 15.2,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 15.2,
+        "total_amount": 152,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=224; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "225",
+      "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-4-00-M-L225",
+      "name": "Eucalipto - Tratado - 04 a 06 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-4-00-M-L225",
+        "name": "Eucalipto - Tratado - 04 a 06 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 17.1,
+        "cost_price": 17.1,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 17.1,
+        "total_amount": 171,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=225; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "226",
+      "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-5-00-M-L226",
+      "name": "Eucalipto - Tratado - 04 a 06 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-04-A-06-CM-X-5-00-M-L226",
+        "name": "Eucalipto - Tratado - 04 a 06 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 21.3,
+        "cost_price": 21.3,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 21.3,
+        "total_amount": 213,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=226; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "227",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-1-60-M-L227",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 1,60 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-1-60-M-L227",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 1,60 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 7.9,
+        "cost_price": 7.9,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 7.9,
+        "total_amount": 79,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=227; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "228",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-2-20-M-L228",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 2,20 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-2-20-M-L228",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 2,20 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 9.6,
+        "cost_price": 9.6,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 9.6,
+        "total_amount": 96,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=228; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "229",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-2-50-M-L229",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 2,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-2-50-M-L229",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 2,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 11.2,
+        "cost_price": 11.2,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 11.2,
+        "total_amount": 112,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=229; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "230",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-3-00-M-L230",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-3-00-M-L230",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 21.8,
+        "cost_price": 21.8,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 21.8,
+        "total_amount": 218,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=230; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "231",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-3-50-M-L231",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-3-50-M-L231",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 26,
+        "cost_price": 26,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 26,
+        "total_amount": 260,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=231; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "232",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-4-00-M-L232",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-4-00-M-L232",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 30,
+        "cost_price": 30,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 30,
+        "total_amount": 300,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=232; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "233",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-5-00-M-L233",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-5-00-M-L233",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 44,
+        "cost_price": 44,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 44,
+        "total_amount": 440,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=233; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "234",
+      "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-6-00-M-L234",
+      "name": "Eucalipto - Tratado - 06 a 08 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-06-A-08-CM-X-6-00-M-L234",
+        "name": "Eucalipto - Tratado - 06 a 08 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 51,
+        "cost_price": 51,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 51,
+        "total_amount": 510,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=234; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "235",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-1-60-M-L235",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 1,60 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-1-60-M-L235",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 1,60 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 14,
+        "cost_price": 14,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 14,
+        "total_amount": 140,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=235; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "236",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-2-20-M-L236",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 2,20 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-2-20-M-L236",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 2,20 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 16.9,
+        "cost_price": 16.9,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 16.9,
+        "total_amount": 169,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=236; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "237",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-2-50-M-L237",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 2,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-2-50-M-L237",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 2,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 19.5,
+        "cost_price": 19.5,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 19.5,
+        "total_amount": 195,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=237; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "238",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-3-00-M-L238",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-3-00-M-L238",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 30,
+        "cost_price": 30,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 30,
+        "total_amount": 300,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=238; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "239",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-3-50-M-L239",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-3-50-M-L239",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 35,
+        "cost_price": 35,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 35,
+        "total_amount": 350,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=239; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "240",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-4-00-M-L240",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-4-00-M-L240",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 43,
+        "cost_price": 43,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 43,
+        "total_amount": 430,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=240; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "241",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-5-00-M-L241",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-5-00-M-L241",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 55,
+        "cost_price": 55,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 55,
+        "total_amount": 550,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=241; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "242",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-6-00-M-L242",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-6-00-M-L242",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 73,
+        "cost_price": 73,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 73,
+        "total_amount": 730,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=242; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "243",
+      "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-7-00-M-L243",
+      "name": "Eucalipto - Tratado - 08 a 10 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-08-A-10-CM-X-7-00-M-L243",
+        "name": "Eucalipto - Tratado - 08 a 10 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 85,
+        "cost_price": 85,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 85,
+        "total_amount": 850,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=243; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "244",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-2-20-M-L244",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 2,20 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-2-20-M-L244",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 2,20 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 25.5,
+        "cost_price": 25.5,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 25.5,
+        "total_amount": 255,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=244; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "245",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-2-50-M-L245",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 2,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-2-50-M-L245",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 2,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 29.1,
+        "cost_price": 29.1,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 29.1,
+        "total_amount": 291,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=245; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "246",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-3-00-M-L246",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-3-00-M-L246",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 44,
+        "cost_price": 44,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 44,
+        "total_amount": 440,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=246; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "247",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-3-50-M-L247",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-3-50-M-L247",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 52,
+        "cost_price": 52,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 52,
+        "total_amount": 520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=247; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "248",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-4-00-M-L248",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-4-00-M-L248",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 62,
+        "cost_price": 62,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 62,
+        "total_amount": 620,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=248; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "249",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-5-00-M-L249",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-5-00-M-L249",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 79,
+        "cost_price": 79,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 79,
+        "total_amount": 790,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=249; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "250",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-6-00-M-L250",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-6-00-M-L250",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 98,
+        "cost_price": 98,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 98,
+        "total_amount": 980,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=250; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "251",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-7-00-M-L251",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-7-00-M-L251",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 116,
+        "cost_price": 116,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 116,
+        "total_amount": 1160,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=251; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "252",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-8-00-M-L252",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-8-00-M-L252",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 134,
+        "cost_price": 134,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 134,
+        "total_amount": 1340,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=252; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "253",
+      "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-9-00-M-L253",
+      "name": "Eucalipto - Tratado - 10 a 12 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-10-A-12-CM-X-9-00-M-L253",
+        "name": "Eucalipto - Tratado - 10 a 12 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 152,
+        "cost_price": 152,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 152,
+        "total_amount": 1520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=253; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "254",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-2-20-M-L254",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 2,20 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-2-20-M-L254",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 2,20 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 29.1,
+        "cost_price": 29.1,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 29.1,
+        "total_amount": 291,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=254; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "255",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-2-50-M-L255",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 2,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-2-50-M-L255",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 2,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 32.8,
+        "cost_price": 32.8,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 32.8,
+        "total_amount": 328,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=255; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "256",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-3-00-M-L256",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-3-00-M-L256",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 52,
+        "cost_price": 52,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 52,
+        "total_amount": 520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=256; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "257",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-3-50-M-L257",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-3-50-M-L257",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 61,
+        "cost_price": 61,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 61,
+        "total_amount": 610,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=257; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "258",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-4-00-M-L258",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-4-00-M-L258",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 77,
+        "cost_price": 77,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 77,
+        "total_amount": 770,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=258; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "259",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-5-00-M-L259",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-5-00-M-L259",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 101,
+        "cost_price": 101,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 101,
+        "total_amount": 1010,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=259; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "260",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-6-00-M-L260",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-6-00-M-L260",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 128,
+        "cost_price": 128,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 128,
+        "total_amount": 1280,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=260; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "261",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-7-00-M-L261",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-7-00-M-L261",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 152,
+        "cost_price": 152,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 152,
+        "total_amount": 1520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=261; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "262",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-8-00-M-L262",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-8-00-M-L262",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 171,
+        "cost_price": 171,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 171,
+        "total_amount": 1710,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=262; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "263",
+      "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-9-00-M-L263",
+      "name": "Eucalipto - Tratado - 12 a 14 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-12-A-14-CM-X-9-00-M-L263",
+        "name": "Eucalipto - Tratado - 12 a 14 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 189,
+        "cost_price": 189,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 189,
+        "total_amount": 1890,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=263; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "264",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-2-20-M-L264",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 2,20 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-2-20-M-L264",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 2,20 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 35,
+        "cost_price": 35,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 35,
+        "total_amount": 350,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=264; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "265",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-2-50-M-L265",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 2,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-2-50-M-L265",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 2,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 41,
+        "cost_price": 41,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 41,
+        "total_amount": 410,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=265; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "266",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-3-00-M-L266",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-3-00-M-L266",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 71,
+        "cost_price": 71,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 71,
+        "total_amount": 710,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=266; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "267",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-3-50-M-L267",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-3-50-M-L267",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 85,
+        "cost_price": 85,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 85,
+        "total_amount": 850,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=267; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "268",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-4-00-M-L268",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-4-00-M-L268",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 104,
+        "cost_price": 104,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 104,
+        "total_amount": 1040,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=268; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "269",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-5-00-M-L269",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-5-00-M-L269",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 134,
+        "cost_price": 134,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 134,
+        "total_amount": 1340,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=269; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "270",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-6-00-M-L270",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-6-00-M-L270",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 158,
+        "cost_price": 158,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 158,
+        "total_amount": 1580,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=270; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "271",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-7-00-M-L271",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-7-00-M-L271",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 183,
+        "cost_price": 183,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 183,
+        "total_amount": 1830,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=271; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "272",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-8-00-M-L272",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-8-00-M-L272",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 207,
+        "cost_price": 207,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 207,
+        "total_amount": 2070,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=272; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "273",
+      "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-9-00-M-L273",
+      "name": "Eucalipto - Tratado - 14 a 16 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-14-A-16-CM-X-9-00-M-L273",
+        "name": "Eucalipto - Tratado - 14 a 16 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 232,
+        "cost_price": 232,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 232,
+        "total_amount": 2320,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=273; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "274",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-2-50-M-L274",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 2,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-2-50-M-L274",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 2,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 55,
+        "cost_price": 55,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 55,
+        "total_amount": 550,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=274; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "275",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-3-00-M-L275",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-3-00-M-L275",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 84,
+        "cost_price": 84,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 84,
+        "total_amount": 840,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=275; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "276",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-3-50-M-L276",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-3-50-M-L276",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 98,
+        "cost_price": 98,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 98,
+        "total_amount": 980,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=276; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "277",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-4-00-M-L277",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-4-00-M-L277",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 122,
+        "cost_price": 122,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 122,
+        "total_amount": 1220,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=277; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "278",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-5-00-M-L278",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-5-00-M-L278",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 152,
+        "cost_price": 152,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 152,
+        "total_amount": 1520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=278; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "279",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-6-00-M-L279",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-6-00-M-L279",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 183,
+        "cost_price": 183,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 183,
+        "total_amount": 1830,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=279; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "280",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-7-00-M-L280",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-7-00-M-L280",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 213,
+        "cost_price": 213,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 213,
+        "total_amount": 2130,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=280; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "281",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-8-00-M-L281",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-8-00-M-L281",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 244,
+        "cost_price": 244,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 244,
+        "total_amount": 2440,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=281; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "282",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-9-00-M-L282",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-9-00-M-L282",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 274,
+        "cost_price": 274,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 274,
+        "total_amount": 2740,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=282; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "283",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-10-00-M-L283",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 10,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-10-00-M-L283",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 10,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 317,
+        "cost_price": 317,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 317,
+        "total_amount": 3170,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=283; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "284",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-11-00-M-L284",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 11,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-11-00-M-L284",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 11,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 347,
+        "cost_price": 347,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 347,
+        "total_amount": 3470,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=284; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "285",
+      "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-12-00-M-L285",
+      "name": "Eucalipto - Tratado - 16 a 18 cm x 12,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-16-A-18-CM-X-12-00-M-L285",
+        "name": "Eucalipto - Tratado - 16 a 18 cm x 12,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 384,
+        "cost_price": 384,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 384,
+        "total_amount": 3840,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=285; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "286",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-3-00-M-L286",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-3-00-M-L286",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 132,
+        "cost_price": 132,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 132,
+        "total_amount": 1320,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=286; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "287",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-3-50-M-L287",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-3-50-M-L287",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 171,
+        "cost_price": 171,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 171,
+        "total_amount": 1710,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=287; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "288",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-4-00-M-L288",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-4-00-M-L288",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 196,
+        "cost_price": 196,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 196,
+        "total_amount": 1960,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=288; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "289",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-5-00-M-L289",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-5-00-M-L289",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 243,
+        "cost_price": 243,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 243,
+        "total_amount": 2430,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=289; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "290",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-6-00-M-L290",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-6-00-M-L290",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 291,
+        "cost_price": 291,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 291,
+        "total_amount": 2910,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=290; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "291",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-7-00-M-L291",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-7-00-M-L291",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 338,
+        "cost_price": 338,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 338,
+        "total_amount": 3380,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=291; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "292",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-8-00-M-L292",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-8-00-M-L292",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 388,
+        "cost_price": 388,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 388,
+        "total_amount": 3880,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=292; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "293",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-9-00-M-L293",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-9-00-M-L293",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 436,
+        "cost_price": 436,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 436,
+        "total_amount": 4360,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=293; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "294",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-10-00-M-L294",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 10,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-10-00-M-L294",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 10,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 484,
+        "cost_price": 484,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 484,
+        "total_amount": 4840,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=294; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "295",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-11-00-M-L295",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 11,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-11-00-M-L295",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 11,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 529,
+        "cost_price": 529,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 529,
+        "total_amount": 5290,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=295; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "296",
+      "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-12-00-M-L296",
+      "name": "Eucalipto - Tratado - 18 a 20 cm x 12,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-18-A-20-CM-X-12-00-M-L296",
+        "name": "Eucalipto - Tratado - 18 a 20 cm x 12,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 583,
+        "cost_price": 583,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 583,
+        "total_amount": 5830,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=296; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "297",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-3-00-M-L297",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-3-00-M-L297",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 172,
+        "cost_price": 172,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 172,
+        "total_amount": 1720,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=297; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "298",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-3-50-M-L298",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-3-50-M-L298",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 203,
+        "cost_price": 203,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 203,
+        "total_amount": 2030,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=298; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "299",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-4-00-M-L299",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-4-00-M-L299",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 237,
+        "cost_price": 237,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 237,
+        "total_amount": 2370,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=299; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "300",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-5-00-M-L300",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-5-00-M-L300",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 291,
+        "cost_price": 291,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 291,
+        "total_amount": 2910,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=300; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "301",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-6-00-M-L301",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-6-00-M-L301",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 352,
+        "cost_price": 352,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 352,
+        "total_amount": 3520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=301; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "302",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-7-00-M-L302",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-7-00-M-L302",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 407,
+        "cost_price": 407,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 407,
+        "total_amount": 4070,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=302; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "303",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-8-00-M-L303",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-8-00-M-L303",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 488,
+        "cost_price": 488,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 488,
+        "total_amount": 4880,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=303; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "304",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-9-00-M-L304",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-9-00-M-L304",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 535,
+        "cost_price": 535,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 535,
+        "total_amount": 5350,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=304; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "305",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-10-00-M-L305",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 10,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-10-00-M-L305",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 10,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 589,
+        "cost_price": 589,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 589,
+        "total_amount": 5890,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=305; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "306",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-11-00-M-L306",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 11,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-11-00-M-L306",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 11,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 664,
+        "cost_price": 664,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 664,
+        "total_amount": 6640,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=306; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "307",
+      "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-12-00-M-L307",
+      "name": "Eucalipto - Tratado - 20 a 22 cm x 12,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-20-A-22-CM-X-12-00-M-L307",
+        "name": "Eucalipto - Tratado - 20 a 22 cm x 12,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 745,
+        "cost_price": 745,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 745,
+        "total_amount": 7450,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=307; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "308",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-3-00-M-L308",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-3-00-M-L308",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 210,
+        "cost_price": 210,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 210,
+        "total_amount": 2100,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=308; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "309",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-3-50-M-L309",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-3-50-M-L309",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 244,
+        "cost_price": 244,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 244,
+        "total_amount": 2440,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=309; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "310",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-4-00-M-L310",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-4-00-M-L310",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 285,
+        "cost_price": 285,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 285,
+        "total_amount": 2850,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=310; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "311",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-5-00-M-L311",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-5-00-M-L311",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 352,
+        "cost_price": 352,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 352,
+        "total_amount": 3520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=311; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "312",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-6-00-M-L312",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-6-00-M-L312",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 427,
+        "cost_price": 427,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 427,
+        "total_amount": 4270,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=312; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "313",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-7-00-M-L313",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-7-00-M-L313",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 495,
+        "cost_price": 495,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 495,
+        "total_amount": 4950,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=313; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "314",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-8-00-M-L314",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-8-00-M-L314",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 569,
+        "cost_price": 569,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 569,
+        "total_amount": 5690,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=314; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "315",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-9-00-M-L315",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-9-00-M-L315",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 637,
+        "cost_price": 637,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 637,
+        "total_amount": 6370,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=315; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "316",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-10-00-M-L316",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 10,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-10-00-M-L316",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 10,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 711,
+        "cost_price": 711,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 711,
+        "total_amount": 7110,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=316; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "317",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-11-00-M-L317",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 11,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-11-00-M-L317",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 11,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 800,
+        "cost_price": 800,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 800,
+        "total_amount": 8000,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=317; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "318",
+      "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-12-00-M-L318",
+      "name": "Eucalipto - Tratado - 22 a 24 cm x 12,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-22-A-24-CM-X-12-00-M-L318",
+        "name": "Eucalipto - Tratado - 22 a 24 cm x 12,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 881,
+        "cost_price": 881,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 881,
+        "total_amount": 8810,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=318; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "319",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-3-00-M-L319",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-3-00-M-L319",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 251,
+        "cost_price": 251,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 251,
+        "total_amount": 2510,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=319; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "320",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-3-50-M-L320",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-3-50-M-L320",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 298,
+        "cost_price": 298,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 298,
+        "total_amount": 2980,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=320; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "321",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-4-00-M-L321",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-4-00-M-L321",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 332,
+        "cost_price": 332,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 332,
+        "total_amount": 3320,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=321; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "322",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-5-00-M-L322",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-5-00-M-L322",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 420,
+        "cost_price": 420,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 420,
+        "total_amount": 4200,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=322; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "323",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-6-00-M-L323",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-6-00-M-L323",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 501,
+        "cost_price": 501,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 501,
+        "total_amount": 5010,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=323; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "324",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-7-00-M-L324",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-7-00-M-L324",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 589,
+        "cost_price": 589,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 589,
+        "total_amount": 5890,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=324; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "325",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-8-00-M-L325",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-8-00-M-L325",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 678,
+        "cost_price": 678,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 678,
+        "total_amount": 6780,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=325; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "326",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-9-00-M-L326",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-9-00-M-L326",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 752,
+        "cost_price": 752,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 752,
+        "total_amount": 7520,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=326; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "327",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-10-00-M-L327",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 10,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-10-00-M-L327",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 10,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 840,
+        "cost_price": 840,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 840,
+        "total_amount": 8400,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=327; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "328",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-11-00-M-L328",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 11,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-11-00-M-L328",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 11,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 894,
+        "cost_price": 894,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 894,
+        "total_amount": 8940,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=328; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "329",
+      "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-12-00-M-L329",
+      "name": "Eucalipto - Tratado - 24 a 27 cm x 12,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-24-A-27-CM-X-12-00-M-L329",
+        "name": "Eucalipto - Tratado - 24 a 27 cm x 12,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 962,
+        "cost_price": 962,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 962,
+        "total_amount": 9620,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=329; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "330",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-3-00-M-L330",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-3-00-M-L330",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 312,
+        "cost_price": 312,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 312,
+        "total_amount": 3120,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=330; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "331",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-3-50-M-L331",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-3-50-M-L331",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 365,
+        "cost_price": 365,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 365,
+        "total_amount": 3650,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=331; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "332",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-4-00-M-L332",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-4-00-M-L332",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 416,
+        "cost_price": 416,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 416,
+        "total_amount": 4160,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=332; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "333",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-5-00-M-L333",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-5-00-M-L333",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 521,
+        "cost_price": 521,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 521,
+        "total_amount": 5210,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=333; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "334",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-6-00-M-L334",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-6-00-M-L334",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 625,
+        "cost_price": 625,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 625,
+        "total_amount": 6250,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=334; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "335",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-7-00-M-L335",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-7-00-M-L335",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 730,
+        "cost_price": 730,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 730,
+        "total_amount": 7300,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=335; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "336",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-8-00-M-L336",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-8-00-M-L336",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 833,
+        "cost_price": 833,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 833,
+        "total_amount": 8330,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=336; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "337",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-9-00-M-L337",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-9-00-M-L337",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 937,
+        "cost_price": 937,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 937,
+        "total_amount": 9370,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=337; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "338",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-10-00-M-L338",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 10,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-10-00-M-L338",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 10,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1042,
+        "cost_price": 1042,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1042,
+        "total_amount": 10420,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=338; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "339",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-11-00-M-L339",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 11,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-11-00-M-L339",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 11,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1146,
+        "cost_price": 1146,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1146,
+        "total_amount": 11460,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=339; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "340",
+      "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-12-00-M-L340",
+      "name": "Eucalipto - Tratado - 27 a 30 cm x 12,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-27-A-30-CM-X-12-00-M-L340",
+        "name": "Eucalipto - Tratado - 27 a 30 cm x 12,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1251,
+        "cost_price": 1251,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1251,
+        "total_amount": 12510,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=340; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "341",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-3-00-M-L341",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 3,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-3-00-M-L341",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 3,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 375,
+        "cost_price": 375,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 375,
+        "total_amount": 3750,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=341; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "342",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-3-50-M-L342",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 3,50 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-3-50-M-L342",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 3,50 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 441,
+        "cost_price": 441,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 441,
+        "total_amount": 4410,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=342; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "343",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-4-00-M-L343",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 4,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-4-00-M-L343",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 4,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 506,
+        "cost_price": 506,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 506,
+        "total_amount": 5060,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=343; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "344",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-5-00-M-L344",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 5,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-5-00-M-L344",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 5,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 600,
+        "cost_price": 600,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 600,
+        "total_amount": 6000,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=344; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "345",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-6-00-M-L345",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 6,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-6-00-M-L345",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 6,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 750,
+        "cost_price": 750,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 750,
+        "total_amount": 7500,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=345; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "346",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-7-00-M-L346",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 7,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-7-00-M-L346",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 7,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 900,
+        "cost_price": 900,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 900,
+        "total_amount": 9000,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=346; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "347",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35CM-X-8-00-M-L347",
+      "name": "Eucalipto - Tratado - 30 a 35cm x 8,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35CM-X-8-00-M-L347",
+        "name": "Eucalipto - Tratado - 30 a 35cm x 8,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1050,
+        "cost_price": 1050,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1050,
+        "total_amount": 10500,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=347; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "348",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-9-00-M-L348",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 9,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-9-00-M-L348",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 9,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1163,
+        "cost_price": 1163,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1163,
+        "total_amount": 11630,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=348; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "349",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-10-00-M-L349",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 10,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-10-00-M-L349",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 10,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1313,
+        "cost_price": 1313,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1313,
+        "total_amount": 13130,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=349; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "350",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-11-00-M-L350",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 11,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-11-00-M-L350",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 11,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1463,
+        "cost_price": 1463,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1463,
+        "total_amount": 14630,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=350; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    },
+    {
+      "source_row": "351",
+      "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-12-00-M-L351",
+      "name": "Eucalipto - Tratado - 30 a 35 cm x 12,00 m",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-EUCALIPTO-TRATADO-30-A-35-CM-X-12-00-M-L351",
+        "name": "Eucalipto - Tratado - 30 a 35 cm x 12,00 m",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1613,
+        "cost_price": 1613,
+        "is_wood": true,
+        "dof_required": false,
+        "uom_code": "pc",
+        "commercial_unit": "pc",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "pc"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1613,
+        "total_amount": 16130,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=351; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    }
+  ]
+}
