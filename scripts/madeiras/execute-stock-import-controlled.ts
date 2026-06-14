@@ -32,12 +32,27 @@ type CreatedIds = {
   stock_movements: Array<{ source_row: string; sku: string; id: string; product_id: string }>;
 };
 
+type RpcPayload = {
+  import_batch_id: string;
+  hub_company_id: string;
+  lot_code: string;
+  operator: string;
+  source_row: string;
+  sku: string;
+  name: string;
+  catalog_item: Record<string, unknown>;
+  category_link: { category_id: string };
+  unit_link: { uom_code: string } | null;
+  stock_movement: Record<string, unknown>;
+};
+
 const HUB_COMPANY_ID = 'ca5a72d0-55af-4367-bb99-255b2c43c580';
 const IMPORT_BATCH_ID = 'BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1';
 const LOT_CODE = 'LOTE-INICIAL-TESTE-MADEIRAS-2026-06';
 const APPROVED_PREVIEW_HASH = 'e48266cb4c906f1f773b70a1a567476906d3876903ff99a341e7ee652bfd6779';
 const INITIAL_QUANTITY = 10;
 const EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH = true;
+const PILOT_RPC_NAME = 'mod_stock.import_non_dof_pilot_item_controlled';
 
 const PATHS = {
   preview: 'docs/imports/preview_estoque_madereira.csv',
@@ -51,6 +66,11 @@ const PATHS = {
   createdIdsDryRunReport: 'docs/imports/reports/madeiras_non_dof_import_created_ids.dry-run.json',
   createdIdsPartialFailureReport: 'docs/imports/reports/madeiras_non_dof_import_created_ids.partial-failure.json',
   summaryReport: 'docs/imports/reports/madeiras_non_dof_import_summary.md',
+  pilotPreflightReport: 'docs/imports/reports/madeiras_non_dof_pilot_import_preflight.json',
+  pilotPlanReport: 'docs/imports/reports/madeiras_non_dof_pilot_import_plan.json',
+  pilotCreatedIdsReport: 'docs/imports/reports/madeiras_non_dof_pilot_import_created_ids.json',
+  pilotSummaryReport: 'docs/imports/reports/madeiras_non_dof_pilot_import_summary.md',
+  pilotRpcPayloadReport: 'docs/imports/reports/madeiras_non_dof_pilot_rpc_payload.json',
 } as const;
 
 const REQUIRED_TABLES = ['catalog_items', 'catalog_item_categories', 'catalog_item_units', 'stock_movements', 'categories'] as const;
@@ -198,6 +218,10 @@ function isExecuteMode(): boolean {
   return process.argv.includes('--execute');
 }
 
+function isPilotMode(): boolean {
+  return Boolean(clean(getOptionValue('--pilot-source-row')) || clean(getOptionValue('--pilot-sku')));
+}
+
 function getDatabaseUrl(): string {
   return process.env.SUPABASE_DB_URL || process.env.DATABASE_URL || '';
 }
@@ -242,6 +266,11 @@ function assertExecutionPath(checks: Check[]): boolean {
   if (!isExecuteMode()) {
     addCheck(checks, 'TRANSACTIONAL_EXECUTION_PATH', 'PASS', 'Dry-run sem escrita; caminho transacional nao exigido.');
     return true;
+  }
+
+  if (!isPilotMode()) {
+    addCheck(checks, 'EXECUTE_REQUIRES_PILOT_FILTER', 'FAIL', '--execute exige --pilot-source-row ou --pilot-sku para impedir carga acidental dos 151 itens.');
+    return false;
   }
 
   if (EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH) {
@@ -339,6 +368,18 @@ function applyPilotFilter(catalogRows: Row[], checks: Check[]): Row[] {
   );
 
   return filtered;
+}
+
+function assertPilotExecuteCardinality(rows: Row[], checks: Check[]): boolean {
+  if (!isExecuteMode()) return true;
+  const ok = rows.length === 1;
+  addCheck(
+    checks,
+    'EXECUTE_PILOT_CARDINALITY',
+    ok ? 'PASS' : 'FAIL',
+    ok ? 'Execucao real limitada a exatamente 1 item piloto.' : `--execute recebeu ${rows.length} item(ns); esperado 1.`,
+  );
+  return ok;
 }
 
 async function loadInformationSchema(checks: Check[]): Promise<ColumnInfo[]> {
@@ -461,10 +502,51 @@ function buildPlan(catalogRows: Row[], stockRows: Row[], categoryId: string, opt
   const stockBySku = new Map(stockRows.map((row) => [clean(row.sku), row]));
   const pilotSourceRow = clean(getOptionValue('--pilot-source-row'));
   const pilotSku = clean(getOptionValue('--pilot-sku'));
+  const rows = catalogRows.map((row) => {
+    const stock = stockBySku.get(clean(row.sku));
+    return {
+      source_row: row.source_row,
+      sku: row.sku,
+      name: row.name,
+      catalog_item: {
+        hub_company_id: HUB_COMPANY_ID,
+        sku: row.sku,
+        name: row.name,
+        description: row.notes,
+        is_active: true,
+        sale_price: Number(row.sale_price),
+        cost_price: Number(row.cost_price),
+        is_wood: row.is_wood === 'true',
+        dof_required: false,
+        uom_code: canonicalUnitCode(row.uom_code),
+        commercial_unit: canonicalUnitCode(row.commercial_unit),
+        stock_quantity: 0,
+        category_id: options.hasCatalogCategoryId ? categoryId : undefined,
+      },
+      category_link: { category_id: categoryId },
+      unit_link: options.hasCatalogItemUnits ? { uom_code: canonicalUnitCode(row.uom_code) } : null,
+      stock_movement: {
+        hub_company_id: HUB_COMPANY_ID,
+        movement_type: 'entrada',
+        quantity: INITIAL_QUANTITY,
+        unit_price: Number(stock?.unit_price ?? row.cost_price),
+        total_amount: Number(stock?.total_amount ?? Number(row.cost_price) * INITIAL_QUANTITY),
+        dof_carga_id: null,
+        order_reference: IMPORT_BATCH_ID,
+        reason: `NON_DOF_INITIAL_LOAD; source_row=${row.source_row}; lot_code=${LOT_CODE}`,
+      },
+    };
+  });
+  const canBuildRpcPayload = rows.length === 1 && Boolean(categoryId) && Boolean(rows[0]?.unit_link);
+  const rpcPayloadPreview = canBuildRpcPayload ? buildRpcPayload(rows[0], clean(process.env.CONFIRM_OPERATOR) || clean(getArg('--operator')) || 'DRY_RUN') : null;
+
   return {
     mode: isExecuteMode() ? 'execute' : 'dry-run',
     execution_enabled: isExecuteMode() && !EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH,
     execution_blocker: EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH ? 'EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH' : null,
+    rpc_ready: false,
+    rpc_name: PILOT_RPC_NAME,
+    rpc_payload_preview: rpcPayloadPreview,
     import_batch_id: IMPORT_BATCH_ID,
     hub_company_id: HUB_COMPANY_ID,
     lot_code: LOT_CODE,
@@ -478,41 +560,23 @@ function buildPlan(catalogRows: Row[], stockRows: Row[], categoryId: string, opt
       product_dimension_balances: 0,
       dof: 0,
     },
-    rows: catalogRows.map((row) => {
-      const stock = stockBySku.get(clean(row.sku));
-      return {
-        source_row: row.source_row,
-        sku: row.sku,
-        name: row.name,
-        catalog_item: {
-          hub_company_id: HUB_COMPANY_ID,
-          sku: row.sku,
-          name: row.name,
-          description: row.notes,
-          is_active: true,
-          sale_price: Number(row.sale_price),
-          cost_price: Number(row.cost_price),
-          is_wood: row.is_wood === 'true',
-          dof_required: false,
-          uom_code: canonicalUnitCode(row.uom_code),
-          commercial_unit: canonicalUnitCode(row.commercial_unit),
-          stock_quantity: 0,
-          category_id: options.hasCatalogCategoryId ? categoryId : undefined,
-        },
-        category_link: { category_id: categoryId },
-        unit_link: options.hasCatalogItemUnits ? { uom_code: canonicalUnitCode(row.uom_code) } : null,
-        stock_movement: {
-          hub_company_id: HUB_COMPANY_ID,
-          movement_type: 'entrada',
-          quantity: INITIAL_QUANTITY,
-          unit_price: Number(stock?.unit_price ?? row.cost_price),
-          total_amount: Number(stock?.total_amount ?? Number(row.cost_price) * INITIAL_QUANTITY),
-          dof_carga_id: null,
-          order_reference: IMPORT_BATCH_ID,
-          reason: `NON_DOF_INITIAL_LOAD; source_row=${row.source_row}; lot_code=${LOT_CODE}`,
-        },
-      };
-    }),
+    rows,
+  };
+}
+
+function buildRpcPayload(row: Record<string, any>, operator: string): RpcPayload {
+  return {
+    import_batch_id: IMPORT_BATCH_ID,
+    hub_company_id: HUB_COMPANY_ID,
+    lot_code: LOT_CODE,
+    operator,
+    source_row: clean(row.source_row),
+    sku: clean(row.sku),
+    name: clean(row.name),
+    catalog_item: row.catalog_item,
+    category_link: row.category_link,
+    unit_link: row.unit_link,
+    stock_movement: row.stock_movement,
   };
 }
 
@@ -562,6 +626,25 @@ function writePartialFailureCreatedIds(createdIds: CreatedIds, errorMessage: str
     failure_at: new Date().toISOString(),
     failure_message: errorMessage,
   });
+}
+
+function getReportPaths(): { preflight: string; plan: string; createdIds: string; summary: string; rpcPayload?: string } {
+  if (!isPilotMode()) {
+    return {
+      preflight: PATHS.preflightReport,
+      plan: PATHS.planReport,
+      createdIds: PATHS.createdIdsReport,
+      summary: PATHS.summaryReport,
+    };
+  }
+
+  return {
+    preflight: PATHS.pilotPreflightReport,
+    plan: PATHS.pilotPlanReport,
+    createdIds: PATHS.pilotCreatedIdsReport,
+    summary: PATHS.pilotSummaryReport,
+    rpcPayload: PATHS.pilotRpcPayloadReport,
+  };
 }
 
 async function executeWrites(plan: Record<string, unknown>, createdIds: CreatedIds): Promise<void> {
@@ -614,19 +697,32 @@ async function executeWrites(plan: Record<string, unknown>, createdIds: CreatedI
 
 function writeReports(checks: Check[], plan: Record<string, unknown>, createdIds: CreatedIds, options: { writeCreatedIds?: boolean } = {}): void {
   const writeCreatedIds = options.writeCreatedIds ?? true;
-  for (const filePath of [PATHS.preflightReport, PATHS.planReport, PATHS.summaryReport]) {
+  const reportPaths = getReportPaths();
+  for (const filePath of [reportPaths.preflight, reportPaths.plan, reportPaths.summary]) {
     ensureDir(filePath);
   }
 
   const failed = checks.filter((check) => check.status === 'FAIL');
-  fs.writeFileSync(path.resolve(PATHS.preflightReport), JSON.stringify({ import_batch_id: IMPORT_BATCH_ID, hub_company_id: HUB_COMPANY_ID, checks }, null, 2), 'utf8');
-  fs.writeFileSync(path.resolve(PATHS.planReport), JSON.stringify(plan, null, 2), 'utf8');
+  fs.writeFileSync(path.resolve(reportPaths.preflight), JSON.stringify({ import_batch_id: IMPORT_BATCH_ID, hub_company_id: HUB_COMPANY_ID, checks }, null, 2), 'utf8');
+  fs.writeFileSync(path.resolve(reportPaths.plan), JSON.stringify(plan, null, 2), 'utf8');
+  if (reportPaths.rpcPayload) {
+    writeJson(reportPaths.rpcPayload, {
+      rpc_ready: false,
+      rpc_name: PILOT_RPC_NAME,
+      payload: plan.rpc_payload_preview ?? null,
+    });
+  }
   if (writeCreatedIds) {
-    writeCreatedIdsSafely(createdIds, checks);
-    fs.writeFileSync(path.resolve(PATHS.preflightReport), JSON.stringify({ import_batch_id: IMPORT_BATCH_ID, hub_company_id: HUB_COMPANY_ID, checks }, null, 2), 'utf8');
+    if (isPilotMode()) {
+      writeJson(reportPaths.createdIds, createdIds);
+      addCheck(checks, 'PILOT_CREATED_IDS_WRITE', 'PASS', `Piloto dry-run escrito em ${reportPaths.createdIds}; created_ids principal preservado.`);
+    } else {
+      writeCreatedIdsSafely(createdIds, checks);
+    }
+    fs.writeFileSync(path.resolve(reportPaths.preflight), JSON.stringify({ import_batch_id: IMPORT_BATCH_ID, hub_company_id: HUB_COMPANY_ID, checks }, null, 2), 'utf8');
   }
   fs.writeFileSync(
-    path.resolve(PATHS.summaryReport),
+    path.resolve(reportPaths.summary),
     `# Importacao Controlada NON_DOF - Barão das Madeiras
 
 mode: \`${createdIds.mode}\`
@@ -649,6 +745,7 @@ lot_code: \`${LOT_CODE}\`
 - Execucao real exige \`--execute\`, \`CONFIRM_IMPORT_BATCH\`, \`CONFIRM_COMPANY_ID\`, \`CONFIRM_OPERATOR\` e caminho transacional aprovado.
 - No estado atual, \`--execute\` esta bloqueado por \`EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH\`.
 - Dry-run nao sobrescreve \`created_ids\` principal se ele ja contiver IDs reais.
+- Piloto dry-run usa relatorios separados e inclui preview de payload para \`${PILOT_RPC_NAME}\`.
 - Nenhum DOF, lote DOF, product_dimension_balances, Moveis, orcamento, Aparelhado ou Deck madeira/beneficiado faz parte deste plano.
 - Acessorios Deck, como Presilha Deck, so podem entrar como produto_comum_insumo NON_DOF.
 `,
@@ -688,12 +785,23 @@ async function main(): Promise<void> {
   const catalogRows = parseCsv(PATHS.catalogPlan);
   const stockRows = parseCsv(PATHS.stockPlan);
   const executableCatalogRows = applyPilotFilter(validatePlans(catalogRows, stockRows, checks), checks);
+  const pilotCardinalityAllowed = assertPilotExecuteCardinality(executableCatalogRows, checks);
   const schemaColumns = await loadInformationSchema(checks);
   const schema = validateSchema(schemaColumns, checks);
   const refs = await runSupabasePreflight(executableCatalogRows.map((row) => clean(row.sku)), checks);
   const plan = buildPlan(executableCatalogRows, stockRows, refs.categoryId, schema);
+  if (isPilotMode()) {
+    addCheck(
+      checks,
+      'RPC_PAYLOAD_PREVIEW',
+      plan.rpc_payload_preview ? 'PASS' : 'FAIL',
+      plan.rpc_payload_preview
+        ? `Payload preparado para ${PILOT_RPC_NAME}.`
+        : 'Payload RPC nao preparado; referencias vivas de categoria/unidade ou cardinalidade do piloto nao estao resolvidas.',
+    );
+  }
 
-  if (!executionPathAllowed || checks.some((check) => check.status === 'FAIL')) {
+  if (!executionPathAllowed || !pilotCardinalityAllowed || checks.some((check) => check.status === 'FAIL')) {
     writeReports(checks, plan, createdIds, { writeCreatedIds: !execute });
     process.exitCode = 1;
     return;

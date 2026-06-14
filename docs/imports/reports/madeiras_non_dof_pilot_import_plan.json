@@ -1,0 +1,99 @@
+{
+  "mode": "dry-run",
+  "execution_enabled": false,
+  "execution_blocker": "EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH",
+  "rpc_ready": false,
+  "rpc_name": "mod_stock.import_non_dof_pilot_item_controlled",
+  "rpc_payload_preview": {
+    "import_batch_id": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+    "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+    "lot_code": "LOTE-INICIAL-TESTE-MADEIRAS-2026-06",
+    "operator": "DRY_RUN",
+    "source_row": "218",
+    "sku": "BM-PRESILHA-DECK-UNIDADE-L218",
+    "name": "Presilha - Deck - Unidade",
+    "catalog_item": {
+      "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+      "sku": "BM-PRESILHA-DECK-UNIDADE-L218",
+      "name": "Presilha - Deck - Unidade",
+      "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+      "is_active": true,
+      "sale_price": 1.3,
+      "cost_price": 1.3,
+      "is_wood": false,
+      "dof_required": false,
+      "uom_code": "un",
+      "commercial_unit": "un",
+      "stock_quantity": 0
+    },
+    "category_link": {
+      "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+    },
+    "unit_link": {
+      "uom_code": "un"
+    },
+    "stock_movement": {
+      "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+      "movement_type": "entrada",
+      "quantity": 10,
+      "unit_price": 1.3,
+      "total_amount": 13,
+      "dof_carga_id": null,
+      "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+      "reason": "NON_DOF_INITIAL_LOAD; source_row=218; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+    }
+  },
+  "import_batch_id": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+  "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+  "lot_code": "LOTE-INICIAL-TESTE-MADEIRAS-2026-06",
+  "pilot": {
+    "source_row": "218",
+    "sku": null
+  },
+  "category_id": "53916276-2d68-48c3-b058-2936b92184a9",
+  "writes_planned": {
+    "catalog_items": 1,
+    "catalog_item_categories": 1,
+    "catalog_item_units": 1,
+    "stock_movements": 1,
+    "product_dimension_balances": 0,
+    "dof": 0
+  },
+  "rows": [
+    {
+      "source_row": "218",
+      "sku": "BM-PRESILHA-DECK-UNIDADE-L218",
+      "name": "Presilha - Deck - Unidade",
+      "catalog_item": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "sku": "BM-PRESILHA-DECK-UNIDADE-L218",
+        "name": "Presilha - Deck - Unidade",
+        "description": "Catalogo planejado em dry-run; sem escrita em banco.",
+        "is_active": true,
+        "sale_price": 1.3,
+        "cost_price": 1.3,
+        "is_wood": false,
+        "dof_required": false,
+        "uom_code": "un",
+        "commercial_unit": "un",
+        "stock_quantity": 0
+      },
+      "category_link": {
+        "category_id": "53916276-2d68-48c3-b058-2936b92184a9"
+      },
+      "unit_link": {
+        "uom_code": "un"
+      },
+      "stock_movement": {
+        "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+        "movement_type": "entrada",
+        "quantity": 10,
+        "unit_price": 1.3,
+        "total_amount": 13,
+        "dof_carga_id": null,
+        "order_reference": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+        "reason": "NON_DOF_INITIAL_LOAD; source_row=218; lot_code=LOTE-INICIAL-TESTE-MADEIRAS-2026-06"
+      }
+    }
+  ]
+}
